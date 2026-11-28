@@ -314,6 +314,22 @@ describe('a lens API whose scene is in a host container’s px', () => {
     expect(center(`${lensId}:reticle`)).toEqual({ x: 390, y: 290 });
   });
 
+  it('centers a new body on a lab body smaller than the lens body', () => {
+    const scene = createLensScene<null>();
+    const body = boxed(210, 110, 100, 60);
+    const frame = boxed(10, 10, 1000, 800);
+    const api = createLensApi(scene, {
+      body: { current: body },
+      frame: { current: frame },
+      pointer: { current: null },
+      focus: { current: null },
+      sources: { current: {} },
+    });
+    const lensId = api.add({ x: 230, y: 130 })!;
+    const p = effectivePose(scene, scene.get(asNodeId(`${lensId}:body`))!);
+    expect({ x: p.x + p.width / 2, y: p.y + p.height / 2 }).toEqual({ x: 250, y: 130 });
+  });
+
   it('places, follows and reports lenses through the camera they are drawn by', () => {
     const scene = createLensScene<null>();
     const body = boxed(210, 110, 400, 300);
