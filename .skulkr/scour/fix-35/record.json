@@ -1,0 +1,168 @@
+{
+ "run": 35,
+ "area": "cursor",
+ "commit": "ce42565de62b184cc47776664d0c42590587712a",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-28T20:29:11.803Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ce42565de62b184cc47776664d0c42590587712a",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/bake.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/bake.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/bake.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/brushRing.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/paint.ts",
+      "packages/cursor/src/brushRing.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/paintedCursorState.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/paintedCursorState.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/types.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/src/types.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/cursor/scripts/glyphs/draw.mjs",
+      "packages/cursor/src/glyphs.ts",
+      "packages/cursor/scripts/gen-cursors.mjs"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] fallback refuses `-webkit-` keyword aliases (scour): fixed a17d648c0b. The `image-set(…)` half of the finding had already been fixed.",
+     "sha": "a17d648c0b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] fallback hotspot refuses `+`, an exponent, or no space after `)` (scour): fixed 68f337b05b. The sign, the exponent, and `image-set` already passed at ce42565de6; the remaining defect was the required whitespace after `)` and between two numbers when the second is signed.",
+     "sha": "68f337b05b"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] fallback refuses an escaped unquoted `url(…)` (scour): fixed 8a321496b7. The sign and exponent parts were already fixed; the escape was not.",
+     "sha": "8a321496b7"
+    },
+    {
+     "id": "D2",
+     "verdict": "not a defect",
+     "line": "[D2] brushRing draws a negative or NaN radius at the default size (scour): not a defect. `docs/unruled.md` (cursor audit 87) rules that \"a negative or `NaN` radius still falls to the default\", which matches what `cursorFor` does with a negative size.",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "not a defect",
+     "line": "[D8] worldCursorPx returns Infinity at a huge zoom (scour): not a defect. `docs/unruled.md` (cursor audit 89) rules that \"a zoom that carries a valid radius past the double range still draws nothing\", and `paintedCursorLayer` draws nothing for a size that is not finite.",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] painted cursor state drops an update that changes only the fallback (scour): fixed f94b0b98e9.",
+     "sha": "f94b0b98e9"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] painted cursor state keeps a stale pointer position while inactive (scour): fixed 49ba152f19. The state now drops the position when a write leaves nothing painted, and the two property-based test models were updated to match.",
+     "sha": "49ba152f19"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] fit guards bound a zero-radius arc by a circle on its chord (scour): fixed 74953b43b1.",
+     "sha": "74953b43b1"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] fit guards bound an arc whose ends meet by a full circle (scour): fixed 2eafa79beb.",
+     "sha": "2eafa79beb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] pencil glyph's detail line extends past the ink and halo (scour): fixed eea9954bbd. The detail is now `M 15 10 L 17 12`, and a new glyph test checks that every detail, caps included, lies inside the convex ink it divides.",
+     "sha": "eea9954bbd"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour35-cursor-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3545,
+     "total": 3545
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 1.9779000000000002,
+   "minutes": 22.758216666666666
+  }
+ ]
+}
