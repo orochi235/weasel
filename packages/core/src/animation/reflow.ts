@@ -112,6 +112,12 @@ function makeGlides<TPose>(
     if (glides.size === 0) commits.unsubscribe();
   };
 
+  // Only this reflow's own animations: another reflow on the animator may glide a node of the same id.
+  const halt = (g: Glide<TPose>): void => {
+    if (g.target) g.target.stop();
+    else g.handle?.cancel();
+  };
+
   const release = (id: string, g: Glide<TPose>): void => {
     if (glides.get(id) === g) glides.delete(id);
     const nid = id as NodeId;
@@ -123,7 +129,7 @@ function makeGlides<TPose>(
     const from = g.entry.pose as TPose;
     g.settling = settling;
     if (samePoseDeep(from, to)) {
-      animator.cancelKey(keyFor(id));
+      halt(g);
       g.slot = to;
       g.entry.pose = to;
       if (settling) release(id, g);
@@ -139,20 +145,20 @@ function makeGlides<TPose>(
       unsubscribeIfIdle();
     };
     commits.subscribe();
-    animateGlide(animator, g, from, to, read(), keyFor(id), onDone, commits.mark);
+    g.handle = animateGlide(animator, g, from, to, read(), keyFor(id), onDone, commits.mark);
     scene.overrides.commit();
   };
 
   // False for a glide canceled through the animator: it stopped short of its
   // slot and nothing is carrying it there.
   const onCourse = (id: string, g: Glide<TPose>): boolean =>
-    animator.isActive(keyFor(id)) || samePoseDeep(g.entry.pose, g.slot);
+    (g.target ? g.target.active : animator.isActive(keyFor(id))) || samePoseDeep(g.entry.pose, g.slot);
 
   const stop = (id: string): void => {
     const g = glides.get(id);
     if (!g) return;
     glides.delete(id);
-    animator.cancelKey(keyFor(id));
+    halt(g);
     const nid = id as NodeId;
     scene.overrides.clear(nid, g.entry);
     unsubscribeIfIdle();
@@ -176,7 +182,7 @@ function makeGlides<TPose>(
     if (!g) {
       g = start(id, from ?? effectivePose(scene, node));
     } else if (from !== undefined) {
-      animator.cancelKey(keyFor(id));
+      halt(g);
       g.slot = from;
       g.entry.pose = from;
     }
