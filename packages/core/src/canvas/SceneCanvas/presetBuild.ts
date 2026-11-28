@@ -135,6 +135,7 @@ function useStableToolOptions(options: SceneCanvasToolOptions | undefined): Scen
 /** A key equal for two values holding the same things: arrays and plain objects by their contents, anything
  *  else, and a value reached again inside itself, by identity. */
 function contentKeyOf(v: unknown, open: Set<object>): string {
+  if (typeof v === 'string') return `s${JSON.stringify(v)}`;
   if (typeof v !== 'object' || v === null || open.has(v)) return identityKeyOf(v);
   const proto: unknown = Object.getPrototypeOf(v);
   if (!Array.isArray(v) && proto !== Object.prototype && proto !== null) return identityKeyOf(v);

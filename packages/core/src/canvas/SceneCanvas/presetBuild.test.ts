@@ -33,6 +33,14 @@ describe('usePresetBuilds', () => {
     rerender({ s: source({ insert: { behaviors: [other] } } as PresetBuildSource['toolOptions']) });
     expect(build).toHaveBeenCalledTimes(2);
   });
+  it('rebuilds when strings holding the separators regroup', () => {
+    const { build, enabled, source } = setup();
+    const { rerender } = renderHook(({ s }) => usePresetBuilds(enabled, s), {
+      initialProps: { s: source({ lasso: { names: ['a,string:b'] } } as unknown as PresetBuildSource['toolOptions']) },
+    });
+    rerender({ s: source({ lasso: { names: ['a', 'b'] } } as unknown as PresetBuildSource['toolOptions']) });
+    expect(build).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('usePresetBuilds with preset tools of their own', () => {
