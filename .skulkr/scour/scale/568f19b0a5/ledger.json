@@ -26,6 +26,50 @@
    "at": "2026-11-26T23:09:19.314Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0626134,
+   "minutes": 2.7098999999999998,
+   "at": "2026-11-28T10:20:11.284Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0818066000000002,
+   "minutes": 4.725616666666666,
+   "at": "2026-11-28T10:24:54.971Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.66744,
+   "minutes": 2.6276,
+   "at": "2026-11-28T10:27:32.825Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8367538,
+   "minutes": 3.25915,
+   "at": "2026-11-28T10:30:48.503Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -87,11 +131,208 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "niceDomain leaves a single-value domain's far end unrounded",
+   "where": "packages/scale/src/linear.ts:126 (niceDomain)",
+   "severity": "medium",
+   "scenario": "`linearScale({ domain: [7.3, 7.3], range, nice: 5 })` (a chart whose data holds one value, or all-equal values) → domain `[0, 7.3]`; `ticks()` then gives 0, 2, 4, 6 (or 0..7) and the axis ends at 7.3 with no tick on it. The doc says the domain is \"widened to whole steps of a tick grid\"; it should become `[0, 8]`, as `niceDomain([0, 7.3])` gives. The same holds for a negative value (`[-7.3, 0]`). Not ruled in `docs/unruled.md`, and no test covers a nonzero single value.",
+   "size": "line",
+   "cause": "equal-ends branch returns the zero-anchored span without widening it",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "tickDecimals caps at 20 places, so ticks below 1e-20 all label as zeros",
+   "where": "packages/scale/src/tickFormat.ts:12 (tickDecimals)",
+   "severity": "low",
+   "scenario": "explicit ticks `[1e-25, 2e-25, 3e-25]` → `tickDecimals` returns 20 → `formatTick(1e-25, { decimals: 20, step: 0 })` takes the `toFixedPlain` path (1e-25 ≥ FINEST_STEP) → \"0.00000000000000000000\" for every label. The docstring promises \"small ticks keep their digits\". `formatTick` already allows 100 places, so the cap could be 100. log.ts:70 works around the cap for its own labels, which confirms the cap is known to bite.",
+   "size": "function",
+   "cause": "MAX_DECIMALS 20 below formatTick's 100",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/scale/src/tickFormat.ts",
+    "packages/scale/src/linear.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A log scale over a domain narrow for its magnitude places and inverts values with visible precision error",
+   "where": "packages/scale/src/log.ts:36 (logScale along), packages/scale/src/log.ts:79 (invert)",
+   "severity": "low",
+   "scenario": "`logScale({ domain: [1e15, 1e15 + 100], range: [0, 500] })`: `l1 - l0` is about 4.3e-14 while each",
+   "size": "function",
+   "cause": "switch to the log1p form keyed on exact equality rather than on relative span",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A seconds-unit time axis never marks the day it crosses into, unlike the minute and hour units",
+   "where": "packages/scale/src/time.ts:97 (formatInstant)",
+   "severity": "low",
+   "scenario": "a timeScale over 23:58:00 to 00:02:00 picks a 30 s or 15 s interval, which has unit `'second'`. Its ticks read `23:59:30`, `00:00:00`, `00:00:30`, so nothing shows that the date changed. A minute- or hour-unit axis over the same midnight writes the date at `00:00` (the `hour`/`minute` case on line 96). Midnight should read as the date on the seconds unit too, or the two cases should be settled one way.",
+   "fix": [
+    "packages/scale/src/time.ts"
+   ],
+   "size": "line",
+   "cause": "the midnight rule is applied to some units and not others",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "formatInstant leaves years 0–999 unpadded, so their labels are not ISO dates",
+   "where": "packages/scale/src/time.ts:89 (formatInstant)",
+   "severity": "low",
+   "scenario": "`monthStart` goes out of its way to support years 0–99, so a timeScale over the year 50 makes ticks there. Those ticks are labeled `50-03-01` (and `50` for the year unit) instead of `0050-03-01`. These labels can be misread as a two-digit year, and they sort wrongly as text next to four-digit years.",
+   "fix": [
+    "packages/scale/src/time.ts"
+   ],
+   "size": "line",
+   "cause": "the year is passed through `String` and never padded",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The exported stepTicks has no bound and keeps running when the step is very small next to the span",
+   "where": "packages/scale/src/linear.ts:83 (stepTicks)",
+   "severity": "low",
+   "scenario": "`stepTicks(0, 1e6, 1e-9)` gives `last = 1e15`, which passes `countable` because it is at most MAX_SAFE_INTEGER. The loop then tries to push 1e15 values and hangs or runs out of memory. `linearScale(...).ticks(count)` reaches the same loop when `count` is huge, for example `width / spacing` with a near-zero spacing. The guard should refuse a tick count past some bound, not just indices that `i++` can't increment.",
+   "fix": [
+    "packages/scale/src/linear.ts"
+   ],
+   "size": "function",
+   "cause": "the count is checked for being countable, not for being reasonable",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "spacedTicks has no cap on tick count, so a tiny minSpacing or a large negative inset hangs",
+   "where": "packages/scale/src/linear.ts:107 (spacedTicks)",
+   "severity": "low",
+   "scenario": "`linearScale({ domain: [0, 1], range: [0, 1000] }).spacedTicks({ minSpacing: 1e-9 })` gives a step of 1e-12 and loops about 1e12 times building the array; `inset: -1e9` (inset is never checked for sign) does the same by pushing `first`/`last` far past the domain, and also returns ticks outside the domain. `countable` only guards against `i++` stalling, not against the count. A caller deriving `minSpacing` from a measured label width of ~0 (an empty label, a font not yet loaded) reaches it. Should clamp the tick count (or reject a spacing that yields more ticks than `length` range units allow) and hold `inset` to ≥ 0.",
+   "size": "function",
+   "cause": "unbounded loop count, unvalidated inset",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Exported stepTicks returns [] for a negative step instead of ticking or rejecting it",
+   "where": "packages/scale/src/linear.ts:82 (stepTicks)",
+   "severity": "low",
+   "scenario": "`stepTicks(0, 10, -1)` → `first = 0`, `last = -10` → `[]` rather than the ticks of |step| or a thrown error; `stepTicks(0, 1e6, 1e-9)` builds 1e15 entries. It is part of the public barrel (`index.ts`), so callers other than the scales reach it with their own step. Internal callers pass `tickStep` results and are safe.",
+   "size": "function",
+   "cause": "no step validation, unbounded loop",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "timeScale gives zero or one tick across any domain shorter than about two seconds",
+   "where": "packages/scale/src/time.ts:32 (INTERVALS / intervalFor)",
+   "severity": "low",
+   "scenario": "`timeScale({ domain: [t, t + 500], range: [0, 800] }).ticks()` picks the finest interval, 1 s, and returns at most one tick; a 300 ms span of a profiler or animation timeline usually gets none, so its axis is blank. The interval table stops at whole seconds, so nothing finer than 1 s can ever be chosen; it should fall back to a millisecond 1/2/5 grid (`tickStep`) below a second, with `formatInstant` writing milliseconds.",
+   "fix": [
+    "packages/scale/src/time.ts"
+   ],
+   "size": "function",
+   "cause": "interval table has no sub-second rungs",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }

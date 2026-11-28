@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.cache` (11 files, 1383 lines) at th
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.49, or 40 occasions have run.
-Stopped: the next defect would cost about $1.76, over the limit of $1.49 (3× the $0.50 going rate). The next defect should cost about $1.76. `skulkr scour report renderer.cache` rewrites this file from the ledger.
+finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $1.75. `skulkr scour report renderer.cache` rewrites this file from the ledger.
 
 ## Yield by occasion
 

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `animator.timeline` (17 files, 1806 lines) at
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.98, or 40 occasions have run.
-Stopped: ready to fix: 8.3 known defects per thousand lines, at least 5. The next defect should cost about $0.55. `skulkr scour report animator.timeline` rewrites this file from the ledger.
+finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
+Stopped: ready to fix: 8.3 known defects per thousand lines, at least 5. The next defect should cost about $0.54. `skulkr scour report animator.timeline` rewrites this file from the ledger.
 
 ## Yield by occasion
 

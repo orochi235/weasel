@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.theme-editor.src` (50 files, 5879 lines
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.98, or 40 occasions have run.
-Stopped: the next defect would cost about $2.22, over the limit of $1.98 (4× the $0.49 going rate). The next defect should cost about $2.22. `skulkr scour report apps.theme-editor.src` rewrites this file from the ledger.
+finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
+Stopped: the next defect would cost about $2.20, over the limit of $1.96 (4× the $0.49 going rate). The next defect should cost about $2.20. `skulkr scour report apps.theme-editor.src` rewrites this file from the ledger.
 
 ## Yield by occasion
 

@@ -24,6 +24,50 @@
    "minutes": 0.18431666666666666,
    "at": "2026-11-26T05:05:50.779Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.1953148,
+   "minutes": 2.378616666666667,
+   "at": "2026-11-28T10:33:16.426Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5964916,
+   "minutes": 1.40825,
+   "at": "2026-11-28T10:34:41.058Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7284028000000001,
+   "minutes": 1.8901833333333333,
+   "at": "2026-11-28T10:36:34.576Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6280085999999999,
+   "minutes": 1.58395,
+   "at": "2026-11-28T10:38:09.738Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -38,11 +82,21 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3,
+     4,
+     5
     ]
    }
   },
@@ -62,6 +116,47 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "a render retrying past a gone page can launch a browser after dispose, and nothing ever closes it",
+   "where": "packages/headless/src/host.ts:113 (call), packages/headless/src/host.ts:137 (live)",
+   "severity": "low",
+   "scenario": "the page crashes while idle. A render's first `await live()` returns the crashed page, and `dispose()` runs before `call` resumes. `drop` sees `opening` is null (`!== pending`) and returns. Then the second `await live()` runs `opening ??= open(options)` with `opening` null and launches a new Chromium. `live` then throws \"disposed\" after the open finishes, but `dispose` has already returned, so that browser/context is never closed. `live` should check `disposed` before it opens anything.",
+   "fix": [
+    "packages/headless/src/host.ts"
+   ],
+   "size": "line",
+   "cause": "no disposed check before opening in live",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "usable() reports true right after a replaced session, so a page whose WebGL Chromium refused fails one more render before the host drops it",
+   "where": "packages/headless/src/page.ts:44-53 (openSession / usable)",
+   "severity": "low",
+   "scenario": "a render loses its context, and `replaceIfLost` in the catch replaces the session. `openSession` sets `canvas = null`, and `createRasterSession` only creates its canvas on the first render (renderSceneToPixels.ts:231). So the host's `usable()` check sees `canvas === null`, answers true, and keeps the page. If Chromium now refuses this page WebGL, the caller's next render throws \"WebGL2 is unavailable\". Only then does `usable` go false and the host open another page. The decision should be made when the session is replaced, for example by creating the canvas and checking for a context at once, so the first failure drops the page.",
+   "size": "function",
+   "cause": "usable probes a canvas the lazy session has not created yet",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }

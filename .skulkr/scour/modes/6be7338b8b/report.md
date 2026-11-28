@@ -4,7 +4,7 @@ Repeated blind reviews of the area `modes` (9 files, 589 lines) at the frozen co
 `6be7338b8b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.49, or 40 occasions have run.
+finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
 Not stopped yet. `skulkr scour report modes` rewrites this file from the ledger.
 
 ## Yield by occasion

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `hud` (24 files, 2269 lines) at the frozen co
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.49, or 40 occasions have run.
-Stopped: ready to fix: 5.3 known defects per thousand lines, at least 5. The next defect should cost about $0.80. `skulkr scour report hud` rewrites this file from the ledger.
+finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
+Stopped: ready to fix: 5.3 known defects per thousand lines, at least 5. The next defect should cost about $0.79. `skulkr scour report hud` rewrites this file from the ledger.
 
 ## Yield by occasion
 

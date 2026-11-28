@@ -19,6 +19,49 @@
    "minutes": 0.17555,
    "at": "2026-11-26T05:15:36.438Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8296548,
+   "minutes": 1.25165,
+   "at": "2026-11-28T04:25:02.693Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5942722,
+   "minutes": 1.2994333333333332,
+   "at": "2026-11-28T04:26:20.876Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6616527999999999,
+   "minutes": 1.5539333333333334,
+   "at": "2026-11-28T04:27:54.245Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5060192000000001,
+   "minutes": 1.6471,
+   "at": "2026-11-28T04:29:33.232Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -33,13 +76,25 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3,
+     4
     ]
-   }
+   },
+   "fix": [
+    "packages/parallax/src/createParallaxPlane.ts",
+    "packages/parallax/src/createParallaxLayer.ts"
+   ]
   },
   {
    "id": "D2",
@@ -57,6 +112,29 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "createParallaxLayer reads a caller's plain ParallaxOptions object live, so editing it after construction moves the layer at the next unrelated repaint and notifies nobody",
+   "where": "packages/parallax/src/createParallaxLayer.ts:45 (createParallaxLayer, read)",
+   "severity": "low",
+   "scenario": "`const opts = { pan: 0.5 }; createParallaxLayer({ ..., parallax: opts })`, then `opts.pan = 0.2`. Nothing repaints, but the next repaint for any other reason (a hover, a scene edit) draws the plane at the new pan, so the backdrop jumps at an unrelated moment. The same happens for `plane.get().pan.x = 0.2` on a `createParallaxPlane`, whose internal `current` is handed out by reference, even though `copyOpts` exists so that a caller's edit \"is not a change nobody heard\" (docs/unruled.md, 2026-11-10 ruling). Expected: fixed opts are snapshotted when the layer is built, and `get` hands out nothing the caller can mutate in place (or the copying is dropped as a guarantee).",
+   "fix": [
+    "packages/parallax/src/createParallaxLayer.ts",
+    "packages/parallax/src/createParallaxPlane.ts"
+   ],
+   "size": "line",
+   "cause": "options captured by reference, not copied",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
     ]
    }
   }
