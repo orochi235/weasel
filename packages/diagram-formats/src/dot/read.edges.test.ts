@@ -49,4 +49,11 @@ describe('reading DOT positions', () => {
     expect(asGraph(document.pages[0]!).data.nodes[0]!.at).toEqual({ x: 0, y: 0 });
     expect(warnings).toEqual(['DOT invisible nodes and edges were left out: z.']);
   });
+
+  it('reads a dir Graphviz does not know as the graph\'s default direction, with a warning', () => {
+    const { document, warnings } = readDot('digraph { a -> b [dir=Forward] }');
+    expect(asGraph(document.pages[0]!).data.edges[0]!.colors?.markerEnd).toBeUndefined();
+    expect(warnings).toContain('DOT dir values Graphviz does not know were read as the default: Forward.');
+    expect(page('graph { a -- b [dir=sideways] }').data.edges[0]!.colors).toEqual({ markerEnd: null });
+  });
 });

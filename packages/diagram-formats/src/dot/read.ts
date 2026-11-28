@@ -17,6 +17,8 @@ import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, points
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = { TB: 'down', BT: 'up', LR: 'right', RL: 'left' };
 const COMPASS_PORTS = new Set(['n', 'e', 's', 'w']);
+// Graphviz matches `dir` exactly, so `Forward` is no direction.
+const DIRS = new Set(['forward', 'back', 'both', 'none']);
 
 /** A keyword attribute, `undefined` when unset or set to `""`, which Graphviz reads as its default. */
 const keyword = (attrs: Attrs, key: string) => str(attrs, key) || undefined;
@@ -137,7 +139,9 @@ function marker(r: DotReader, name: string | undefined): MarkerRef | null {
 
 function readEdge(r: DotReader, e: RawEdge): DataEdge {
   const styles = stylesIn(r, e.attrs, 'edge');
-  const dir = keyword(e.attrs, 'dir') ?? (r.graph.directed ? 'forward' : 'none');
+  const given = keyword(e.attrs, 'dir');
+  if (given !== undefined && !DIRS.has(given)) r.warnings.list('DOT dir values Graphviz does not know were read as the default', given);
+  const dir = given !== undefined && DIRS.has(given) ? given : r.graph.directed ? 'forward' : 'none';
   const end = dir === 'forward' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowhead')) : null;
   const start = dir === 'back' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowtail')) : null;
   const stroke = colorAttr(r, e.attrs, 'color');
