@@ -151,6 +151,8 @@ export function createNodeRasterHost(options: NodeRasterHostOptions = {}): NodeR
 
   /** The open page, opening one if there is none. */
   async function live(): Promise<{ pending: Promise<Open>; opened: Open }> {
+    // Disposed before opening, nothing would close what this opens.
+    if (disposed) throw new Error('node raster host: render on a disposed host');
     opening ??= open(options).catch((err: unknown) => {
       opening = null;
       throw err;

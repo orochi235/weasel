@@ -137,6 +137,39 @@ describe('node raster host', () => {
     expect(page.evaluate).toHaveBeenCalledTimes(1);
   });
 
+  it('opens nothing for a render the host was disposed under while it found its idle page gone', async () => {
+    let opened = 0;
+    let closed = 0;
+    let host!: ReturnType<typeof createNodeRasterHost>;
+    let goneAfterFirst = false;
+    const browser = {
+      isConnected: () => true,
+      newContext: async () => {
+        opened++;
+        let evaluated = 0;
+        return {
+          close: async () => { closed++; },
+          newPage: async () => ({
+            on: () => {}, addScriptTag: async () => {},
+            isClosed: () => {
+              if (!goneAfterFirst) return false;
+              void host.dispose();
+              return true;
+            },
+            evaluate: async () => (evaluated++ === 0 ? true : { width: 1, height: 1, base64: Buffer.from([1, 1, 1, 1]).toString('base64') }),
+          }),
+        };
+      },
+    } as unknown as Browser;
+    host = createNodeRasterHost({ browser, pageScript: 'x' });
+    await host.render({ scene: fixtureScene(), ...FIXTURE_RENDER });
+    goneAfterFirst = true;
+    await expect(host.render({ scene: fixtureScene(), ...FIXTURE_RENDER })).rejects.toThrow(/disposed/);
+    await host.dispose();
+    expect(opened).toBe(1);
+    expect(closed).toBe(1);
+  });
+
   it('opens a new page for the next render once the one it had has closed', async () => {
     let pages = 0;
     const closeContext = vi.fn(async () => {});
