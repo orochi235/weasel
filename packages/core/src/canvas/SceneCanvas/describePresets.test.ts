@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isAtom } from './describePresets';
+import { describePresets, isAtom } from './describePresets';
 import type { SelectionChrome } from '../selectionChrome';
 
 describe('isAtom', () => {
@@ -14,5 +14,16 @@ describe('isAtom', () => {
 
   it('does not count an empty layers record', () => {
     expect(isAtom({ id: 'bare', layers: {} })).toBe(false);
+  });
+});
+
+describe('describePresets', () => {
+  it('throws for two different presets sharing an id, as a canvas does', () => {
+    expect(() => describePresets({ a: [{ id: 'p' }], b: [{ id: 'p', label: 'Other' }] })).toThrow(/two different presets have the id "p"/);
+  });
+
+  it('describes one preset reached from two packages once', () => {
+    const p = { id: 'p' };
+    expect(describePresets({ a: [p], b: [p] }).map((d) => d.id)).toEqual(['p']);
   });
 });
