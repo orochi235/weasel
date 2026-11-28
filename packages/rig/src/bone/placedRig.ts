@@ -1,7 +1,7 @@
 import type { Scale2 } from '@weasel-js/geom';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
-import { placeSkeleton, type RigNodeData } from '@weasel-js/core';
+import { placeSkeleton, type PoseDescriptor, type RigNodeData } from '@weasel-js/core';
 import { jointPositions, type Skeleton } from '@weasel-js/animator';
 
 const EMPTY: Skeleton = { joints: [] };
@@ -12,16 +12,17 @@ export interface PlacedRig {
   skeleton: Skeleton;
 }
 
-/** The rig at node `id`, an empty skeleton for a node that has none yet, or `null` when
- *  there is no such node. */
+/** The rig at node `id`, its skeleton placed through `descriptor`, an empty skeleton for a node that has none
+ *  yet, or `null` when there is no such node. */
 export function placedRig(
   scene: { get(id: NodeId): { pose: unknown; data?: unknown } | undefined },
   id: NodeId | null,
+  descriptor?: PoseDescriptor<unknown>,
 ): PlacedRig | null {
   const node = id === null ? undefined : scene.get(id);
   if (id === null || !node) return null;
   const local = (node.data as RigNodeData | null | undefined)?.skeleton ?? EMPTY;
-  return { id, skeleton: placeSkeleton(local, node.pose) };
+  return { id, skeleton: placeSkeleton(local, node.pose, descriptor) };
 }
 
 /** The view's scale as magnitudes: screen px per scene unit along each axis. */

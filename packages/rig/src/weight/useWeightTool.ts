@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { shareToolOptions, type ToolKeybinding, type ToolOptionShare } from '@weasel-js/routing';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
 import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { createBoneOverlay } from '../bone/boneOverlay';
@@ -27,6 +27,9 @@ export interface UseWeightToolOptions {
   /** Notified when what `rig` answers changes other than through the scene, so the tool's
    *  overlay repaints. Not needed when `rig` reads only the scene. */
   subscribe?: (listener: () => void) => () => void;
+  /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
+   *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */
+  descriptor?: PoseDescriptor<unknown>;
   /** Laid over its options' shares: `{ radiusPx: BRUSH_SIZE_PX }` (`@weasel-js/brush`) gives it the size every
    *  brush naming that key shares. Keep it stable across renders. */
   share?: ToolOptionShare;
@@ -45,12 +48,14 @@ export interface UseWeightToolOptions {
 export function useWeightTool(options: UseWeightToolOptions): Tool {
   const ownState = useMemo(() => createRigEditState(), []);
   const state = options.state ?? ownState;
-  const opts = useLatest({ scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10 });
+  const opts = useLatest({
+    scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10, descriptor: options.descriptor,
+  });
   const subscribe = useLiveSubscribe(options.subscribe);
   const env = useMemo((): WeightEnv => ({
     state,
     scene: () => opts.current.scene,
-    placed: () => placedRig(opts.current.scene, opts.current.rig()),
+    placed: () => placedRig(opts.current.scene, opts.current.rig(), opts.current.descriptor),
     reachPx: () => opts.current.reachPx,
     painted: state.painted,
     paint: state.paint,

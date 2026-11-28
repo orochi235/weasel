@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { NodeId, RigNodeData, Scene, Tool } from '@weasel-js/core';
+import type { NodeId, PoseDescriptor, RigNodeData, Scene, Tool } from '@weasel-js/core';
 import { useBoneTool } from './bone/useBoneTool';
 import { createRigEditState, type RigEditState } from './bone/rigEditState';
 import { useWeightTool } from './weight/useWeightTool';
@@ -43,6 +43,9 @@ export interface UseRigToolsOptions {
   /** Notified when what `selection` or `rig` answers changes other than through the scene,
    *  so the tools' overlays repaint. Not needed when both read only the scene. */
   subscribe?: (listener: () => void) => () => void;
+  /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
+   *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */
+  descriptor?: PoseDescriptor<unknown>;
 }
 
 /**
@@ -59,8 +62,8 @@ export function useRigTools(options: UseRigToolsOptions): Record<RigToolId, Tool
   }, [latest]);
   const ownState = useMemo(() => createRigEditState(), []);
   const state = options.state ?? ownState;
-  const { reachPx, subscribe } = options;
-  const bone = useBoneTool({ scene, rig, state, reachPx, subscribe });
-  const weight = useWeightTool({ scene, rig, state, reachPx, subscribe });
+  const { reachPx, subscribe, descriptor } = options;
+  const bone = useBoneTool({ scene, rig, state, reachPx, subscribe, descriptor });
+  const weight = useWeightTool({ scene, rig, state, reachPx, subscribe, descriptor });
   return useMemo(() => ({ bone, weight }), [bone, weight]);
 }

@@ -3,7 +3,7 @@ import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/history';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
-import { rigMembersOf, unplaceSkeleton, type RigNodeData } from '@weasel-js/core';
+import { rigMembersOf, unplaceSkeleton, type PoseDescriptor, type RigNodeData } from '@weasel-js/core';
 import { addJoint, dropSkinJoints, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
 import { screenJointAt, viewScaleFor, type PlacedRig } from './placedRig';
@@ -22,6 +22,8 @@ export interface BoneEnv {
   /** Show `skeleton` in place of the document's while a drag shapes it; `null` ends that. */
   show(skeleton: Skeleton | null): void;
   shown(): Skeleton | null;
+  /** The descriptor `placed` reads the rig's pose through; a committed skeleton is unplaced through it too. */
+  descriptor?(): PoseDescriptor<unknown> | undefined;
 }
 
 const eligible = { capability: 'edits-page' } as const;
@@ -33,17 +35,19 @@ const jointUnder = (env: BoneEnv, deps: ActionDeps, skeleton: Skeleton, p: { x: 
 /** Write `next`, a skeleton in the scene's space, into the rig node, and take `removed`
  *  joints out of the skins and `joint` bindings under it, as one undo entry. */
 function commitSkeleton(
-  scene: Scene<unknown, string, unknown>,
+  env: BoneEnv,
   deps: ActionDeps,
   id: NodeId,
   next: Skeleton,
   label: string,
   removed: readonly string[] = [],
 ): void {
+  const scene = env.scene();
   const node = scene.get(id);
   if (!node) return;
+  const skeleton = unplaceSkeleton(next, node.pose, env.descriptor?.());
   const ops: Op[] = [coreOps.setData({
-    id, from: node.data, to: { ...(node.data as object), skeleton: unplaceSkeleton(next, node.pose) }, label,
+    id, from: node.data, to: { ...(node.data as object), skeleton }, label,
   })];
   for (const child of removed.length > 0 ? rigMembersOf(scene, id) : []) {
     const data = scene.get(child)?.data as RigNodeData | null | undefined;
@@ -103,7 +107,7 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
               return;
             }
             if (hit !== null && !moved) return;
-            commitSkeleton(env.scene(), deps, at.id, next, hit === null ? 'Add bone' : 'Move joint');
+            commitSkeleton(env, deps, at.id, next, hit === null ? 'Add bone' : 'Move joint');
           },
         };
       },
@@ -151,7 +155,7 @@ export function createBoneActions(env: BoneEnv): Action[] {
           if (!at || name == null) return;
           const parent = at.skeleton.joints.find((j) => j.name === name)!.parent;
           const { skeleton, removed } = removeJoint(at.skeleton, name);
-          commitSkeleton(env.scene(), deps, at.id, skeleton, 'Remove joint', removed);
+          commitSkeleton(env, deps, at.id, skeleton, 'Remove joint', removed);
           env.state.setActive(parent, at.id);
         },
       },

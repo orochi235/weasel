@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
-import type { Skeleton } from '@weasel-js/animator';
-import { createScene, toolIdsOf } from '@weasel-js/core';
+import { jointPositions, type Skeleton } from '@weasel-js/animator';
+import { AUTO_POSE_DESCRIPTOR, createScene, placeSkeleton, toolIdsOf, type PoseDescriptor } from '@weasel-js/core';
 import { RIG_TOOLS } from './toolSets';
 import type { NodeId, RectPose, RenderLayer, Tool } from '@weasel-js/core';
 import { createRigEditState } from './bone/rigEditState';
@@ -138,6 +138,32 @@ describe('useRigTools', () => {
     rerender({});
     expect(listeners.size).toBe(0);
     for (const off of offs) off();
+  });
+
+  it('places and commits the skeleton through the descriptor it is given', () => {
+    // Bounds drawn 50 units right of the pose box, as a pose type with a margin might report them.
+    const descriptor: PoseDescriptor<unknown> = {
+      ...AUTO_POSE_DESCRIPTOR,
+      getBounds: (pose) => {
+        const b = AUTO_POSE_DESCRIPTOR.getBounds(pose);
+        return { ...b, x: b.x + 50 };
+      },
+    };
+    const state = createRigEditState();
+    const t = setup({ descriptor, state });
+    t.select([t.rig]);
+    const node = t.scene.get(t.rig)!;
+    const root = placeSkeleton(node.data.skeleton!, node.pose, descriptor).joints[0].bind;
+    expect(root.x).toBe(160);
+    const pick = actionOf(t.tools().bone, 'bone.pick').invoker;
+    if (pick?.timing !== 'immediate') throw new Error('bone.pick is not immediate');
+    pick.run(deps, { press: { x: root.x, y: root.y }, mods: {} });
+    expect(state.active()).toBe('root');
+    drawBone(t.tools().bone, [280, 180], [300, 180]);
+    const after = t.scene.get(t.rig)!;
+    expect(after.data.skeleton!.joints[0].bind.x).toBe(10);
+    const placed = jointPositions(placeSkeleton(after.data.skeleton!, after.pose, descriptor));
+    expect([...placed].map(([n, p]) => [n, Math.round(p.x), Math.round(p.y)])).toEqual([['root', 160, 110], [expect.any(String), 300, 180]]);
   });
 
   it('keys its tools by the ids RIG_TOOLS names', () => {
