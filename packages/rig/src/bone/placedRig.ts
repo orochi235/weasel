@@ -10,6 +10,8 @@ const EMPTY: Skeleton = { joints: [] };
 export interface PlacedRig {
   id: NodeId;
   skeleton: Skeleton;
+  /** What `skeleton` was placed through, to unplace an edit of it. `undefined` is `AUTO_POSE_DESCRIPTOR`. */
+  descriptor?: PoseDescriptor<unknown>;
 }
 
 /** The rig at node `id`, its skeleton placed through `descriptor`, an empty skeleton for a node that has none
@@ -22,7 +24,7 @@ export function placedRig(
   const node = id === null ? undefined : scene.get(id);
   if (id === null || !node) return null;
   const local = (node.data as RigNodeData | null | undefined)?.skeleton ?? EMPTY;
-  return { id, skeleton: placeSkeleton(local, node.pose, descriptor) };
+  return { id, skeleton: placeSkeleton(local, node.pose, descriptor), ...(descriptor ? { descriptor } : {}) };
 }
 
 /** The view's scale as magnitudes: screen px per scene unit along each axis. */

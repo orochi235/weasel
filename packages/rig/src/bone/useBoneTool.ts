@@ -59,7 +59,6 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
       scene: () => opts.current.scene,
       reachPx: () => opts.current.reachPx,
       placed: () => placedRig(opts.current.scene, opts.current.rig(), opts.current.descriptor),
-      descriptor: () => opts.current.descriptor,
       shown: () => liveRef.current,
       show(skeleton) {
         liveRef.current = skeleton;
