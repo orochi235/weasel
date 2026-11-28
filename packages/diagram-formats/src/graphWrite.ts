@@ -114,7 +114,7 @@ export function graphOut(doc: DiagramDocument, opts: WriteOptions | undefined, f
     if (n.marks !== undefined && n.marks.length > 0) warnings.add(`${format} has no marks; the marks drawn over shapes were dropped.`);
     if (ownPorts(n)) warnings.add(`${format} has no ports of a shape's own; shapes' ports and port labels were dropped.`);
   }
-  if (page.data.edges.some((e) => e.waypoints !== undefined && e.waypoints.length > 0)) {
+  if (page.data.edges.some((e) => (e.waypoints?.length ?? 0) > 0 || (e.routed?.length ?? 0) > 0)) {
     warnings.add(`${format} holds no routes; connectors' bends were dropped.`);
   }
   if (page.data.edges.some((e) => dataEdgeStyle(e, theme).trim !== undefined)) {

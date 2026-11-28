@@ -4432,3 +4432,10 @@ Calls the lanes made without a ruling:
   outer rig binds that node (its `joint`, its `skin`) but nothing under it: `rigFromNode`, `useRigNode`, the bone
   tool's joint removal, and the weight brush all stop there (`rigMembersOf`). Reading every descendant, so that two
   rigs share the paths under the inner one, was the alternative.
+
+## Audit scour fix twenty-seven (2026-11-28): diagram-formats
+
+- 2026-11-28 (the fixer's call): the Diagram JSON reader refuses a document in which two pages share an id, or two
+  nodes, containers, lanes, or clusters share one anywhere in the document, with no override. A page may share an
+  item's id, since a scene renames a page node whose id is taken. Reading it with a warning was the alternative;
+  `documentSpecs` would then build two scene nodes under one id.

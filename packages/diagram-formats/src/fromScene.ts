@@ -33,9 +33,10 @@ interface PageBucket {
 }
 
 /** One page around everything, for a scene with no page list. A connector is left out: it is stored as an empty box
- *  at the origin, and draws between what it joins. */
+ *  at the origin, and draws between what it joins. So is page structure, such as a run with no pages left. */
 function contentPage(scene: AnyScene): PlacedPage {
-  const boxes = scene.roots.map((id) => scene.get(id as never)!).filter((n) => kindOf(n) !== 'edge').map((n) => n.pose);
+  const boxes = scene.roots.map((id) => scene.get(id as never)!)
+    .filter((n) => kindOf(n) !== 'edge' && !isPageStructure(n as never)).map((n) => n.pose);
   const x = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.min(m, b.x), Infinity);
   const y = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.min(m, b.y), Infinity);
   const width = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.max(m, b.x + b.width), -Infinity) - x;

@@ -146,6 +146,9 @@ const ARROW_NAMES: Readonly<Record<string, string>> = {
 /** The marker an arrowhead name draws: `undefined` for a name the diagram has none for. */
 export const markerOf = (name: string): MarkerRef | null | undefined => getOwn(ARROWS, name.toLowerCase());
 
+/** Whether an arrowhead name points back at the edge's tail, which the marker {@link markerOf} gives it does not. */
+export const pointsBack = (name: string): boolean => /^(?:inv|oinv|invempty)$/i.test(name);
+
 /** The arrowhead name a marker writes as: `undefined` for a marker DOT has none for. */
 export function arrowName(marker: MarkerRef): string | undefined {
   return getOwn(ARROW_NAMES, typeof marker === 'string' ? marker : marker.key);

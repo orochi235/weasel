@@ -104,6 +104,14 @@ function pageOfKind<K extends PageKind>(doc: DiagramDocument, opts: WriteOptions
 
 const FLOWCHART_HEADER = /^(?:flowchart|graph|flowchart-elk)(?:\s+(?:[Tt][BbDd]|[Bb][Tt]|[Ll][Rr]|[Rr][Ll]|[<>^v]))?\s*(?:;|$)/;
 
+/** Whether the first line after a flowchart header, past blank and comment lines, opens with `{`: no flowchart does,
+ *  and a DOT graph whose brace sits on its own line does. */
+function bracedBody(text: string, line: number): boolean {
+  const next = text.replace(/\r\n?/g, '\n').split('\n').slice(line).map((l) => l.trim())
+    .find((l) => l !== '' && !/^(?:%%|\/\/|#)/.test(l));
+  return next?.startsWith('{') ?? false;
+}
+
 /** The kind `text` is, or a flowchart, whose reader then says what is wrong with it. Throws on a kind not read. */
 function kindOf(text: string): MermaidKind {
   const header = headerWord(text);
@@ -136,7 +144,7 @@ export const DIAGRAM_MERMAID: DiagramFormat = {
   extensions: ['.mmd', '.mermaid'],
   detect: (text) => {
     const header = headerWord(text);
-    return header !== null && (FLOWCHART_HEADER.test(header.text) || KINDS.some((k) => k !== FLOWCHART && k.header.test(header.word))
+    return header !== null && ((FLOWCHART_HEADER.test(header.text) && !bracedBody(text, header.line)) || KINDS.some((k) => k !== FLOWCHART && k.header.test(header.word))
       || MERMAID_KINDS.test(header.word));
   },
   read: (text) => kindOf(text).read(text),

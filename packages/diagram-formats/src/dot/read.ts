@@ -9,46 +9,14 @@ import { outlineRegistry, type DataContainer, type DataEdge, type DataNode, type
 import { compositeKey, freshId, getOwn } from '@weasel-js/registry';
 import { checkedColor } from '../colorCheck';
 import type { ImportResult } from '../document';
-import { Membership, Warnings, graphPage } from '../graphRead';
-import { parseDot, type DotGraph, type DotNodeRef, type DotStmt, type DotSubgraph, type DotValue } from './parse';
+import { graphPage } from '../graphRead';
+import { COMPASS_POINTS, parseDot, type DotNodeRef } from './parse';
+import { clusterName, DotReader, type RawEdge } from './scopes';
 import { POINTS_PER_INCH, positions, round, str, type Attrs } from './positions';
-import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, stylesOf } from './values';
-
-/** What a named subgraph's statements set itself, which Graphviz keeps on the subgraph for when it is opened again. */
-interface Own { graph: Attrs; node: Attrs; edge: Attrs }
-interface Scope { kind: 'root' | 'cluster' | 'plain'; graph: Attrs; node: Attrs; edge: Attrs; cluster: string | null; own?: Own }
-/** An edge as a statement made it: `own` the attributes the statement names, `attrs` those over its scope's defaults. */
-interface RawEdge { tail: DotNodeRef; head: DotNodeRef; attrs: Attrs; own: Attrs }
-
-const READ: Readonly<Record<'root' | 'cluster' | 'plain' | 'node' | 'edge', ReadonlySet<string>>> = {
-  root: new Set(['rankdir', 'label', 'bb', 'cluster']),
-  cluster: new Set(['cluster', 'label', 'style', 'color', 'fillcolor', 'bgcolor', 'pencolor', 'fontcolor', 'penwidth']),
-  plain: new Set(['cluster']),
-  node: new Set([OUTLINE_ATTR, 'label', 'shape', 'style', 'color', 'fillcolor', 'fontcolor', 'penwidth', 'width', 'height', 'pos']),
-  edge: new Set(['label', 'taillabel', 'headlabel', 'color', 'fontcolor', 'penwidth', 'style', 'dir', 'arrowhead', 'arrowtail', 'tailport', 'headport']),
-};
+import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, stylesOf } from './values';
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = { TB: 'down', BT: 'up', LR: 'right', RL: 'left' };
 const COMPASS_PORTS = new Set(['n', 'e', 's', 'w']);
-/** A cluster's key starts with this when it has no name, followed by a count, and twice over when its name does. */
-const ANONYMOUS = '\u0000';
-const clusterKey = (id: string) => (id.startsWith(ANONYMOUS) ? `${ANONYMOUS}${id}` : id);
-/** A cluster's name from its key; `''` for one with none. */
-const clusterName = (key: string) =>
-  key.startsWith(`${ANONYMOUS}${ANONYMOUS}`) ? key.slice(1) : key.startsWith(ANONYMOUS) ? '' : key;
-
-/** A DOT boolean as Graphviz reads one: `true` or `yes` in any case, or a nonzero integer. */
-const truthy = (v: string | undefined) => v !== undefined && (/^(?:true|yes)$/i.test(v.trim()) || (parseInt(v, 10) || 0) !== 0);
-
-/** The `cluster` attribute a subgraph ends with: its own last statement setting it, else what it inherits. */
-function clusterFlag(stmts: readonly DotStmt[], inherited: Attrs): boolean {
-  let flag = str(inherited, 'cluster');
-  for (const s of stmts) {
-    if (s.kind === 'set' && s.key === 'cluster') flag = s.value.value;
-    else if (s.kind === 'attr' && s.target === 'graph') for (const a of s.attrs) if (a.key === 'cluster') flag = a.value.value;
-  }
-  return truthy(flag);
-}
 
 /** A keyword attribute, `undefined` when unset or set to `""`, which Graphviz reads as its default. */
 const keyword = (attrs: Attrs, key: string) => str(attrs, key) || undefined;
@@ -71,120 +39,22 @@ function numberAttr(r: DotReader, attrs: Attrs, key: string): number | undefined
   return undefined;
 }
 
+/** The style words a diagram draws on each kind of item; `solid` is the default every item draws anyway. */
+const DRAWN_STYLES: Readonly<Record<'node' | 'edge' | 'cluster', ReadonlySet<string>>> = {
+  node: new Set(['filled', 'rounded', 'dashed', 'dotted', 'invis', 'solid']),
+  edge: new Set(['dashed', 'dotted', 'invis', 'solid']),
+  cluster: new Set(['filled', 'dashed', 'dotted', 'invis', 'solid']),
+};
+
+/** An item's style words, with a warning for each a diagram does not draw on that kind of item. */
+function stylesIn(r: DotReader, attrs: Attrs, kind: keyof typeof DRAWN_STYLES): string[] {
+  const styles = stylesOf(str(attrs, 'style'));
+  for (const w of styles) if (!DRAWN_STYLES[kind].has(w)) r.warnings.list('DOT styles a diagram does not draw were dropped', w);
+  return styles;
+}
+
 const atLeast = (n: number | undefined, min: number) => (n === undefined ? undefined : Math.max(n, min));
 
-class DotReader {
-  readonly warnings = new Warnings();
-  readonly membership = new Membership(this.warnings, 'DOT');
-  readonly nodes = new Map<string, Attrs>();
-  readonly edges: RawEdge[] = [];
-  readonly clusters = new Map<string, Attrs>();
-  private readonly named = new Map<string, Own>();
-  private anonymous = 0;
-
-  readonly root: Scope = { kind: 'root', graph: new Map(), node: new Map(), edge: new Map(), cluster: null };
-
-  constructor(readonly graph: DotGraph) {}
-
-  /** Graph attributes a root or plain scope set and does not read, which count as dropped unless a cluster inherits them. */
-  private readonly unheld: { key: string; value: DotValue }[] = [];
-
-  dropUnread(kind: keyof typeof READ, keys: Iterable<string>): void {
-    for (const key of keys) if (!READ[kind].has(key)) this.warnings.list('DOT attributes a diagram does not hold were dropped', key);
-  }
-
-  /** Warns for graph attributes `scope` sets that it does not read; a cluster's ones a root or plain scope holds back, as a
-   *  cluster below may read them. */
-  setGraph(scope: Scope, pairs: readonly { key: string; value: DotValue }[]): void {
-    for (const a of pairs) {
-      if (scope.kind !== 'cluster' && !READ[scope.kind].has(a.key) && READ.cluster.has(a.key)) this.unheld.push(a);
-      else this.dropUnread(scope.kind, [a.key]);
-      scope.graph.set(a.key, a.value);
-      scope.own?.graph.set(a.key, a.value);
-    }
-  }
-
-  /** Warns for the held-back graph attributes no cluster inherited. */
-  dropUninherited(): void {
-    const clusters = [...this.clusters.values()];
-    for (const { key, value } of this.unheld) {
-      if (!clusters.some((g) => g.get(key) === value)) this.warnings.list('DOT attributes a diagram does not hold were dropped', key);
-    }
-  }
-
-  touch(ref: DotNodeRef, scope: Scope, named: Set<string>): void {
-    if (!this.nodes.has(ref.id)) this.nodes.set(ref.id, new Map(scope.node));
-    this.membership.place(ref.id, scope.cluster);
-    named.add(ref.id);
-  }
-
-  walk(stmts: readonly DotStmt[], scope: Scope): Set<string> {
-    const named = new Set<string>();
-    for (const s of stmts) {
-      if (s.kind === 'set' || (s.kind === 'attr' && s.target === 'graph')) {
-        this.setGraph(scope, s.kind === 'set' ? [{ key: s.key, value: s.value }] : s.attrs);
-      } else if (s.kind === 'attr') {
-        this.dropUnread(s.target as 'node' | 'edge', s.attrs.map((a) => a.key));
-        for (const a of s.attrs) {
-          scope[s.target].set(a.key, a.value);
-          scope.own?.[s.target].set(a.key, a.value);
-        }
-      } else if (s.kind === 'node') {
-        this.touch(s.node, scope, named);
-        this.dropUnread('node', s.attrs.map((a) => a.key));
-        for (const a of s.attrs) this.nodes.get(s.node.id)!.set(a.key, a.value);
-      } else if (s.kind === 'subgraph') {
-        for (const id of this.subgraph(s, scope)) named.add(id);
-      } else {
-        this.dropUnread('edge', s.attrs.map((a) => a.key));
-        const ends = s.ends.map((end) => this.end(end, scope));
-        for (const id of ends.flat()) named.add(id.id);
-        const own: Attrs = new Map(s.attrs.map((a) => [a.key, a.value]));
-        const attrs = new Map([...scope.edge, ...own]);
-        for (let k = 1; k < ends.length; k++) {
-          for (const tail of ends[k - 1]!) for (const head of ends[k]!) this.edges.push({ tail, head, attrs, own });
-        }
-      }
-    }
-    return named;
-  }
-
-  end(end: DotNodeRef | DotSubgraph, scope: Scope): DotNodeRef[] {
-    if (!('stmts' in end)) {
-      this.touch(end, scope, new Set());
-      return [end];
-    }
-    return [...this.subgraph(end, scope)].map((id) => ({ id, line: end.line }));
-  }
-
-  /** A new cluster's attributes, less the root's `bgcolor`: a page draws none, so the cluster has no canvas to blend into. */
-  clusterGraph(parent: Attrs): Attrs {
-    const graph = new Map(parent);
-    if (graph.get('bgcolor') === this.root.graph.get('bgcolor')) graph.delete('bgcolor');
-    return graph;
-  }
-
-  subgraph(sub: DotSubgraph, parent: Scope): Set<string> {
-    // Graphviz matches the prefix in any case, and since version 7 takes `cluster=true` too.
-    const isCluster = sub.id !== undefined
-      ? /^cluster/i.test(sub.id) || this.clusters.has(clusterKey(sub.id)) || clusterFlag(sub.stmts, parent.graph)
-      : clusterFlag(sub.stmts, parent.graph);
-    const key = !isCluster ? null : sub.id !== undefined ? clusterKey(sub.id) : `${ANONYMOUS}${this.anonymous++}`;
-    if (key !== null) this.membership.openCluster(key, parent.cluster);
-    let own: Own | undefined;
-    if (sub.id !== undefined) {
-      own = this.named.get(sub.id) ?? { graph: new Map(), node: new Map(), edge: new Map() };
-      this.named.set(sub.id, own);
-    }
-    const over = (inherited: Attrs, mine: Attrs | undefined) => new Map([...inherited, ...(mine ?? [])]);
-    const graph = key !== null ? (this.clusters.get(key) ?? this.clusterGraph(parent.graph)) : over(parent.graph, own?.graph);
-    if (key !== null) this.clusters.set(key, graph);
-    return this.walk(sub.stmts, {
-      kind: key !== null ? 'cluster' : 'plain', graph, node: over(parent.node, own?.node), edge: over(parent.edge, own?.edge),
-      cluster: key ?? parent.cluster, ...(own !== undefined ? { own } : {}),
-    });
-  }
-}
 
 function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unsetFill: string): Partial<NodeStyle> | undefined {
   const stroke = colorAttr(r, attrs, 'color');
@@ -203,7 +73,7 @@ function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unset
 }
 
 function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
-  const styles = stylesOf(str(attrs, 'style'));
+  const styles = stylesIn(r, attrs, 'node');
   const shape = keyword(attrs, 'shape') ?? 'ellipse';
   const named = keyword(attrs, OUTLINE_ATTR);
   const known = named !== undefined && outlineRegistry.has(named);
@@ -230,25 +100,30 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   };
 }
 
+/** An end's port: its compass point where it names one of the diagram's ports. A record port is dropped with a warning,
+ *  keeping the compass point beside it, and `_` and `c` (the center) are no port. */
 function portOf(r: DotReader, ref: DotNodeRef, attr: string | undefined): string | undefined {
   const [port, compass] = hasPort(ref) ? [ref.port, ref.compass]
     : attr === undefined || attr === '' ? [undefined, undefined]
-    : attr.includes(':') ? attr.split(':') : COMPASS_PORTS.has(attr) || attr === '_' ? [undefined, attr] : [attr, undefined];
-  if (port === undefined && (compass === undefined || compass === '_')) return undefined;
-  if (port === undefined && COMPASS_PORTS.has(compass!)) return compass;
-  r.warnings.list('DOT ports a diagram does not have were dropped', [ref.id, port, compass].filter((p) => p !== undefined).join(':'));
-  return undefined;
+    : attr.includes(':') ? attr.split(':') : COMPASS_POINTS.has(attr) ? [undefined, attr] : [attr, undefined];
+  const kept = compass !== undefined && COMPASS_PORTS.has(compass) ? compass : undefined;
+  const lost = kept === undefined && compass !== '_' && compass !== 'c' ? compass : undefined;
+  if (port !== undefined || lost !== undefined) {
+    r.warnings.list('DOT ports a diagram does not have were dropped', [ref.id, port, lost].filter((p) => p !== undefined).join(':'));
+  }
+  return kept;
 }
 
 function marker(r: DotReader, name: string | undefined): MarkerRef | null {
   const m = markerOf(name ?? 'normal');
+  if (m !== undefined && name !== undefined && pointsBack(name)) r.warnings.list('DOT arrowheads drawn pointing the other way', name);
   if (m !== undefined) return m;
   r.warnings.list('DOT arrowheads drawn as arrows', name!);
   return 'arrow';
 }
 
 function readEdge(r: DotReader, e: RawEdge): DataEdge {
-  const styles = stylesOf(str(e.attrs, 'style'));
+  const styles = stylesIn(r, e.attrs, 'edge');
   const dir = keyword(e.attrs, 'dir') ?? (r.graph.directed ? 'forward' : 'none');
   const end = dir === 'forward' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowhead')) : null;
   const start = dir === 'back' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowtail')) : null;
@@ -287,7 +162,7 @@ function readEdge(r: DotReader, e: RawEdge): DataEdge {
 function readCluster(
   r: DotReader, id: string, attrs: Attrs, ids: ReadonlyMap<string, string>, unseen: ReadonlySet<string>,
 ): DataContainer {
-  const styles = stylesOf(str(attrs, 'style'));
+  const styles = stylesIn(r, attrs, 'cluster');
   const members = r.membership.members(id, ids).filter((m) => !unseen.has(m));
   // Graphviz draws neither an invisible cluster's box nor its label, but still lays its members out together.
   if (styles.includes('invis')) {
@@ -361,13 +236,12 @@ export function readDot(text: string): ImportResult {
   const root = r.root;
   r.walk(graph.stmts, root);
   r.dropUninherited();
-  let nodes = [...r.nodes].map(([id, attrs]) => readNode(r, id, attrs));
-  const placed = positions(nodes, r.nodes, str(root.graph, 'bb'));
-  if (placed !== null) nodes = placed.nodes;
-  else if ([...r.nodes.values()].some((a) => a.has('pos'))) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'pos');
   const unseen = new Set([...r.nodes].filter(([, attrs]) => isInvisible(attrs)).map(([id]) => id));
   for (const id of unseen) r.warnings.list('DOT invisible nodes and edges were left out', id);
-  nodes = nodes.filter((n) => !unseen.has(n.id));
+  let nodes = [...r.nodes].filter(([id]) => !unseen.has(id)).map(([id, attrs]) => readNode(r, id, attrs));
+  const placed = positions(nodes, r.nodes, str(root.graph, 'bb'));
+  if (placed !== null) nodes = placed.nodes;
+  else if (nodes.some((n) => r.nodes.get(n.id)!.has('pos'))) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'pos');
   const seen = (graph.strict ? strictEdges(r.edges, graph.directed) : r.edges).filter((e) => {
     if (unseen.has(e.tail.id) || unseen.has(e.head.id)) return false;
     if (!isInvisible(e.attrs)) return true;

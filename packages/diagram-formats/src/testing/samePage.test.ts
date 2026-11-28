@@ -20,4 +20,11 @@ describe('sortedPage', () => {
     expect(sortedPage(page([], ['g', 'f']))).toEqual(sortedPage(page([], ['f', 'g'])));
     expect(sortedPage(page([], ['g'])).data.clusters![0]!.members).toEqual(['x', 'y']);
   });
+
+  it('orders ids that collation ties, and edges with no id, the same whatever order they were listed in', () => {
+    const nodes = (ids: string[]): GraphPage => ({ kind: 'graph', id: 'p', width: 10, height: 10, data: {
+      nodes: ids.map((id) => ({ id })), edges: ids.map((id) => ({ from: id, to: id })),
+    } });
+    expect(sortedPage(nodes(['a\u200b', 'a']))).toEqual(sortedPage(nodes(['a', 'a\u200b'])));
+  });
 });

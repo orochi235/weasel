@@ -25,6 +25,12 @@ describe('detectFormat', () => {
     expect(detectFormat('<a/>', undefined, formats)?.id).toBe('x1');
   });
 
+  it('reads a DOT graph whose opening brace is on the line after its header as DOT, not Mermaid', () => {
+    expect(detectFormat('graph\n{\n  a -- b\n}\n')?.id).toBe(DIAGRAM_DOT.id);
+    expect(detectFormat('graph LR\n\n{ a -- b }', 'x.txt')?.id).toBe(DIAGRAM_DOT.id);
+    expect(detectFormat('graph LR\n  A --> B')?.id).toBe(DIAGRAM_MERMAID.id);
+  });
+
   it('prefers, among those whose content passes, one claiming the file extension', () => {
     expect(detectFormat('<a/>', 'chart.X2', formats)?.id).toBe('x2');
   });
