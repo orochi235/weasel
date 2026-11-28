@@ -71,6 +71,20 @@ function numberAttr(r: DotReader, attrs: Attrs, key: string): number | undefined
   return undefined;
 }
 
+/** The style words a diagram draws on each kind of item; `solid` is the default every item draws anyway. */
+const DRAWN_STYLES: Readonly<Record<'node' | 'edge' | 'cluster', ReadonlySet<string>>> = {
+  node: new Set(['filled', 'rounded', 'dashed', 'dotted', 'invis', 'solid']),
+  edge: new Set(['dashed', 'dotted', 'invis', 'solid']),
+  cluster: new Set(['filled', 'dashed', 'dotted', 'invis', 'solid']),
+};
+
+/** An item's style words, with a warning for each a diagram does not draw on that kind of item. */
+function stylesIn(r: DotReader, attrs: Attrs, kind: keyof typeof DRAWN_STYLES): string[] {
+  const styles = stylesOf(str(attrs, 'style'));
+  for (const w of styles) if (!DRAWN_STYLES[kind].has(w)) r.warnings.list('DOT styles a diagram does not draw were dropped', w);
+  return styles;
+}
+
 const atLeast = (n: number | undefined, min: number) => (n === undefined ? undefined : Math.max(n, min));
 
 class DotReader {
@@ -210,7 +224,7 @@ function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unset
 }
 
 function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
-  const styles = stylesOf(str(attrs, 'style'));
+  const styles = stylesIn(r, attrs, 'node');
   const shape = keyword(attrs, 'shape') ?? 'ellipse';
   const named = keyword(attrs, OUTLINE_ATTR);
   const known = named !== undefined && outlineRegistry.has(named);
@@ -259,7 +273,7 @@ function marker(r: DotReader, name: string | undefined): MarkerRef | null {
 }
 
 function readEdge(r: DotReader, e: RawEdge): DataEdge {
-  const styles = stylesOf(str(e.attrs, 'style'));
+  const styles = stylesIn(r, e.attrs, 'edge');
   const dir = keyword(e.attrs, 'dir') ?? (r.graph.directed ? 'forward' : 'none');
   const end = dir === 'forward' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowhead')) : null;
   const start = dir === 'back' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowtail')) : null;
@@ -298,7 +312,7 @@ function readEdge(r: DotReader, e: RawEdge): DataEdge {
 function readCluster(
   r: DotReader, id: string, attrs: Attrs, ids: ReadonlyMap<string, string>, unseen: ReadonlySet<string>,
 ): DataContainer {
-  const styles = stylesOf(str(attrs, 'style'));
+  const styles = stylesIn(r, attrs, 'cluster');
   const members = r.membership.members(id, ids).filter((m) => !unseen.has(m));
   // Graphviz draws neither an invisible cluster's box nor its label, but still lays its members out together.
   if (styles.includes('invis')) {

@@ -22,3 +22,12 @@ describe('reading DOT edge ends', () => {
     expect(warnings).toEqual(['DOT ports a diagram does not have were dropped: b:p.']);
   });
 });
+
+describe('reading DOT styles and arrowheads', () => {
+  it('warns for style words a diagram does not draw', () => {
+    const { warnings } = readDot(
+      'digraph { a [style="bold,filled,solid"]; a -> b [style="bold,tapered"]; subgraph cluster_x { style=striped; c } }',
+    );
+    expect(warnings).toEqual(['DOT styles a diagram does not draw were dropped: bold, tapered, striped.']);
+  });
+});
