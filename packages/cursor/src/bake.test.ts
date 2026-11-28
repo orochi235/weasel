@@ -7,7 +7,7 @@ const PENCIL: CursorGlyph = {
   hotspot: [5, 19],
   paths: [
     { role: 'ink', d: 'M 5 19 L 7.5 16.5 L 16 8 L 19 11 L 10.5 19.5 L 8 19 Z' },
-    { role: 'detail', d: 'M 14 6 L 19 11', width: 1.2 },
+    { role: 'detail', d: 'M 15 10 L 17 12', width: 1.2 },
   ],
 };
 
@@ -74,11 +74,21 @@ describe('bakeCursor', () => {
       '-webkit-image-set(url("a.png") 1x type("image/png")), pointer',
       'url(a.png) 1e1 2, auto',
       'url(a.png) +4 -.5, auto',
+      'url(a.png)4 4, auto',
+      'url("a.png")+4-4, auto',
+      'url(a\\(b\\ c.png) 1 2, auto',
     ]) {
       expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
     }
     expect(() => bakeCursor(PENCIL, { fallback: 'image-set("a.png" 1x), inherit' })).toThrow(RangeError);
     expect(() => bakeCursor(PENCIL, { fallback: 'image-set("a.png" 1x, auto' })).toThrow(RangeError);
+    expect(() => bakeCursor(PENCIL, { fallback: 'url(a.png) 44, auto' })).toThrow(RangeError);
+  });
+
+  it('takes the -webkit- keyword aliases the browser still parses as a fallback', () => {
+    for (const fallback of ['-webkit-grab', '-webkit-grabbing', 'url(a.png), -webkit-zoom-in', '-WEBKIT-ZOOM-OUT']) {
+      expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
+    }
   });
 
   it('percent-encodes the payload so no raw # reaches the URI', () => {

@@ -62,11 +62,13 @@ describe('createPaintedCursorState, at its edges', () => {
             quiet = sameCursor(base, o.c);
             state.setBase(o.c && { ...o.c });
             base = o.c;
+            if (!quiet && shown() === null) at = null;
             break;
           case 'override':
             quiet = sameCursor(override, o.c);
             state.setOverride(o.c && (o.c === 'none' ? 'none' : { ...o.c }));
             override = o.c;
+            if (!quiet && shown() === null) at = null;
             break;
           case 'pointer':
             quiet = shown() === null || (at !== null && eq(at.x, o.x) && eq(at.y, o.y));

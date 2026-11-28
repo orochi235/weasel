@@ -54,7 +54,8 @@ export interface PaintedCursorState {
 const sameNumber = (a: number | undefined, b: number | undefined): boolean => a === b || (a !== a && b !== b);
 
 /**
- * Structural, not `Object.is`. Both writers rebuild their cursor object from a
+ * Whether two cursors draw the same: structural, not `Object.is`, and blind to
+ * `fallback`, which draws nothing. Both writers rebuild their cursor object from a
  * spec every time they run — the pump on every pointermove, `<Canvas>` on
  * every render — so identity comparison would report a change constantly and
  * drive a repaint per pointer event.
@@ -79,17 +80,22 @@ export function createPaintedCursorState(): PaintedCursorState {
   const changed = createEmitter();
   const notify = changed.emit;
   const shown = (): PaintedCursor | null => (override === 'none' ? null : override ?? base);
+  // The pointer path stops writing the position while nothing is painted, so one kept past then is stale.
+  const changedShown = (): void => {
+    if (!shown()) at = null;
+    notify();
+  };
 
   return {
     setBase(cursor) {
-      if (same(base, cursor)) return;
+      const drawn = same(base, cursor);
       base = cursor;
-      notify();
+      if (!drawn) changedShown();
     },
     setOverride(cursor) {
-      if (same(override, cursor)) return;
+      const drawn = same(override, cursor);
       override = cursor;
-      notify();
+      if (!drawn) changedShown();
     },
     getOverride() {
       return override;

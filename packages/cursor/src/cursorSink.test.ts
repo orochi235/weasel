@@ -101,6 +101,7 @@ describe('createCursorSink', () => {
     expect(painted.current()).toBeNull();
     sink.setOverride(null);
     expect(el.style.cursor).toBe('none');
+    painted.setPointer(6, 6);
     expect(painted.current()?.cursor).toEqual(ring);
   });
 
@@ -199,6 +200,7 @@ describe('createCursorSink', () => {
     sink.setOverride({ kind: 'css', css: 'grab' });
     expect(painted.current()).toBeNull();
     sink.setOverride(null);
+    painted.setPointer(6, 6);
     expect(painted.current()?.cursor).toEqual(ring);
     sink.setOverride(big);
     painted.setOverride('none');

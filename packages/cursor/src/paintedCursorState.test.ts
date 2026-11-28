@@ -32,6 +32,34 @@ describe('createPaintedCursorState', () => {
     expect(state.current()).toEqual({ cursor: ring, at: { x: 6, y: 7 } });
   });
 
+  it('drops the pointer position while nothing is painted, so a cursor shown again waits for a fresh one', () => {
+    const state = createPaintedCursorState();
+    state.setBase(ring);
+    state.setPointer(4, 5);
+    state.setOverride('none');
+    state.setOverride(null);
+    expect(state.current()).toBeNull();
+    state.setPointer(6, 7);
+    expect(state.current()).toEqual({ cursor: ring, at: { x: 6, y: 7 } });
+    state.setBase(null);
+    state.setBase(ring);
+    expect(state.current()).toBeNull();
+  });
+
+  it('stores a cursor that differs only in its fallback, without a redraw', () => {
+    const state = createPaintedCursorState();
+    state.setBase({ ...ring, fallback: 'crosshair' });
+    state.setPointer(4, 5);
+    const changed = vi.fn();
+    state.subscribe(changed);
+    state.setBase({ ...ring, fallback: 'default' });
+    expect(state.current()?.cursor.fallback).toBe('default');
+    state.setOverride({ ...ring, fallback: 'crosshair' });
+    state.setOverride({ ...ring, fallback: 'pointer' });
+    expect(state.getOverride()).toMatchObject({ fallback: 'pointer' });
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('runs every subscriber past one that throws, and does not throw into the setter', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const state = createPaintedCursorState();

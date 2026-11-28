@@ -18,7 +18,7 @@ export const GLYPHS = {
       },
       {
         "role": "detail",
-        "d": "M 14 6 L 19 11",
+        "d": "M 15 10 L 17 12",
         "width": 1.2
       }
     ]
