@@ -35,6 +35,14 @@ describe('a gradient kind\'s color', () => {
     } as Paint;
     expect(getPaintKind('linear-gradient')!.colorOf(paint)).toBe('#0000ffff');
   });
+
+  it('is the last of several stops at the start, the one the gradient paints', () => {
+    const paint = {
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#ff0000ff' }, { offset: 0, color: '#0000ffff' }, { offset: 1, color: '#00ff00ff' }],
+    } as Paint;
+    expect(getPaintKind('linear-gradient')!.colorOf(paint)).toBe('#0000ffff');
+  });
 });
 
 describe('withPaintKind', () => {
