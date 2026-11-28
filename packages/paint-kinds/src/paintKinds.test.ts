@@ -32,8 +32,8 @@ describe('gradient seeds', () => {
 
 describe('tile seeds', () => {
   it('lays chunks over a ground that contrasts with their color', () => {
-    expect(seedTile('chunks', '#ff0000ff').bg).toBe('#ffffffff');
-    expect(seedTile('chunks', '#fafafaff').bg).toBe('#000000ff');
+    expect(seedTile('chunks', '#ff0000ff')).toMatchObject({ bg: '#ffffffff' });
+    expect(seedTile('chunks', '#fafafaff')).toMatchObject({ bg: '#000000ff' });
   });
 });
 
