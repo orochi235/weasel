@@ -44,7 +44,12 @@ afterEach(() => {
 });
 
 const LENS = { lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' } as LensIds;
-const SETTINGS = { ...LENS_DEFAULTS, source: 'pixels' as const, compare: 'b', view: 'difference' as const };
+const SETTINGS = {
+  ...LENS_DEFAULTS,
+  source: 'pixels' as const,
+  compare: 'b',
+  view: 'difference' as const,
+};
 const settle = () =>
   act(async () => {
     await new Promise((r) => setTimeout(r, 0));

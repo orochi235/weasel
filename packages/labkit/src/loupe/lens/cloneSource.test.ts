@@ -275,7 +275,9 @@ describe('a clone source keeping its copy current', () => {
     const tip = root.querySelector('.tip') as HTMLElement;
     let showing = true;
     const matches = tip.matches.bind(tip);
-    tip.matches = (sel: string) => (sel === ':popover-open' ? showing : matches(sel));
+    vi.spyOn(tip, 'matches').mockImplementation((sel: string) =>
+      sel === ':popover-open' ? showing : matches(sel),
+    );
     createCloneSource<null>({ onFrame }).attach(slot, request());
     const copied = slot.querySelector('.lk-lens-copy .tip') as HTMLElement;
     expect(copied.hasAttribute('data-lk-popover-open')).toBe(true);

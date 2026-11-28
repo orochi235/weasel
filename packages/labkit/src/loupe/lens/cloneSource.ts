@@ -68,7 +68,10 @@ function mirrorState(root: Element, copy: Element): void {
     if (!target) return;
     if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop;
     if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft;
-    target.toggleAttribute(POPOVER_OPEN_ATTR, source.hasAttribute('popover') && popoverOpen(source));
+    target.toggleAttribute(
+      POPOVER_OPEN_ATTR,
+      source.hasAttribute('popover') && popoverOpen(source),
+    );
     if (source instanceof HTMLInputElement && target instanceof HTMLInputElement) {
       if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
         target.value = source.value;
