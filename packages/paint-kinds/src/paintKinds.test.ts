@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
-import { registerPaintDrawKind, warmPaintKinds } from '@weasel-js/renderer';
-import { getPaintKind, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind } from './paintKinds';
+import { getPaintDrawKind, registerPaintDrawKind, warmPaintKinds } from '@weasel-js/renderer';
+import { getPaintKind, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind } from './paintKinds';
 import type { PaintKindEntry } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
 
@@ -85,5 +85,18 @@ describe('a paint kind loaded on demand', () => {
     await warmPaintKinds(['test-wash']);
     expect(getPaintKind('test-wash')?.label).toBe('Wash');
     warn.mockRestore();
+  });
+});
+
+describe('registerPaintKind', () => {
+  it('has removed the draw half too by the time subscribers hear of a removal', () => {
+    const drop = registerPaintKind(washEntry());
+    const seen: [boolean, boolean][] = [];
+    const unsubscribe = paintKindRegistry.subscribe(() => {
+      seen.push([getPaintKind('test-wash') !== undefined, getPaintDrawKind('test-wash') !== undefined]);
+    });
+    drop();
+    unsubscribe();
+    expect(seen).toEqual([[false, false]]);
   });
 });

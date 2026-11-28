@@ -154,13 +154,13 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
       'gradient kind reads as a stop list and builds from one; supply both or neither.',
     );
   }
-  // The draw half goes first: it is the one that can throw, and the editor's
-  // list fires its subscribers on push.
+  // The draw half goes on first and comes off first: it is the one that can
+  // throw, and the editor's list fires its subscribers, who may read both.
   const dropDraw = registerPaintDrawKind(entry, options);
   const dropEntry = KINDS.push(entry.id, entry, options);
   return () => {
-    dropEntry();
     dropDraw();
+    dropEntry();
   };
 }
 
