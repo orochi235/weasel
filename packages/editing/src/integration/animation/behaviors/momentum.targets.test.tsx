@@ -118,6 +118,18 @@ describe('momentum over a scene', () => {
     expect(scene.historyEntries().length).toBe(entries + 1);
   });
 
+  it('drops out where another writer only turned the node, and keeps the turn', () => {
+    const { clock, animator, scene, a, settle, entries } = flick();
+    clock.advance(16);
+    clock.advance(16);
+    scene.setPose(a, { ...scene.get(a)!.pose, rotation: 0.5 });
+    clock.advance(16);
+    settle();
+    expect(animator.isActive()).toBe(false);
+    expect(scene.get(a)!.pose).toEqual({ ...at(0), rotation: 0.5 });
+    expect(scene.historyEntries().length).toBe(entries + 1);
+  });
+
   it('springs what it had left to nothing when a tweenPose takes the node, so the node does not jump', () => {
     const { clock, animator, scene, a, shown, settle, entries } = flick();
     clock.advance(16);

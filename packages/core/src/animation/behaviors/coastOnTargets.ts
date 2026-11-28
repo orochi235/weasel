@@ -4,7 +4,8 @@ import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/p
 import type { Target, TargetAxes } from '@weasel-js/animator';
 import type { AnimationHandle } from '@weasel-js/animator';
 import { poseKey } from '../poseHelpers';
-import { clampCorner, coastKey, sameBounds, type Coast, type CoastArgs } from './coast';
+import { samePoseValue } from 'core/scene/poseSnapshot';
+import { clampCorner, coastKey, type Coast, type CoastArgs } from './coast';
 
 interface Rider<TPose> {
   id: string;
@@ -74,7 +75,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
   const riders = new Map<string, Rider<TPose>>();
 
   const ours = (r: Rider<TPose>): boolean =>
-    adapter.getNode(r.id) !== undefined && sameBounds(d.getBounds(r.target.committed()), d.getBounds(r.seen));
+    adapter.getNode(r.id) !== undefined && samePoseValue(r.seen, r.target.committed());
 
   const launch = (r: Rider<TPose>, from: TPose | undefined, vx: number, vy: number): void => {
     const at = from ?? r.target.committed();

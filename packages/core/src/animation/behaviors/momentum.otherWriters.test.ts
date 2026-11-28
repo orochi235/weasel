@@ -7,7 +7,7 @@ import { moveEnd } from 'interactions/actions/testUtils';
 import type { Op } from 'core/ops/types';
 import type { Rect } from '@weasel-js/geom';
 
-interface RectPose { x: number; y: number; width: number; height: number }
+interface RectPose { x: number; y: number; width: number; height: number; rotation?: number }
 
 function makeClock() {
   let now = 0;
@@ -89,6 +89,18 @@ describe('momentum — a coast gives way to another writer', () => {
     clock.advance(16);
     expect(animator.isActive()).toBe(false);
     expect(poses.get('a')).toEqual(undone);
+    expect(writes).not.toHaveBeenCalled();
+    expect(applyOps).not.toHaveBeenCalled();
+  });
+
+  it('stops, and leaves the pose alone, when something else only turns its node', () => {
+    const { clock, animator, poses, writes, applyOps } = flick(['a']);
+    const turned = { ...poses.get('a')!, rotation: 0.5 };
+    poses.set('a', turned);
+    writes.mockClear();
+    clock.advance(16);
+    expect(animator.isActive()).toBe(false);
+    expect(poses.get('a')).toEqual(turned);
     expect(writes).not.toHaveBeenCalled();
     expect(applyOps).not.toHaveBeenCalled();
   });

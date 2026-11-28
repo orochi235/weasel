@@ -1,8 +1,8 @@
 import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
-import { clampCorner, coastKey, sameBounds, type Coast, type CoastArgs } from './coast';
+import { samePoseValue, snapshotPose } from 'core/scene/poseSnapshot';
+import { clampCorner, coastKey, type Coast, type CoastArgs } from './coast';
 
 interface Delta { x: number; y: number }
 
@@ -25,14 +25,13 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   // writer now, an undo or a delete, and leaves the coast unrecorded.
   // A dragged node with no release pose was never moved, so it neither rides nor holds up a 'stop'.
   const riding = new Set(ctx.draggedIds.filter((id) => startPoses.has(id)));
-  const lastSeen = new Map<string, Bounds>();
+  const lastSeen = new Map<string, TPose>();
   for (const id of riding) {
-    if (adapter.getNode(id)) lastSeen.set(id, d.getBounds(adapter.getPose(id)));
+    if (adapter.getNode(id)) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
   }
   const stillOurs = (id: string): boolean => {
-    const seen = lastSeen.get(id);
-    return seen !== undefined && adapter.getNode(id) !== undefined
-      && sameBounds(d.getBounds(adapter.getPose(id)), seen);
+    return lastSeen.has(id) && adapter.getNode(id) !== undefined
+      && samePoseValue(lastSeen.get(id), adapter.getPose(id));
   };
   // Where each node was last put, which under bounds is not its start plus the decay's travel.
   const finalPositions = new Map<string, Delta>();
@@ -78,7 +77,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
         frame.set(id, translatePoseViaDescriptor(start, nx - o.x, ny - o.y, d));
       }
       show(frame);
-      for (const id of riding) lastSeen.set(id, d.getBounds(adapter.getPose(id)));
+      for (const id of riding) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
       if (riding.size === 0) {
         coasts.delete(coast);
         unwatch();

@@ -1,6 +1,5 @@
 import type { GestureContext } from 'interactions/gestures/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { Animator } from '@weasel-js/animator';
 import type { Rect } from '@weasel-js/geom';
 
@@ -30,10 +29,6 @@ let nextCoast = 0;
 
 /** A cancel key no other coast holds. */
 export const coastKey = (): string => `momentum:${nextCoast++}`;
-
-/** Whether two bounds are the same box. */
-export const sameBounds = (a: Bounds, b: Bounds): boolean =>
-  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 /** A top-left corner held inside `bounds`, and which axes that moved. */
 export function clampCorner(
