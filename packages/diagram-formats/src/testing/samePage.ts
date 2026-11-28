@@ -1,8 +1,13 @@
 /** Comparing pages a reader made, where only what is on the page counts and not the order it was listed in. */
 import type { DiagramDocument, GraphPage } from '../document';
 
+/** By code unit, a total order: `localeCompare` ties distinct strings, such as one holding a zero-width space. */
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** `items` by id, and those with the same id, such as edges with none, by their whole content. */
 const byId = <T extends { id?: string }>(items: readonly T[] | undefined): T[] | undefined =>
-  items === undefined ? undefined : [...items].sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+  items === undefined ? undefined
+    : [...items].sort((a, b) => compare(a.id ?? '', b.id ?? '') || compare(JSON.stringify(a), JSON.stringify(b)));
 
 /** `page` with its nodes, edges, containers, clusters, and every member list sorted by id. A pool's lanes keep their
  *  order, which is the order they are drawn in; only their members are sorted. */
