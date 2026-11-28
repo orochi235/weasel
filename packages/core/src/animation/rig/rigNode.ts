@@ -152,7 +152,7 @@ function read<TPose>(
   const skeleton = placeSkeleton(local, node.pose, descriptor);
 
   const names = new Set(skeleton.joints.map((joint) => joint.name));
-  const out: Reading = { skeleton, bindings: {}, skins: {}, refs: [node.pose, node.data], dangling: [] };
+  const out: Reading = { skeleton, bindings: {}, skins: {}, refs: [descriptor, id, node.pose, node.data], dangling: [] };
   for (const child of rigMembersOf(scene, id)) {
     const n = scene.get(child)!;
     const data = n.data as RigNodeData | null | undefined;

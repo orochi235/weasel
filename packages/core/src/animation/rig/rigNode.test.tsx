@@ -4,6 +4,7 @@ import type { Path, PolygonPath } from '@weasel-js/geom';
 import { createScene } from '../../core/scene/scene';
 import type { NodeId, RectPose } from '../../core/scene/types';
 import type { Rig } from './bindRig';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import { placeSkeleton, rigFromNode, unplaceSkeleton, useRigNode } from './rigNode';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
@@ -158,5 +159,22 @@ describe('useRigNode', () => {
     latest.pose({ upper: { rotation: Math.PI / 2 } });
     expect(scene.overrides.read(sleeve)?.path).toBeDefined();
     warn.mockRestore();
+  });
+
+  it('places the skeleton by a new descriptor when it is given one', () => {
+    const { scene, rig } = rigScene();
+    const shifted: PoseDescriptor<RectPose> = {
+      ...(RECT_POSE_DESCRIPTOR as PoseDescriptor<RectPose>),
+      getBounds: (p) => ({ ...p, x: p.x + 10 }),
+    };
+    const seen: Rig[] = [];
+    function Probe({ descriptor }: { descriptor: PoseDescriptor<RectPose> }) {
+      seen.push(useRigNode({ scene, node: rig, descriptor }));
+      return null;
+    }
+    const { rerender } = render(<Probe descriptor={RECT_POSE_DESCRIPTOR as PoseDescriptor<RectPose>} />);
+    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(100);
+    rerender(<Probe descriptor={shifted} />);
+    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(110);
   });
 });
