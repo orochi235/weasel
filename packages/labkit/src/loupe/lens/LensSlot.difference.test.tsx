@@ -84,6 +84,46 @@ it('says so, and shows no earlier diff, when the captures could not be drawn', a
   expect(view.container.querySelector('.lk-lens-reason')).not.toBeNull();
 });
 
+it('drops a capture error once Pixels goes unavailable, rather than showing it again when Pixels returns', async () => {
+  vi.stubGlobal('createImageBitmap', async (from: FakeBitmap) => bitmap(`copy of ${from.name}`));
+  let status: true | string = true;
+  const listeners = new Set<() => void>();
+  let fail = true;
+  const pixels: LensSource<string> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => status,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    attach: () => ({ update() {}, detach() {} }),
+    capture: () => (fail ? Promise.reject(new Error('capture timed out')) : new Promise(() => {})),
+  };
+  const view = render(
+    <LensSlot
+      lens={LENS}
+      settings={SETTINGS}
+      sources={{ pixels }}
+      reticle={{ x: 10, y: 20 }}
+      size={{ width: 40, height: 40 }}
+      describe={(c) => `vs ${c}`}
+    />,
+  );
+  await settle();
+  expect(view.container.textContent).toContain('capture timed out');
+  fail = false;
+  const tell = (next: true | string) =>
+    act(() => {
+      status = next;
+      for (const fn of listeners) fn();
+    });
+  tell('browser closed');
+  tell(true);
+  expect(view.container.textContent).not.toContain('capture timed out');
+});
+
 it('paints Difference from its own copies, though the source closes a capture while the other is still coming', async () => {
   const copies: FakeBitmap[] = [];
   vi.stubGlobal('createImageBitmap', async (from: FakeBitmap) => {

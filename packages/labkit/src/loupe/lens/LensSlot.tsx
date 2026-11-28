@@ -132,6 +132,9 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
   useEffect(() => subscribe(() => setTick((n) => n + 1)), [subscribe]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [said, say] = useState<string | null>(null);
+  // A message answers the source as it was: once its availability moves, the next capture speaks for it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `status` changing is the signal
+  useEffect(() => say(null), [status]);
   const captureDelay = useCaptureDelay();
   const latest = useLatest({ reticle, size });
   const dpr = settings.dprs[0] ?? 1;
