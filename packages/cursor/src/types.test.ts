@@ -68,6 +68,13 @@ describe('the fit guards’ arcs', () => {
     expect(haloFitsInBox(glyph(24, 'M 2 8 A 1 1 0 0 1 22 8'))).toBe(false);
   });
 
+  it('bound an arc with a zero radius as the line SVG draws it as', () => {
+    // As a circle on its chord it would reach y = -4.
+    expect(haloFitsInBox(glyph(24, 'M 4 4 A 0 0 0 0 1 20 4'))).toBe(true);
+    expect(haloFitsInBox(glyph(24, 'M 4 4 A 0 5 0 0 1 20 4'))).toBe(true);
+    expect(haloFitsInBox(glyph(24, 'M 4 4 A 0 0 0 0 1 24 4'))).toBe(false);
+  });
+
   it('start an arc after Z from the subpath start, where SVG puts the current point', () => {
     // From (12, 12) the arc is a small half circle; from the last vertex (12, 22.5) it would reach y = 24.3.
     expect(haloFitsInBox(glyph(24, 'M 12 12 L 12 22.5 Z A 1 1 0 0 1 2.5 12'))).toBe(true);
