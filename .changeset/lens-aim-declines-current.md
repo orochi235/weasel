@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-The lens actions "Aim: pinned", "Aim: follow" and "Aim: glass" are disabled on a lens that already has that aim, as every other lens setting action is where it would change nothing.
+A lens's "Aim: pinned", "Aim: follow" and "Aim: glass" actions are disabled on a lens that already has that aim.
 
 <!-- entry: fix -->
