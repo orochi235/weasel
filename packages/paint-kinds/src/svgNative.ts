@@ -3,13 +3,16 @@
  * weasel's namespace with a fallback.
  */
 import { isTileKind } from '@weasel-js/paint';
+import { getPaintKind } from './paintKinds';
 
 /** Whether SVG has its own paint server for paint kind `kind`: solids, the
  *  linear and radial gradients, tiles, and images. Any other kind, `texture`
  *  included, is written in weasel's namespace with a fallback color, which
- *  other renderers paint flat. */
+ *  other renderers paint flat — and so is an override of a native kind that
+ *  writes its own `toSvg`, since that markup is the override's, not SVG's. */
 export function nativeSvgKind(kind: string): boolean {
-  return kind === 'solid' || kind === 'linear-gradient' || kind === 'radial-gradient' || kind === 'image' || isTileKind(kind);
+  const named = kind === 'solid' || kind === 'linear-gradient' || kind === 'radial-gradient' || kind === 'image' || isTileKind(kind);
+  return named && getPaintKind(kind)?.toSvg === undefined;
 }
 
 /** Whether a gradient interpolating through `space` blends the same in every

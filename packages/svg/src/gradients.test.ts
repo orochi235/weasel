@@ -224,6 +224,35 @@ describe('gradient serialization', () => {
       dispose();
     }
   });
+
+  it('writes an override of a native kind through the override\'s own def and fallback', () => {
+    const dispose = registerPaintKind({
+      id: 'linear-gradient',
+      label: 'Linear',
+      seed: (color) => asPaint({ kind: 'linear-gradient', color }),
+      colorOf: () => '#c04a3f',
+      toSvg: (id) => `<wzl:linearOverride id="${id}"/>`,
+    });
+    try {
+      const svg = serializeSvg([{
+        kind: 'path',
+        path: { kind: 'rect', x: 0, y: 0, width: 100, height: 50 },
+        fill: {
+          kind: 'gradient',
+          paint: asPaint({
+            kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+            stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+          }),
+        },
+      }]);
+      expect(svg).toContain('<wzl:linearOverride id="grad0"/>');
+      expect(svg).not.toContain('<linearGradient');
+      expect(svg).toContain('fill="url(#grad0) #c04a3f"');
+      expect(svg).toContain('xmlns:wzl="urn:weasel-js:svg"');
+    } finally {
+      dispose();
+    }
+  });
 });
 
 describe('fill-opacity on a gradient', () => {
