@@ -1,0 +1,268 @@
+{
+ "run": 30,
+ "area": "labkit.loupe.lens",
+ "commit": "a93071763a8a419398c64068ba003b8d15cb1e29",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-11-28T16:15:21.592Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a93071763a8a419398c64068ba003b8d15cb1e29",
+   "defects": [
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/cloneSource.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/cloneSource.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/cloneSource.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/cloneSource.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/difference.ts",
+      "packages/labkit/src/loupe/lens/LensSlot.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/LensSlot.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/Lens.less"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/LensZoom.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/pixelGrid.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/useFocusReports.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/intoFrames.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D36",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D27",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D28",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D32",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    }
+   ],
+   "commits": 16,
+   "branch": "scour30-labkit.loupe.lens-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 75,
+     "total": 75
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 6.014073000000001,
+   "minutes": 34.658233333333335
+  },
+  {
+   "n": 2,
+   "on": "8b49951d1355ad4e9592f01a78ebe48360e01326",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] A wheel under a lens skips the shadow-tree scroller around a slot (scour): fixed 6db17cbc5a",
+     "sha": "6db17cbc5a"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] Shift+wheel under a lens scrolls vertically instead of sideways (scour): fixed 57cb228157",
+     "sha": "57cb228157"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] A wheel handed through a lens drops the axis the local scroller can't take (scour): fixed f2b61b364a",
+     "sha": "f2b61b364a"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour30-labkit.loupe.lens-b2",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 56,
+     "total": 56
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5868754,
+   "minutes": 4.9203
+  }
+ ]
+}
