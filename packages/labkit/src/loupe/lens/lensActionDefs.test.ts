@@ -104,6 +104,20 @@ describe('lens actions', () => {
     expect(actionOf(LENS_ACTION_IDS.live).enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
   });
 
+  it('declines the aim the lens already has', () => {
+    trigger(LENS_ACTION_IDS.add);
+    const aims = () =>
+      [LENS_ACTION_IDS.pinned, LENS_ACTION_IDS.follow, LENS_ACTION_IDS.glass].map((id) =>
+        actionOf(id).enabled!(deps),
+      );
+    const no = ActionDisabledReason.NotApplicable;
+    expect(aims()).toEqual([no, true, true]);
+    trigger(LENS_ACTION_IDS.follow);
+    expect(aims()).toEqual([true, no, true]);
+    trigger(LENS_ACTION_IDS.glass);
+    expect(aims()).toEqual([true, true, no]);
+  });
+
   it('declines a setting write that would change nothing, and records no step for it', () => {
     trigger(LENS_ACTION_IDS.add);
     for (let i = 0; i < 8; i++) trigger(LENS_ACTION_IDS.zoomIn);

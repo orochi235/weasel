@@ -34,6 +34,7 @@ import {
   settingsOf,
 } from './lensScene';
 import type {
+  LensAim,
   LensReadout,
   LensScene,
   LensSettings,
@@ -268,18 +269,33 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
     invoker: { timing: 'immediate', run: () => void api.add() },
   };
   const close = on(LENS_ACTION_IDS.close, 'Close lens', (lensId) => closeLens(api, lensId));
-  const pinned = on(LENS_ACTION_IDS.pinned, 'Aim: pinned', (lensId, s) => {
-    api.apply(pinOps(scene, lensId, s));
-    // After the write lands, or the scene answers with the old pose in between.
-    if (s.aim === 'follow') api.unfollow(lensId);
-  });
-  const follow = on(LENS_ACTION_IDS.follow, 'Aim: follow', (lensId) =>
-    api.apply(setAimOps(scene, lensId, 'follow')),
+  const aimTo = (aim: LensAim) => (s: LensSettings<C>) =>
+    s.aim === aim ? ActionDisabledReason.NotApplicable : true;
+  const pinned = on(
+    LENS_ACTION_IDS.pinned,
+    'Aim: pinned',
+    (lensId, s) => {
+      api.apply(pinOps(scene, lensId, s));
+      // After the write lands, or the scene answers with the old pose in between.
+      if (s.aim === 'follow') api.unfollow(lensId);
+    },
+    aimTo('pinned'),
   );
-  const glass = on(LENS_ACTION_IDS.glass, 'Aim: glass', (lensId, s) => {
-    api.apply(setAimOps(scene, lensId, 'glass'));
-    if (s.aim === 'follow') api.unfollow(lensId);
-  });
+  const follow = on(
+    LENS_ACTION_IDS.follow,
+    'Aim: follow',
+    (lensId) => api.apply(setAimOps(scene, lensId, 'follow')),
+    aimTo('follow'),
+  );
+  const glass = on(
+    LENS_ACTION_IDS.glass,
+    'Aim: glass',
+    (lensId, s) => {
+      api.apply(setAimOps(scene, lensId, 'glass'));
+      if (s.aim === 'follow') api.unfollow(lensId);
+    },
+    aimTo('glass'),
+  );
   // The quick lens while its key is down: it follows the pointer whatever its aim.
   let carried: string | null = null;
   // `held`: the reticle keeps following through a drag, which a plain hover stands down for.
