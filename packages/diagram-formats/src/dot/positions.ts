@@ -5,7 +5,8 @@ import type { DotValue } from './parse';
 export type Attrs = Map<string, DotValue>;
 
 export const POINTS_PER_INCH = 72;
-export const round = (n: number) => Math.round(n * 100) / 100;
+/** `n` to the four places the writer gives a number. */
+export const round = (n: number) => Math.round(n * 10000) / 10000;
 export const str = (attrs: Attrs, key: string) => attrs.get(key)?.value;
 
 const least = (m: number, v: number) => Math.min(m, v);

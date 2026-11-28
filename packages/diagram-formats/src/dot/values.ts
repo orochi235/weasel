@@ -171,8 +171,9 @@ export function dashOf(styles: readonly string[]): number[] | undefined {
 export const dashStyle = (dash: readonly number[]): string =>
   sameList(dash, DOTTED) ? 'dotted' : 'dashed';
 
-/** `n` as a DOT numeral, which has no exponent: to four places, in plain digits however large. */
-export function dotNumber(n: number): string {
-  const r = Math.abs(n) < 2 ** 53 / 10000 ? Math.round(n * 10000) / 10000 : Math.round(n);
+/** `n` as a DOT numeral, which has no exponent: to `places` places (four unset), in plain digits however large. */
+export function dotNumber(n: number, places = 4): string {
+  const scale = 10 ** places;
+  const r = Math.abs(n) < 2 ** 53 / scale ? Math.round(n * scale) / scale : Math.round(n);
   return Number.isFinite(r) && Math.abs(r) >= 1e21 ? BigInt(r).toString() : String(r);
 }

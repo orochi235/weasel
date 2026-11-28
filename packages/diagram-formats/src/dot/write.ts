@@ -10,6 +10,8 @@ const RANKDIR: Readonly<Record<LayoutDirection, string | null>> = { down: null, 
 const KEYWORDS = new Set(['node', 'edge', 'graph', 'digraph', 'subgraph', 'strict']);
 const COMPASS = new Set(['n', 'e', 's', 'w']);
 const POINTS_PER_INCH = 72;
+// Six places in inches carry a size in points to the four places the reader keeps.
+const INCH_PLACES = 6;
 
 /** `id` as DOT writes it: bare when it can be, else quoted. One holding a space past ASCII, such as a no-break space,
  *  is quoted too, since {@link lexDot} reads every space as one. */
@@ -66,8 +68,8 @@ function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
     color(out, 'fillcolor', own.fill), color(out, 'color', own.stroke), color(out, 'fontcolor', own.text),
     penwidth(own.strokeWidth),
     placed ? `pos="${dotNumber(node.at!.x + node.width! / 2)},${dotNumber(page - node.at!.y - node.height! / 2)}"` : null,
-    node.width !== undefined && Number.isFinite(node.width) ? `width=${dotNumber(node.width / POINTS_PER_INCH)}` : null,
-    node.height !== undefined && Number.isFinite(node.height) ? `height=${dotNumber(node.height / POINTS_PER_INCH)}` : null,
+    node.width !== undefined && Number.isFinite(node.width) ? `width=${dotNumber(node.width / POINTS_PER_INCH, INCH_PLACES)}` : null,
+    node.height !== undefined && Number.isFinite(node.height) ? `height=${dotNumber(node.height / POINTS_PER_INCH, INCH_PLACES)}` : null,
   ]);
 }
 
