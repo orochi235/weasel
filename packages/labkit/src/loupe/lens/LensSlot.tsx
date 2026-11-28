@@ -12,6 +12,7 @@ import { type LensSide, lensSides, splitRects } from './compare';
 import { paintDifference } from './difference';
 import { GridCanvas } from './GridCanvas';
 import {
+  captureStatus,
   LENS_SOURCE_KINDS,
   type LensCapture,
   type LensResolution,
@@ -22,7 +23,6 @@ import {
   type LensSources,
   requestsOf,
   resolveSource,
-  captureStatus,
   shownSource,
   sourceStatus,
   unavailableText,
