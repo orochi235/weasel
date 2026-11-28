@@ -129,3 +129,30 @@ it.each(['contain', 'none'])(
     }
   },
 );
+
+it('scrolls the shadow-tree scroller around the slot a slotted element sits in', () => {
+  const host = document.createElement('div');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const box = document.createElement('div');
+  for (const [k, v] of Object.entries({
+    clientWidth: 100,
+    scrollWidth: 100,
+    clientHeight: 100,
+    scrollHeight: 300,
+    scrollTop: 0,
+  }))
+    Object.defineProperty(box, k, { configurable: true, value: v });
+  box.style.overflowY = 'auto';
+  box.scrollBy = vi.fn();
+  box.append(document.createElement('slot'));
+  shadow.append(box);
+  const slotted = document.createElement('span');
+  host.append(slotted);
+  document.body.append(host);
+  try {
+    expect(scrollByWheel(slotted, wheel())).toBe(true);
+    expect(box.scrollBy).toHaveBeenCalledWith({ left: 0, top: 40 });
+  } finally {
+    host.remove();
+  }
+});

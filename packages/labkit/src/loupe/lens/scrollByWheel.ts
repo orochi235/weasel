@@ -39,8 +39,10 @@ function canMove(
   return delta > 0 ? from < room - 0.5 : from > 0.5;
 }
 
-/** The next element out, through a shadow root's host and out of a same-origin frame, as a scroll chains. */
+/** The next element out in the flat tree, through a slot, a shadow root's host and out of a same-origin frame, as a
+ *  scroll chains. */
 function parentOf(el: Element): Element | null {
+  if (el.assignedSlot) return el.assignedSlot;
   if (el.parentElement) return el.parentElement;
   const root = el.getRootNode();
   // A frame's ShadowRoot is not this realm's, so `instanceof` would miss it.
