@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { boundsOfPath, type View } from '@weasel-js/geom';
-import type { PathDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, GroupDrawCommand, ImageDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { insertPreviewCommands } from './insertPreviewCommands';
+
+const bitmap = {} as ImageBitmap;
+vi.mock('@weasel-js/renderer', async (load) => ({
+  ...(await load<typeof import('@weasel-js/renderer')>()),
+  getImageBitmap: (src: string) => (src === 'loaded.png' ? bitmap : undefined),
+}));
 
 const style = { fill: '#000', stroke: '#000', lineWidth: 1, dash: [] };
 const view = (sx: number, sy: number): View => ({ x: 0, y: 0, scale: { x: sx, y: sy } });
@@ -50,5 +56,29 @@ describe('insertPreviewCommands image', () => {
       bounds: { x: 0, y: 0, width: 20, height: 10 }, geometry: { kind: 'box' }, extras: undefined,
     } as Parameters<typeof insertPreviewCommands>[0], view(1, 1), style);
     expect(cmds.map((c) => c.kind)).toEqual(['path']);
+  });
+});
+
+describe('insertPreviewCommands copies far from the origin', () => {
+  it('keeps an unmoved copy exactly on the original', () => {
+    const v: View = { x: 1e9, y: 1e9, scale: { x: 1e5, y: 1e5 } };
+    const cmds = insertPreviewCommands({
+      kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'rect',
+      bounds: { x: 1e9 + 0.15, y: 1e9 + 0.15, width: 0.2, height: 0.2 }, geometry: { kind: 'box' }, extras: {},
+      copies: [[1, 0, 0, 1, 0, 0]],
+    }, v, style);
+    const copy = cmds.find((c): c is GroupDrawCommand => c.kind === 'group');
+    expect(Array.from(copy?.transform ?? [])).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  });
+
+  it('carries a mirror copy into screen space', () => {
+    // Mirrored about world x = 10 under a 2× view at x = 4: screen x = 2·(x − 4), so about screen x = 12.
+    const cmds = insertPreviewCommands({
+      kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'rect',
+      bounds: { x: 0, y: 0, width: 2, height: 2 }, geometry: { kind: 'box' }, extras: {},
+      copies: [[-1, 0, 0, 1, 20, 0]],
+    }, { x: 4, y: 0, scale: { x: 2, y: 3 } }, style);
+    const copy = cmds.find((c): c is GroupDrawCommand => c.kind === 'group');
+    expect(Array.from(copy?.transform ?? [])).toEqual([-1, 0, 0, 0, 1, 0, 24, 0, 1]);
   });
 });
