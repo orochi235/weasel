@@ -22,7 +22,6 @@ export interface DocumentFromSceneOptions {
 }
 
 type AnyScene = ReadScene & {
-  roots: readonly string[];
   renderOrderNodes(): readonly ReadNode[];
   doc: { get(key: string): unknown };
 };

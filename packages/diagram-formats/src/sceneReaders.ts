@@ -26,6 +26,7 @@ export interface ReadNode {
 export interface ReadScene {
   get(id: never): ReadNode | undefined;
   childrenOf(id: never): readonly string[];
+  roots: readonly string[];
 }
 
 type Paint = { paint?: { color?: unknown }; width?: unknown; dash?: unknown; trim?: unknown; markerStart?: unknown; markerEnd?: unknown };
