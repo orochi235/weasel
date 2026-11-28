@@ -52,17 +52,38 @@ function parentOf(el: Element): Element | null {
   }
 }
 
+/** Whether `el`, a scroller with room on `axis` that cannot move further, ends the scroll chain there through its
+ *  `overscroll-behavior`. The viewport's is the root's. */
+function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: number): boolean {
+  if (room <= 0) return false;
+  const doc = el.ownerDocument;
+  const viewport = el === doc.scrollingElement;
+  if (!viewport && !SCROLLS.has(style[axis])) return false;
+  const own = viewport ? (doc.defaultView ?? window).getComputedStyle(doc.documentElement) : style;
+  const behavior = axis === 'overflowX' ? own.overscrollBehaviorX : own.overscrollBehaviorY;
+  return behavior === 'contain' || behavior === 'none';
+}
+
 /**
  * Scrolls the nearest element at or above `from` that a user could scroll in the wheel's direction, as a browser does
- * for a trusted wheel and does not for a dispatched one. Returns whether anything moved.
+ * for a trusted wheel and does not for a dispatched one. Returns whether the wheel was spent: something moved, or a
+ * scroller's `overscroll-behavior` ended the chain.
  */
 export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
   for (let el: Element | null = from; el; el = parentOf(el)) {
     const { x: dx, y: dy } = wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
     const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
-    const x = canMove(el, 'overflowX', style, el.scrollLeft, el.scrollWidth - el.clientWidth, dx);
-    const y = canMove(el, 'overflowY', style, el.scrollTop, el.scrollHeight - el.clientHeight, dy);
-    if (!x && !y) continue;
+    const roomX = el.scrollWidth - el.clientWidth;
+    const roomY = el.scrollHeight - el.clientHeight;
+    const x = canMove(el, 'overflowX', style, el.scrollLeft, roomX, dx);
+    const y = canMove(el, 'overflowY', style, el.scrollTop, roomY, dy);
+    if (!x && !y) {
+      const held =
+        (dx !== 0 && holdsChain(el, 'overflowX', style, roomX)) ||
+        (dy !== 0 && holdsChain(el, 'overflowY', style, roomY));
+      if (held) return true;
+      continue;
+    }
     el.scrollBy({ left: x ? dx : 0, top: y ? dy : 0 });
     return true;
   }

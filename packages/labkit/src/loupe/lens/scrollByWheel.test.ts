@@ -98,3 +98,20 @@ it('scrolls an RTL scroller left from its right end and right from its left, and
     el.remove();
   }
 });
+
+it.each(['contain', 'none'])(
+  'spends the wheel at a scroller at its end whose overscroll-behavior is %s, leaving the page alone',
+  (behavior) => {
+    const root = tallRoot();
+    const el = scroller({ clientWidth: 100, scrollWidth: 100, clientHeight: 100, scrollHeight: 300, scrollTop: 200 });
+    el.style.overflowY = 'auto';
+    el.style.setProperty('overscroll-behavior-y', behavior);
+    try {
+      expect(scrollByWheel(el, wheel())).toBe(true);
+      expect(el.scrollBy).not.toHaveBeenCalled();
+      expect(root.scrollBy).not.toHaveBeenCalled();
+    } finally {
+      el.remove();
+    }
+  },
+);
