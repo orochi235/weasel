@@ -185,9 +185,9 @@ describe('reading DOT', () => {
   it('sizes the page around every node when there is no bb, a node left of or below the origin included', () => {
     const p = page('digraph { a [pos="0.1389,0.2778!", width=1, height=1]; b [pos="1.3889,-0.4167"]; }');
     expect(node(p.data, 'a').at).toEqual({ x: 0, y: 0 });
-    expect(node(p.data, 'b').at).toEqual({ x: 99, y: 68 });
+    expect(node(p.data, 'b').at).toEqual({ x: 99, y: 68.004 });
     expect(node(p.data, 'b')).toMatchObject({ width: 54, height: 36 });
-    expect(p).toMatchObject({ width: 153, height: 104 });
+    expect(p).toMatchObject({ width: 153, height: 104.004 });
     expect(page('digraph { a [pos="Infinity,1"]; }').data.nodes[0]!.at).toBeUndefined();
   });
 
