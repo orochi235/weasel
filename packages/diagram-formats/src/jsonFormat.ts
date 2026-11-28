@@ -1,5 +1,6 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
 import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
+import { plotDataProblem, sequenceDataProblem } from './jsonPageData';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
@@ -24,7 +25,7 @@ const isDiagramJson = (value: unknown): value is Partial<DiagramJson> =>
   value !== null && typeof value === 'object' && (value as { format?: unknown }).format === FORMAT;
 
 /** What keeps `page` from being drawn, as the end of a sentence, or `null` for none: an id, a finite size, and a `data`
- *  object, a graph's holding `nodes` and `edges` lists. */
+ *  object, a graph's holding `nodes` and `edges` lists, and a sequence's or a plot's the lists it is drawn from. */
 function pageProblem(page: Record<string, unknown>, kind: PageKind, version: number): string | null {
   const label = typeof page.id === 'string' ? `${JSON.stringify(page.id)} ` : '';
   if (typeof page.id !== 'string') return 'with no string id';
@@ -35,6 +36,8 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
   }
   const data = page.data;
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return `${label}with no data object`;
+  if (kind === 'sequence') return sequenceDataProblem(data as Record<string, unknown>, label);
+  if (kind === 'plot') return plotDataProblem(data as Record<string, unknown>, label);
   if (kind === 'graph') {
     const d = data as Record<string, unknown>;
     if (!Array.isArray(d.nodes) || !Array.isArray(d.edges)) return `${label}whose graph data has no nodes and edges lists`;
