@@ -10,7 +10,9 @@
  *   npm run test:fleet                 # HEAD
  *   npm run test:fleet -- <commit>     # any commit
  *   npm run test:fleet -- HEAD --node studio    # the rest goes to `onto test`
- *   npm run test:fleet -- --full       # every test, on a branch too
+ *   npm run test:fleet -- --full       # every test, on a branch too, ignoring the pass ledger
+ *   npm run test:fleet -- --no-ledger  # run what the pass ledger already covers too
+ *   npm run test:fleet -- --dry        # print the selection, run nothing
  *   npm run test:fleet -- --since <ref>   # select from what the branch changes past <ref>, not main
  *   npm run test:fleet -- --no-checks  # skip ci-checks.gate.ts's checks, which ran on this commit already
  *
@@ -18,13 +20,16 @@
  * beside a job running the rest, when one is free (`scripts/lib/fleet-parts.mjs`); WEASEL_FLEET_SPLIT=0,
  * or naming a node, keeps it one job.
  *
- * On a branch other than main, the test projects run only the files whose imports reach what the
- * branch changes, and the gate skips the slow checks whose inputs it leaves alone
- * (`scripts/lib/gate-inputs.mjs`). main runs everything.
+ * On a branch other than main, the test projects run only the files that depend by imported name on what
+ * the branch changes (`scripts/lib/test-plan.mjs`), and the gate skips the slow checks whose inputs it
+ * leaves alone (`scripts/lib/gate-inputs.mjs`). main runs everything. Either way, a file whose fingerprint
+ * already has a pass in the ledger is skipped, and the passes a run's log shows go on record
+ * (`scripts/lib/fleet-plan.mjs`).
  */
 import { fileURLToPath } from 'node:url';
 import { openCommitTree } from './lib/commit-tree.mjs';
 import { killOnSignal, runSuite } from './lib/fleet-parts.mjs';
+import { planRun, recordRun } from './lib/fleet-plan.mjs';
 import { armTree, changedFiles, lockScope, runsEverything } from './lib/fleet-tree.mjs';
 import { failedFileOf, firstFor, recordFailed } from './lib/fleet-first.mjs';
 import { SCOPED, TRIGGERS } from './lib/fleet-triggers.mjs';
@@ -37,14 +42,17 @@ const { values, positionals, rest } = cli(import.meta.url, {
   positionals: '[<commit>]',
   options: {
     since: { type: 'string', placeholder: '<ref>', description: 'select from what the branch changes past <ref>, not main' },
-    full: { type: 'boolean', description: 'run every test, on a branch too' },
+    full: { type: 'boolean', description: 'run every test, on a branch too, ignoring the pass ledger' },
+    'no-ledger': { type: 'boolean', description: 'run the files the pass ledger already covers too' },
+    dry: { type: 'boolean', description: 'print the selection and the files it would send, and run nothing' },
     'no-checks': { type: 'boolean', description: "skip ci-checks.gate.ts's checks, which ran on this commit already" },
   },
   passthrough: true,
   notes: 'Any other flag goes to `onto test`, e.g. `--node studio`.',
 });
-const { since, full = false, 'no-checks': noChecks = false } = values;
+const { since, full = false, dry = false, 'no-ledger': noLedger = false, 'no-checks': noChecks = false } = values;
 const ontoArgs = rest;
+const say = (line) => console.log(`fleet-test: ${line}`);
 const { commit, branch, tree, drop, git } = openCommitTree(ROOT, positionals[0] ?? 'HEAD', 'fleet-');
 const jobs = [];
 killOnSignal(jobs);
@@ -59,14 +67,12 @@ const isAncestor = (a, b) => {
 // The throwaway tree is detached, so onto cannot read the branch from it.
 if (branch && !ontoArgs.includes('--branch')) ontoArgs.unshift('--branch', branch);
 
-let status = 1;
-try {
-  console.log(`fleet-test: ${git('log', '-1', '--format=%h %s', commit)}${branch ? ` (${branch})` : ''}`);
+/** What the commit changes: against its pushed base for the tree check, and against main for selection. */
+const changesOf = () => {
   const base = git('merge-base', commit, 'origin/main');
   // onto's own check that the tree is still the one it synced cannot tell two sessions on this
   // machine apart, so the suite checks the tree itself: `scripts/fleet-tree.gate.ts`.
   const diff = (from) => changedFiles(git('diff', '--raw', '--no-renames', '--no-abbrev', '-z', from, commit));
-  const files = diff(base);
   // The node builds the tree on `base`, which must be pushed, but the branch changes only what it
   // adds to local main: unpushed main commits would otherwise count as the branch's own changes.
   const local = git('merge-base', commit, 'main');
@@ -78,28 +84,43 @@ try {
     : undefined;
   const lockAt = (ref) => JSON.parse(git('show', `${ref}:package-lock.json`));
   const locked = select?.includes('package-lock.json') ? lockScope(lockAt(newer), lockAt(commit)) : undefined;
-  const first = firstFor(ROOT, branch);
-  armTree(tree, { commit, branch: branch || undefined, files, select, reshaped, ...(locked !== undefined && { lockScope: locked }), ...(first.length > 0 && { first }), ...(noChecks && { checks: false }) }, { plan: true });
-  if (noChecks) console.log('fleet-test: --no-checks, so the gate skips the checks ci.yml runs as steps');
-  if (first.length > 0) console.log(`fleet-test: running first the ${first.length} file(s) this branch's last run failed in, stopping if one fails again`);
-  console.log(`fleet-test: tree check armed for ${commit.slice(0, 9)}, ${Object.keys(files).length} changed path(s)`);
-  if (select) console.log(`fleet-test: selecting from the ${select.length} path(s) the branch changes against ${newer.slice(0, 9)}`);
-  if (locked !== undefined) console.log(`fleet-test: the lockfile change reaches ${locked ? locked.join(', ') || 'no workspace' : 'external packages, so everything runs'}`);
-  console.log(
-    select
-      ? "fleet-test: running the tests the branch reaches, or all of them if it changes one of scripts/lib/fleet-triggers.mjs's triggers; --full runs them all"
-      : 'fleet-test: running every test',
-  );
+  return { base, newer, files: diff(base), select, reshaped, locked };
+};
+
+/** Arms the tree, runs the suite, and records what failed and what passed. */
+const runPlanned = async ({ base, newer, files, select, reshaped, locked }, first, plan) => {
+  const { tests } = plan;
+  armTree(tree, { commit, branch: branch || undefined, files, select, reshaped, ...(tests && { tests }), ...(locked !== undefined && { lockScope: locked }), ...(first.length > 0 && { first }), ...(noChecks && { checks: false }) }, { plan: true });
+  if (noChecks) say('--no-checks, so the gate skips the checks ci.yml runs as steps');
+  if (first.length > 0) say(`running first the ${first.length} file(s) this branch's last run failed in, stopping if one fails again`);
+  say(`tree check armed for ${commit.slice(0, 9)}, ${Object.keys(files).length} changed path(s)`);
+  if (select) say(`selecting from the ${select.length} path(s) the branch changes against ${newer.slice(0, 9)}`);
+  if (locked !== undefined) say(`the lockfile change reaches ${locked ? locked.join(', ') || 'no workspace' : 'external packages, so everything runs'}`);
   // onto remembers a suite's test count per scope to start the next run's bar from, and a branch's
   // few tests would otherwise seed a full run's.
-  const scope = !select || runsEverything(select, { triggers: TRIGGERS, scoped: SCOPED, lockScope: locked }) ? 'full' : 'branch';
+  const scope = !tests && (!select || runsEverything(select, { triggers: TRIGGERS, scoped: SCOPED, lockScope: locked })) ? 'full' : 'branch';
   const failed = [];
-  const onLine = (line) => {
+  const onLine = (line, part) => {
+    plan.collector.heard(line, part);
     const file = failedFileOf(line);
     if (file) failed.push(file);
   };
-  status = await runSuite({ tree, base, scope, ontoArgs, jobs, onLine, say: (line) => console.log(`fleet-test: ${line}`) });
+  const status = await runSuite({ tree, base, scope, ontoArgs, jobs, onLine, say });
   recordFailed(ROOT, branch, status === 0 ? [] : failed);
+  recordRun(plan, say);
+  return status;
+};
+
+let status = 1;
+try {
+  say(`${git('log', '-1', '--format=%h %s', commit)}${branch ? ` (${branch})` : ''}`);
+  const changes = changesOf();
+  const first = firstFor(ROOT, branch);
+  const plan = planRun({ tree, commit, changed: changes.select, lockScope: changes.locked, skip: !full && !noLedger, first, say });
+  if (dry) {
+    for (const test of plan.tests ?? []) console.log(`  ${test}`);
+    status = 0;
+  } else status = await runPlanned(changes, first, plan);
 } finally {
   drop();
 }

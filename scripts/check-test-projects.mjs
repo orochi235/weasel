@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { isVitestFile } from './lib/vitest-files.mjs';
 
 cli(import.meta.url, {
   summary:
@@ -21,25 +22,6 @@ cli(import.meta.url, {
 });
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-
-/** Suites run by another runner, and the config that runs them. */
-const NOT_VITEST = [
-  ['tests/visual/', 'playwright — npm run test:visual'],
-  ['tests/e2e/', 'playwright — npm run test:e2e:demos (helpers/ are vitest and stay in scope)'],
-  ['tests/perf/', 'playwright — npm run test:perf; vitest bench — npm run perf:bench (lib/ is vitest and stays in scope)'],
-  ['apps/draw/tests-e2e/', 'playwright — npm run test:e2e:draw'],
-  ['apps/forge/a11y.', 'the browser project with WEASEL_A11Y=1 — npm run test:a11y (a11y.shards is vitest and stays in scope)'],
-];
-
-/** Vitest directories inside a NOT_VITEST suite. */
-const VITEST_WITHIN = ['tests/e2e/helpers/', 'tests/perf/lib/', 'apps/forge/a11y.shards'];
-
-const isVitestFile = (path) => {
-  if (!/\.(test|spec)\.(ts|tsx|mts|mjs|js)$/.test(path)) return false;
-  return !NOT_VITEST.some(
-    ([prefix]) => path.startsWith(prefix) && !VITEST_WITHIN.some((dir) => path.startsWith(dir)),
-  );
-};
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
 
@@ -127,8 +109,8 @@ if (orphans.length > 0) {
       orphans.map((f) => `  ${f}`).join('\n') +
       `\n\nProjects \`npm test\` runs: ${projects.join(', ')}.\n` +
       'Widen one project\'s `include` in vitest.config.ts, or add a project.\n' +
-      'A suite that is deliberately run by another runner belongs in this\n' +
-      "script's NOT_VITEST list, with the command that runs it.",
+      'A suite that is deliberately run by another runner belongs in the\n' +
+      "NOT_VITEST list in scripts/lib/vitest-files.mjs, with the command that runs it.",
   );
   process.exit(1);
 }

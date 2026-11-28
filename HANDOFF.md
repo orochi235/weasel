@@ -201,3 +201,17 @@ Passed its tests and was never looked at by a person. Delete a line when someone
 
 - The animator's frame-cost and churn numbers are single runs on a busy machine.
   `node tests/perf/target-reads/run.mjs` on a quiet one is the check.
+
+## test-ledger branch (pass ledger + name-level selection), unfinished as of 2026-11-27
+
+Worktree `.worktrees/test-ledger`. Built: `scripts/lib/{module-links,test-deps,test-fingerprint,test-ledger,test-plan,fleet-plan,fleet-passes,fleet-daily,vitest-files}.mjs`,
+`scripts/fleet-daily.mjs`, `scripts/bench-test-select.mjs`, `--dry`/`--no-ledger` on `test:fleet`, `fleet-pass:` lines in the
+fail reporter, the marker's `tests` list. Unit tests pass one file at a time. Left:
+- `scripts/lib/fleet-triggers.test.ts` fails: a new test file is "unlisted" (reads the tree); add it to `TREE_READERS` or stop it globbing.
+- Measurements: "before" edgepan run done (rest 2295 files 5.3 min, browser 223 files 1.9 min, log
+  `/private/tmp/claude-501/tl/fleet-before-edgepan.log`). Branch `bench/before-booking` (7ba701486a, worktree `.worktrees/bench-before`)
+  still to run; then the "after" runs on this branch, and `node scripts/bench-test-select.mjs <14 fix shas>` into
+  `scripts/bench-test-select.runs.jsonl` (dry selection: module ~2300–2900 vs name ~580–700 files per narrow fix; select 0.3 s, fingerprint ~1 s).
+- docs/fleet.md + CLAUDE.md rule edits and the dated decision; `check:size`, eslint; one `test:fleet` on the tip; squash the WIP commit.
+- Daily run: launchd via `node scripts/fleet-daily.mjs --install`, to run after merge.
+- Then message weasel-63 to batch. Delete `bench/before-*` branches and the worktree after.

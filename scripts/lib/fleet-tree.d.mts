@@ -10,6 +10,8 @@ export interface TreeMarker {
   reshaped?: string[];
   /** When `select` holds the lockfile: the workspace directories its change touches, or null when it can reach any. */
   lockScope?: string[] | null;
+  /** The test files the controller planned for the run: name-level selection less what the pass ledger covers. */
+  tests?: string[];
 }
 export interface BranchChanges {
   changed: string[];
@@ -53,3 +55,5 @@ export function selection(
   env: Record<string, string | undefined>,
   opts: { always: string[]; triggers: string[]; scoped?: string[] },
 ): string[] | undefined;
+export function plannedTests(root: string, env: Record<string, string | undefined>): string[] | undefined;
+export function scopeOf(path: string, opts: { scoped?: string[]; lockScope?: string[] | null }): string[] | undefined;
