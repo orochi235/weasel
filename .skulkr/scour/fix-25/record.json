@@ -1,0 +1,178 @@
+{
+ "run": 25,
+ "area": "paint-kinds",
+ "commit": "45420e482c1e8f48ee31067e31b23b07a50fc727",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 8,
+ "started": "2026-11-28T14:30:06.787Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "45420e482c1e8f48ee31067e31b23b07a50fc727",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/meshKind.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/meshKind.ts",
+      "packages/paint-kinds/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/paintKinds.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Mesh `colorOf` reads the first patch even when it's invalid (scour): fixed 049a4171a1",
+     "sha": "049a4171a1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] `withPaintKind` throws on a mesh with no `patches` or a gradient with no `stops` (scour): fixed e8e78438e6",
+     "sha": "e8e78438e6"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] A seeded chunks tile gets a transparent ground (scour): fixed 56f9d109f5. The ground is now white or black, whichever contrasts with the chunk color; the same helper picks a gradient seed's end color.",
+     "sha": "56f9d109f5"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Gradient `colorOf` picks the first of several stops tied at the start, but the gradient paints the last (scour): fixed 3e915fb5d8",
+     "sha": "3e915fb5d8"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Only exact white seeds a ramp to black (scour): fixed 762b0d5050. Any color with relative luminance above 0.79 (contrast with white under 1.25) now ramps to black, so pure yellow does too. The existing `#fffffe → white` test encoded the defect and was replaced.",
+     "sha": "762b0d5050"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Removing a kind notifies subscribers before its draw half is dropped (scour): fixed 718e7a08d0",
+     "sha": "718e7a08d0"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Declaring a loader never notifies `paintKindRegistry` (scour): fixed 2299a40aa9. Declaring the loader and disposing it now both notify subscribers.",
+     "sha": "2299a40aa9"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] `derivedList` duplicates the registry's `createValuesReader` (scour): fixed 11961afca7. This is internal only, so there is no changeset and no failing test beforehand.",
+     "sha": "11961afca7"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour25-paint-kinds-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2788,
+     "total": 2788
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.3224524,
+   "minutes": 20.543566666666667
+  },
+  {
+   "n": 2,
+   "on": "3dc81d4d1a7e1a6afa1e409b6f6939a0260625fa",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/paint-kinds/src/svgNative.ts",
+      "packages/svg/src/paintServers.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] SVG export ignored the `toSvg` of an override of a built-in paint kind, scour: fixed 73a898ab2e. `nativeSvgKind` now counts a built-in kind as native only while its registered entry has no `toSvg` of its own. `paintServerXml` now runs the entry's `toSvg` before the built-in gradient and pattern writers, so an override exports with its own def, its fallback color and the `wzl:` namespace. The new tests in `svgNative.test.ts` and `gradients.test.ts` failed before the fix and pass after it.",
+     "sha": "73a898ab2e"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour25-paint-kinds-b2",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2786,
+     "total": 2786
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7251620000000001,
+   "minutes": 10.97075
+  }
+ ]
+}
