@@ -1,0 +1,647 @@
+{
+ "run": 31,
+ "area": "diagram-formats",
+ "commit": "7b8a1ba6c5000ec3d6aace8b5e35df708b6b6782",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 1,
+ "started": "2026-11-28T16:21:37.507Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7b8a1ba6c5000ec3d6aace8b5e35df708b6b6782",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/lex.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 64,
+     "total": 64
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.42510200000000004,
+   "minutes": 5.708733333333333
+  },
+  {
+   "n": 2,
+   "on": "5f378966493d6309d4695d1d127b7ee9af1abbd8",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts",
+      "packages/diagram-formats/src/dot/positions.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] scour: an empty `bb` made DOT `pos` read as points instead of inches — fixed e4110c96e4. `read.ts` now passes `bb` through the existing `keyword` helper, which treats `\"\"` as unset.",
+     "sha": "e4110c96e4"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b2",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 63,
+     "total": 63
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.34264479999999997,
+   "minutes": 4.364816666666667
+  },
+  {
+   "n": 3,
+   "on": "2ba29ca34ecbad9200ca75746c448c8485506266",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "not a defect",
+     "line": "[D6] DOT reader drops all positions when only an invisible node lacks pos (scour): not a defect (no longer applies). Commit 8e7e42203e (\"place a DOT page from its visible nodes only\") already makes `readDot` filter out invisible nodes before it calls `positions`. That commit also added the test \"keeps positions when only an invisible node has none\" in `read.edges.test.ts`.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.267411,
+   "minutes": 0.6632666666666667
+  },
+  {
+   "n": 4,
+   "on": "2ba29ca34ecbad9200ca75746c448c8485506266",
+   "defects": [
+    {
+     "id": "D49",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D49",
+     "verdict": "not a defect",
+     "line": "[D49] DOT invisible nodes warned about before being dropped (scour): not a defect (no longer applies). Commit 8e7e42203e (\"place a DOT page from its visible nodes only\") moved the `unseen` filter ahead of `readNode` in `readDot`, at `packages/diagram-formats/src/dot/read.ts:258`. I ran the ledger's scenario `digraph { a [style=invis, shape=star, color=\"/blues9/3\"] }` through `readDot` at 2ba29ca34e. Its only warning was `[\"DOT invisible nodes and edges were left out: a.\"]`.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.26108780000000004,
+   "minutes": 1.4706833333333333
+  },
+  {
+   "n": 5,
+   "on": "2ba29ca34ecbad9200ca75746c448c8485506266",
+   "defects": [
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/values.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] DOT reader dropped the color `invis` with a warning instead of reading it as transparent (scour): fixed 6263ee83ac",
+     "sha": "6263ee83ac"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b5",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 66,
+     "total": 66
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.32719000000000004,
+   "minutes": 4.2541166666666665
+  },
+  {
+   "n": 6,
+   "on": "b30626edf1bbf59cb5e9b0bd7905fb1c1eaf76f4",
+   "defects": [
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/values.ts",
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D40",
+     "verdict": "not a defect",
+     "line": "[D40] DOT writer writes doubleEllipse as doublecircle (scour): not a defect (no longer applies). Commit 02be127b9d already changed `SHAPE_NAMES` in `packages/diagram-formats/src/dot/values.ts:121` to write `doubleEllipse` as `shape=ellipse, peripheries=2`. `outlineOf` reads an ellipse with two or more peripheries back as `doubleEllipse`. `read.place.test.ts:57-59` covers both directions.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.2098858,
+   "minutes": 0.28005
+  },
+  {
+   "n": 7,
+   "on": "b30626edf1bbf59cb5e9b0bd7905fb1c1eaf76f4",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "not a defect",
+     "line": "[D14] DOT writer quotes an unparseable color without escaping it (scour) — not a defect (no longer applies): `color()` in `packages/diagram-formats/src/dot/write.ts:44` now runs `tryParseColor` first and leaves out any color paint can't parse, with a warning. So `url(\"#g\")` is never written. Everything that parses goes through `hexColor` and comes out as hex or a bare color name, which can't hold a quote. I checked this with a throwaway test on `url(\"#g\")`, `\"red\"`, `red\"`, `rgb(1,2,3)\"` and `#ff0000\"`: paint rejected every one. Every color attribute the writer emits goes through `color()`, apart from the literal `color=\"\"` and `fontcolor=\"\"` on clusters. `write.values.test.ts:24` already covers the warning for dropped colors.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.2609136,
+   "minutes": 1.1056166666666667
+  },
+  {
+   "n": 8,
+   "on": "b30626edf1bbf59cb5e9b0bd7905fb1c1eaf76f4",
+   "defects": [
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] DOT writer drops an edge whose end is on no node or box of the page, with no warning (scour): fixed 5573129f61",
+     "sha": "5573129f61"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b8",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 117,
+     "total": 117
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.3720231999999999,
+   "minutes": 16.320716666666666
+  },
+  {
+   "n": 9,
+   "on": "8fa856f69aca8e9dcdd9acaf63d0ae8a8d16fc64",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts",
+      "packages/diagram-formats/src/graphWrite.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "not a defect",
+     "line": "[D16] DOT writer drops a graph page's notation and layout without warning (scour) | not a defect (no longer applies): commit 7b156d6f91 already handles both. For a non-flowchart notation, `writeDot` adds `DOT has no class diagram; the page was written as a plain graph.` (packages/diagram-formats/src/dot/write.ts). For a non-layered layout or any layout options, `graphOut` adds `DOT holds no layout settings; the page's layout and its options were dropped.` (packages/diagram-formats/src/graphWrite.ts). The test at packages/diagram-formats/src/dot/write.values.test.ts:49–53 writes a page with `layout: { name: 'tree' }` and `notation: 'class'` and checks that both warnings appear.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.2774150000000001,
+   "minutes": 0.28713333333333335
+  },
+  {
+   "n": 10,
+   "on": "8fa856f69aca8e9dcdd9acaf63d0ae8a8d16fc64",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/exportPage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] exportPageOf climbs into the page run, scour: fixed 41c2adb026",
+     "sha": "41c2adb026"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b10",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 60,
+     "total": 60
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.47200660000000005,
+   "minutes": 4.229733333333333
+  },
+  {
+   "n": 11,
+   "on": "191bd66032948bb32d1360aa2fc4612765ad5e7c",
+   "defects": [
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphRead.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] DOT HTML labels decode only six named entities (scour): fixed b7ad08a5a6. New `htmlEntities.ts` holds the full HTML 4 table, 252 names plus `apos`, checked against the `entities` package. `lang` and `rang` stay at U+2329/U+232A as in HTML 4 and Graphviz, not HTML5's remap. Names now match by exact case (`&Eacute;` and `&eacute;` differ). The six old names still read in any case. Mermaid's `#name;` form gets the full table too.",
+     "sha": "b7ad08a5a6"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b11",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 124,
+     "total": 124
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5450396,
+   "minutes": 4.397916666666666
+  },
+  {
+   "n": 12,
+   "on": "661984cf2e4f9eff257656fd4d714dc7e7c068b3",
+   "defects": [
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphRead.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] `&x<hex>;` read as a hex reference in decodeEntities (scour): fixed 6fafcc6833. Only `&#x…;` is read as hex now. I also removed the `#x…;` hex form from the Mermaid `hash` branch, because the bare `#?` caused the same bug there. That rests on my memory of Mermaid's own entity encoder, which I did not check here: it passes `#x41;` through as the name `&x41;` and never reads it as hex. The changeset is `.changeset/entity-names-not-hex.md`.",
+     "sha": "6fafcc6833"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b12",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 124,
+     "total": 124
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.397096,
+   "minutes": 3.8760666666666665
+  },
+  {
+   "n": 13,
+   "on": "6bb67a17f62b3c2d179a5699c9bc5cab0a038fb4",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphWrite.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "Connector from a container on the written page to another page, dropped with no warning (scour) [D10]: fixed 27b66c98d5",
+     "sha": "27b66c98d5"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b13",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 117,
+     "total": 117
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.39042760000000004,
+   "minutes": 6.755433333333333
+  },
+  {
+   "n": 14,
+   "on": "45e2b460797409716eda73367d19fa49da70f708",
+   "defects": [
+    {
+     "id": "D52",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/jsonFormat.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D52",
+     "verdict": "fixed",
+     "line": "[D52] The JSON reader passed plot and sequence page data through without checking it (from scour): fixed in 32b547ce6c. Follow-up 6d6633e2f1 reads the plot data's chart kind and lists as own keys only, which `check:proto-index` required. A sequence page now needs `participants` and `steps` lists, participants with string ids, steps it can place (fragments checked down through their sections), and well-formed `boxes` if it has any. A plot page needs a known chart kind and, as a list of objects, each list that kind is drawn from. A bad page is refused with an error that names the page.",
+     "sha": null
+    }
+   ],
+   "commits": 2,
+   "branch": "scour31-diagram-formats-b14",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 54,
+     "total": 54
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7275537999999999,
+   "minutes": 7.502316666666666
+  },
+  {
+   "n": 15,
+   "on": "05e242f6c097e2a887a256b1bde990bef4f59c05",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/jsonFormat.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not a defect",
+     "line": "[D1] A sequence or plot page whose data lacks its lists reads without an error (scour): not a defect (no longer applies). Commit 6e92221e15 added `sequenceDataProblem` and `plotDataProblem` to `pageProblem`, and 05e242f6c0 tightened the plot check, so `read` now refuses those pages and a test covers it.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.20286740000000003,
+   "minutes": 0.7326666666666667
+  },
+  {
+   "n": 16,
+   "on": "05e242f6c097e2a887a256b1bde990bef4f59c05",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/jsonFormat.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] JSON version that is a fraction or below 1 gets read as version 1 (scour): fixed ce9e9c4d1a. The reader now refuses any version that is not a whole number of at least 1, the same way it refuses one newer than itself. Two existing tests fed it version 0, which no writer ever produced (version 1 was the first). I changed them to 1: the shrunk counterexample in `jsonFormat.shrunk.test.ts`, and the \"readable\" generator in `formats.pbt.test.ts`.",
+     "sha": "ce9e9c4d1a"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b16",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 55,
+     "total": 55
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.39733519999999994,
+   "minutes": 6.223433333333333
+  },
+  {
+   "n": 17,
+   "on": "fca3c5450636bfd9108998039028dce7b8c48e24",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/markReaders.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] readMarks stops at the first missing mark index and drops every later mark (scour): fixed b19673b32e. It now collects mark ids from three places: the shape's children, where path marks live; its siblings and the scene roots, where text marks live. It reads them in index order. A plain child walk would have missed every text mark, because those are not the shape's children. `ReadScene` gains `roots`, which `fromScene`'s scene already supplied. There is a changeset, `diagram-read-marks-past-gap.md`.",
+     "sha": "b19673b32e"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b17",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 62,
+     "total": 62
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6099365999999999,
+   "minutes": 5.326083333333333
+  },
+  {
+   "n": 18,
+   "on": "f4f0f73965486a4dde69dcaaaa777cad324d3f9d",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/pageLayout.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] laidOutPage sized the page from boxes only and ignored laid-out routes (scour): fixed 743c7d9821. The page's size and shift now also cover every route point (`routed` and `waypoints`) and the box of every edge label, both the one along the edge and the ones at each end. A label's spec carries only its size, and its place is worked out from the edge's path. So the new `labelBoxes.ts` adds the specs to a throwaway scene to read where each label lands. The new test lays out a back edge and checks that its route and labels sit inside the margin. Before the fix it failed for the route (x=236 on a page 236 wide) and for the mid label. Changeset: `diagram-layout-page-holds-routes.md`.",
+     "sha": "743c7d9821"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour31-diagram-formats-b18",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 132,
+     "total": 132
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.1760336000000002,
+   "minutes": 11.56285
+  },
+  {
+   "n": 19,
+   "on": "a811fcda3ff191ab38122e8a03c81d16b6d737b3",
+   "defects": [
+    {
+     "id": "D54",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/sceneReaders.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D54",
+     "verdict": "not a defect",
+     "line": "[D54] pool left out of a nested container's members on export (scour): not a defect. The diagram data format has no way to hold a pool inside a container, so adding it to `members` would change nothing. On import, `resolveContainers` (`packages/diagram/src/dataContainers.ts:89-95`) skips any member that is a region whose role isn't `container`, and its docstring says it skips pools. In the editor, `diagramCanDropInto` (`packages/diagram/src/containers/canDropInto.ts:45`) won't drop a pool into any region. Even if `membersOf` listed the pool, the reimported pool would still end up at top level.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.31803780000000004,
+   "minutes": 0.4819833333333333
+  }
+ ]
+}
