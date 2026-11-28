@@ -7,7 +7,7 @@ import type { RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { deepEqual } from '@weasel-js/registry';
 import {
-  DEFAULT_PORTS, EDGE_STROKE_WIDTH, HEADER_PAD, clusterLabelIdOf, NODE_STROKE_WIDTH, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramContainerOf, diagramEdgeOf, layoutOwnsPort,
+  DEFAULT_PORTS, EDGE_STROKE_WIDTH, HEADER_PAD, clusterLabelIdOf, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramContainerOf, diagramEdgeOf, layoutOwnsPort,
   layoutOwnsRoute, poolAxisOf, sequencePartOf, sequenceRootOf, titleIdOf, type DataContainer, type DataEdge, type DataCluster, type DataLane, type DataNode, type DiagramLabel,
   type DiagramRouter, type DiagramTheme, type EdgeStyle, type NodeStyle, type BodyDivider, type BodyLayout, type HeaderBand, type Row,
 } from '@weasel-js/diagram';
@@ -259,13 +259,17 @@ export function readEdge(
   };
 }
 
-/** The colors a region shows that `themed` does not give it: its box's, and its title's as `text`. */
-function regionColors(scene: ReadScene, node: ReadNode, themed: NodeStyle): Partial<NodeStyle> | undefined {
+/** The colors a region shows that `themed` does not give it: its box's, its outline's width, and its title's as `text`.
+ *  `width` is the outline's width when the style sets none. */
+function regionColors(scene: ReadScene, node: ReadNode, themed: NodeStyle, width: number): Partial<NodeStyle> | undefined {
   const data = dataOf(node);
   const title = scene.get(titleIdOf(node.id) as never);
   return ownColors<NodeStyle>(
-    { fill: colorOf(data.fill), stroke: colorOf(data.stroke), text: title === undefined ? undefined : colorOf(dataOf(title).fill) },
-    themed, traitOf(node)?.ownStyle,
+    {
+      fill: colorOf(data.fill), stroke: colorOf(data.stroke), text: title === undefined ? undefined : colorOf(dataOf(title).fill),
+      strokeWidth: data.stroke?.width as number | undefined,
+    },
+    { ...themed, strokeWidth: themed.strokeWidth ?? width }, traitOf(node)?.ownStyle,
   );
 }
 
@@ -301,7 +305,7 @@ export function readRegion(scene: ReadScene, node: ReadNode, page: Vec2, theme: 
     ...(container.fitted === true ? {} : { box: { ...moved(pose, page), width: pose.width, height: pose.height } }),
     ...(trait.pinned === true ? { pinned: true } : {}),
     ...optional('style', style),
-    ...optional('colors', regionColors(scene, node, themed)),
+    ...optional('colors', regionColors(scene, node, themed, NODE_STROKE_WIDTH)),
   };
 }
 
@@ -318,7 +322,8 @@ function lanesOf(scene: ReadScene, poolId: string, axis: 'x' | 'y', theme: Diagr
       ...optional('label', textOf(scene, titleIdOf(lane.id))),
       size: axis === 'y' ? pose.height : pose.width,
       ...(members.length > 0 ? { members } : {}),
-      ...optional('colors', regionColors(scene, lane, dataRegionStyle({ role: 'lane' }, theme, i))),
+      // A lane's outline is always LANE_STROKE_WIDTH wide, whatever its style says.
+      ...optional('colors', regionColors(scene, lane, { ...dataRegionStyle({ role: 'lane' }, theme, i), strokeWidth: LANE_STROKE_WIDTH }, LANE_STROKE_WIDTH)),
     };
   });
 }

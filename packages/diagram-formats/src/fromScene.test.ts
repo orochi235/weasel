@@ -141,6 +141,21 @@ describe('documentFromScene', () => {
     expect(back.rows?.slice(1)).toEqual(rows.slice(1));
   });
 
+  it("reads a container's and a pool's own stroke width, and no lane's", () => {
+    const doc: DiagramDocument = { pages: [{ kind: 'graph', id: 'p', width: 300, height: 200, data: {
+      nodes: [{ id: 'a', lines: ['A'], at: { x: 20, y: 40 } }], edges: [],
+      containers: [
+        { id: 'k', role: 'container', members: ['a'], colors: { strokeWidth: 3 } },
+        { id: 'q', role: 'pool', box: { x: 100, y: 0, width: 150, height: 100 }, colors: { strokeWidth: 4 }, lanes: [{ id: 'l', size: 100 }] },
+      ],
+    } }] };
+    const back = asGraph(documentFromScene(drawnScene(documentSpecs(doc, { measure: MEASURE, theme: THEME }))).pages[0]!).data.containers!;
+    expect(back.find((c) => c.id === 'k')!.colors).toEqual({ strokeWidth: 3 });
+    const pool = back.find((c) => c.id === 'q')!;
+    expect(pool.colors).toEqual({ strokeWidth: 4 });
+    expect(pool.lanes![0]!.colors).toBeUndefined();
+  });
+
   it("reads a container's reorder axis, as it does a cluster's", () => {
     const doc: DiagramDocument = { pages: [{ kind: 'graph', id: 'p', width: 300, height: 200, data: {
       nodes: [{ id: 'a', lines: ['A'], at: { x: 20, y: 40 } }, { id: 'b', lines: ['B'], at: { x: 120, y: 40 } }], edges: [],
