@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeWorldPose, createScene, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { composeWorldPose, createPageRun, createScene, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
 import { diagramScene, offPageOps, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row } from '@weasel-js/diagram';
 import { documentFromScene } from './fromScene';
 import { documentSpecs } from './toScene';
@@ -53,6 +53,16 @@ describe('documentFromScene', () => {
     const page = asGraph(documentFromScene(scene).pages[0]!);
     expect({ width: page.width, height: page.height }).toEqual({ width: 360, height: 30 });
     expect(page.data.nodes.map((n) => n.at)).toEqual([{ x: 0, y: 0 }, { x: 300, y: 0 }]);
+  });
+
+  it('measures a page around its shapes only, leaving out an empty page run', () => {
+    const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    createPageRun(scene, []);
+    const specs = diagramScene({ nodes: [{ id: 'a', at: { x: 500, y: 400 }, width: 60, height: 30 }], edges: [] }, { layout: 'none' });
+    for (const spec of specs) scene.add(spec as never);
+    const page = asGraph(documentFromScene(scene).pages[0]!);
+    expect({ width: page.width, height: page.height }).toEqual({ width: 60, height: 30 });
+    expect(page.data.nodes[0]!.at).toEqual({ x: 0, y: 0 });
   });
 
   it('puts each shape on the page it sits on, at its place on that page', () => {
