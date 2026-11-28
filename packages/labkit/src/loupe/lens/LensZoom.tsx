@@ -12,6 +12,23 @@ import { zoomTrackOf } from './lensZoomTrack';
 const times = (factor: number): string => qty(factor, multiplier()).text;
 const STOPS = FACTOR_STOPS.map((value) => ({ value, label: times(value) }));
 
+/** Runs `fn` once `e`, being dispatched now, has reached its last listener: its bubble to `view`, or, if a listener
+ *  stopped it short of there, the next task. */
+function afterDispatch(view: Window, e: Event, fn: () => void): void {
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    view.removeEventListener(e.type, onBubble);
+    fn();
+  };
+  const onBubble = (ev: Event) => {
+    if (ev === e) finish();
+  };
+  view.addEventListener(e.type, onBubble);
+  view.setTimeout(finish, 0);
+}
+
 /** Props for `<LensZoom>`. */
 export interface LensZoomProps<C> {
   scene: LensScene<C>;
@@ -52,8 +69,9 @@ export function LensZoom<C>({
     const end = (e: PointerEvent) => {
       if (e.pointerId !== down.pointerId) return;
       stop();
-      // After the slider's own listeners for this event, so its commit lands in the press's undo entry first.
-      queueMicrotask(() => {
+      // After every listener of this event, the slider's included, so its commit lands in the press's undo entry
+      // first. A browser runs microtasks between listeners, so a microtask here would come before the slider's.
+      afterDispatch(view, e, () => {
         gesture.current += 1;
         releaseRef.current?.();
       });
