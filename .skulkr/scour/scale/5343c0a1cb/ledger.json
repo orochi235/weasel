@@ -1,0 +1,186 @@
+{
+ "area": "scale",
+ "commit": "5343c0a1cb32bf1ed0a999169794ef5d8331bd7a",
+ "files": [
+  "packages/scale/src/band.ts",
+  "packages/scale/src/index.ts",
+  "packages/scale/src/linear.ts",
+  "packages/scale/src/log.ts",
+  "packages/scale/src/ordinal.ts",
+  "packages/scale/src/pbt.fixture.ts",
+  "packages/scale/src/polar.ts",
+  "packages/scale/src/replacedFormat.ts",
+  "packages/scale/src/tickFormat.ts",
+  "packages/scale/src/time.ts",
+  "packages/scale/src/types.ts",
+  "packages/scale/src/warp.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.3431646,
+   "minutes": 4.5861833333333335,
+   "at": "2026-11-28T13:08:09.158Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7880910000000001,
+   "minutes": 2.8291000000000004,
+   "at": "2026-11-28T13:10:59.062Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6656310000000001,
+   "minutes": 2.3362666666666665,
+   "at": "2026-11-28T13:13:19.442Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7617750000000001,
+   "minutes": 2.74975,
+   "at": "2026-11-28T13:16:04.595Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6563018,
+   "minutes": 2.3707333333333334,
+   "at": "2026-11-28T13:18:27.033Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "warpTicks is quadratic in the tick count, so a large `count` hangs a pow or warp scale's `ticks`",
+   "where": "packages/scale/src/warp.ts:72 (warpTicks)",
+   "severity": "low",
+   "scenario": "`powScale({ domain: [0, 1e6], range: [0, 1], exponent: 0.5 }).ticks(200_000)`. `tickCount` lets `n` go up to 250,000. Each of the n+1 `roundNear` calls filters 11 candidates with `taken.includes(c)` over every tick placed so far, about 11·n²/2 comparisons (≈3e11 at the cap). The call hangs where a linear scale's `ticks` at the same count returns at once. The cap is meant to stop a hang (\"short of a hang\"), so the work should stay linear, using a `Set` for `taken`.",
+   "fix": [
+    "packages/scale/src/warp.ts"
+   ],
+   "size": "function",
+   "cause": "linear `includes` over the ticks placed so far",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "formatInstant writes years past 9999 without ISO 8601's `+`, so they don't sort as years",
+   "where": "packages/scale/src/time.ts:105 (isoYear)",
+   "severity": "low",
+   "scenario": "`formatInstant(Date.UTC(12000, 0, 1), 'year')` gives `\"12000\"`, which sorts before `\"9999\"`. ISO 8601 expanded years read `+012000`. A `Date` holds years up to 275760, and the docstring promises years that \"read and sort as years\". The fix is to sign years above 9999 the way negative years already are.",
+   "size": "line",
+   "cause": "only negative years get a sign",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "logScale accepts an infinite domain end and maps every value to NaN instead of throwing",
+   "where": "packages/scale/src/log.ts:28 (logScale)",
+   "severity": "low",
+   "scenario": "`logScale({ domain: [1, Infinity], range: [0, 100] })` passes the `d0 > 0 && d1 > 0` guard. `l1` is Infinity, so `position(10)` is `(1 - 0) / Infinity` → 0 for every finite value, `ticks()` is `[]`, and `invert` returns Infinity for anything past the start. The guard already rejects a base that isn't finite. A domain end that isn't finite should throw the same way, rather than giving an axis where every value sits at `r0`.",
+   "size": "line",
+   "cause": "guard checks only the sign, not finiteness",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A log axis over two decades whose domain doesn't start on a power of the base gets only two ticks, where one starting on a power gets seven",
+   "where": "packages/scale/src/log.ts:52 (logScale, powerTicks)",
+   "severity": "medium",
+   "scenario": "`logScale({ domain: [2, 200], range: [0, 300] }).ticks()` (count 5). `first = floor(log10 2) = 0`, `last = ceil(log10 200) = 3`, so `last - first = 3` is not under `count / 2 = 2.5` and the 2s and 5s are skipped: the ticks are `[10, 100]`. The same two-decade span starting on a power, `[1, 100]`, gives `[1, 2, 5, 10, 20, 50, 100]`, and `[20, 1000]` (1.7 decades) gives six. Any domain that straddles decade boundaries at both ends (`[5, 500]`, `[0.2, 20]`, `[3, 300]`) is under-ticked to two labels. The decision should use the span the domain covers (`hi - lo` in logs, 2.0 here), not the outward-rounded decade count, which overstates it by up to two.",
+   "size": "line",
+   "cause": "decade count rounded outward at both ends",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A log scale spanning up to two decades with only one power of the base inside falls back to linear ticks, leaving most of the axis bare",
+   "where": "packages/scale/src/log.ts:69 (logScale, `linear`)",
+   "severity": "medium",
+   "scenario": "`logScale({ domain: [2, 99], range: [0, 300] }).ticks()` → `powerTicks(0, false, 2)` finds only 10, so `linear` is true and ticks are `tickStep(2, 99, 5)` = 20 → `[20, 40, 60, 80]`. On the log axis 20 sits at log(10)/log(49.5) ≈ 59% of the range, so the lower 59% has no tick at all and the four ticks crowd the top 40%. The same applies to `[0.3, 8]` (only 1 inside → 2, 4, 6, 8) and `[15, 900]` (only 100 inside → 200…800, bottom ~63% empty). The comment's premise (\"a domain holding fewer than two powers is nearly linear across it\") does not hold: these domains span 1.4–1.8 decades. They should get 1/2/5 multiples (2, 5, 10, 20, 50 for `[2, 99]`), which `powerTicks` already produces for few decades. Only domains within about a factor of ~3 are nearly linear.",
+   "fix": [
+    "packages/scale/src/log.ts"
+   ],
+   "size": "function",
+   "cause": "linear fallback keyed on power count, not 1/2/5 count or span",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  }
+ ],
+ "lines": 923
+}
