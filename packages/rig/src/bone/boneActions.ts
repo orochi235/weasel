@@ -3,7 +3,7 @@ import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/history';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
-import { unplaceSkeleton, type RigNodeData } from '@weasel-js/core';
+import { rigMembersOf, unplaceSkeleton, type RigNodeData } from '@weasel-js/core';
 import { addJoint, dropSkinJoints, jointAt, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
 import { sceneReach, type PlacedRig } from './placedRig';
@@ -48,22 +48,17 @@ function commitSkeleton(
   const ops: Op[] = [coreOps.setData({
     id, from: node.data, to: { ...(node.data as object), skeleton: unplaceSkeleton(next, node.pose) }, label,
   })];
-  const strip = (parent: NodeId): void => {
-    for (const child of scene.childrenOf(parent)) {
-      const data = scene.get(child)?.data as RigNodeData | null | undefined;
-      if (data) {
-        const kept = data.skin && dropSkinJoints(data.skin, removed);
-        const unbind = data.joint !== undefined && removed.includes(data.joint);
-        if ((kept && kept !== data.skin) || unbind) {
-          const to: RigNodeData = { ...data, ...(kept ? { skin: kept } : {}) };
-          if (unbind) delete to.joint;
-          ops.push(coreOps.setData({ id: child, from: data, to, label }));
-        }
-      }
-      strip(child);
+  for (const child of removed.length > 0 ? rigMembersOf(scene, id) : []) {
+    const data = scene.get(child)?.data as RigNodeData | null | undefined;
+    if (!data) continue;
+    const kept = data.skin && dropSkinJoints(data.skin, removed);
+    const unbind = data.joint !== undefined && removed.includes(data.joint);
+    if ((kept && kept !== data.skin) || unbind) {
+      const to: RigNodeData = { ...data, ...(kept ? { skin: kept } : {}) };
+      if (unbind) delete to.joint;
+      ops.push(coreOps.setData({ id: child, from: data, to, label }));
     }
-  };
-  if (removed.length > 0) strip(id);
+  }
   commitOps({ ...deps, scene }, ops, label);
 }
 

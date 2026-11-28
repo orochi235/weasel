@@ -61,6 +61,18 @@ describe('rigFromNode', () => {
     expect(parts.bindings).toEqual({ lower: [hand, cuff] });
   });
 
+  it('leaves what is under a nested rig to that rig, and binds the nested rig node itself', () => {
+    const { scene, rig, sleeve } = rigScene();
+    const elbow = scene.add({ kind: 'group', layer: 'main', parent: rig, pose: BOX, data: { skeleton: ARM, joint: 'lower' } });
+    scene.add({
+      kind: 'mark', layer: 'main', parent: elbow, pose: { x: 100, y: 95, width: 100, height: 10 },
+      data: { path: { kind: 'rect', x: 100, y: 95, width: 100, height: 10 }, skin: SLEEVE },
+    });
+    const parts = rigFromNode(scene, rig);
+    expect(Object.keys(parts.skins)).toEqual([sleeve]);
+    expect(parts.bindings.lower).toContain(elbow);
+  });
+
   it('gathers the skin of a node whose id is `__proto__` as its own entry', () => {
     const { scene, rig } = rigScene();
     scene.add({

@@ -70,7 +70,7 @@ function setup(settings?: KitSettingsOverrides, initialSkin?: Skin) {
   };
   const layers = result.current.overlay as RenderLayer<unknown>[];
   const painted = (i: number) => layers[i].draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 });
-  return { scene, state, stroke, click, skin, painted, deps, actionOf, tool: result.current };
+  return { scene, rig, state, stroke, click, skin, painted, deps, actionOf, tool: result.current };
 }
 
 describe('useWeightTool', () => {
@@ -202,6 +202,19 @@ describe('useWeightTool', () => {
     read();
     t.click(122, 120, false, tuned.params);
     expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+  });
+
+  it('leaves the paths under a nested rig to that rig', () => {
+    const t = setup();
+    const inner = t.scene.add({ kind: 'group', layer: 'main', parent: t.rig, pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
+    const glove = t.scene.add({
+      kind: 'mark', layer: 'main', parent: inner, pose: { x: 110, y: 120, width: 10, height: 10 },
+      data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 120, y: 120 }, { x: 120, y: 130 }]) },
+    });
+    t.state.setActive('a');
+    t.stroke([[110, 120], [120, 125]]);
+    expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+    expect(t.scene.get(glove)!.data.skin).toBeUndefined();
   });
 
   it('declines to paint with no joint active', () => {

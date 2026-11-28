@@ -154,6 +154,20 @@ describe('useBoneTool', () => {
     expect(t.scene.get(cuff)!.data).toEqual({ joint: 'joint3', label: 'cuff' });
   });
 
+  it('leaves the skins and bindings under a nested rig alone when removing a joint of the same name', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150]);
+    const inner = t.scene.add({
+      kind: 'group', layer: 'main', parent: t.rig, pose: { x: 0, y: 0, width: 10, height: 10 },
+      data: { skeleton: { joints: [{ name: 'joint2', parent: null, bind: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 } }] } },
+    });
+    const cuff = t.scene.add({ kind: 'mark', layer: 'main', parent: inner, pose: { x: 0, y: 0, width: 5, height: 5 }, data: { joint: 'joint2', skin: { joint2: [1] } } });
+    t.state.setActive('joint2');
+    t.fire('bone.remove');
+    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 0] });
+    expect(t.scene.get(cuff)!.data).toEqual({ joint: 'joint2', skin: { joint2: [1] } });
+  });
+
   it('declines Delete and Escape with no joint active, and everything with no rig', () => {
     const t = setup();
     expect(t.fire('bone.remove')).toBe(false);

@@ -4425,3 +4425,10 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): `spacedTicks` throws a `RangeError` for a negative `inset`, and a `minSpacing` that
   would lay more than `MAX_TICKS` ticks takes a coarser step rather than throwing; a scale's `ticks(count)` holds
   `count` to a quarter of `MAX_TICKS` the same way.
+
+## Audit scour fix twenty-three (2026-11-28): rig
+
+- 2026-11-28 (the fixer's call): a node under a rig whose data has a `skeleton` of its own is a rig of its own. The
+  outer rig binds that node (its `joint`, its `skin`) but nothing under it: `rigFromNode`, `useRigNode`, the bone
+  tool's joint removal, and the weight brush all stop there (`rigMembersOf`). Reading every descendant, so that two
+  rigs share the paths under the inner one, was the alternative.

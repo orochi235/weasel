@@ -7,7 +7,7 @@ import { commitOps } from '@weasel-js/core';
 import type { RigNodeData } from '@weasel-js/core';
 import { jointAt } from '@weasel-js/animator';
 import { toSkinPolygon, type Skin } from '@weasel-js/animator';
-import { dataRestPath } from '@weasel-js/core';
+import { dataRestPath, rigMembersOf } from '@weasel-js/core';
 import { brushWeights, jointShares, setJointWeights } from '@weasel-js/animator';
 import { sceneReach, type PlacedRig } from '../bone/placedRig';
 import type { RigEditState } from '../bone/rigEditState';
@@ -37,7 +37,7 @@ export interface WeightEnv {
   paint(next: ReadonlyMap<NodeId, Skin> | null): void;
 }
 
-/** Every path under the rig node, with what `env.painted()` holds for it in place of its
+/** Every path the rig node binds (see `rigMembersOf`), with what `env.painted()` holds for it in place of its
  *  `data.skin`. */
 export function weighedPaths(env: Pick<WeightEnv, 'scene' | 'placed' | 'painted'>): WeighedPath[] {
   const rig = env.placed();
@@ -45,18 +45,13 @@ export function weighedPaths(env: Pick<WeightEnv, 'scene' | 'placed' | 'painted'
   const scene = env.scene();
   const painted = env.painted();
   const out: WeighedPath[] = [];
-  const walk = (parent: NodeId): void => {
-    for (const id of scene.childrenOf(parent)) {
-      const node = scene.get(id);
-      const rest = node && dataRestPath(node);
-      if (node && rest) {
-        const skin = painted.get(id) ?? (node.data as RigNodeData | null | undefined)?.skin ?? {};
-        out.push({ id, path: toSkinPolygon(rest), skin });
-      }
-      walk(id);
-    }
-  };
-  walk(rig.id);
+  for (const id of rigMembersOf(scene, rig.id)) {
+    const node = scene.get(id)!;
+    const rest = dataRestPath(node);
+    if (!rest) continue;
+    const skin = painted.get(id) ?? (node.data as RigNodeData | null | undefined)?.skin ?? {};
+    out.push({ id, path: toSkinPolygon(rest), skin });
+  }
   return out;
 }
 
