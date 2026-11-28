@@ -22,9 +22,9 @@
    "verdicts": [
     {
      "id": "D2",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 3ebd85fb52 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "3ebd85fb52"
     }
    ],
    "commits": 1,
@@ -643,5 +643,7 @@
    "costUsd": 0.31803780000000004,
    "minutes": 0.4819833333333333
   }
- ]
+ ],
+ "landing": "main fast-forwarded to 428b5301f9 and pushed to origin",
+ "finished": "2026-11-28T17:55:32.783Z"
 }
