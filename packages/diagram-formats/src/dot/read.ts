@@ -17,6 +17,8 @@ import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, points
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = { TB: 'down', BT: 'up', LR: 'right', RL: 'left' };
 const COMPASS_PORTS = new Set(['n', 'e', 's', 'w']);
+// Graphviz matches `dir` exactly, so `Forward` is no direction.
+const DIRS = new Set(['forward', 'back', 'both', 'none']);
 
 /** A keyword attribute, `undefined` when unset or set to `""`, which Graphviz reads as its default. */
 const keyword = (attrs: Attrs, key: string) => str(attrs, key) || undefined;
@@ -72,13 +74,24 @@ function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unset
   return Object.keys(colors).length > 0 ? colors : undefined;
 }
 
+const REGULAR_SHAPES = new Set(['circle', 'doublecircle', 'square']);
+
+/** Whether Graphviz draws a node with equal width and height: a shape that always is, or `regular` set true. */
+function isRegular(shape: string, attrs: Attrs): boolean {
+  if (REGULAR_SHAPES.has(shape.toLowerCase())) return true;
+  const flag = str(attrs, 'regular')?.trim().toLowerCase() ?? '';
+  return flag === 'true' || flag === 'yes' || (/^[+-]?\d+$/.test(flag) && Number(flag) !== 0);
+}
+
 function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   const styles = stylesIn(r, attrs, 'node');
   const shape = keyword(attrs, 'shape') ?? 'ellipse';
   const named = keyword(attrs, OUTLINE_ATTR);
   const known = named !== undefined && outlineRegistry.has(named);
   if (named !== undefined && !known) r.warnings.list('DOT outlines a diagram does not have were read from the shape', named);
-  let outline: Outline | null = known ? named : outlineOf(shape, styles);
+  const rings = numberAttr(r, attrs, 'peripheries');
+  let outline: Outline | null = known ? named : outlineOf(shape, styles, rings);
+  if (rings !== undefined && rings !== 1 && outline !== 'doubleEllipse') r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
   if (outline === null) {
     r.warnings.list('DOT shapes read as rectangles', shape);
     outline = 'rect';
@@ -90,6 +103,8 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   let height = atLeast(numberAttr(r, attrs, 'height'), 0.01);
   // Graphviz draws a point with no label, as a circle the smaller of its sizes across, 0.05in when neither is set.
   if (point) width = height = Math.min(width ?? height ?? 0.05, height ?? width ?? 0.05);
+  // Graphviz draws a regular shape the larger of its set sizes across, or from 0.5in when neither is set.
+  else if (isRegular(shape, attrs)) width = height = Math.max(width ?? 0, height ?? 0) || 0.5;
   return {
     id,
     lines: point ? [] : labelLines(attrs.get('label') ?? { value: '\\N' }, id, r.graph.id ?? ''),
@@ -124,7 +139,9 @@ function marker(r: DotReader, name: string | undefined): MarkerRef | null {
 
 function readEdge(r: DotReader, e: RawEdge): DataEdge {
   const styles = stylesIn(r, e.attrs, 'edge');
-  const dir = keyword(e.attrs, 'dir') ?? (r.graph.directed ? 'forward' : 'none');
+  const given = keyword(e.attrs, 'dir');
+  if (given !== undefined && !DIRS.has(given)) r.warnings.list('DOT dir values Graphviz does not know were read as the default', given);
+  const dir = given !== undefined && DIRS.has(given) ? given : r.graph.directed ? 'forward' : 'none';
   const end = dir === 'forward' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowhead')) : null;
   const start = dir === 'back' || dir === 'both' ? marker(r, keyword(e.attrs, 'arrowtail')) : null;
   const stroke = colorAttr(r, e.attrs, 'color');

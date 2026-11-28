@@ -42,3 +42,23 @@ describe('a shape with a header row, written to a text format', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe('a collapsed shape, written to a text format', () => {
+  const FOLDED: DataNode = {
+    id: 'f',
+    collapsed: true,
+    rows: [{ kind: 'header', text: 'Order' }, { kind: 'field', label: 'secret', value: 'int' }],
+  };
+  const folded: DiagramDocument = { ...doc, pages: [{ kind: 'graph', id: 'p', width: 400, height: 300, data: { nodes: [FOLDED], edges: [] } }] };
+  it.each([
+    ['DOT', () => writeDot(folded)],
+    ['Mermaid', () => writeFlowchart(folded)],
+    ['draw-style XML', () => DIAGRAM_DRAW_XML.write!(folded)],
+  ])('writes its header alone, with a warning, in %s', (_name, write) => {
+    const { text, warnings } = write();
+    expect(text).toContain('Order');
+    expect(text).not.toContain('secret');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/collapsed|Collapsed/);
+  });
+});

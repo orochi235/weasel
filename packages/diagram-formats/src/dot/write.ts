@@ -1,5 +1,5 @@
 /** One page of a document as a Graphviz DOT digraph: regions as clusters, and places as `pos` when every node has one. */
-import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
+import { FLOWCHART_NOTATION, type DataEdge, type DataNode, type LayoutDirection } from '@weasel-js/diagram';
 import { tryParseColor } from '@weasel-js/paint';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../graphWrite';
@@ -10,6 +10,8 @@ const RANKDIR: Readonly<Record<LayoutDirection, string | null>> = { down: null, 
 const KEYWORDS = new Set(['node', 'edge', 'graph', 'digraph', 'subgraph', 'strict']);
 const COMPASS = new Set(['n', 'e', 's', 'w']);
 const POINTS_PER_INCH = 72;
+// Six places in inches carry a size in points to the four places the reader keeps.
+const INCH_PLACES = 6;
 
 /** `id` as DOT writes it: bare when it can be, else quoted. One holding a space past ASCII, such as a no-break space,
  *  is quoted too, since {@link lexDot} reads every space as one. */
@@ -49,7 +51,7 @@ function color(out: GraphOut, key: string, value: string | undefined): string | 
 }
 
 function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
-  const { shape, rounded, missing, marked } = shapeOf(node.outline);
+  const { shape, rounded, peripheries, missing, marked } = shapeOf(node.outline);
   if (missing) out.warnings.add('DOT has no shape for some outlines; they were written as boxes.');
   const own = changed(nodeStyleIn(out, node), nodeStyleIn(out));
   const dash = nodeStyleIn(out, node).dash;
@@ -61,13 +63,14 @@ function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
   return attrList([
     `label=${quoteLabel(nodeLines(node, out.warnings, 'DOT'))}`,
     shape !== 'box' ? `shape=${shape}` : null,
+    peripheries !== undefined ? `peripheries=${peripheries}` : null,
     ownStyle ? `style="${styles.join(',')}"` : null,
     marked ? `${OUTLINE_ATTR}=${dotId(node.outline as string)}` : null,
     color(out, 'fillcolor', own.fill), color(out, 'color', own.stroke), color(out, 'fontcolor', own.text),
     penwidth(own.strokeWidth),
     placed ? `pos="${dotNumber(node.at!.x + node.width! / 2)},${dotNumber(page - node.at!.y - node.height! / 2)}"` : null,
-    node.width !== undefined && Number.isFinite(node.width) ? `width=${dotNumber(node.width / POINTS_PER_INCH)}` : null,
-    node.height !== undefined && Number.isFinite(node.height) ? `height=${dotNumber(node.height / POINTS_PER_INCH)}` : null,
+    node.width !== undefined && Number.isFinite(node.width) ? `width=${dotNumber(node.width / POINTS_PER_INCH, INCH_PLACES)}` : null,
+    node.height !== undefined && Number.isFinite(node.height) ? `height=${dotNumber(node.height / POINTS_PER_INCH, INCH_PLACES)}` : null,
   ]);
 }
 
@@ -154,8 +157,12 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
   const out = graphOut(doc, opts, 'DOT');
   if (out === null) return { text: 'digraph {\n}\n', warnings: [] };
   const { page } = out;
-  const placed = page.data.nodes.length > 0
-    && page.data.nodes.every((n) => n.at !== undefined && n.width !== undefined && n.height !== undefined);
+  if (page.notation !== undefined && page.notation !== FLOWCHART_NOTATION) {
+    out.warnings.add(`DOT has no ${page.notation} diagram; the page was written as a plain graph.`);
+  }
+  const finite = (...ns: (number | undefined)[]) => ns.every((n) => n !== undefined && Number.isFinite(n));
+  const placed = page.data.nodes.length > 0 && finite(page.width, page.height)
+    && page.data.nodes.every((n) => finite(n.at?.x, n.at?.y, n.width, n.height));
   const node = nodeStyleIn(out);
   const edge = edgeStyleIn(out);
   const rankdir = page.direction === undefined ? null : getOwn(RANKDIR, page.direction) ?? null;

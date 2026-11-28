@@ -36,7 +36,11 @@ function outlineParts(node: DataNode, warn: Warn): StylePart[] {
 
 /** A node's text, one line per row; rows that hold no text are left out, with a warning. */
 export function nodeLines(node: DataNode, warn: Warn): string[] {
-  return rowLines(node, () => warn('Port rows and slots inside shapes were left out.'));
+  return rowLines(
+    node,
+    () => warn('Port rows and slots inside shapes were left out.'),
+    () => warn('Collapsed shapes were written as their header; the rows they hide were left out.'),
+  );
 }
 
 /** The weight at and past which a numeric `weight` draws bold, as CSS's `bolder` steps past normal. */

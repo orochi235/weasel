@@ -4,10 +4,11 @@ import {
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, diagramLabelOf, diagramNotationOf, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
+  DIAGRAM_THEME_KEY, DIAGRAM_THEMES, FLOWCHART_NOTATION, diagramLabelOf, diagramNotationOf, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PlotPage } from './document';
+import { getOwn } from '@weasel-js/registry';
 import { graphPageSettingsOf } from './graphPageMeta';
 import { plotPageOf } from './plotPages';
 import { kindOf, readCluster, readEdge, readRegion, readShape, type EndLabelNodes, type ReadNode, type ReadScene } from './sceneReaders';
@@ -131,6 +132,7 @@ export function documentFromScene<TData, TLayer extends string>(
     else crossPageEdges.push(read(split ? null : { x: 0, y: 0 }));
   }
 
+  const recorded = recordedTheme(themeValue, opts.theme);
   return {
     pages: pages.map((p): DocumentPage => {
       const plot = plots.get(p.id);
@@ -149,8 +151,14 @@ export function documentFromScene<TData, TLayer extends string>(
       } satisfies GraphPage;
     }),
     ...(crossPageEdges.length > 0 ? { crossPageEdges } : {}),
-    ...(themeValue !== undefined ? { theme: themeValue } : {}),
+    ...(recorded !== undefined ? { theme: recorded } : {}),
   };
+}
+
+/** The theme a document records: the scene's own, else the one its colors were read against, by id when it ships. */
+function recordedTheme(own: DiagramDocument['theme'], readAgainst: DiagramTheme | undefined): DiagramDocument['theme'] {
+  if (own !== undefined || readAgainst === undefined) return own;
+  return getOwn(DIAGRAM_THEMES, readAgainst.id) === readAgainst ? readAgainst.id : readAgainst;
 }
 
 const isContainerOrPool = (node: ReadNode): boolean => {

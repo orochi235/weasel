@@ -1,5 +1,5 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
-import { diagramThemeErrors } from '@weasel-js/diagram';
+import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
@@ -41,13 +41,32 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
     if (!d.nodes.every(hasId)) return `${label}with a node that has no string id`;
     if (!d.edges.every(isEdge)) return `${label}with an edge that has no string from and to`;
     // A version 1 page holds its clusters as `groups`.
-    for (const key of [version < 2 ? 'groups' as const : 'clusters' as const, 'containers' as const]) {
+    const clusters = version < 2 ? 'groups' as const : 'clusters' as const;
+    for (const key of [clusters, 'containers' as const]) {
       const list = d[key];
       if (list !== undefined && !(Array.isArray(list) && list.every(hasId))) return `${label}whose ${key} is not a list of items with string ids`;
+    }
+    const lists = [
+      ...((d[clusters] ?? []) as Record<string, unknown>[]).map((c) => ({ item: c, members: c.members, required: true })),
+      ...((d.containers ?? []) as Record<string, unknown>[]).map((c) => ({ item: c, members: c.members, required: false })),
+    ];
+    for (const { item, members, required } of lists) {
+      if (!isIdList(members, required)) return `${label}whose ${JSON.stringify(item.id)} has no list of member ids`;
+    }
+    for (const c of (d.containers ?? []) as Record<string, unknown>[]) {
+      const lanes = c.lanes;
+      if (lanes === undefined) continue;
+      if (!Array.isArray(lanes) || !lanes.every(hasId)) return `${label}whose ${JSON.stringify(c.id)} has lanes that are not a list of items with string ids`;
+      const lane = (lanes as Record<string, unknown>[]).find((l) => !isIdList(l.members, false));
+      if (lane !== undefined) return `${label}whose ${JSON.stringify(lane.id)} has no list of member ids`;
     }
   }
   return null;
 }
+
+/** Whether `value` is a list of ids, or, where it is not `required`, unset. */
+const isIdList = (value: unknown, required: boolean): boolean =>
+  (value === undefined && !required) || (Array.isArray(value) && value.every((m) => typeof m === 'string'));
 
 function read(text: string): ImportResult {
   const json = parsed(text);
@@ -77,13 +96,18 @@ function read(text: string): ImportResult {
     const errors = diagramThemeErrors(theme);
     if (errors.length > 0) throw new Error(`A weasel diagram document whose theme does not check: ${errors.join('; ')}`);
   }
-  const { format: _f, version, ...document } = json as DiagramJson;
+  const { version } = json as DiagramJson;
   // Files written before pages had kinds hold only graphs.
-  const pages = document.pages.map((p) => {
+  const pages = (json as DiagramJson).pages.map((p) => {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
     return version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page;
   });
-  return { document: { ...document, pages }, warnings: [] };
+  const document: DiagramDocument = {
+    pages,
+    ...(cross !== undefined ? { crossPageEdges: cross as DataEdge[] } : {}),
+    ...(theme !== undefined ? { theme: theme as DiagramDocument['theme'] } : {}),
+  };
+  return { document, warnings: [] };
 }
 
 /** The first id two pages share, or two nodes, containers, lanes, or clusters anywhere in the document; `null` for none.

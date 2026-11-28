@@ -96,6 +96,15 @@ describe('DIAGRAM_JSON', () => {
   });
 });
 
+describe('DIAGRAM_JSON top-level keys', () => {
+  it('reads only a document\'s own keys, so an unknown one does not survive a round trip', () => {
+    const text = JSON.stringify({ format: 'weasel-diagram', version: 2, pages: [], theme: 'paper', foo: { bar: 1 } });
+    const { document } = DIAGRAM_JSON.read!(text) as ImportResult;
+    expect(document).toEqual({ pages: [], theme: 'paper' });
+    expect(DIAGRAM_JSON.write!(document).text).not.toContain('foo');
+  });
+});
+
 describe('DIAGRAM_JSON page items', () => {
   const file = (data: object) =>
     JSON.stringify({ format: 'weasel-diagram', version: 2, pages: [{ id: 'p', width: 10, height: 10, data }] });
@@ -106,6 +115,18 @@ describe('DIAGRAM_JSON page items', () => {
     expect(() => DIAGRAM_JSON.read!(file({ nodes: [], edges: [], clusters: [{}] }))).toThrow(/clusters is not a list/);
     expect(() => DIAGRAM_JSON.read!(file({ nodes: [], edges: [], containers: 'x' }))).toThrow(/containers is not a list/);
     expect(() => DIAGRAM_JSON.read!(file({ nodes: [{ id: 'a' }], edges: [{ from: 'a', to: 'a' }] }))).not.toThrow();
+  });
+
+  it('refuses a cluster, container, or lane whose members are not a list of ids', () => {
+    const nodes = [{ id: 'a' }];
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], clusters: [{ id: 'g' }] }))).toThrow(/"g" has no list of member ids/);
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], containers: [{ id: 'k', members: 'ab' }] }))).toThrow(/"k" has no list of member ids/);
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], containers: [{ id: 'k', lanes: 'ab' }] }))).toThrow(/"k" has lanes that are not a list/);
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], containers: [{ id: 'k', lanes: [{ id: 'l', members: [1] }] }] })))
+      .toThrow(/"l" has no list of member ids/);
+    expect(() => DIAGRAM_JSON.read!(file({
+      nodes, edges: [], clusters: [{ id: 'g', members: ['a'] }], containers: [{ id: 'k', lanes: [{ id: 'l' }] }],
+    }))).not.toThrow();
   });
 });
 

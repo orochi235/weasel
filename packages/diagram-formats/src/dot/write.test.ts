@@ -131,6 +131,7 @@ describe('writing DOT', () => {
     expect(writeDot(doc).warnings).toEqual([
       'DOT holds one page; connectors to other pages were dropped.',
       'DOT holds no routes; connectors\' bends were dropped.',
+      'DOT holds no connector routers; connectors read back curved.',
       'DOT draws only dashed and dotted lines; other dash patterns were written as dashed.',
     ]);
   });

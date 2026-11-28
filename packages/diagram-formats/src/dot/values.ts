@@ -2,7 +2,7 @@
 import type { MarkerRef } from '@weasel-js/core';
 import type { Outline } from '@weasel-js/diagram';
 import { rgbaToHex } from '@weasel-js/paint';
-import { markupLines } from '../graphRead';
+import { decodeEntities, markupLines } from '../graphRead';
 import { x11NotCss } from './x11';
 import type { DotValue } from './parse';
 import { getOwn, sameList } from '@weasel-js/registry';
@@ -27,34 +27,41 @@ function htmlLines(markup: string): string[] {
   return lines.slice(from, to);
 }
 
-/** A label's lines: an HTML label's text, else the string with its escapes read. `\N` names the node `self` (and
- *  stays as written on anything else), `\G` the graph or cluster, and on an edge `\E`, `\T` and `\H` the edge, its
- *  tail, and its head. */
+/** A label's lines: an HTML label's text, else the string with its entities and escapes read, as Graphviz reads
+ *  them. `\N` names the node `self` (and stays as written on anything else), `\G` the graph or cluster, and on an
+ *  edge `\E`, `\T` and `\H` the edge, its tail, and its head; a raw line break breaks the line, as `\n` does. */
 export function labelLines(label: DotValue, self: string | undefined, graph: string, edge?: EdgeNames): string[] {
   if (label.html) return htmlLines(label.value);
+  // Graphviz names objects first, then reads entities, then the line escapes; a name's own backslashes stay as written.
+  const literal = (name: string) => name.replace(/\\/g, '\\\\');
+  const named = label.value.replace(/\\([\s\S])/g, (whole, c: string) => {
+    if (c === 'N') return self !== undefined ? literal(self) : '\\\\N';
+    if (c === 'G') return literal(graph);
+    if (edge !== undefined && (c === 'E' || c === 'T' || c === 'H')) return literal(c === 'E' ? edge.edge : c === 'T' ? edge.tail : edge.head);
+    return whole;
+  });
+  const text = decodeEntities(named).replace(/\r\n/g, '\n');
   const lines = [''];
-  const text = label.value;
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
+    if (c === '\n') { lines.push(''); continue; }
     if (c !== '\\' || i === text.length - 1) { lines[lines.length - 1] += c; continue; }
     const next = text[++i]!;
     if (next === 'n' || next === 'l' || next === 'r') lines.push('');
-    else if (next === 'N') lines[lines.length - 1] += self ?? '\\N';
-    else if (next === 'G') lines[lines.length - 1] += graph;
-    else if (edge !== undefined && (next === 'E' || next === 'T' || next === 'H')) {
-      lines[lines.length - 1] += next === 'E' ? edge.edge : next === 'T' ? edge.tail : edge.head;
-    }
     else lines[lines.length - 1] += next;
   }
   if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
   return lines.length === 1 && lines[0] === '' ? [] : lines;
 }
 
-/** `text` as a quoted DOT string: backslashes and quotes escaped, line breaks as `\n`, and a last line left empty
- *  closed by one more, since {@link labelLines} reads a final `\n` as ending the line before it. */
-export function quoteLabel(lines: readonly string[]): string {
+/** `text` as a quoted DOT string: backslashes and quotes escaped, an `&` that would start an entity as `&amp;`, line
+ *  breaks, a line's own included, as `\n`, and a last line left empty closed by one more, since {@link labelLines} reads a final `\n` as
+ *  ending the line before it. */
+export function quoteLabel(text: readonly string[]): string {
+  const lines = text.flatMap((l) => l.split(/\r?\n/));
   const close = lines.length > 1 && lines.at(-1) === '' ? '\\n' : '';
-  return `"${lines.map((l) => l.replace(/\\/g, '\\\\').replace(/"/g, '\\"')).join('\\n')}${close}"`;
+  const escaped = (l: string) => l.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/&(?=#x[\da-f]+;|#\d+;|[a-z][a-z\d]*;)/gi, '&amp;');
+  return `"${lines.map(escaped).join('\\n')}${close}"`;
 }
 
 function hsvHex(h: number, s: number, v: number): string {
@@ -104,11 +111,14 @@ const OUTLINES: Readonly<Record<string, Outline>> = {
  *  Graphviz ignores attributes it doesn't know, so it draws the shape and a diagram reads the name. */
 export const OUTLINE_ATTR = 'weasel_outline';
 
+/** A DOT shape, with the style word and the ring count it draws an outline with. */
+export interface ShapeName { shape: string; rounded?: boolean; peripheries?: number; missing?: true; marked?: true }
+
 /** Outlines DOT names differently, or draws as a rounded box. A stadium shares the rounded box with
  *  `roundRect`, so it is `marked` to come back as itself. */
-const SHAPE_NAMES: Readonly<Record<string, { shape: string; rounded?: boolean; marked?: true }>> = {
+const SHAPE_NAMES: Readonly<Record<string, ShapeName>> = {
   stadium: { shape: 'box', rounded: true, marked: true }, roundRect: { shape: 'box', rounded: true }, trapezoid: { shape: 'trapezium' },
-  cube: { shape: 'box3d' }, doubleEllipse: { shape: 'doublecircle' },
+  cube: { shape: 'box3d' }, doubleEllipse: { shape: 'ellipse', peripheries: 2 },
 };
 
 /** The outlines DOT has a shape of the same name for. */
@@ -116,16 +126,17 @@ const SAME_NAMES: ReadonlySet<string> = new Set([
   'diamond', 'ellipse', 'hexagon', 'parallelogram', 'cylinder', 'note', 'folder', 'octagon', 'triangle',
 ]);
 
-/** The outline a shape and style draw as, or `null` for a shape the diagram has none for. */
-export function outlineOf(shape: string, styles: readonly string[]): Outline | null {
+/** The outline a shape, its style, and its count of rings draw as, or `null` for a shape the diagram has none for. */
+export function outlineOf(shape: string, styles: readonly string[], peripheries = 1): Outline | null {
   const outline = getOwn(OUTLINES, shape.toLowerCase());
   if (outline === undefined) return null;
+  if (outline === 'ellipse' && peripheries >= 2 && shape.toLowerCase() !== 'point') return 'doubleEllipse';
   return outline === 'rect' && styles.includes('rounded') ? 'roundRect' : outline;
 }
 
 /** The shape and the style word an outline writes as; a drawn path as a box, and a name DOT has no
  *  shape for as a box marked `missing`. `marked` asks for {@link OUTLINE_ATTR}. */
-export function shapeOf(outline: Outline | undefined): { shape: string; rounded?: boolean; missing?: true; marked?: true } {
+export function shapeOf(outline: Outline | undefined): ShapeName {
   if (outline === undefined || typeof outline !== 'string' || outline === 'rect') return { shape: 'box' };
   return getOwn(SHAPE_NAMES, outline) ?? (SAME_NAMES.has(outline) ? { shape: outline } : { shape: 'box', missing: true, marked: true });
 }
@@ -171,8 +182,9 @@ export function dashOf(styles: readonly string[]): number[] | undefined {
 export const dashStyle = (dash: readonly number[]): string =>
   sameList(dash, DOTTED) ? 'dotted' : 'dashed';
 
-/** `n` as a DOT numeral, which has no exponent: to four places, in plain digits however large. */
-export function dotNumber(n: number): string {
-  const r = Math.abs(n) < 2 ** 53 / 10000 ? Math.round(n * 10000) / 10000 : Math.round(n);
+/** `n` as a DOT numeral, which has no exponent: to `places` places (four unset), in plain digits however large. */
+export function dotNumber(n: number, places = 4): string {
+  const scale = 10 ** places;
+  const r = Math.abs(n) < 2 ** 53 / scale ? Math.round(n * scale) / scale : Math.round(n);
   return Number.isFinite(r) && Math.abs(r) >= 1e21 ? BigInt(r).toString() : String(r);
 }

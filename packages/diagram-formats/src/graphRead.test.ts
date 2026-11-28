@@ -28,6 +28,11 @@ describe('text', () => {
     expect(markupLines('one<BR ALIGN="LEFT"/>two<br class=x>three<bR\n/>four')).toEqual(['one', 'two', 'three', 'four']);
     expect(markupLines('a<bra>b')).toEqual(['ab']);
   });
+
+  it('keeps a no-break space at either end of a line', () => {
+    expect(markupLines('  &nbsp;&nbsp;indented&nbsp; <br/> x ')).toEqual(['\u00a0\u00a0indented\u00a0', 'x']);
+    expect(markupLines('#nbsp;x', true)).toEqual(['\u00a0x']);
+  });
 });
 
 describe('Membership', () => {
