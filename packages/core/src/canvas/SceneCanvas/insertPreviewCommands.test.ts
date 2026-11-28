@@ -59,6 +59,21 @@ describe('insertPreviewCommands image', () => {
   });
 });
 
+describe('insertPreviewCommands image under the view and copies', () => {
+  const imagePreview = (v: View, copies?: [number, number, number, number, number, number][]) => insertPreviewCommands({
+    kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'image',
+    bounds: { x: 0, y: 0, width: 20, height: 10 }, geometry: { kind: 'box' }, extras: { src: 'loaded.png' },
+    ...(copies ? { copies } : {}),
+  }, v, style);
+  const imageIn = (cmds: DrawCommand[]) => cmds.find((c): c is ImageDrawCommand => c.kind === 'image');
+
+  it('mirrors the bitmap with a flipped view, as the outline beside it is', () => {
+    expect(imageIn(imagePreview(view(1, 1)))).not.toHaveProperty('flipY');
+    expect(imageIn(imagePreview(view(1, -1)))).toMatchObject({ flipY: true });
+    expect(imageIn(imagePreview(view(-1, 1)))).toMatchObject({ flipX: true });
+  });
+});
+
 describe('insertPreviewCommands copies far from the origin', () => {
   it('keeps an unmoved copy exactly on the original', () => {
     const v: View = { x: 1e9, y: 1e9, scale: { x: 1e5, y: 1e5 } };

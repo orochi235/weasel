@@ -73,6 +73,8 @@ export function insertPreviewCommands(
         image: bmp,
         x: r.x, y: r.y, width: r.width, height: r.height,
         opacity: PREVIEW_CONTENT_OPACITY,
+        ...(view.scale.x < 0 ? { flipX: true } : {}),
+        ...(view.scale.y < 0 ? { flipY: true } : {}),
       });
     }
   }
