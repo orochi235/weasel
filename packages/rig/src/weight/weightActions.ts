@@ -85,15 +85,15 @@ const activeJoint = (env: WeightEnv): string | null => {
   return name !== null && env.placed()?.skeleton.joints.some((j) => j.name === name) ? name : null;
 };
 
-/** One dab of the brush at `(x, y)`, swept there from `from` when given: what `env.painted()` becomes, or
- *  `null` if no point moved. */
+/** One dab of the brush on `rig`'s paths at `(x, y)`, swept there from `from` when given: what
+ *  `env.painted()` becomes, or `null` if no point moved. */
 function dab(
-  env: WeightEnv, deps: ActionDeps, joint: string, x: number, y: number, mode: 'add' | 'remove', radiusPx: number,
-  from?: { readonly x: number; readonly y: number },
+  env: WeightEnv, rig: PlacedRig, deps: ActionDeps, joint: string, x: number, y: number, mode: 'add' | 'remove',
+  radiusPx: number, from?: { readonly x: number; readonly y: number },
 ): Map<NodeId, Skin> | null {
   const radius = sceneReach(deps, radiusPx);
   let next: Map<NodeId, Skin> | null = null;
-  for (const { id, path, skin } of weighedPaths(env)) {
+  for (const { id, path, skin } of weighedPaths({ scene: env.scene, painted: env.painted, placed: () => rig })) {
     const count = path.coords.length >> 1;
     const hits = brushWeights(worldCoords(path), x, y, radius, jointShares(skin, joint, count), mode, from);
     if (hits.size === 0) continue;
@@ -130,12 +130,13 @@ export function createWeightActions(env: WeightEnv): Action[] {
       invoker: {
         timing: 'ongoing',
         start: ({ deps, drag, world, modifiers, params }, opts) => {
+          const rig = env.placed();
           const joint = activeJoint(env);
-          if (joint === null) return {};
+          if (!rig || joint === null) return {};
           let radiusPx = radiusOf({ ...resolveParams(opts?.params), ...params });
           let last: { x: number; y: number } | undefined;
           const stroke = (x: number, y: number, alt: boolean): void => {
-            const next = dab(env, deps, joint, x, y, alt ? 'remove' : 'add', radiusPx, last);
+            const next = dab(env, rig, deps, joint, x, y, alt ? 'remove' : 'add', radiusPx, last);
             last = { x, y };
             if (next) env.paint(next);
           };
@@ -174,7 +175,7 @@ export function createWeightActions(env: WeightEnv): Action[] {
             return;
           }
           const joint = activeJoint(env);
-          const next = joint === null ? null : dab(env, deps, joint, press.x, press.y, params?.mods?.alt ? 'remove' : 'add', radiusOf(params));
+          const next = joint === null ? null : dab(env, rig, deps, joint, press.x, press.y, params?.mods?.alt ? 'remove' : 'add', radiusOf(params));
           if (!next) return;
           env.paint(next);
           commitPainted(env, deps);
