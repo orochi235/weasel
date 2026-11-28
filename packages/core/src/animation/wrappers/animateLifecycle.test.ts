@@ -272,3 +272,24 @@ describe('animateLifecycle under prefers-reduced-motion', () => {
   });
 });
 
+describe('animateLifecycle over a class-based adapter', () => {
+  it('keeps the methods the adapter has on its prototype, called on the adapter', () => {
+    const clock = makeClock();
+    const { result } = renderHook(() => useAnimator(clock));
+    class Store {
+      #poses = new Map<string, RectPose>();
+      getPose(id: string): RectPose { return this.#poses.get(id)!; }
+      setPose(id: string, pose: RectPose): void { this.#poses.set(id, pose); }
+      insertNode(o: Obj): void { this.#poses.set(o.id, o.pose); }
+      removeNode(id: string): void { this.#poses.delete(id); }
+      has(id: string): boolean { return this.#poses.has(id); }
+    }
+    const store = new Store();
+    const wrapped = animateLifecycle<Obj, RectPose, Store>(store, result.current, {});
+    wrapped.insertNode({ id: 'a', pose: { x: 0, y: 0, width: 20, height: 20 } });
+    expect(wrapped.has('a')).toBe(true);
+    expect(wrapped.getPose('a')).toEqual({ x: 0, y: 0, width: 20, height: 20 });
+    wrapped.removeNode('a');
+    expect(store.has('a')).toBe(false);
+  });
+});

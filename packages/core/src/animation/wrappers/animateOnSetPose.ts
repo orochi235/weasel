@@ -1,6 +1,7 @@
 import { poseKey, tweenPose, springPose, type PoseAnimationAdapter } from '../poseHelpers';
 import { defaultMotionMs } from '../motionMs';
 import { instantPoseWrite } from './instantPose';
+import { overlayAdapter } from './overlayAdapter';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Animator, KeyEasing, SpringPresetName } from '@weasel-js/animator';
 
@@ -55,8 +56,7 @@ export function animateOnSetPose<TPose, A extends PoseAnimationAdapter<TPose> = 
     return false;
   };
 
-  return {
-    ...adapter,
+  return overlayAdapter(adapter, {
     ...instantPoseWrite(adapter),
     setPose(id: string, pose: TPose): void {
       const from = adapter.getPose(id);
@@ -104,5 +104,5 @@ export function animateOnSetPose<TPose, A extends PoseAnimationAdapter<TPose> = 
         });
       }
     },
-  } as A;
+  });
 }

@@ -1,6 +1,7 @@
 import { tweenPose, type PoseAnimationAdapter } from '../poseHelpers';
 import { defaultMotionMs } from '../motionMs';
 import { setPoseInstant } from './instantPose';
+import { overlayAdapter } from './overlayAdapter';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { AnimationHandle, Animator, KeyEasing } from '@weasel-js/animator';
 
@@ -41,8 +42,7 @@ export function animateLifecycle<
   /** Each node whose exit is running, with what ends that exit and removes the node at once. */
   const leaving = new Map<string, () => void>();
 
-  return {
-    ...adapter,
+  return overlayAdapter(adapter, {
     insertNode(object: TNode, index?: number): void {
       // A node back before its exit ended replaces the one leaving, which the adapter still holds.
       leaving.get(object.id)?.();
@@ -121,5 +121,5 @@ export function animateLifecycle<
       }
       if (early.has(handle.id)) remove();
     },
-  } as A;
+  });
 }
