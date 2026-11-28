@@ -168,4 +168,12 @@ describe('useRigNode binding again', () => {
     });
     expect(rig().target.read()).toEqual({ upper: { x: 4 } });
   });
+
+  it('answers world() with the pose it holds before it is shown again', () => {
+    const { rig, reweigh, turn } = mounted();
+    act(() => { rig().pose({ lower: { rotation: 1 } }); rig().release(); });
+    reweigh();
+    expect(turn()).toBeCloseTo(1, 6);
+  });
+
 });

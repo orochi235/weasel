@@ -180,7 +180,14 @@ export function bindRigOn<TPose>(
     }
   }
 
-  let world: ReadonlyMap<string, GlMat3> = restWorlds;
+  const placed = (pose: SkeletonPose): Map<string, GlMat3> => {
+    const local = resolveSkeleton(skeleton, pose);
+    const { root } = seat;
+    if (root) for (const [name, m] of local) local.set(name, mat3.multiply(root, m));
+    return local;
+  };
+  // Until this binding shows a pose, the seat's own: a rig bound again may come to a posed, placed seat.
+  let world: ReadonlyMap<string, GlMat3> | null = null;
   let installed = false;
 
   const drop = () => {
@@ -195,9 +202,7 @@ export function bindRigOn<TPose>(
   };
 
   const show = (pose: SkeletonPose): void => {
-    const local = resolveSkeleton(skeleton, pose);
-    const { root } = seat;
-    if (root) for (const [name, m] of local) local.set(name, mat3.multiply(root, m));
+    const local = placed(pose);
     world = local;
     const fromRest = new Map<string, GlMat3>();
     const motionOf = (joint: string): GlMat3 => {
@@ -237,7 +242,7 @@ export function bindRigOn<TPose>(
       seat.root = at;
       show(target.read());
     },
-    world: () => world,
+    world: () => (world ??= placed(target.read())),
     bake(label = 'Bake rig pose') {
       if (!installed) return;
       scene.batch(label, () => {
