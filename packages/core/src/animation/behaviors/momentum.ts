@@ -99,7 +99,7 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
     const targets = new Map<string, Target<TPose>>();
     for (const id of ctx.draggedIds) {
       if (!ctx.current.has(id)) continue;
-      const target = adapter.getNode(id) && adapter.poseTarget(id, opts.poseDescriptor as PoseDescriptor<TPose> | undefined);
+      const target = adapter.getNode(id) && adapter.poseTarget(id, d);
       if (!target) return null;
       targets.set(id, target);
     }
