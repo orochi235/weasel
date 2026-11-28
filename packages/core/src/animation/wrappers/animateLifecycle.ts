@@ -74,7 +74,6 @@ export function animateLifecycle<
         return;
       }
       if (leaving.has(id)) return;
-      let unwatch = (): void => {};
       let handle: AnimationHandle | undefined;
       const target = adapter.poseTarget?.(id, opts.geometry);
       const home = target?.committed();
@@ -83,6 +82,7 @@ export function animateLifecycle<
         if (target) target.commit(home as TPose);
         else setPoseInstant(adapter, id, current);
       };
+      let unwatch = (): void => {};
       const remove = (): void => {
         if (leaving.get(id) !== removeNow) return;
         leaving.delete(id);
@@ -95,6 +95,14 @@ export function animateLifecycle<
         remove();
         handle?.cancel();
       };
+      // Ids canceled before the tween call returned its handle, as a start listener can.
+      const early = new Set<string>();
+      // A canceled tween never calls onDone, and the node still has to go.
+      unwatch = animator.watch((event) => {
+        if (event.type !== 'cancel' && event.type !== 'interrupt') return;
+        if (!handle) early.add(event.animation.id);
+        else if (event.animation.id === handle.id) remove();
+      });
       leaving.set(id, removeNow);
       try {
         handle = tweenPose(animator, adapter, {
@@ -108,13 +116,10 @@ export function animateLifecycle<
         });
       } catch (error) {
         leaving.delete(id);
+        unwatch();
         throw error;
       }
-      const exit = handle;
-      // A canceled tween never calls onDone, and the node still has to go.
-      unwatch = animator.watch((event) => {
-        if ((event.type === 'cancel' || event.type === 'interrupt') && event.animation.id === exit.id) remove();
-      });
+      if (early.has(handle.id)) remove();
     },
   } as A;
 }

@@ -124,6 +124,23 @@ describe('animateLifecycle.remove', () => {
     expect(removeNode).toHaveBeenCalledWith('a');
   });
 
+  it('removes the node when a start listener cancels the exit tween before it is returned', () => {
+    const clock = makeClock();
+    const initial = new Map<string, RectPose>([['a', { x: 0, y: 0, width: 20, height: 20 }]]);
+    const { base, removeNode } = makeAdapter(initial);
+    const { result } = renderHook(() => useAnimator(clock));
+    const animator = result.current;
+    animator.watch((event) => { if (event.type === 'start') animator.cancelKey(event.animation.key!); });
+    const wrapped = animateLifecycle(base, animator, {
+      exitTo: (p: RectPose) => ({ ...p, width: 0, height: 0 }),
+      ms: 100,
+    });
+    act(() => { wrapped.removeNode('a'); });
+    expect(removeNode).toHaveBeenCalledWith('a');
+    act(() => { wrapped.insertNode({ id: 'a', pose: { x: 0, y: 0, width: 20, height: 20 } }); });
+    expect(removeNode).toHaveBeenCalledTimes(1);
+  });
+
   it('removes the node once when removal is asked for again mid-exit', () => {
     const clock = makeClock();
     const initial = new Map<string, RectPose>([['a', { x: 0, y: 0, width: 20, height: 20 }]]);
@@ -254,3 +271,4 @@ describe('animateLifecycle under prefers-reduced-motion', () => {
     expect(removeNode).toHaveBeenCalledWith('a');
   });
 });
+
