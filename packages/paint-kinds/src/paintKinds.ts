@@ -11,7 +11,9 @@
 import type {
   ColorSpace, Paint, GradientPaint, GradientKind, GradStop, TileKind, TilePaint,
 } from '@weasel-js/paint';
-import { gradientForBounds, isGradientPaint, isTilePaint, tryParseColor, withGradientKind } from '@weasel-js/paint';
+import {
+  gradientForBounds, isGradientPaint, isTilePaint, relativeLuminance, tryParseColor, withGradientKind,
+} from '@weasel-js/paint';
 import { createReflectable, type PushOptions, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
 import { isPaintKindKnown, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import type { PaintKind, PaintKindEntry, PaintKindFamily } from './paintKindEntry';
@@ -102,13 +104,20 @@ function firstStop(stops: readonly GradStop[] | undefined): GradStop | undefined
 
 const UNIT_BOX = { x: 0, y: 0, width: 1, height: 1 };
 
-/** `color` to a contrasting end — white reads against any hue; against white
- *  itself, black does. */
+/** `color` to a contrasting end. */
 function twoStopRamp(color: string): GradStop[] {
-  const rgba = tryParseColor(color);
-  const isWhite = rgba !== null && rgba[0] === 1 && rgba[1] === 1 && rgba[2] === 1;
-  return [{ offset: 0, color }, { offset: 1, color: isWhite ? '#000000ff' : '#ffffffff' }];
+  return [{ offset: 0, color }, { offset: 1, color: contrastingEnd(color) }];
 }
+
+/** White reads against any hue; against white and the colors too light to tell from it, black does. */
+function contrastingEnd(color: string): string {
+  const rgba = tryParseColor(color);
+  return rgba !== null && relativeLuminance(rgba[0], rgba[1], rgba[2]) > NEAR_WHITE ? '#000000ff' : '#ffffffff';
+}
+
+/** The relative luminance past which a color is too light for a white end to show: a contrast with white
+ *  under 1.25. Pure yellow (0.93) is past it; cyan (0.79) and lighter grays than #e0e0e0 (0.75) are not. */
+const NEAR_WHITE = 0.79;
 
 const KINDS = createReflectable<PaintKindEntry>({ name: 'paint kinds' });
 

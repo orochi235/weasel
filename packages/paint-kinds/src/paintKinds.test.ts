@@ -16,13 +16,16 @@ const washEntry = (extra: Partial<PaintKindEntry> = {}): PaintKindEntry => ({
 });
 
 describe('gradient seeds', () => {
-  it.each(['#ffffff', '#fff', '#FFF', 'white', 'rgb(255, 255, 255)'])('ramps %s to black', (white) => {
+  it.each([
+    '#ffffff', '#fff', '#FFF', 'white', 'rgb(255, 255, 255)', '#fffffe', '#fefefe', '#fafafa', 'whitesmoke',
+    'oklch(0.99 0 0)', '#ffff00',
+  ])('ramps %s to black', (white) => {
     const seeded = getPaintKind('linear-gradient')!.seed(white) as GradientPaint;
     expect(seeded.stops[1].color).toBe('#000000ff');
   });
 
-  it('ramps any other color to white', () => {
-    const seeded = getPaintKind('linear-gradient')!.seed('#fffffe') as GradientPaint;
+  it.each(['#ff0000', '#808080', '#e0e0e0', '#00ffff', '#000000'])('ramps %s to white', (color) => {
+    const seeded = getPaintKind('linear-gradient')!.seed(color) as GradientPaint;
     expect(seeded.stops[1].color).toBe('#ffffffff');
   });
 });
