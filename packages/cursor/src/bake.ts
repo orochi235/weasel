@@ -45,7 +45,8 @@ const NUMBER = String.raw`[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?`;
 /** `url(…)` or `image-set(…)` with an optional hotspot, then a comma: one image entry of a cursor list. */
 const IMAGE_ENTRY = new RegExp(
   String.raw`^\s*(?:url\(\s*(?:${STRING}|[^\s"'()\\]*)\s*\)|(?:-webkit-)?image-set\((?:${STRING}|[^()"']|\((?:${STRING}|[^()"'])*\))*\))` +
-    String.raw`(?:\s+${NUMBER}\s+${NUMBER})?\s*,`,
+    // No space is needed where tokens already part: after the `)`, or before a signed number.
+    String.raw`(?:\s*${NUMBER}(?:\s+|(?=[+-]))${NUMBER})?\s*,`,
   'i',
 );
 

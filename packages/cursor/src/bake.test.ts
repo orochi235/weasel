@@ -74,11 +74,14 @@ describe('bakeCursor', () => {
       '-webkit-image-set(url("a.png") 1x type("image/png")), pointer',
       'url(a.png) 1e1 2, auto',
       'url(a.png) +4 -.5, auto',
+      'url(a.png)4 4, auto',
+      'url("a.png")+4-4, auto',
     ]) {
       expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
     }
     expect(() => bakeCursor(PENCIL, { fallback: 'image-set("a.png" 1x), inherit' })).toThrow(RangeError);
     expect(() => bakeCursor(PENCIL, { fallback: 'image-set("a.png" 1x, auto' })).toThrow(RangeError);
+    expect(() => bakeCursor(PENCIL, { fallback: 'url(a.png) 44, auto' })).toThrow(RangeError);
   });
 
   it('takes the -webkit- keyword aliases the browser still parses as a fallback', () => {
