@@ -31,4 +31,14 @@ describe('writing DOT values', () => {
     }));
     expect(warnings).toContain('DOT holds no routes; connectors\' bends were dropped.');
   });
+
+  it('writes no places when a shape has none that is finite, so none reads back as NaN', () => {
+    const { text } = writeDot(pageOf({
+      nodes: [{ id: 'a', at: { x: Number.NaN, y: 0 }, width: 40, height: 20 }, { id: 'b', at: { x: 0, y: 50 }, width: 40, height: 20 }],
+      edges: [],
+    }));
+    expect(text).not.toContain('NaN');
+    expect(text).not.toContain('pos=');
+    expect(text).not.toContain('bb=');
+  });
 });

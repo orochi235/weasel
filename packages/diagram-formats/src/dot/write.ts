@@ -157,8 +157,9 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
   const out = graphOut(doc, opts, 'DOT');
   if (out === null) return { text: 'digraph {\n}\n', warnings: [] };
   const { page } = out;
-  const placed = page.data.nodes.length > 0
-    && page.data.nodes.every((n) => n.at !== undefined && n.width !== undefined && n.height !== undefined);
+  const finite = (...ns: (number | undefined)[]) => ns.every((n) => n !== undefined && Number.isFinite(n));
+  const placed = page.data.nodes.length > 0 && finite(page.width, page.height)
+    && page.data.nodes.every((n) => finite(n.at?.x, n.at?.y, n.width, n.height));
   const node = nodeStyleIn(out);
   const edge = edgeStyleIn(out);
   const rankdir = page.direction === undefined ? null : getOwn(RANKDIR, page.direction) ?? null;
