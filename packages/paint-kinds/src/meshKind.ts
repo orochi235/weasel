@@ -23,7 +23,7 @@ export const meshGradientKind: PaintKindEntry = {
   // The first corner of the first patch drawn: a mesh has no single color, and
   // this is the one a fallback swatch and an SVG paint fallback both read.
   colorOf: (paint) => drawnPatches(asMesh(paint))[0]?.colors[0],
-  stopsOf: (paint) => meshStops(asMesh(paint)),
+  stopsOf: (paint) => meshStops({ ...asMesh(paint), patches: drawnPatches(asMesh(paint)) }),
   fromStops: (stops) => asFill(meshFromStops(stops)),
   toSvg: (id, fill) => meshGradientXml(id, asMesh(fill)),
 };

@@ -89,7 +89,7 @@ function gradientKind(id: GradientKind, label: string, icon: IconRef): PaintKind
     // `bounds` units make the seed independent of the node's actual size.
     seed: (color) => gradientForBounds(id, UNIT_BOX, twoStopRamp(color), 'bounds'),
     colorOf: (paint) => firstStop((paint as Partial<GradientPaint>).stops)?.color,
-    stopsOf: (paint) => (paint as GradientPaint).stops,
+    stopsOf: (paint) => (paint as Partial<GradientPaint>).stops ?? [],
     fromStops: (stops) => gradientForBounds(id, UNIT_BOX, stops, 'bounds'),
   };
 }
