@@ -107,81 +107,81 @@
    "verdicts": [
     {
      "id": "D36",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 0aa61248e6 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "0aa61248e6"
     },
     {
      "id": "D7",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed a5df4c42c5 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "a5df4c42c5"
     },
     {
      "id": "D15",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 3c250eb6bb (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "3c250eb6bb"
     },
     {
      "id": "D19",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 3e09b0471d (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "3e09b0471d"
     },
     {
      "id": "D8",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 0930d64691 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "0930d64691"
     },
     {
      "id": "D6",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 96362a9307 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "96362a9307"
     },
     {
      "id": "D27",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed a196b4c1a1 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "a196b4c1a1"
     },
     {
      "id": "D3",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 70011f256e (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "70011f256e"
     },
     {
      "id": "D28",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed fffb16bcd2 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "fffb16bcd2"
     },
     {
      "id": "D21",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed b27173a5e5 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "b27173a5e5"
     },
     {
      "id": "D5",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 0330bf40a6 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "0330bf40a6"
     },
     {
      "id": "D9",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c818eae428 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "c818eae428"
     },
     {
      "id": "D32",
-     "verdict": null,
-     "line": null,
-     "sha": null
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 25400b5692 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "25400b5692"
     }
    ],
    "commits": 16,
@@ -264,5 +264,7 @@
    "costUsd": 0.5868754,
    "minutes": 4.9203
   }
- ]
+ ],
+ "landing": "main fast-forwarded to 840059bf25 and pushed to origin",
+ "finished": "2026-11-28T17:01:04.605Z"
 }
