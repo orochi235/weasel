@@ -2,7 +2,7 @@
 import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../graphWrite';
-import { sameList } from '@weasel-js/registry';
+import { getOwn, sameList } from '@weasel-js/registry';
 import { arrowName, dashOf, dashStyle, dotNumber, OUTLINE_ATTR, quoteLabel, shapeOf } from './values';
 
 const RANKDIR: Readonly<Record<LayoutDirection, string | null>> = { down: null, up: 'BT', right: 'LR', left: 'RL' };
@@ -151,7 +151,7 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
     && page.data.nodes.every((n) => n.at !== undefined && n.width !== undefined && n.height !== undefined);
   const node = nodeStyleIn(out);
   const edge = edgeStyleIn(out);
-  const rankdir = page.direction === undefined ? null : RANKDIR[page.direction];
+  const rankdir = page.direction === undefined ? null : getOwn(RANKDIR, page.direction) ?? null;
   const lines = [
     `digraph ${page.name !== undefined ? dotId(page.name) : ''}${page.name !== undefined ? ' ' : ''}{`,
     ...(rankdir !== null ? [`  rankdir=${rankdir};`] : []),
