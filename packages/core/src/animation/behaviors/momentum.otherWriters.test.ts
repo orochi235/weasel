@@ -106,6 +106,16 @@ describe('momentum — a coast gives way to another writer', () => {
     expect(opIds()).toEqual(['b']);
   });
 
+  it('records the flick where it stood when the animator cancels its decay', () => {
+    const { animator, poses, applyOps, opIds } = flick(['a']);
+    const at = poses.get('a')!.x;
+    animator.cancelAll();
+    expect(applyOps).toHaveBeenCalledOnce();
+    expect(opIds()).toEqual(['a']);
+    const op = applyOps.mock.calls[0]![0][0]!;
+    expect((op.args as { to: { x: number } }).to.x).toBe(at);
+  });
+
   it('ends a stop coast once every node with a release pose has met an edge', () => {
     const { clock, animator, opIds } = flick(['a', 'b'], { bounds: { x: 0, y: 0, width: 25, height: 0 }, released: ['a'] });
     for (let i = 0; i < 3; i++) clock.advance(16);

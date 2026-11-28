@@ -42,11 +42,6 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   const coast: Coast = {
     carries: (id) => riding.has(id),
     stop: (): void => {
-      // Canceled from outside (cancelAll, unmount), it stopped long ago and somewhere else.
-      if (!animator.isActive(cancelKey)) {
-        coasts.delete(coast);
-        return;
-      }
       decayHandle.cancel();
       commitFlick();
     },
@@ -86,6 +81,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
       for (const id of riding) lastSeen.set(id, d.getBounds(adapter.getPose(id)));
       if (riding.size === 0) {
         coasts.delete(coast);
+        unwatch();
         decayHandle.cancel();
         return;
       }
@@ -96,8 +92,13 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
       commitFlick();
     },
   });
+  // A decay canceled from outside (cancelAll, an unmount) halts the nodes where it left them.
+  const unwatch = animator.watch((event) => {
+    if ((event.type === 'cancel' || event.type === 'interrupt') && event.animation.id === decayHandle.id) commitFlick();
+  });
 
   function commitFlick(): void {
+    unwatch();
     if (!coasts.delete(coast)) return;
     const ops: Op[] = [];
     const shown = new Map<string, TPose | null>();
