@@ -166,6 +166,13 @@ describe('DIAGRAM_JSON version', () => {
     expect(() => DIAGRAM_JSON.read!(JSON.stringify({ format: 'weasel-diagram', version: 3, pages: [] }))).toThrow(/newer/);
   });
 
+  it('refuses a version below 1 or not a whole number, rather than reading it as version 1', () => {
+    for (const version of [1.5, 0, -3]) {
+      const text = JSON.stringify({ format: 'weasel-diagram', version, pages: [] });
+      expect(() => DIAGRAM_JSON.read!(text)).toThrow(`version ${version}, which no writer has produced`);
+    }
+  });
+
   it('refuses a document that uses one id twice, across pages or for two pages', () => {
     const doc = (pages: object[]) => JSON.stringify({ format: 'weasel-diagram', version: 2, pages });
     const graph = (id: string, nodes: string[]) => ({ kind: 'graph', id, width: 10, height: 10, data: { nodes: nodes.map((n) => ({ id: n })), edges: [] } });

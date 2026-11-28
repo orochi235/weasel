@@ -43,7 +43,7 @@ describe('formats, property', () => {
     }, { requiredKeys: ['format'] });
     const readable = fc.record({
       format: fc.constant('weasel-diagram'),
-      version: fc.constantFrom(0, 1, 2),
+      version: fc.constantFrom(1, 2),
       pages: fc.array(fc.record({ id: fc.string(), kind: fc.constantFrom('graph', 'plot') }, { requiredKeys: ['id'] }), { maxLength: 3 }),
     });
     const text = fc.oneof(

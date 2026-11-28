@@ -75,6 +75,9 @@ function read(text: string): ImportResult {
   const json = parsed(text);
   if (!isDiagramJson(json)) throw new Error('Not a weasel diagram document');
   if (typeof json.version !== 'number') throw new Error(`A weasel diagram document with no numeric version (${JSON.stringify(json.version) ?? 'none'})`);
+  if (!Number.isInteger(json.version) || json.version < 1) {
+    throw new Error(`A weasel diagram document of version ${String(json.version)}, which no writer has produced`);
+  }
   if (json.version > VERSION) {
     throw new Error(`A weasel diagram document of version ${String(json.version)}, newer than this reader's ${VERSION}`);
   }
