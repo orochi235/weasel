@@ -147,7 +147,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
   }
 
   const coast: Coast = {
-    ids: ctx.draggedIds.slice(),
+    carries: (id) => riders.has(id),
     stop: (): void => {
       // Canceled from outside (cancelAll, unmount), it stopped long ago and somewhere else.
       if (!animator.isActive(cancelKey)) {

@@ -5,6 +5,7 @@ import { momentum } from './momentum';
 import type { GestureContext } from 'interactions/gestures/types';
 import { moveEnd } from 'interactions/actions/testUtils';
 import type { Op } from 'core/ops/types';
+import type { Rect } from '@weasel-js/geom';
 
 interface RectPose { x: number; y: number; width: number; height: number }
 
@@ -21,10 +22,10 @@ function makeClock() {
 }
 
 /** Flick `ids` to the right over a scene that really stores their poses. */
-function flick(ids: string[]) {
+function flick(ids: string[], opts: { bounds?: Rect; released?: string[] } = {}) {
   const clock = makeClock();
   const { result } = renderHook(() => useAnimator(clock));
-  const beh = momentum<RectPose>({ animator: result.current, threshold: 0, friction: 0.92, now: clock.now });
+  const beh = momentum<RectPose>({ animator: result.current, threshold: 0, friction: 0.92, now: clock.now, bounds: opts.bounds });
   const poses = new Map<string, RectPose>(ids.map((id) => [id, { x: 0, y: 0, width: 10, height: 10 }]));
   const writes = vi.fn((id: string, p: RectPose) => { poses.set(id, p); });
   const applyOps = vi.fn((_ops: Op[], _label: string) => {});
@@ -53,6 +54,7 @@ function flick(ids: string[]) {
   ctx.pointer = { worldX: 20, worldY: 0, clientX: 20, clientY: 0 };
   beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
   for (const id of ids) {
+    if (opts.released && !opts.released.includes(id)) { ctx.current.delete(id); continue; }
     poses.set(id, { x: 20, y: 0, width: 10, height: 10 });
     ctx.current.set(id, poses.get(id)!);
   }
@@ -64,7 +66,7 @@ function flick(ids: string[]) {
   };
   const opIds = (): string[] =>
     applyOps.mock.calls.flatMap((call) => call[0].map((op) => (op.args as { id: string }).id));
-  return { clock, animator: result.current, poses, writes, applyOps, settle, opIds };
+  return { clock, animator: result.current, beh, ctx, poses, writes, applyOps, settle, opIds };
 }
 
 describe('momentum — a coast gives way to another writer', () => {
@@ -102,5 +104,15 @@ describe('momentum — a coast gives way to another writer', () => {
     settle();
     expect(poses.has('a')).toBe(false);
     expect(opIds()).toEqual(['b']);
+  });
+
+  it('leaves the coast running when a node that already dropped out of it is dragged again', () => {
+    const { clock, animator, beh, ctx, poses, applyOps } = flick(['a', 'b']);
+    poses.set('a', { x: 0, y: 0, width: 10, height: 10 });
+    clock.advance(16);
+    expect(animator.isActive()).toBe(true);
+    beh.onStart?.({ ...ctx, draggedIds: ['a'], scratch: {} });
+    expect(animator.isActive()).toBe(true);
+    expect(applyOps).not.toHaveBeenCalled();
   });
 });

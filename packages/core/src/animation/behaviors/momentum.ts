@@ -109,7 +109,7 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
   return {
     onStart(ctx) {
       for (const coast of [...coasts]) {
-        if (coast.ids.some((id) => ctx.draggedIds.includes(id))) coast.stop();
+        if (ctx.draggedIds.some((id) => coast.carries(id))) coast.stop();
       }
       setScratch(ctx.scratch, SAMPLES, []);
       recordSample(ctx);

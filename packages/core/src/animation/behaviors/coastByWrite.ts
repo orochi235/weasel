@@ -39,7 +39,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   const stopped = new Set<string>();
   const cancelKey = coastKey();
   const coast: Coast = {
-    ids: ctx.draggedIds.slice(),
+    carries: (id) => riding.has(id),
     stop: (): void => {
       // Canceled from outside (cancelAll, unmount), it stopped long ago and somewhere else.
       if (!animator.isActive(cancelKey)) {

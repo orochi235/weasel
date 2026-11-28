@@ -6,7 +6,8 @@ import type { Rect } from '@weasel-js/geom';
 
 /** One flick still traveling: the nodes it carries, and how a new drag of one stops it. */
 export interface Coast {
-  ids: readonly string[];
+  /** Whether the coast still carries node `id`: one that dropped out of it does not. */
+  carries(id: string): boolean;
   stop(): void;
 }
 
