@@ -41,13 +41,32 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
     if (!d.nodes.every(hasId)) return `${label}with a node that has no string id`;
     if (!d.edges.every(isEdge)) return `${label}with an edge that has no string from and to`;
     // A version 1 page holds its clusters as `groups`.
-    for (const key of [version < 2 ? 'groups' as const : 'clusters' as const, 'containers' as const]) {
+    const clusters = version < 2 ? 'groups' as const : 'clusters' as const;
+    for (const key of [clusters, 'containers' as const]) {
       const list = d[key];
       if (list !== undefined && !(Array.isArray(list) && list.every(hasId))) return `${label}whose ${key} is not a list of items with string ids`;
+    }
+    const lists = [
+      ...((d[clusters] ?? []) as Record<string, unknown>[]).map((c) => ({ item: c, members: c.members, required: true })),
+      ...((d.containers ?? []) as Record<string, unknown>[]).map((c) => ({ item: c, members: c.members, required: false })),
+    ];
+    for (const { item, members, required } of lists) {
+      if (!isIdList(members, required)) return `${label}whose ${JSON.stringify(item.id)} has no list of member ids`;
+    }
+    for (const c of (d.containers ?? []) as Record<string, unknown>[]) {
+      const lanes = c.lanes;
+      if (lanes === undefined) continue;
+      if (!Array.isArray(lanes) || !lanes.every(hasId)) return `${label}whose ${JSON.stringify(c.id)} has lanes that are not a list of items with string ids`;
+      const lane = (lanes as Record<string, unknown>[]).find((l) => !isIdList(l.members, false));
+      if (lane !== undefined) return `${label}whose ${JSON.stringify(lane.id)} has no list of member ids`;
     }
   }
   return null;
 }
+
+/** Whether `value` is a list of ids, or, where it is not `required`, unset. */
+const isIdList = (value: unknown, required: boolean): boolean =>
+  (value === undefined && !required) || (Array.isArray(value) && value.every((m) => typeof m === 'string'));
 
 function read(text: string): ImportResult {
   const json = parsed(text);

@@ -107,6 +107,18 @@ describe('DIAGRAM_JSON page items', () => {
     expect(() => DIAGRAM_JSON.read!(file({ nodes: [], edges: [], containers: 'x' }))).toThrow(/containers is not a list/);
     expect(() => DIAGRAM_JSON.read!(file({ nodes: [{ id: 'a' }], edges: [{ from: 'a', to: 'a' }] }))).not.toThrow();
   });
+
+  it('refuses a cluster, container, or lane whose members are not a list of ids', () => {
+    const nodes = [{ id: 'a' }];
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], clusters: [{ id: 'g' }] }))).toThrow(/"g" has no list of member ids/);
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], containers: [{ id: 'k', members: 'ab' }] }))).toThrow(/"k" has no list of member ids/);
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], containers: [{ id: 'k', lanes: 'ab' }] }))).toThrow(/"k" has lanes that are not a list/);
+    expect(() => DIAGRAM_JSON.read!(file({ nodes, edges: [], containers: [{ id: 'k', lanes: [{ id: 'l', members: [1] }] }] })))
+      .toThrow(/"l" has no list of member ids/);
+    expect(() => DIAGRAM_JSON.read!(file({
+      nodes, edges: [], clusters: [{ id: 'g', members: ['a'] }], containers: [{ id: 'k', lanes: [{ id: 'l' }] }],
+    }))).not.toThrow();
+  });
 });
 
 describe('DIAGRAM_JSON version', () => {
