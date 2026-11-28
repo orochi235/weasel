@@ -8,7 +8,7 @@ import type { Tool } from '@weasel-js/core';
 import { createBoneActions, type BoneEnv } from './boneActions';
 import { createBoneOverlay } from './boneOverlay';
 import { listenAll, placedRig } from './placedRig';
-import { createRigEditState, type RigEditState } from './rigEditState';
+import { activeJointIn, createRigEditState, type RigEditState } from './rigEditState';
 import { createEmitter } from '@weasel-js/registry';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
@@ -69,7 +69,7 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
   const overlay = useMemo(() => createBoneOverlay({
     id: 'bone-tool-skeleton',
     skeleton: () => env.shown() ?? env.placed()?.skeleton ?? null,
-    active: state.active,
+    active: () => activeJointIn(state, env.placed()?.id),
     subscribe: env.listen,
     jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
   }), [env, state, kitSettings]);

@@ -179,6 +179,17 @@ describe('useBoneTool', () => {
     expect(t.scene.get(cuff)!.data).toEqual({ joint: 'joint2', skin: { joint2: [1] } });
   });
 
+  it('does not carry the active joint to another rig whose joints share its name', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150]);
+    expect(t.state.active()).toBe('joint2');
+    const other = t.scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 }, data: { skeleton: t.scene.get(t.rig)!.data.skeleton } });
+    t.setTarget(other);
+    expect(t.fire('bone.remove')).toBe(false);
+    t.setTarget(t.rig);
+    expect(t.fire('bone.remove')).toBe(true);
+  });
+
   it('declines Delete and Escape with no joint active, and everything with no rig', () => {
     const t = setup();
     expect(t.fire('bone.remove')).toBe(false);

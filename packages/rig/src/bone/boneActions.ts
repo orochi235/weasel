@@ -7,7 +7,7 @@ import { rigMembersOf, unplaceSkeleton, type RigNodeData } from '@weasel-js/core
 import { addJoint, dropSkinJoints, jointAt, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
 import { sceneReach, type PlacedRig } from './placedRig';
-import type { RigEditState } from './rigEditState';
+import { activeJointIn, type RigEditState } from './rigEditState';
 import type {} from '../actionParamSchema';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -28,10 +28,6 @@ const eligible = { capability: 'edits-page' } as const;
 
 const reachOf = (env: BoneEnv, deps: ActionDeps): number => sceneReach(deps, env.reachPx());
 
-const activeIn = (env: BoneEnv, skeleton: Skeleton): string | null => {
-  const name = env.state.active();
-  return name !== null && skeleton.joints.some((j) => j.name === name) ? name : null;
-};
 
 /** Write `next`, a skeleton in the scene's space, into the rig node, and take `removed`
  *  joints out of the skins and `joint` bindings under it, as one undo entry. */
@@ -76,17 +72,18 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
         if (!at) return {};
         const press = drag?.start ?? world;
         const before = env.state.active();
+        const beforeRig = env.state.activeRig?.() ?? null;
         const hit = jointAt(at.skeleton, press.x, press.y, reachOf(env, deps));
         let origin = at.skeleton;
         let name = hit;
         if (name === null) {
-          let parent = activeIn(env, origin);
+          let parent = activeJointIn(env.state, at.id, origin);
           if (parent === null) ({ skeleton: origin, name: parent } = addJoint(origin, null, press.x, press.y));
           ({ skeleton: origin, name } = addJoint(origin, parent, press.x, press.y));
         }
         const joint = name;
         const from = jointPositions(origin).get(joint)!;
-        env.state.setActive(joint);
+        env.state.setActive(joint, at.id);
         env.show(origin);
         let moved = false;
         return {
@@ -101,7 +98,7 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
             const next = env.shown();
             env.show(null);
             if (reason === 'cancel' || !next) {
-              env.state.setActive(before);
+              env.state.setActive(before, beforeRig);
               return;
             }
             if (hit !== null && !moved) return;
@@ -118,7 +115,7 @@ export function createBoneActions(env: BoneEnv): Action[] {
   const editing = () => (env.placed() ? true : ActionDisabledReason.NotApplicable);
   const hasActive = () => {
     const at = env.placed();
-    return at && activeIn(env, at.skeleton) !== null ? true : ActionDisabledReason.NotApplicable;
+    return at && activeJointIn(env.state, at.id, at.skeleton) !== null ? true : ActionDisabledReason.NotApplicable;
   };
   return [
     shapeAction(env, editing),
@@ -134,7 +131,7 @@ export function createBoneActions(env: BoneEnv): Action[] {
           const press = params?.press;
           const at = env.placed();
           if (!at || !press) return;
-          env.state.setActive(jointAt(at.skeleton, press.x, press.y, reachOf(env, deps)));
+          env.state.setActive(jointAt(at.skeleton, press.x, press.y, reachOf(env, deps)), at.id);
         },
       },
     }),
@@ -149,12 +146,12 @@ export function createBoneActions(env: BoneEnv): Action[] {
         timing: 'immediate',
         run: (deps) => {
           const at = env.placed();
-          const name = at && activeIn(env, at.skeleton);
+          const name = at && activeJointIn(env.state, at.id, at.skeleton);
           if (!at || name == null) return;
           const parent = at.skeleton.joints.find((j) => j.name === name)!.parent;
           const { skeleton, removed } = removeJoint(at.skeleton, name);
           commitSkeleton(env.scene(), deps, at.id, skeleton, 'Remove joint', removed);
-          env.state.setActive(parent);
+          env.state.setActive(parent, at.id);
         },
       },
     },

@@ -6,7 +6,7 @@ import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { createBoneOverlay } from '../bone/boneOverlay';
 import { listenAll, placedRig } from '../bone/placedRig';
-import { createRigEditState, type RigEditState } from '../bone/rigEditState';
+import { activeJointIn, createRigEditState, type RigEditState } from '../bone/rigEditState';
 import { createWeightActions, weighedPaths, WEIGHT_TOOL_OPTIONS, type WeightEnv } from './weightActions';
 import { createWeightOverlay } from './weightOverlay';
 import { icon } from '../icons.gen';
@@ -64,14 +64,14 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
       createWeightOverlay({
         id: 'weight-tool-points',
         paths: () => weighedPaths(env),
-        active: state.active,
+        active: () => activeJointIn(state, env.placed()?.id),
         subscribe: listen,
         pointRadiusPx: () => kitSettings.get('targets.weightPointRadiusPx'),
       }),
       createBoneOverlay({
         id: 'weight-tool-skeleton',
         skeleton: () => env.placed()?.skeleton ?? null,
-        active: state.active,
+        active: () => activeJointIn(state, env.placed()?.id),
         subscribe: listen,
         jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
       }),

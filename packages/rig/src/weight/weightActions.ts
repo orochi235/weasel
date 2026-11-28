@@ -10,7 +10,7 @@ import { toSkinPolygon, type Skin } from '@weasel-js/animator';
 import { dataRestPath, rigMembersOf } from '@weasel-js/core';
 import { brushWeights, jointShares, setJointWeights } from '@weasel-js/animator';
 import { sceneReach, type PlacedRig } from '../bone/placedRig';
-import type { RigEditState } from '../bone/rigEditState';
+import { activeJointIn, type RigEditState } from '../bone/rigEditState';
 import { resolveParams } from '@weasel-js/routing';
 import type { WeightBrushParams } from '../actionParamSchema';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
@@ -80,10 +80,8 @@ const radiusOf = (params: Readonly<WeightBrushParams> | undefined): number => {
   return isFiniteNumber(r) && r > 0 ? r : DEFAULT_WEIGHT_RADIUS_PX;
 };
 
-const activeJoint = (env: WeightEnv): string | null => {
-  const name = env.state.active();
-  return name !== null && env.placed()?.skeleton.joints.some((j) => j.name === name) ? name : null;
-};
+const activeJoint = (env: WeightEnv, rig = env.placed()): string | null =>
+  activeJointIn(env.state, rig?.id, rig?.skeleton);
 
 /** One dab of the brush on `rig`'s paths at `(x, y)`, swept there from `from` when given: what
  *  `env.painted()` becomes, or `null` if no point moved. */
@@ -131,7 +129,7 @@ export function createWeightActions(env: WeightEnv): Action[] {
         timing: 'ongoing',
         start: ({ deps, drag, world, modifiers, params }, opts) => {
           const rig = env.placed();
-          const joint = activeJoint(env);
+          const joint = activeJoint(env, rig);
           if (!rig || joint === null) return {};
           let radiusPx = radiusOf({ ...resolveParams(opts?.params), ...params });
           let last: { x: number; y: number } | undefined;
@@ -171,10 +169,10 @@ export function createWeightActions(env: WeightEnv): Action[] {
           if (!rig || !press) return;
           const hit = jointAt(rig.skeleton, press.x, press.y, sceneReach(deps, env.reachPx()));
           if (hit !== null) {
-            env.state.setActive(hit);
+            env.state.setActive(hit, rig.id);
             return;
           }
-          const joint = activeJoint(env);
+          const joint = activeJoint(env, rig);
           const next = joint === null ? null : dab(env, rig, deps, joint, press.x, press.y, params?.mods?.alt ? 'remove' : 'add', radiusOf(params));
           if (!next) return;
           env.paint(next);
