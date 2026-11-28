@@ -108,3 +108,10 @@ export function seatBinding(seat: RigSeat, binding: RigBinding): void {
   if (prior) prior.binding = { show: () => seat.binding?.show(seat.target.read()), drop: () => {} };
   if (seat.shown) binding.show(seat.target.read());
 }
+
+/** Put `seat` back at the bind pose, unplaced, without showing it. */
+export function resetSeat(seat: RigSeat): void {
+  seat.committed = {};
+  seat.carried = null;
+  seat.root = undefined;
+}

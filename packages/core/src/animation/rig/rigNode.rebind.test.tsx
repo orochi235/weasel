@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { linear, type Path } from '@weasel-js/geom';
+import { linear, mat3, type Path } from '@weasel-js/geom';
 import { type Animator, type Skeleton, type Skin } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../../core/scene/scene';
@@ -180,9 +180,18 @@ describe('useRigNode binding again', () => {
     const { rig, reweigh, scene, sleeve } = mounted();
     const before = rig();
     reweigh();
-    act(() => { before.place([1, 0, 0, 0, 1, 0, 20, 0, 1]); before.pose({ lower: { rotation: 1 } }); });
+    act(() => { before.place(mat3.translated(mat3.identity(), 20, 0)); before.pose({ lower: { rotation: 1 } }); });
     act(() => { rig().release(); });
     expect(scene.overrides.has(sleeve)).toBe(false);
   });
 
+  it('stands at its bind pose once a bake is bound again, so the bake does not compound', () => {
+    const { rig, scene, sleeve, turn } = mounted();
+    act(() => { rig().pose({ lower: { rotation: 1 } }, mat3.translated(mat3.identity(), 20, 0)); });
+    act(() => { rig().bake(); });
+    const baked = scene.get(sleeve)!.data.path;
+    act(() => { rig().place(); });
+    expect(turn()).toBeCloseTo(0, 6);
+    expect(scene.overrides.read(sleeve)?.path ?? baked).toEqual(baked);
+  });
 });
