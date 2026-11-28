@@ -227,9 +227,12 @@
   background: var(--wzl-surface);
   pointer-events: none;
 
+  // The wrapper is the root's border box, which its copy fills edge to edge whatever the root's box-sizing or margin.
   > * {
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
+    margin: 0;
   }
 }
 
