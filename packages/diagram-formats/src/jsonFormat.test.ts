@@ -87,6 +87,33 @@ describe('DIAGRAM_JSON', () => {
     }
   });
 
+  it('refuses a sequence or plot page whose data it could not draw', () => {
+    const file = (page: object) => JSON.stringify({ format: 'weasel-diagram', version: 2, pages: [page] });
+    const seq = (data: object) => ({ kind: 'sequence', id: 's', width: 10, height: 10, data });
+    const plot = (data: object) => ({ kind: 'plot', id: 'c', width: 10, height: 10, data });
+    const message = { kind: 'message', id: 'm', from: 'a', to: 'a', line: 'solid', head: 'arrow' };
+    const fragment = { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [message] }] };
+    for (const page of [
+      seq({ participants: [{ id: 'a' }], steps: [message, fragment, { kind: 'activate', participant: 'a' }] }),
+      seq({ participants: [], steps: [], boxes: [{ id: 'b', members: [] }] }),
+      plot({ kind: 'pie', slices: [] }),
+      plot({ kind: 'radar', axes: [], curves: [] }),
+    ]) expect(() => DIAGRAM_JSON.read!(file(page))).not.toThrow();
+    for (const [page, says] of [
+      [seq({}), /"s" whose sequence data has no participants and steps lists/],
+      [seq({ participants: [{}], steps: [] }), /"s" with a participant that has no string id/],
+      [seq({ participants: [], steps: [{ kind: 'wave' }] }), /"s" with a step that is not a message, note, mark, or fragment/],
+      [seq({ participants: [], steps: [{ ...fragment, sections: [{}] }] }), /"s" with a step that is not a message/],
+      [seq({ participants: [], steps: [], boxes: [{ id: 'b' }] }), /"s" whose boxes is not a list of items with string ids and member lists/],
+      [plot({}), /"c" whose plot data has no chart kind this reader knows/],
+      [plot({ kind: 'bubble' }), /"c" whose plot data has no chart kind this reader knows/],
+      [plot({ kind: 'pie' }), /"c" whose pie data has no slices list/],
+      [plot({ kind: 'radar', axes: [], curves: {} }), /"c" whose radar data has no curves list/],
+    ] as const) {
+      expect(() => DIAGRAM_JSON.read!(file(page))).toThrow(says);
+    }
+  });
+
   it('refuses crossPageEdges that are not a list of edges', () => {
     const file = (crossPageEdges: unknown) => JSON.stringify({ format: 'weasel-diagram', version: 2, pages: [], crossPageEdges });
     expect(() => DIAGRAM_JSON.read!(file([{ from: 'a', to: 'b' }]))).not.toThrow();
@@ -137,6 +164,13 @@ describe('DIAGRAM_JSON version', () => {
       expect(() => DIAGRAM_JSON.read!(text)).toThrow(/no numeric version/);
     }
     expect(() => DIAGRAM_JSON.read!(JSON.stringify({ format: 'weasel-diagram', version: 3, pages: [] }))).toThrow(/newer/);
+  });
+
+  it('refuses a version below 1 or not a whole number, rather than reading it as version 1', () => {
+    for (const version of [1.5, 0, -3]) {
+      const text = JSON.stringify({ format: 'weasel-diagram', version, pages: [] });
+      expect(() => DIAGRAM_JSON.read!(text)).toThrow(`version ${version}, which no writer has produced`);
+    }
   });
 
   it('refuses a document that uses one id twice, across pages or for two pages', () => {

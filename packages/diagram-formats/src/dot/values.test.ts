@@ -23,6 +23,13 @@ describe('DOT values', () => {
     expect(dotColor(hexColor('gray', 'hex'))).toBe('#808080');
   });
 
+  it('reads none, invis, and transparent as transparent, as Graphviz draws them', () => {
+    expect(dotColor('none')).toBe('transparent');
+    expect(dotColor('invis')).toBe('transparent');
+    expect(dotColor('Invis')).toBe('transparent');
+    expect(dotColor('transparent')).toBe('transparent');
+  });
+
   it('reads a bare or X11 name as Graphviz draws it, and an SVG one as CSS', () => {
     expect(dotColor('green')).toBe('#00ff00');
     expect(dotColor('/x11/Gray')).toBe('#bebebe');

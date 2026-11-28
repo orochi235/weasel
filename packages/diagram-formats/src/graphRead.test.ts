@@ -20,7 +20,16 @@ describe('text', () => {
     expect(decodeEntities('#quot;', false)).toBe('#quot;');
     // `&` opens only an HTML reference, `#` only Mermaid's: `&65;` and `&x41;` are neither, `##65;` is a `#` then `#65;`.
     expect(decodeEntities('&65; &x41; ##65; &#65;', true)).toBe('&65; &x41; #A A');
+    // A name made of `x` and hex digits is a name, not a hex reference; Mermaid has no hex spelling.
+    expect(decodeEntities('&xa; &xcafe; &#xa9;')).toBe('&xa; &xcafe; ©');
+    expect(decodeEntities('#xa; #x41; &xa;', true)).toBe('#xa; #x41; &xa;');
     expect(decodeEntities('&#1114112; &#x110000; &#1114111;')).toBe('&#1114112; &#x110000; \u{10ffff}');
+  });
+
+  it('reads every HTML 4 named reference, by its exact case', () => {
+    expect(decodeEntities('caf&eacute; &mdash; &copy; &Omega;&omega; &rArr; &euro; &lang;')).toBe('café — © Ωω ⇒ € \u2329');
+    expect(decodeEntities('&Eacute; &EACUTE; &AMP; &Nbsp;')).toBe('É &EACUTE; & \u00a0');
+    expect(decodeEntities('#eacute;', true)).toBe('é');
   });
 
   it('reads markup as lines, breaking at <br> and dropping tags', () => {

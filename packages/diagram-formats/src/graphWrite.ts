@@ -110,7 +110,8 @@ export function graphOut(doc: DiagramDocument, opts: WriteOptions | undefined, f
   const theme = diagramThemeFrom(doc.theme);
   const byId = new Map(page.data.nodes.map((n) => [n.id, n]));
   const tree = clusterTree(page, theme, warnings, format, holdsPools);
-  if ((doc.crossPageEdges ?? []).some((e) => byId.has(e.from) || byId.has(e.to))) {
+  const onPage = (id: string) => byId.has(id) || tree.clusterIds.has(id);
+  if ((doc.crossPageEdges ?? []).some((e) => onPage(e.from) || onPage(e.to))) {
     warnings.add(`${format} holds one page; connectors to other pages were dropped.`);
   }
   for (const n of page.data.nodes) {
@@ -131,7 +132,9 @@ export function graphOut(doc: DiagramDocument, opts: WriteOptions | undefined, f
   if (page.data.edges.some((e) => dataEdgeStyle(e, theme).trim !== undefined)) {
     warnings.add(`${format} draws a connector whole; trims were dropped.`);
   }
-  return { page, theme, ...tree, byId, edges: [...page.data.edges], warnings };
+  const edges = page.data.edges.filter((e) => onPage(e.from) && onPage(e.to));
+  if (edges.length < page.data.edges.length) warnings.add(`${format} connectors whose ends are not on their page were left out.`);
+  return { page, theme, ...tree, byId, edges, warnings };
 }
 
 /**

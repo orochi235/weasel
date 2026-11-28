@@ -36,6 +36,10 @@ describe('lexDot', () => {
     expect(lexDot('"long \\\r\ntext" c').map((t) => [t.value, t.line])).toEqual([['long text', 1], ['c', 2]]);
   });
 
+  it('names the line a block comment that never closes starts on', () => {
+    expect(() => lexDot('graph {\n a /* open\n b }')).toThrow(/line 2.*block comment is never closed/);
+  });
+
   it('names the line and the character it cannot read', () => {
     expect(() => lexDot('graph {\n\n a @ b }')).toThrow(/line 3.*"@"/);
   });

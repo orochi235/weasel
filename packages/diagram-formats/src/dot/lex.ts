@@ -39,7 +39,12 @@ export function* dotTokens(text: string): Generator<DotToken, void, undefined> {
     if (c === '#' && lineStart) { advance(end('\n', i)); continue; }
     lineStart = false;
     if (text.startsWith('//', i)) { advance(end('\n', i)); continue; }
-    if (text.startsWith('/*', i)) { advance(Math.min(text.length, end('*/', i + 2) + 2)); continue; }
+    if (text.startsWith('/*', i)) {
+      const close = text.indexOf('*/', i + 2);
+      if (close < 0) throw fail(line, 'a block comment is never closed');
+      advance(close + 2);
+      continue;
+    }
     if (text.startsWith('->', i) || text.startsWith('--', i)) {
       yield { kind: 'edgeop', value: text.slice(i, i + 2), line };
       i += 2;

@@ -36,6 +36,12 @@ const FLOW: DiagramData = {
 };
 
 describe('writing Mermaid', () => {
+  it('leaves out, with a warning, a link whose end is on no shape or box of the page, rather than invent one', () => {
+    const doc = pageOf({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'z' }] });
+    expect(back(doc).data.nodes.map((n) => n.id)).toEqual(['a', 'b']);
+    expect(writeFlowchart(doc).warnings).toContain('Mermaid connectors whose ends are not on their page were left out.');
+  });
+
   it('reads back text that looks like an entity or a markdown string as written', () => {
     const data: DiagramData = {
       nodes: [{ id: 'a', lines: ['`tick`'] }, { id: 'b', lines: ['Tom &amp; Jerry', 'A & B'] }],

@@ -58,12 +58,25 @@ export function readMarks(
   scene: ReadScene, node: ReadNode, colors: { stroke?: string | undefined; text?: string | undefined }, theme: DiagramTheme,
 ): DataMark[] {
   const marks: DataMark[] = [];
-  for (let i = 0; ; i++) {
-    const mark = scene.get(`${node.id}/mark:${i}` as never);
-    if (mark === undefined) return marks;
-    const data = (mark.data ?? {}) as MarkData;
+  for (const id of markIdsOf(scene, node)) {
+    const data = (scene.get(id as never)!.data ?? {}) as MarkData;
     const d = data.diagram?.mark?.d;
     if (typeof d === 'string') marks.push(pathMark(data, d, colors.stroke));
     else if (typeof data.text === 'string' && data.diagram?.anchor !== undefined) marks.push(textMark(data, data.text, colors.text, theme));
   }
+  return marks;
+}
+
+/** The ids of `node`'s marks in index order. A path mark is the node's child and a text mark stands beside it,
+ *  so both lists are searched, and a gap left by a deleted mark hides none after it. */
+function markIdsOf(scene: ReadScene, node: ReadNode): string[] {
+  const prefix = `${node.id}/mark:`;
+  const beside = node.parent === null ? scene.roots : scene.childrenOf(node.parent as never);
+  const found = new Map<number, string>();
+  for (const id of [...scene.childrenOf(node.id as never), ...beside, ...scene.roots]) {
+    if (!id.startsWith(prefix)) continue;
+    const index = id.slice(prefix.length);
+    if (/^(0|[1-9]\d*)$/.test(index)) found.set(Number(index), id);
+  }
+  return [...found].sort(([a], [b]) => a - b).map(([, id]) => id);
 }

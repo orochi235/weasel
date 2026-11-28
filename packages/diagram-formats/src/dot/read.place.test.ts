@@ -27,6 +27,12 @@ describe('reading DOT places and sizes', () => {
     }
   });
 
+  it('reads pos in inches under an empty bb, as with no bb', () => {
+    const p = page('digraph { bb=""; a [pos="1,1", width=1, height=1]; b [pos="2,1", width=1, height=1] }');
+    expect(p.width).toBe(144);
+    expect(p.data.nodes.map((n) => n.at)).toEqual([{ x: 0, y: 0 }, { x: 72, y: 0 }]);
+  });
+
   it('ignores a bb with an empty entry', () => {
     const p = page('digraph { bb="0,0,,100"; a [pos="50,50", width=1, height=1] }');
     expect(p.width).toBe(72);

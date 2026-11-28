@@ -86,14 +86,14 @@ function x11Color(name: string): string {
   return name;
 }
 
-/** A color as CSS reads it: the first of a list, an HSV triple as hex, `none` as transparent, a bare or X11 name as
+/** A color as CSS reads it: the first of a list, an HSV triple as hex, `none` and `invis` as transparent, a bare or X11 name as
  *  Graphviz's X11 scheme draws it, and an SVG scheme's name as CSS's. `undefined`
  *  for a color in another scheme, such as Brewer's `/blues9/3`, which names an entry of a palette CSS does not have. */
 export function dotColor(value: string): string | undefined {
   const first = value.split(':')[0]!.split(';')[0]!.trim();
   const hsv = /^([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)$/.exec(first);
   if (hsv !== null) return hsvHex(Number(hsv[1]), Number(hsv[2]), Number(hsv[3]));
-  if (first.toLowerCase() === 'none') return 'transparent';
+  if (/^(?:none|invis)$/i.test(first)) return 'transparent';
   const scheme = /^\/([^/]*)\/(.*)$/.exec(first);
   if (scheme === null) return first.startsWith('#') ? first : x11Color(first);
   if (/^svg$/i.test(scheme[1]!)) return scheme[2];

@@ -11,6 +11,7 @@ import {
 } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { GraphPage } from './document';
+import { labelBoxesFor } from './labelBoxes';
 import { shiftData } from './shiftData';
 import type { Rect } from '@weasel-js/geom';
 
@@ -50,7 +51,7 @@ const boxOf = (spec: DiagramSpec | undefined): Rect | undefined =>
  * box it already places pinned there: each node gets an `at`, each pool and
  * empty container a box, and each edge the route layout chose as `routed`.
  * When the page placed nothing, what layout placed is moved to sit
- * {@link PAGE_MARGIN} inside its corner. The page grows to hold it all.
+ * {@link PAGE_MARGIN} inside its corner. The page grows to hold it all: boxes, routes, and edge labels.
  */
 export function laidOutPage(page: GraphPage, opts: { theme: DiagramTheme; measure?: MeasureRowText }): GraphPage {
   const { data } = page;
@@ -81,10 +82,15 @@ export function laidOutPage(page: GraphPage, opts: { theme: DiagramTheme; measur
     ...(data.containers ? { containers: data.containers.map(boxed) } : {}),
   };
   const ids = [...data.nodes.map((n) => n.id), ...(data.containers ?? []).map((c) => c.id)];
-  const boxes = ids.map((id) => boxOf(byId.get(id))).filter((b): b is Rect => b !== undefined);
+  const routePoints = laid.edges.flatMap((e) => [...(e.waypoints ?? []), ...(e.routed ?? [])]);
+  const boxes = [
+    ...ids.map((id) => boxOf(byId.get(id))).filter((b): b is Rect => b !== undefined),
+    ...labelBoxesFor(specs, data.edges),
+    ...routePoints.map((p) => ({ x: p.x, y: p.y, width: 0, height: 0 })),
+  ];
   if (boxes.length === 0) return { ...page, data: laid };
   const min: Vec2 = { x: boxes.reduce((m, b) => Math.min(m, b.x), Infinity), y: boxes.reduce((m, b) => Math.min(m, b.y), Infinity) };
-  // Placed content stays put unless layout put something off the page's top or left, which moves it all.
+  // Placed content stays put unless something sits off the page's top or left, which moves it all.
   const shift = (low: number) => (!placedAny || low < 0 ? PAGE_MARGIN - low : 0);
   const by: Vec2 = { x: shift(min.x), y: shift(min.y) };
   const right = boxes.reduce((m, b) => Math.max(m, b.x + b.width), -Infinity) + by.x + PAGE_MARGIN;
