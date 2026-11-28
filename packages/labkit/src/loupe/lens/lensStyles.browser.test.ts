@@ -14,7 +14,7 @@ function el(tag: string, className: string, parent: Element): HTMLElement {
   return node;
 }
 
-test("a round lens keeps its unavailable reason inside the circle", () => {
+test('a round lens keeps its unavailable reason inside the circle', () => {
   const interior = el('div', 'lk-lens-interior', document.body);
   interior.dataset.shape = 'circle';
   for (const [k, v] of Object.entries({
