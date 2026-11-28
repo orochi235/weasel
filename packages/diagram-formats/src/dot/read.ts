@@ -12,7 +12,7 @@ import type { ImportResult } from '../document';
 import { Membership, Warnings, graphPage } from '../graphRead';
 import { COMPASS_POINTS, parseDot, type DotGraph, type DotNodeRef, type DotStmt, type DotSubgraph, type DotValue } from './parse';
 import { POINTS_PER_INCH, positions, round, str, type Attrs } from './positions';
-import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, stylesOf } from './values';
+import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, stylesOf } from './values';
 
 /** What a named subgraph's statements set itself, which Graphviz keeps on the subgraph for when it is opened again. */
 interface Own { graph: Attrs; node: Attrs; edge: Attrs }
@@ -267,6 +267,7 @@ function portOf(r: DotReader, ref: DotNodeRef, attr: string | undefined): string
 
 function marker(r: DotReader, name: string | undefined): MarkerRef | null {
   const m = markerOf(name ?? 'normal');
+  if (m !== undefined && name !== undefined && pointsBack(name)) r.warnings.list('DOT arrowheads drawn pointing the other way', name);
   if (m !== undefined) return m;
   r.warnings.list('DOT arrowheads drawn as arrows', name!);
   return 'arrow';

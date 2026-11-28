@@ -30,4 +30,9 @@ describe('reading DOT styles and arrowheads', () => {
     );
     expect(warnings).toEqual(['DOT styles a diagram does not draw were dropped: bold, tapered, striped.']);
   });
+
+  it('warns for inverted arrowheads, which are drawn pointing forward', () => {
+    const { warnings } = readDot('digraph { a -> b [arrowhead=inv]; b -> c [arrowhead=oinv, dir=both, arrowtail=invempty] }');
+    expect(warnings).toEqual(['DOT arrowheads drawn pointing the other way: inv, oinv, invempty.']);
+  });
 });
