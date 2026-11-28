@@ -28,6 +28,50 @@
    "minutes": 0.19625,
    "at": "2026-11-26T05:09:13.912Z",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8986086,
+   "minutes": 1.4440333333333335,
+   "at": "2026-11-28T14:25:30.110Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9744852,
+   "minutes": 1.6785,
+   "at": "2026-11-28T14:27:10.973Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7548856,
+   "minutes": 1.8144500000000001,
+   "at": "2026-11-28T14:29:00.046Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6894584,
+   "minutes": 2.030483333333333,
+   "at": "2026-11-28T14:31:02.042Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -65,13 +109,19 @@
    "cause": "iteration budget derived from an unbounded target",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2
     ]
-   }
+   },
+   "size": "line",
+   "confidence": "likely"
   },
   {
    "id": "D3",
@@ -90,6 +140,142 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A HeldClock held at the time its clock opens never fires a frame, so useClockFrame inside it never runs",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:24 (holdAt), :73 (HeldClock effect)",
+   "severity": "medium",
+   "scenario": "`<ClockFrames spec={{ duration: 2000 }} every={250}>` whose child draws through `useClockFrame` (an imperative renderer, a ref-written readout). The first frame is `at = 0`. `holdAt` creates the clock with `rate: 0` (`run.changed` false), and `clock.seek(0)` returns early because nothing moved (`clock.ts:275`), so `change()` never runs. HeldClock's effect then calls `clock.sync(performance.now())`. This is the first sync (`run.last` is NaN), so nothing advances, `elapsed` is unchanged, and `wasChanged` is false. `syncTo` therefore never emits `hub.frames` (`clock.ts:196`). The child's frame listener is never called, and that frame stays blank. Every other `at` goes through `change()` on seek and does draw. The same happens for any `at` equal to the spec's `start`, and for a non-seekable clock without a `step`. The fix is to make HeldClock's first sync always emit a frame, for example by marking the clock changed (or emitting a frame) once the clock is held.",
+   "fix": [
+    "packages/labkit/src/clock/HeldClock.tsx",
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "line",
+   "cause": "a frame is emitted only on change, and holding at the opening time is no change",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Play does nothing for an endless looping clock played backward to its start",
+   "where": "packages/labkit/src/clock/transportControl.ts:46 (playedOut), :78 (play)",
+   "severity": "medium",
+   "scenario": "a seekable clock with `duration: 2000, loop: true` (an ordinary looping animation). The user presses R (backward) and plays it back to `elapsed` 0, or presses R and Play while it sits at its start. `syncTo` stops a backward clock at 0 and sets its rate to 0 (`clock.ts:184`). Play then calls `playedOut(clock, true)`, which for a backward seekable clock requires `Number.isFinite(spanOf(clock))`. The span is Infinity, so it falls through to `clock.ended`, which is also false for an endless run. Nothing is sought, `rate` is set to `-speed`, and the next sync stops the clock at 0 again. The Play button flips on and straight back off, and `TrialTransport`'s `replay` never fires because `out` stays false. Play should start the clock over from somewhere it can run backward from, such as the end of the current or first pass (`seek(duration, 'end')`).",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "function",
+   "cause": "playedOut requires a finite span for backward runs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A live trial clock ignores changes to seekable, step, speeds or start in its declaration, while HeldClock treats the same change as a new clock",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:33 (shape), :140 (declare layout effect)",
+   "severity": "medium",
+   "scenario": "an instrument declares `clock: (config) => ({ duration: 2000, seekable: config.scrubbable, speeds: config.speeds })`. Toggling `scrubbable` or editing `speeds` in the panel keeps `held` (live stays true), and `shape` (duration|origin|loop|speed) is unchanged, so neither `declare` runs nor a new clock opens. The trial keeps the old `seekable`/`speeds`/`step` until remount: the transport keeps its scrub bar on a clock now declared unseekable, or offers the old speed list. `HeldClock`'s `sameDeclaration` (HeldClock.tsx:41) counts `seekable`, `step`, `start` and `speeds` as a different clock, so the two places that decide whether a declaration still matches the clock answer differently.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/clock/HeldClock.tsx"
+   ],
+   "size": "function",
+   "cause": "change detection covers only what `declare` can take up; fields that need a reopen are not compared at all",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A held clock that is not seekable and has no step warns once per frame and once per re-render instead of once",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:31 (holdAt)",
+   "severity": "low",
+   "scenario": "`<ClockFrames spec={{ duration: 2000, seekable: false }} every={100}>` makes 21 `HeldClock`s, and each `useMemo` call to `holdAt` logs the same `console.warn`. StrictMode doubles the memo, and any change to `at` or the declaration repeats it, so a dev console gets dozens of identical warnings for one misdeclaration.",
+   "size": "line",
+   "cause": "warning raised per instance in a memoized factory, not once per declaration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A held clock that is not seekable and opens past 0 stays at its opening time instead of moving to `at` for every earlier frame",
+   "where": "packages/labkit/src/clock/runTo.ts:13 (runTo), packages/labkit/src/clock/HeldClock.tsx:30 (holdAt)",
+   "severity": "low",
+   "scenario": "`spec = { duration: 1000, seekable: false, step: 16, start: 500 }`. `framesSweep` yields elapsed 0, 100, … from 0, but the clock opens at 500, so `runTo` breaks at once (`elapsed >= at`) and frames 0–400 all show 500, with no warning. Each frame's label still says its own time.",
+   "fix": [
+    "packages/labkit/src/clock/HeldClock.tsx"
+   ],
+   "size": "function",
+   "cause": "frames swept from 0 while an unseekable clock cannot run backward from its `start`",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The transport shows the held speed instead of the rate a playing clock actually runs at",
+   "where": "packages/labkit/src/clock/transportHold.ts:33 (clock.subscribe), packages/labkit/src/clock/TrialTransport.tsx:66 (rate={control.speed})",
+   "severity": "low",
+   "scenario": "a clock is playing at rate 1 and the instrument's config redeclares `speed: 2`. `declare` updates `clock.speed` but leaves the rate alone (types.ts:126). The hold follows the declared speed (as ruled 2026-11-20), so the transport now reads \"2x\" while the clock still plays at 1x until the next pause and play. Code that sets `clock.rate` directly after the hold was made (e.g. `clock.rate = 2`) causes the same mismatch, since the hold never looks at the rate again. What should happen: while playing, the shown speed matches `|clock.rate|`, or the hold applies the new speed to a running clock.",
+   "fix": [
+    "packages/labkit/src/clock/transportHold.ts",
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "function",
+   "cause": "hold speed and running rate are tracked separately and only synced on play/setSpeed",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }

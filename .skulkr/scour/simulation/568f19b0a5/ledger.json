@@ -22,6 +22,50 @@
    "at": "2026-11-26T23:09:45.531Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9845352,
+   "minutes": 2.146066666666667,
+   "at": "2026-11-28T14:19:50.333Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5158562,
+   "minutes": 1.4006166666666666,
+   "at": "2026-11-28T14:21:14.500Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.514834,
+   "minutes": 1.3297833333333333,
+   "at": "2026-11-28T14:22:34.483Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5355044,
+   "minutes": 1.3842833333333333,
+   "at": "2026-11-28T14:23:57.684Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -35,13 +79,25 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "packages/simulation/src/useSimulation.ts"
+   ],
+   "size": "line"
   },
   {
    "id": "D2",
@@ -58,6 +114,162 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A looping clock drops up to a frame's worth of steps at every pass boundary",
+   "where": "packages/simulation/src/clockSteps.ts:33 (owed)",
+   "severity": "low",
+   "scenario": "a `clock` with `loop: true` (or a pass count) and a short duration, e.g. 1000 ms. At each wrap, `elapsed` falls from about 995 to about 8. `owed` treats that as time going back: it rebases at 8 and returns 0. The roughly 13 ms spanning the wrap owes no step, so the simulation loses about one step per pass and runs slower than `1 step per step ms` over a long run. `onFrame` hands over `pass`, but useSteps ignores it. Expected: time played forward across a wrap still owes its steps.",
+   "fix": [
+    "packages/simulation/src/useSteps.ts",
+    "packages/simulation/src/clockSteps.ts"
+   ],
+   "size": "function",
+   "cause": "per-pass elapsed is read as absolute time",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A node with a NaN position or velocity is not primed, unlike d3-force",
+   "where": "packages/simulation/src/createSimulation.ts:96 (prime)",
+   "severity": "low",
+   "scenario": "a JS consumer passes nodes in d3's \"unplaced\" form, `{ x: NaN, y: NaN }`, or deserialized `vx: NaN`. `prime` fills only `== null` fields. d3's `initializeNodes` tests `isNaN`: it places such nodes on its phyllotaxis spiral and zeroes their velocity. Here the first force pass sees NaN, and `integrate`'s `finiteOr0` then snaps every such node to exactly 0, so they all coincide at the origin. The prime docstring says it is there to keep the first tick free of NaN, and it does not do that for these nodes.",
+   "size": "line",
+   "cause": "`== null` check where d3 uses isNaN",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Changing clock no longer restarts a stopped simulation, contradicting the ruling in docs/unruled.md",
+   "where": "packages/simulation/src/useSimulation.ts:71 (layout effect)",
+   "severity": "low",
+   "scenario": "docs/unruled.md:1079-1080 (2026-10-28) rules that \"changing `clock` restarts a `stop()`ped simulation like a remount\". The code now gates `steps.start()` on `runningRef`, and its comment says a new clock \"carries this over rather than starting a simulation that was left stopped\". So the record and the code give two answers. A reader planning against the ruling expects a clock swap to resume a stopped run, and it does not.",
+   "fix": [
+    "docs/unruled.md"
+   ],
+   "size": "line",
+   "cause": "ruling not updated when behavior changed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Clock-driven stepping runs every owed step in one frame with no cap, so a fast or jumping clock on a warm simulation freezes the page",
+   "where": "packages/simulation/src/useSteps.ts:51 (useSteps, clock.onFrame handler)",
+   "severity": "medium",
+   "scenario": "a simulation kept warm (`alphaTarget(0.3)` during a drag, so `step()` never answers false) on a clock whose time jumps far in one frame: a seekable clock seeked forward (`seek(1e7)` → ~600 000 steps at the default 1000/60 ms), a large `rate`, or a small `ClockSpec.step` (0.01 ms → ~1 600 steps per 16 ms frame at rate 1). `owed()` returns the whole count, and the loop runs every step, forces included, synchronously in that frame. The only exit is `running.current` going false, which a warm simulation never does. The page hangs for seconds to forever. It should cap the steps a frame runs (and drop or carry the rest), as fixed-step loops normally do. A cooling simulation is bounded only because it settles in about 300 steps.",
+   "fix": [
+    "packages/simulation/src/useSteps.ts",
+    "packages/simulation/src/clockSteps.ts"
+   ],
+   "size": "function",
+   "cause": "no per-frame step budget",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "setForces called again with the same array after a force was pushed into it never initializes the new force",
+   "where": "packages/simulation/src/createSimulation.ts:126 (setForces)",
+   "severity": "low",
+   "scenario": "`const forces = [forceManyBody()]; createSimulation({ nodes, forces })`, then `forces.push(forceLink(links)); sim.setForces(forces)`. `old` and `next` are the same array, so `old.includes(f)` is true for the pushed force, and its `initialize` is never called. A d3 `forceLink` that is never initialized has no `nodes` or `strengths`, so it throws or writes NaN on the first tick (and `finiteOr0` turns that into 0, so nodes snap to 0). The simulation holds the caller's array by reference (`forces = opts.forces`), so editing it in place and handing it back is an easy call order. It should initialize against a snapshot of the old list, not the live array.",
+   "fix": [
+    "packages/simulation/src/createSimulation.ts",
+    "opts.forces",
+    "/"
+   ],
+   "size": "line",
+   "cause": "aliased array compared with itself",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "stop() then restart() inside one clock frame still runs the rest of that frame's owed steps after the clock rebases",
+   "where": "packages/simulation/src/useSteps.ts:52 (onFrame loop), :59 (start)",
+   "severity": "low",
+   "scenario": "on a clock, a host calls `stop()` and then `restart()` from `onTick` (or from `onEnd`'s handler after a stop). `start` sees `running` false and rebases to the current elapsed, forgiving the time up to now, but the loop's `n` was computed before the rebase and `running` is true again, so the remaining `n - i` steps still run. That time is then paid twice: it was forgiven and also stepped. Running should either drop the remaining steps after a rebase or skip the rebase.",
+   "size": "line",
+   "cause": "owed count captured before a rebase",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A clock advancing by exactly `step` ms each frame owes 0 then 2 steps on alternating frames because floor is applied to an imprecise float quotient",
+   "where": "packages/simulation/src/clockSteps.ts:33 (owed)",
+   "severity": "low",
+   "scenario": "a clock with no `step` uses `DEFAULT_STEP_MS = 1000/60 = 16.666666666666668`. A clock whose elapsed reaches k·(1000/60) by summing frame deltas, or lands on round values like 50 ms, often comes out a hair under k·stepMs (50 / 16.666666666666668 = 2.9999999999999996). `Math.floor` then owes k−1, and the next frame owes 2. The simulation stutters 1,0,2 instead of stepping once a frame, which is the steady pace the default is meant to match. The fix is an epsilon before the floor, or rounding `due` when it is within 1e-9 of an integer.",
+   "fix": [
+    "packages/simulation/src/clockSteps.ts"
+   ],
+   "size": "line",
+   "cause": "floor of an inexact quotient",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }
