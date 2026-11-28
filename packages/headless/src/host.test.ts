@@ -274,6 +274,35 @@ describe('node raster host', () => {
     }
   });
 
+  it('settles a second dispose only once the first has closed the browser', async () => {
+    let finish!: () => void;
+    const browser = {
+      close: () => new Promise<void>((resolve) => { finish = resolve; }),
+      isConnected: () => true,
+      newContext: async () => ({
+        newPage: async () => ({
+          on: () => {}, addScriptTag: async () => {}, isClosed: () => false,
+          evaluate: async () => true,
+        }),
+      }),
+    } as unknown as Browser;
+    vi.doMock('playwright-core', () => ({ chromium: { launch: async () => browser } }));
+    try {
+      const host = createNodeRasterHost({ pageScript: 'x' });
+      await expect(host.render({ scene: fixtureScene(), ...FIXTURE_RENDER })).rejects.toThrow();
+      const settled: string[] = [];
+      const first = host.dispose().then(() => settled.push('first'));
+      const second = host.dispose().then(() => settled.push('second'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(settled).toEqual([]);
+      finish();
+      await Promise.all([first, second]);
+      expect(settled).toEqual(['first', 'second']);
+    } finally {
+      vi.doUnmock('playwright-core');
+    }
+  });
+
   /** A browser whose page runs what the host evaluates here, and runs `script` when the host adds its page script. */
   function scriptedBrowser(script: (raise: (err: Error) => void) => void) {
     const listeners = new Map<string, (err: Error) => void>();
