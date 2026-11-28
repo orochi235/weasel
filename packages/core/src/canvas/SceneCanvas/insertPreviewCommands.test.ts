@@ -72,6 +72,12 @@ describe('insertPreviewCommands image under the view and copies', () => {
     expect(imageIn(imagePreview(view(1, -1)))).toMatchObject({ flipY: true });
     expect(imageIn(imagePreview(view(-1, 1)))).toMatchObject({ flipX: true });
   });
+
+  it('draws the bitmap in each copy, as it draws the outline', () => {
+    const cmds = imagePreview(view(1, 1), [[-1, 0, 0, 1, 40, 0]]);
+    const copy = cmds.find((c): c is GroupDrawCommand => c.kind === 'group');
+    expect(copy?.children.map((c) => c.kind)).toEqual(['image', 'path']);
+  });
 });
 
 describe('insertPreviewCommands copies far from the origin', () => {

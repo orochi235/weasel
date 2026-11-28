@@ -2,7 +2,7 @@ import {
   boundsOfPath, ellipsePath, linePath, mat3, rectPath, regularPolygonPath, starPath, polylineFromPoints, transformPath,
   type Affine, type Path,
 } from '@weasel-js/geom';
-import { getImageBitmap, type DrawCommand, type PathDrawCommand } from '@weasel-js/renderer';
+import { getImageBitmap, type DrawCommand } from '@weasel-js/renderer';
 import { viewToTransform, type View } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import type { ResolvedOverlay } from 'interactions/actions/resolveOverlays';
@@ -59,8 +59,9 @@ export function insertPreviewCommands(
       world = polylineFromPoints(geom.samples);
       break;
   }
-  const pathCmd = world && transformPath(world, toScreen);
-  if (pathCmd && geom.kind === 'box' && ov.shape === 'image') {
+  if (!world) return out;
+  const pathCmd = transformPath(world, toScreen);
+  if (geom.kind === 'box' && ov.shape === 'image') {
     const e = (typeof ov.extras === 'object' && ov.extras !== null ? ov.extras : {}) as Partial<{ src: string; preview: string }>;
     // The bitmap when it has decoded, the bare outline until then
     // (or when the tool opted out) — the outline is drawn either
@@ -78,22 +79,20 @@ export function insertPreviewCommands(
       });
     }
   }
-
-  if (!pathCmd) return out;
-  const cmd: PathDrawCommand = {
+  out.push({
     kind: 'path',
     path: pathCmd,
     fill: ov.shape === 'line' || ov.shape === 'pencil' || ov.shape === 'image'
       ? undefined
       : { paint: { color: cfg.fill } },
     stroke: { paint: { color: cfg.stroke }, width: cfg.lineWidth, dash: cfg.dash },
-  };
-  out.push(cmd);
-  // Each copy the shape will be drawn in, carried into screen space.
+  });
+  // Each copy the shape will be drawn in, its image included, carried into screen space.
   if (ov.copies && ov.copies.length > 0) {
+    const content = out.slice();
     for (const m of ov.copies) {
       const s = copyToScreen(m, view);
-      if (s) out.push({ kind: 'group', transform: mat3.fromAffine(s), children: [cmd] });
+      if (s) out.push({ kind: 'group', transform: mat3.fromAffine(s), children: content });
     }
   }
   // Anchor dot at the drag's click point: for radial shapes no
