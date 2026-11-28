@@ -5,9 +5,10 @@ import { intoFrames } from './intoFrames';
 function frameAt(
   box: { left: number; top: number; width: number; height: number },
   offset: { w: number; h: number },
+  parent: ParentNode = document.body,
 ) {
   const frame = document.createElement('iframe');
-  document.body.append(frame);
+  parent.append(frame);
   vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(box.left, box.top, box.width, box.height),
   );
@@ -43,5 +44,28 @@ describe('intoFrames', () => {
       { w: 200, h: 100 },
     );
     expect(intoFrames(frame, 50, 25)).toEqual({ el: inner, x: 100, y: 50 });
+  });
+
+  it('follows a point on a shadow host into its open shadow tree, and into a frame there', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    const { frame, inner } = frameAt(
+      { left: 0, top: 0, width: 100, height: 50 },
+      { w: 100, h: 50 },
+      root,
+    );
+    root.elementFromPoint = () => frame;
+    const at = intoFrames(host, 30, 20);
+    expect(at.el).toBe(inner);
+    expect([at.x, at.y]).toEqual([30, 20]);
+  });
+
+  it('stops at a shadow host its own shadow root answers with', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    root.elementFromPoint = () => host;
+    expect(intoFrames(host, 5, 5).el).toBe(host);
   });
 });
