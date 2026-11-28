@@ -97,6 +97,17 @@ describe('logScale', () => {
     expect(logScale({ domain: [1, 1e8], range: [0, 1] }).ticks()).toEqual([1, 10, 100, 1000, 1e4, 1e5, 1e6, 1e7, 1e8]);
   });
 
+  it('gives 2s and 5s to a short span that does not start on a power', () => {
+    expect(logScale({ domain: [2, 200], range: [0, 1] }).ticks()).toEqual([2, 5, 10, 20, 50, 100, 200]);
+    expect(logScale({ domain: [0.2, 20], range: [0, 1] }).ticks()).toEqual([0.2, 0.5, 1, 2, 5, 10, 20]);
+  });
+
+  it('ticks a span of under two decades holding one power on 1s, 2s and 5s, not linearly', () => {
+    expect(logScale({ domain: [2, 99], range: [0, 1] }).ticks()).toEqual([2, 5, 10, 20, 50]);
+    expect(logScale({ domain: [15, 900], range: [0, 1] }).ticks()).toEqual([20, 50, 100, 200, 500]);
+    expect(logScale({ domain: [0.3, 8], range: [0, 1] }).ticks()).toEqual([0.5, 1, 2, 5]);
+  });
+
   it('formats plainly', () => {
     expect(s.format(1000)).toBe('1000');
     expect(s.format(0.05)).toBe('0.05');
@@ -107,8 +118,9 @@ describe('logScale', () => {
     expect(two.ticks().map(two.tickFormat())).toEqual(['0.125', '0.25', '0.5', '1', '2', '4', '8']);
   });
 
-  it('ticks an infinite domain with none', () => {
-    expect(logScale({ domain: [1, Infinity], range: [0, 1] }).ticks()).toEqual([]);
+  it('throws on a domain end that is not finite', () => {
+    expect(() => logScale({ domain: [1, Infinity], range: [0, 1] })).toThrow(/finite/);
+    expect(() => logScale({ domain: [Infinity, 1], range: [0, 1] })).toThrow(/finite/);
   });
 
   it('refuses a base no logarithm is taken in', () => {
@@ -139,7 +151,7 @@ describe('logScale', () => {
     expect(s.invert(75)).toBeLessThan(d1);
   });
 
-  it('ticks a domain holding fewer than two of its round values as a linear scale would, and labels them so', () => {
+  it('ticks a domain holding fewer than three 1s, 2s and 5s as a linear scale would, and labels them so', () => {
     for (const domain of [[300, 450], [6, 9], [1.1, 1.9], [150, 450]] as const) {
       const s = logScale({ domain, range: [0, 100] });
       expect(s.ticks()).toEqual(linearScale({ domain, range: [0, 100] }).ticks());
@@ -306,6 +318,13 @@ describe('a time scale before the year 1000', () => {
     expect(formatInstant(at(50), 'year')).toBe('0050');
     expect(formatInstant(at(-50, 2), 'month')).toBe('-0050-03');
     expect(formatInstant(at(2026), 'year')).toBe('2026');
+  });
+
+  it('signs a year past 9999 and writes it in six digits, as ISO 8601 and Date.parse read it', () => {
+    const t = Date.UTC(12000, 0, 1);
+    expect(formatInstant(t, 'year')).toBe('+012000');
+    expect(Date.parse(formatInstant(t, 'day'))).toBe(t);
+    expect(formatInstant(Date.UTC(9999, 0, 1), 'year')).toBe('9999');
   });
 });
 

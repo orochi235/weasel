@@ -33,6 +33,7 @@ describe('prefNumberScale', () => {
     const log = fresh.prefNumberScale('log')!;
     expect(log({ domain: [0, 100], ...track }).kind).toBe('linear');
     expect(log({ domain: [-5, 5], ...track }).position(0)).toBe(0.5);
+    expect(log({ domain: [1, Infinity], ...track }).kind).toBe('linear');
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/log/);
   });

@@ -2,7 +2,7 @@ import type { PrefNumberScale } from '@weasel-js/prefs';
 import { createPart, isDev } from '@weasel-js/registry';
 import { linearScale, logScale, powScale, warpScale, type ContinuousScaleFactory } from '@weasel-js/scale';
 
-/** A log factory per caller, each warning once, under its caller's name, when its track does not lie above zero. */
+/** A log factory per caller, each warning once, under its caller's name, when its track does not lie above zero or is not finite. */
 const logs = new Map<string, ContinuousScaleFactory>();
 
 function guardedLog(label: string): ContinuousScaleFactory {
@@ -11,7 +11,7 @@ function guardedLog(label: string): ContinuousScaleFactory {
   let warned = false;
   log = (opts) => {
     const [lo, hi] = opts.domain;
-    if (lo > 0 && hi > 0) return logScale(opts);
+    if (lo > 0 && hi > 0 && Number.isFinite(lo) && Number.isFinite(hi)) return logScale(opts);
     if (isDev() && !warned) {
       warned = true;
       console.warn(`${label}: a log track needs a range above zero, but it runs ${lo}..${hi}; drawing it linear.`);

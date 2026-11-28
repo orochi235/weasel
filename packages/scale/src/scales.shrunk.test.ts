@@ -71,7 +71,7 @@ describe('scales, shrunk', () => {
   });
 
   it('writes a month in a year past 9999 whole', () => {
-    expect(formatInstant(Date.parse('+010000-02-01T00:00:00Z'), 'month')).toBe('10000-02');
+    expect(formatInstant(Date.parse('+010000-02-01T00:00:00Z'), 'month')).toBe('+010000-02');
     const s = timeScale({ domain: [253252548416649, 253252548416649 + 157614783351], range: [0, 1] });
     const labels = s.ticks(11).map(s.tickFormat(11));
     for (let i = 1; i < labels.length; i++) expect(labels[i]).not.toBe(labels[i - 1]);

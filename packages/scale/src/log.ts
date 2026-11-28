@@ -26,6 +26,7 @@ export function logScale(opts: LogScaleOptions): LogScale {
   if (!(base > 0 && base !== 1 && Number.isFinite(base))) throw new Error(`logScale: a base of ${base} takes no logarithm`);
   const [d0, d1] = opts.domain;
   if (!(d0 > 0 && d1 > 0)) throw new Error(`logScale: a domain of ${d0}..${d1} does not lie above zero`);
+  if (!Number.isFinite(d0) || !Number.isFinite(d1)) throw new Error(`logScale: a domain of ${d0}..${d1} is not finite`);
   const [r0, r1] = opts.range;
   const log = (v: number) => Math.log(v) / Math.log(base);
   const l0 = log(d0);
@@ -41,14 +42,11 @@ export function logScale(opts: LogScaleOptions): LogScale {
       }
     : (v: number) => (log(v) - l0) / (l1 - l0);
   const map = (v: number) => (d1 === d0 ? (r0 + r1) / 2 : lerp(r0, r1, along(v)));
-  const powerTicks = (count: number, thin = true, limit = Infinity): number[] => {
-    const [lo, hi] = l0 <= l1 ? [l0, l1] : [l1, l0];
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [];
-    const first = Math.floor(lo + 1e-9);
-    const last = Math.ceil(hi - 1e-9);
-    // Few decades get their 2s and 5s too, so a short axis still reads; many keep every `every`th, about twice the count.
-    const steps = thin && last - first < count / 2 && base === 10 ? [1, 2, 5] : [1];
-    const every = thin ? Math.max(1, Math.ceil((last - first) / (2 * Math.max(1, count)))) : 1;
+  const [lo, hi] = l0 <= l1 ? [l0, l1] : [l1, l0];
+  const first = Math.floor(lo + 1e-9);
+  const last = Math.ceil(hi - 1e-9);
+  // Each `every`th power's multiples by `steps` inside the domain, stopping once a power brings the count to `limit`.
+  const roundTicks = (steps: readonly number[], every: number, limit = Infinity): number[] => {
     // Compared as values, with room for a tick's rounding but never more than a sliver of the domain: ends too near
     // for their logarithms to differ still keep a tick between them out.
     const [vlo, vhi] = d0 <= d1 ? [d0, d1] : [d1, d0];
@@ -64,8 +62,14 @@ export function logScale(opts: LogScaleOptions): LogScale {
     }
     return l0 <= l1 ? out : out.reverse();
   };
-  // A domain holding fewer than two powers is nearly linear across it, and ticks and reads as a linear one would.
-  const linear = d0 === d1 || powerTicks(0, false, 2).length < 2;
+  const steps125 = base === 10 ? [1, 2, 5] : [1];
+  // A domain spanning few decades gets its 2s and 5s too, so a short axis still reads; many keep every `every`th
+  // power, about twice the count.
+  const powerTicks = (count: number): number[] =>
+    roundTicks(hi - lo < count / 2 ? steps125 : [1], Math.max(1, Math.ceil((last - first) / (2 * Math.max(1, count)))));
+  // A domain holding fewer than three 1s, 2s and 5s (two powers, in another base) is nearly linear across it, and ticks
+  // and reads as a linear one would.
+  const linear = d0 === d1 || roundTicks(steps125, 1, 3).length < (base === 10 ? 3 : 2);
   const ticks = (count = 5): number[] => {
     const n = tickCount(count);
     return linear ? domainTicks(d0, d1, tickStep(d0, d1, n)) : powerTicks(n);
