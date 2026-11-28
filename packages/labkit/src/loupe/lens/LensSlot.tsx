@@ -103,6 +103,8 @@ function seamStyle(x: number): CSSProperties {
   return { ['--lk-lens-seam' as string]: `${x}px` } as CSSProperties;
 }
 
+const UNDRAWN = 'Difference unavailable: no 2D canvas to compare the captures on';
+
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 type OwnedCapture = LensCapture | { reason: string };
@@ -173,8 +175,12 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
           say(missing.reason);
           return;
         }
-        paintDifference(el, a as LensCapture, b as LensCapture, { size: box, factor, density });
-        say(null);
+        const drawn = paintDifference(el, a as LensCapture, b as LensCapture, {
+          size: box,
+          factor,
+          density,
+        });
+        say(drawn === null ? UNDRAWN : null);
       } finally {
         for (const r of got)
           if (r.status === 'fulfilled' && 'bitmap' in r.value) r.value.bitmap.close();
