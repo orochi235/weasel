@@ -32,6 +32,20 @@ describe('createPaintedCursorState', () => {
     expect(state.current()).toEqual({ cursor: ring, at: { x: 6, y: 7 } });
   });
 
+  it('stores a cursor that differs only in its fallback, without a redraw', () => {
+    const state = createPaintedCursorState();
+    state.setBase({ ...ring, fallback: 'crosshair' });
+    state.setPointer(4, 5);
+    const changed = vi.fn();
+    state.subscribe(changed);
+    state.setBase({ ...ring, fallback: 'default' });
+    expect(state.current()?.cursor.fallback).toBe('default');
+    state.setOverride({ ...ring, fallback: 'crosshair' });
+    state.setOverride({ ...ring, fallback: 'pointer' });
+    expect(state.getOverride()).toMatchObject({ fallback: 'pointer' });
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('runs every subscriber past one that throws, and does not throw into the setter', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const state = createPaintedCursorState();
