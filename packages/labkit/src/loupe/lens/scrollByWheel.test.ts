@@ -156,3 +156,21 @@ it('scrolls the shadow-tree scroller around the slot a slotted element sits in',
     host.remove();
   }
 });
+
+it('scrolls sideways for a Shift+wheel that has only a vertical delta', () => {
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 300,
+    clientHeight: 100,
+    scrollHeight: 300,
+    scrollLeft: 0,
+    scrollTop: 0,
+  });
+  el.style.overflow = 'auto';
+  try {
+    expect(scrollByWheel(el, new WheelEvent('wheel', { deltaY: 40, shiftKey: true }))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: 40, top: 0 });
+  } finally {
+    el.remove();
+  }
+});

@@ -66,6 +66,15 @@ function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: n
   return behavior === 'contain' || behavior === 'none';
 }
 
+/** The wheel's pixels at `el`. A Shift+wheel with no horizontal delta scrolls sideways, as a platform turns it. */
+function pixelsAt(wheel: WheelEvent, el: Element): { x: number; y: number } {
+  if (!wheel.shiftKey || wheel.deltaX !== 0) {
+    return wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
+  }
+  const { y } = wheelPixels(wheel, { x: el.clientHeight, y: el.clientWidth });
+  return { x: y, y: 0 };
+}
+
 /**
  * Scrolls the nearest element at or above `from` that a user could scroll in the wheel's direction, as a browser does
  * for a trusted wheel and does not for a dispatched one. Returns whether the wheel was spent: something moved, or a
@@ -74,7 +83,7 @@ function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: n
 export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
   if (wheel.ctrlKey) return false;
   for (let el: Element | null = from; el; el = parentOf(el)) {
-    const { x: dx, y: dy } = wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
+    const { x: dx, y: dy } = pixelsAt(wheel, el);
     const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
     const roomX = el.scrollWidth - el.clientWidth;
     const roomY = el.scrollHeight - el.clientHeight;
