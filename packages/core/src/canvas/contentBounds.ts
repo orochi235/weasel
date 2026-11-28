@@ -40,13 +40,13 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
     const copies = copiesWithin(scene, node.id, poseOf);
     if (copies.length === 0) continue;
     const own = gates.hidden(node) ? unionAabb(scene.childrenOf(node.id).flatMap(shown)) : boxOf(node.id);
-    if (own) for (const m of copies) parts.push(carried(own, m));
+    if (own) for (const m of copies) parts.push(carriedBounds(own, m));
   }
   return unionAabb(parts);
 }
 
-/** The axis-aligned box `b` covers once carried through `m`. */
-function carried(b: Bounds, m: Affine): Bounds | null {
+/** The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. */
+export function carriedBounds(b: Bounds, m: Affine): Bounds | null {
   const { x, y, width, height } = axisAlignedBounds(b);
   const coords: number[] = [];
   for (const [px, py] of [[x, y], [x + width, y], [x, y + height], [x + width, y + height]] as const) {
