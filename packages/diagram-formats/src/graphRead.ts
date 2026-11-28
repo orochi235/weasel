@@ -47,10 +47,11 @@ export function decodeEntities(text: string, hash = false): string {
   });
 }
 
-/** Markup's text, one entry per line: `<br>` breaks a line, other tags are dropped. */
+/** Markup's text, one entry per line: `<br>` breaks a line, other tags are dropped. Each line loses the whitespace at
+ *  its ends but a no-break space, which an author writes (`&nbsp;`) to keep. */
 export function markupLines(markup: string, hash = false): string[] {
   const text = markup.replace(/<br(?:\s[^>]*)?\/?>/gi, '\n').replace(/<[^>]*>/g, '');
-  return decodeEntities(text, hash).split('\n').map((l) => l.trim());
+  return decodeEntities(text, hash).split('\n').map((l) => l.replace(/^[^\S\u00a0]+|[^\S\u00a0]+$/g, ''));
 }
 
 /**

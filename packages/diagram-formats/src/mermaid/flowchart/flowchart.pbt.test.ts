@@ -14,12 +14,14 @@ const TIMEOUT = timeoutFor(200, 20);
 const back = (data: DiagramData, name?: string) =>
   asGraph(readFlowchart(writeFlowchart(docOf(data, name !== undefined ? { name } : {})).text).document.pages[0]!);
 
+/** A line trimmed as Mermaid reads it: of every space at its ends but a no-break one. */
+const trim = (l: string) => l.replace(/^[^\S\u00a0]+|[^\S\u00a0]+$/g, '');
 /** Text as Mermaid reads it back: each line trimmed, and lines that are all empty as none. */
 const trimmed = (lines: readonly string[]) => {
-  const out = lines.map((l) => l.trim());
+  const out = lines.map(trim);
   return out.every((l) => l === '') ? [] : out;
 };
-const label = (text: string | undefined) => (text === undefined || text.trim() === '' ? undefined : text.trim());
+const label = (text: string | undefined) => (text === undefined || trim(text) === '' ? undefined : trim(text));
 
 const byId = <T extends { id: string }>(xs: readonly T[] | undefined) => [...(xs ?? [])].sort((a, b) => (a.id < b.id ? -1 : 1));
 
