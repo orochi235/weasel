@@ -22,6 +22,7 @@ import {
   type LensSources,
   requestsOf,
   resolveSource,
+  captureStatus,
   shownSource,
   sourceStatus,
   unavailableText,
@@ -123,7 +124,7 @@ async function ownCapture(take: () => Promise<OwnedCapture>): Promise<OwnedCaptu
 function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotProps<C>) {
   const pixels = sources.pixels;
   const subscribe = useCallback((fn: () => void) => pixels?.subscribe(fn) ?? (() => {}), [pixels]);
-  const status = useSyncExternalStore(subscribe, () => sourceStatus(pixels));
+  const status = useSyncExternalStore(subscribe, () => captureStatus(pixels));
   // Bumped by anything the source says may have changed, such as the story under the reticle.
   const [tick, setTick] = useState(0);
   useEffect(() => subscribe(() => setTick((n) => n + 1)), [subscribe]);

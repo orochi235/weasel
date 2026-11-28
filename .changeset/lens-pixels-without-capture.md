@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-A lens whose Pixels source implements no `capture` treats it as unavailable and says so, rather than drawing a blank Difference view.
+A lens's Difference view says its Pixels source is unavailable when that source implements no `capture`, rather than staying blank.
 
 <!-- entry: fix -->
