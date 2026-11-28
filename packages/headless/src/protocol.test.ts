@@ -23,6 +23,11 @@ describe('sceneToWire, a raw snapshot', () => {
     const back = sceneFromWire(JSON.parse(JSON.stringify(sceneToWire(raw))) as object);
     expect(back).toEqual(raw);
   });
+
+  it('sends a raw snapshot whose arrays are longer than one call can take as arguments', () => {
+    const nodes = Array.from({ length: 1_000_000 }, (_, i) => ({ id: `n${i}` }));
+    expect(() => sceneToWire({ nodes })).not.toThrow();
+  });
 });
 
 describe('readPageRequest', () => {

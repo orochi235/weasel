@@ -69,7 +69,7 @@ function holdsTypedArray(value: object): boolean {
     if (v === null || typeof v !== 'object' || seen.has(v)) continue;
     if (ArrayBuffer.isView(v)) return true;
     seen.add(v);
-    pending.push(...(Array.isArray(v) ? v : Object.values(v)));
+    for (const member of Array.isArray(v) ? v : Object.values(v)) pending.push(member);
   }
   return false;
 }
