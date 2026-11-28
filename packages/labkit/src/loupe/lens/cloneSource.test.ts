@@ -182,7 +182,9 @@ describe('a clone source', () => {
     expect(slot.querySelector('.lk-lens-copy input[type="checkbox"]')).not.toBeNull();
     expect(document.getElementsByName('agree')).toHaveLength(1);
     expect(document.getElementsByName('settings')).toHaveLength(1);
-    expect((document as unknown as Record<string, unknown>).settings).toBeInstanceOf(HTMLFormElement);
+    expect((document as unknown as Record<string, unknown>).settings).toBeInstanceOf(
+      HTMLFormElement,
+    );
   });
 });
 
