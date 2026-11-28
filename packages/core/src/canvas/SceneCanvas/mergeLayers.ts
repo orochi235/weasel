@@ -23,7 +23,7 @@ function givenFields<C extends object>(config: C): Partial<C> {
 /** Deep-merge user-supplied `layers` with kit defaults. Slots the user
  *  doesn't mention get filled with defaults; slots explicitly set to
  *  `null` are dropped. Partial slot configs are shallow-spread on top of the
- *  default slot config, a field set to `undefined` counting as left out. `targetScale` (from the {@link DeviceProfile}) and `baseSizes` go to `targetSizesPx`. */
+ *  default slot config, as are partial selection `handles`, a field set to `undefined` counting as left out. `targetScale` (from the {@link DeviceProfile}) and `baseSizes` go to `targetSizesPx`. */
 export function mergeLayersWithDefaults<TData, TLayer extends string, TPose>(
   user: SceneCanvasLayers<Node<TData, TLayer, TPose>, TPose> | undefined,
   targetScale = 1, baseSizes: Partial<TargetSizesPx> = {},
@@ -61,7 +61,11 @@ export function mergeLayersWithDefaults<TData, TLayer extends string, TPose>(
   } else if (user.selectionOverlay === null || isCustomEntry(user.selectionOverlay)) {
     result.selectionOverlay = user.selectionOverlay;
   } else {
-    result.selectionOverlay = { ...defaults.selectionOverlay, ...givenFields(user.selectionOverlay ?? {}) };
+    const given = givenFields(user.selectionOverlay ?? {});
+    const handles = given.handles && typeof given.handles === 'object'
+      ? { ...defaults.selectionOverlay.handles, ...givenFields(given.handles) }
+      : given.handles ?? defaults.selectionOverlay.handles;
+    result.selectionOverlay = { ...defaults.selectionOverlay, ...given, handles };
   }
 
   return result;
