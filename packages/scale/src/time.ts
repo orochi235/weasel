@@ -94,8 +94,9 @@ function gridTicks(lo: number, hi: number, interval: Interval): number[] {
 }
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
-/** An ISO 8601 year: four digits at least, so years before 1000 read and sort as years. */
-const isoYear = (year: number) => (year < 0 ? `-${pad(-year, 4)}` : pad(year, 4));
+/** An ISO 8601 year: four digits at least, so years before 1000 read and sort as years, and past 9999 the signed
+ *  six digits `Date` writes and parses. */
+const isoYear = (year: number) => (year < 0 ? `-${pad(-year, 4)}` : year > 9999 ? `+${pad(year, 6)}` : pad(year, 4));
 
 /** `t` written to the precision of `unit`. */
 export function formatInstant(t: number, unit: TimeUnit): string {
