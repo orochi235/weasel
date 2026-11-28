@@ -14,14 +14,15 @@ type Phase = 'beforePaint' | 'afterPaint';
 
 /**
  * Call every entry's `phase` hook in list order. A hook that throws is
- * reported through `console.error` the first time and skipped, so one broken
- * contribution costs its own work rather than the frame.
+ * reported through `console.error` the first time it throws for each
+ * contribution and phase, and skipped, so one broken contribution costs its
+ * own work rather than the frame.
  */
 export function runContributionFrameHooks(
   entries: readonly SurfaceContribution[],
   phase: Phase,
   ctx: ContributionFrameCtx,
-  reported: WeakSet<object>,
+  reported: WeakMap<object, Set<string>>,
 ): void {
   for (const entry of entries) {
     const hook = entry[phase];
@@ -29,8 +30,10 @@ export function runContributionFrameHooks(
     try {
       hook(ctx);
     } catch (err) {
-      if (reported.has(hook)) continue;
-      reported.add(hook);
+      const by = reported.get(hook) ?? new Set<string>();
+      const who = `${phase}:${entry.id}`;
+      if (by.has(who)) continue;
+      reported.set(hook, by.add(who));
       console.error(`[weasel] contribution "${entry.id}" threw from ${phase}; the frame went on without it.`, err);
     }
   }
@@ -45,7 +48,7 @@ export function useContributionFrameHooks(
   const hasAfter = entries.some((e) => e.afterPaint);
   const entriesRef = useLatest(entries);
   const depsRef = useLatest(deps);
-  const reported = useRef(new WeakSet<object>()).current;
+  const reported = useRef(new WeakMap<object, Set<string>>()).current;
 
   useEffect(() => {
     if (!api || !(hasBefore || hasAfter)) return;
