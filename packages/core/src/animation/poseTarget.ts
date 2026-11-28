@@ -152,6 +152,9 @@ interface SceneTargets {
   sweepAt: number;
 }
 
+/** The descriptor each scene target was made with. */
+const builtWith = new WeakMap<Target<unknown>, PoseDescriptor<unknown>>();
+
 const SWEEP_FLOOR = 64;
 const sceneTargets = createPart((_overrides: object): SceneTargets => ({ targets: new Map(), sweepAt: SWEEP_FLOOR }));
 
@@ -186,7 +189,8 @@ function samePoseShallow(a: unknown, b: unknown): boolean {
  * a caller that wants the move in history records its own op first.
  *
  * Undefined for a node that is not in the scene, or whose pose has no axes. `descriptor`
- * defaults to `RECT_POSE_DESCRIPTOR`, and is read the first time a node's target is made.
+ * defaults to `RECT_POSE_DESCRIPTOR`, and is read the first time a node's target is made: the
+ * node keeps it, through a target remade for a pose that changed shape, until the target is dropped.
  */
 export function scenePoseTarget<TPose>(
   scene: PoseTargetScene<TPose>,
@@ -197,8 +201,10 @@ export function scenePoseTarget<TPose>(
   const made = table.targets;
   const nid = id as NodeId;
   const node = scene.get(nid);
-  const by = descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
   const held = made.get(id) as Target<TPose> | undefined;
+  // A node keeps the descriptor its first target was made with, whatever a later call names.
+  const by = (held && builtWith.get(held as Target<unknown>) as PoseDescriptor<TPose> | undefined)
+    ?? descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
   // A node removed mid-flight keeps its target until the flight rests; one removed at rest has none.
   if (held?.active) return held;
   if (!node) {
@@ -247,5 +253,6 @@ export function scenePoseTarget<TPose>(
   });
   if (!target) return undefined;
   made.set(id, target as Target<unknown>);
+  builtWith.set(target as Target<unknown>, by as PoseDescriptor<unknown>);
   return target;
 }
