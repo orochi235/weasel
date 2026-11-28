@@ -1,0 +1,249 @@
+{
+ "run": 27,
+ "area": "diagram-formats",
+ "commit": "45420e482c1e8f48ee31067e31b23b07a50fc727",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-28T14:31:13.095Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "45420e482c1e8f48ee31067e31b23b07a50fc727",
+   "defects": [
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/lex.ts",
+      "packages/diagram-formats/src/dot/parse.ts",
+      "packages/diagram-formats/src/dot/write.ts",
+      "packages/diagram-formats/src/dot/values.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts",
+      "packages/diagram-formats/src/dot/values.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/values.ts",
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts"
+     ]
+    },
+    {
+     "id": "D55",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphWrite.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphWrite.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/formats.ts",
+      "packages/diagram-formats/src/mermaid/format.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/fromScene.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/jsonFormat.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/sceneReaders.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/testing/samePage.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/toScene.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D43",
+     "verdict": "not a defect",
+     "line": "[D43] DOT quoted strings treat `\\\\` as an escape Graphviz lacks (scour): not a defect. Graphviz's own lexer (`lib/cgraph/scan.l`) has a `<qstring>[\\\\][\\\\]` rule, so it reads `\\\\` as a pair, as this lexer does. `\"C:\\\\\"` closes at its last quote in Graphviz as well, and `label=\"a\\\\\"b\"` ends at that quote there too. Folding `\\\\` to `\\` in ids is the reader's documented round-trip convention for how `dotId` writes a backslash. I checked this against the lexer rule as I know it, not by running Graphviz.",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] edge to a reopened subgraph joins only that opening's nodes (scour): fixed 3e9f5bd745",
+     "sha": "3e9f5bd745"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] DOT style words such as `bold` dropped without a warning (scour): fixed 62628617c3",
+     "sha": "62628617c3"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] DOT end with a port and a compass point loses the compass point (scour): fixed a5c61c23e2",
+     "sha": "a5c61c23e2"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] DOT compass point `c` warned about as a dropped port (scour): fixed a5c61c23e2",
+     "sha": "a5c61c23e2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] DOT `pos` page measured from invisible nodes (scour): fixed 3113a83739",
+     "sha": "3113a83739"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] DOT `inv`, `oinv` and `invempty` read as forward arrows with no warning (scour): fixed 056276f6ea",
+     "sha": "056276f6ea"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] DOT writer writes `rankdir=undefined` or a function's source (scour): fixed d170140459",
+     "sha": "d170140459"
+    },
+    {
+     "id": "D55",
+     "verdict": "fixed",
+     "line": "[D55] DOT writer writes an unreadable color raw, with no warning (scour): fixed 0e71fc076e",
+     "sha": "0e71fc076e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] graph export warns only about waypoints, not bends in `routed` (scour): fixed b369fc87c6",
+     "sha": "b369fc87c6"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] undirected DOT graph with its brace on the next line detected as Mermaid (scour): fixed 967a330448",
+     "sha": "967a330448"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] `contentPage` measures page-structure roots (scour): fixed b57956eaab",
+     "sha": "b57956eaab"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] JSON reader accepts ids repeated across pages, and repeated page ids (scour): fixed 5389e045fd. I made the strict call and recorded it in `docs/unruled.md`: the reader now refuses such a document, with no override. A page id may still equal a node id, because core renames a page node whose id is taken; the property tests' page `p` with a node `p` depends on that.",
+     "sha": "5389e045fd"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] `documentFromScene` drops a container's or pool's own stroke width (scour): fixed 113a1557ff",
+     "sha": "113a1557ff"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] `sortedPage` sorts with `localeCompare`, which ties distinct ids (scour): fixed 75dfa8d22e",
+     "sha": "75dfa8d22e"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] `documentSpecs` doc comment is stale about which layout runs and when (scour): fixed 16a01feeb0",
+     "sha": "16a01feeb0"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour27-diagram-formats-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 126,
+     "total": 126
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 4.537487199999998,
+   "minutes": 40.12885
+  }
+ ]
+}
