@@ -8,6 +8,7 @@ import type { Tool } from '@weasel-js/core';
 import { createBoneActions, type BoneEnv } from './boneActions';
 import { createBoneOverlay } from './boneOverlay';
 import { listenAll, placedRig } from './placedRig';
+import { useLiveSubscribe } from './liveSubscribe';
 import { activeJointIn, createRigEditState, type RigEditState } from './rigEditState';
 import { createEmitter } from '@weasel-js/registry';
 import { icon } from '../icons.gen';
@@ -41,9 +42,8 @@ export interface UseBoneToolOptions {
 export function useBoneTool(options: UseBoneToolOptions): Tool {
   const ownState = useMemo(() => createRigEditState(), []);
   const state = options.state ?? ownState;
-  const opts = useLatest({
-    scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10, subscribe: options.subscribe,
-  });
+  const opts = useLatest({ scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10 });
+  const subscribe = useLiveSubscribe(options.subscribe);
   /** The skeleton a drag is shaping, in the scene's space. */
   const liveRef = useRef<Skeleton | null>(null);
 
@@ -59,10 +59,10 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
         liveRef.current = skeleton;
         changed.emit();
       },
-      listen: (fn) => listenAll(changed.subscribe, state.listen, opts.current.subscribe)(fn),
+      listen: listenAll(changed.subscribe, state.listen, subscribe),
     };
     return tool;
-  }, [opts, state]);
+  }, [opts, state, subscribe]);
 
   const actions = useMemo(() => createBoneActions(env), [env]);
   const kitSettings = useKitSettings();

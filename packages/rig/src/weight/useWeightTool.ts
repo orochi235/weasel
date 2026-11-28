@@ -6,6 +6,7 @@ import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { createBoneOverlay } from '../bone/boneOverlay';
 import { listenAll, placedRig } from '../bone/placedRig';
+import { useLiveSubscribe } from '../bone/liveSubscribe';
 import { activeJointIn, createRigEditState, type RigEditState } from '../bone/rigEditState';
 import { createWeightActions, weighedPaths, WEIGHT_TOOL_OPTIONS, type WeightEnv } from './weightActions';
 import { createWeightOverlay } from './weightOverlay';
@@ -44,9 +45,8 @@ export interface UseWeightToolOptions {
 export function useWeightTool(options: UseWeightToolOptions): Tool {
   const ownState = useMemo(() => createRigEditState(), []);
   const state = options.state ?? ownState;
-  const opts = useLatest({
-    scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10, subscribe: options.subscribe,
-  });
+  const opts = useLatest({ scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10 });
+  const subscribe = useLiveSubscribe(options.subscribe);
   const env = useMemo((): WeightEnv => ({
     state,
     scene: () => opts.current.scene,
@@ -59,7 +59,7 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
   const actions = useMemo(() => createWeightActions(env), [env]);
   const kitSettings = useKitSettings();
   const overlay = useMemo(() => {
-    const listen = (fn: () => void) => listenAll(state.listen, opts.current.subscribe)(fn);
+    const listen = listenAll(state.listen, subscribe);
     const active = () => {
       const at = env.placed();
       return activeJointIn(state, at?.id, at?.skeleton);
@@ -80,7 +80,7 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
         jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
       }),
     ];
-  }, [env, state, kitSettings, opts]);
+  }, [env, state, kitSettings, subscribe]);
 
   const { keybinding, share } = options;
   return useMemo(() => defineTool({

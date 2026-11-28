@@ -118,6 +118,28 @@ describe('useRigTools', () => {
     expect(listeners.size).toBe(0);
   });
 
+  it('listens to a `subscribe` given after the overlays subscribed, and lets go of the one it replaced', () => {
+    const t = sceneWithRig();
+    const listeners = new Set<() => void>();
+    const later = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+    const { result, rerender } = renderHook(
+      ({ subscribe }: Pick<UseRigToolsOptions, 'subscribe'>) => useRigTools({ scene: t.scene as never, subscribe }),
+      { initialProps: {} as Pick<UseRigToolsOptions, 'subscribe'> },
+    );
+    const first = result.current;
+    const layers = [first.bone, first.weight].flatMap((tool) => [tool.overlay].flat()) as RenderLayer<unknown>[];
+    let repaints = 0;
+    const offs = layers.map((layer) => layer.subscribe!(() => { repaints++; }));
+    rerender({ subscribe: later });
+    expect(result.current).toBe(first);
+    repaints = 0;
+    for (const fn of [...listeners]) fn();
+    expect(repaints).toBe(layers.length);
+    rerender({});
+    expect(listeners.size).toBe(0);
+    for (const off of offs) off();
+  });
+
   it('keys its tools by the ids RIG_TOOLS names', () => {
     const t = setup();
     expect(Object.keys(t.tools())).toEqual(toolIdsOf([RIG_TOOLS]));
