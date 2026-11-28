@@ -1,0 +1,100 @@
+{
+ "run": 24,
+ "area": "scale",
+ "commit": "cb221bc44a8e661ac87841c652622d601a021fb3",
+ "on": "main",
+ "ledgerCommit": "5343c0a1cb32bf1ed0a999169794ef5d8331bd7a",
+ "size": 8,
+ "started": "2026-11-28T14:09:04.744Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cb221bc44a8e661ac87841c652622d601a021fb3",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/scale/src/log.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/scale/src/log.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/scale/src/log.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/scale/src/time.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/scale/src/warp.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] logScale accepts an infinite domain end (scour): fixed 32b2fda14b. `logScale` now throws on a domain end that isn't finite. The test that expected `[1, Infinity]` to give empty ticks now expects the throw. I also changed the Prefs log-track guard in `packages/ui/src/components/Prefs/prefNumberScale.ts`: a range that isn't finite now draws linear with a warning instead of throwing.",
+     "sha": "32b2fda14b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Log axis over two decades not starting on a power gets two ticks (scour): fixed 46627bc8e6. Whether 2s and 5s are added now depends on the span the domain covers, not the decade count rounded outward. `[2, 200]` now ticks `[2, 5, 10, 20, 50, 100, 200]`.",
+     "sha": "46627bc8e6"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Log axis holding one power falls back to linear ticks (scour): fixed 46627bc8e6. The axis goes linear only when fewer than three 1s, 2s and 5s lie inside the domain (fewer than two powers in another base). `[2, 99]` now ticks `[2, 5, 10, 20, 50]`. The existing linear cases still tick linearly: `[300, 450]`, `[6, 9]`, `[1.1, 1.9]` and `[150, 450]`.",
+     "sha": "46627bc8e6"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Years past 9999 written without the `+` (scour): fixed 459ced5dfb. A year above 9999 is now written as a signed six-digit year, `+012000`, the same form `Date` writes. `Date.parse` reads that back as the UTC instant; it read the bare `12000` in local time. I updated the shrunk test that expected `10000-02`.",
+     "sha": "459ced5dfb"
+    },
+    {
+     "id": "D1",
+     "verdict": "not a defect",
+     "line": "[D1] warpTicks is quadratic and hangs at a large count (scour): not a defect. I ran it, and the cited `powScale({ domain: [0, 1e6], exponent: 0.5 }).ticks(250000)` returns in 1.16 s with 54 ticks. The list it searches holds only the distinct round values already placed (54 here, 5,399 at most over `[-1e300, 1e300]` with exponent 0.0001), so the work grows linearly with `count` and never hangs.",
+     "sha": null
+    }
+   ],
+   "commits": 3,
+   "branch": "scour24-scale-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1235,
+     "total": 1235
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.2514088,
+   "minutes": 14.2968
+  }
+ ]
+}
