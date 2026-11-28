@@ -32,7 +32,9 @@ function setup(settings?: KitSettingsOverrides, pose: RectPose = { x: 100, y: 10
   const { result } = renderHook(() => useBoneTool({ scene: scene as never, rig: () => target, state }), {
     ...(settings ? { wrapper: ({ children }: { children: ReactNode }) => <KitSettingsProvider value={settings}>{children}</KitSettingsProvider> } : {}),
   });
-  const deps = { view: { get: () => VIEW, set: () => {} } } as unknown as ActionDeps;
+  let view = VIEW;
+  const deps = { view: { get: () => view, set: () => {} } } as unknown as ActionDeps;
+  const setView = (next: typeof VIEW) => { view = next; };
   const actionOf = (id: string): Action => {
     const a = (result.current.actions ?? []).find((x) => x.id === id);
     if (!a) throw new Error(`${id} not declared on the tool`);
@@ -66,7 +68,7 @@ function setup(settings?: KitSettingsOverrides, pose: RectPose = { x: 100, y: 10
     return [...jointPositions(placeSkeleton(skeleton, node.pose))].map(([n, p]) => [n, Math.round(p.x), Math.round(p.y)]);
   };
   const painted = () => (result.current.overlay as RenderLayer<unknown>).draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 });
-  return { scene, rig, sleeve, state, drag, fire, joints, painted, setTarget: (id: NodeId | null) => { target = id; } };
+  return { scene, rig, sleeve, state, drag, fire, joints, painted, setView, setTarget: (id: NodeId | null) => { target = id; } };
 }
 
 describe('useBoneTool', () => {
@@ -137,6 +139,17 @@ describe('useBoneTool', () => {
     expect(t.state.active()).toBe('joint');
     t.fire('bone.pick', { press: { x: 300, y: 300 } });
     expect(t.state.active()).toBeNull();
+  });
+
+  it('picks a joint within its reach on screen under a view scaled unevenly', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150]);
+    t.setView({ x: 0, y: 0, scale: { x: 4, y: 1 } });
+    // 3 across is 12 px on screen, past the reach; 8 down is 8 px, within it.
+    t.fire('bone.pick', { press: { x: 123, y: 150 } });
+    expect(t.state.active()).toBeNull();
+    t.fire('bone.pick', { press: { x: 120, y: 158 } });
+    expect(t.state.active()).toBe('joint');
   });
 
   it('removes the active joint with those under it and their weights, as one undo entry', () => {

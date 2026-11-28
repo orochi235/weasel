@@ -5,11 +5,10 @@ import type { Op } from '@weasel-js/history';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
 import type { RigNodeData } from '@weasel-js/core';
-import { jointAt } from '@weasel-js/animator';
 import { toSkinPolygon, type Skin } from '@weasel-js/animator';
 import { dataRestPath, rigMembersOf } from '@weasel-js/core';
 import { brushWeights, jointShares, setJointWeights } from '@weasel-js/animator';
-import { sceneReach, type PlacedRig } from '../bone/placedRig';
+import { screenJointAt, viewScaleFor, type PlacedRig } from '../bone/placedRig';
 import { activeJointIn, type RigEditState } from '../bone/rigEditState';
 import { resolveParams } from '@weasel-js/routing';
 import type { WeightBrushParams } from '../actionParamSchema';
@@ -89,11 +88,14 @@ function dab(
   env: WeightEnv, rig: PlacedRig, deps: ActionDeps, joint: string, x: number, y: number, mode: 'add' | 'remove',
   radiusPx: number, from?: { readonly x: number; readonly y: number },
 ): Map<NodeId, Skin> | null {
-  const radius = sceneReach(deps, radiusPx);
+  // Brushed in screen units, so the reach matches the ring drawn under a view scaled unevenly.
+  const scale = viewScaleFor(deps);
+  const sweptFrom = from && { x: from.x * scale.x, y: from.y * scale.y };
   let next: Map<NodeId, Skin> | null = null;
   for (const { id, path, skin } of weighedPaths({ scene: env.scene, painted: env.painted, placed: () => rig })) {
     const count = path.coords.length >> 1;
-    const hits = brushWeights(worldCoords(path), x, y, radius, jointShares(skin, joint, count), mode, from);
+    const onScreen = Array.from(worldCoords(path), (v, i) => v * (i & 1 ? scale.y : scale.x));
+    const hits = brushWeights(onScreen, x * scale.x, y * scale.y, radiusPx, jointShares(skin, joint, count), mode, sweptFrom);
     if (hits.size === 0) continue;
     next ??= new Map(env.painted());
     next.set(id, setJointWeights(skin, count, joint, hits));
@@ -167,7 +169,7 @@ export function createWeightActions(env: WeightEnv): Action[] {
           const press = params?.press;
           const rig = env.placed();
           if (!rig || !press) return;
-          const hit = jointAt(rig.skeleton, press.x, press.y, sceneReach(deps, env.reachPx()));
+          const hit = screenJointAt(rig.skeleton, press.x, press.y, env.reachPx(), viewScaleFor(deps));
           if (hit !== null) {
             env.state.setActive(hit, rig.id);
             return;

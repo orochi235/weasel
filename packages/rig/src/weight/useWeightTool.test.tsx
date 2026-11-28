@@ -41,7 +41,9 @@ function setup(settings?: KitSettingsOverrides, initialSkin?: Skin) {
   const { result } = renderHook(() => useWeightTool({ scene: scene as never, rig: () => target, state }), {
     ...(settings ? { wrapper: ({ children }: { children: ReactNode }) => <KitSettingsProvider value={settings}>{children}</KitSettingsProvider> } : {}),
   });
-  const deps = { view: { get: () => VIEW, set: () => {} } } as unknown as ActionDeps;
+  let view = VIEW;
+  const deps = { view: { get: () => view, set: () => {} } } as unknown as ActionDeps;
+  const setView = (next: typeof VIEW) => { view = next; };
   const actionOf = (id: string): Action => (result.current.actions ?? []).find((x) => x.id === id)!;
   const ctx = (x: number, y: number, alt: boolean): InvocationCtx => ({
     world: { x, y }, screen: { x, y }, modifiers: { alt, ctrl: false, meta: false, shift: false }, deps,
@@ -73,7 +75,7 @@ function setup(settings?: KitSettingsOverrides, initialSkin?: Skin) {
   const layers = result.current.overlay as RenderLayer<unknown>[];
   const painted = (i: number) => layers[i].draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 });
   const setTarget = (id: NodeId) => { target = id; };
-  return { scene, rig, state, stroke, click, skin, painted, deps, actionOf, setTarget, tool: result.current };
+  return { scene, rig, state, stroke, click, skin, painted, deps, actionOf, setTarget, setView, tool: result.current };
 }
 
 describe('useWeightTool', () => {
@@ -245,6 +247,18 @@ describe('useWeightTool', () => {
     t.stroke([[110, 120], [112, 120]], { turn: () => t.setTarget(other) });
     expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
     expect(t.scene.get(glove)!.data.skin).toBeUndefined();
+  });
+
+  it('brushes the points inside its ring on screen under a view scaled unevenly', () => {
+    const t = setup();
+    t.state.setActive('a');
+    t.setView({ x: 0, y: 0, scale: { x: 4, y: 1 } });
+    // The first point is 7 across, 28 px on screen: outside a radius of 24.
+    t.stroke([[117, 120]]);
+    expect(t.skin()).toBeUndefined();
+    // 20 down is 20 px on screen: inside it.
+    t.stroke([[110, 100]]);
+    expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
   });
 
   it('declines to paint with no joint active', () => {

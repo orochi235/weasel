@@ -1,8 +1,8 @@
-import { pxReach } from '@weasel-js/geom';
+import type { Scale2 } from '@weasel-js/geom';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
 import { placeSkeleton, type RigNodeData } from '@weasel-js/core';
-import type { Skeleton } from '@weasel-js/animator';
+import { jointPositions, type Skeleton } from '@weasel-js/animator';
 
 const EMPTY: Skeleton = { joints: [] };
 
@@ -24,9 +24,25 @@ export function placedRig(
   return { id, skeleton: placeSkeleton(local, node.pose) };
 }
 
-/** `px` screen pixels as a distance in the scene, at the view's current scale. */
-export function sceneReach(deps: ActionDeps, px: number): number {
-  return pxReach(px, deps.view?.get().scale ?? { x: 1, y: 1 });
+/** The view's scale as magnitudes: screen px per scene unit along each axis. */
+export function viewScaleFor(deps: ActionDeps): Scale2 {
+  const scale = deps.view?.get().scale ?? { x: 1, y: 1 };
+  return { x: Math.abs(scale.x), y: Math.abs(scale.y) };
+}
+
+/** The joint of `skeleton` nearest `(x, y)` on screen and no more than `px` screen pixels from it, at the
+ *  view scale `scale`; else `null`. */
+export function screenJointAt(skeleton: Skeleton, x: number, y: number, px: number, scale: Scale2): string | null {
+  let best: string | null = null;
+  let bestD = px;
+  for (const [name, p] of jointPositions(skeleton)) {
+    const d = Math.hypot((p.x - x) * scale.x, (p.y - y) * scale.y);
+    if (d <= bestD) {
+      best = name;
+      bestD = d;
+    }
+  }
+  return best;
 }
 
 /** A subscription notified by each of `sources` that is defined. */

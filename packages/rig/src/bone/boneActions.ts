@@ -4,9 +4,9 @@ import type { Op } from '@weasel-js/history';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
 import { rigMembersOf, unplaceSkeleton, type RigNodeData } from '@weasel-js/core';
-import { addJoint, dropSkinJoints, jointAt, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
+import { addJoint, dropSkinJoints, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
-import { sceneReach, type PlacedRig } from './placedRig';
+import { screenJointAt, viewScaleFor, type PlacedRig } from './placedRig';
 import { activeJointIn, type RigEditState } from './rigEditState';
 import type {} from '../actionParamSchema';
 import * as coreOps from '@weasel-js/core/ops';
@@ -26,7 +26,8 @@ export interface BoneEnv {
 
 const eligible = { capability: 'edits-page' } as const;
 
-const reachOf = (env: BoneEnv, deps: ActionDeps): number => sceneReach(deps, env.reachPx());
+const jointUnder = (env: BoneEnv, deps: ActionDeps, skeleton: Skeleton, p: { x: number; y: number }): string | null =>
+  screenJointAt(skeleton, p.x, p.y, env.reachPx(), viewScaleFor(deps));
 
 
 /** Write `next`, a skeleton in the scene's space, into the rig node, and take `removed`
@@ -73,7 +74,7 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
         const press = drag?.start ?? world;
         const before = env.state.active();
         const beforeRig = env.state.activeRig?.() ?? null;
-        const hit = jointAt(at.skeleton, press.x, press.y, reachOf(env, deps));
+        const hit = jointUnder(env, deps, at.skeleton, press);
         let origin = at.skeleton;
         let name = hit;
         if (name === null) {
@@ -131,7 +132,7 @@ export function createBoneActions(env: BoneEnv): Action[] {
           const press = params?.press;
           const at = env.placed();
           if (!at || !press) return;
-          env.state.setActive(jointAt(at.skeleton, press.x, press.y, reachOf(env, deps)), at.id);
+          env.state.setActive(jointUnder(env, deps, at.skeleton, press), at.id);
         },
       },
     }),
