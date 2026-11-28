@@ -9,7 +9,7 @@ const PENCIL: CursorGlyph = {
   hotspot: [5, 19],
   paths: [
     { role: 'ink', d: 'M 5 19 L 7.5 16.5 L 16 8 L 19 11 L 10.5 19.5 L 8 19 Z' },
-    { role: 'detail', d: 'M 14 6 L 19 11', width: 1.2 },
+    { role: 'detail', d: 'M 15 10 L 17 12', width: 1.2 },
   ],
 };
 
@@ -43,7 +43,7 @@ describe('cursorPaintOps', () => {
 
   it('gives a detail no halo of its own', () => {
     // A detail IS halo-coloured and sits on top of the ink.
-    const details = cursorPaintOps(PENCIL).filter((o) => o.d === 'M 14 6 L 19 11');
+    const details = cursorPaintOps(PENCIL).filter((o) => o.d === 'M 15 10 L 17 12');
     expect(details).toHaveLength(1);
     expect(details[0].stroke).toEqual({ color: CURSOR_HALO, width: 1.2 });
   });

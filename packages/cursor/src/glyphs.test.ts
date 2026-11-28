@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GLYPHS, MARKS } from './glyphs';
 import { cursorGlyph } from './registry';
 import { haloFitsInBox, rotationFitsInBox } from './types';
+import type { CursorGlyph } from './types';
 
 const NAMES = ['pencil', 'pen', 'eyedropper', 'brush', 'crosshair', 'resize', 'rotate', 'swap'] as const;
 
@@ -74,5 +75,46 @@ describe('GLYPHS', () => {
 
   it('refuses a mark on a glyph with no slot', () => {
     expect(() => cursorGlyph('pencil', { mark: 'add' })).toThrow(/no slot/);
+  });
+});
+
+/** The vertices of an `M`/`L`/`Z` path. */
+const vertices = (d: string): [number, number][] => {
+  const n = d.replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number);
+  return n.flatMap((_, i) => (i % 2 === 0 ? [[n[i]!, n[i + 1]!] as [number, number]] : []));
+};
+
+/** Distance from `p` to the segment `a`–`b`. */
+const toSegment = ([px, py]: [number, number], [ax, ay]: [number, number], [bx, by]: [number, number]): number => {
+  const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+  return Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay)));
+};
+
+/** Whether `p` is inside the polygon `poly`, by crossings. */
+const inside = ([px, py]: [number, number], poly: [number, number][]): boolean => {
+  let odd = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!;
+    const [xj, yj] = poly[j]!;
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) odd = !odd;
+  }
+  return odd;
+};
+
+describe('a glyph detail', () => {
+  it('lies inside the convex ink it divides, its round caps included, so none of it shows past the outline', () => {
+    for (const [name, g] of Object.entries(GLYPHS) as [string, CursorGlyph][]) {
+      const paths = [...g.paths, ...(g.over ?? [])];
+      const ink = paths.filter((p) => p.role === 'ink').map((p) => vertices(p.d));
+      for (const p of paths) {
+        if (p.role !== 'detail') continue;
+        for (const v of vertices(p.d)) {
+          const holder = ink.find((poly) => inside(v, poly));
+          expect(holder, `${name}: ${p.d} leaves its ink`).toBeDefined();
+          const clear = Math.min(...holder!.map((a, i) => toSegment(v, a, holder![(i + 1) % holder!.length]!)));
+          expect(clear, `${name}: ${p.d} reaches the outline`).toBeGreaterThanOrEqual(p.width / 2);
+        }
+      }
+    }
   });
 });

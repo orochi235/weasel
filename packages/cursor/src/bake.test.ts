@@ -7,7 +7,7 @@ const PENCIL: CursorGlyph = {
   hotspot: [5, 19],
   paths: [
     { role: 'ink', d: 'M 5 19 L 7.5 16.5 L 16 8 L 19 11 L 10.5 19.5 L 8 19 Z' },
-    { role: 'detail', d: 'M 14 6 L 19 11', width: 1.2 },
+    { role: 'detail', d: 'M 15 10 L 17 12', width: 1.2 },
   ],
 };
 
