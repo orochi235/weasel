@@ -11,7 +11,7 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Tool } from 'tools/overlayBinding';
 import type { SceneCanvasAdapter } from '../sceneAdapter';
 import type { SurfaceContribution } from '../surfaceContribution';
-import { presetOwnToolPools, type EnabledPresets } from './features';
+import { presetOwnToolPools, type EnabledPresets, type FeaturePreset, type PresetBuild } from './features';
 import { mergeByKey } from './presetMerge';
 import type { SceneCanvasSelectTool } from './selectToolProps';
 import type { SceneCanvasToolOptions } from './toolProps';
@@ -111,16 +111,19 @@ export function usePresetBuilds(
     },
   }), [toolOptions, live]);
   const { presets, builds, buildOwners, refines } = enabled;
+  // Each build's output for this context, so turning one preset on or off runs no other preset's build again.
+  const made = useMemo(() => new Map<NonNullable<FeaturePreset['build']>, PresetBuild>(), [ctx]);
   return useMemo(() => {
     const offered: { preset: string; values: Readonly<Record<string, Tool>> | undefined }[] = [];
     const contributions: SurfaceContribution[] = [];
     builds.forEach((build, i) => {
-      const out = build(ctx);
+      let out = made.get(build);
+      if (!out) made.set(build, (out = build(ctx)));
       offered.push({ preset: buildOwners[i]!, values: out.tools });
       contributions.push(...(out.contributions ?? []));
     });
     return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, ctx };
-  }, [presets, builds, buildOwners, refines, ctx]);
+  }, [presets, builds, buildOwners, refines, ctx, made]);
 }
 
 /** `options`, kept while every entry's fields are the same values: an inline `toolOptions={{ lasso: { mode } }}`

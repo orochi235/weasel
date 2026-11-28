@@ -43,6 +43,19 @@ describe('usePresetBuilds', () => {
   });
 });
 
+describe('usePresetBuilds as presets turn on and off', () => {
+  it("runs no other preset's build again when one preset is added", () => {
+    const build = vi.fn(() => ({}));
+    const p = { id: 'p', build };
+    const source = { toolOptions: undefined } as unknown as PresetBuildSource;
+    const { rerender } = renderHook(({ enabled }) => usePresetBuilds(enabled, source), {
+      initialProps: { enabled: resolveFeatures([p]) },
+    });
+    rerender({ enabled: resolveFeatures([p, { id: 'q', build: () => ({}) }]) });
+    expect(build).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('usePresetBuilds with preset tools of their own', () => {
   const tool = (id: string): Tool => ({ id, eligibility: { focus: true } }) as Tool;
   const mounted = (enabled: ReturnType<typeof resolveFeatures>) => {
