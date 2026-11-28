@@ -81,6 +81,7 @@ export {
   renderTimelineFrames, timelineFrameTimes,
   type SteppedTimeline, type TimelineFrame, type TimelineFrameProgress, type TimelineFramesOptions,
 } from '../canvas/timelineFrames';
+export { reportCommandLosses } from '../canvas/renderDiagnostics';
 export type { RenderDiagnostic, RenderDiagnosticKind, RenderDiagnosticSink } from '../canvas/renderDiagnostics';
 
 // --- Pointer ambient context ----------------------------------------------

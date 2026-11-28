@@ -28,6 +28,52 @@ describe('selectionRegion leaves out what no export draws', () => {
   });
 });
 
+type Layer = 'main' | 'off' | 'notes';
+const layered = () => createScene<unknown, Layer, RectPose>({
+  systemLayers: [{ id: 'off', visible: false }, { id: 'main' }, { id: 'notes', annotation: true }],
+});
+const rect = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+const red = { shape: 'rect', fill: solidFill('#f00') };
+
+describe('selectionRegion frames what the selection draws, and only that', () => {
+  it('leaves out a selected container\'s members on an annotation layer', () => {
+    const scene = layered();
+    scene.add({ id: 'g', kind: 'group', layer: 'main', parent: null, pose: rect(10, 10, 20, 20), data: {} } as never);
+    scene.add({ id: 'c', kind: 'mark', layer: 'main', parent: 'g', pose: rect(0, 0, 20, 20), data: red } as never);
+    scene.add({ id: 'n', kind: 'mark', layer: 'notes', parent: 'g', pose: rect(200, 0, 5, 5), data: red } as never);
+    expect(selectionRegion(scene, ['g'])).toEqual(rect(10, 10, 20, 20));
+  });
+
+  it('takes in the copies a selected container draws', () => {
+    const scene = layered();
+    scene.add({ id: 's', kind: 'group', layer: 'main', parent: null, pose: rect(10, 10, 20, 20), data: {}, copiesFromPose: () => [[1, 0, 0, 1, 100, 0]] } as never);
+    scene.add({ id: 'c', kind: 'mark', layer: 'main', parent: 's', pose: rect(0, 0, 20, 20), data: red } as never);
+    expect(selectionRegion(scene, ['s'])).toEqual(rect(10, 10, 120, 20));
+    expect(selectionRegion(scene, ['c'])).toEqual(rect(10, 10, 120, 20));
+  });
+
+  it('answers null for an operand, which only its consuming node draws', () => {
+    const scene = layered();
+    scene.add({ id: 'b', kind: 'mark', layer: 'main', parent: null, pose: rect(0, 0, 10, 10), data: red, consumesChildren: true } as never);
+    scene.add({ id: 'o', kind: 'mark', layer: 'main', parent: 'b', pose: rect(50, 50, 10, 10), data: red } as never);
+    expect(selectionRegion(scene, ['o'])).toBeNull();
+  });
+
+  it('answers null for a consuming node on a hidden layer, whose operands are not drawn either', () => {
+    const scene = layered();
+    scene.add({ id: 'b', kind: 'mark', layer: 'off', parent: null, pose: rect(0, 0, 10, 10), data: red, consumesChildren: true } as never);
+    scene.add({ id: 'o', kind: 'mark', layer: 'main', parent: 'b', pose: rect(50, 50, 10, 10), data: red } as never);
+    expect(selectionRegion(scene, ['b'])).toBeNull();
+  });
+
+  it('answers null for a box with no area, which no format can write', () => {
+    const scene = layered();
+    scene.add({ id: 'flat', kind: 'mark', layer: 'main', parent: null, pose: rect(0, 10, 40, 0), data: red } as never);
+    expect(selectionRegion(scene, ['flat'])).toBeNull();
+    expect(() => selectionRegionSource(['flat'])(scene)).toThrow(/draws nothing/);
+  });
+});
+
 describe('selectionRegion at an export scale', () => {
   it('measures a screen-pixel stroke at the scale the export draws it', () => {
     const { scene } = plainScene();

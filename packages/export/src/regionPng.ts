@@ -1,5 +1,7 @@
-import { holdImageBitmaps } from '@weasel-js/renderer';
-import { createRasterSession, planPixelRender, rasterToPng, warmRender, type PixelRenderPlan, type RenderDiagnosticSink } from '@weasel-js/core';
+import { holdImageBitmaps, imageReadsDuring } from '@weasel-js/renderer';
+import {
+  createRasterSession, planPixelRender, rasterToPng, reportCommandLosses, warmRender, type PixelRenderPlan, type RenderDiagnosticSink,
+} from '@weasel-js/core';
 import { captureExport, regionsOfOne } from './captureExport';
 import { exportReporter } from './exportDiagnostics';
 import type { ExportBackground, ExportFormat, ExportOptions, ExportRegionSource, ExportScene } from './exportTypes';
@@ -21,7 +23,12 @@ export function capturePngRegion(
 ): Promise<PixelRenderPlan> {
   return captureExport(scene, regionsOfOne(region), {
     warm: (doc, [r], hear) => warmRender({ render: regionRenderArgs(doc, r!, opts), report: hear }),
-    read: (doc, [r]) => planPixelRender(regionRenderArgs(doc, r!, opts)),
+    read: (doc, [r], hear) => {
+      // What the plan written draws without, which a registration made since warming may have changed.
+      const { value: plan, srcs } = imageReadsDuring(() => planPixelRender(regionRenderArgs(doc, r!, opts)));
+      reportCommandLosses(plan.commands, srcs, hear);
+      return plan;
+    },
   }, report);
 }
 

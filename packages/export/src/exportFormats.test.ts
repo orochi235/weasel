@@ -127,6 +127,17 @@ describe('format options', () => {
     warn.mockRestore();
   });
 
+  it('warns again for a key once a format with the same id is registered over the one that warned', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    registerExportFormat(declaring());
+    const { scene, pages } = plainScene();
+    await exportRegions(scene, [pages[0]!], 'one', { levle: 2 });
+    registerExportFormat({ ...declaring(), options: [] });
+    await exportRegions(scene, [pages[0]!], 'one', { levle: 2 });
+    expect(warn.mock.calls.filter(([m]) => /does not read the option "levle"/.test(String(m)))).toHaveLength(2);
+    warn.mockRestore();
+  });
+
   it('says nothing of an unread key whose value is undefined, as picking leaves it out', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     registerExportFormat(declaring());
