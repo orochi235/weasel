@@ -196,9 +196,11 @@ export function bindRigOn<TPose>(
     for (const b of bound) scene.overrides.clear(b.node, b.entry);
     skins.release();
   };
+  // A rig bound again on its seat acts through the binding the seat has now, never one dropped.
   const release = () => {
     seat.shown = false;
     drop();
+    if (seat.binding !== binding) seat.binding?.drop();
   };
 
   const show = (pose: SkeletonPose): void => {
@@ -228,6 +230,7 @@ export function bindRigOn<TPose>(
     scene.overrides.commit();
   };
 
+  const binding: RigBinding = { show, drop };
   const { target } = seat;
   const rig: Rig = {
     skeleton,
@@ -236,11 +239,11 @@ export function bindRigOn<TPose>(
       if (at) seat.root = at;
       target.commit(pose);
       // A commit at rest shows itself; under a run, the new pose shows beneath it now, not next frame.
-      if (target.active) show(target.read());
+      if (target.active) seat.binding?.show(target.read());
     },
     place(at) {
       seat.root = at;
-      show(target.read());
+      seat.binding?.show(target.read());
     },
     world: () => (world ??= placed(target.read())),
     bake(label = 'Bake rig pose') {
@@ -253,5 +256,5 @@ export function bindRigOn<TPose>(
     },
     release,
   };
-  return { rig, binding: { show, drop } };
+  return { rig, binding };
 }

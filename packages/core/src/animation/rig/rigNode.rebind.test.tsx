@@ -176,4 +176,13 @@ describe('useRigNode binding again', () => {
     expect(turn()).toBeCloseTo(1, 6);
   });
 
+  it('shows a pose or a placement given its old binding through the one it has now', () => {
+    const { rig, reweigh, scene, sleeve } = mounted();
+    const before = rig();
+    reweigh();
+    act(() => { before.place([1, 0, 0, 0, 1, 0, 20, 0, 1]); before.pose({ lower: { rotation: 1 } }); });
+    act(() => { rig().release(); });
+    expect(scene.overrides.has(sleeve)).toBe(false);
+  });
+
 });
