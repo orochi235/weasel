@@ -1,5 +1,6 @@
 /** One page of a document as a Graphviz DOT digraph: regions as clusters, and places as `pos` when every node has one. */
 import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
+import { tryParseColor } from '@weasel-js/paint';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../graphWrite';
 import { getOwn, sameList } from '@weasel-js/registry';
@@ -37,7 +38,15 @@ function edgeDash(out: GraphOut, dash: readonly number[] | undefined, base: read
   const word = dashWord(out, dash!);
   return dashedDefault(base) && word === dashStyle(base!) ? null : `style=${word}`;
 }
-const color = (key: string, value: string | undefined) => (value === undefined ? null : `${key}="${hexColor(value, 'hex')}"`);
+/** A color attribute, or, with a warning, `null` for a color DOT has no form for, such as a CSS variable. */
+function color(out: GraphOut, key: string, value: string | undefined): string | null {
+  if (value === undefined) return null;
+  if (!tryParseColor(value)) {
+    out.warnings.list('DOT has no form for these colors, which were left out', value);
+    return null;
+  }
+  return `${key}="${hexColor(value, 'hex')}"`;
+}
 
 function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
   const { shape, rounded, missing, marked } = shapeOf(node.outline);
@@ -54,7 +63,7 @@ function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
     shape !== 'box' ? `shape=${shape}` : null,
     ownStyle ? `style="${styles.join(',')}"` : null,
     marked ? `${OUTLINE_ATTR}=${dotId(node.outline as string)}` : null,
-    color('fillcolor', own.fill), color('color', own.stroke), color('fontcolor', own.text),
+    color(out, 'fillcolor', own.fill), color(out, 'color', own.stroke), color(out, 'fontcolor', own.text),
     penwidth(own.strokeWidth),
     placed ? `pos="${dotNumber(node.at!.x + node.width! / 2)},${dotNumber(page - node.at!.y - node.height! / 2)}"` : null,
     node.width !== undefined && Number.isFinite(node.width) ? `width=${dotNumber(node.width / POINTS_PER_INCH)}` : null,
@@ -83,10 +92,8 @@ function writeCluster(
   const width = penwidth(c.style?.strokeWidth);
   if (width === null && inherited.strokeWidth) lines.push(`${inner}penwidth="";`);
   if (c.style !== undefined) {
-    if (filled) lines.push(`${inner}${color('fillcolor', c.style.fill)};`);
-    for (const [key, value] of [['color', c.style.stroke], ['fontcolor', c.style.text]] as const) {
-      if (value !== undefined) lines.push(`${inner}${color(key, value)};`);
-    }
+    const set = [filled ? color(out, 'fillcolor', c.style.fill) : null, color(out, 'color', c.style.stroke), color(out, 'fontcolor', c.style.text)];
+    for (const attr of set) if (attr !== null) lines.push(`${inner}${attr};`);
   }
   if (width !== null) lines.push(`${inner}${width};`);
   for (const id of c.nodes) lines.push(`${inner}${dotId(id)}${nodeAttrs(out, out.byId.get(id)!, placed)};`);
@@ -135,7 +142,7 @@ function edgeLine(out: GraphOut, edge: DataEdge): string | null {
     edge.label !== undefined ? `label=${quoteLabel([edge.label])}` : null,
     edge.endLabels?.from ? `taillabel=${quoteLabel([edge.endLabels.from])}` : null,
     edge.endLabels?.to ? `headlabel=${quoteLabel([edge.endLabels.to])}` : null,
-    color('color', own.stroke), color('fontcolor', own.label),
+    color(out, 'color', own.stroke), color(out, 'fontcolor', own.label),
     penwidth(own.width),
     edgeDash(out, edgeStyleIn(out, edge).dash, edgeStyleIn(out).dash),
     ...markerAttrs(out, edge),
@@ -158,10 +165,10 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
     ...(placed ? [`  bb="0,0,${dotNumber(page.width)},${dotNumber(page.height)}";`] : []),
     `  node${attrList([
       'shape=box', node.dash !== undefined && node.dash.length > 0 ? `style="filled,${dashWord(out, node.dash)}"` : 'style=filled',
-      color('fillcolor', node.fill), color('color', node.stroke), color('fontcolor', node.text), penwidth(node.strokeWidth),
+      color(out, 'fillcolor', node.fill), color(out, 'color', node.stroke), color(out, 'fontcolor', node.text), penwidth(node.strokeWidth),
     ])};`,
     `  edge${attrList([
-      color('color', edge.stroke), color('fontcolor', edge.label), penwidth(edge.width),
+      color(out, 'color', edge.stroke), color(out, 'fontcolor', edge.label), penwidth(edge.width),
       edge.dash !== undefined && edge.dash.length > 0 ? `style=${dashWord(out, edge.dash)}` : null,
     ])};`,
   ];

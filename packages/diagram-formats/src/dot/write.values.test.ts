@@ -13,4 +13,14 @@ describe('writing DOT values', () => {
       expect(text).not.toContain('rankdir');
     }
   });
+
+  it('leaves out a color it cannot read, with a warning', () => {
+    const { text, warnings } = writeDot(pageOf({
+      nodes: [{ id: 'a', colors: { fill: 'var(--brand)' } }],
+      edges: [],
+      containers: [{ id: 'k', role: 'container', members: ['a'], colors: { stroke: 'var(--line)' } }],
+    }));
+    expect(text).not.toContain('var(');
+    expect(warnings).toContain('DOT has no form for these colors, which were left out: var(--line), var(--brand).');
+  });
 });
