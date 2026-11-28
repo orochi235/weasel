@@ -76,7 +76,13 @@ export function GridCanvas<C>({
             return;
           }
           const m = maskOf(got.bitmap);
-          setRead({ at: got.at, dpr: got.dpr, mask: m?.mask ?? null, columns: m?.columns ?? 0, asked });
+          setRead({
+            at: got.at,
+            dpr: got.dpr,
+            mask: m?.mask ?? null,
+            columns: m?.columns ?? 0,
+            asked,
+          });
         },
         () => {
           if (live) setRead(null);

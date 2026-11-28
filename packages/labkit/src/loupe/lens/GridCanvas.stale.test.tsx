@@ -50,12 +50,15 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 test.each([
   ['a new factor', { factor: 16 }],
   ['a new size', { size: { width: 80, height: 40 } }],
-])('draws no grid from the last capture after %s, until a capture for it lands', async (_, patch) => {
-  const { rerender } = render(<GridCanvas source={source} request={request} />);
-  await settle();
-  expect(vi.mocked(drawPixelGrid)).toHaveBeenCalledTimes(1);
-  vi.mocked(drawPixelGrid).mockClear();
-  rerender(<GridCanvas source={source} request={{ ...request, ...patch }} />);
-  await settle();
-  expect(vi.mocked(drawPixelGrid)).not.toHaveBeenCalled();
-});
+])(
+  'draws no grid from the last capture after %s, until a capture for it lands',
+  async (_, patch) => {
+    const { rerender } = render(<GridCanvas source={source} request={request} />);
+    await settle();
+    expect(vi.mocked(drawPixelGrid)).toHaveBeenCalledTimes(1);
+    vi.mocked(drawPixelGrid).mockClear();
+    rerender(<GridCanvas source={source} request={{ ...request, ...patch }} />);
+    await settle();
+    expect(vi.mocked(drawPixelGrid)).not.toHaveBeenCalled();
+  },
+);
