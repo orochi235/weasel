@@ -15,6 +15,17 @@ describe('mergeLayersWithDefaults', () => {
     const overlay = merged.selectionOverlay as { handles?: { size: number } };
     expect(overlay.handles?.size).toBeGreaterThan(0);
   });
+
+  it('keeps the device-scaled handle size under a handles override that leaves it out', () => {
+    const merged = mergeLayersWithDefaults({ selectionOverlay: { handles: { fill: undefined } } }, 2);
+    const overlay = merged.selectionOverlay as { handles?: { size: number } };
+    expect(overlay.handles?.size).toBe((mergeLayersWithDefaults(undefined, 2).selectionOverlay as { handles: { size: number } }).handles.size);
+  });
+
+  it('keeps handles turned off', () => {
+    const merged = mergeLayersWithDefaults({ selectionOverlay: { handles: false } });
+    expect((merged.selectionOverlay as { handles?: unknown }).handles).toBe(false);
+  });
 });
 
 describe('layersOverPresets', () => {

@@ -7,8 +7,9 @@
  * chrome, and contributions one behavior brings, and the presets it includes.
  * One that holds only actions, tools, and includes is a bundle, pure grouping;
  * one with any other role is an atom, whose parts only work together. Core's
- * own are exported objects (`presets.select`, `presets.draw`), a package ships its
- * own the same way, and an app passes the objects it imports. Nothing here
+ * own are exported objects (`corePresets.view` from `@weasel-js/core/presets`),
+ * a package ships its own the same way (`select` and `draw` are editing's), and
+ * an app passes the objects it imports. Nothing here
  * imports an action, so a canvas reaches only the presets it is handed.
  *
  * A preset is not one of the `packages/core/src/domains/<name>/` source
@@ -268,6 +269,8 @@ export function resolveFeatures(
   };
   for (const p of listed) place(p);
   const refines = refinesRelation(direct);
+  const looped = listed.filter((p) => refines(p.id, p.id)).map((p) => `"${p.id}"`);
+  if (looped.length > 0) throw new Error(`[SceneCanvas] presets ${looped.join(', ')} refine each other in a cycle; a preset cannot refine one that refines it.`);
   const presets = opts.selectRotates === false ? ordered.map(withoutSelectRotate) : ordered;
   const builds = new Map<NonNullable<FeaturePreset['build']>, string>();
   for (const p of presets) if (p.build && !builds.has(p.build)) builds.set(p.build, p.id);

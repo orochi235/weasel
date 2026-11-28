@@ -1,0 +1,25 @@
+import { describe, it, expect } from 'vitest';
+import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
+import { scenePointQuery } from './scenePointQuery';
+
+const node = { id: 'n', kind: 'node', data: {} } as never;
+const pose = { x: 0, y: 0, width: 10, height: 10 };
+const queryAt = (x: number, y: number) => scenePointQuery(AUTO_POSE_DESCRIPTOR, false, 4)(x, y, { x: 1, y: 1 });
+
+describe('scenePointQuery in a copy', () => {
+  it('measures the grab band on screen along each axis of a stretched copy', () => {
+    // The copy is drawn 4 times wider: world x 0..40, y 0..10. A point 3 px under it is inside the 4 px band.
+    const inCopy = queryAt(20, 13).inCopy!([0.25, 0, 0, 1, 0, 0]);
+    expect(inCopy!.hits(node, pose as never, undefined, undefined, undefined as never)).toBe(true);
+  });
+
+  it('keeps the band on screen along the stretched axis too', () => {
+    // 5 px right of the drawn copy's edge at x 40 is past the band.
+    const inCopy = queryAt(45, 5).inCopy!([0.25, 0, 0, 1, 0, 0]);
+    expect(inCopy!.hits(node, pose as never, undefined, undefined, undefined as never)).toBe(false);
+  });
+
+  it('skips a copy collapsed to a line', () => {
+    expect(queryAt(5, 5).inCopy!([0, 0, 0, 1, 0, 0])).toBeUndefined();
+  });
+});

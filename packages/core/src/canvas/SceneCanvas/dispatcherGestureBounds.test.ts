@@ -80,6 +80,20 @@ describe('dispatcherInsertBounds', () => {
     expect(dispatcherInsertBounds(d)).toEqual([{ x: 10, y: 20, width: 30, height: 40 }]);
   });
 
+  it('reports the box of each copy the insert will also be drawn under', () => {
+    const handle: OngoingHandle = {
+      overlay: (): OngoingOverlay => ({
+        kind: 'insertPreview', shape: 'rect', bounds: { x: 0, y: 0, width: 10, height: 10 }, extras: {},
+        copies: [[1, 0, 0, 1, 100, 0], [2, 0, 0, 2, 0, 50]],
+      }),
+    };
+    expect(dispatcherInsertBounds(makeDispatcher([handle]))).toEqual([
+      { x: 0, y: 0, width: 10, height: 10 },
+      { x: 100, y: 0, width: 10, height: 10 },
+      { x: 0, y: 50, width: 20, height: 20 },
+    ]);
+  });
+
   it('reports one entry per in-flight insert', () => {
     const d = makeDispatcher([
       insertOverlay({ x: 0, y: 0, width: 5, height: 5 }),

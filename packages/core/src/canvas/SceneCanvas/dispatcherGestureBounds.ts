@@ -11,6 +11,7 @@ import { overlaysOf, type Dispatcher } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { GestureSource } from '../gestureBounds';
 import type { OngoingOverlay } from '@weasel-js/routing';
+import { transformPoint, type Affine } from '@weasel-js/geom';
 import { insertPreviewExtent } from '../insertPreviewExtent';
 
 /**
@@ -34,7 +35,8 @@ export function dispatcherGestureIds(dispatcher: Dispatcher | null | undefined):
 
 /**
  * World-space AABBs of in-flight gestures with no scene node yet — the
- * `insertPreview` overlay variant, sized by {@link insertPreviewExtent}.
+ * `insertPreview` overlay variant, sized by {@link insertPreviewExtent}, and
+ * one more for each copy it will also be drawn under.
  *
  * Only `insertPreview`. `marquee`, `lasso`, and `polyline` are in-flight
  * gestures with geometry too, but they do not *propose content*: a consumer
@@ -53,9 +55,20 @@ export function dispatcherInsertBounds(dispatcher: Dispatcher | null | undefined
       // point rather than nothing.
       if (b.width === 0 && b.height === 0 && ov.shape !== 'pencil') continue;
       out.push({ x: b.x, y: b.y, width: b.width, height: b.height });
+      for (const m of ov.copies ?? []) out.push(boundsUnder(m, b));
     }
   }
   return out;
+}
+
+/** The world box `b` covers once drawn under the affine `m`. */
+function boundsUnder(m: Affine, b: Bounds): Bounds {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]] as const) {
+    const [tx, ty] = transformPoint(m, x, y);
+    x0 = Math.min(x0, tx); y0 = Math.min(y0, ty); x1 = Math.max(x1, tx); y1 = Math.max(y1, ty);
+  }
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
 const NO_OP_UNSUBSCRIBE = (): void => {};

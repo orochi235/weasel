@@ -33,6 +33,27 @@ describe('usePresetBuilds', () => {
     rerender({ s: source({ insert: { behaviors: [other] } } as PresetBuildSource['toolOptions']) });
     expect(build).toHaveBeenCalledTimes(2);
   });
+  it('rebuilds when strings holding the separators regroup', () => {
+    const { build, enabled, source } = setup();
+    const { rerender } = renderHook(({ s }) => usePresetBuilds(enabled, s), {
+      initialProps: { s: source({ lasso: { names: ['a,string:b'] } } as unknown as PresetBuildSource['toolOptions']) },
+    });
+    rerender({ s: source({ lasso: { names: ['a', 'b'] } } as unknown as PresetBuildSource['toolOptions']) });
+    expect(build).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('usePresetBuilds as presets turn on and off', () => {
+  it("runs no other preset's build again when one preset is added", () => {
+    const build = vi.fn(() => ({}));
+    const p = { id: 'p', build };
+    const source = { toolOptions: undefined } as unknown as PresetBuildSource;
+    const { rerender } = renderHook(({ enabled }) => usePresetBuilds(enabled, source), {
+      initialProps: { enabled: resolveFeatures([p]) },
+    });
+    rerender({ enabled: resolveFeatures([p, { id: 'q', build: () => ({}) }]) });
+    expect(build).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('usePresetBuilds with preset tools of their own', () => {

@@ -41,10 +41,16 @@ describe('describePresets', () => {
     expect(describePresets({ pkg: [preset] })[0]!.tools).toEqual(['rect', 'stamp']);
   });
 
-  it('files a preset reached from two packages under the first', () => {
+  it('files a preset listed by two packages under the first', () => {
+    const shared: FeaturePreset = { id: 'shared' };
+    const out = describePresets({ a: [shared], b: [shared] });
+    expect(out.filter((d) => d.id === 'shared').map((d) => d.package)).toEqual(['a']);
+  });
+
+  it('files an included preset under the package that lists it', () => {
     const shared: FeaturePreset = { id: 'shared' };
     const out = describePresets({ a: [{ id: 'one', includes: [shared] }], b: [shared] });
-    expect(out.filter((d) => d.id === 'shared').map((d) => d.package)).toEqual(['a']);
+    expect(out.filter((d) => d.id === 'shared').map((d) => d.package)).toEqual(['b']);
   });
 });
 

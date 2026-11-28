@@ -1,4 +1,4 @@
-import { identityKeyOf } from '@weasel-js/registry';
+import { createPart, identityKeyOf } from '@weasel-js/registry';
 import { useMemo, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
@@ -11,7 +11,7 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Tool } from 'tools/overlayBinding';
 import type { SceneCanvasAdapter } from '../sceneAdapter';
 import type { SurfaceContribution } from '../surfaceContribution';
-import { presetOwnToolPools, type EnabledPresets } from './features';
+import { presetOwnToolPools, type EnabledPresets, type FeaturePreset, type PresetBuild } from './features';
 import { mergeByKey } from './presetMerge';
 import type { SceneCanvasSelectTool } from './selectToolProps';
 import type { SceneCanvasToolOptions } from './toolProps';
@@ -77,6 +77,11 @@ export interface PresetBuildSource {
   canvasApiRef: RefObject<{ requestRedraw(): void } | null>;
 }
 
+/** Each build's output in one context, so turning one preset on or off runs no other preset's build again. */
+const buildsMadeIn = createPart(
+  (_ctx: PresetBuildContext) => new Map<NonNullable<FeaturePreset['build']>, PresetBuild>(),
+);
+
 /** What every enabled preset's `build` makes on this canvas: the tools offered by id, a refining preset's winning
  *  an id two offer, and the contributions in preset order. A preset's own tools are weighed with the offered ones,
  *  so `tools` holds the winner of each id either gives. The context is stable while the tool options are. */
@@ -114,8 +119,10 @@ export function usePresetBuilds(
   return useMemo(() => {
     const offered: { preset: string; values: Readonly<Record<string, Tool>> | undefined }[] = [];
     const contributions: SurfaceContribution[] = [];
+    const made = buildsMadeIn(ctx);
     builds.forEach((build, i) => {
-      const out = build(ctx);
+      let out = made.get(build);
+      if (!out) made.set(build, (out = build(ctx)));
       offered.push({ preset: buildOwners[i]!, values: out.tools });
       contributions.push(...(out.contributions ?? []));
     });
@@ -135,6 +142,7 @@ function useStableToolOptions(options: SceneCanvasToolOptions | undefined): Scen
 /** A key equal for two values holding the same things: arrays and plain objects by their contents, anything
  *  else, and a value reached again inside itself, by identity. */
 function contentKeyOf(v: unknown, open: Set<object>): string {
+  if (typeof v === 'string') return `s${JSON.stringify(v)}`;
   if (typeof v !== 'object' || v === null || open.has(v)) return identityKeyOf(v);
   const proto: unknown = Object.getPrototypeOf(v);
   if (!Array.isArray(v) && proto !== Object.prototype && proto !== null) return identityKeyOf(v);

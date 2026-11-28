@@ -1,4 +1,4 @@
-import { transformPoint, meanScale, pathContainsPoint } from '@weasel-js/geom';
+import { invert, transformPoint, meanScale, pathContainsPoint } from '@weasel-js/geom';
 import type { PickBroad, PickQuery } from 'canvas/pickWalk';
 import { findShapeInk, shapeCoversPoint } from 'canvas/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
@@ -53,9 +53,15 @@ export function scenePointQuery<TPose>(
         return pointQuery(p.x, p.y, { x: s.x / m.scale.x, y: s.y / m.scale.y });
       },
       inCopy: (m) => {
+        // A copy collapsed to a line or a point paints nothing to pick.
+        const drawn = invert(m);
+        if (!drawn) return undefined;
         const [x, y] = transformPoint(m, px, py);
-        const k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
-        return bareQuery(x, y, { x: s.x / k, y: s.y / k });
+        // Screen pixels per source unit along each source axis: that axis carried to world, then to screen.
+        return bareQuery(x, y, {
+          x: Math.hypot(s.x * drawn[0], s.y * drawn[1]),
+          y: Math.hypot(s.x * drawn[2], s.y * drawn[3]),
+        });
       },
     };
   };

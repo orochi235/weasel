@@ -4439,3 +4439,11 @@ Calls the lanes made without a ruling:
   nodes, containers, lanes, or clusters share one anywhere in the document, with no override. A page may share an
   item's id, since a scene renames a page node whose id is taken. Reading it with a warning was the alternative;
   `documentSpecs` would then build two scene nodes under one id.
+
+## Audit scour fix thirty-four (2026-11-28): SceneCanvas, part one
+
+- 2026-11-28 (the fixer's call): a canvas whose presets refine each other in a cycle throws, naming them, even where
+  none of them disagree on a value. Throwing only when the cycle leaves a key with no winner was the alternative.
+- 2026-11-28 (the fixer's call): `describePresets` files a preset under the package whose list holds it, even when a
+  preset of an earlier package includes it; only a preset no package lists takes its includer's package. Filing it
+  under the first package to reach it, as a test pinned, was the alternative.
