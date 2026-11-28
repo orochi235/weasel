@@ -1,5 +1,6 @@
 /** What keeps a sequence or plot page's data from being drawn, checked as deep as the Diagram JSON reader checks a graph's. */
 import type { PlotData, PlotKind } from '@weasel-js/plot';
+import { getOwn } from '@weasel-js/registry';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -52,9 +53,10 @@ const PLOT_LISTS: { readonly [K in PlotKind]: readonly (keyof Extract<PlotData, 
 /** What keeps plot `data` from being drawn, as the end of a sentence after the page's `label`, or `null` for none. */
 export function plotDataProblem(d: Record<string, unknown>, label: string): string | null {
   const kind = d.kind;
-  if (typeof kind !== 'string' || !Object.hasOwn(PLOT_LISTS, kind)) return `${label}whose plot data has no chart kind this reader knows`;
-  for (const key of PLOT_LISTS[kind as PlotKind] as readonly string[]) {
-    const list = d[key];
+  const lists = typeof kind === 'string' ? getOwn(PLOT_LISTS, kind as PlotKind) as readonly string[] | undefined : undefined;
+  if (lists === undefined) return `${label}whose plot data has no chart kind this reader knows`;
+  for (const key of lists) {
+    const list = getOwn(d, key);
     if (!Array.isArray(list) || !list.every(isRecord)) return `${label}whose ${kind} data has no ${key} list`;
   }
   return null;
