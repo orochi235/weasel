@@ -51,4 +51,15 @@ describe('DOT values', () => {
     expect(html('<table>\n  <tr><td>A</td><td>B</td></tr>\n  <tr><td>C</td></tr>\n</table>')).toEqual(['A B', 'C']);
     expect(html('one<br/><br/>three')).toEqual(['one', '', 'three']);
   });
+
+  it('reads entities in a plain label, as Graphviz does, and writes an & that would start one as &amp;', () => {
+    expect(labelLines({ value: 'Fish &amp; Chips\\n&#169; 2026' }, undefined, '')).toEqual(['Fish & Chips', '© 2026']);
+    expect(labelLines({ value: '\\N' }, 'a&amp;b', '')).toEqual(['a&b']);
+    expect(quoteLabel(['&amp; & &#1; &x'])).toBe('"&amp;amp; & &amp;#1; &x"');
+    for (const line of ['&amp;', '&#169;', 'a & b', '&quot;']) expect(labelLines({ value: quoteLabel([line]).slice(1, -1) }, undefined, '')).toEqual([line]);
+  });
+
+  it('breaks a plain label\'s line at a raw line break, as at \\n', () => {
+    expect(labelLines({ value: 'first\nsecond\r\nthird\n' }, undefined, '')).toEqual(['first', 'second', 'third']);
+  });
 });

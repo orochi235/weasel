@@ -74,8 +74,10 @@ describe('DOT, metamorphic', () => {
     }).map(({ lines, edges }): DiagramData => ({ nodes: ids.map((id, i) => ({ id, lines: lines[i]! })), edges })));
     fc.assert(fc.property(data, (d) => {
       const p = asGraph(read(written(d)).pages[0]!).data;
-      expect(p.nodes.map((n) => [n.id, n.lines])).toEqual(d.nodes.map((n) => [n.id, n.lines!.length === 1 && n.lines![0] === '' ? [] : n.lines]));
-      expect(p.edges.map((e) => [e.from, e.to, e.label])).toEqual(d.edges.map((e) => [e.from, e.to, e.label]));
+      // A line's own line break comes back as a break between lines, as Graphviz draws it, and an edge's lines one space apart.
+      const split = (lines: readonly string[]) => lines.flatMap((l) => l.split(/\r?\n/));
+      expect(p.nodes.map((n) => [n.id, n.lines])).toEqual(d.nodes.map((n) => [n.id, split(n.lines!).length === 1 && split(n.lines!)[0] === '' ? [] : split(n.lines!)]));
+      expect(p.edges.map((e) => [e.from, e.to, e.label])).toEqual(d.edges.map((e) => [e.from, e.to, split([e.label!]).join(' ')]));
     }), RUNS);
   }, TIMEOUT);
 

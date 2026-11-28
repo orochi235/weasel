@@ -2,7 +2,7 @@
 import type { MarkerRef } from '@weasel-js/core';
 import type { Outline } from '@weasel-js/diagram';
 import { rgbaToHex } from '@weasel-js/paint';
-import { markupLines } from '../graphRead';
+import { decodeEntities, markupLines } from '../graphRead';
 import { x11NotCss } from './x11';
 import type { DotValue } from './parse';
 import { getOwn, sameList } from '@weasel-js/registry';
@@ -27,34 +27,41 @@ function htmlLines(markup: string): string[] {
   return lines.slice(from, to);
 }
 
-/** A label's lines: an HTML label's text, else the string with its escapes read. `\N` names the node `self` (and
- *  stays as written on anything else), `\G` the graph or cluster, and on an edge `\E`, `\T` and `\H` the edge, its
- *  tail, and its head. */
+/** A label's lines: an HTML label's text, else the string with its entities and escapes read, as Graphviz reads
+ *  them. `\N` names the node `self` (and stays as written on anything else), `\G` the graph or cluster, and on an
+ *  edge `\E`, `\T` and `\H` the edge, its tail, and its head; a raw line break breaks the line, as `\n` does. */
 export function labelLines(label: DotValue, self: string | undefined, graph: string, edge?: EdgeNames): string[] {
   if (label.html) return htmlLines(label.value);
+  // Graphviz names objects first, then reads entities, then the line escapes; a name's own backslashes stay as written.
+  const literal = (name: string) => name.replace(/\\/g, '\\\\');
+  const named = label.value.replace(/\\([\s\S])/g, (whole, c: string) => {
+    if (c === 'N') return self !== undefined ? literal(self) : '\\\\N';
+    if (c === 'G') return literal(graph);
+    if (edge !== undefined && (c === 'E' || c === 'T' || c === 'H')) return literal(c === 'E' ? edge.edge : c === 'T' ? edge.tail : edge.head);
+    return whole;
+  });
+  const text = decodeEntities(named).replace(/\r\n/g, '\n');
   const lines = [''];
-  const text = label.value;
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
+    if (c === '\n') { lines.push(''); continue; }
     if (c !== '\\' || i === text.length - 1) { lines[lines.length - 1] += c; continue; }
     const next = text[++i]!;
     if (next === 'n' || next === 'l' || next === 'r') lines.push('');
-    else if (next === 'N') lines[lines.length - 1] += self ?? '\\N';
-    else if (next === 'G') lines[lines.length - 1] += graph;
-    else if (edge !== undefined && (next === 'E' || next === 'T' || next === 'H')) {
-      lines[lines.length - 1] += next === 'E' ? edge.edge : next === 'T' ? edge.tail : edge.head;
-    }
     else lines[lines.length - 1] += next;
   }
   if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
   return lines.length === 1 && lines[0] === '' ? [] : lines;
 }
 
-/** `text` as a quoted DOT string: backslashes and quotes escaped, line breaks as `\n`, and a last line left empty
- *  closed by one more, since {@link labelLines} reads a final `\n` as ending the line before it. */
-export function quoteLabel(lines: readonly string[]): string {
+/** `text` as a quoted DOT string: backslashes and quotes escaped, an `&` that would start an entity as `&amp;`, line
+ *  breaks, a line's own included, as `\n`, and a last line left empty closed by one more, since {@link labelLines} reads a final `\n` as
+ *  ending the line before it. */
+export function quoteLabel(text: readonly string[]): string {
+  const lines = text.flatMap((l) => l.split(/\r?\n/));
   const close = lines.length > 1 && lines.at(-1) === '' ? '\\n' : '';
-  return `"${lines.map((l) => l.replace(/\\/g, '\\\\').replace(/"/g, '\\"')).join('\\n')}${close}"`;
+  const escaped = (l: string) => l.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/&(?=#x[\da-f]+;|#\d+;|[a-z][a-z\d]*;)/gi, '&amp;');
+  return `"${lines.map(escaped).join('\\n')}${close}"`;
 }
 
 function hsvHex(h: number, s: number, v: number): string {
