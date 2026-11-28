@@ -344,9 +344,10 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
         quickLens = lensId;
         carried = lensId;
         return {
-          onEnd: () => {
+          onEnd: (_ctx, reason) => {
             carried = null;
-            if (open !== null && performance.now() - pressed < QUICK_TAP_MS) {
+            const tap = reason === 'commit' && performance.now() - pressed < QUICK_TAP_MS;
+            if (open !== null && tap) {
               closeLens(api, lensId);
               quickLens = null;
               return;

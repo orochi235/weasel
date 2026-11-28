@@ -37,12 +37,12 @@ function trigger(id: string, params?: Record<string, unknown>): boolean {
 }
 
 /** As a held binding runs one: started on the press; the returned function is the release. */
-function press(id: string): () => void {
+function press(id: string): (reason?: 'commit' | 'cancel') => void {
   const invoker = actionOf(id).invoker;
   if (!invoker || !('start' in invoker)) throw new Error(`${id} is not ongoing`);
   const ctx = { deps } as InvocationCtx;
   const { onEnd } = invoker.start(ctx, undefined) ?? {};
-  return () => onEnd?.(ctx, 'commit');
+  return (reason = 'commit') => onEnd?.(ctx, reason);
 }
 
 /** The center a node is drawn at. */
@@ -205,6 +205,14 @@ describe('lens actions', () => {
     press(LENS_ACTION_IDS.quick)();
     expect(lensesOf(api.scene)).toHaveLength(1);
     expect(settingsOf(api.scene, 'l0')).not.toBeNull();
+  });
+
+  it('keeps the open quick lens when a quick press of its key is canceled', () => {
+    press(LENS_ACTION_IDS.quick)();
+    const lensId = api.current()!;
+    press(LENS_ACTION_IDS.quick)('cancel');
+    expect(lensesOf(api.scene)).toHaveLength(1);
+    expect(settingsOf(api.scene, lensId)).not.toBeNull();
   });
 
   it('picks the open quick lens up on a long press instead of closing it', () => {
