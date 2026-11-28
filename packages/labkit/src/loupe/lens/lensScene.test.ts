@@ -105,6 +105,13 @@ describe('lens scene', () => {
     expect(settingsOf(scene, 'a')).toMatchObject({ factor: 4, view: 'swap' });
   });
 
+  it('keeps two quick toggles of one setting as two undo steps', () => {
+    apply(setLensOps(scene, 'a', { readouts: ['token'] }));
+    apply(setLensOps(scene, 'a', { readouts: [] }));
+    scene.history.undo();
+    expect(settingsOf(scene, 'a')?.readouts).toEqual(['token']);
+  });
+
   it('makes the reticle the patch the body shows: the body’s box over the factor', () => {
     expect(poseOf('a:reticle')).toEqual({ x: 80, y: 80, width: 40, height: 40 });
     expect(patchAt({ x: 0, y: 0, width: 200, height: 100 }, 8, { x: 100, y: 100 })).toEqual({

@@ -152,7 +152,11 @@ function LensInterior<C>({
       {renderReadouts && settings.readouts.length > 0 ? (
         <div className="lk-lens-readouts">{renderReadouts({ ...props, interior })}</div>
       ) : null}
-      <LensChrome {...props} {...(onFocus ? { onFocus } : {})} />
+      <LensChrome
+        {...props}
+        {...(onFocus ? { onFocus } : {})}
+        hostReadouts={renderReadouts !== undefined}
+      />
       <LensZoom
         scene={scene}
         lensId={lens.lensId}

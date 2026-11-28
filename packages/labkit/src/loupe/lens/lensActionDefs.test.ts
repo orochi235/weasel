@@ -14,7 +14,7 @@ import {
   QUICK_TAP_MS,
 } from './lensActionDefs';
 import { lensApiFixture, PIXELS_MISSING } from './lensApi.fixture';
-import { lensesOf, settingsOf } from './lensScene';
+import { lensesOf, setLensOps, settingsOf } from './lensScene';
 
 let api: ReturnType<typeof lensApiFixture>;
 let actions: readonly Action[];
@@ -102,6 +102,31 @@ describe('lens actions', () => {
     expect(actionOf(LENS_ACTION_IDS.pixels).enabled!(deps)).toBe(PIXELS_MISSING);
     // Live is the source already shown, which the action would not change.
     expect(actionOf(LENS_ACTION_IDS.live).enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
+  });
+
+  it('declines turning on a readout the host cannot draw, giving its reason, but always turns one off', () => {
+    api.readoutAvailable = (r) => (r === 'grid' ? true : 'not drawn here');
+    trigger(LENS_ACTION_IDS.add);
+    const lensId = api.current()!;
+    expect(actionOf(LENS_ACTION_IDS.token).enabled!(deps)).toBe('not drawn here');
+    expect(actionOf(LENS_ACTION_IDS.grid).enabled!(deps)).toBe(true);
+    api.apply(setLensOps(api.scene, lensId, { readouts: ['token'] }));
+    expect(trigger(LENS_ACTION_IDS.token)).toBe(true);
+    expect(settingsOf(api.scene, lensId)?.readouts).toEqual([]);
+  });
+
+  it('declines the aim the lens already has', () => {
+    trigger(LENS_ACTION_IDS.add);
+    const aims = () =>
+      [LENS_ACTION_IDS.pinned, LENS_ACTION_IDS.follow, LENS_ACTION_IDS.glass].map((id) =>
+        actionOf(id).enabled!(deps),
+      );
+    const no = ActionDisabledReason.NotApplicable;
+    expect(aims()).toEqual([no, true, true]);
+    trigger(LENS_ACTION_IDS.follow);
+    expect(aims()).toEqual([true, no, true]);
+    trigger(LENS_ACTION_IDS.glass);
+    expect(aims()).toEqual([true, true, no]);
   });
 
   it('declines a setting write that would change nothing, and records no step for it', () => {

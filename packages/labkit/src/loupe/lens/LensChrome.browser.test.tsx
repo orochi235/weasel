@@ -21,9 +21,18 @@ const live: LensSources<string>['live'] = {
   attach: () => ({ update: () => {}, detach: () => {} }),
 };
 
+// The Pixel grid is offered only beside a Pixels source that captures.
+const pixels: LensSources<string>['pixels'] = {
+  ...live,
+  kind: 'pixels',
+  produces: 'pixels',
+  label: () => 'Pixels',
+  capture: () => new Promise(() => {}),
+};
+
 test('a drag across the readout toggles fires the toggle of each readout it reaches, once, and an Alt-drag solos', () => {
   const ran: string[] = [];
-  // A lens whose toggle actions flip the readouts it draws, as a lab's do.
+  // A lens on a host that draws Token and Contrast, whose toggle actions flip the readouts it draws, as a lab's do.
   function Lens() {
     const registry = useActionsRegistry();
     const [readouts, setReadouts] = useState<readonly LensReadout[]>([]);
@@ -47,12 +56,20 @@ test('a drag across the readout toggles fires the toggle of each readout it reac
     }, [registry]);
     return (
       <LensChrome
-        lens={{ lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' } as LensIds}
+        lens={
+          {
+            lensId: 'a',
+            body: 'a:body',
+            reticle: 'a:reticle',
+            leader: 'a:leader',
+          } as LensIds
+        }
         settings={{ ...LENS_DEFAULTS, readouts }}
-        sources={{ live }}
+        sources={{ live, pixels }}
         reticle={{ x: 10, y: 20 }}
         size={{ width: 160, height: 160 }}
         describe={(c: string) => `vs ${c}`}
+        hostReadouts
       />
     );
   }

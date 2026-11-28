@@ -2,7 +2,7 @@ import { useActionsRegistry } from '@weasel-js/core';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { useLensResolution, useShownSource } from './LensSlot';
 import { LENS_ACTION_IDS } from './lensActionDefs';
-import { type LensSlotProps, requestsOf } from './lensSource';
+import { type LensSlotProps, readoutStatus, requestsOf } from './lensSource';
 import type { LensReadout, LensSourceKind, LensView } from './lensTypes';
 import { GRID_NEEDS, gridFits } from './pixelGrid';
 
@@ -36,9 +36,12 @@ export function LensChrome<C>({
   size,
   describe,
   onFocus,
+  hostReadouts = false,
 }: LensSlotProps<C> & {
   /** Called with this lens's id before a toggle fires, so the action lands on it. */
   onFocus?: (lensId: string) => void;
+  /** Whether the host draws Token and Contrast (`renderReadouts`). Without, their toggles are left out unless on. */
+  hostReadouts?: boolean;
 }) {
   const registry = useActionsRegistry();
   // The toggles say which source the lens is set to; the label says what it shows.
@@ -50,6 +53,11 @@ export function LensChrome<C>({
   // The grid has no meaning over a render of the DOM, or below 8× a captured pixel; each DPR's cell decides alone.
   const gridOk =
     !difference && shownRequests.some((r) => gridFits(shown.source?.kind ?? null, r.factor, r.dpr));
+  const readoutToggles = READOUT_TOGGLES.filter(
+    (t) =>
+      settings.readouts.includes(t.readout) ||
+      readoutStatus(t.readout, hostReadouts, sources) === true,
+  );
   const at = { lensId: lens.lensId, reticle, source: shown.source?.kind ?? null };
   const fire = (id: string | undefined): void => {
     if (id === undefined) return;
@@ -77,26 +85,28 @@ export function LensChrome<C>({
             fire(SOURCE_TOGGLES.find((t) => t.kind === (next ?? source?.kind))?.id)
           }
         />
-        <SegmentedBar
-          aria-label="Readouts"
-          mode="multiple"
-          size="sm"
-          variant="minimal"
-          items={READOUT_TOGGLES.map((t) => ({
-            value: t.readout,
-            label:
-              t.readout === 'grid' && settings.readouts.includes('grid') && !gridOk
-                ? GRID_NEEDS
-                : t.label,
-          }))}
-          value={settings.readouts}
-          sweep
-          // Each readout is its own toggle action, fired once for each one a press, a solo or a sweep step moves.
-          onChange={(next) => {
-            for (const t of READOUT_TOGGLES)
-              if (next.includes(t.readout) !== settings.readouts.includes(t.readout)) fire(t.id);
-          }}
-        />
+        {readoutToggles.length > 0 ? (
+          <SegmentedBar
+            aria-label="Readouts"
+            mode="multiple"
+            size="sm"
+            variant="minimal"
+            items={readoutToggles.map((t) => ({
+              value: t.readout,
+              label:
+                t.readout === 'grid' && settings.readouts.includes('grid') && !gridOk
+                  ? GRID_NEEDS
+                  : t.label,
+            }))}
+            value={settings.readouts}
+            sweep
+            // Each readout is its own toggle action, fired once for each one a press, a solo or a sweep step moves.
+            onChange={(next) => {
+              for (const t of READOUT_TOGGLES)
+                if (next.includes(t.readout) !== settings.readouts.includes(t.readout)) fire(t.id);
+            }}
+          />
+        ) : null}
         {settings.compare !== null ? (
           <SegmentedBar
             aria-label="View"
