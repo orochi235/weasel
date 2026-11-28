@@ -1,4 +1,4 @@
-import { identityKeyOf } from '@weasel-js/registry';
+import { createPart, identityKeyOf } from '@weasel-js/registry';
 import { useMemo, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
@@ -77,6 +77,11 @@ export interface PresetBuildSource {
   canvasApiRef: RefObject<{ requestRedraw(): void } | null>;
 }
 
+/** Each build's output in one context, so turning one preset on or off runs no other preset's build again. */
+const buildsMadeIn = createPart(
+  (_ctx: PresetBuildContext) => new Map<NonNullable<FeaturePreset['build']>, PresetBuild>(),
+);
+
 /** What every enabled preset's `build` makes on this canvas: the tools offered by id, a refining preset's winning
  *  an id two offer, and the contributions in preset order. A preset's own tools are weighed with the offered ones,
  *  so `tools` holds the winner of each id either gives. The context is stable while the tool options are. */
@@ -111,11 +116,10 @@ export function usePresetBuilds(
     },
   }), [toolOptions, live]);
   const { presets, builds, buildOwners, refines } = enabled;
-  // Each build's output for this context, so turning one preset on or off runs no other preset's build again.
-  const made = useMemo(() => new Map<NonNullable<FeaturePreset['build']>, PresetBuild>(), [ctx]);
   return useMemo(() => {
     const offered: { preset: string; values: Readonly<Record<string, Tool>> | undefined }[] = [];
     const contributions: SurfaceContribution[] = [];
+    const made = buildsMadeIn(ctx);
     builds.forEach((build, i) => {
       let out = made.get(build);
       if (!out) made.set(build, (out = build(ctx)));
@@ -123,7 +127,7 @@ export function usePresetBuilds(
       contributions.push(...(out.contributions ?? []));
     });
     return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, ctx };
-  }, [presets, builds, buildOwners, refines, ctx, made]);
+  }, [presets, builds, buildOwners, refines, ctx]);
 }
 
 /** `options`, kept while every entry's fields are the same values: an inline `toolOptions={{ lasso: { mode } }}`
