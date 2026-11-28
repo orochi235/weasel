@@ -77,15 +77,16 @@ function mirrorState(root: Element, copy: Element): void {
 const STATE_EVENTS = ['scroll', 'input', 'change'] as const;
 
 /**
- * Takes the live behavior out of a copy before it is connected: a named radio would join the trial's own radio group
- * and uncheck its checked one, a control naming a form by `form` would be submitted with the trial's, an id would
- * answer the trial's own `getElementById`, `for` and `url(#…)` lookups, a frame, object or embed would load its page
- * again, and autoplaying media would start a second time.
+ * Takes the live behavior out of a copy before it is connected: a name would answer the trial's `getElementsByName`
+ * and `document[name]` lookups, put a radio in the trial's radio group (unchecking its checked one) and a `<details>`
+ * in its accordion, a control naming a form by `form` would be submitted with the trial's, an id would answer the
+ * trial's own `getElementById`, `for` and `url(#…)` lookups, a frame, object or embed would load its page again, and
+ * autoplaying media would start a second time.
  */
 function stillCopy(copy: Element): void {
   for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
-  for (const radio of copy.querySelectorAll<HTMLInputElement>('input[type="radio" i][name]'))
-    radio.removeAttribute('name');
+  for (const el of [copy, ...copy.querySelectorAll('[name]')])
+    if (el.localName !== 'slot') el.removeAttribute('name');
   for (const control of copy.querySelectorAll('[form]')) control.removeAttribute('form');
   for (const frame of copy.querySelectorAll('iframe, frame, embed')) {
     frame.removeAttribute('src');

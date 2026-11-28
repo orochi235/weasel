@@ -173,6 +173,17 @@ describe('a clone source', () => {
     expect(copy.querySelectorAll('[id]')).toHaveLength(0);
     expect(document.getElementById('t')?.closest('[data-lk-copy]')).toBeNull();
   });
+
+  it('leaves every name to the trial, so its name lookups never land on the copy', () => {
+    const { slot } = setup(
+      '<p class="probe"><input type="checkbox" name="agree"><form name="settings"></form></p>',
+    );
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    expect(slot.querySelector('.lk-lens-copy input[type="checkbox"]')).not.toBeNull();
+    expect(document.getElementsByName('agree')).toHaveLength(1);
+    expect(document.getElementsByName('settings')).toHaveLength(1);
+    expect((document as unknown as Record<string, unknown>).settings).toBeInstanceOf(HTMLFormElement);
+  });
 });
 
 describe('a clone source in another document', () => {
