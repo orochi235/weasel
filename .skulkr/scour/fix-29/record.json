@@ -1,0 +1,143 @@
+{
+ "run": 29,
+ "area": "labkit.loupe.lens",
+ "commit": "3c933cdf11b0082ea547d144c70ad2b2d3e3cfec",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 8,
+ "started": "2026-11-28T15:34:46.965Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c933cdf11b0082ea547d144c70ad2b2d3e3cfec",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/LensChrome.tsx",
+      "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/lensScene.ts",
+      "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/Lens.less"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/Lens.less"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/useWheelPassThrough.ts",
+      "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/LensSlot.tsx",
+      "packages/labkit/src/loupe/lens/lensSource.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] Token and Contrast readouts draw nothing in a plain lab (scour): fixed cd026cb23c",
+     "sha": "cd026cb23c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] Aim actions stay enabled on the aim the lens already has (scour): fixed c5e718b5c1",
+     "sha": "c5e718b5c1"
+    },
+    {
+     "id": "D25",
+     "verdict": "not a defect",
+     "line": "[D25] Quick toggles merge into one undo entry (scour): not a defect (no longer applies). The lens scene records with no coalesce window (`createLensScene` passes none and the default is 0), so the op keys never merged anything; a test of two quick toggles passes before the change. I still removed the inert keys in fa44193c47, with no Defect trailer, because under a window they would cause exactly this bug.",
+     "sha": null
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] A round lens clips its unavailable reason to the top chord (scour): fixed 071ba9624c",
+     "sha": "071ba9624c"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] A clone of a padded or bordered root is laid out wider than the original (scour): fixed c339d58553 (margin is zeroed too)",
+     "sha": "c339d58553"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] Overscroll-behavior: contain at its end still hands the wheel to the page (scour): fixed 62703bf1a2",
+     "sha": "62703bf1a2"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] Ctrl+wheel over a lens scrolls the story instead of zooming the page (scour): fixed 7bae55adcc",
+     "sha": "7bae55adcc"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] Difference view is blank with no reason when the Pixels source has no capture (scour): fixed 4664411b79 and 73a5ea03ba. The first commit made every Pixels source without `capture` unavailable. That broke the LensSlot tests, because a Pixels lens draws through `attach`. The second commit limits the check to the Difference view and the Pixel grid.",
+     "sha": "4664411b79"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour29-labkit.loupe.lens-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 74,
+     "total": 74
+    },
+    "gui": true,
+    "repairs": 2
+   },
+   "repairs": 2,
+   "costUsd": 4.604954599999999,
+   "minutes": 22.331133333333334
+  }
+ ]
+}
