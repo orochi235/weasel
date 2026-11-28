@@ -153,6 +153,14 @@ describe('writing DOT', () => {
     ]);
   });
 
+  it('warns for a connector from a container on the written page to another page', () => {
+    const doc: DiagramDocument = {
+      ...pageOf({ nodes: [{ id: 'a' }], edges: [], containers: [{ id: 'k', role: 'container', members: ['a'] }] }),
+      crossPageEdges: [{ id: 'kc', from: 'k', to: 'c' }],
+    };
+    expect(writeDot(doc).warnings).toContain('DOT holds one page; connectors to other pages were dropped.');
+  });
+
   it('leaves out, with a warning, a connector whose end is on no shape or box of the page', () => {
     const data: DiagramData = { nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'z' }] };
     const { text, warnings } = writeDot(pageOf(data));
