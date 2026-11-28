@@ -1,0 +1,272 @@
+{
+ "run": 28,
+ "area": "diagram-formats",
+ "commit": "9863a2182c15ecb75493b5a035785794e45f3ef6",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 8,
+ "started": "2026-11-28T15:18:43.083Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9863a2182c15ecb75493b5a035785794e45f3ef6",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/positions.ts",
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/positions.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts",
+      "packages/diagram-formats/src/dot/values.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/read.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/values.ts",
+      "packages/diagram-formats/src/graphRead.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/values.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphRead.ts"
+     ]
+    },
+    {
+     "id": "D51",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/x11.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] DOT positions read back at 2 places, written at 4 (scour): fixed aeea435fc6 (an existing read test's expectations were updated to match in 8e2770ff9f)",
+     "sha": "aeea435fc6"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] DOT `pos` with an empty coordinate read as 0 (scour): fixed 6ef92a475c (`bb` had the same gap and is fixed too)",
+     "sha": "6ef92a475c"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] circle, doublecircle and square not made regular (scour): fixed 727a0a5df1 (also covers `regular=true`; a node with neither size set starts at 0.5in, but the diagram's label growth can still stretch it unevenly)",
+     "sha": "727a0a5df1"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] unknown `dir` drops the arrowhead (scour): fixed 7a45f0d486 (my call: it now also warns; not recorded in `docs/unruled.md`)",
+     "sha": "7a45f0d486"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] HTML entities left literal in plain DOT labels (scour): fixed e4083e0ea4",
+     "sha": "e4083e0ea4"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] raw line break in a quoted DOT label not breaking the line (scour): fixed e4083e0ea4",
+     "sha": "e4083e0ea4"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] `&nbsp;` trimmed at the ends of a markup line (scour): fixed 2bac403be2",
+     "sha": "2bac403be2"
+    },
+    {
+     "id": "D51",
+     "verdict": "not a defect",
+     "line": "[D51] grayN values off by one from the X11 table (scour): not a defect (no longer applies): in JS, `50 * 2.55` is 127.49999999999999, so `Math.round` gives 127, and 90 gives 229. The formula matches the 101 X11 gray levels as I recalled them (no `rgb.txt` was reachable here to compare against), and `values.test.ts:31-32` already asserts `#7f7f7f` and `#e5e5e5`.",
+     "sha": null
+    }
+   ],
+   "commits": 8,
+   "branch": "scour28-diagram-formats-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 124,
+     "total": 124
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.5463940000000016,
+   "minutes": 31.427933333333332
+  },
+  {
+   "n": 2,
+   "on": "efa0575f69c9c972ac66086527b9b96a9402ed7d",
+   "defects": [
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": true,
+     "files": [
+      "packages/diagram-formats/src/dot/write.ts",
+      "packages/diagram-formats/src/graphWrite.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphWrite.ts",
+      "packages/diagram-formats/src/dot/write.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/graphWrite.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/jsonFormat.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/jsonFormat.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/fromScene.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/sceneReaders.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] DOT writer writes `pos=\"NaN,…\"` (scour): fixed c7a388a8c0. If any node's place or size, or the page's size, is not finite, the page is now written without places: no `pos` and no `bb`.",
+     "sha": "c7a388a8c0"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] DOT writer drops the page's layout without a warning (scour): fixed 8b0a621c47. The warning is in `graphOut`, so Mermaid gives it too. It fires for any layout other than plain `layered`, and for any layout options.",
+     "sha": "8b0a621c47"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] DOT writer drops connector routers and the notation without a warning (scour): fixed 8b0a621c47. The router warning only fires when an edge's router differs from `DEFAULT_DATA_ROUTER` (`bezier`), because that is what an edge with no router reads back as. Read-back runs through DOT, Mermaid and `documentFromScene`. This makes scene exports with straight connectors warn now; `dot/write.test.ts` was updated to expect that. To share the default, `DEFAULT_DATA_ROUTER` is now exported from `@weasel-js/diagram`, with a `minor` (`api`) changeset. DOT also warns when a page has a notation other than flowchart.",
+     "sha": "8b0a621c47"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] A collapsed node's hidden rows are written, with no warning (scour): fixed 686efdce8c. `rowLines` now writes the header alone, matching what is drawn. DOT, Mermaid and draw-style XML each warn that the hidden rows were dropped.",
+     "sha": "686efdce8c"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] JSON reader accepts a cluster with no members list (scour): fixed 0e5d4e5b92. The reader now refuses a cluster whose `members` is missing or not a list of strings. It also refuses a container or lane whose `members` or `lanes` is present but not a list.",
+     "sha": "0e5d4e5b92"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] JSON reader copies unknown top-level keys into the document (scour): fixed 8ad78459fb. Only `pages`, `crossPageEdges` and `theme` are kept.",
+     "sha": "8ad78459fb"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] `documentFromScene` doesn't record the theme it read colors against (scour): fixed 35c673d462. When the scene names no theme, the document now records `opts.theme`: by id if it is a shipped theme, otherwise the whole theme.",
+     "sha": "35c673d462"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] `documentFromScene` drops a shape's header band and header text colors (scour): fixed a6defb9eb3. It now reads `header` and `headerText`, and leaves them out when they match what the theme draws. The second half of the finding is not fixable here: a node whose only text row is its header has its own text color painted nowhere in the scene, so nothing can read it back. That needs a change in the diagram package and is filed in `docs/TODO.md` (757d6ea747).",
+     "sha": "a6defb9eb3"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour28-diagram-formats-b2",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 178,
+     "total": 178
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.9034126000000002,
+   "minutes": 24.293733333333332
+  }
+ ]
+}
