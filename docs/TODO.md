@@ -383,6 +383,12 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] `PlotDataPanel` can't unset an optional color or boolean field** (ruled 2026-11-28).
+  `valueControl` (`packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts`) clears a number or enum through
+  `onClear`; `@weasel-js/ui`'s color and boolean controls have no unset state. The color swatch gets the same clear
+  button, and the boolean becomes a three-state checkbox whose indeterminate state is unset. Closes when both write
+  `undefined` back for an optional field, with tests beside `valueControl`.
+
 - **(P3) [agent] A `CurveEditor` key dragged back to the pixel it was pressed on commits a value it never had**
   (2026-11-27). In a `Timeline`'s graph mode, a key at value 0 pressed, dragged away and returned to its press point
   commits value `-1.5e-16`: the drag reads its value back from the pointer's y through the plot's scale, so the
@@ -695,6 +701,19 @@ these entries are what is left of them.
   output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
   on 2027-01-01 with none, delete it.
+
+- **(P2) [agent] Gradient stops blend straight alpha, so a ramp to `transparent` grays in the middle**
+  (ruled 2026-11-28: blend premultiplied, as CSS and canvas 2D do). `sampleResolvedStops`
+  (`packages/paint/src/gradient.ts`) lerps straight RGBA, and the GL ramp atlas, the preview and PDF shading
+  (`packages/pdf/src/shading.ts`) all sample through it, so they change together. PDF interpolates color apart from
+  its soft mask, so its export gives a fully transparent stop its neighbor's color. Closes when `#f00` → `transparent`
+  samples `rgba(255, 0, 0, 0.5)` at its midpoint on canvas and in PDF, with tests beside both samplers.
+
+- **(P2) [agent] WebGPU premultiplies a bitmap uploaded with `premultiply: false`** (ruled 2026-11-28:
+  `premultiply: false` means straight texels on both backends). WebGL honors it (`glResources.ts`); WebGPU's `upload`
+  (`wgpuResources.ts`) passes `premultipliedAlpha: data.premultiply` to `copyExternalImageToTexture`, which
+  premultiplies a default-option `ImageBitmap` anyway. The font atlas uploads this way. Closes when both backends keep
+  a straight-alpha atlas straight, proven by the text parity browser test.
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
 ---
