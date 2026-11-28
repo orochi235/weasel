@@ -1,4 +1,4 @@
-import type { LensIds, LensSettings, LensSourceKind, LoupePoint } from './lensTypes';
+import type { LensIds, LensReadout, LensSettings, LensSourceKind, LoupePoint } from './lensTypes';
 
 /** `true`, or the reason the source cannot answer. It is the one availability
  *  shape, shared with the lens actions' `sourceAvailable`. */
@@ -103,6 +103,21 @@ export function sourceStatus<C>(source: LensSource<C> | undefined): LensSourceSt
   if (!source) return 'not provided';
   if (source.produces === 'pixels' && !source.capture) return NO_CAPTURE;
   return source.status();
+}
+
+/** Why a lens offers no Token or Contrast readout: its host draws none of its own. */
+export const NO_HOST_READOUT = 'this host draws no such readout';
+
+/** `true` when a lens can draw `readout`, else why not: Token and Contrast are the host's own, which it draws or does
+ *  not (`host`), and the Pixel grid needs a Pixels source. */
+export function readoutStatus<C>(
+  readout: LensReadout,
+  host: boolean,
+  sources: LensSources<C>,
+): LensSourceStatus {
+  if (readout !== 'grid') return host ? true : NO_HOST_READOUT;
+  const pixels = sourceStatus(sources.pixels);
+  return pixels === true ? true : unavailableText('pixels', pixels);
 }
 
 /** What a lens shows: the source it wanted when that answers, else the first

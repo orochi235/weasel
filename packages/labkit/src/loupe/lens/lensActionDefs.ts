@@ -18,10 +18,11 @@ import {
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { LOUPE_FACTOR_MAX, LOUPE_FACTOR_MIN, LOUPE_FACTOR_STOPS } from '@weasel-js/loupe';
-import { deepEqual, sameList } from '@weasel-js/registry';
+import { sameList } from '@weasel-js/registry';
 import type { Contribution, GestureBinding } from '@weasel-js/routing';
 import { ANY_MODS, defineAction } from '@weasel-js/routing';
 import type {} from '../../actionParamSchema';
+import { lensActionFactory, type Patch } from './lensActionFactory';
 import {
   aimedNodeOf,
   keepHeldOps,
@@ -30,7 +31,6 @@ import {
   lensIdsOf,
   patchAt,
   setAimOps,
-  setLensOps,
   settingsOf,
 } from './lensScene';
 import type {
@@ -60,6 +60,9 @@ export interface LensActionApi<C> {
   unfollow(lensId: string): void;
   /** `true`, or the reason the source is unavailable. */
   sourceAvailable(kind: LensSourceKind): true | string;
+  /** `true`, or why the lens cannot draw the readout; a readout already on can always be turned off. Absent, every
+   *  readout is offered. */
+  readoutAvailable?(readout: LensReadout): true | string;
   /** Opens the host's compare menu on a lens; a host with none leaves it out, and `loupe.compare.menu` is disabled. */
   openCompareMenu?(lensId: string): void;
 }
@@ -141,59 +144,6 @@ function nextDprs(dprs: readonly number[]): readonly number[] {
   return DPR_CYCLE[(at + 1) % DPR_CYCLE.length] as readonly number[];
 }
 
-/** One immediate action on the current lens, given its id and settings. */
-type Run<C> = (lensId: string, settings: LensSettings<C>) => void;
-type Patch<C> = (s: LensSettings<C>) => Partial<Omit<LensSettings<C>, 'aim'>>;
-
-/** Whether `patch` would change anything `s` holds. */
-const changes = <C>(s: LensSettings<C>, patch: Partial<LensSettings<C>>): boolean =>
-  Object.entries(patch).some(([k, v]) => !deepEqual(v, s[k as keyof LensSettings<C>]));
-
-/** Builds actions that apply to the current lens, declining while none is up. */
-function lensActionFactory<C>(api: LensActionApi<C>) {
-  /** The current lens and its settings, or null with none up. */
-  const lens = () => {
-    const lensId = api.current();
-    const settings = lensId === null ? null : settingsOf(api.scene, lensId);
-    return lensId === null || settings === null ? null : { lensId, settings };
-  };
-  const on = (
-    id: LensActionId,
-    label: string,
-    run: Run<C>,
-    enabled: (settings: LensSettings<C>) => true | string = () => true,
-  ): Action => ({
-    id,
-    label,
-    group: 'loupe',
-    enabled: () => {
-      const up = lens();
-      return up === null ? ActionDisabledReason.NotApplicable : enabled(up.settings);
-    },
-    invoker: {
-      timing: 'immediate',
-      run() {
-        const up = lens();
-        if (up !== null && enabled(up.settings) === true) run(up.lensId, up.settings);
-      },
-    },
-  });
-  /** An action writing `patch` to the lens's settings: disabled where the write would change nothing. */
-  const set = (
-    id: LensActionId,
-    label: string,
-    patch: Patch<C>,
-    enabled: () => true | string = () => true,
-  ) =>
-    on(
-      id,
-      label,
-      (lensId, s) => api.apply(setLensOps(api.scene, lensId, patch(s))),
-      (s) => (changes(s, patch(s)) ? enabled() : ActionDisabledReason.NotApplicable),
-    );
-  return { on, set };
-}
-
 const toggled = <T>(list: readonly T[], item: T): T[] =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
@@ -204,9 +154,11 @@ const stepped = (factor: number, by: number) =>
 function settingActions<C>(api: LensActionApi<C>, comparisons: { opposite: () => C }): Action[] {
   const { on, set } = lensActionFactory(api);
   const ids = LENS_ACTION_IDS;
-  const readout =
-    (r: LensReadout): Patch<C> =>
-    (s) => ({ readouts: toggled(s.readouts, r) });
+  const readout = (r: LensReadout) =>
+    [
+      (s: LensSettings<C>) => ({ readouts: toggled(s.readouts, r) }),
+      (s: LensSettings<C>) => (s.readouts.includes(r) ? true : (api.readoutAvailable?.(r) ?? true)),
+    ] as const;
   const source = (kind: LensSourceKind) =>
     [() => ({ source: kind }), () => api.sourceAvailable(kind)] as const;
   const view =
@@ -227,9 +179,9 @@ function settingActions<C>(api: LensActionApi<C>, comparisons: { opposite: () =>
       () => (api.openCompareMenu ? true : ActionDisabledReason.NotApplicable),
     ),
     set(ids.clearCompare, 'Compare: clear', () => ({ compare: null })),
-    set(ids.token, 'Readout: token', readout('token')),
-    set(ids.contrast, 'Readout: contrast', readout('contrast')),
-    set(ids.grid, 'Readout: grid', readout('grid')),
+    set(ids.token, 'Readout: token', ...readout('token')),
+    set(ids.contrast, 'Readout: contrast', ...readout('contrast')),
+    set(ids.grid, 'Readout: grid', ...readout('grid')),
     set(ids.zoomIn, 'Zoom in', (s) => ({ factor: stepped(s.factor, 2) })),
     set(ids.zoomOut, 'Zoom out', (s) => ({ factor: stepped(s.factor, 0.5) })),
   ];
@@ -256,19 +208,10 @@ export function closeLens<C>(api: LensActionApi<C>, lensId: string): void {
   if (s?.aim === 'follow') api.unfollow(lensId);
 }
 
-/** Add, close, and the aims. */
-function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
+/** Pinned, Follow and Glass, each declining on a lens that already has it. */
+function aimActions<C>(api: LensActionApi<C>): Action[] {
   const { scene } = api;
   const { on } = lensActionFactory(api);
-  const add: Action = {
-    id: LENS_ACTION_IDS.add,
-    label: 'Add lens',
-    group: 'loupe',
-    enabled: () =>
-      lensesOf(scene).length >= MAX_LENSES ? `At most ${MAX_LENSES} lenses at once` : true,
-    invoker: { timing: 'immediate', run: () => void api.add() },
-  };
-  const close = on(LENS_ACTION_IDS.close, 'Close lens', (lensId) => closeLens(api, lensId));
   const aimTo = (aim: LensAim) => (s: LensSettings<C>) =>
     s.aim === aim ? ActionDisabledReason.NotApplicable : true;
   const pinned = on(
@@ -296,6 +239,22 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
     },
     aimTo('glass'),
   );
+  return [pinned, follow, glass];
+}
+
+/** Add, close, the aims, and the quick lens. */
+function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
+  const { scene } = api;
+  const { on } = lensActionFactory(api);
+  const add: Action = {
+    id: LENS_ACTION_IDS.add,
+    label: 'Add lens',
+    group: 'loupe',
+    enabled: () =>
+      lensesOf(scene).length >= MAX_LENSES ? `At most ${MAX_LENSES} lenses at once` : true,
+    invoker: { timing: 'immediate', run: () => void api.add() },
+  };
+  const close = on(LENS_ACTION_IDS.close, 'Close lens', (lensId) => closeLens(api, lensId));
   // The quick lens while its key is down: it follows the pointer whatever its aim.
   let carried: string | null = null;
   // `held`: the reticle keeps following through a drag, which a plain hover stands down for.
@@ -377,7 +336,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
       },
     },
   };
-  return [add, close, pinned, follow, glass, followMove, quick];
+  return [add, close, ...aimActions(api), followMove, quick];
 }
 
 /** The lens actions over `api`; `comparisons.opposite` is what the opposite-mode preset compares against. */

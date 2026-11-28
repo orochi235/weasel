@@ -17,8 +17,14 @@ import { type RefObject, useCallback, useRef } from 'react';
 import type { LensAttachment } from './LensOverlay';
 import { type LensActionApi, MAX_LENSES } from './lensActionDefs';
 import { addLensOps, aimAt, lensesOf, lensIdsOf, settingsOf } from './lensScene';
-import { type LensSources, sourceStatus } from './lensSource';
-import { BODY_SIZE, type LensScene, type LensSourceKind, type LoupePoint } from './lensTypes';
+import { type LensSources, readoutStatus, sourceStatus } from './lensSource';
+import {
+  BODY_SIZE,
+  type LensReadout,
+  type LensScene,
+  type LensSourceKind,
+  type LoupePoint,
+} from './lensTypes';
 
 const samePose = (a: RectPose, b: RectPose): boolean =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
@@ -127,6 +133,9 @@ export interface LensApiRefs<C> {
   sources: RefObject<LensSources<C>>;
   /** Opens the compare menu on a lens; a host with none leaves it out. */
   compare?: RefObject<((lensId: string) => void) | null>;
+  /** Whether the host draws its own readouts, Token and Contrast, through `<LensOverlay renderReadouts>`. Default
+   *  false, which disables their actions. */
+  readouts?: boolean;
 }
 
 /** The lens API the lens actions drive, in client px at its edges and the scene's px, through its camera, inside. */
@@ -223,6 +232,8 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     },
     unfollow: release,
     sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind]),
+    readoutAvailable: (readout: LensReadout) =>
+      readoutStatus(readout, refs.readouts ?? false, refs.sources.current),
     ...(refs.compare && {
       openCompareMenu: (lensId: string) => refs.compare?.current?.(lensId),
     }),
