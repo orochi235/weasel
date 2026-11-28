@@ -30,7 +30,7 @@ export interface ReadScene {
 
 type Paint = { paint?: { color?: unknown }; width?: unknown; dash?: unknown; trim?: unknown; markerStart?: unknown; markerEnd?: unknown };
 type Data = {
-  diagram?: Record<string, unknown>; image?: unknown; fill?: Paint; stroke?: Paint; text?: unknown; bodyRow?: unknown; bodyField?: unknown; bodyAside?: unknown; style?: { fontSize?: unknown };
+  diagram?: Record<string, unknown>; image?: unknown; fill?: Paint; stroke?: Paint; headerFill?: Paint; text?: unknown; bodyRow?: unknown; bodyField?: unknown; bodyAside?: unknown; style?: { fontSize?: unknown };
 };
 
 const ROUTERS: readonly DiagramRouter[] = ['straight', 'bezier', 'orthogonal', 'avoid'];
@@ -155,10 +155,16 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const isHeader = (r: ReadNode | undefined) => band !== undefined && r !== undefined && dataOf(r).bodyRow === 0;
   const ownSize = Array.isArray(trait.ownFont) && trait.ownFont.includes('size');
   const themed = dataNodeStyle({ style: trait.style as string | undefined }, theme);
+  const fill = colorOf(data.fill);
   const colors = ownColors<NodeStyle>({
-    fill: colorOf(data.fill), stroke: colorOf(data.stroke), text: colorOf(dataOf(rows.find((r) => !isHeader(r))).fill),
+    fill, stroke: colorOf(data.stroke), text: colorOf(dataOf(rows.find((r) => !isHeader(r))).fill),
     strokeWidth: data.stroke?.width as number | undefined, dash: data.stroke?.dash as number[] | undefined,
-  }, { ...themed, strokeWidth: themed.strokeWidth ?? NODE_STROKE_WIDTH }, trait.ownStyle);
+    header: colorOf(data.headerFill), headerText: colorOf(dataOf(rows.find(isHeader)).fill),
+  }, {
+    ...themed, strokeWidth: themed.strokeWidth ?? NODE_STROKE_WIDTH,
+    // A header's text takes the shape's fill, as drawn, where the theme names no color of its own for it.
+    headerText: themed.headerText ?? fill ?? themed.fill,
+  }, trait.ownStyle);
   const body = trait.body as BodyLayout | undefined;
   const dividers = body?.dividers ?? [];
   const fields = rows.some((r) => typeof dataOf(r).bodyField === 'string');

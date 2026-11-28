@@ -16,4 +16,17 @@ describe('readShape on a body with a header', () => {
     const node = readShape(scene as never, scene.get('n' as never) as unknown as ReadNode, { x: 0, y: 0 }, DIAGRAM_THEMES.blueprint!);
     expect(node.rows).toEqual(NODE.rows);
   });
+
+  it('reads its own header band and header text colors, and leaves out those the theme gives', () => {
+    const theme = DIAGRAM_THEMES.blueprint!;
+    const read = (n: DataNode) => {
+      const scene = createScene<unknown, 'main', RectPose>({
+        systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), initial: diagramScene({ nodes: [n], edges: [] }, { layout: 'none', theme }) as never,
+      });
+      return readShape(scene as never, scene.get('n' as never) as unknown as ReadNode, { x: 0, y: 0 }, theme);
+    };
+    expect(read({ ...NODE, colors: { header: '#ff0000', headerText: '#00ff00' } }).colors).toEqual({ header: '#ff0000', headerText: '#00ff00' });
+    expect(read(NODE).colors).toBeUndefined();
+    expect(read({ ...NODE, colors: { fill: '#123456' } }).colors).toEqual({ fill: '#123456' });
+  });
 });
