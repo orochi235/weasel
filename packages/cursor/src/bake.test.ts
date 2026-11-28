@@ -76,6 +76,7 @@ describe('bakeCursor', () => {
       'url(a.png) +4 -.5, auto',
       'url(a.png)4 4, auto',
       'url("a.png")+4-4, auto',
+      'url(a\\(b\\ c.png) 1 2, auto',
     ]) {
       expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
     }
