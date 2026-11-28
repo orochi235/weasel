@@ -96,7 +96,7 @@ export function animateLifecycle<
         handle?.cancel();
       };
       // Ids canceled before the tween call returned its handle, as a start listener can.
-      const early = new Set<string>();
+      const early = new Set<AnimationHandle['id']>();
       // A canceled tween never calls onDone, and the node still has to go.
       unwatch = animator.watch((event) => {
         if (event.type !== 'cancel' && event.type !== 'interrupt') return;
