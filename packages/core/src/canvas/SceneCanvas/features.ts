@@ -268,6 +268,8 @@ export function resolveFeatures(
   };
   for (const p of listed) place(p);
   const refines = refinesRelation(direct);
+  const looped = listed.filter((p) => refines(p.id, p.id)).map((p) => `"${p.id}"`);
+  if (looped.length > 0) throw new Error(`[SceneCanvas] presets ${looped.join(', ')} refine each other in a cycle; a preset cannot refine one that refines it.`);
   const presets = opts.selectRotates === false ? ordered.map(withoutSelectRotate) : ordered;
   const builds = new Map<NonNullable<FeaturePreset['build']>, string>();
   for (const p of presets) if (p.build && !builds.has(p.build)) builds.set(p.build, p.id);
