@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCloneSource } from './cloneSource';
 import type { LensSourceRequest } from './lensSource';
+import { probeUnderLens } from './probeUnderLens';
 
 const request = (over: Partial<LensSourceRequest<null>> = {}): LensSourceRequest<null> => ({
   lensId: 'lens-0',
@@ -185,6 +186,21 @@ describe('a clone source', () => {
     expect((document as unknown as Record<string, unknown>).settings).toBeInstanceOf(
       HTMLFormElement,
     );
+  });
+});
+
+describe('a clone source under an interior probe', () => {
+  it('lets the probe land on its copy, and keeps the copy inert otherwise', () => {
+    const { slot } = setup();
+    const layer = document.body.appendChild(document.createElement('div'));
+    layer.className = 'lk-lens-layer';
+    layer.append(slot);
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const copy = slot.querySelector('.lk-lens-copy') as HTMLElement;
+    expect(copy.inert).toBe(true);
+    expect(probeUnderLens(slot, 'interior', () => copy.inert)).toBe(false);
+    expect(probeUnderLens(slot, 'beneath', () => copy.inert)).toBe(true);
+    expect(copy.inert).toBe(true);
   });
 });
 

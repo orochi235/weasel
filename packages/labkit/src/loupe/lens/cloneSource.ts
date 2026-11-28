@@ -1,7 +1,7 @@
 import { layoutBoxOf } from '@weasel-js/core';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from './lensSource';
 import type { LoupePoint } from './lensTypes';
-import { probeUnderLens } from './probeUnderLens';
+import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
 import type { Remeasurable } from './useLensRemeasure';
 
 /** Options for {@link createCloneSource}. */
@@ -15,9 +15,6 @@ export interface CloneSourceOptions {
 /** A Live source that copies the DOM under each reticle into the lens, and can be told to look again. */
 export interface CloneSource<C> extends LensSource<C>, Remeasurable {}
 
-/** Marks a copy, so a hit test under a lens never lands on another lens's copy. */
-const COPY_ATTR = 'data-lk-copy';
-
 /** The root under `client`, skipping every lens's copy and any root holding the lens itself, which would copy its own
  *  copy on every frame; found with the lens layer stood down. */
 function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): HTMLElement | null {
@@ -27,7 +24,7 @@ function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): HTMLEl
     () => slot.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? [],
   );
   for (const el of stack) {
-    if (el.closest(`[${COPY_ATTR}]`)) continue;
+    if (el.closest(`[${LENS_COPY_ATTR}]`)) continue;
     const root = el.closest<HTMLElement>(selector);
     if (root && !root.contains(slot)) return root;
   }
@@ -122,7 +119,7 @@ class CloneCell {
   ) {
     this.box = slot.ownerDocument.createElement('div');
     this.box.className = 'lk-lens-copy';
-    this.box.setAttribute(COPY_ATTR, '');
+    this.box.setAttribute(LENS_COPY_ATTR, '');
     this.box.inert = true;
     slot.append(this.box);
     this.place();
