@@ -34,7 +34,12 @@ describe('intoFrames', () => {
       { left: 10, top: 20, width: 200, height: 50 },
       { w: 200, h: 100 },
     );
-    expect(intoFrames(frame, 110, 45)).toEqual({ el: inner, x: 100, y: 50 });
+    expect(intoFrames(frame, 110, 45)).toEqual({
+      el: inner,
+      x: 100,
+      y: 50,
+      scale: { x: 1, y: 0.5 },
+    });
     expect(hit).toHaveBeenCalledWith(100, 50);
   });
 
@@ -43,7 +48,12 @@ describe('intoFrames', () => {
       { left: 0, top: 0, width: 100, height: 50 },
       { w: 200, h: 100 },
     );
-    expect(intoFrames(frame, 50, 25)).toEqual({ el: inner, x: 100, y: 50 });
+    expect(intoFrames(frame, 50, 25)).toEqual({
+      el: inner,
+      x: 100,
+      y: 50,
+      scale: { x: 0.5, y: 0.5 },
+    });
   });
 
   it('follows a point on a shadow host into its open shadow tree, and into a frame there', () => {

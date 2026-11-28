@@ -3,9 +3,11 @@ export interface FramePoint {
   el: Element;
   x: number;
   y: number;
+  /** Outer client px per client px of `el`'s document, on each axis: 1 outside any frame. */
+  scale: { x: number; y: number };
 }
 
-function isFrame(el: Element): el is HTMLIFrameElement {
+export function isFrame(el: Element): el is HTMLIFrameElement {
   return el.localName === 'iframe' || el.localName === 'frame';
 }
 
@@ -23,7 +25,7 @@ function intoShadow(host: Element, x: number, y: number): Element | null {
  * the frame's `elementFromPoint` answers with null.
  */
 export function intoFrames(el: Element, x: number, y: number): FramePoint {
-  let at: FramePoint = { el, x, y };
+  let at: FramePoint = { el, x, y, scale: { x: 1, y: 1 } };
   for (;;) {
     if (!isFrame(at.el)) {
       const inner = intoShadow(at.el, at.x, at.y);
@@ -44,7 +46,7 @@ export function intoFrames(el: Element, x: number, y: number): FramePoint {
     const y = (at.y - top) / scaleY;
     const inner = doc.elementFromPoint(x, y);
     if (!inner) break;
-    at = { el: inner, x, y };
+    at = { el: inner, x, y, scale: { x: at.scale.x * scaleX, y: at.scale.y * scaleY } };
   }
   return at;
 }

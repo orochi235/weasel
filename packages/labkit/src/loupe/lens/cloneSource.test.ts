@@ -238,6 +238,39 @@ describe('a clone source in another document', () => {
   });
 });
 
+describe('a clone source over a framed story', () => {
+  it('copies the frame’s document, styles and all, rather than the frame it sits in', () => {
+    const { root, slot } = setup('<iframe class="story"></iframe>');
+    const frame = root.querySelector('iframe') as HTMLIFrameElement;
+    const doc = frame.contentDocument as Document;
+    doc.head.innerHTML = '<style>.inside { color: rgb(1, 2, 3); }</style>';
+    doc.body.innerHTML = '<p class="inside">framed</p>';
+    // The frame is drawn at (20, 15), 100 × 50, its own size.
+    frame.getBoundingClientRect = () => ({ left: 20, top: 15, width: 100, height: 50 }) as DOMRect;
+    for (const [key, value] of Object.entries({
+      offsetWidth: 100,
+      offsetHeight: 50,
+      clientWidth: 100,
+      clientHeight: 50,
+    }))
+      Object.defineProperty(frame, key, { value });
+    doc.elementFromPoint = vi.fn(() => doc.querySelector('.inside'));
+    document.elementsFromPoint = vi.fn(() => [frame, root]);
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const box = slot.querySelector<HTMLElement>('.lk-lens-copy');
+    const view = box?.querySelector<HTMLIFrameElement>('.lk-lens-copy__frame');
+    expect(view?.getAttribute('sandbox')).toBe('allow-same-origin');
+    const copied = view?.contentDocument;
+    expect(copied?.querySelector('.inside')?.textContent).toBe('framed');
+    expect(copied?.querySelector('style')?.textContent).toContain('rgb(1, 2, 3)');
+    // The reticle (30, 20) is (10, 5) into the frame; × 4 is 40, 20, and the interior's center is 50, 40.
+    expect(box?.style.getPropertyValue('--lk-copy-w')).toBe('100px');
+    expect(box?.style.getPropertyValue('--lk-copy-x')).toBe('10px');
+    expect(box?.style.getPropertyValue('--lk-copy-y')).toBe('20px');
+    expect(box?.style.getPropertyValue('--lk-copy-kx')).toBe('4');
+  });
+});
+
 describe('a clone source keeping its copy current', () => {
   it('sizes its copy again when a change in the trial resizes the trial', async () => {
     const { root, slot } = setup();

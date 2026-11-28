@@ -1,4 +1,5 @@
 import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
+import { copyFrameDocument, type FramedRoot, framedRootAt, stillLoads } from './frameCopy';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from './lensSource';
 import type { LoupePoint } from './lensTypes';
 import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
@@ -15,9 +16,15 @@ export interface CloneSourceOptions {
 /** A Live source that copies the DOM under each reticle into the lens, and can be told to look again. */
 export interface CloneSource<C> extends LensSource<C>, Remeasurable {}
 
+/** What a lens copies: a root, and the frame it lies in when the reticle reaches into one. */
+interface Placement {
+  root: HTMLElement;
+  framed: FramedRoot | null;
+}
+
 /** The root under `client`, skipping every lens's copy and any root holding the lens itself, which would copy its own
- *  copy on every frame; found with the lens layer stood down. */
-function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): HTMLElement | null {
+ *  copy on every frame; found with the lens layer stood down. A frame on top hands over its whole document. */
+function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): Placement | null {
   const stack = probeUnderLens(
     slot,
     'beneath',
@@ -25,8 +32,10 @@ function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): HTMLEl
   );
   for (const el of stack) {
     if (el.closest(`[${LENS_COPY_ATTR}]`)) continue;
+    const framed = framedRootAt(el, client);
+    if (framed) return { root: framed.root, framed };
     const root = el.closest<HTMLElement>(selector);
-    if (root && !root.contains(slot)) return root;
+    if (root && !root.contains(slot)) return { root, framed: null };
   }
   return null;
 }
@@ -92,26 +101,44 @@ const STATE_EVENTS = ['scroll', 'input', 'change', 'toggle'] as const;
  * Takes the live behavior out of a copy before it is connected: a name would answer the trial's `getElementsByName`
  * and `document[name]` lookups, put a radio in the trial's radio group (unchecking its checked one) and a `<details>`
  * in its accordion, a control naming a form by `form` would be submitted with the trial's, an id would answer the
- * trial's own `getElementById`, `for` and `url(#…)` lookups, a frame, object or embed would load its page again, and
- * autoplaying media would start a second time.
+ * trial's own `getElementById`, `for` and `url(#…)` lookups, and what {@link stillLoads} takes out would load or play
+ * a second time.
  */
 function stillCopy(copy: Element): void {
   for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
   for (const el of [copy, ...copy.querySelectorAll('[name]')])
     if (el.localName !== 'slot') el.removeAttribute('name');
   for (const control of copy.querySelectorAll('[form]')) control.removeAttribute('form');
-  for (const frame of copy.querySelectorAll('iframe, frame, embed')) {
-    frame.removeAttribute('src');
-    frame.removeAttribute('srcdoc');
-  }
-  for (const object of copy.querySelectorAll('object')) object.removeAttribute('data');
-  for (const media of copy.querySelectorAll('[autoplay]')) media.removeAttribute('autoplay');
+  stillLoads(copy);
+}
+
+/** How a copy lies under the reticle: the reticle in the copy's own px, how much the page scales those, and the size of
+ *  the copy's box. */
+interface CopyView {
+  local: LoupePoint;
+  scale: { x: number; y: number };
+  width: number;
+  height: number;
+}
+
+/** A root's copy: its layout box, which a zoomed pane draws scaled. */
+function rootView(root: HTMLElement, reticle: LoupePoint): CopyView {
+  const { left, top, scale } = layoutBoxOf(root);
+  const local = { x: (reticle.x - left) / scale.x, y: (reticle.y - top) / scale.y };
+  return { local, scale, width: root.offsetWidth, height: root.offsetHeight };
+}
+
+/** A frame's document's copy: the frame's viewport. */
+function framedView({ frame, at, scale }: FramedRoot): CopyView {
+  return { local: at, scale, width: frame.clientWidth, height: frame.clientHeight };
 }
 
 /** One lens cell's copy: which root it copies, the copy itself, and what keeps it current. */
 class CloneCell {
   readonly box: HTMLDivElement;
   private root: HTMLElement | null = null;
+  /** Where the root lies when it is a frame's document. */
+  private framed: FramedRoot | null = null;
   private copy: Element | null = null;
   private readonly watch =
     typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => this.schedule());
@@ -147,10 +174,12 @@ class CloneCell {
 
   /** Finds the root under the reticle again, copying it afresh when it is a different one, and centers the copy. */
   place(): void {
-    const root = rootAt(this.slot, this.request.reticle, this.selector);
+    const found = rootAt(this.slot, this.request.reticle, this.selector);
+    const root = found?.root ?? null;
     if (root !== this.root) {
       this.unwatch();
       this.root = root;
+      this.framed = found?.framed ?? null;
       if (root) {
         this.watch?.observe(root, {
           subtree: true,
@@ -159,10 +188,13 @@ class CloneCell {
           characterData: true,
         });
         this.sizes?.observe(root);
-        for (const type of STATE_EVENTS) root.addEventListener(type, this.onState, true);
+        if (this.framed) this.sizes?.observe(this.framed.frame);
+        for (const type of STATE_EVENTS)
+          this.stateTarget()?.addEventListener(type, this.onState, true);
       }
       this.recopy();
     }
+    this.framed = found?.framed ?? null;
     this.position();
   }
 
@@ -176,22 +208,29 @@ class CloneCell {
   private unwatch(): void {
     this.watch?.disconnect();
     this.sizes?.disconnect();
-    for (const type of STATE_EVENTS) this.root?.removeEventListener(type, this.onState, true);
+    for (const type of STATE_EVENTS)
+      this.stateTarget()?.removeEventListener(type, this.onState, true);
+  }
+
+  /** Where the root's state events reach: a frame's document scrolls its viewport on the document, not its root. */
+  private stateTarget(): EventTarget | null {
+    return this.framed ? (this.root?.ownerDocument ?? null) : this.root;
   }
 
   private position(): void {
     const root = this.root;
     if (!root) return;
-    // A zoomed pane draws its trial scaled; a scale the slot shares with it, from an ancestor of both, it already has.
-    const { left, top, scale } = layoutBoxOf(root);
+    const { local, scale, width, height } = this.framed
+      ? framedView(this.framed)
+      : rootView(root, this.request.reticle);
+    // A scale the slot shares with the root, from an ancestor of both, it already has.
     const within = clientScaleOf(this.slot);
-    const { reticle, factor, size } = this.request;
-    const local = { x: (reticle.x - left) / scale.x, y: (reticle.y - top) / scale.y };
+    const { factor, size } = this.request;
     const kx = (factor * scale.x) / within.x;
     const ky = (factor * scale.y) / within.y;
     const set = (name: string, px: number) => this.box.style.setProperty(name, `${px}px`);
-    set('--lk-copy-w', root.offsetWidth);
-    set('--lk-copy-h', root.offsetHeight);
+    set('--lk-copy-w', width);
+    set('--lk-copy-h', height);
     set('--lk-copy-x', size.width / 2 - local.x * kx);
     set('--lk-copy-y', size.height / 2 - local.y * ky);
     this.box.style.setProperty('--lk-copy-kx', String(kx));
@@ -201,9 +240,12 @@ class CloneCell {
   private recopy(): void {
     this.stale = false;
     const root = this.root;
-    this.copy = root ? (root.cloneNode(true) as Element) : null;
-    if (this.copy) stillCopy(this.copy);
-    this.box.replaceChildren(...(this.copy ? [this.copy] : []));
+    if (root && this.framed) this.copy = copyFrameDocument(this.box, root);
+    else {
+      this.copy = root ? (root.cloneNode(true) as Element) : null;
+      if (this.copy) stillCopy(this.copy);
+      this.box.replaceChildren(...(this.copy ? [this.copy] : []));
+    }
     this.drifted = false;
     // Sized first: a scroll offset clamps to the copy's size when it is set.
     this.position();

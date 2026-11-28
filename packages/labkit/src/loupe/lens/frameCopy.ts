@@ -1,0 +1,67 @@
+import { intoFrames, isFrame } from './intoFrames';
+import type { LoupePoint } from './lensTypes';
+
+/** A frame's document that a lens copies whole, because its reticle lies inside the frame. */
+export interface FramedRoot {
+  /** The frame document's root element. */
+  root: HTMLElement;
+  /** The frame showing that document, in the document holding the lens. */
+  frame: HTMLIFrameElement;
+  /** The reticle in the frame document's client px. */
+  at: LoupePoint;
+  /** Outer client px per client px of the frame's document. */
+  scale: { x: number; y: number };
+}
+
+/** The document of the frame `el` at `client`, as a browser's own hit test would follow the point into it, or null
+ *  where `el` is no frame or the point does not reach a document inside it. */
+export function framedRootAt(el: Element, client: LoupePoint): FramedRoot | null {
+  if (!isFrame(el)) return null;
+  const p = intoFrames(el, client.x, client.y);
+  const doc = p.el.ownerDocument;
+  const frame = doc.defaultView?.frameElement;
+  if (doc === el.ownerDocument || !frame || !isFrame(frame)) return null;
+  return { root: doc.documentElement, frame, at: { x: p.x, y: p.y }, scale: p.scale };
+}
+
+/** Takes out of a copy what would load or play a second time: a frame's, object's or embed's page, and autoplay. */
+export function stillLoads(copy: Element): void {
+  for (const frame of copy.querySelectorAll('iframe, frame, embed')) {
+    frame.removeAttribute('src');
+    frame.removeAttribute('srcdoc');
+  }
+  for (const object of copy.querySelectorAll('object')) object.removeAttribute('data');
+  for (const media of copy.querySelectorAll('[autoplay]')) media.removeAttribute('autoplay');
+}
+
+/** The class of the frame a lens shows a copy of a frame's document in. */
+export const COPY_FRAME_CLASS = 'lk-lens-copy__frame';
+
+/**
+ * Puts a copy of `root`, a frame's whole document, in `box`, inside a frame of the box's own that runs no script, so
+ * the document's own stylesheets apply to it as they do in its frame and to nothing else. Returns the copy, or null
+ * where the box's frame has no document to hold it.
+ */
+export function copyFrameDocument(box: HTMLElement, root: HTMLElement): HTMLElement | null {
+  let view = box.firstElementChild;
+  if (view?.className !== COPY_FRAME_CLASS || !isFrame(view)) {
+    view = box.ownerDocument.createElement('iframe');
+    view.className = COPY_FRAME_CLASS;
+    view.setAttribute('sandbox', 'allow-same-origin');
+    box.replaceChildren(view);
+  }
+  const doc = (view as HTMLIFrameElement).contentDocument;
+  if (!doc) return null;
+  const copy = doc.importNode(root, true);
+  stillLoads(copy);
+  for (const script of copy.querySelectorAll('script')) script.remove();
+  const head = copy.querySelector('head');
+  if (head && !head.querySelector('base[href]')) {
+    const base = doc.createElement('base');
+    base.href = root.ownerDocument.baseURI;
+    head.prepend(base);
+  }
+  if (doc.documentElement) doc.replaceChild(copy, doc.documentElement);
+  else doc.append(copy);
+  return copy;
+}
