@@ -9,4 +9,16 @@ describe('reading DOT edge ends', () => {
   it('joins every node of a reopened subgraph, from each of its openings', () => {
     expect(ends('digraph { subgraph s { a } subgraph s { b } -> c }').sort()).toEqual(['a->c', 'b->c']);
   });
+
+  it('keeps the compass point of an end that names a record port too, dropping only the port', () => {
+    const { document, warnings } = readDot('digraph { a:p:n -> b [headport="q:s"] }');
+    expect(asGraph(document.pages[0]!).data.edges[0]).toMatchObject({ fromPort: 'n', toPort: 's' });
+    expect(warnings).toEqual(['DOT ports a diagram does not have were dropped: a:p, b:q.']);
+  });
+
+  it('reads the center compass point as no port, without a warning', () => {
+    const { document, warnings } = readDot('digraph { a:c -> b:p:c }');
+    expect(asGraph(document.pages[0]!).data.edges[0]!.fromPort).toBeUndefined();
+    expect(warnings).toEqual(['DOT ports a diagram does not have were dropped: b:p.']);
+  });
 });

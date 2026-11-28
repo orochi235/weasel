@@ -10,7 +10,7 @@ import { compositeKey, freshId, getOwn } from '@weasel-js/registry';
 import { checkedColor } from '../colorCheck';
 import type { ImportResult } from '../document';
 import { Membership, Warnings, graphPage } from '../graphRead';
-import { parseDot, type DotGraph, type DotNodeRef, type DotStmt, type DotSubgraph, type DotValue } from './parse';
+import { COMPASS_POINTS, parseDot, type DotGraph, type DotNodeRef, type DotStmt, type DotSubgraph, type DotValue } from './parse';
 import { POINTS_PER_INCH, positions, round, str, type Attrs } from './positions';
 import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, stylesOf } from './values';
 
@@ -237,14 +237,18 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   };
 }
 
+/** An end's port: its compass point where it names one of the diagram's ports. A record port is dropped with a warning,
+ *  keeping the compass point beside it, and `_` and `c` (the center) are no port. */
 function portOf(r: DotReader, ref: DotNodeRef, attr: string | undefined): string | undefined {
   const [port, compass] = hasPort(ref) ? [ref.port, ref.compass]
     : attr === undefined || attr === '' ? [undefined, undefined]
-    : attr.includes(':') ? attr.split(':') : COMPASS_PORTS.has(attr) || attr === '_' ? [undefined, attr] : [attr, undefined];
-  if (port === undefined && (compass === undefined || compass === '_')) return undefined;
-  if (port === undefined && COMPASS_PORTS.has(compass!)) return compass;
-  r.warnings.list('DOT ports a diagram does not have were dropped', [ref.id, port, compass].filter((p) => p !== undefined).join(':'));
-  return undefined;
+    : attr.includes(':') ? attr.split(':') : COMPASS_POINTS.has(attr) ? [undefined, attr] : [attr, undefined];
+  const kept = compass !== undefined && COMPASS_PORTS.has(compass) ? compass : undefined;
+  const lost = kept === undefined && compass !== '_' && compass !== 'c' ? compass : undefined;
+  if (port !== undefined || lost !== undefined) {
+    r.warnings.list('DOT ports a diagram does not have were dropped', [ref.id, port, lost].filter((p) => p !== undefined).join(':'));
+  }
+  return kept;
 }
 
 function marker(r: DotReader, name: string | undefined): MarkerRef | null {
