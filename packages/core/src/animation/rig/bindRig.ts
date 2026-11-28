@@ -38,7 +38,7 @@ export interface BindRigOptions<TPose> {
   scene: RigScene<TPose>;
   skeleton: Skeleton;
   /** Joint name → the node or nodes that ride it. Each node keeps the offset
-   *  from its joint that it has at the bind pose. */
+   *  from its joint that it has at the bind pose, and rides one joint: naming it twice throws. */
   bindings?: Readonly<Record<string, NodeId | readonly NodeId[]>>;
   /** Node id → the weights its path bends by. Where a bound node moves whole with one joint,
    *  a skinned node's points each follow their own joints, and the rig shows the bent path
@@ -163,6 +163,7 @@ export function bindRigOn<TPose>(
   skins.joints.forEach(requireRestInverse);
 
   const bound: Bound<TPose>[] = [];
+  const jointOf = new Map<NodeId, string>();
   for (const [joint, ids] of Object.entries(options.bindings ?? {})) {
     requireRestInverse(joint);
     const restWorld = restWorlds.get(joint)!;
@@ -170,6 +171,9 @@ export function bindRigOn<TPose>(
       if (options.skins && Object.hasOwn(options.skins, node)) {
         throw new Error(`bindRig: node "${node}" is both bound to joint "${joint}" and skinned.`);
       }
+      const had = jointOf.get(node);
+      if (had !== undefined) throw new Error(`bindRig: node "${node}" is bound to joints "${had}" and "${joint}".`);
+      jointOf.set(node, joint);
       const n = scene.get(node);
       if (!n) throw new Error(`bindRig: joint "${joint}" is bound to node "${node}", which the scene lacks.`);
       bound.push({ node, joint, rest: n.pose, restWorld, entry: { pose: n.pose } });
