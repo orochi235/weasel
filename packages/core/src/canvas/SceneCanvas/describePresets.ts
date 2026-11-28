@@ -17,8 +17,14 @@ const ROLE_KINDS: Record<keyof FeaturePreset, 'name' | 'bundle' | 'atom'> = {
 };
 const ATOM_ROLES = (Object.keys(ROLE_KINDS) as (keyof FeaturePreset)[]).filter((k) => ROLE_KINDS[k] === 'atom');
 
-const filled = (v: unknown): boolean =>
-  v !== undefined && (typeof v !== 'object' || v === null || (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0));
+/** Whether a role is given: an array or plain object by what it holds, anything else by being there at all. */
+function filled(v: unknown): boolean {
+  if (v === undefined) return false;
+  if (typeof v !== 'object' || v === null) return true;
+  if (Array.isArray(v)) return v.length > 0;
+  const proto: unknown = Object.getPrototypeOf(v);
+  return (proto !== Object.prototype && proto !== null) || Object.keys(v).length > 0;
+}
 
 /** Whether `preset` is an atom: it holds a role beyond actions, built-in tools, and includes. */
 export function isAtom(preset: FeaturePreset): boolean {
