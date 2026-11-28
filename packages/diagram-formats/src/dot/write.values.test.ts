@@ -41,4 +41,24 @@ describe('writing DOT values', () => {
     expect(text).not.toContain('pos=');
     expect(text).not.toContain('bb=');
   });
+
+  it('warns that a page\'s layout, notation, and connector routers were dropped', () => {
+    const { warnings } = writeDot(pageOf({
+      nodes: [{ id: 'a' }, { id: 'b' }],
+      edges: [{ from: 'a', to: 'b', router: 'orthogonal' }],
+    }, { layout: { name: 'tree', options: { nodeGap: 30 } }, notation: 'class' }));
+    expect(warnings).toEqual(expect.arrayContaining([
+      'DOT has no class diagram; the page was written as a plain graph.',
+      'DOT holds no layout settings; the page\'s layout and its options were dropped.',
+      'DOT holds no connector routers; connectors read back curved.',
+    ]));
+  });
+
+  it('writes a layered page with curved connectors without a warning', () => {
+    const { warnings } = writeDot(pageOf({
+      nodes: [{ id: 'a' }, { id: 'b' }],
+      edges: [{ from: 'a', to: 'b', router: 'bezier' }, { from: 'b', to: 'a' }],
+    }, { layout: { name: 'layered' } }));
+    expect(warnings).toEqual([]);
+  });
 });

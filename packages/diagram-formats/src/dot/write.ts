@@ -1,5 +1,5 @@
 /** One page of a document as a Graphviz DOT digraph: regions as clusters, and places as `pos` when every node has one. */
-import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
+import { FLOWCHART_NOTATION, type DataEdge, type DataNode, type LayoutDirection } from '@weasel-js/diagram';
 import { tryParseColor } from '@weasel-js/paint';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../graphWrite';
@@ -157,6 +157,9 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
   const out = graphOut(doc, opts, 'DOT');
   if (out === null) return { text: 'digraph {\n}\n', warnings: [] };
   const { page } = out;
+  if (page.notation !== undefined && page.notation !== FLOWCHART_NOTATION) {
+    out.warnings.add(`DOT has no ${page.notation} diagram; the page was written as a plain graph.`);
+  }
   const finite = (...ns: (number | undefined)[]) => ns.every((n) => n !== undefined && Number.isFinite(n));
   const placed = page.data.nodes.length > 0 && finite(page.width, page.height)
     && page.data.nodes.every((n) => finite(n.at?.x, n.at?.y, n.width, n.height));

@@ -4,7 +4,7 @@
  * the warnings for what neither format holds.
  */
 import {
-  DEFAULT_PORTS, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type DataEdge, type DataNode, type DiagramTheme,
+  DEFAULT_DATA_ROUTER, DEFAULT_PORTS, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type DataEdge, type DataNode, type DiagramTheme,
   type EdgeStyle, type NodeStyle,
 } from '@weasel-js/diagram';
 import { normalizeHex, rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
@@ -116,6 +116,13 @@ export function graphOut(doc: DiagramDocument, opts: WriteOptions | undefined, f
   }
   if (page.data.edges.some((e) => (e.waypoints?.length ?? 0) > 0 || (e.routed?.length ?? 0) > 0)) {
     warnings.add(`${format} holds no routes; connectors' bends were dropped.`);
+  }
+  const { layout } = page;
+  if (layout !== undefined && (layout.name !== 'layered' || Object.keys(layout.options ?? {}).length > 0)) {
+    warnings.add(`${format} holds no layout settings; the page's layout and its options were dropped.`);
+  }
+  if (page.data.edges.some((e) => (e.router ?? DEFAULT_DATA_ROUTER) !== DEFAULT_DATA_ROUTER)) {
+    warnings.add(`${format} holds no connector routers; connectors read back curved.`);
   }
   if (page.data.edges.some((e) => dataEdgeStyle(e, theme).trim !== undefined)) {
     warnings.add(`${format} draws a connector whole; trims were dropped.`);
