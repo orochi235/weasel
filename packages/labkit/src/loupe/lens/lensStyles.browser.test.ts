@@ -14,6 +14,33 @@ function el(tag: string, className: string, parent: Element): HTMLElement {
   return node;
 }
 
+test("a round lens keeps its unavailable reason inside the circle", () => {
+  const interior = el('div', 'lk-lens-interior', document.body);
+  interior.dataset.shape = 'circle';
+  for (const [k, v] of Object.entries({
+    '--lk-lens-x': '0px',
+    '--lk-lens-y': '0px',
+    '--lk-lens-w': '160px',
+    '--lk-lens-h': '160px',
+    '--lk-lens-rim-in': '2px',
+  }))
+    interior.style.setProperty(k, v);
+  const reason = el('div', 'lk-lens-reason', el('div', 'lk-lens-slot', interior));
+  reason.textContent = 'Pixels unavailable: needs Playwright';
+  const box = interior.getBoundingClientRect();
+  const r = reason.getBoundingClientRect();
+  const radius = box.width / 2 - 2;
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  for (const [x, y] of [
+    [r.left, r.top],
+    [r.right, r.top],
+    [r.left, r.bottom],
+    [r.right, r.bottom],
+  ] as const)
+    expect(Math.hypot(x - cx, y - cy), `corner ${x},${y}`).toBeLessThanOrEqual(radius);
+});
+
 test("a clone's copy of a padded, bordered, margined root is exactly the root's border box", () => {
   const box = el('div', 'lk-lens-copy', document.body);
   for (const [k, v] of Object.entries({

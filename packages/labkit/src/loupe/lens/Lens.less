@@ -185,6 +185,14 @@
   background: color-mix(in srgb, var(--wzl-surface) 80%, transparent);
 }
 
+// A round slot is clipped to its circle, so its reason sits where the readouts do, inside the chord.
+.lk-lens-interior[data-shape='circle'] .lk-lens-reason {
+  top: 14%;
+  left: 20%;
+  right: 20%;
+  text-align: center;
+}
+
 // Below the body, as wide as it, above the hit boxes, which are later
 // siblings in the same layer, so its toggles take presses. It starts past the
 // reach of a selected body's handles, so it never covers one.
