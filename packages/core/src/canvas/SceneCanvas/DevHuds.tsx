@@ -45,7 +45,10 @@ export function DevHuds(props: DevHudsProps) {
   const toWorld = useCallback(
     (clientX: number, clientY: number): [number, number] => {
       const api = canvasApiRef.current;
-      if (!api) return [clientX, clientY];
+      if (!api) {
+        viewIdRef.current = null;
+        return [clientX, clientY];
+      }
       const target = registry?.resolver.at(null, clientX, clientY);
       viewIdRef.current = target?.id ?? null;
       return worldPointAt(api, target, clientX, clientY);
