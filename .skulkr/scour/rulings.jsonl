@@ -1,0 +1,1 @@
+{"area":"diagram-formats","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D50","ruling":"filed","why":"warn now; holding an embedded chart in a graph page is a separate format change","in":"weasel docs/TODO.md, 'Export drops a sequence or plot nested in a group or container, silently'","date":"2026-11-28T18:15:33.586Z"}
