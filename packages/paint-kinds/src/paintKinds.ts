@@ -11,8 +11,10 @@
 import type {
   ColorSpace, Paint, GradientPaint, GradientKind, GradStop, TileKind, TilePaint,
 } from '@weasel-js/paint';
-import { gradientForBounds, isGradientPaint, isTilePaint, tryParseColor, withGradientKind } from '@weasel-js/paint';
-import { createReflectable, type PushOptions, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
+import {
+  gradientForBounds, isGradientPaint, isTilePaint, relativeLuminance, tryParseColor, withGradientKind,
+} from '@weasel-js/paint';
+import { createReflectable, createValuesReader, type PushOptions, type Reflection } from '@weasel-js/registry';
 import { isPaintKindKnown, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import type { PaintKind, PaintKindEntry, PaintKindFamily } from './paintKindEntry';
 import type { IconRef } from '@weasel-js/icons';
@@ -75,7 +77,7 @@ export function seedTile(kind: TileKind, color: string): TilePaint {
   // `chunks` is a scatter over a ground rather than a line texture; without a
   // background it reads as loose specks on whatever sits beneath.
   return kind === 'chunks'
-    ? { kind, color, bg: '#00000000', units: 'bounds' }
+    ? { kind, color, bg: contrastingEnd(color), units: 'bounds' }
     : { kind, color, units: 'bounds' };
 }
 
@@ -87,27 +89,35 @@ function gradientKind(id: GradientKind, label: string, icon: IconRef): PaintKind
     // `bounds` units make the seed independent of the node's actual size.
     seed: (color) => gradientForBounds(id, UNIT_BOX, twoStopRamp(color), 'bounds'),
     colorOf: (paint) => firstStop((paint as Partial<GradientPaint>).stops)?.color,
-    stopsOf: (paint) => (paint as GradientPaint).stops,
+    stopsOf: (paint) => (paint as Partial<GradientPaint>).stops ?? [],
     fromStops: (stops) => gradientForBounds(id, UNIT_BOX, stops, 'bounds'),
   };
 }
 
-/** The stop at the gradient's start: stop lists are drawn sorted, but need not be written so. */
+/** The stop at the gradient's start: stop lists are drawn sorted, but need not be written so. Of
+ *  several at the lowest offset, the sort is stable, so the last written is the one painted. */
 function firstStop(stops: readonly GradStop[] | undefined): GradStop | undefined {
   let first: GradStop | undefined;
-  for (const stop of stops ?? []) if (!first || stop.offset < first.offset) first = stop;
+  for (const stop of stops ?? []) if (!first || stop.offset <= first.offset) first = stop;
   return first;
 }
 
 const UNIT_BOX = { x: 0, y: 0, width: 1, height: 1 };
 
-/** `color` to a contrasting end — white reads against any hue; against white
- *  itself, black does. */
+/** `color` to a contrasting end. */
 function twoStopRamp(color: string): GradStop[] {
-  const rgba = tryParseColor(color);
-  const isWhite = rgba !== null && rgba[0] === 1 && rgba[1] === 1 && rgba[2] === 1;
-  return [{ offset: 0, color }, { offset: 1, color: isWhite ? '#000000ff' : '#ffffffff' }];
+  return [{ offset: 0, color }, { offset: 1, color: contrastingEnd(color) }];
 }
+
+/** White reads against any hue; against white and the colors too light to tell from it, black does. */
+function contrastingEnd(color: string): string {
+  const rgba = tryParseColor(color);
+  return rgba !== null && relativeLuminance(rgba[0], rgba[1], rgba[2]) > NEAR_WHITE ? '#000000ff' : '#ffffffff';
+}
+
+/** The relative luminance past which a color is too light for a white end to show: a contrast with white
+ *  under 1.25. Pure yellow (0.93) is past it; cyan (0.79) and lighter grays than #e0e0e0 (0.75) are not. */
+const NEAR_WHITE = 0.79;
 
 const KINDS = createReflectable<PaintKindEntry>({ name: 'paint kinds' });
 
@@ -144,13 +154,13 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
       'gradient kind reads as a stop list and builds from one; supply both or neither.',
     );
   }
-  // The draw half goes first: it is the one that can throw, and the editor's
-  // list fires its subscribers on push.
+  // The draw half goes on first and comes off first: it is the one that can
+  // throw, and the editor's list fires its subscribers, who may read both.
   const dropDraw = registerPaintDrawKind(entry, options);
   const dropEntry = KINDS.push(entry.id, entry, options);
   return () => {
-    dropEntry();
     dropDraw();
+    dropEntry();
   };
 }
 
@@ -160,8 +170,8 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
  * `() => import('./myKind').then((m) => m.myKindEntry)`.
  *
  * Until it lands the kind is unregistered: the renderer draws nothing for its
- * paints, and every other reader treats it as unknown. Registering it fires
- * `paintKindRegistry`'s subscribers. Call `warmPaintKinds` to load ahead of
+ * paints, and every other reader treats it as unknown. Declaring the loader,
+ * disposing it, and registering the kind each fire `paintKindRegistry`'s subscribers. Call `warmPaintKinds` to load ahead of
  * the first frame instead.
  *
  * A kind that is already registered never calls its loader. Declaring a
@@ -170,11 +180,17 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
  * whatever it displaced, and the kind it registered.
  */
 export function registerPaintKindLoader(id: string, load: PaintKindLoader, options?: Pick<PushOptions, 'fallback'>): () => void {
-  return registerPaintDrawKindLoader(id, load, {
+  const drop = registerPaintDrawKindLoader(id, load, {
     fallback: options?.fallback,
     register: (entry: PaintKindEntry) => registerPaintKind(entry, options),
     has: (kind) => KINDS.has(kind),
   });
+  // A reader that met the kind unknown reads again, and this time starts the load.
+  KINDS.bump();
+  return () => {
+    drop();
+    KINDS.bump();
+  };
 }
 
 /** The entry for `kind`, or `undefined`. A lookup that misses on a kind with
@@ -186,39 +202,26 @@ export function getPaintKind(kind: string | undefined): PaintKindEntry | undefin
   return entry;
 }
 
-/** A list derived from the registry, recomputed only when it changes — so
- *  its identity is a `useSyncExternalStore` snapshot. */
-function derivedList(
-  derive: (all: readonly ReflectedEntry<PaintKindEntry>[]) => readonly PaintKindEntry[],
-): () => readonly PaintKindEntry[] {
-  let from: readonly ReflectedEntry<PaintKindEntry>[] | undefined;
-  let list: readonly PaintKindEntry[] = [];
-  return () => {
-    const entries = KINDS.entries();
-    if (entries !== from) {
-      from = entries;
-      list = Object.freeze(derive(entries));
-    }
-    return list;
-  };
-}
-
 /** Every registered kind, built-ins first, in registration order. The same
  *  array until the registry changes. */
 export function listPaintKinds(): readonly PaintKindEntry[] {
   return allKinds();
 }
-const allKinds = derivedList((all) => all.map((e) => e.value));
+const allKinds = createValuesReader(KINDS.reflection);
 
 /** Every registered gradient kind — the ones that read as and build from a
  *  stop list — in registration order. The same array until the registry
  *  changes. */
 export function listGradientKinds(): readonly PaintKindEntry[] {
-  return gradientKinds();
+  const all = allKinds();
+  if (all !== gradientsFrom) {
+    gradientsFrom = all;
+    gradients = Object.freeze(all.filter((entry) => entry.stopsOf && entry.fromStops));
+  }
+  return gradients;
 }
-const gradientKinds = derivedList(
-  (all) => all.map((e) => e.value).filter((entry) => entry.stopsOf && entry.fromStops),
-);
+let gradientsFrom: readonly PaintKindEntry[] | undefined;
+let gradients: readonly PaintKindEntry[] = [];
 
 /**
  * `paint` retargeted to gradient kind `kind`, or `undefined` when either side

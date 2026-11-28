@@ -126,17 +126,18 @@ export class PaintServerRegistry {
   }
 }
 
-/** One paint server's `<defs>` entry: the built-in mapping, else the kind's
- *  own `toSvg`, else nothing plus a warning. The referencing element already
- *  carries `fill="url(#id)"`, so a silent omission is a dangling reference and
- *  the shape vanishes in a viewer. */
+/** One paint server's `<defs>` entry: the kind's own `toSvg`, else the
+ *  built-in mapping, else nothing plus a warning. `toSvg` comes first so an
+ *  override of a built-in kind exports as it renders. The referencing element
+ *  already carries `fill="url(#id)"`, so a silent omission is a dangling
+ *  reference and the shape vanishes in a viewer. */
 function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void): string {
-  if (isPatternPaint(paint)) return patternXml(id, paint, onWarn);
-  const builtin = gradientXml(id, paint);
-  if (builtin) return builtin;
   const kind = getPaintKind(paint.kind);
   const custom = kind?.toSvg?.(id, paint);
   if (custom) return custom;
+  if (isPatternPaint(paint)) return patternXml(id, paint, onWarn);
+  const builtin = gradientXml(id, paint);
+  if (builtin) return builtin;
   onWarn?.(kind
     ? `${paint.kind} fill has no vector form — omitted from <defs>`
     : `${paint.kind} fill is not registered — omitted from <defs>; a kind loaded on demand needs \`await warmSvg(nodes)\` before a synchronous export`);

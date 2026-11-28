@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
-import { registerPaintDrawKind, warmPaintKinds } from '@weasel-js/renderer';
-import { getPaintKind, registerPaintKind, registerPaintKindLoader, withPaintKind } from './paintKinds';
+import { getPaintDrawKind, registerPaintDrawKind, warmPaintKinds } from '@weasel-js/renderer';
+import { getPaintKind, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind } from './paintKinds';
 import type { PaintKindEntry } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
 
@@ -16,14 +16,24 @@ const washEntry = (extra: Partial<PaintKindEntry> = {}): PaintKindEntry => ({
 });
 
 describe('gradient seeds', () => {
-  it.each(['#ffffff', '#fff', '#FFF', 'white', 'rgb(255, 255, 255)'])('ramps %s to black', (white) => {
+  it.each([
+    '#ffffff', '#fff', '#FFF', 'white', 'rgb(255, 255, 255)', '#fffffe', '#fefefe', '#fafafa', 'whitesmoke',
+    'oklch(0.99 0 0)', '#ffff00',
+  ])('ramps %s to black', (white) => {
     const seeded = getPaintKind('linear-gradient')!.seed(white) as GradientPaint;
     expect(seeded.stops[1].color).toBe('#000000ff');
   });
 
-  it('ramps any other color to white', () => {
-    const seeded = getPaintKind('linear-gradient')!.seed('#fffffe') as GradientPaint;
+  it.each(['#ff0000', '#808080', '#e0e0e0', '#00ffff', '#000000'])('ramps %s to white', (color) => {
+    const seeded = getPaintKind('linear-gradient')!.seed(color) as GradientPaint;
     expect(seeded.stops[1].color).toBe('#ffffffff');
+  });
+});
+
+describe('tile seeds', () => {
+  it('lays chunks over a ground that contrasts with their color', () => {
+    expect(seedTile('chunks', '#ff0000ff')).toMatchObject({ bg: '#ffffffff' });
+    expect(seedTile('chunks', '#fafafaff')).toMatchObject({ bg: '#000000ff' });
   });
 });
 
@@ -32,6 +42,14 @@ describe('a gradient kind\'s color', () => {
     const paint = {
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
       stops: [{ offset: 1, color: '#ff0000ff' }, { offset: 0, color: '#0000ffff' }],
+    } as Paint;
+    expect(getPaintKind('linear-gradient')!.colorOf(paint)).toBe('#0000ffff');
+  });
+
+  it('is the last of several stops at the start, the one the gradient paints', () => {
+    const paint = {
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#ff0000ff' }, { offset: 0, color: '#0000ffff' }, { offset: 1, color: '#00ff00ff' }],
     } as Paint;
     expect(getPaintKind('linear-gradient')!.colorOf(paint)).toBe('#0000ffff');
   });
@@ -67,5 +85,18 @@ describe('a paint kind loaded on demand', () => {
     await warmPaintKinds(['test-wash']);
     expect(getPaintKind('test-wash')?.label).toBe('Wash');
     warn.mockRestore();
+  });
+});
+
+describe('registerPaintKind', () => {
+  it('has removed the draw half too by the time subscribers hear of a removal', () => {
+    const drop = registerPaintKind(washEntry());
+    const seen: [boolean, boolean][] = [];
+    const unsubscribe = paintKindRegistry.subscribe(() => {
+      seen.push([getPaintKind('test-wash') !== undefined, getPaintDrawKind('test-wash') !== undefined]);
+    });
+    drop();
+    unsubscribe();
+    expect(seen).toEqual([[false, false]]);
   });
 });
