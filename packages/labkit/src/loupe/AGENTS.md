@@ -78,7 +78,8 @@ copy of the wheel on it. A browser scrolls nothing for an untrusted copy, so whe
 nothing cancels it the hook scrolls the nearest scroller that can move
 (`scrollByWheel`); a host's readouts find their element in a lens's copy
 with `'interior'`. `renderReadouts` is handed `LensReadoutProps`, the slot props
-plus the lens's interior element, so a host never queries the overlay's DOM.
+plus the lens's interior element, so a host never queries the overlay's DOM. A host passing `renderReadouts` also passes
+`readouts: true` to `createLensApi`; without it, Token and Contrast are left out of the chrome and their actions.
 
 Each body carries its zoom (`lens/LensZoom.tsx`), a `Slider` across the bottom of the rim through 6 o'clock,
 with a stop at every factor the zoom keys step through (`FACTOR_STOPS`). Its track follows the body: an arc on a
