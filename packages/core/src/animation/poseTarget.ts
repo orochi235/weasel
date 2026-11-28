@@ -147,13 +147,11 @@ export function createPoseTarget<TPose>(opts: PoseTargetOptions<TPose>): Target<
 }
 
 interface SceneTargets {
-  readonly targets: Map<string, Target<unknown>>;
+  /** Each node's target, and the descriptor it was made with. */
+  readonly targets: Map<string, { target: Target<unknown>; descriptor: PoseDescriptor<unknown> }>;
   /** The size at which the next lookup drops the targets of nodes deleted while at rest. */
   sweepAt: number;
 }
-
-/** The descriptor each scene target was made with. */
-const builtWith = new WeakMap<Target<unknown>, PoseDescriptor<unknown>>();
 
 const SWEEP_FLOOR = 64;
 const sceneTargets = createPart((_overrides: object): SceneTargets => ({ targets: new Map(), sweepAt: SWEEP_FLOOR }));
@@ -161,7 +159,7 @@ const sceneTargets = createPart((_overrides: object): SceneTargets => ({ targets
 /** Drop the at-rest targets of nodes the scene no longer holds, at most once per doubling of the table. */
 function sweep(table: SceneTargets, scene: PoseSource<unknown>): void {
   if (table.targets.size < table.sweepAt) return;
-  for (const [id, target] of table.targets) {
+  for (const [id, { target }] of table.targets) {
     if (!target.active && !scene.get(id as NodeId)) table.targets.delete(id);
   }
   table.sweepAt = Math.max(SWEEP_FLOOR, table.targets.size * 2);
@@ -201,9 +199,10 @@ export function scenePoseTarget<TPose>(
   const made = table.targets;
   const nid = id as NodeId;
   const node = scene.get(nid);
-  const held = made.get(id) as Target<TPose> | undefined;
+  const was = made.get(id);
+  const held = was?.target as Target<TPose> | undefined;
   // A node keeps the descriptor its first target was made with, whatever a later call names.
-  const by = (held && builtWith.get(held as Target<unknown>) as PoseDescriptor<TPose> | undefined)
+  const by = (was?.descriptor as PoseDescriptor<TPose> | undefined)
     ?? descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
   // A node removed mid-flight keeps its target until the flight rests; one removed at rest has none.
   if (held?.active) return held;
@@ -252,7 +251,6 @@ export function scenePoseTarget<TPose>(
     return !!n && mine !== undefined && !samePoseShallow(n.pose, mine);
   });
   if (!target) return undefined;
-  made.set(id, target as Target<unknown>);
-  builtWith.set(target as Target<unknown>, by as PoseDescriptor<unknown>);
+  made.set(id, { target: target as Target<unknown>, descriptor: by as PoseDescriptor<unknown> });
   return target;
 }
