@@ -88,9 +88,13 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
         const from = jointPositions(origin).get(joint)!;
         env.state.setActive(joint);
         env.show(origin);
+        let moved = false;
         return {
           onMove: (move: InvocationCtx) => {
-            env.show(moveJoint(origin, joint, from.x + move.world.x - press.x, from.y + move.world.y - press.y));
+            const dx = move.world.x - press.x;
+            const dy = move.world.y - press.y;
+            moved = dx !== 0 || dy !== 0;
+            env.show(moveJoint(origin, joint, from.x + dx, from.y + dy));
           },
           // The dispatcher hands `onEnd` a context with empty deps.
           onEnd: (_end: InvocationCtx, reason: 'commit' | 'cancel') => {
@@ -100,6 +104,7 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
               env.state.setActive(before);
               return;
             }
+            if (hit !== null && !moved) return;
             commitSkeleton(env.scene(), deps, at.id, next, hit === null ? 'Add bone' : 'Move joint');
           },
         };

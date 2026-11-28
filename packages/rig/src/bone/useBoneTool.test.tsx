@@ -20,9 +20,9 @@ type Data = { skeleton?: Skeleton; skin?: Skin; joint?: string; label?: string }
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
 
-function setup(settings?: KitSettingsOverrides) {
+function setup(settings?: KitSettingsOverrides, pose: RectPose = { x: 100, y: 100, width: 200, height: 100 }) {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  const rig = scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 200, height: 100 }, data: { label: 'arm' } });
+  const rig = scene.add({ kind: 'group', layer: 'main', pose, data: { label: 'arm' } });
   const sleeve = scene.add({
     kind: 'mark', layer: 'main', parent: rig, pose: { x: 100, y: 100, width: 10, height: 10 },
     data: { skin: { joint: [1, 0], joint2: [0, 1] } },
@@ -106,6 +106,17 @@ describe('useBoneTool', () => {
     expect(t.state.active()).toBe('joint');
     t.scene.undo();
     expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
+  });
+
+  it('writes no undo entry for a joint dragged back to where it started', () => {
+    const t = setup(undefined, { x: 100, y: 100, width: 200, height: 100, rotation: 0.3 });
+    t.drag([120, 150], [200, 150]);
+    const before = t.scene.get(t.rig)!.data;
+    t.drag([120, 150], [120, 150]);
+    expect(t.scene.get(t.rig)!.data).toBe(before);
+    expect(t.state.active()).toBe('joint');
+    t.scene.undo();
+    expect(t.scene.get(t.rig)!.data.skeleton).toBeUndefined();
   });
 
   it('shows the bone being drawn, and leaves the document alone on a cancel', () => {
