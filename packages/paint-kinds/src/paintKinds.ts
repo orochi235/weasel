@@ -77,7 +77,7 @@ export function seedTile(kind: TileKind, color: string): TilePaint {
   // `chunks` is a scatter over a ground rather than a line texture; without a
   // background it reads as loose specks on whatever sits beneath.
   return kind === 'chunks'
-    ? { kind, color, bg: '#00000000', units: 'bounds' }
+    ? { kind, color, bg: contrastingEnd(color), units: 'bounds' }
     : { kind, color, units: 'bounds' };
 }
 

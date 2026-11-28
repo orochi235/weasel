@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { registerPaintDrawKind, warmPaintKinds } from '@weasel-js/renderer';
-import { getPaintKind, registerPaintKind, registerPaintKindLoader, withPaintKind } from './paintKinds';
+import { getPaintKind, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind } from './paintKinds';
 import type { PaintKindEntry } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
 
@@ -27,6 +27,13 @@ describe('gradient seeds', () => {
   it.each(['#ff0000', '#808080', '#e0e0e0', '#00ffff', '#000000'])('ramps %s to white', (color) => {
     const seeded = getPaintKind('linear-gradient')!.seed(color) as GradientPaint;
     expect(seeded.stops[1].color).toBe('#ffffffff');
+  });
+});
+
+describe('tile seeds', () => {
+  it('lays chunks over a ground that contrasts with their color', () => {
+    expect(seedTile('chunks', '#ff0000ff').bg).toBe('#ffffffff');
+    expect(seedTile('chunks', '#fafafaff').bg).toBe('#000000ff');
   });
 });
 
