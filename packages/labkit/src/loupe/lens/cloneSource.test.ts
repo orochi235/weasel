@@ -283,6 +283,37 @@ describe('a clone source keeping its copy current', () => {
   });
 });
 
+describe('a clone source over a scrolled root', () => {
+  it('scrolls the root’s copy once the copy is sized to scroll that far', () => {
+    const scrolled = new WeakMap<Element, number>();
+    const prior = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    Object.defineProperty(Element.prototype, 'scrollTop', {
+      configurable: true,
+      get(this: Element) {
+        return scrolled.get(this) ?? 0;
+      },
+      // A copy's box with no size yet is shrink-to-fit, with nothing to scroll.
+      set(this: Element, v: number) {
+        const box = this.closest<HTMLElement>('.lk-lens-copy');
+        const height = box?.style.getPropertyValue('--lk-copy-h');
+        scrolled.set(this, box && height !== '100px' ? 0 : v);
+      },
+    });
+    // A browser's resize observer reports after the copy is made, never during it.
+    vi.stubGlobal('ResizeObserver', undefined);
+    try {
+      const { root, slot } = setup();
+      root.scrollTop = 300;
+      createCloneSource<null>({ onFrame }).attach(slot, request());
+      const copied = slot.querySelector('.lk-lens-copy > .lk-trial__body') as HTMLElement;
+      expect(copied.scrollTop).toBe(300);
+    } finally {
+      vi.unstubAllGlobals();
+      if (prior) Object.defineProperty(Element.prototype, 'scrollTop', prior);
+    }
+  });
+});
+
 describe('a clone source whose root holds the lens', () => {
   it('copies nothing rather than its own copies', () => {
     const outer = document.body.appendChild(document.createElement('div'));

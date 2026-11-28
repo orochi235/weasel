@@ -189,11 +189,12 @@ class CloneCell {
     if (this.copy) stillCopy(this.copy);
     this.box.replaceChildren(...(this.copy ? [this.copy] : []));
     this.drifted = false;
+    // Sized first: a scroll offset clamps to the copy's size when it is set.
+    this.position();
     if (root && this.copy) {
       copyCanvases(root, this.copy);
       mirrorState(root, this.copy);
     }
-    this.position();
     this.want();
   }
 
