@@ -183,6 +183,20 @@ describe('useWeightTool', () => {
     expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
   });
 
+  it('sizes the press dab and the cursor by params a host hands the start of a stroke', () => {
+    const t = setup();
+    t.state.setActive('a');
+    const invoker = t.actionOf('weight.paint').invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('weight.paint is not ongoing');
+    // 40 from the first point: outside the default radius, inside one of 60.
+    const handle = invoker.start({
+      world: { x: 150, y: 120 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps: t.deps, params: { radiusPx: 60 },
+    }, undefined);
+    expect(handle.cursor?.()).toEqual(brushRing(60));
+    handle.onEnd?.({ world: { x: 150, y: 120 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps: {} as ActionDeps }, 'commit');
+    expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+  });
+
   it('dabs a click with the radius the host holds for the tool, which its options tune the click with', () => {
     const t = setup();
     const values = createToolOptionValues();

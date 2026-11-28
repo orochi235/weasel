@@ -129,10 +129,10 @@ export function createWeightActions(env: WeightEnv): Action[] {
       enabled: () => (activeJoint(env) !== null ? true : ActionDisabledReason.NotApplicable),
       invoker: {
         timing: 'ongoing',
-        start: ({ deps, drag, world, modifiers }, opts) => {
+        start: ({ deps, drag, world, modifiers, params }, opts) => {
           const joint = activeJoint(env);
           if (joint === null) return {};
-          let radiusPx = radiusOf(resolveParams(opts?.params));
+          let radiusPx = radiusOf({ ...resolveParams(opts?.params), ...params });
           let last: { x: number; y: number } | undefined;
           const stroke = (x: number, y: number, alt: boolean): void => {
             const next = dab(env, deps, joint, x, y, alt ? 'remove' : 'add', radiusPx, last);
