@@ -2,6 +2,6 @@
 '@weasel-js/headless': patch
 ---
 
-When Chromium refuses a page WebGL after its context is lost, the Node raster host opens a fresh page for the next render instead of failing one more render on the old one.
+The Node raster host drops a page Chromium refuses WebGL after a lost context, so the next render opens a fresh one.
 
 <!-- entry: fix -->
