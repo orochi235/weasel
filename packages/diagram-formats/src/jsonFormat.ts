@@ -1,5 +1,5 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
-import { diagramThemeErrors } from '@weasel-js/diagram';
+import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
@@ -96,13 +96,18 @@ function read(text: string): ImportResult {
     const errors = diagramThemeErrors(theme);
     if (errors.length > 0) throw new Error(`A weasel diagram document whose theme does not check: ${errors.join('; ')}`);
   }
-  const { format: _f, version, ...document } = json as DiagramJson;
+  const { version } = json as DiagramJson;
   // Files written before pages had kinds hold only graphs.
-  const pages = document.pages.map((p) => {
+  const pages = (json as DiagramJson).pages.map((p) => {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
     return version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page;
   });
-  return { document: { ...document, pages }, warnings: [] };
+  const document: DiagramDocument = {
+    pages,
+    ...(cross !== undefined ? { crossPageEdges: cross as DataEdge[] } : {}),
+    ...(theme !== undefined ? { theme: theme as DiagramDocument['theme'] } : {}),
+  };
+  return { document, warnings: [] };
 }
 
 /** The first id two pages share, or two nodes, containers, lanes, or clusters anywhere in the document; `null` for none.

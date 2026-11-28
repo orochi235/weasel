@@ -96,6 +96,15 @@ describe('DIAGRAM_JSON', () => {
   });
 });
 
+describe('DIAGRAM_JSON top-level keys', () => {
+  it('reads only a document\'s own keys, so an unknown one does not survive a round trip', () => {
+    const text = JSON.stringify({ format: 'weasel-diagram', version: 2, pages: [], theme: 'paper', foo: { bar: 1 } });
+    const { document } = DIAGRAM_JSON.read!(text) as ImportResult;
+    expect(document).toEqual({ pages: [], theme: 'paper' });
+    expect(DIAGRAM_JSON.write!(document).text).not.toContain('foo');
+  });
+});
+
 describe('DIAGRAM_JSON page items', () => {
   const file = (data: object) =>
     JSON.stringify({ format: 'weasel-diagram', version: 2, pages: [{ id: 'p', width: 10, height: 10, data }] });
