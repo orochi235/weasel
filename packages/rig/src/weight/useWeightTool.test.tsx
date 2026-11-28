@@ -261,6 +261,13 @@ describe('useWeightTool', () => {
     expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
   });
 
+  it('draws its dots gray when the active joint is gone from the skeleton', () => {
+    const t = setup();
+    t.state.setActive('gone', t.rig);
+    const fills = t.painted(0).map((c) => (c as { fill?: { paint: { color: string } } }).fill?.paint.color);
+    expect(new Set(fills)).toEqual(new Set(['#8a94a3']));
+  });
+
   it('declines to paint with no joint active', () => {
     const t = setup();
     expect(t.stroke([[110, 120]])).toBe(false);

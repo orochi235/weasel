@@ -69,7 +69,10 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
   const overlay = useMemo(() => createBoneOverlay({
     id: 'bone-tool-skeleton',
     skeleton: () => env.shown() ?? env.placed()?.skeleton ?? null,
-    active: () => activeJointIn(state, env.placed()?.id),
+    active: () => {
+      const at = env.placed();
+      return activeJointIn(state, at?.id, env.shown() ?? at?.skeleton);
+    },
     subscribe: env.listen,
     jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
   }), [env, state, kitSettings]);

@@ -60,18 +60,22 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
   const kitSettings = useKitSettings();
   const overlay = useMemo(() => {
     const listen = (fn: () => void) => listenAll(state.listen, opts.current.subscribe)(fn);
+    const active = () => {
+      const at = env.placed();
+      return activeJointIn(state, at?.id, at?.skeleton);
+    };
     return [
       createWeightOverlay({
         id: 'weight-tool-points',
         paths: () => weighedPaths(env),
-        active: () => activeJointIn(state, env.placed()?.id),
+        active,
         subscribe: listen,
         pointRadiusPx: () => kitSettings.get('targets.weightPointRadiusPx'),
       }),
       createBoneOverlay({
         id: 'weight-tool-skeleton',
         skeleton: () => env.placed()?.skeleton ?? null,
-        active: () => activeJointIn(state, env.placed()?.id),
+        active,
         subscribe: listen,
         jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
       }),
