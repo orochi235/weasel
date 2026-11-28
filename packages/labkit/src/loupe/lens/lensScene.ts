@@ -245,16 +245,13 @@ export function setLensOps<C>(
   const from = bodyOf(scene, lensId);
   if (from === null) return [];
   const ids = idsFor(lensId);
-  const keys = Object.keys(patch).sort().join(',');
   const label = 'set lens';
-  const coalesceKey = `lens:${lensId}:${keys}`;
   const ops: Op[] = [
     coreOps.setData<LensNodeData<C>>({
       id: ids.body,
       from,
       to: { ...from, ...patch },
       label,
-      coalesceKey,
     }),
   ];
   const body = scene.get(ids.body);
@@ -262,7 +259,7 @@ export function setLensOps<C>(
   const factor = patch.factor ?? from.factor;
   if (factor !== from.factor && from.aim !== 'glass' && body && reticle) {
     const to = patchAt(body.pose, factor, center(reticle.pose));
-    ops.push(coreOps.setPose({ id: ids.reticle, from: reticle.pose, to, label, coalesceKey }));
+    ops.push(coreOps.setPose({ id: ids.reticle, from: reticle.pose, to, label }));
   }
   return ops;
 }
