@@ -43,7 +43,7 @@ beforeEach(() => {
   // jsdom has no WebGL: each canvas's context reports its session's loss.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function getContext() {
     const state = sessions.at(-1)!;
-    return { isContextLost: () => state.lost } as never;
+    return { isContextLost: () => state.lost, getExtension: () => null } as never;
   });
 });
 afterEach(() => {
@@ -80,6 +80,17 @@ describe('headless page, context loss', () => {
     const lostContext = { isContextLost: () => true };
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(() => (sessions.length > 1 ? null : lostContext) as never);
     await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/unavailable/);
+    expect(sessions).toHaveLength(2);
+    expect(root[PAGE_GLOBAL]!.usable()).toBe(false);
+  });
+
+  it('reports itself unusable as soon as it replaces a session lost during a render, if the page gets no new context', async () => {
+    serveHeadlessPage();
+    await root[PAGE_GLOBAL]!.render(request());
+    sessions[0]!.loseNext = true;
+    const lostContext = { isContextLost: () => sessions[0]!.lost };
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(() => (sessions.length > 1 ? null : lostContext) as never);
+    await expect(root[PAGE_GLOBAL]!.render(request())).rejects.toThrow(/context is lost/);
     expect(sessions).toHaveLength(2);
     expect(root[PAGE_GLOBAL]!.usable()).toBe(false);
   });
