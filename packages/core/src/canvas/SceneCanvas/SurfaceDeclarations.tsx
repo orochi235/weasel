@@ -2,6 +2,17 @@ import { CanvasView, type CanvasViewProps } from '../CanvasView';
 import { ViewMarker } from '../ViewMarker';
 import type { SurfaceContribution } from '../surfaceContribution';
 
+/** A React key for each of `ids` under `prefix`, a repeated id numbered after its first, so every declaration
+ *  mounts and the surface's registry decides which one holds the id. */
+function keysFor(prefix: string, ids: readonly string[]): string[] {
+  const met = new Map<string, number>();
+  return ids.map((id) => {
+    const n = met.get(id) ?? 0;
+    met.set(id, n + 1);
+    return n === 0 ? `${prefix}:${id}` : `${prefix}:${id}#${n}`;
+  });
+}
+
 /** The views and markers a `<SceneCanvas>` declares on its surface: its
  *  `views` prop, its contributions' views, views added through the handle,
  *  then its contributions' markers. */
@@ -10,12 +21,20 @@ export function SurfaceDeclarations({ views, entries, added }: {
   entries: readonly SurfaceContribution[];
   added: readonly CanvasViewProps[];
 }) {
+  const given = views ?? [];
+  const contributed = entries.flatMap((e) => e.views ?? []);
+  const markers = entries.flatMap((e) => e.markers ?? []);
+  const keys = (prefix: string, list: readonly { id: string }[]) => keysFor(prefix, list.map((v) => v.id));
+  const givenKeys = keys('prop', given);
+  const contributedKeys = keys('contribution', contributed);
+  const addedKeys = keys('added', added);
+  const markerKeys = keys('marker', markers);
   return (
     <>
-      {views?.map((v, i) => <CanvasView key={v.id} {...v} order={v.order ?? i} />)}
-      {entries.flatMap((e) => e.views ?? []).map((v) => <CanvasView key={`contribution:${v.id}`} {...v} />)}
-      {added.map((v) => <CanvasView key={`added:${v.id}`} {...v} />)}
-      {entries.flatMap((e) => e.markers ?? []).map((m) => <ViewMarker key={`contribution:${m.id}`} {...m} />)}
+      {given.map((v, i) => <CanvasView key={givenKeys[i]} {...v} order={v.order ?? i} />)}
+      {contributed.map((v, i) => <CanvasView key={contributedKeys[i]} {...v} />)}
+      {added.map((v, i) => <CanvasView key={addedKeys[i]} {...v} />)}
+      {markers.map((m, i) => <ViewMarker key={markerKeys[i]} {...m} />)}
     </>
   );
 }
