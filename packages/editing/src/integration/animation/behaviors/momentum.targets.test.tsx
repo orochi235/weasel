@@ -4,7 +4,7 @@ import { createScene, effectivePose } from '@weasel-js/core/engine';
 import type { RectPose, GestureContext } from '@weasel-js/core/engine';
 import { moveGestureAdapter } from '../../../actions/move/gestureAdapter';
 import { moveEndForTests as moveEnd } from '@weasel-js/core/test-seams';
-import { tweenPose, scenePoseTarget, momentum, type MomentumOptions } from '@weasel-js/core';
+import { tweenPose, springPose, scenePoseTarget, momentum, type MomentumOptions } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
 
 function makeClock() {
@@ -53,7 +53,7 @@ function flick(opts: Partial<MomentumOptions> = {}, vx = 1250, vy = 0) {
     for (let i = 0; i < 4000 && result.current.isActive(); i++) clock.advance(16);
     clock.advance(16);
   };
-  return { clock, animator: result.current, scene, a, beh, ctxFor, shown, settle, entries, answer };
+  return { clock, animator: result.current, scene, a, adapter, beh, ctxFor, shown, settle, entries, answer };
 }
 
 describe('momentum over a scene', () => {
@@ -153,6 +153,35 @@ describe('momentum over a scene', () => {
     expect(shown().x).toBe(200);
     expect(scene.overrides.has(a)).toBe(false);
     expect(scene.historyEntries().length).toBe(entries);
+  });
+
+  it('runs under the node\'s pose key, so canceling that key stops the coast where it stands', () => {
+    const { clock, animator, scene, a, shown, entries } = flick();
+    clock.advance(16);
+    clock.advance(16);
+    expect(animator.isActive(`pose:${a}`)).toBe(true);
+    animator.cancelKey(`pose:${a}`);
+    expect(animator.isActive()).toBe(false);
+    const stood = scene.get(a)!.pose.x;
+    expect(stood).toBeGreaterThan(20);
+    expect(shown().x).toBe(stood);
+    expect(scene.historyEntries().length).toBe(entries + 1);
+  });
+
+  it('gives the node to a springPose that takes it, recording no flick and leaving the spring\'s destination', () => {
+    const { clock, animator, scene, a, adapter, shown, settle, entries } = flick();
+    clock.advance(16);
+    clock.advance(16);
+    const before = shown().x;
+    springPose(animator, adapter, { id: a, to: at(200) });
+    expect(shown().x).toBeCloseTo(before);
+    expect(scene.get(a)!.pose.x).toBe(200);
+    settle();
+    expect(scene.get(a)!.pose.x).toBe(200);
+    expect(shown().x).toBe(200);
+    expect(scene.historyEntries().length).toBe(entries + 1);
+    scene.undo();
+    expect(scene.get(a)!.pose.x).toBe(0);
   });
 
   it('a new drag of the coasting node stops it and records it where it stands', () => {

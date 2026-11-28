@@ -57,7 +57,8 @@ const SAMPLES = scratchKey<PointerSample[]>('momentum.samples');
  * The whole flick, coast included, records as one undoable transform, written
  * once it comes to rest. Over an adapter with `poseTarget`, which a
  * scene-backed one has, each node coasts on its own pose target, so anything
- * else animating it adds; over one without, the coast is shown through
+ * else animating it adds, and it runs under the node's `pose:<id>` key, which
+ * `cancelKey`, `pauseKey`, and `isActive` reach; over one without, the coast is shown through
  * `previewPoses`, or written through `setPose` each frame. Dragging a node
  * again while it coasts stops the coast and records it where it stands. A
  * `tweenPose` or `springPose` of a coasting node ends its coast. A node
