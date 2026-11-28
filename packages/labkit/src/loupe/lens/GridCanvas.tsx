@@ -68,7 +68,9 @@ export function GridCanvas<C>({
     let live = true;
     const timer = setTimeout(() => {
       const asked = latest.current;
-      void source.capture?.(asked).then(
+      if (!source.capture) return;
+      const capture = source.capture.bind(source);
+      void (async () => capture(asked))().then(
         (got) => {
           if (!live) return;
           if ('reason' in got) {

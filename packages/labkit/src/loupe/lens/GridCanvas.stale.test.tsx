@@ -62,3 +62,23 @@ test.each([
     expect(vi.mocked(drawPixelGrid)).not.toHaveBeenCalled();
   },
 );
+
+test('treats a capture that throws before returning a promise as a failed capture', async () => {
+  const capture = vi.fn(() => {
+    throw new Error('gone');
+  });
+  const errors: unknown[] = [];
+  const onError = (e: ErrorEvent) => {
+    errors.push(e.error);
+    e.preventDefault();
+  };
+  window.addEventListener('error', onError);
+  try {
+    render(<GridCanvas source={{ ...source, capture }} request={request} />);
+    await settle();
+  } finally {
+    window.removeEventListener('error', onError);
+  }
+  expect(capture).toHaveBeenCalledTimes(1);
+  expect(errors).toEqual([]);
+});
