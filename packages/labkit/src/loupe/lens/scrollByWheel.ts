@@ -67,9 +67,10 @@ function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: n
 /**
  * Scrolls the nearest element at or above `from` that a user could scroll in the wheel's direction, as a browser does
  * for a trusted wheel and does not for a dispatched one. Returns whether the wheel was spent: something moved, or a
- * scroller's `overscroll-behavior` ended the chain.
+ * scroller's `overscroll-behavior` ended the chain. A Ctrl+wheel, a pinch, scrolls nothing.
  */
 export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
+  if (wheel.ctrlKey) return false;
   for (let el: Element | null = from; el; el = parentOf(el)) {
     const { x: dx, y: dy } = wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
     const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);

@@ -99,6 +99,14 @@ it('scrolls an RTL scroller left from its right end and right from its left, and
   }
 });
 
+it('scrolls nothing for a Ctrl+wheel, which a browser takes as a pinch zoom', () => {
+  const root = tallRoot();
+  expect(scrollByWheel(document.body, new WheelEvent('wheel', { deltaY: 40, ctrlKey: true }))).toBe(
+    false,
+  );
+  expect(root.scrollBy).not.toHaveBeenCalled();
+});
+
 it.each(['contain', 'none'])(
   'spends the wheel at a scroller at its end whose overscroll-behavior is %s, leaving the page alone',
   (behavior) => {
