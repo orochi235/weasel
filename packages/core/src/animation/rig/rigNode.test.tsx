@@ -186,4 +186,16 @@ describe('useRigNode', () => {
     act(() => { scene.undo(); });
     expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(100);
   });
+
+  it('leaves out, with a warning, a skinned node with no path to bend', () => {
+    const { scene, rig, sleeve } = rigScene();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bare = scene.add({ kind: 'mark', layer: 'main', parent: rig, pose: BOX, data: { skin: SLEEVE } });
+    const { seen } = mount(scene, rig);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(bare));
+    seen[0].pose({ lower: { rotation: Math.PI / 2 } });
+    expect(scene.overrides.read(sleeve)?.path).toBeDefined();
+    expect(scene.overrides.read(bare)).toBeUndefined();
+    warn.mockRestore();
+  });
 });
