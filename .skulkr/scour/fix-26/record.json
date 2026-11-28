@@ -1,0 +1,308 @@
+{
+ "run": 26,
+ "area": "labkit.loupe.lens",
+ "commit": "45420e482c1e8f48ee31067e31b23b07a50fc727",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 1,
+ "started": "2026-11-28T14:31:12.889Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "45420e482c1e8f48ee31067e31b23b07a50fc727",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/cloneSource.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] A Live lens's copy kept its elements' `name` attributes (scour): fixed d35e0c57b0. `stillCopy` now removes `name` from every copied element except `<slot>`, where it used to remove it only from radios. A new test in `cloneSource.test.ts` failed before the fix and passes after. A changeset (`loupe-copy-drops-names.md`) is included. The same change also stops a copied `<details name>` from joining the trial's accordion.",
+     "sha": "d35e0c57b0"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour26-labkit.loupe.lens-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 54,
+     "total": 54
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5049364,
+   "minutes": 8.187816666666667
+  },
+  {
+   "n": 2,
+   "on": "f45ebfefdff9250d66968a085494a0cd48deb9d5",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/cloneSource.ts",
+      "packages/labkit/src/loupe/lens/Lens.less"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] interior probe can't land on a Live lens's inert copy (scour): fixed 26944d72d3",
+     "sha": "26944d72d3"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour26-labkit.loupe.lens-b2",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 56,
+     "total": 56
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6852622,
+   "minutes": 7.055383333333333
+  },
+  {
+   "n": 3,
+   "on": "44930128fd098e2d402251394776004386929b42",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/GridCanvas.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] The Pixel grid drew the previous capture at the new zoom and size (scour): fixed 6dea5a75d3. Each capture the grid keeps now records the zoom factor, size and DPR it was asked for. The grid clears whenever one of them differs from the current request, and stays cleared until a capture for the new values lands, or for good if that capture fails. Reticle moves are not part of the check, so the grid doesn't blink off during a drag. A follow-up commit, a7d8ac1b66, applies biome formatting and has no trailer.",
+     "sha": "6dea5a75d3"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour26-labkit.loupe.lens-b3",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 59,
+     "total": 59
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5688848,
+   "minutes": 6.053916666666667
+  },
+  {
+   "n": 4,
+   "on": "28602897a5eda787250deefbcaea38498669d4d7",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/intoFrames.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] intoFrames used the frame's horizontal scale for the y axis too (scour): fixed bb8fdbc732. It now takes the y scale from `box.height / offsetHeight` and uses it for `top` and `y`. A new jsdom test, `packages/labkit/src/loupe/lens/intoFrames.test.ts`, failed before the fix (got y 25, expected 50). The commit also adds the changeset `lens-wheel-into-unevenly-scaled-frame.md`. A follow-up commit, e0c7a5ba58, only reformats those files to biome's style and has no trailer.",
+     "sha": "bb8fdbc732"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour26-labkit.loupe.lens-b4",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 56,
+     "total": 56
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.4494186,
+   "minutes": 6.024333333333334
+  },
+  {
+   "n": 5,
+   "on": "2286d578acfa640808e4f223071a615a68a38a28",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] canceled quick-lens press counts as a tap and closes the lens (scour): fixed fbc6c2f3df",
+     "sha": "fbc6c2f3df"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour26-labkit.loupe.lens-b5",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 62,
+     "total": 62
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.42947959999999996,
+   "minutes": 6.11805
+  },
+  {
+   "n": 6,
+   "on": "0f1d0f5c0ea9c9207181dd6cfef4feae518b400f",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/lensApi.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] New lens body hangs off the edge of a small lab body (scour): fixed 105c8d13e6",
+     "sha": "105c8d13e6"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour26-labkit.loupe.lens-b6",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 54,
+     "total": 54
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.3774878,
+   "minutes": 5.857566666666667
+  },
+  {
+   "n": 7,
+   "on": "3f6a307a1d7b50205f863539ecb18849806c8f03",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/lensShapes.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] scour: a Follow lens's reticle took the press meant for its own body. fixed ba4de43065",
+     "sha": "ba4de43065"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour26-labkit.loupe.lens-b7",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 55,
+     "total": 55
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5069034,
+   "minutes": 9.364883333333333
+  },
+  {
+   "n": 8,
+   "on": "1592b781f28efee23482909901acb30292a44b3b",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lens/LensSlot.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] the Difference view never closes its copy of the base capture when the comparison capture throws synchronously (scour) — fixed 27148c9108",
+     "sha": "27148c9108"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour26-labkit.loupe.lens-b8",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 60,
+     "total": 60
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5452266,
+   "minutes": 7.1274
+  }
+ ]
+}
