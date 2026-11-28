@@ -138,3 +138,27 @@ it('closes the base capture copy when the compared capture throws before returni
   expect(view.container.textContent).toContain('no comparison here');
   expect(copies.map((c) => [c.name, c.closed])).toEqual([['copy of base', true]]);
 });
+
+it('says why Difference is blank when its Pixels source answers but has no capture', () => {
+  const pixels: LensSource<string> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => true,
+    subscribe: () => () => {},
+    attach: () => ({ update() {}, detach() {} }),
+  };
+  const view = render(
+    <LensSlot
+      lens={{ lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' } as LensIds}
+      settings={{ ...LENS_DEFAULTS, source: 'pixels', compare: 'b', view: 'difference' }}
+      sources={{ pixels }}
+      reticle={{ x: 10, y: 20 }}
+      size={{ width: 40, height: 40 }}
+      describe={(c) => `vs ${c}`}
+    />,
+  );
+  expect(view.container.querySelector('.lk-lens-reason')?.textContent).toBe(
+    'Pixels unavailable: the source has no capture',
+  );
+});

@@ -23,6 +23,7 @@ import {
   requestsOf,
   resolveSource,
   shownSource,
+  sourceStatus,
   unavailableText,
 } from './lensSource';
 import type { LensSettings, LensSourceKind } from './lensTypes';
@@ -46,7 +47,7 @@ export function useLensResolution<C>(
   // The snapshot only drives a re-render when availability changes; the
   // resolution is read fresh from the sources themselves.
   useSyncExternalStore(subscribe, () =>
-    LENS_SOURCE_KINDS.map((k) => String(sources[k]?.status())).join('|'),
+    LENS_SOURCE_KINDS.map((k) => String(sourceStatus(sources[k]))).join('|'),
   );
   return resolveSource(wanted, sources);
 }
@@ -122,7 +123,7 @@ async function ownCapture(take: () => Promise<OwnedCapture>): Promise<OwnedCaptu
 function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotProps<C>) {
   const pixels = sources.pixels;
   const subscribe = useCallback((fn: () => void) => pixels?.subscribe(fn) ?? (() => {}), [pixels]);
-  const status = useSyncExternalStore(subscribe, () => pixels?.status() ?? 'not provided');
+  const status = useSyncExternalStore(subscribe, () => sourceStatus(pixels));
   // Bumped by anything the source says may have changed, such as the story under the reticle.
   const [tick, setTick] = useState(0);
   useEffect(() => subscribe(() => setTick((n) => n + 1)), [subscribe]);

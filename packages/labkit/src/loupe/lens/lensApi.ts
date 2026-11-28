@@ -17,7 +17,7 @@ import { type RefObject, useCallback, useRef } from 'react';
 import type { LensAttachment } from './LensOverlay';
 import { type LensActionApi, MAX_LENSES } from './lensActionDefs';
 import { addLensOps, aimAt, lensesOf, lensIdsOf, settingsOf } from './lensScene';
-import type { LensSources } from './lensSource';
+import { type LensSources, sourceStatus } from './lensSource';
 import { BODY_SIZE, type LensScene, type LensSourceKind, type LoupePoint } from './lensTypes';
 
 const samePose = (a: RectPose, b: RectPose): boolean =>
@@ -222,8 +222,7 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       hold(lensId, at);
     },
     unfollow: release,
-    sourceAvailable: (kind: LensSourceKind) =>
-      refs.sources.current[kind]?.status() ?? 'not provided',
+    sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind]),
     ...(refs.compare && {
       openCompareMenu: (lensId: string) => refs.compare?.current?.(lensId),
     }),
