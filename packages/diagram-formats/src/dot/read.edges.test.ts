@@ -36,3 +36,17 @@ describe('reading DOT styles and arrowheads', () => {
     expect(warnings).toEqual(['DOT arrowheads drawn pointing the other way: inv, oinv, invempty.']);
   });
 });
+
+describe('reading DOT positions', () => {
+  it('places the page around visible nodes only', () => {
+    const p = page('graph { a [pos="0,0", width=1, height=1]; b [pos="2,0", width=1, height=1]; z [pos="-10,0", style=invis] }');
+    expect(p.data.nodes.map((n) => n.at)).toEqual([{ x: 0, y: 0 }, { x: 144, y: 0 }]);
+    expect(p.width).toBe(216);
+  });
+
+  it('keeps positions when only an invisible node has none', () => {
+    const { document, warnings } = readDot('graph { a [pos="0,0"]; z [style=invis] }');
+    expect(asGraph(document.pages[0]!).data.nodes[0]!.at).toEqual({ x: 0, y: 0 });
+    expect(warnings).toEqual(['DOT invisible nodes and edges were left out: z.']);
+  });
+});

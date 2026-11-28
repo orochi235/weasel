@@ -387,13 +387,12 @@ export function readDot(text: string): ImportResult {
   const root = r.root;
   r.walk(graph.stmts, root);
   r.dropUninherited();
-  let nodes = [...r.nodes].map(([id, attrs]) => readNode(r, id, attrs));
-  const placed = positions(nodes, r.nodes, str(root.graph, 'bb'));
-  if (placed !== null) nodes = placed.nodes;
-  else if ([...r.nodes.values()].some((a) => a.has('pos'))) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'pos');
   const unseen = new Set([...r.nodes].filter(([, attrs]) => isInvisible(attrs)).map(([id]) => id));
   for (const id of unseen) r.warnings.list('DOT invisible nodes and edges were left out', id);
-  nodes = nodes.filter((n) => !unseen.has(n.id));
+  let nodes = [...r.nodes].filter(([id]) => !unseen.has(id)).map(([id, attrs]) => readNode(r, id, attrs));
+  const placed = positions(nodes, r.nodes, str(root.graph, 'bb'));
+  if (placed !== null) nodes = placed.nodes;
+  else if (nodes.some((n) => r.nodes.get(n.id)!.has('pos'))) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'pos');
   const seen = (graph.strict ? strictEdges(r.edges, graph.directed) : r.edges).filter((e) => {
     if (unseen.has(e.tail.id) || unseen.has(e.head.id)) return false;
     if (!isInvisible(e.attrs)) return true;
