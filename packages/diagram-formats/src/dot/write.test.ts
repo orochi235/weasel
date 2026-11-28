@@ -153,6 +153,14 @@ describe('writing DOT', () => {
     ]);
   });
 
+  it('leaves out, with a warning, a connector whose end is on no shape or box of the page', () => {
+    const data: DiagramData = { nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'z' }] };
+    const { text, warnings } = writeDot(pageOf(data));
+    expect(text).toContain('a -> b');
+    expect(text).not.toContain('z');
+    expect(warnings).toEqual(['DOT connectors whose ends are not on their page were left out.']);
+  });
+
   it('warns that a shape\'s own ports and port labels were dropped, carried from a scene as `ports` alone', () => {
     const data: DiagramData = {
       nodes: [{ id: 'a', ports: [{ id: 'n', at: { u: 0.5, v: 0 }, label: 'top' }, { id: 'e', at: { u: 1, v: 0.5 } }] }, { id: 'b' }],

@@ -63,6 +63,14 @@ describe('writing a Mermaid requirement diagram', () => {
     expect(warnings).toContain('Mermaid relationships are one of seven kinds, named in their label; others were written as traces.');
   });
 
+  it('leaves out, with a warning, a relationship whose end is not on the page', () => {
+    const { text, warnings } = writeRequirementDiagram({ pages: [{
+      kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'a' }], edges: [{ from: 'a', to: 'z', label: '<<traces>>' }] },
+    }] });
+    expect(text).not.toContain('-> z');
+    expect(warnings).toEqual(['Mermaid connectors whose ends are not on their page were left out.']);
+  });
+
   it('writes a field name of several words as one, with a warning, so the text reads back', () => {
     const { text, warnings } = writeRequirementDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
       nodes: [{ id: 'r', rows: [{ kind: 'label', text: 'R' }, { kind: 'divider' }, { kind: 'field', label: 'risk level', value: 'high' }] }], edges: [],
