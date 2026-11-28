@@ -174,3 +174,22 @@ it('scrolls sideways for a Shift+wheel that has only a vertical delta', () => {
     el.remove();
   }
 });
+
+it('hands the axis a scroller cannot take to the page, and scrolls the scroller on the other', () => {
+  const root = tallRoot();
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 300,
+    clientHeight: 100,
+    scrollHeight: 100,
+    scrollLeft: 0,
+  });
+  el.style.overflowX = 'auto';
+  try {
+    expect(scrollByWheel(el, new WheelEvent('wheel', { deltaX: 20, deltaY: 40 }))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: 20, top: 0 });
+    expect(root.scrollBy).toHaveBeenCalledWith({ left: 0, top: 40 });
+  } finally {
+    el.remove();
+  }
+});
