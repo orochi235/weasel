@@ -104,11 +104,14 @@ const OUTLINES: Readonly<Record<string, Outline>> = {
  *  Graphviz ignores attributes it doesn't know, so it draws the shape and a diagram reads the name. */
 export const OUTLINE_ATTR = 'weasel_outline';
 
+/** A DOT shape, with the style word and the ring count it draws an outline with. */
+export interface ShapeName { shape: string; rounded?: boolean; peripheries?: number; missing?: true; marked?: true }
+
 /** Outlines DOT names differently, or draws as a rounded box. A stadium shares the rounded box with
  *  `roundRect`, so it is `marked` to come back as itself. */
-const SHAPE_NAMES: Readonly<Record<string, { shape: string; rounded?: boolean; marked?: true }>> = {
+const SHAPE_NAMES: Readonly<Record<string, ShapeName>> = {
   stadium: { shape: 'box', rounded: true, marked: true }, roundRect: { shape: 'box', rounded: true }, trapezoid: { shape: 'trapezium' },
-  cube: { shape: 'box3d' }, doubleEllipse: { shape: 'doublecircle' },
+  cube: { shape: 'box3d' }, doubleEllipse: { shape: 'ellipse', peripheries: 2 },
 };
 
 /** The outlines DOT has a shape of the same name for. */
@@ -116,16 +119,17 @@ const SAME_NAMES: ReadonlySet<string> = new Set([
   'diamond', 'ellipse', 'hexagon', 'parallelogram', 'cylinder', 'note', 'folder', 'octagon', 'triangle',
 ]);
 
-/** The outline a shape and style draw as, or `null` for a shape the diagram has none for. */
-export function outlineOf(shape: string, styles: readonly string[]): Outline | null {
+/** The outline a shape, its style, and its count of rings draw as, or `null` for a shape the diagram has none for. */
+export function outlineOf(shape: string, styles: readonly string[], peripheries = 1): Outline | null {
   const outline = getOwn(OUTLINES, shape.toLowerCase());
   if (outline === undefined) return null;
+  if (outline === 'ellipse' && peripheries >= 2 && shape.toLowerCase() !== 'point') return 'doubleEllipse';
   return outline === 'rect' && styles.includes('rounded') ? 'roundRect' : outline;
 }
 
 /** The shape and the style word an outline writes as; a drawn path as a box, and a name DOT has no
  *  shape for as a box marked `missing`. `marked` asks for {@link OUTLINE_ATTR}. */
-export function shapeOf(outline: Outline | undefined): { shape: string; rounded?: boolean; missing?: true; marked?: true } {
+export function shapeOf(outline: Outline | undefined): ShapeName {
   if (outline === undefined || typeof outline !== 'string' || outline === 'rect') return { shape: 'box' };
   return getOwn(SHAPE_NAMES, outline) ?? (SAME_NAMES.has(outline) ? { shape: outline } : { shape: 'box', missing: true, marked: true });
 }

@@ -51,7 +51,7 @@ function color(out: GraphOut, key: string, value: string | undefined): string | 
 }
 
 function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
-  const { shape, rounded, missing, marked } = shapeOf(node.outline);
+  const { shape, rounded, peripheries, missing, marked } = shapeOf(node.outline);
   if (missing) out.warnings.add('DOT has no shape for some outlines; they were written as boxes.');
   const own = changed(nodeStyleIn(out, node), nodeStyleIn(out));
   const dash = nodeStyleIn(out, node).dash;
@@ -63,6 +63,7 @@ function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
   return attrList([
     `label=${quoteLabel(nodeLines(node, out.warnings, 'DOT'))}`,
     shape !== 'box' ? `shape=${shape}` : null,
+    peripheries !== undefined ? `peripheries=${peripheries}` : null,
     ownStyle ? `style="${styles.join(',')}"` : null,
     marked ? `${OUTLINE_ATTR}=${dotId(node.outline as string)}` : null,
     color(out, 'fillcolor', own.fill), color(out, 'color', own.stroke), color(out, 'fontcolor', own.text),
