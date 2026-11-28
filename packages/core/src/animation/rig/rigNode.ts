@@ -215,22 +215,26 @@ export interface UseRigNodeOptions<TPose>
  * over the placement and the pose of every joint the skeleton still names. Animations go on
  * running on the target they were started on and show through the new one, so a joint that
  * was renamed stops moving. A bake leaves it at the bind pose and unplaced, since the nodes it
- * binds then hold the baked frame as their rest.
+ * binds then hold the baked frame as their rest. While the rig node is deleted or has no
+ * skeleton, the last rig holds.
  */
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const { scene, node, apply, descriptor, restPath, painting } = options;
   const version = useSyncExternalStore(scene.subscribe, scene.getVersion);
   const painted = useSyncExternalStore(painting?.listen ?? noWord, painting?.painted ?? unpainted);
+  const readNow = (): Reading =>
+    read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted);
   const next = useMemo(
-    () => read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted),
+    // A rig node deleted, or its skeleton taken away, keeps the last rig: an undo can bring it back.
+    () => ((scene.get(node)?.data as RigNodeData | null | undefined)?.skeleton ? readNow() : null),
     // `version` is what says the scene may answer differently.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scene, node, descriptor, version, painted],
   );
   // Each read makes new objects; the rig must outlive a read that found nothing changed.
-  const [held, setHeld] = useState(next);
-  const parts = sameRefs(held, next) ? held : next;
-  if (parts !== held) setHeld(next);
+  const [held, setHeld] = useState(() => next ?? readNow());
+  const parts = next === null || sameRefs(held, next) ? held : next;
+  if (parts !== held) setHeld(parts);
   const dangling = parts.dangling.join(', ');
   useEffect(() => {
     if (dangling) console.warn(`useRigNode: nodes under rig "${node}" name joints its skeleton lacks, and are left out: ${dangling}.`);

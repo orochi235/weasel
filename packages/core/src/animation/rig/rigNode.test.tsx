@@ -177,4 +177,13 @@ describe('useRigNode', () => {
     rerender(<Probe descriptor={shifted} />);
     expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(110);
   });
+
+  it('keeps its rig while its node is deleted, and reads it again when an undo brings it back', () => {
+    const { scene, rig } = rigScene();
+    const { seen } = mount(scene, rig);
+    act(() => { scene.remove(rig); });
+    expect(seen[seen.length - 1]).toBe(seen[0]);
+    act(() => { scene.undo(); });
+    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(100);
+  });
 });
