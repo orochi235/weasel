@@ -1,7 +1,7 @@
 import { layoutBoxOf } from '@weasel-js/core';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from './lensSource';
 import type { LoupePoint } from './lensTypes';
-import { probeUnderLens } from './probeUnderLens';
+import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
 import type { Remeasurable } from './useLensRemeasure';
 
 /** Options for {@link createCloneSource}. */
@@ -15,9 +15,6 @@ export interface CloneSourceOptions {
 /** A Live source that copies the DOM under each reticle into the lens, and can be told to look again. */
 export interface CloneSource<C> extends LensSource<C>, Remeasurable {}
 
-/** Marks a copy, so a hit test under a lens never lands on another lens's copy. */
-const COPY_ATTR = 'data-lk-copy';
-
 /** The root under `client`, skipping every lens's copy and any root holding the lens itself, which would copy its own
  *  copy on every frame; found with the lens layer stood down. */
 function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): HTMLElement | null {
@@ -27,7 +24,7 @@ function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): HTMLEl
     () => slot.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? [],
   );
   for (const el of stack) {
-    if (el.closest(`[${COPY_ATTR}]`)) continue;
+    if (el.closest(`[${LENS_COPY_ATTR}]`)) continue;
     const root = el.closest<HTMLElement>(selector);
     if (root && !root.contains(slot)) return root;
   }
@@ -77,15 +74,16 @@ function mirrorState(root: Element, copy: Element): void {
 const STATE_EVENTS = ['scroll', 'input', 'change'] as const;
 
 /**
- * Takes the live behavior out of a copy before it is connected: a named radio would join the trial's own radio group
- * and uncheck its checked one, a control naming a form by `form` would be submitted with the trial's, an id would
- * answer the trial's own `getElementById`, `for` and `url(#…)` lookups, a frame, object or embed would load its page
- * again, and autoplaying media would start a second time.
+ * Takes the live behavior out of a copy before it is connected: a name would answer the trial's `getElementsByName`
+ * and `document[name]` lookups, put a radio in the trial's radio group (unchecking its checked one) and a `<details>`
+ * in its accordion, a control naming a form by `form` would be submitted with the trial's, an id would answer the
+ * trial's own `getElementById`, `for` and `url(#…)` lookups, a frame, object or embed would load its page again, and
+ * autoplaying media would start a second time.
  */
 function stillCopy(copy: Element): void {
   for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
-  for (const radio of copy.querySelectorAll<HTMLInputElement>('input[type="radio" i][name]'))
-    radio.removeAttribute('name');
+  for (const el of [copy, ...copy.querySelectorAll('[name]')])
+    if (el.localName !== 'slot') el.removeAttribute('name');
   for (const control of copy.querySelectorAll('[form]')) control.removeAttribute('form');
   for (const frame of copy.querySelectorAll('iframe, frame, embed')) {
     frame.removeAttribute('src');
@@ -121,7 +119,7 @@ class CloneCell {
   ) {
     this.box = slot.ownerDocument.createElement('div');
     this.box.className = 'lk-lens-copy';
-    this.box.setAttribute(COPY_ATTR, '');
+    this.box.setAttribute(LENS_COPY_ATTR, '');
     this.box.inert = true;
     slot.append(this.box);
     this.place();

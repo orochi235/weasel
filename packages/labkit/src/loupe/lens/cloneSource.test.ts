@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCloneSource } from './cloneSource';
 import type { LensSourceRequest } from './lensSource';
+import { probeUnderLens } from './probeUnderLens';
 
 const request = (over: Partial<LensSourceRequest<null>> = {}): LensSourceRequest<null> => ({
   lensId: 'lens-0',
@@ -172,6 +173,34 @@ describe('a clone source', () => {
     expect(copy.querySelector('.probe span')?.textContent).toBe('own');
     expect(copy.querySelectorAll('[id]')).toHaveLength(0);
     expect(document.getElementById('t')?.closest('[data-lk-copy]')).toBeNull();
+  });
+
+  it('leaves every name to the trial, so its name lookups never land on the copy', () => {
+    const { slot } = setup(
+      '<p class="probe"><input type="checkbox" name="agree"><form name="settings"></form></p>',
+    );
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    expect(slot.querySelector('.lk-lens-copy input[type="checkbox"]')).not.toBeNull();
+    expect(document.getElementsByName('agree')).toHaveLength(1);
+    expect(document.getElementsByName('settings')).toHaveLength(1);
+    expect((document as unknown as Record<string, unknown>).settings).toBeInstanceOf(
+      HTMLFormElement,
+    );
+  });
+});
+
+describe('a clone source under an interior probe', () => {
+  it('lets the probe land on its copy, and keeps the copy inert otherwise', () => {
+    const { slot } = setup();
+    const layer = document.body.appendChild(document.createElement('div'));
+    layer.className = 'lk-lens-layer';
+    layer.append(slot);
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const copy = slot.querySelector('.lk-lens-copy') as HTMLElement;
+    expect(copy.inert).toBe(true);
+    expect(probeUnderLens(slot, 'interior', () => copy.inert)).toBe(false);
+    expect(probeUnderLens(slot, 'beneath', () => copy.inert)).toBe(true);
+    expect(copy.inert).toBe(true);
   });
 });
 

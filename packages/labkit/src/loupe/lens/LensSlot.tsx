@@ -105,9 +105,12 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 
 type OwnedCapture = LensCapture | { reason: string };
 
-/** `pending`, its bitmap copied the moment it lands: the source's own is good only until that side's next capture. */
-async function ownCapture(pending: Promise<OwnedCapture>): Promise<OwnedCapture> {
-  const got = await pending;
+/**
+ * What `take` captures, its bitmap copied the moment it lands: the source's own is good only until that
+ * side's next capture. A synchronous throw from `take` becomes this side's rejection.
+ */
+async function ownCapture(take: () => Promise<OwnedCapture>): Promise<OwnedCapture> {
+  const got = await take();
   return 'reason' in got ? got : { ...got, bitmap: await createImageBitmap(got.bitmap) };
 }
 
@@ -149,8 +152,8 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
     let live = true;
     const run = async () => {
       const got = await Promise.allSettled([
-        ownCapture(capture(base)),
-        ownCapture(capture({ ...base, conditions: compare })),
+        ownCapture(() => capture(base)),
+        ownCapture(() => capture({ ...base, conditions: compare })),
       ]);
       try {
         if (!live) return;

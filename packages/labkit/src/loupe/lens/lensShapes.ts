@@ -16,7 +16,8 @@ const isRole = (node: unknown, role: LensNodeData<unknown>['role']): boolean =>
   (node as LensNode).layer === 'lenses' && (node as LensNode).data?.role === role;
 
 /** How each node of a lens draws and picks. A body and a reticle are picked by
- *  their whole silhouette; a leader is drawn and never picked. A reticle is
+ *  their whole silhouette; a leader and a Follow reticle, which sits under the
+ *  pointer, are drawn and never picked. A reticle is
  *  drawn in its body's shape, so it reads the body from `scene`, and
  *  answers only for that scene's nodes. */
 export function lensShapes<C>(
@@ -44,7 +45,10 @@ export function lensShapes<C>(
         scene.get(node.id) === node &&
         settingsOf(scene, (node.data as LensNodeData<unknown>).lensId)?.aim !== 'glass',
       paint: (node, p) => [{ kind: 'path', path: patch(node, p), stroke: ring(colors.reticle) }],
-      silhouette: (node, p) => patch(node, p),
+      silhouette: (node, p) =>
+        settingsOf(scene, (node.data as LensNodeData<unknown>).lensId)?.aim === 'follow'
+          ? null
+          : patch(node, p),
     },
     {
       id: 'labkit:lens-leader',

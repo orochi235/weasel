@@ -66,14 +66,18 @@ function regionOf(body: HTMLElement, frame: HTMLElement, view: View | undefined)
   };
 }
 
+/** `v` kept in `[lo, hi]`, or the middle of the two when the span is too short to hold it. */
+const within = (v: number, lo: number, hi: number): number =>
+  lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
+
 /** A new body beside its reticle, in the frame's px, flipped left where the right has no room. */
 function bodyBeside(reticle: LoupePoint, region: Region, n: number): LoupePoint {
   const half = BODY_SIZE / 2;
   const gap = BODY_SIZE * 0.75 + STAGGER * n;
   const x = reticle.x + gap + half > region.right ? reticle.x - gap : reticle.x + gap;
   return {
-    x: clamp(x, region.left + half, region.right - half),
-    y: clamp(reticle.y + STAGGER * n, region.top + half, region.bottom - half),
+    x: within(x, region.left + half, region.right - half),
+    y: within(reticle.y + STAGGER * n, region.top + half, region.bottom - half),
   };
 }
 

@@ -19,7 +19,15 @@ interface Read {
   dpr: number;
   mask: Uint8Array | null;
   columns: number;
+  /** The request it answered, by the fields the draw lays its lines out with. */
+  asked: Pick<LensSourceRequest<unknown>, 'factor' | 'size' | 'dpr'>;
 }
+
+const answers = (read: Read, factor: number, w: number, h: number, dpr: number): boolean =>
+  read.asked.factor === factor &&
+  read.asked.size.width === w &&
+  read.asked.size.height === h &&
+  read.asked.dpr === dpr;
 
 const maskOf = createPart((bitmap: ImageBitmap): { mask: Uint8Array; columns: number } | null => {
   const img = readBitmap(bitmap);
@@ -59,7 +67,10 @@ export function GridCanvas<C>({
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => {
-      void source.capture?.(latest.current).then(
+      const asked = latest.current;
+      if (!source.capture) return;
+      const capture = source.capture.bind(source);
+      void (async () => capture(asked))().then(
         (got) => {
           if (!live) return;
           if ('reason' in got) {
@@ -67,7 +78,13 @@ export function GridCanvas<C>({
             return;
           }
           const m = maskOf(got.bitmap);
-          setRead({ at: got.at, dpr: got.dpr, mask: m?.mask ?? null, columns: m?.columns ?? 0 });
+          setRead({
+            at: got.at,
+            dpr: got.dpr,
+            mask: m?.mask ?? null,
+            columns: m?.columns ?? 0,
+            asked,
+          });
         },
         () => {
           if (live) setRead(null);
@@ -88,7 +105,7 @@ export function GridCanvas<C>({
     if (el.width !== width) el.width = width;
     if (el.height !== height) el.height = height;
     ctx.setTransform(sd, 0, 0, sd, 0, 0);
-    if (!read) {
+    if (!read || !answers(read, factor, w, h, dpr)) {
       ctx.clearRect(0, 0, w, h);
       return;
     }
@@ -99,6 +116,6 @@ export function GridCanvas<C>({
       y: Math.round(height / 2 - read.at.y * factor * sd) / sd,
     };
     drawPixelGrid(ctx, { ...view, origin }, read.mask, colors);
-  }, [colors, read, factor, sd, w, h]);
+  }, [colors, read, factor, sd, w, h, dpr]);
   return <canvas ref={attach} className="lk-lens-grid" />;
 }

@@ -97,3 +97,44 @@ it('paints Difference from its own copies, though the source closes a capture wh
   // Its copies are its own to close, once painted.
   expect(copies.map((c) => c.closed)).toEqual([true, true]);
 });
+
+it('closes the base capture copy when the compared capture throws before returning a promise', async () => {
+  const copies: FakeBitmap[] = [];
+  vi.stubGlobal('createImageBitmap', async (from: FakeBitmap) => {
+    const copy = bitmap(`copy of ${from.name}`);
+    copies.push(copy);
+    return copy;
+  });
+  const pixels: LensSource<string> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => true,
+    subscribe: () => () => {},
+    attach: () => ({ update() {}, detach() {} }),
+    capture: (r) => {
+      if (r.conditions !== null) throw new Error('no comparison here');
+      return Promise.resolve({
+        bitmap: bitmap('base') as unknown as ImageBitmap,
+        dpr: 1,
+        box: { width: 4, height: 4 },
+        at: { x: 2, y: 2 },
+      });
+    },
+  };
+  const view = render(
+    <LensSlot
+      lens={{ lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' } as LensIds}
+      settings={{ ...LENS_DEFAULTS, source: 'pixels', compare: 'b', view: 'difference' }}
+      sources={{ pixels }}
+      reticle={{ x: 10, y: 20 }}
+      size={{ width: 40, height: 40 }}
+      describe={(c) => `vs ${c}`}
+    />,
+  );
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+  expect(view.container.textContent).toContain('no comparison here');
+  expect(copies.map((c) => [c.name, c.closed])).toEqual([['copy of base', true]]);
+});
