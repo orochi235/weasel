@@ -1,4 +1,4 @@
-import { layoutBoxOf } from '@weasel-js/core';
+import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from './lensSource';
 import type { LoupePoint } from './lensTypes';
 import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
@@ -167,12 +167,13 @@ class CloneCell {
   private position(): void {
     const root = this.root;
     if (!root) return;
-    // A zoomed pane draws its trial scaled.
+    // A zoomed pane draws its trial scaled; a scale the slot shares with it, from an ancestor of both, it already has.
     const { left, top, scale } = layoutBoxOf(root);
+    const within = clientScaleOf(this.slot);
     const { reticle, factor, size } = this.request;
     const local = { x: (reticle.x - left) / scale.x, y: (reticle.y - top) / scale.y };
-    const kx = factor * scale.x;
-    const ky = factor * scale.y;
+    const kx = (factor * scale.x) / within.x;
+    const ky = (factor * scale.y) / within.y;
     const set = (name: string, px: number) => this.box.style.setProperty(name, `${px}px`);
     set('--lk-copy-w', root.offsetWidth);
     set('--lk-copy-h', root.offsetHeight);

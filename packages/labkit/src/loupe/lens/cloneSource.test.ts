@@ -85,6 +85,22 @@ describe('a clone source', () => {
     expect(copy?.style.getPropertyValue('--lk-copy-kx')).toBe('4');
   });
 
+  it('magnifies by the factor alone when the trial and the lens share an ancestor’s scale', () => {
+    const { root, slot } = setup();
+    // Both drawn at scale(0.5): the trial 100 × 50 on screen, the slot 50 × 40 for a 100 × 80 box.
+    root.getBoundingClientRect = () => ({ left: 10, top: 10, width: 100, height: 50 }) as DOMRect;
+    Object.defineProperty(slot, 'offsetWidth', { value: 100 });
+    Object.defineProperty(slot, 'offsetHeight', { value: 80 });
+    slot.getBoundingClientRect = () => ({ left: 0, top: 0, width: 50, height: 40 }) as DOMRect;
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const copy = slot.querySelector<HTMLElement>('.lk-lens-copy');
+    expect(copy?.style.getPropertyValue('--lk-copy-kx')).toBe('4');
+    expect(copy?.style.getPropertyValue('--lk-copy-ky')).toBe('4');
+    // The reticle sits 40, 20 into the body's layout; × 4 is 160, 80, and the interior's center is 50, 40.
+    expect(copy?.style.getPropertyValue('--lk-copy-x')).toBe('-110px');
+    expect(copy?.style.getPropertyValue('--lk-copy-y')).toBe('-40px');
+  });
+
   it('copies again on the frame after the trial changes', async () => {
     const { root, slot } = setup();
     createCloneSource<null>({ onFrame }).attach(slot, request());
