@@ -25,6 +25,50 @@
    "minutes": 0.1187,
    "at": "2026-11-25T21:14:05.280Z",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9063872000000001,
+   "minutes": 1.4227166666666666,
+   "at": "2026-11-28T15:50:30.610Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7016652000000001,
+   "minutes": 1.7737333333333334,
+   "at": "2026-11-28T15:52:17.186Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6640944,
+   "minutes": 1.8293166666666667,
+   "at": "2026-11-28T15:54:07.077Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.553283,
+   "minutes": 1.3676833333333334,
+   "at": "2026-11-28T15:55:29.326Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -35,13 +79,21 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2
     ]
-   }
+   },
+   "scenario": "a descriptor whose `getBounds` returns an object still carrying the pose's `rotation` field but whose `getRotation` reports 0 (or reports a different angle) → when rotation is 0 and no transform, `b` is returned as is, so `axisAlignedBounds` → `poseFrameOf` reads `b.rotation` and rotates anyway; when there is a transform, `{...b, transform}` also keeps `b.rotation`. The descriptor's answer should replace the field (write `rotation` explicitly, deleting it when 0) so `visualBoundsViaDescriptor` and the chrome agree with `getRotation`.",
+   "cause": "spread of `b` keeps its own rotation field",
+   "size": "line",
+   "confidence": "likely"
   },
   {
    "id": "D2",
@@ -72,6 +124,81 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "RECT_POSE_DESCRIPTOR.axes omits `transform`, so an animated skew/flip jumps instead of interpolating while `lerp` interpolates it",
+   "where": "packages/core/src/core/geometry/poseDescriptor.ts:139 (RECT_POSE_DESCRIPTOR.axes)",
+   "severity": "medium",
+   "scenario": "animate a rect pose from `{x,y,w,h}` to the same box with `transform: [1, 0, 0.5, 1]` (or between two different skews) through `scenePoseTarget`/`createPoseTarget`. The animator moves only the five axes (`x,y,width,height,rotation`); `from` spreads `like`, and `liveAxes` (`animation/poseTarget.ts:47`) re-reads `like` from `get()`, which is the destination already committed at start — so every frame wears the destination's `transform` and the skew snaps on at frame one. `RECT_POSE_DESCRIPTOR.lerp` answers the same question the other way, interpolating the linear part (lines 128-135). Two answers to \"how a pose's transform moves between two poses\"; the axes path should carry the four `transform` entries (identity when absent) as `lerp` does.",
+   "fix": [
+    "packages/core/src/core/geometry/poseDescriptor.ts"
+   ],
+   "size": "function",
+   "cause": "axes omit the transform channel lerp handles",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "booleanOfPaths 'subtract' with one operand subtracts an empty union, and with no operands reads undefined `paths[0]`",
+   "where": "packages/core/src/core/geometry/booleanOfPaths.ts:18 (booleanOfPaths)",
+   "severity": "low",
+   "scenario": "a boolean group set to `subtract` holding one child (e.g. after the other was deleted or ungrouped out) → `pathUnion()` with no arguments as the front, then `pathSubtract(paths[0], <empty>)`; with zero children `pathSubtract(undefined, …)` throws. The other three ops accept any count; subtract should return the lone operand (as a polygon) for one and the empty result for none.",
+   "size": "line",
+   "cause": "no guard for fewer than two operands",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "poseOutline reads rotation straight off the raw pose fields, while regionBoundsOf reads it through the descriptor, so the outline and the bounds can disagree on rotation",
+   "where": "packages/core/src/core/geometry/regionHit.ts:101 (poseOutline)",
+   "severity": "low",
+   "scenario": "a custom descriptor whose `getRotation` reads a field other than `rotation` (any pose type only its descriptor can read). `regionBoundsOf` → `visualBoundsViaDescriptor` → `framedBounds` uses `getRotation`, so `b` is the rotated box's AABB. `poseOutline` checks `poseFrameOf(pose)`, which sees no `rotation`, and falls back to `b`. The outline becomes the whole AABB, so a marquee or lasso that only touches the empty corners of that AABB takes the node in `intersect` mode. It should use the turned box, as it does for a pose with a `rotation` field. Only reached when no painter silhouette exists.",
+   "fix": [
+    "packages/core/src/core/geometry/regionHit.ts",
+    "packages/core/src/canvas/deps/hitTestArea.ts"
+   ],
+   "size": "function",
+   "cause": "frame read two ways (descriptor vs poseFrameOf)",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1068
 }

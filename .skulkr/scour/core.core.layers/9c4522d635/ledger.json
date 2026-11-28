@@ -26,6 +26,50 @@
    "minutes": 0.17676666666666666,
    "at": "2026-11-25T21:14:11.645Z",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.029936,
+   "minutes": 1.5323166666666665,
+   "at": "2026-11-28T15:44:10.457Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5713892,
+   "minutes": 1.3525333333333334,
+   "at": "2026-11-28T15:45:32.020Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6341973999999999,
+   "minutes": 1.8932333333333333,
+   "at": "2026-11-28T15:47:25.768Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5467286,
+   "minutes": 1.52945,
+   "at": "2026-11-28T15:48:57.709Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -36,13 +80,27 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    4
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     4
     ]
-   }
+   },
+   "scenario": "the wrapper spreads `...layer`, so `tiles` flows through, but gating happens only in `draw`. `drawTiledLayer` paints from the tile pyramid and calls `draw` only to bake. With no `deps` on the wrapped layer, `visible()` going false never stales anything: the held tiles keep drawing while the gate says hidden. With `deps`, the stale tiles still draw (and drive the draw-through path) until rebaked empty. The gate should short-circuit before the tile path, e.g. drop to `[]` in drawLayers or not forward `tiles` blindly.",
+   "cause": "gate applied to draw only, tiles bypass draw",
+   "size": "function",
+   "confidence": "likely",
+   "fix": [
+    "packages/core/src/core/layers/gateLayer.ts",
+    "packages/core/src/core/layers/render.ts"
+   ]
   },
   {
    "id": "D2",
@@ -51,13 +109,30 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "scenario": "the `TilePyramid` is built once per layer id from the first frame's `TileOptions`; only a `tilePx` change rebuilds it. A consumer that raises `maxLevel` (or passes a new `bounds` thunk closing over new props, or a new `fadeMs`) keeps the old value until the layer is unmounted; `floor` calls the first frame's `opts.bounds` closure forever, so a bounds thunk capturing render-time state reports stale content extents.",
+   "cause": "options captured at pyramid creation",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts"
+   ]
   },
   {
    "id": "D3",
@@ -73,6 +148,172 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "A part-baked tile is canceled by the next tile requested in the same frame, so a tile that needs parts can restart forever",
+   "where": "packages/core/src/core/layers/tileSplit.ts:100 (createTileBakes → bake)",
+   "severity": "high",
+   "scenario": "`TileBakes` holds one part-baked tile. `TilePyramid.run` (packages/tiles/src/pyramid.ts:127-135) keeps calling `bake` for further keys after one returns null, while fewer than `budget.tiles` were tried and time is left. A's part loop stops at `did > 0 && est > left` (next part estimated past the time left, but time remains), returns null; run then asks for B, and `if (part && part.id !== id) cancel()` throws A's finished parts away. Next frame the same order asks A first, rebakes the same leading parts, stops the same way, and B cancels it again. A dense layer whose tiles each need several parts, with two or more tiles wanted, never finishes a tile (or finishes far slower than the budget allows); the host keeps `owes` set and the canvas repaints every frame. Should keep A's progress (one in-flight bake per key, or decline B while A is in flight).",
+   "fix": [
+    "packages/core/src/core/layers/tileSplit.ts",
+    "packages/tiles/src/pyramid.ts",
+    "packages/core/src/core/layers/tileHost.ts"
+   ],
+   "size": "function",
+   "cause": "single in-flight part slot canceled by any other key",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Each tiled layer gets the whole byte budget, so the canvas-wide memory bound multiplies by the number of tiled layers",
+   "where": "packages/core/src/core/layers/tileHost.ts:103 (createTileHost → pyramidFor)",
+   "severity": "medium",
+   "scenario": "`TileBudgetOptions.bytes` is documented as \"Bytes every tiled layer of the canvas may hold\" (tiles.ts:42), but every pyramid is built with `maxBytes: share.bytes`. Three tiled layers may hold 3 × 256 MiB of GPU textures by default. Should share one bound across layers (divide it, or one cache).",
+   "size": "design",
+   "cause": "per-pyramid bound fed the canvas-wide budget",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts",
+    "(packages/tiles/src/cache.ts",
+    "pyramid.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A draw that throws partway through a part-baked tile drops that part, and the tile later finishes with a hole",
+   "where": "packages/core/src/core/layers/tileSplit.ts:113 (createTileBakes → bake)",
+   "severity": "medium",
+   "scenario": "`const box = p.todo.pop()!` runs before `timed(... p.bake.draw(drawn(key, draw, box)))`. If the layer's `draw` throws there, the exception leaves `bake` (caught by `drawTiledLayer`, reported), but `part` stays set with `box` already removed from `todo`. Next frame the same tile continues from the remaining boxes, `finish()`es, and the pyramid caches a tile with that square never drawn; it stays empty until something stales it. Should cancel the part (or push the box back) on throw.",
+   "size": "line",
+   "cause": "work item popped before a throwing call, no cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/tileSplit.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A screen-space layer with `tiles` reports an error on every frame when a tile host is present, yet draws normally without one",
+   "where": "packages/core/src/core/layers/render.ts:282 (drawTiledLayer)",
+   "severity": "low",
+   "scenario": "a layer with `space: 'screen'` and `tiles` set. With a `TileHost`, `drawTiledLayer` throws and `onLayerError` → `console.error` runs every frame (60/s) while the layer paints nothing; with no host (`tiles` absent), the same layer draws live with no complaint. One setup mistake is answered two ways, and the error path is a per-frame flood rather than a once-only warning (`warnLayersOnce`, used for every other setup mistake here). The same layer should get the same treatment either way, warned once — e.g. drawn live with a single warning.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "line",
+   "cause": "setup mistake routed through per-frame error reporting",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Damage that touches only a tile's gutter does not cancel that tile's part bake, so the bake can finish with stale content",
+   "where": "packages/core/src/core/layers/tileSplit.ts:135 (damaged)",
+   "severity": "low",
+   "scenario": "a part-baked tile's bake covers `boundsOf(key)` plus `GUTTER` texels on each side. A damage box that ends exactly at, or just short of, the tile's edge but overlaps its gutter fails the strict overlap test against `boundsOf`, so the half-baked tile keeps its stale gutter texels and bilinear sampling at the seam shows the old content. The overlap test should widen the bounds by `GUTTER / texelsPerUnit`. (Whether the pyramid's own `dirty` makes the same cut is outside this area.)",
+   "size": "line",
+   "cause": "overlap tested against bounds without gutter",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Live draw-through during an edit paints over the stale tile instead of replacing it, so moved or deleted content ghosts",
+   "where": "packages/core/src/core/layers/tileHost.ts:148 (createTileHost → layerFrame)",
+   "severity": "medium",
+   "scenario": "tiled layer with `damage`; user drags a shape inside one tile. The damaged tile is marked stale but `pyramid.run`'s `drawsFor` still lists it in `frame.draws` at alpha 1 (pyramid.ts:235-237), so `out` holds its quad with the shape at its old position. The host then pushes `{ clip: editing bounds, children: draw(view) }` on top, which draws the new position but never covers the old pixels. The shape shows twice (or a deleted shape stays visible) until the tile rebakes after the edit holds still. Should: drop the quads of the `editing` keys (or clear under the clip) when drawing through them.",
+   "size": "function",
+   "cause": "stale quads kept under the draw-through clip",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Per-frame tile time budget is exceeded by one tile plus FLOOR_MS for each extra tiled layer",
+   "where": "packages/core/src/core/layers/tileHost.ts:131 (createTileHost → layerFrame)",
+   "severity": "low",
+   "scenario": "6 tiled layers, default budget 4 tiles / 10 ms. Once the first layers spend it, every later layer still gets `tiles: Math.max(1, …)` and a part bake always takes at least `FLOOR_MS`, so a frame bakes up to 4 + 5 tiles (and the GPU work the `tiles` cap exists to bound). `DEFAULT_TILE_BUDGET` documents 4 tiles \"at most\" for the canvas. Should: skip baking for a layer when the shared budget is spent (still draw from held tiles).",
+   "size": "line",
+   "cause": "per-layer floor of one tile on a shared budget",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1186
 }
