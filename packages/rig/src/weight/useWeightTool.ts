@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { shareToolOptions, type ToolKeybinding, type ToolOptionShare } from '@weasel-js/routing';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
 import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { createBoneOverlay } from '../bone/boneOverlay';
 import { listenAll, placedRig } from '../bone/placedRig';
-import { createRigEditState, type RigEditState } from '../bone/rigEditState';
+import { useLiveSubscribe } from '../bone/liveSubscribe';
+import { activeJointIn, createRigEditState, type RigEditState } from '../bone/rigEditState';
 import { createWeightActions, weighedPaths, WEIGHT_TOOL_OPTIONS, type WeightEnv } from './weightActions';
 import { createWeightOverlay } from './weightOverlay';
 import { icon } from '../icons.gen';
@@ -26,6 +27,9 @@ export interface UseWeightToolOptions {
   /** Notified when what `rig` answers changes other than through the scene, so the tool's
    *  overlay repaints. Not needed when `rig` reads only the scene. */
   subscribe?: (listener: () => void) => () => void;
+  /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
+   *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */
+  descriptor?: PoseDescriptor<unknown>;
   /** Laid over its options' shares: `{ radiusPx: BRUSH_SIZE_PX }` (`@weasel-js/brush`) gives it the size every
    *  brush naming that key shares. Keep it stable across renders. */
   share?: ToolOptionShare;
@@ -45,12 +49,13 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
   const ownState = useMemo(() => createRigEditState(), []);
   const state = options.state ?? ownState;
   const opts = useLatest({
-    scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10, subscribe: options.subscribe,
+    scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10, descriptor: options.descriptor,
   });
+  const subscribe = useLiveSubscribe(options.subscribe);
   const env = useMemo((): WeightEnv => ({
     state,
     scene: () => opts.current.scene,
-    placed: () => placedRig(opts.current.scene, opts.current.rig()),
+    placed: () => placedRig(opts.current.scene, opts.current.rig(), opts.current.descriptor),
     reachPx: () => opts.current.reachPx,
     painted: state.painted,
     paint: state.paint,
@@ -59,24 +64,28 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
   const actions = useMemo(() => createWeightActions(env), [env]);
   const kitSettings = useKitSettings();
   const overlay = useMemo(() => {
-    const listen = (fn: () => void) => listenAll(state.listen, opts.current.subscribe)(fn);
+    const listen = listenAll(state.listen, subscribe);
+    const active = () => {
+      const at = env.placed();
+      return activeJointIn(state, at?.id, at?.skeleton);
+    };
     return [
       createWeightOverlay({
         id: 'weight-tool-points',
         paths: () => weighedPaths(env),
-        active: state.active,
+        active,
         subscribe: listen,
         pointRadiusPx: () => kitSettings.get('targets.weightPointRadiusPx'),
       }),
       createBoneOverlay({
         id: 'weight-tool-skeleton',
         skeleton: () => env.placed()?.skeleton ?? null,
-        active: state.active,
+        active,
         subscribe: listen,
         jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
       }),
     ];
-  }, [env, state, kitSettings, opts]);
+  }, [env, state, kitSettings, subscribe]);
 
   const { keybinding, share } = options;
   return useMemo(() => defineTool({

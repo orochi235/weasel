@@ -118,6 +118,22 @@ export function unplaceSkeleton<TPose>(
   };
 }
 
+/** The nodes rig `id` binds, depth first: every node under it, except what is under a node with a
+ *  `skeleton` of its own, which is that rig's. */
+export function rigMembersOf(scene: Pick<RigNodeSource<unknown>, 'get' | 'childrenOf'>, id: NodeId): NodeId[] {
+  const out: NodeId[] = [];
+  const walk = (parent: NodeId): void => {
+    for (const child of scene.childrenOf(parent)) {
+      const node = scene.get(child);
+      if (!node) continue;
+      out.push(child);
+      if (!(node.data as RigNodeData | null | undefined)?.skeleton) walk(child);
+    }
+  };
+  walk(id);
+  return out;
+}
+
 const UNPAINTED: ReadonlyMap<NodeId, Skin> = new Map();
 const noWord = (): (() => void) => () => {};
 const unpainted = (): ReadonlyMap<NodeId, Skin> => UNPAINTED;
@@ -137,29 +153,24 @@ function read<TPose>(
 
   const names = new Set(skeleton.joints.map((joint) => joint.name));
   const out: Reading = { skeleton, bindings: {}, skins: {}, refs: [node.pose, node.data], dangling: [] };
-  const walk = (parent: NodeId): void => {
-    for (const child of scene.childrenOf(parent)) {
-      const n = scene.get(child);
-      if (!n) continue;
-      const data = n.data as RigNodeData | null | undefined;
-      const skin = painted.get(child) ?? data?.skin;
-      out.refs.push(child, n.pose, n.data, skin);
-      if (skin) {
-        // A joint renamed or removed from the skeleton, with the document still naming it.
-        const { kept, lost } = skinOn(skin, names);
-        for (const joint of lost) out.dangling.push(`${child} (skin) → ${joint}`);
-        setOwn(out.skins, child, kept);
-      } else if (data?.joint !== undefined && !names.has(data.joint)) {
-        out.dangling.push(`${child} → ${data.joint}`);
-      } else if (data?.joint !== undefined) {
-        const bound = getOwn(out.bindings, data.joint);
-        if (bound) bound.push(child);
-        else setOwn(out.bindings, data.joint, [child]);
-      }
-      walk(child);
+  for (const child of rigMembersOf(scene, id)) {
+    const n = scene.get(child)!;
+    const data = n.data as RigNodeData | null | undefined;
+    const skin = painted.get(child) ?? data?.skin;
+    out.refs.push(child, n.pose, n.data, skin);
+    if (skin) {
+      // A joint renamed or removed from the skeleton, with the document still naming it.
+      const { kept, lost } = skinOn(skin, names);
+      for (const joint of lost) out.dangling.push(`${child} (skin) → ${joint}`);
+      setOwn(out.skins, child, kept);
+    } else if (data?.joint !== undefined && !names.has(data.joint)) {
+      out.dangling.push(`${child} → ${data.joint}`);
+    } else if (data?.joint !== undefined) {
+      const bound = getOwn(out.bindings, data.joint);
+      if (bound) bound.push(child);
+      else setOwn(out.bindings, data.joint, [child]);
     }
-  };
-  walk(id);
+  }
   return out;
 }
 

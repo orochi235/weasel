@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
-import type { Skeleton } from '@weasel-js/animator';
-import { createScene, toolIdsOf } from '@weasel-js/core';
+import { jointPositions, type Skeleton } from '@weasel-js/animator';
+import { AUTO_POSE_DESCRIPTOR, createScene, placeSkeleton, toolIdsOf, type PoseDescriptor } from '@weasel-js/core';
 import { RIG_TOOLS } from './toolSets';
 import type { NodeId, RectPose, RenderLayer, Tool } from '@weasel-js/core';
 import { createRigEditState } from './bone/rigEditState';
@@ -116,6 +116,54 @@ describe('useRigTools', () => {
     expect(repaints).toBe(layers.length);
     for (const off of offs) off();
     expect(listeners.size).toBe(0);
+  });
+
+  it('listens to a `subscribe` given after the overlays subscribed, and lets go of the one it replaced', () => {
+    const t = sceneWithRig();
+    const listeners = new Set<() => void>();
+    const later = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+    const { result, rerender } = renderHook(
+      ({ subscribe }: Pick<UseRigToolsOptions, 'subscribe'>) => useRigTools({ scene: t.scene as never, subscribe }),
+      { initialProps: {} as Pick<UseRigToolsOptions, 'subscribe'> },
+    );
+    const first = result.current;
+    const layers = [first.bone, first.weight].flatMap((tool) => [tool.overlay].flat()) as RenderLayer<unknown>[];
+    let repaints = 0;
+    const offs = layers.map((layer) => layer.subscribe!(() => { repaints++; }));
+    rerender({ subscribe: later });
+    expect(result.current).toBe(first);
+    repaints = 0;
+    for (const fn of [...listeners]) fn();
+    expect(repaints).toBe(layers.length);
+    rerender({});
+    expect(listeners.size).toBe(0);
+    for (const off of offs) off();
+  });
+
+  it('places and commits the skeleton through the descriptor it is given', () => {
+    // Bounds drawn 50 units right of the pose box, as a pose type with a margin might report them.
+    const descriptor: PoseDescriptor<unknown> = {
+      ...AUTO_POSE_DESCRIPTOR,
+      getBounds: (pose) => {
+        const b = AUTO_POSE_DESCRIPTOR.getBounds(pose);
+        return { ...b, x: b.x + 50 };
+      },
+    };
+    const state = createRigEditState();
+    const t = setup({ descriptor, state });
+    t.select([t.rig]);
+    const node = t.scene.get(t.rig)!;
+    const root = placeSkeleton(node.data.skeleton!, node.pose, descriptor).joints[0].bind;
+    expect(root.x).toBe(160);
+    const pick = actionOf(t.tools().bone, 'bone.pick').invoker;
+    if (pick?.timing !== 'immediate') throw new Error('bone.pick is not immediate');
+    pick.run(deps, { press: { x: root.x, y: root.y }, mods: {} });
+    expect(state.active()).toBe('root');
+    drawBone(t.tools().bone, [280, 180], [300, 180]);
+    const after = t.scene.get(t.rig)!;
+    expect(after.data.skeleton!.joints[0].bind.x).toBe(10);
+    const placed = jointPositions(placeSkeleton(after.data.skeleton!, after.pose, descriptor));
+    expect([...placed].map(([n, p]) => [n, Math.round(p.x), Math.round(p.y)])).toEqual([['root', 160, 110], [expect.any(String), 300, 180]]);
   });
 
   it('keys its tools by the ids RIG_TOOLS names', () => {

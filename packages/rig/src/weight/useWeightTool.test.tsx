@@ -5,7 +5,7 @@ import { actionCursor, createToolOptionValues, type Action, type ActionDeps, typ
 import { brushRing } from '@weasel-js/cursor';
 import type { RenderLayer } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core';
-import type { RectPose } from '@weasel-js/core';
+import type { NodeId, RectPose } from '@weasel-js/core';
 import type { Skin } from '@weasel-js/animator';
 import { IDENTITY_JOINT, type Skeleton } from '@weasel-js/animator';
 import { createRigEditState } from '../bone/rigEditState';
@@ -37,10 +37,13 @@ function setup(settings?: KitSettingsOverrides, initialSkin?: Skin) {
     data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 190, y: 120 }, { x: 290, y: 120 }, { x: 200, y: 140 }]), ...(initialSkin ? { skin: initialSkin } : {}) },
   });
   const state = createRigEditState();
-  const { result } = renderHook(() => useWeightTool({ scene: scene as never, rig: () => rig, state }), {
+  let target = rig;
+  const { result } = renderHook(() => useWeightTool({ scene: scene as never, rig: () => target, state }), {
     ...(settings ? { wrapper: ({ children }: { children: ReactNode }) => <KitSettingsProvider value={settings}>{children}</KitSettingsProvider> } : {}),
   });
-  const deps = { view: { get: () => VIEW, set: () => {} } } as unknown as ActionDeps;
+  let view = VIEW;
+  const deps = { view: { get: () => view, set: () => {} } } as unknown as ActionDeps;
+  const setView = (next: typeof VIEW) => { view = next; };
   const actionOf = (id: string): Action => (result.current.actions ?? []).find((x) => x.id === id)!;
   const ctx = (x: number, y: number, alt: boolean): InvocationCtx => ({
     world: { x, y }, screen: { x, y }, modifiers: { alt, ctrl: false, meta: false, shift: false }, deps,
@@ -48,12 +51,13 @@ function setup(settings?: KitSettingsOverrides, initialSkin?: Skin) {
   });
   /** Press at the first point and move through the rest. */
   const stroke = (points: [number, number][], o: {
-    alt?: boolean; reason?: 'commit' | 'cancel'; peek?: () => void; params?: Record<string, unknown>;
+    alt?: boolean; reason?: 'commit' | 'cancel'; peek?: () => void; turn?: () => void; params?: Record<string, unknown>;
   } = {}) => {
     const action = actionOf('weight.paint');
     if (action.enabled && action.enabled(deps) !== true) return false;
     if (action.invoker?.timing !== 'ongoing') throw new Error('weight.paint is not ongoing');
     const handle = action.invoker.start(ctx(points[0][0], points[0][1], !!o.alt), o.params ? { params: o.params } : undefined);
+    o.turn?.();
     for (const [x, y] of points.slice(1)) handle.onMove?.(ctx(x, y, !!o.alt));
     o.peek?.();
     handle.onEnd?.({ ...ctx(0, 0, false), deps: {} as ActionDeps }, o.reason ?? 'commit');
@@ -70,7 +74,8 @@ function setup(settings?: KitSettingsOverrides, initialSkin?: Skin) {
   };
   const layers = result.current.overlay as RenderLayer<unknown>[];
   const painted = (i: number) => layers[i].draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 });
-  return { scene, state, stroke, click, skin, painted, deps, actionOf, tool: result.current };
+  const setTarget = (id: NodeId) => { target = id; };
+  return { scene, rig, state, stroke, click, skin, painted, deps, actionOf, setTarget, setView, tool: result.current };
 }
 
 describe('useWeightTool', () => {
@@ -183,6 +188,20 @@ describe('useWeightTool', () => {
     expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
   });
 
+  it('sizes the press dab and the cursor by params a host hands the start of a stroke', () => {
+    const t = setup();
+    t.state.setActive('a');
+    const invoker = t.actionOf('weight.paint').invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('weight.paint is not ongoing');
+    // 40 from the first point: outside the default radius, inside one of 60.
+    const handle = invoker.start({
+      world: { x: 150, y: 120 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps: t.deps, params: { radiusPx: 60 },
+    }, undefined);
+    expect(handle.cursor?.()).toEqual(brushRing(60));
+    handle.onEnd?.({ world: { x: 150, y: 120 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps: {} as ActionDeps }, 'commit');
+    expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+  });
+
   it('dabs a click with the radius the host holds for the tool, which its options tune the click with', () => {
     const t = setup();
     const values = createToolOptionValues();
@@ -202,6 +221,51 @@ describe('useWeightTool', () => {
     read();
     t.click(122, 120, false, tuned.params);
     expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+  });
+
+  it('leaves the paths under a nested rig to that rig', () => {
+    const t = setup();
+    const inner = t.scene.add({ kind: 'group', layer: 'main', parent: t.rig, pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
+    const glove = t.scene.add({
+      kind: 'mark', layer: 'main', parent: inner, pose: { x: 110, y: 120, width: 10, height: 10 },
+      data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 120, y: 120 }, { x: 120, y: 130 }]) },
+    });
+    t.state.setActive('a');
+    t.stroke([[110, 120], [120, 125]]);
+    expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+    expect(t.scene.get(glove)!.data.skin).toBeUndefined();
+  });
+
+  it('keeps a stroke on the rig it was pressed on when the tools turn to another', () => {
+    const t = setup();
+    const other = t.scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
+    const glove = t.scene.add({
+      kind: 'mark', layer: 'main', parent: other, pose: { x: 110, y: 120, width: 10, height: 10 },
+      data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 120, y: 120 }, { x: 120, y: 130 }]) },
+    });
+    t.state.setActive('a');
+    t.stroke([[110, 120], [112, 120]], { turn: () => t.setTarget(other) });
+    expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+    expect(t.scene.get(glove)!.data.skin).toBeUndefined();
+  });
+
+  it('brushes the points inside its ring on screen under a view scaled unevenly', () => {
+    const t = setup();
+    t.state.setActive('a');
+    t.setView({ x: 0, y: 0, scale: { x: 4, y: 1 } });
+    // The first point is 7 across, 28 px on screen: outside a radius of 24.
+    t.stroke([[117, 120]]);
+    expect(t.skin()).toBeUndefined();
+    // 20 down is 20 px on screen: inside it.
+    t.stroke([[110, 100]]);
+    expect(t.skin()?.a?.[0]).toBeGreaterThan(0);
+  });
+
+  it('draws its dots gray when the active joint is gone from the skeleton', () => {
+    const t = setup();
+    t.state.setActive('gone', t.rig);
+    const fills = t.painted(0).map((c) => (c as { fill?: { paint: { color: string } } }).fill?.paint.color);
+    expect(new Set(fills)).toEqual(new Set(['#8a94a3']));
   });
 
   it('declines to paint with no joint active', () => {

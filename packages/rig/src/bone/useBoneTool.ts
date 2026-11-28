@@ -1,14 +1,15 @@
 import { useMemo, useRef } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import type { ToolKeybinding } from '@weasel-js/routing';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
 import type { Skeleton } from '@weasel-js/animator';
 import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { createBoneActions, type BoneEnv } from './boneActions';
 import { createBoneOverlay } from './boneOverlay';
 import { listenAll, placedRig } from './placedRig';
-import { createRigEditState, type RigEditState } from './rigEditState';
+import { useLiveSubscribe } from './liveSubscribe';
+import { activeJointIn, createRigEditState, type RigEditState } from './rigEditState';
 import { createEmitter } from '@weasel-js/registry';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
@@ -28,6 +29,9 @@ export interface UseBoneToolOptions {
   /** Notified when what `rig` answers changes other than through the scene, so the tool's
    *  overlay repaints. Not needed when `rig` reads only the scene. */
   subscribe?: (listener: () => void) => () => void;
+  /** The descriptor the rig's pose is read through, to place its skeleton. Give the one handed to
+   *  `useRigNode`. Default `AUTO_POSE_DESCRIPTOR`. */
+  descriptor?: PoseDescriptor<unknown>;
 }
 
 /**
@@ -42,8 +46,9 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
   const ownState = useMemo(() => createRigEditState(), []);
   const state = options.state ?? ownState;
   const opts = useLatest({
-    scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10, subscribe: options.subscribe,
+    scene: options.scene, rig: options.rig, reachPx: options.reachPx ?? 10, descriptor: options.descriptor,
   });
+  const subscribe = useLiveSubscribe(options.subscribe);
   /** The skeleton a drag is shaping, in the scene's space. */
   const liveRef = useRef<Skeleton | null>(null);
 
@@ -53,23 +58,26 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
       state,
       scene: () => opts.current.scene,
       reachPx: () => opts.current.reachPx,
-      placed: () => placedRig(opts.current.scene, opts.current.rig()),
+      placed: () => placedRig(opts.current.scene, opts.current.rig(), opts.current.descriptor),
       shown: () => liveRef.current,
       show(skeleton) {
         liveRef.current = skeleton;
         changed.emit();
       },
-      listen: (fn) => listenAll(changed.subscribe, state.listen, opts.current.subscribe)(fn),
+      listen: (fn) => listenAll(changed.subscribe, state.listen, subscribe)(fn),
     };
     return tool;
-  }, [opts, state]);
+  }, [opts, state, subscribe]);
 
   const actions = useMemo(() => createBoneActions(env), [env]);
   const kitSettings = useKitSettings();
   const overlay = useMemo(() => createBoneOverlay({
     id: 'bone-tool-skeleton',
     skeleton: () => env.shown() ?? env.placed()?.skeleton ?? null,
-    active: state.active,
+    active: () => {
+      const at = env.placed();
+      return activeJointIn(state, at?.id, env.shown() ?? at?.skeleton);
+    },
     subscribe: env.listen,
     jointRadiusPx: () => kitSettings.get('targets.boneJointRadiusPx'),
   }), [env, state, kitSettings]);

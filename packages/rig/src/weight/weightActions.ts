@@ -5,12 +5,11 @@ import type { Op } from '@weasel-js/history';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
 import type { RigNodeData } from '@weasel-js/core';
-import { jointAt } from '@weasel-js/animator';
 import { toSkinPolygon, type Skin } from '@weasel-js/animator';
-import { dataRestPath } from '@weasel-js/core';
+import { dataRestPath, rigMembersOf } from '@weasel-js/core';
 import { brushWeights, jointShares, setJointWeights } from '@weasel-js/animator';
-import { sceneReach, type PlacedRig } from '../bone/placedRig';
-import type { RigEditState } from '../bone/rigEditState';
+import { screenJointAt, viewScaleFor, type PlacedRig } from '../bone/placedRig';
+import { activeJointIn, type RigEditState } from '../bone/rigEditState';
 import { resolveParams } from '@weasel-js/routing';
 import type { WeightBrushParams } from '../actionParamSchema';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
@@ -37,7 +36,7 @@ export interface WeightEnv {
   paint(next: ReadonlyMap<NodeId, Skin> | null): void;
 }
 
-/** Every path under the rig node, with what `env.painted()` holds for it in place of its
+/** Every path the rig node binds (see `rigMembersOf`), with what `env.painted()` holds for it in place of its
  *  `data.skin`. */
 export function weighedPaths(env: Pick<WeightEnv, 'scene' | 'placed' | 'painted'>): WeighedPath[] {
   const rig = env.placed();
@@ -45,18 +44,13 @@ export function weighedPaths(env: Pick<WeightEnv, 'scene' | 'placed' | 'painted'
   const scene = env.scene();
   const painted = env.painted();
   const out: WeighedPath[] = [];
-  const walk = (parent: NodeId): void => {
-    for (const id of scene.childrenOf(parent)) {
-      const node = scene.get(id);
-      const rest = node && dataRestPath(node);
-      if (node && rest) {
-        const skin = painted.get(id) ?? (node.data as RigNodeData | null | undefined)?.skin ?? {};
-        out.push({ id, path: toSkinPolygon(rest), skin });
-      }
-      walk(id);
-    }
-  };
-  walk(rig.id);
+  for (const id of rigMembersOf(scene, rig.id)) {
+    const node = scene.get(id)!;
+    const rest = dataRestPath(node);
+    if (!rest) continue;
+    const skin = painted.get(id) ?? (node.data as RigNodeData | null | undefined)?.skin ?? {};
+    out.push({ id, path: toSkinPolygon(rest), skin });
+  }
   return out;
 }
 
@@ -85,22 +79,23 @@ const radiusOf = (params: Readonly<WeightBrushParams> | undefined): number => {
   return isFiniteNumber(r) && r > 0 ? r : DEFAULT_WEIGHT_RADIUS_PX;
 };
 
-const activeJoint = (env: WeightEnv): string | null => {
-  const name = env.state.active();
-  return name !== null && env.placed()?.skeleton.joints.some((j) => j.name === name) ? name : null;
-};
+const activeJoint = (env: WeightEnv, rig = env.placed()): string | null =>
+  activeJointIn(env.state, rig?.id, rig?.skeleton);
 
-/** One dab of the brush at `(x, y)`, swept there from `from` when given: what `env.painted()` becomes, or
- *  `null` if no point moved. */
+/** One dab of the brush on `rig`'s paths at `(x, y)`, swept there from `from` when given: what
+ *  `env.painted()` becomes, or `null` if no point moved. */
 function dab(
-  env: WeightEnv, deps: ActionDeps, joint: string, x: number, y: number, mode: 'add' | 'remove', radiusPx: number,
-  from?: { readonly x: number; readonly y: number },
+  env: WeightEnv, rig: PlacedRig, deps: ActionDeps, joint: string, x: number, y: number, mode: 'add' | 'remove',
+  radiusPx: number, from?: { readonly x: number; readonly y: number },
 ): Map<NodeId, Skin> | null {
-  const radius = sceneReach(deps, radiusPx);
+  // Brushed in screen units, so the reach matches the ring drawn under a view scaled unevenly.
+  const scale = viewScaleFor(deps);
+  const sweptFrom = from && { x: from.x * scale.x, y: from.y * scale.y };
   let next: Map<NodeId, Skin> | null = null;
-  for (const { id, path, skin } of weighedPaths(env)) {
+  for (const { id, path, skin } of weighedPaths({ scene: env.scene, painted: env.painted, placed: () => rig })) {
     const count = path.coords.length >> 1;
-    const hits = brushWeights(worldCoords(path), x, y, radius, jointShares(skin, joint, count), mode, from);
+    const onScreen = Array.from(worldCoords(path), (v, i) => v * (i & 1 ? scale.y : scale.x));
+    const hits = brushWeights(onScreen, x * scale.x, y * scale.y, radiusPx, jointShares(skin, joint, count), mode, sweptFrom);
     if (hits.size === 0) continue;
     next ??= new Map(env.painted());
     next.set(id, setJointWeights(skin, count, joint, hits));
@@ -134,13 +129,14 @@ export function createWeightActions(env: WeightEnv): Action[] {
       enabled: () => (activeJoint(env) !== null ? true : ActionDisabledReason.NotApplicable),
       invoker: {
         timing: 'ongoing',
-        start: ({ deps, drag, world, modifiers }, opts) => {
-          const joint = activeJoint(env);
-          if (joint === null) return {};
-          let radiusPx = radiusOf(resolveParams(opts?.params));
+        start: ({ deps, drag, world, modifiers, params }, opts) => {
+          const rig = env.placed();
+          const joint = activeJoint(env, rig);
+          if (!rig || joint === null) return {};
+          let radiusPx = radiusOf({ ...resolveParams(opts?.params), ...params });
           let last: { x: number; y: number } | undefined;
           const stroke = (x: number, y: number, alt: boolean): void => {
-            const next = dab(env, deps, joint, x, y, alt ? 'remove' : 'add', radiusPx, last);
+            const next = dab(env, rig, deps, joint, x, y, alt ? 'remove' : 'add', radiusPx, last);
             last = { x, y };
             if (next) env.paint(next);
           };
@@ -173,13 +169,13 @@ export function createWeightActions(env: WeightEnv): Action[] {
           const press = params?.press;
           const rig = env.placed();
           if (!rig || !press) return;
-          const hit = jointAt(rig.skeleton, press.x, press.y, sceneReach(deps, env.reachPx()));
+          const hit = screenJointAt(rig.skeleton, press.x, press.y, env.reachPx(), viewScaleFor(deps));
           if (hit !== null) {
-            env.state.setActive(hit);
+            env.state.setActive(hit, rig.id);
             return;
           }
-          const joint = activeJoint(env);
-          const next = joint === null ? null : dab(env, deps, joint, press.x, press.y, params?.mods?.alt ? 'remove' : 'add', radiusOf(params));
+          const joint = activeJoint(env, rig);
+          const next = joint === null ? null : dab(env, rig, deps, joint, press.x, press.y, params?.mods?.alt ? 'remove' : 'add', radiusOf(params));
           if (!next) return;
           env.paint(next);
           commitPainted(env, deps);

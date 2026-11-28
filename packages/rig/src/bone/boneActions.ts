@@ -1,13 +1,13 @@
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/history';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
-import { unplaceSkeleton, type RigNodeData } from '@weasel-js/core';
-import { addJoint, dropSkinJoints, jointAt, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
+import { rigMembersOf, unplaceSkeleton, type RigNodeData } from '@weasel-js/core';
+import { addJoint, dropSkinJoints, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
-import { sceneReach, type PlacedRig } from './placedRig';
-import type { RigEditState } from './rigEditState';
+import { screenJointAt, viewScaleFor, type PlacedRig } from './placedRig';
+import { activeJointIn, type RigEditState } from './rigEditState';
 import type {} from '../actionParamSchema';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -26,44 +26,38 @@ export interface BoneEnv {
 
 const eligible = { capability: 'edits-page' } as const;
 
-const reachOf = (env: BoneEnv, deps: ActionDeps): number => sceneReach(deps, env.reachPx());
+const jointUnder = (env: BoneEnv, deps: ActionDeps, skeleton: Skeleton, p: { x: number; y: number }): string | null =>
+  screenJointAt(skeleton, p.x, p.y, env.reachPx(), viewScaleFor(deps));
 
-const activeIn = (env: BoneEnv, skeleton: Skeleton): string | null => {
-  const name = env.state.active();
-  return name !== null && skeleton.joints.some((j) => j.name === name) ? name : null;
-};
 
 /** Write `next`, a skeleton in the scene's space, into the rig node, and take `removed`
  *  joints out of the skins and `joint` bindings under it, as one undo entry. */
 function commitSkeleton(
-  scene: Scene<unknown, string, unknown>,
+  env: BoneEnv,
   deps: ActionDeps,
-  id: NodeId,
+  { id, descriptor }: PlacedRig,
   next: Skeleton,
   label: string,
   removed: readonly string[] = [],
 ): void {
+  const scene = env.scene();
   const node = scene.get(id);
   if (!node) return;
+  const skeleton = unplaceSkeleton(next, node.pose, descriptor);
   const ops: Op[] = [coreOps.setData({
-    id, from: node.data, to: { ...(node.data as object), skeleton: unplaceSkeleton(next, node.pose) }, label,
+    id, from: node.data, to: { ...(node.data as object), skeleton }, label,
   })];
-  const strip = (parent: NodeId): void => {
-    for (const child of scene.childrenOf(parent)) {
-      const data = scene.get(child)?.data as RigNodeData | null | undefined;
-      if (data) {
-        const kept = data.skin && dropSkinJoints(data.skin, removed);
-        const unbind = data.joint !== undefined && removed.includes(data.joint);
-        if ((kept && kept !== data.skin) || unbind) {
-          const to: RigNodeData = { ...data, ...(kept ? { skin: kept } : {}) };
-          if (unbind) delete to.joint;
-          ops.push(coreOps.setData({ id: child, from: data, to, label }));
-        }
-      }
-      strip(child);
+  for (const child of removed.length > 0 ? rigMembersOf(scene, id) : []) {
+    const data = scene.get(child)?.data as RigNodeData | null | undefined;
+    if (!data) continue;
+    const kept = data.skin && dropSkinJoints(data.skin, removed);
+    const unbind = data.joint !== undefined && removed.includes(data.joint);
+    if ((kept && kept !== data.skin) || unbind) {
+      const to: RigNodeData = { ...data, ...(kept ? { skin: kept } : {}) };
+      if (unbind) delete to.joint;
+      ops.push(coreOps.setData({ id: child, from: data, to, label }));
     }
-  };
-  if (removed.length > 0) strip(id);
+  }
   commitOps({ ...deps, scene }, ops, label);
 }
 
@@ -81,31 +75,37 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
         if (!at) return {};
         const press = drag?.start ?? world;
         const before = env.state.active();
-        const hit = jointAt(at.skeleton, press.x, press.y, reachOf(env, deps));
+        const beforeRig = env.state.activeRig?.() ?? null;
+        const hit = jointUnder(env, deps, at.skeleton, press);
         let origin = at.skeleton;
         let name = hit;
         if (name === null) {
-          let parent = activeIn(env, origin);
+          let parent = activeJointIn(env.state, at.id, origin);
           if (parent === null) ({ skeleton: origin, name: parent } = addJoint(origin, null, press.x, press.y));
           ({ skeleton: origin, name } = addJoint(origin, parent, press.x, press.y));
         }
         const joint = name;
         const from = jointPositions(origin).get(joint)!;
-        env.state.setActive(joint);
+        env.state.setActive(joint, at.id);
         env.show(origin);
+        let moved = false;
         return {
           onMove: (move: InvocationCtx) => {
-            env.show(moveJoint(origin, joint, from.x + move.world.x - press.x, from.y + move.world.y - press.y));
+            const dx = move.world.x - press.x;
+            const dy = move.world.y - press.y;
+            moved = dx !== 0 || dy !== 0;
+            env.show(moveJoint(origin, joint, from.x + dx, from.y + dy));
           },
           // The dispatcher hands `onEnd` a context with empty deps.
           onEnd: (_end: InvocationCtx, reason: 'commit' | 'cancel') => {
             const next = env.shown();
             env.show(null);
             if (reason === 'cancel' || !next) {
-              env.state.setActive(before);
+              env.state.setActive(before, beforeRig);
               return;
             }
-            commitSkeleton(env.scene(), deps, at.id, next, hit === null ? 'Add bone' : 'Move joint');
+            if (hit !== null && !moved) return;
+            commitSkeleton(env, deps, at, next, hit === null ? 'Add bone' : 'Move joint');
           },
         };
       },
@@ -118,7 +118,7 @@ export function createBoneActions(env: BoneEnv): Action[] {
   const editing = () => (env.placed() ? true : ActionDisabledReason.NotApplicable);
   const hasActive = () => {
     const at = env.placed();
-    return at && activeIn(env, at.skeleton) !== null ? true : ActionDisabledReason.NotApplicable;
+    return at && activeJointIn(env.state, at.id, at.skeleton) !== null ? true : ActionDisabledReason.NotApplicable;
   };
   return [
     shapeAction(env, editing),
@@ -134,7 +134,7 @@ export function createBoneActions(env: BoneEnv): Action[] {
           const press = params?.press;
           const at = env.placed();
           if (!at || !press) return;
-          env.state.setActive(jointAt(at.skeleton, press.x, press.y, reachOf(env, deps)));
+          env.state.setActive(jointUnder(env, deps, at.skeleton, press), at.id);
         },
       },
     }),
@@ -149,12 +149,12 @@ export function createBoneActions(env: BoneEnv): Action[] {
         timing: 'immediate',
         run: (deps) => {
           const at = env.placed();
-          const name = at && activeIn(env, at.skeleton);
+          const name = at && activeJointIn(env.state, at.id, at.skeleton);
           if (!at || name == null) return;
           const parent = at.skeleton.joints.find((j) => j.name === name)!.parent;
           const { skeleton, removed } = removeJoint(at.skeleton, name);
-          commitSkeleton(env.scene(), deps, at.id, skeleton, 'Remove joint', removed);
-          env.state.setActive(parent);
+          commitSkeleton(env, deps, at, skeleton, 'Remove joint', removed);
+          env.state.setActive(parent, at.id);
         },
       },
     },

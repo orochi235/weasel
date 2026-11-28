@@ -20,9 +20,9 @@ type Data = { skeleton?: Skeleton; skin?: Skin; joint?: string; label?: string }
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
 
-function setup(settings?: KitSettingsOverrides) {
+function setup(settings?: KitSettingsOverrides, pose: RectPose = { x: 100, y: 100, width: 200, height: 100 }) {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  const rig = scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 200, height: 100 }, data: { label: 'arm' } });
+  const rig = scene.add({ kind: 'group', layer: 'main', pose, data: { label: 'arm' } });
   const sleeve = scene.add({
     kind: 'mark', layer: 'main', parent: rig, pose: { x: 100, y: 100, width: 10, height: 10 },
     data: { skin: { joint: [1, 0], joint2: [0, 1] } },
@@ -32,7 +32,9 @@ function setup(settings?: KitSettingsOverrides) {
   const { result } = renderHook(() => useBoneTool({ scene: scene as never, rig: () => target, state }), {
     ...(settings ? { wrapper: ({ children }: { children: ReactNode }) => <KitSettingsProvider value={settings}>{children}</KitSettingsProvider> } : {}),
   });
-  const deps = { view: { get: () => VIEW, set: () => {} } } as unknown as ActionDeps;
+  let view = VIEW;
+  const deps = { view: { get: () => view, set: () => {} } } as unknown as ActionDeps;
+  const setView = (next: typeof VIEW) => { view = next; };
   const actionOf = (id: string): Action => {
     const a = (result.current.actions ?? []).find((x) => x.id === id);
     if (!a) throw new Error(`${id} not declared on the tool`);
@@ -66,7 +68,7 @@ function setup(settings?: KitSettingsOverrides) {
     return [...jointPositions(placeSkeleton(skeleton, node.pose))].map(([n, p]) => [n, Math.round(p.x), Math.round(p.y)]);
   };
   const painted = () => (result.current.overlay as RenderLayer<unknown>).draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 });
-  return { scene, rig, sleeve, state, drag, fire, joints, painted, setTarget: (id: NodeId | null) => { target = id; } };
+  return { scene, rig, sleeve, state, drag, fire, joints, painted, setView, setTarget: (id: NodeId | null) => { target = id; } };
 }
 
 describe('useBoneTool', () => {
@@ -108,6 +110,17 @@ describe('useBoneTool', () => {
     expect(t.joints()).toEqual([['joint', 120, 150], ['joint2', 200, 150]]);
   });
 
+  it('writes no undo entry for a joint dragged back to where it started', () => {
+    const t = setup(undefined, { x: 100, y: 100, width: 200, height: 100, rotation: 0.3 });
+    t.drag([120, 150], [200, 150]);
+    const before = t.scene.get(t.rig)!.data;
+    t.drag([120, 150], [120, 150]);
+    expect(t.scene.get(t.rig)!.data).toBe(before);
+    expect(t.state.active()).toBe('joint');
+    t.scene.undo();
+    expect(t.scene.get(t.rig)!.data.skeleton).toBeUndefined();
+  });
+
   it('shows the bone being drawn, and leaves the document alone on a cancel', () => {
     const t = setup();
     let during = 0;
@@ -126,6 +139,17 @@ describe('useBoneTool', () => {
     expect(t.state.active()).toBe('joint');
     t.fire('bone.pick', { press: { x: 300, y: 300 } });
     expect(t.state.active()).toBeNull();
+  });
+
+  it('picks a joint within its reach on screen under a view scaled unevenly', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150]);
+    t.setView({ x: 0, y: 0, scale: { x: 4, y: 1 } });
+    // 3 across is 12 px on screen, past the reach; 8 down is 8 px, within it.
+    t.fire('bone.pick', { press: { x: 123, y: 150 } });
+    expect(t.state.active()).toBeNull();
+    t.fire('bone.pick', { press: { x: 120, y: 158 } });
+    expect(t.state.active()).toBe('joint');
   });
 
   it('removes the active joint with those under it and their weights, as one undo entry', () => {
@@ -152,6 +176,31 @@ describe('useBoneTool', () => {
     expect(t.scene.get(cuff)!.data).toEqual({ label: 'cuff' });
     t.scene.undo();
     expect(t.scene.get(cuff)!.data).toEqual({ joint: 'joint3', label: 'cuff' });
+  });
+
+  it('leaves the skins and bindings under a nested rig alone when removing a joint of the same name', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150]);
+    const inner = t.scene.add({
+      kind: 'group', layer: 'main', parent: t.rig, pose: { x: 0, y: 0, width: 10, height: 10 },
+      data: { skeleton: { joints: [{ name: 'joint2', parent: null, bind: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 } }] } },
+    });
+    const cuff = t.scene.add({ kind: 'mark', layer: 'main', parent: inner, pose: { x: 0, y: 0, width: 5, height: 5 }, data: { joint: 'joint2', skin: { joint2: [1] } } });
+    t.state.setActive('joint2');
+    t.fire('bone.remove');
+    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 0] });
+    expect(t.scene.get(cuff)!.data).toEqual({ joint: 'joint2', skin: { joint2: [1] } });
+  });
+
+  it('does not carry the active joint to another rig whose joints share its name', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150]);
+    expect(t.state.active()).toBe('joint2');
+    const other = t.scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 }, data: { skeleton: t.scene.get(t.rig)!.data.skeleton } });
+    t.setTarget(other);
+    expect(t.fire('bone.remove')).toBe(false);
+    t.setTarget(t.rig);
+    expect(t.fire('bone.remove')).toBe(true);
   });
 
   it('declines Delete and Escape with no joint active, and everything with no rig', () => {

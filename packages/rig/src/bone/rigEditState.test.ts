@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRigEditState } from './rigEditState';
+import type { NodeId } from '@weasel-js/core';
+import { activeJointIn, createRigEditState } from './rigEditState';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -23,5 +24,16 @@ describe('createRigEditState', () => {
     expect(() => state.setActive('hip')).not.toThrow();
     expect(heard).toHaveBeenCalledTimes(1);
     expect(logged).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers the active joint only on the rig it was picked on, or on any rig when picked on none', () => {
+    const [a, b] = ['a', 'b'] as NodeId[];
+    const state = createRigEditState();
+    state.setActive('hip', a);
+    expect(activeJointIn(state, a)).toBe('hip');
+    expect(activeJointIn(state, b)).toBeNull();
+    state.setActive('hip');
+    expect(activeJointIn(state, b)).toBe('hip');
+    expect(activeJointIn(state, b, { joints: [] })).toBeNull();
   });
 });
