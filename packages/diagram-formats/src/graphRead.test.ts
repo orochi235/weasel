@@ -23,6 +23,12 @@ describe('text', () => {
     expect(decodeEntities('&#1114112; &#x110000; &#1114111;')).toBe('&#1114112; &#x110000; \u{10ffff}');
   });
 
+  it('reads every HTML 4 named reference, by its exact case', () => {
+    expect(decodeEntities('caf&eacute; &mdash; &copy; &Omega;&omega; &rArr; &euro; &lang;')).toBe('café — © Ωω ⇒ € \u2329');
+    expect(decodeEntities('&Eacute; &EACUTE; &AMP; &Nbsp;')).toBe('É &EACUTE; & \u00a0');
+    expect(decodeEntities('#eacute;', true)).toBe('é');
+  });
+
   it('reads markup as lines, breaking at <br> and dropping tags', () => {
     expect(markupLines('<b>Bold</b> text<br/>next <i>line</i>')).toEqual(['Bold text', 'next line']);
     expect(markupLines('one<BR ALIGN="LEFT"/>two<br class=x>three<bR\n/>four')).toEqual(['one', 'two', 'three', 'four']);
