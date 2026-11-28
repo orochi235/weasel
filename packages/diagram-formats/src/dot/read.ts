@@ -256,7 +256,7 @@ export function readDot(text: string): ImportResult {
   const unseen = new Set([...r.nodes].filter(([, attrs]) => isInvisible(attrs)).map(([id]) => id));
   for (const id of unseen) r.warnings.list('DOT invisible nodes and edges were left out', id);
   let nodes = [...r.nodes].filter(([id]) => !unseen.has(id)).map(([id, attrs]) => readNode(r, id, attrs));
-  const placed = positions(nodes, r.nodes, str(root.graph, 'bb'));
+  const placed = positions(nodes, r.nodes, keyword(root.graph, 'bb'));
   if (placed !== null) nodes = placed.nodes;
   else if (nodes.some((n) => r.nodes.get(n.id)!.has('pos'))) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'pos');
   const seen = (graph.strict ? strictEdges(r.edges, graph.directed) : r.edges).filter((e) => {
