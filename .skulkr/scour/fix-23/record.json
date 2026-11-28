@@ -1,0 +1,183 @@
+{
+ "run": 23,
+ "area": "rig",
+ "commit": "f2c7e2dfd4672aadece82145afa2cc7c69e745e3",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 8,
+ "started": "2026-11-28T12:18:42.609Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f2c7e2dfd4672aadece82145afa2cc7c69e745e3",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/bone/boneActions.ts",
+      "packages/rig/src/weight/weightActions.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/bone/boneActions.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/bone/rigEditState.ts",
+      "packages/rig/src/bone/boneActions.ts",
+      "packages/rig/src/weight/weightActions.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/weight/weightActions.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/weight/weightActions.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/bone/placedRig.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] Removing a joint strips weights and bindings inside nested rigs (scour): fixed 7257c04278. I made the behavior call and recorded it in `docs/unruled.md`: a node with its own `skeleton` is a separate rig. The outer rig binds that node but nothing beneath it. This applies to core's `rigFromNode`/`useRigNode` as well as both tools, through a new export, `rigMembersOf`.",
+     "sha": "7257c04278"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] A bone drag released where it started still commits \"Move joint\" (scour): fixed 1b8402be43. On a rig node with no rotation, history already dropped the no-op write. On a rotated rig node, rounding error in the round trip produced a real undo entry, and the test reproduces that case.",
+     "sha": "1b8402be43"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] The active joint is stored by name only, so it carries to another rig (scour): fixed b258c528e7. `setActive(joint, rig?)` and `activeRig()` were added. A joint set without a rig still applies to whichever rig the tools act on.",
+     "sha": "b258c528e7"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] `weight.paint` start ignores `ctx.params` (scour): fixed 1a9b24e2df.",
+     "sha": "1a9b24e2df"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] A weight stroke changes rigs mid-gesture (scour): fixed 19499a7a4f.",
+     "sha": "19499a7a4f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `sceneReach` overreaches under nonuniform zoom (scour): fixed 03d2ffbf2e. Joint picking and the brush now measure on screen at the view's per-axis scale.",
+     "sha": "03d2ffbf2e"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour23-rig-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2453,
+     "total": 2453
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.0289214000000007,
+   "minutes": 24.03835
+  },
+  {
+   "n": 2,
+   "on": "815dbfdc4bb5dca42442331ec90f4e81d70a4acb",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/useRigTools.ts",
+      "packages/rig/src/bone/useBoneTool.ts",
+      "packages/rig/src/weight/useWeightTool.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/useRigTools.ts",
+      "packages/rig/src/bone/useBoneTool.ts",
+      "packages/rig/src/weight/useWeightTool.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/rig/src/weight/useWeightTool.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Rig tools always use the auto pose descriptor (scour): fixed cfcbec8cf9, with the follow-up 66f7de533f. The changeset is `minor` because it adds a new `descriptor` option.",
+     "sha": "cfcbec8cf9"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Overlay subscriptions ignore a `subscribe` given or changed after mount (scour): fixed e86237353d (plus the lint follow-up dccca7f5ed)",
+     "sha": "e86237353d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Weight overlay draws missing-joint dots as zero weight, not gray (scour): fixed 3a372d1141",
+     "sha": "3a372d1141"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour23-rig-b2",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 24,
+     "total": 24
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.5671180000000002,
+   "minutes": 10.756316666666667
+  }
+ ]
+}
