@@ -80,17 +80,22 @@ export function createPaintedCursorState(): PaintedCursorState {
   const changed = createEmitter();
   const notify = changed.emit;
   const shown = (): PaintedCursor | null => (override === 'none' ? null : override ?? base);
+  // The pointer path stops writing the position while nothing is painted, so one kept past then is stale.
+  const changedShown = (): void => {
+    if (!shown()) at = null;
+    notify();
+  };
 
   return {
     setBase(cursor) {
       const drawn = same(base, cursor);
       base = cursor;
-      if (!drawn) notify();
+      if (!drawn) changedShown();
     },
     setOverride(cursor) {
       const drawn = same(override, cursor);
       override = cursor;
-      if (!drawn) notify();
+      if (!drawn) changedShown();
     },
     getOverride() {
       return override;
