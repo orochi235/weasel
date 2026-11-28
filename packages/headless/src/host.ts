@@ -44,7 +44,8 @@ export interface NodeRasterHost {
   /** Render and encode as PNG. The page encodes through a 2D canvas, which stores premultiplied
    *  color, so a translucent pixel's color can move by a step; `render` returns the exact bytes. */
   renderPng(args: NodeRenderArgs): Promise<{ width: number; height: number; png: Uint8Array }>;
-  /** Close the page, and the browser when the host launched it. Idempotent. */
+  /** Close the page, and the browser when the host launched it. Idempotent: every call settles once
+   *  the first has closed them. */
   dispose(): Promise<void>;
   [Symbol.asyncDispose](): Promise<void>;
 }
@@ -151,6 +152,8 @@ export function createNodeRasterHost(options: NodeRasterHostOptions = {}): NodeR
 
   /** The open page, opening one if there is none. */
   async function live(): Promise<{ pending: Promise<Open>; opened: Open }> {
+    // Disposed before opening, nothing would close what this opens.
+    if (disposed) throw new Error('node raster host: render on a disposed host');
     opening ??= open(options).catch((err: unknown) => {
       opening = null;
       throw err;
@@ -181,13 +184,15 @@ export function createNodeRasterHost(options: NodeRasterHostOptions = {}): NodeR
     else await opened.browser.close();
   }
 
-  async function dispose(): Promise<void> {
-    if (disposed) return;
+  let disposing: Promise<void> | null = null;
+  function dispose(): Promise<void> {
     disposed = true;
-    const pending = opening;
-    opening = null;
-    const opened = pending ? await pending.catch(() => null) : null;
-    await Promise.all([...closing, opened ? close(opened) : undefined]);
+    return disposing ??= (async () => {
+      const pending = opening;
+      opening = null;
+      const opened = pending ? await pending.catch(() => null) : null;
+      await Promise.all([...closing, opened ? close(opened) : undefined]);
+    })();
   }
 
   return {

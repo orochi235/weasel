@@ -23,6 +23,14 @@ function toBase64(bytes: Uint8Array, what: string): string {
   return btoa(binary);
 }
 
+/** Whether this page can get a WebGL2 context now. The probe's own context is released at once,
+ *  rather than held against Chromium's per-page limit until it is collected. */
+function probeContext(): boolean {
+  const gl = document.createElement('canvas').getContext('webgl2') as WebGL2RenderingContext | null;
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return gl !== null;
+}
+
 /**
  * Serve the host's renders from this page: the call a page script makes once, after registering its
  * fonts, paint kinds and node shapes. The default page script calls it with no options.
@@ -42,14 +50,16 @@ export function serveHeadlessPage(options: HeadlessPageOptions = {}): void {
   const lost = (): boolean => (canvas?.getContext('webgl2') as WebGL2RenderingContext | null)?.isContextLost() === true;
   let session = openSession();
   let replaced = false;
+  let refused = false;
   const replaceIfLost = (): void => {
     if (!lost()) return;
     session.dispose();
     session = openSession();
     replaced = true;
+    refused = !probeContext();
   };
   // Chromium can refuse a page WebGL after its contexts are lost; only another page, or browser, renders again.
-  const usable = (): boolean => !(replaced && canvas !== null && canvas.getContext('webgl2') === null);
+  const usable = (): boolean => !(replaced && (refused || (canvas !== null && canvas.getContext('webgl2') === null)));
 
   async function render(sent: PageRequest): Promise<PageResult> {
     const { args, format } = pageRenderArgs(sent, sceneOptions);
