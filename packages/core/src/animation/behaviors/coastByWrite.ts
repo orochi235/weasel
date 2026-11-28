@@ -23,7 +23,8 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   // What the scene held for each node right after the coast last wrote it.
   // A node that is gone, or reads back as anything else, has another
   // writer now, an undo or a delete, and leaves the coast unrecorded.
-  const riding = new Set(ctx.draggedIds);
+  // A dragged node with no release pose was never moved, so it neither rides nor holds up a 'stop'.
+  const riding = new Set(ctx.draggedIds.filter((id) => startPoses.has(id)));
   const lastSeen = new Map<string, Bounds>();
   for (const id of riding) {
     if (adapter.getNode(id)) lastSeen.set(id, d.getBounds(adapter.getPose(id)));
@@ -71,8 +72,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
           frame.set(id, null);
           continue;
         }
-        const start = startPoses.get(id);
-        if (!start) continue;
+        const start = startPoses.get(id)!;
         const o = d.getBounds(start);
         const held = stopped.has(id) ? finalPositions.get(id) : undefined;
         const { nx, ny, hitX, hitY } = held
@@ -104,8 +104,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
     for (const id of riding) {
       shown.set(id, null);
       if (!stillOurs(id)) continue;
-      const start = startPoses.get(id);
-      if (!start) continue;
+      const start = startPoses.get(id)!;
       const o = d.getBounds(start);
       const fp = finalPositions.get(id) ?? { x: o.x + lastValue.x, y: o.y + lastValue.y };
       const finalPose = translatePoseViaDescriptor(start, fp.x - o.x, fp.y - o.y, d);

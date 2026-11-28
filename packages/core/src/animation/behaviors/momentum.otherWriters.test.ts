@@ -106,6 +106,13 @@ describe('momentum — a coast gives way to another writer', () => {
     expect(opIds()).toEqual(['b']);
   });
 
+  it('ends a stop coast once every node with a release pose has met an edge', () => {
+    const { clock, animator, opIds } = flick(['a', 'b'], { bounds: { x: 0, y: 0, width: 25, height: 0 }, released: ['a'] });
+    for (let i = 0; i < 3; i++) clock.advance(16);
+    expect(animator.isActive()).toBe(false);
+    expect(opIds()).toEqual(['a']);
+  });
+
   it('leaves the coast running when a node that already dropped out of it is dragged again', () => {
     const { clock, animator, beh, ctx, poses, applyOps } = flick(['a', 'b']);
     poses.set('a', { x: 0, y: 0, width: 10, height: 10 });
