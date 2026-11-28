@@ -26,6 +26,7 @@ export function logScale(opts: LogScaleOptions): LogScale {
   if (!(base > 0 && base !== 1 && Number.isFinite(base))) throw new Error(`logScale: a base of ${base} takes no logarithm`);
   const [d0, d1] = opts.domain;
   if (!(d0 > 0 && d1 > 0)) throw new Error(`logScale: a domain of ${d0}..${d1} does not lie above zero`);
+  if (!Number.isFinite(d0) || !Number.isFinite(d1)) throw new Error(`logScale: a domain of ${d0}..${d1} is not finite`);
   const [r0, r1] = opts.range;
   const log = (v: number) => Math.log(v) / Math.log(base);
   const l0 = log(d0);
@@ -43,7 +44,6 @@ export function logScale(opts: LogScaleOptions): LogScale {
   const map = (v: number) => (d1 === d0 ? (r0 + r1) / 2 : lerp(r0, r1, along(v)));
   const powerTicks = (count: number, thin = true, limit = Infinity): number[] => {
     const [lo, hi] = l0 <= l1 ? [l0, l1] : [l1, l0];
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [];
     const first = Math.floor(lo + 1e-9);
     const last = Math.ceil(hi - 1e-9);
     // Few decades get their 2s and 5s too, so a short axis still reads; many keep every `every`th, about twice the count.

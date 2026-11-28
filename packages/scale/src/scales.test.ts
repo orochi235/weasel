@@ -107,8 +107,9 @@ describe('logScale', () => {
     expect(two.ticks().map(two.tickFormat())).toEqual(['0.125', '0.25', '0.5', '1', '2', '4', '8']);
   });
 
-  it('ticks an infinite domain with none', () => {
-    expect(logScale({ domain: [1, Infinity], range: [0, 1] }).ticks()).toEqual([]);
+  it('throws on a domain end that is not finite', () => {
+    expect(() => logScale({ domain: [1, Infinity], range: [0, 1] })).toThrow(/finite/);
+    expect(() => logScale({ domain: [Infinity, 1], range: [0, 1] })).toThrow(/finite/);
   });
 
   it('refuses a base no logarithm is taken in', () => {
