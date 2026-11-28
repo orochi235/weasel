@@ -275,6 +275,25 @@ test('reports the lens a press focuses, and renders an interior over each body',
   await waitFor(() => expect(focused.at(-1)).toBeNull());
 });
 
+test('attaches a lens’s source first at its reticle, not at the page’s corner', async () => {
+  const attached: { x: number; y: number }[] = [];
+  await mount({
+    sources: {
+      live: {
+        ...liveSource,
+        attach: (slot, request) => {
+          attached.push(request.reticle);
+          return liveSource.attach(slot, request);
+        },
+      },
+    },
+  });
+  await waitFor(() => expect(attached.length).toBeGreaterThan(0));
+  const [x, y] = client(RETICLE_AT);
+  expect(attached[0]?.x).toBeCloseTo(x, 0);
+  expect(attached[0]?.y).toBeCloseTo(y, 0);
+});
+
 test('keeps painting lenses, in a buffer of their own, while a trial is expanded', {
   timeout: 30_000,
 }, async () => {

@@ -75,19 +75,23 @@ export interface DifferenceView {
 /**
  * Draws the difference of `base` and `compared` into `canvas`, `factor` times
  * its CSS size about the reticle, every pixel kept square. Two captures at
- * different DPRs are compared at the finer one. Returns how many pixels differ.
+ * different DPRs are compared at the finer one. Returns how many pixels differ, or null where there is no 2D
+ * canvas to read or draw them with, leaving `canvas` cleared.
  */
 export function paintDifference(
   canvas: HTMLCanvasElement,
   base: LensCapture,
   compared: LensCapture,
   view: DifferenceView,
-): number {
+): number | null {
   const doc = canvas.ownerDocument;
   const dpr = Math.max(base.dpr, compared.dpr);
   const a = pixelsOf(doc, base, dpr);
   const b = pixelsOf(doc, compared, dpr);
-  if (!a || !b) return 0;
+  if (!a || !b) {
+    canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    return null;
+  }
   const { image, changed } = diffPixels(a, b);
   const diff = doc.createElement('canvas');
   diff.width = image.width;
@@ -100,7 +104,7 @@ export function paintDifference(
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return changed;
+  if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   const scale = (view.factor * sd) / dpr;

@@ -232,6 +232,17 @@ describe('lens actions', () => {
     expect(settingsOf(api.scene, 'l0')).not.toBeNull();
   });
 
+  it('drops the hold a tap takes on the quick lens it closes', () => {
+    press(LENS_ACTION_IDS.quick)();
+    const lensId = api.current()!;
+    const release = press(LENS_ACTION_IDS.quick);
+    trigger(LENS_ACTION_IDS.followMove, { clientX: 300, clientY: 300 });
+    const unfollow = vi.spyOn(api, 'unfollow');
+    release();
+    expect(lensesOf(api.scene)).toHaveLength(0);
+    expect(unfollow).toHaveBeenCalledWith(lensId);
+  });
+
   it('keeps the open quick lens when a quick press of its key is canceled', () => {
     press(LENS_ACTION_IDS.quick)();
     const lensId = api.current()!;

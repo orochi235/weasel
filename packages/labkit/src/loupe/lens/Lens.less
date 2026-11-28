@@ -54,10 +54,20 @@
   pointer-events: none;
 }
 
-// Stood up for the one hit-test that finds what a lens shows (probeUnderLens).
-.lk-lens-layer[data-probe='interior'] .lk-lens-interior,
-.lk-lens-layer[data-probe='interior'] .lk-lens-interior * {
-  pointer-events: auto;
+// Stood up for the one hit-test that finds what a lens shows (probeUnderLens): what its slot holds, and none of the
+// lens's own marks drawn over that.
+.lk-lens-layer[data-probe='interior'] {
+  .lk-lens-interior,
+  .lk-lens-slot,
+  .lk-lens-slot * {
+    pointer-events: auto;
+  }
+
+  .lk-lens-seam,
+  .lk-lens-grid,
+  .lk-lens-reason {
+    pointer-events: none;
+  }
 }
 
 // The zoom is the lens's own, not something it shows.
@@ -243,6 +253,18 @@
     height: 100%;
     margin: 0;
   }
+}
+
+// A copy of a frame's whole document, shown in a frame of the lens's own.
+.lk-lens-copy__frame {
+  display: block;
+  border: 0;
+}
+
+// A copy of a showing popover is not showing itself, so the user agent hides it; at no specificity, so the story's own
+// display for it still wins.
+:where(.lk-lens-copy [data-lk-popover-open]) {
+  display: block;
 }
 
 // The Loupe keymap's hint, above the lens layer in the lab body's corner.

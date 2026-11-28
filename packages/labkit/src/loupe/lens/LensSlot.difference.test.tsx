@@ -7,13 +7,14 @@ import { LENS_DEFAULTS, type LensIds } from './lensTypes';
 const painted = vi.hoisted(
   () => [] as { base: FakeBitmap; compared: FakeBitmap; open: boolean[] }[],
 );
+const paint = vi.hoisted(() => ({ result: 0 as number | null }));
 
 vi.mock('./difference', () => ({
   paintDifference: (_el: HTMLCanvasElement, base: LensCapture, compared: LensCapture) => {
     const a = base.bitmap as unknown as FakeBitmap;
     const b = compared.bitmap as unknown as FakeBitmap;
     painted.push({ base: a, compared: b, open: [!a.closed, !b.closed] });
-    return 0;
+    return paint.result;
   },
 }));
 
@@ -39,6 +40,93 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   painted.length = 0;
+  paint.result = 0;
+});
+
+const LENS = { lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' } as LensIds;
+const SETTINGS = {
+  ...LENS_DEFAULTS,
+  source: 'pixels' as const,
+  compare: 'b',
+  view: 'difference' as const,
+};
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+const captured = (name: string): LensCapture => ({
+  bitmap: bitmap(name) as unknown as ImageBitmap,
+  dpr: 1,
+  box: { width: 4, height: 4 },
+  at: { x: 2, y: 2 },
+});
+
+it('says so, and shows no earlier diff, when the captures could not be drawn', async () => {
+  vi.stubGlobal('createImageBitmap', async (from: FakeBitmap) => bitmap(`copy of ${from.name}`));
+  paint.result = null;
+  const pixels: LensSource<string> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => true,
+    subscribe: () => () => {},
+    attach: () => ({ update() {}, detach() {} }),
+    capture: async (r) => captured(r.conditions === null ? 'base' : 'compared'),
+  };
+  const view = render(
+    <LensSlot
+      lens={LENS}
+      settings={SETTINGS}
+      sources={{ pixels }}
+      reticle={{ x: 10, y: 20 }}
+      size={{ width: 40, height: 40 }}
+      describe={(c) => `vs ${c}`}
+    />,
+  );
+  await settle();
+  expect(painted).toHaveLength(1);
+  expect(view.container.querySelector('canvas')?.hidden).toBe(true);
+  expect(view.container.querySelector('.lk-lens-reason')).not.toBeNull();
+});
+
+it('drops a capture error once Pixels goes unavailable, rather than showing it again when Pixels returns', async () => {
+  vi.stubGlobal('createImageBitmap', async (from: FakeBitmap) => bitmap(`copy of ${from.name}`));
+  let status: true | string = true;
+  const listeners = new Set<() => void>();
+  let fail = true;
+  const pixels: LensSource<string> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => status,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    attach: () => ({ update() {}, detach() {} }),
+    capture: () => (fail ? Promise.reject(new Error('capture timed out')) : new Promise(() => {})),
+  };
+  const view = render(
+    <LensSlot
+      lens={LENS}
+      settings={SETTINGS}
+      sources={{ pixels }}
+      reticle={{ x: 10, y: 20 }}
+      size={{ width: 40, height: 40 }}
+      describe={(c) => `vs ${c}`}
+    />,
+  );
+  await settle();
+  expect(view.container.textContent).toContain('capture timed out');
+  fail = false;
+  const tell = (next: true | string) =>
+    act(() => {
+      status = next;
+      for (const fn of listeners) fn();
+    });
+  tell('browser closed');
+  tell(true);
+  expect(view.container.textContent).not.toContain('capture timed out');
 });
 
 it('paints Difference from its own copies, though the source closes a capture while the other is still coming', async () => {

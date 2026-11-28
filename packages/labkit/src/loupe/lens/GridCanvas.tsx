@@ -18,7 +18,9 @@ interface Read {
   /** The capture's own pixels per host px, which its bitmap's rows are laid out in, whatever the request asked. */
   dpr: number;
   mask: Uint8Array | null;
+  /** The capture's size in its own pixels. */
   columns: number;
+  rows: number;
   /** The request it answered, by the fields the draw lays its lines out with. */
   asked: Pick<LensSourceRequest<unknown>, 'factor' | 'size' | 'dpr'>;
 }
@@ -29,9 +31,9 @@ const answers = (read: Read, factor: number, w: number, h: number, dpr: number):
   read.asked.size.height === h &&
   read.asked.dpr === dpr;
 
-const maskOf = createPart((bitmap: ImageBitmap): { mask: Uint8Array; columns: number } | null => {
+const maskOf = createPart((bitmap: ImageBitmap): Uint8Array | null => {
   const img = readBitmap(bitmap);
-  return img ? { mask: softEdgeMask(img), columns: img.width } : null;
+  return img ? softEdgeMask(img) : null;
 });
 
 /**
@@ -77,12 +79,12 @@ export function GridCanvas<C>({
             setRead(null);
             return;
           }
-          const m = maskOf(got.bitmap);
           setRead({
             at: got.at,
             dpr: got.dpr,
-            mask: m?.mask ?? null,
-            columns: m?.columns ?? 0,
+            mask: maskOf(got.bitmap),
+            columns: got.bitmap.width,
+            rows: got.bitmap.height,
             asked,
           });
         },
@@ -109,7 +111,13 @@ export function GridCanvas<C>({
       ctx.clearRect(0, 0, w, h);
       return;
     }
-    const view = { factor, dpr: read.dpr, columns: read.columns, size: { width: w, height: h } };
+    const view = {
+      factor,
+      dpr: read.dpr,
+      columns: read.columns,
+      rows: read.rows,
+      size: { width: w, height: h },
+    };
     // Where the lens puts the capture's first pixel, rounded to a device pixel as it is.
     const origin = {
       x: Math.round(width / 2 - read.at.x * factor * sd) / sd,

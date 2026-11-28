@@ -175,10 +175,10 @@ function reticleClient<C>(
   scene: LensScene<C>,
   lens: LensIds,
   view: View,
-  layer: HTMLElement | null,
+  layer: HTMLElement,
 ): LoupePoint {
   const node = scene.get(lens.reticle);
-  if (!node || !layer) return { x: 0, y: 0 };
+  if (!node) return { x: 0, y: 0 };
   const p = effectivePose(scene, node);
   return sceneToClient(layer, view, { x: p.x + p.width / 2, y: p.y + p.height / 2 });
 }
@@ -302,7 +302,8 @@ export function LensOverlay<C>({
       onPointerDownCapture={pressFocus.start}
       onPointerDown={pressFocus.end}
     >
-      {sources
+      {/* Not before the layer lands: a reticle is placed from the layer's origin. */}
+      {sources && layer
         ? boxes.map((b) => {
             const lens = b.role === 'lens-body' && lenses.find((l) => l.body === b.nodeId);
             return lens ? (

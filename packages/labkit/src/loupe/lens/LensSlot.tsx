@@ -103,6 +103,8 @@ function seamStyle(x: number): CSSProperties {
   return { ['--lk-lens-seam' as string]: `${x}px` } as CSSProperties;
 }
 
+const UNDRAWN = 'Difference unavailable: no 2D canvas to compare the captures on';
+
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 type OwnedCapture = LensCapture | { reason: string };
@@ -130,6 +132,12 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
   useEffect(() => subscribe(() => setTick((n) => n + 1)), [subscribe]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [said, say] = useState<string | null>(null);
+  // A message answers the source as it was: once its availability moves, the next capture speaks for it.
+  const [saidFor, setSaidFor] = useState(status);
+  if (saidFor !== status) {
+    setSaidFor(status);
+    say(null);
+  }
   const captureDelay = useCaptureDelay();
   const latest = useLatest({ reticle, size });
   const dpr = settings.dprs[0] ?? 1;
@@ -173,8 +181,12 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
           say(missing.reason);
           return;
         }
-        paintDifference(el, a as LensCapture, b as LensCapture, { size: box, factor, density });
-        say(null);
+        const drawn = paintDifference(el, a as LensCapture, b as LensCapture, {
+          size: box,
+          factor,
+          density,
+        });
+        say(drawn === null ? UNDRAWN : null);
       } finally {
         for (const r of got)
           if (r.status === 'fulfilled' && 'bitmap' in r.value) r.value.bitmap.close();

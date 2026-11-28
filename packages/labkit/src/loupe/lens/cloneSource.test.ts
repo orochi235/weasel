@@ -85,6 +85,22 @@ describe('a clone source', () => {
     expect(copy?.style.getPropertyValue('--lk-copy-kx')).toBe('4');
   });
 
+  it('magnifies by the factor alone when the trial and the lens share an ancestor’s scale', () => {
+    const { root, slot } = setup();
+    // Both drawn at scale(0.5): the trial 100 × 50 on screen, the slot 50 × 40 for a 100 × 80 box.
+    root.getBoundingClientRect = () => ({ left: 10, top: 10, width: 100, height: 50 }) as DOMRect;
+    Object.defineProperty(slot, 'offsetWidth', { value: 100 });
+    Object.defineProperty(slot, 'offsetHeight', { value: 80 });
+    slot.getBoundingClientRect = () => ({ left: 0, top: 0, width: 50, height: 40 }) as DOMRect;
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const copy = slot.querySelector<HTMLElement>('.lk-lens-copy');
+    expect(copy?.style.getPropertyValue('--lk-copy-kx')).toBe('4');
+    expect(copy?.style.getPropertyValue('--lk-copy-ky')).toBe('4');
+    // The reticle sits 40, 20 into the body's layout; × 4 is 160, 80, and the interior's center is 50, 40.
+    expect(copy?.style.getPropertyValue('--lk-copy-x')).toBe('-110px');
+    expect(copy?.style.getPropertyValue('--lk-copy-y')).toBe('-40px');
+  });
+
   it('copies again on the frame after the trial changes', async () => {
     const { root, slot } = setup();
     createCloneSource<null>({ onFrame }).attach(slot, request());
@@ -222,6 +238,39 @@ describe('a clone source in another document', () => {
   });
 });
 
+describe('a clone source over a framed story', () => {
+  it('copies the frame’s document, styles and all, rather than the frame it sits in', () => {
+    const { root, slot } = setup('<iframe class="story"></iframe>');
+    const frame = root.querySelector('iframe') as HTMLIFrameElement;
+    const doc = frame.contentDocument as Document;
+    doc.head.innerHTML = '<style>.inside { color: rgb(1, 2, 3); }</style>';
+    doc.body.innerHTML = '<p class="inside">framed</p>';
+    // The frame is drawn at (20, 15), 100 × 50, its own size.
+    frame.getBoundingClientRect = () => ({ left: 20, top: 15, width: 100, height: 50 }) as DOMRect;
+    for (const [key, value] of Object.entries({
+      offsetWidth: 100,
+      offsetHeight: 50,
+      clientWidth: 100,
+      clientHeight: 50,
+    }))
+      Object.defineProperty(frame, key, { value });
+    doc.elementFromPoint = vi.fn(() => doc.querySelector('.inside'));
+    document.elementsFromPoint = vi.fn(() => [frame, root]);
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const box = slot.querySelector<HTMLElement>('.lk-lens-copy');
+    const view = box?.querySelector<HTMLIFrameElement>('.lk-lens-copy__frame');
+    expect(view?.getAttribute('sandbox')).toBe('allow-same-origin');
+    const copied = view?.contentDocument;
+    expect(copied?.querySelector('.inside')?.textContent).toBe('framed');
+    expect(copied?.querySelector('style')?.textContent).toContain('rgb(1, 2, 3)');
+    // The reticle (30, 20) is (10, 5) into the frame; × 4 is 40, 20, and the interior's center is 50, 40.
+    expect(box?.style.getPropertyValue('--lk-copy-w')).toBe('100px');
+    expect(box?.style.getPropertyValue('--lk-copy-x')).toBe('10px');
+    expect(box?.style.getPropertyValue('--lk-copy-y')).toBe('20px');
+    expect(box?.style.getPropertyValue('--lk-copy-kx')).toBe('4');
+  });
+});
+
 describe('a clone source keeping its copy current', () => {
   it('sizes its copy again when a change in the trial resizes the trial', async () => {
     const { root, slot } = setup();
@@ -254,6 +303,23 @@ describe('a clone source keeping its copy current', () => {
     expect(copied('select').selectedIndex).toBe(1);
   });
 
+  it('marks the copy of a showing popover, and unmarks it once the popover hides', () => {
+    const { root, slot } = setup('<p class="probe">hi</p><div class="tip" popover>tip</div>');
+    const tip = root.querySelector('.tip') as HTMLElement;
+    let showing = true;
+    const matches = tip.matches.bind(tip);
+    vi.spyOn(tip, 'matches').mockImplementation((sel: string) =>
+      sel === ':popover-open' ? showing : matches(sel),
+    );
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const copied = slot.querySelector('.lk-lens-copy .tip') as HTMLElement;
+    expect(copied.hasAttribute('data-lk-popover-open')).toBe(true);
+    showing = false;
+    tip.dispatchEvent(new Event('toggle'));
+    frame();
+    expect(copied.hasAttribute('data-lk-popover-open')).toBe(false);
+  });
+
   it('scrolls its copy’s scrollers as far as the trial’s own', () => {
     const scrolled = new WeakMap<Element, number>();
     const prior = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
@@ -278,6 +344,37 @@ describe('a clone source keeping its copy current', () => {
       frame();
       expect(copied.scrollTop).toBe(120);
     } finally {
+      if (prior) Object.defineProperty(Element.prototype, 'scrollTop', prior);
+    }
+  });
+});
+
+describe('a clone source over a scrolled root', () => {
+  it('scrolls the root’s copy once the copy is sized to scroll that far', () => {
+    const scrolled = new WeakMap<Element, number>();
+    const prior = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    Object.defineProperty(Element.prototype, 'scrollTop', {
+      configurable: true,
+      get(this: Element) {
+        return scrolled.get(this) ?? 0;
+      },
+      // A copy's box with no size yet is shrink-to-fit, with nothing to scroll.
+      set(this: Element, v: number) {
+        const box = this.closest<HTMLElement>('.lk-lens-copy');
+        const height = box?.style.getPropertyValue('--lk-copy-h');
+        scrolled.set(this, box && height !== '100px' ? 0 : v);
+      },
+    });
+    // A browser's resize observer reports after the copy is made, never during it.
+    vi.stubGlobal('ResizeObserver', undefined);
+    try {
+      const { root, slot } = setup();
+      root.scrollTop = 300;
+      createCloneSource<null>({ onFrame }).attach(slot, request());
+      const copied = slot.querySelector('.lk-lens-copy > .lk-trial__body') as HTMLElement;
+      expect(copied.scrollTop).toBe(300);
+    } finally {
+      vi.unstubAllGlobals();
       if (prior) Object.defineProperty(Element.prototype, 'scrollTop', prior);
     }
   });

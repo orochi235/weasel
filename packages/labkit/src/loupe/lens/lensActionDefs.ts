@@ -199,13 +199,12 @@ function pinOps<C>(scene: LensScene<C>, lensId: string, from: LensSettings<C>): 
 /** Closes a lens: its leader, reticle and body as one undo step, and any pose a Follow reticle holds. */
 export function closeLens<C>(api: LensActionApi<C>, lensId: string): void {
   const { scene } = api;
-  const s = settingsOf(scene, lensId);
   // Leader first: it depends on both of the others.
   const ids = lensClosure(scene, [`${lensId}:body`]).reverse();
   const nodes = ids.flatMap((id) => scene.get(id as NodeId) ?? []);
   api.apply(nodes.map((node) => coreOps.delete({ node, label: 'close lens' })));
-  // A Follow reticle's held pose would otherwise outlive the node.
-  if (s?.aim === 'follow') api.unfollow(lensId);
+  // A held pose would otherwise outlive the node, and `follow` holds under any aim the quick key carries.
+  api.unfollow(lensId);
 }
 
 /** Pinned, Follow and Glass, each declining on a lens that already has it. */

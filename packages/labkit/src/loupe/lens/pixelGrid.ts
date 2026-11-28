@@ -86,13 +86,15 @@ export interface PixelGridView {
   origin: LoupePoint;
   /** The capture's width in pixels, which is the mask's row length. */
   columns: number;
+  /** The capture's height in pixels. */
+  rows: number;
   /** The area to draw into. */
   size: { width: number; height: number };
 }
 
 /**
  * Clears `ctx`'s area and, at `GRID_MIN_FACTOR` and up, draws a line on each
- * pixel boundary and tints each pixel `mask` marks.
+ * boundary of the capture's pixels and tints each pixel `mask` marks.
  */
 export function drawPixelGrid(
   ctx: CanvasRenderingContext2D,
@@ -100,14 +102,13 @@ export function drawPixelGrid(
   mask: Uint8Array | null,
   colors: { line: string; tint: string },
 ): void {
-  const { factor, dpr, origin, columns, size } = view;
+  const { factor, dpr, origin, columns, rows, size } = view;
   ctx.clearRect(0, 0, size.width, size.height);
   const step = factor / dpr;
   if (!gridFits('pixels', factor, dpr)) return;
   const first = (from: number, at: number) => Math.max(0, Math.ceil((from - at) / step));
   ctx.save();
   if (mask && columns > 0) {
-    const rows = Math.floor(mask.length / columns);
     ctx.globalAlpha = TINT_ALPHA;
     ctx.fillStyle = colors.tint;
     const last = (to: number, at: number, n: number) =>
@@ -130,14 +131,21 @@ export function drawPixelGrid(
   ctx.globalAlpha = LINE_ALPHA;
   ctx.strokeStyle = colors.line;
   ctx.lineWidth = 1;
+  // The capture's extent in the area: no line crosses where it has no pixels.
+  const left = Math.max(0, origin.x);
+  const top = Math.max(0, origin.y);
+  const right = Math.min(size.width, origin.x + columns * step);
+  const bottom = Math.min(size.height, origin.y + rows * step);
   ctx.beginPath();
-  for (let x = origin.x + first(0, origin.x) * step; x <= size.width; x += step) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, size.height);
-  }
-  for (let y = origin.y + first(0, origin.y) * step; y <= size.height; y += step) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(size.width, y);
+  if (right >= left && bottom >= top) {
+    for (let i = first(0, origin.x); i <= columns && origin.x + i * step <= right; i += 1) {
+      ctx.moveTo(origin.x + i * step, top);
+      ctx.lineTo(origin.x + i * step, bottom);
+    }
+    for (let j = first(0, origin.y); j <= rows && origin.y + j * step <= bottom; j += 1) {
+      ctx.moveTo(left, origin.y + j * step);
+      ctx.lineTo(right, origin.y + j * step);
+    }
   }
   ctx.stroke();
   ctx.restore();

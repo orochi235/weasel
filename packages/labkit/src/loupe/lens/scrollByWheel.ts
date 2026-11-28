@@ -39,8 +39,10 @@ function canMove(
   return delta > 0 ? from < room - 0.5 : from > 0.5;
 }
 
-/** The next element out, through a shadow root's host and out of a same-origin frame, as a scroll chains. */
+/** The next element out in the flat tree, through a slot, a shadow root's host and out of a same-origin frame, as a
+ *  scroll chains. */
 function parentOf(el: Element): Element | null {
+  if (el.assignedSlot) return el.assignedSlot;
   if (el.parentElement) return el.parentElement;
   const root = el.getRootNode();
   // A frame's ShadowRoot is not this realm's, so `instanceof` would miss it.
@@ -64,29 +66,40 @@ function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: n
   return behavior === 'contain' || behavior === 'none';
 }
 
+/** The wheel's pixels at `el`. A Shift+wheel with no horizontal delta scrolls sideways, as a platform turns it. */
+function pixelsAt(wheel: WheelEvent, el: Element): { x: number; y: number } {
+  if (!wheel.shiftKey || wheel.deltaX !== 0) {
+    return wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
+  }
+  const { y } = wheelPixels(wheel, { x: el.clientHeight, y: el.clientWidth });
+  return { x: y, y: 0 };
+}
+
 /**
- * Scrolls the nearest element at or above `from` that a user could scroll in the wheel's direction, as a browser does
- * for a trusted wheel and does not for a dispatched one. Returns whether the wheel was spent: something moved, or a
- * scroller's `overscroll-behavior` ended the chain. A Ctrl+wheel, a pinch, scrolls nothing.
+ * Scrolls, on each axis, the nearest element at or above `from` that a user could scroll in the wheel's direction, as
+ * a browser does for a trusted wheel and does not for a dispatched one: an axis one scroller cannot take goes on to
+ * its ancestors. Returns whether the wheel was spent: something moved, or a scroller's `overscroll-behavior` ended
+ * the chain. A Ctrl+wheel, a pinch, scrolls nothing.
  */
 export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
   if (wheel.ctrlKey) return false;
-  for (let el: Element | null = from; el; el = parentOf(el)) {
-    const { x: dx, y: dy } = wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
+  const first = pixelsAt(wheel, from);
+  let wantX = first.x !== 0;
+  let wantY = first.y !== 0;
+  let spent = false;
+  for (let el: Element | null = from; el && (wantX || wantY); el = parentOf(el)) {
+    const { x: dx, y: dy } = pixelsAt(wheel, el);
     const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
     const roomX = el.scrollWidth - el.clientWidth;
     const roomY = el.scrollHeight - el.clientHeight;
-    const x = canMove(el, 'overflowX', style, el.scrollLeft, roomX, dx);
-    const y = canMove(el, 'overflowY', style, el.scrollTop, roomY, dy);
-    if (!x && !y) {
-      const held =
-        (dx !== 0 && holdsChain(el, 'overflowX', style, roomX)) ||
-        (dy !== 0 && holdsChain(el, 'overflowY', style, roomY));
-      if (held) return true;
-      continue;
-    }
-    el.scrollBy({ left: x ? dx : 0, top: y ? dy : 0 });
-    return true;
+    const x = wantX && canMove(el, 'overflowX', style, el.scrollLeft, roomX, dx);
+    const y = wantY && canMove(el, 'overflowY', style, el.scrollTop, roomY, dy);
+    if (x || y) el.scrollBy({ left: x ? dx : 0, top: y ? dy : 0 });
+    const heldX = !x && wantX && holdsChain(el, 'overflowX', style, roomX);
+    const heldY = !y && wantY && holdsChain(el, 'overflowY', style, roomY);
+    spent ||= x || y || heldX || heldY;
+    wantX &&= !(x || heldX);
+    wantY &&= !(y || heldY);
   }
-  return false;
+  return spent;
 }

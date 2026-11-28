@@ -3,20 +3,34 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { lensIdsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 
+/** The lens whose hit box `target` is in, if any. */
+function pressedLens<C>(scene: LensScene<C>, target: EventTarget | null): string | null {
+  const hit = target instanceof Element ? target.closest<HTMLElement>('.lk-lens-hit') : null;
+  const node = hit?.dataset.node;
+  return node === undefined ? null : (lensIdsOf(scene, node)?.lensId ?? null);
+}
+
 /**
  * Reports the lens each new selection focuses, and the selected lens again on a press on a lens that leaves the
- * selection as it was, so a press takes the focus back from a chrome toggle. The press half runs around the
- * dispatcher's own: `start` in the capture phase, before the press picks, and `end` after it.
+ * selection as it was, so a press takes the focus back from a chrome toggle. A press focuses the lens it lands on
+ * when that lens is selected, and otherwise the first selected. The press half runs around the dispatcher's own:
+ * `start` in the capture phase, before the press picks, and `end` after it.
  */
 export function useFocusReports<C>(
   scene: LensScene<C>,
   onFocusLens: ((id: string | null) => void) | undefined,
 ) {
   const focusRef = useLatest(onFocusLens);
-  const press = useRef({ on: false, reported: false });
+  const press = useRef<{ on: boolean; reported: boolean; lens: string | null }>({
+    on: false,
+    reported: false,
+    lens: null,
+  });
   const report = useCallback(() => {
-    const first = scene.getSelection()[0];
-    focusRef.current?.(first === undefined ? null : (lensIdsOf(scene, first)?.lensId ?? null));
+    const selected = scene.getSelection().map((id) => lensIdsOf(scene, id)?.lensId ?? null);
+    const pressed = press.current.lens;
+    const lens = pressed !== null && selected.includes(pressed) ? pressed : selected[0];
+    focusRef.current?.(lens ?? null);
   }, [scene, focusRef]);
   useEffect(() => {
     let last = scene.getSelection();
@@ -30,14 +44,14 @@ export function useFocusReports<C>(
   }, [scene, report]);
   return useMemo(
     () => ({
-      start: () => {
-        press.current = { on: true, reported: false };
+      start: (e: { target: EventTarget | null }) => {
+        press.current = { on: true, reported: false, lens: pressedLens(scene, e.target) };
       },
       end: (e: { target: EventTarget | null }) => {
         const { on, reported } = press.current;
-        press.current = { on: false, reported: false };
-        const hit = e.target instanceof Element && e.target.closest('.lk-lens-hit');
+        const hit = pressedLens(scene, e.target) !== null;
         if (on && !reported && hit && scene.getSelection().length > 0) report();
+        press.current = { on: false, reported: false, lens: null };
       },
     }),
     [scene, report],

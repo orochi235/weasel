@@ -129,3 +129,67 @@ it.each(['contain', 'none'])(
     }
   },
 );
+
+it('scrolls the shadow-tree scroller around the slot a slotted element sits in', () => {
+  const host = document.createElement('div');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const box = document.createElement('div');
+  for (const [k, v] of Object.entries({
+    clientWidth: 100,
+    scrollWidth: 100,
+    clientHeight: 100,
+    scrollHeight: 300,
+    scrollTop: 0,
+  }))
+    Object.defineProperty(box, k, { configurable: true, value: v });
+  box.style.overflowY = 'auto';
+  box.scrollBy = vi.fn();
+  box.append(document.createElement('slot'));
+  shadow.append(box);
+  const slotted = document.createElement('span');
+  host.append(slotted);
+  document.body.append(host);
+  try {
+    expect(scrollByWheel(slotted, wheel())).toBe(true);
+    expect(box.scrollBy).toHaveBeenCalledWith({ left: 0, top: 40 });
+  } finally {
+    host.remove();
+  }
+});
+
+it('scrolls sideways for a Shift+wheel that has only a vertical delta', () => {
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 300,
+    clientHeight: 100,
+    scrollHeight: 300,
+    scrollLeft: 0,
+    scrollTop: 0,
+  });
+  el.style.overflow = 'auto';
+  try {
+    expect(scrollByWheel(el, new WheelEvent('wheel', { deltaY: 40, shiftKey: true }))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: 40, top: 0 });
+  } finally {
+    el.remove();
+  }
+});
+
+it('hands the axis a scroller cannot take to the page, and scrolls the scroller on the other', () => {
+  const root = tallRoot();
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 300,
+    clientHeight: 100,
+    scrollHeight: 100,
+    scrollLeft: 0,
+  });
+  el.style.overflowX = 'auto';
+  try {
+    expect(scrollByWheel(el, new WheelEvent('wheel', { deltaX: 20, deltaY: 40 }))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: 20, top: 0 });
+    expect(root.scrollBy).toHaveBeenCalledWith({ left: 0, top: 40 });
+  } finally {
+    el.remove();
+  }
+});

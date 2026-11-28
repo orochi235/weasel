@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '../../styles.less';
 import './LensOverlay.browser.test.less';
 import { afterEach, expect, test } from 'vitest';
+import { probeUnderLens } from './probeUnderLens';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -61,4 +62,29 @@ test("a clone's copy of a padded, bordered, margined root is exactly the root's 
     134,
     134,
   ]);
+});
+
+test("an interior probe at a Split lens's center lands on what the lens shows, not its seam or grid", () => {
+  const layer = el('div', 'lk-lens-layer', document.body);
+  const interior = el('div', 'lk-lens-interior', layer);
+  for (const [k, v] of Object.entries({
+    '--lk-lens-x': '0px',
+    '--lk-lens-y': '0px',
+    '--lk-lens-w': '160px',
+    '--lk-lens-h': '160px',
+    '--lk-lens-rim-in': '2px',
+  }))
+    interior.style.setProperty(k, v);
+  const slot = el('div', 'lk-lens-slot', interior);
+  slot.dataset.view = 'split';
+  slot.style.setProperty('--lk-lens-seam', '80px');
+  const shown = el('div', 'lk-lens-test-shown', el('div', 'lk-lens-side', slot));
+  shown.parentElement!.dataset.side = 'compared';
+  el('canvas', 'lk-lens-grid', slot);
+  el('div', 'lk-lens-seam', slot);
+  const box = interior.getBoundingClientRect();
+  const hit = probeUnderLens(interior, 'interior', () =>
+    document.elementFromPoint(box.left + 80, box.top + 80),
+  );
+  expect(hit).toBe(shown);
 });

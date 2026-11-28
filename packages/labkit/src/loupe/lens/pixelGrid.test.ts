@@ -108,26 +108,72 @@ function recorder() {
 }
 
 const COLORS = { line: 'black', tint: 'red' };
+/** Each line drawn, as [x0, y0, x1, y1]. */
+const lines = (calls: Call[]) =>
+  calls.flatMap((c, i) => {
+    const next = calls[i + 1];
+    return c[0] === 'moveTo' && next?.[0] === 'lineTo' ? [[c[1], c[2], next[1], next[2]]] : [];
+  });
 const verticals = (calls: Call[]) =>
-  calls.filter((c) => c[0] === 'moveTo' && c[2] === 0).map((c) => c[1]);
+  lines(calls)
+    .filter((l) => l[0] === l[2])
+    .map((l) => l[0]);
 
 describe('drawPixelGrid', () => {
   it('draws one vertical line per pixel boundary across the area, from where pixel 0 begins', () => {
     const { ctx, calls } = recorder();
     drawPixelGrid(
       ctx,
-      { factor: 8, dpr: 1, origin: { x: 3, y: 5 }, columns: 100, size: { width: 30, height: 16 } },
+      {
+        factor: 8,
+        dpr: 1,
+        origin: { x: 3, y: 5 },
+        columns: 100,
+        rows: 100,
+        size: { width: 30, height: 16 },
+      },
       null,
       COLORS,
     );
     expect(verticals(calls)).toEqual([3, 11, 19, 27]);
   });
 
+  it('stops its lines at the edges of a capture smaller than the area', () => {
+    const { ctx, calls } = recorder();
+    drawPixelGrid(
+      ctx,
+      {
+        factor: 8,
+        dpr: 1,
+        origin: { x: 4, y: 0 },
+        columns: 2,
+        rows: 1,
+        size: { width: 32, height: 32 },
+      },
+      null,
+      COLORS,
+    );
+    expect(lines(calls)).toEqual([
+      [4, 0, 4, 8],
+      [12, 0, 12, 8],
+      [20, 0, 20, 8],
+      [4, 0, 20, 0],
+      [4, 8, 20, 8],
+    ]);
+  });
+
   it('spaces lines factor over dpr apart', () => {
     const { ctx, calls } = recorder();
     drawPixelGrid(
       ctx,
-      { factor: 16, dpr: 2, origin: { x: 0, y: 3 }, columns: 100, size: { width: 17, height: 8 } },
+      {
+        factor: 16,
+        dpr: 2,
+        origin: { x: 0, y: 3 },
+        columns: 100,
+        rows: 100,
+        size: { width: 17, height: 8 },
+      },
       null,
       COLORS,
     );
@@ -140,7 +186,14 @@ describe('drawPixelGrid', () => {
     mask[1 * 4 + 2] = 1;
     drawPixelGrid(
       ctx,
-      { factor: 8, dpr: 1, origin: { x: 0, y: 0 }, columns: 4, size: { width: 32, height: 16 } },
+      {
+        factor: 8,
+        dpr: 1,
+        origin: { x: 0, y: 0 },
+        columns: 4,
+        rows: 2,
+        size: { width: 32, height: 16 },
+      },
       mask,
       COLORS,
     );
@@ -151,7 +204,14 @@ describe('drawPixelGrid', () => {
     const { ctx, calls } = recorder();
     drawPixelGrid(
       ctx,
-      { factor: 4, dpr: 1, origin: { x: 0, y: 0 }, columns: 4, size: { width: 32, height: 16 } },
+      {
+        factor: 4,
+        dpr: 1,
+        origin: { x: 0, y: 0 },
+        columns: 4,
+        rows: 2,
+        size: { width: 32, height: 16 },
+      },
       null,
       COLORS,
     );
