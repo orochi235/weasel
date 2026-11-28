@@ -14,7 +14,7 @@ import type {
 import {
   gradientForBounds, isGradientPaint, isTilePaint, relativeLuminance, tryParseColor, withGradientKind,
 } from '@weasel-js/paint';
-import { createReflectable, type PushOptions, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
+import { createReflectable, createValuesReader, type PushOptions, type Reflection } from '@weasel-js/registry';
 import { isPaintKindKnown, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import type { PaintKind, PaintKindEntry, PaintKindFamily } from './paintKindEntry';
 import type { IconRef } from '@weasel-js/icons';
@@ -202,39 +202,26 @@ export function getPaintKind(kind: string | undefined): PaintKindEntry | undefin
   return entry;
 }
 
-/** A list derived from the registry, recomputed only when it changes — so
- *  its identity is a `useSyncExternalStore` snapshot. */
-function derivedList(
-  derive: (all: readonly ReflectedEntry<PaintKindEntry>[]) => readonly PaintKindEntry[],
-): () => readonly PaintKindEntry[] {
-  let from: readonly ReflectedEntry<PaintKindEntry>[] | undefined;
-  let list: readonly PaintKindEntry[] = [];
-  return () => {
-    const entries = KINDS.entries();
-    if (entries !== from) {
-      from = entries;
-      list = Object.freeze(derive(entries));
-    }
-    return list;
-  };
-}
-
 /** Every registered kind, built-ins first, in registration order. The same
  *  array until the registry changes. */
 export function listPaintKinds(): readonly PaintKindEntry[] {
   return allKinds();
 }
-const allKinds = derivedList((all) => all.map((e) => e.value));
+const allKinds = createValuesReader(KINDS.reflection);
 
 /** Every registered gradient kind — the ones that read as and build from a
  *  stop list — in registration order. The same array until the registry
  *  changes. */
 export function listGradientKinds(): readonly PaintKindEntry[] {
-  return gradientKinds();
+  const all = allKinds();
+  if (all !== gradientsFrom) {
+    gradientsFrom = all;
+    gradients = Object.freeze(all.filter((entry) => entry.stopsOf && entry.fromStops));
+  }
+  return gradients;
 }
-const gradientKinds = derivedList(
-  (all) => all.map((e) => e.value).filter((entry) => entry.stopsOf && entry.fromStops),
-);
+let gradientsFrom: readonly PaintKindEntry[] | undefined;
+let gradients: readonly PaintKindEntry[] = [];
 
 /**
  * `paint` retargeted to gradient kind `kind`, or `undefined` when either side
