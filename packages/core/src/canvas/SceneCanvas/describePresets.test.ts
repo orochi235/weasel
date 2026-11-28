@@ -26,4 +26,11 @@ describe('describePresets', () => {
     const p = { id: 'p' };
     expect(describePresets({ a: [p], b: [p] }).map((d) => d.id)).toEqual(['p']);
   });
+
+  it('attributes an included preset to the package that lists it, though a later package includes it first', () => {
+    const inner = { id: 'inner' };
+    const outer = { id: 'outer', includes: [inner] };
+    const out = describePresets({ editing: [outer], core: [inner] });
+    expect(out.find((d) => d.id === 'inner')!.package).toBe('core');
+  });
 });

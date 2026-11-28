@@ -33,8 +33,8 @@ export function isAtom(preset: FeaturePreset): boolean {
 
 /**
  * Every preset reachable from `sources` (keyed by the package that ships them), its includes followed, once each,
- * each after the presets it includes. A preset reached from two packages is the first's; two different presets
- * sharing an id throw, as they do on a canvas.
+ * each after the presets it includes. A preset listed by two packages is the first's, and one only included is its
+ * includer's. Two different presets sharing an id throw, as they do on a canvas.
  */
 export function describePresets(sources: Readonly<Record<string, readonly FeaturePreset[]>>): PresetDescription[] {
   const out: PresetDescription[] = [];
@@ -44,7 +44,7 @@ export function describePresets(sources: Readonly<Record<string, readonly Featur
     if (held === p) return;
     if (held) throw new Error(`[describePresets] two different presets have the id "${p.id}"`);
     seen.set(p.id, p);
-    for (const inner of p.includes ?? []) visit(inner, pkg);
+    for (const inner of p.includes ?? []) visit(inner, shipper.get(inner) ?? pkg);
     out.push({
       id: p.id,
       label: p.label ?? p.id,
@@ -55,6 +55,8 @@ export function describePresets(sources: Readonly<Record<string, readonly Featur
       includes: (p.includes ?? []).map((inner) => inner.id),
     });
   };
+  const shipper = new Map<FeaturePreset, string>();
+  for (const [pkg, presets] of Object.entries(sources)) for (const p of presets) if (!shipper.has(p)) shipper.set(p, pkg);
   for (const [pkg, presets] of Object.entries(sources)) for (const p of presets) visit(p, pkg);
   return out;
 }
