@@ -7,8 +7,9 @@
  * chrome, and contributions one behavior brings, and the presets it includes.
  * One that holds only actions, tools, and includes is a bundle, pure grouping;
  * one with any other role is an atom, whose parts only work together. Core's
- * own are exported objects (`presets.select`, `presets.draw`), a package ships its
- * own the same way, and an app passes the objects it imports. Nothing here
+ * own are exported objects (`corePresets.view` from `@weasel-js/core/presets`),
+ * a package ships its own the same way (`select` and `draw` are editing's), and
+ * an app passes the objects it imports. Nothing here
  * imports an action, so a canvas reaches only the presets it is handed.
  *
  * A preset is not one of the `packages/core/src/domains/<name>/` source
