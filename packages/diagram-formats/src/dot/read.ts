@@ -80,6 +80,8 @@ class DotReader {
   readonly edges: RawEdge[] = [];
   readonly clusters = new Map<string, Attrs>();
   private readonly named = new Map<string, Own>();
+  /** Every node a named subgraph holds, from each of its openings: an edge to the subgraph joins them all. */
+  private readonly held = new Map<string, Set<string>>();
   private anonymous = 0;
 
   readonly root: Scope = { kind: 'root', graph: new Map(), node: new Map(), edge: new Map(), cluster: null };
@@ -179,10 +181,15 @@ class DotReader {
     const over = (inherited: Attrs, mine: Attrs | undefined) => new Map([...inherited, ...(mine ?? [])]);
     const graph = key !== null ? (this.clusters.get(key) ?? this.clusterGraph(parent.graph)) : over(parent.graph, own?.graph);
     if (key !== null) this.clusters.set(key, graph);
-    return this.walk(sub.stmts, {
+    const named = this.walk(sub.stmts, {
       kind: key !== null ? 'cluster' : 'plain', graph, node: over(parent.node, own?.node), edge: over(parent.edge, own?.edge),
       cluster: key ?? parent.cluster, ...(own !== undefined ? { own } : {}),
     });
+    if (sub.id === undefined) return named;
+    const held = this.held.get(sub.id) ?? new Set();
+    for (const id of named) held.add(id);
+    this.held.set(sub.id, held);
+    return held;
   }
 }
 
