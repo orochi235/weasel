@@ -1,4 +1,4 @@
-import type { LensIds, LensSettings, LensSourceKind, LoupePoint } from './lensTypes';
+import type { LensIds, LensReadout, LensSettings, LensSourceKind, LoupePoint } from './lensTypes';
 
 /** `true`, or the reason the source cannot answer. It is the one availability
  *  shape, shared with the lens actions' `sourceAvailable`. */
@@ -94,6 +94,36 @@ const KIND_LABEL: Record<LensSourceKind, string> = {
 export const unavailableText = (kind: LensSourceKind, reason: string): string =>
   `${KIND_LABEL[kind]} unavailable: ${reason}`;
 
+/** Why a pixels source that implements no `capture` cannot answer. */
+export const NO_CAPTURE = 'the source has no capture';
+
+/** `source.status()`, or 'not provided' with no source. */
+export function sourceStatus<C>(source: LensSource<C> | undefined): LensSourceStatus {
+  return source ? source.status() : 'not provided';
+}
+
+/** {@link sourceStatus} for what reads a source's captures, the Difference view and the Pixel grid: a source with no
+ *  `capture` cannot answer them. */
+export function captureStatus<C>(source: LensSource<C> | undefined): LensSourceStatus {
+  const status = sourceStatus(source);
+  return status === true && !source?.capture ? NO_CAPTURE : status;
+}
+
+/** Why a lens offers no Token or Contrast readout: its host draws none of its own. */
+export const NO_HOST_READOUT = 'this host draws no such readout';
+
+/** `true` when a lens can draw `readout`, else why not: Token and Contrast are the host's own, which it draws or does
+ *  not (`host`), and the Pixel grid needs a Pixels source. */
+export function readoutStatus<C>(
+  readout: LensReadout,
+  host: boolean,
+  sources: LensSources<C>,
+): LensSourceStatus {
+  if (readout !== 'grid') return host ? true : NO_HOST_READOUT;
+  const pixels = captureStatus(sources.pixels);
+  return pixels === true ? true : unavailableText('pixels', pixels);
+}
+
 /** What a lens shows: the source it wanted when that answers, else the first
  *  that does. */
 export interface LensResolution<C> {
@@ -107,10 +137,7 @@ export function resolveSource<C>(
   wanted: LensSourceKind,
   sources: LensSources<C>,
 ): LensResolution<C> {
-  const status = (kind: LensSourceKind): LensSourceStatus => {
-    const source = sources[kind];
-    return source ? source.status() : 'not provided';
-  };
+  const status = (kind: LensSourceKind) => sourceStatus(sources[kind]);
   const own = status(wanted);
   if (own === true) return { source: sources[wanted] ?? null, reason: null };
   const fallback = LENS_SOURCE_KINDS.find((k) => k !== wanted && status(k) === true);
@@ -130,7 +157,7 @@ export function shownSource<C>(
   if (settings.compare === null || settings.view !== 'difference')
     return resolveSource(settings.source, sources);
   const pixels = sources.pixels;
-  const status = pixels ? pixels.status() : 'not provided';
+  const status = captureStatus(pixels);
   if (status === true) return { source: pixels ?? null, reason: null };
   return { source: null, reason: unavailableText('pixels', status) };
 }

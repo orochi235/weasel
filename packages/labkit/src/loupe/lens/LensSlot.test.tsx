@@ -60,6 +60,7 @@ function Both(props: {
   settings: LensSettings<string>;
   sources: LensSources<string>;
   reticle?: LoupePoint;
+  hostReadouts?: boolean;
 }) {
   const shared = {
     lens: IDS,
@@ -75,7 +76,7 @@ function Both(props: {
         <LensSlot {...shared} />
       </div>
       <div data-testid="chrome">
-        <LensChrome {...shared} />
+        <LensChrome {...shared} hostReadouts={props.hostReadouts ?? true} />
       </div>
     </>
   );
@@ -237,6 +238,26 @@ describe('LensSlot and LensChrome', () => {
     expect(token.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(token);
     expect(ran).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out the Token and Contrast toggles when the host draws neither, and the grid without Pixels', () => {
+    const live = fakeSource('live');
+    render(<Both settings={settings()} sources={{ live: live.source }} hostReadouts={false} />);
+    expect(within(chrome()).queryByRole('group', { name: 'Readouts' })).toBeNull();
+    expect(within(chrome()).queryByRole('button', { name: 'Token' })).toBeNull();
+  });
+
+  it('keeps a readout that is on in the chrome, so it can be turned off', () => {
+    const live = fakeSource('live');
+    render(
+      <Both
+        settings={settings({ readouts: ['contrast'] })}
+        sources={{ live: live.source }}
+        hostReadouts={false}
+      />,
+    );
+    expect(within(chrome()).getByRole('button', { name: 'Contrast' })).toBeTruthy();
+    expect(within(chrome()).queryByRole('button', { name: 'Token' })).toBeNull();
   });
 
   it('solos a readout on Alt-click by firing the toggle of every readout it moves, once each', () => {

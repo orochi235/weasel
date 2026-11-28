@@ -11,7 +11,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-import type { LensSource } from './lensSource';
+import type { LensSource, LensSources } from './lensSource';
 import type { LensScene } from './lensTypes';
 
 // Whether a round lens shows anything outside its rim, and where its chrome
@@ -40,17 +40,34 @@ const red: LensSource<string> = {
   },
 };
 
+/** A Pixels source that captures, so the chrome offers the Pixel grid. */
+const pixels: LensSource<string> = {
+  kind: 'pixels',
+  produces: 'pixels',
+  label: () => 'Pixels',
+  status: () => true,
+  subscribe: () => () => {},
+  attach: () => ({ update: () => {}, detach: () => {} }),
+  capture: () => new Promise(() => {}),
+};
+
 afterEach(() => cleanup());
 beforeEach(async () => {
   await page.viewport(1000, 700);
   scene = createLensScene<string>();
   sceneToAdapter(scene).applyOps(
-    addLensOps(scene, 'a', { body: { x: 560, y: 240 }, reticle: { x: 300, y: 260 } }),
+    addLensOps(scene, 'a', {
+      body: { x: 560, y: 240 },
+      reticle: { x: 300, y: 260 },
+    }),
     'add',
   );
 });
 
-async function mount(readouts?: () => ReactNode): Promise<HTMLElement> {
+async function mount(
+  readouts?: () => ReactNode,
+  sources: LensSources<string> = { live: red },
+): Promise<HTMLElement> {
   renderWithIcons(
     <div className="lk-lens-test-host">
       <Lab
@@ -62,7 +79,7 @@ async function mount(readouts?: () => ReactNode): Promise<HTMLElement> {
             render: () => (
               <LensOverlay
                 scene={scene}
-                sources={{ live: red }}
+                sources={sources}
                 {...(readouts ? { renderReadouts: readouts } : {})}
               />
             ),
@@ -105,9 +122,9 @@ test('clips a round lens’s interior to its circle', async () => {
 });
 
 test('keeps the chrome within the body’s width, below the reach of its handles', async () => {
-  // A comparison shows every toggle the chrome has.
+  // A comparison, a host that draws readouts and a Pixels source show every toggle the chrome has.
   sceneToAdapter(scene).applyOps(setLensOps(scene, 'a', { compare: 'b', view: 'split' }), 'split');
-  const interior = await mount();
+  const interior = await mount(() => null, { live: red, pixels });
   const chrome = interior.querySelector<HTMLElement>('.lk-lens-chrome')!;
   await waitFor(() => expect(chrome.querySelectorAll('button')).toHaveLength(8));
   const body = interior.getBoundingClientRect();

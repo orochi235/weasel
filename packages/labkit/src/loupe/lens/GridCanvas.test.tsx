@@ -44,7 +44,7 @@ function mount(
         <LensSlot {...props} />
       </div>
       <div data-testid="chrome">
-        <LensChrome {...props} />
+        <LensChrome {...props} hostReadouts />
       </div>
     </>,
     { reactStrictMode },

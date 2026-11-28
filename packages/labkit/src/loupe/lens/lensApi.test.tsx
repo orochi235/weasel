@@ -6,6 +6,7 @@ import { LabContext, type LabContextValue } from '../../lab/LabContext';
 import { MAX_LENSES } from './lensActionDefs';
 import { createLensApi, lensClient, useLensFocus } from './lensApi';
 import { createLensScene, keepHeldOps, lensesOf, setAimOps, setLensOps } from './lensScene';
+import { NO_HOST_READOUT } from './lensSource';
 import { BODY_SIZE } from './lensTypes';
 import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 
@@ -36,6 +37,21 @@ describe('a host’s lens API', () => {
     });
     api.openCompareMenu?.('l0');
     expect(menu).toHaveBeenCalledWith('l0');
+  });
+
+  it('offers Token and Contrast only to a host that draws them, and the grid only with a Pixels source', () => {
+    const { api } = setup();
+    expect(api.readoutAvailable?.('token')).toBe(NO_HOST_READOUT);
+    expect(api.readoutAvailable?.('contrast')).toBe(NO_HOST_READOUT);
+    expect(api.readoutAvailable?.('grid')).toBe('Pixels unavailable: not provided');
+    const drawing = createLensApi(createLensScene<null>(), {
+      body: { current: document.createElement('div') },
+      pointer: { current: null },
+      focus: { current: null },
+      sources: { current: {} },
+      readouts: true,
+    });
+    expect(drawing.readoutAvailable?.('token')).toBe(true);
   });
 
   it('acts on the lens last reported focused, straight away', () => {
