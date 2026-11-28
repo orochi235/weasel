@@ -170,8 +170,8 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
  * `() => import('./myKind').then((m) => m.myKindEntry)`.
  *
  * Until it lands the kind is unregistered: the renderer draws nothing for its
- * paints, and every other reader treats it as unknown. Registering it fires
- * `paintKindRegistry`'s subscribers. Call `warmPaintKinds` to load ahead of
+ * paints, and every other reader treats it as unknown. Declaring the loader,
+ * disposing it, and registering the kind each fire `paintKindRegistry`'s subscribers. Call `warmPaintKinds` to load ahead of
  * the first frame instead.
  *
  * A kind that is already registered never calls its loader. Declaring a
@@ -180,11 +180,17 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
  * whatever it displaced, and the kind it registered.
  */
 export function registerPaintKindLoader(id: string, load: PaintKindLoader, options?: Pick<PushOptions, 'fallback'>): () => void {
-  return registerPaintDrawKindLoader(id, load, {
+  const drop = registerPaintDrawKindLoader(id, load, {
     fallback: options?.fallback,
     register: (entry: PaintKindEntry) => registerPaintKind(entry, options),
     has: (kind) => KINDS.has(kind),
   });
+  // A reader that met the kind unknown reads again, and this time starts the load.
+  KINDS.bump();
+  return () => {
+    drop();
+    KINDS.bump();
+  };
 }
 
 /** The entry for `kind`, or `undefined`. A lookup that misses on a kind with

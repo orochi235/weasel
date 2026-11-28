@@ -40,4 +40,11 @@ describe('paint-kind hooks', () => {
     expect(result.current).toBeUndefined();
     await waitFor(() => { expect(result.current?.label).toBe('Noise'); });
   });
+
+  it('load a kind whose loader is declared after the hook first read it unknown', async () => {
+    const { result } = renderHook(() => usePaintKind('test-noise'));
+    expect(result.current).toBeUndefined();
+    act(() => { registerPaintKindLoader('test-noise', async () => noise()); });
+    await waitFor(() => { expect(result.current?.label).toBe('Noise'); });
+  });
 });
