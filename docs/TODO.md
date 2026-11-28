@@ -852,6 +852,21 @@ these entries are what is left of them.
   fields, has nowhere in the scene that holds it, and `readShape` (`diagram-formats/src/sceneReaders.ts`) cannot read
   it back; expanding the shape after a round trip shows the theme's text color. Needs the trait to carry the own text
   color (as `folded` carries hidden rows). Closes when `documentFromScene` returns `colors.text` for such a shape.
+- **(P2) [agent] Export drops a sequence or plot nested in a group or container, silently** (ruled 2026-11-28: warn
+  now; holding an embedded chart in a graph page is a separate format change). `documentFromScene`
+  (`diagram-formats/src/fromScene.ts`) skips a sequence that is not its page's root, and a nested plot reads as no
+  kind, so the diagram is in no page and no writer can report it; `documentFromScene` has no warnings channel.
+  Closes when exporting a page with a nested sequence and a nested plot warns once for each, in a test beside
+  `fromScene.ts`.
+- **(P2) [agent] A cross-page connector's bends and label land away from its ends after import** (ruled 2026-11-28:
+  store them relative to the page the connector leaves from, as its ends are). `documentFromScene` writes
+  `crossPageEdges` waypoints and label point in the scene's world while the ends are page-relative, and
+  `documentSpecs` (`toScene.ts`) places pages by the default layout and adds the edge unshifted. Closes when a
+  connector between vertically stacked pages round-trips with its bends and label still on its path.
+- **(P2) [agent] A network, BPMN or org chart diagram reopens as a flowchart** (ruled 2026-11-28: a graph page
+  records `type` where its notation cannot tell it). Those types declare no notation, so `documentFromScene` writes
+  none and `typeOfGraphs` (`toScene.ts`) reads the flowchart type back. Closes when each of the three survives a
+  Diagram JSON round trip with its `diagram:type`, in a test beside `toScene.ts`.
 - **(P3) [maintainer] Check `@weasel-js/rig`'s and `@weasel-js/diagram-formats`' trusted-publisher
   registration.** Both are on the registry at 1.11.1 under `latest` and `pre` (`npm view`,
   2026-10-21); whether each is registered as a trusted publisher (`docs/releasing.md`, "Setting up a
