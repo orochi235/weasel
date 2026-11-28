@@ -4444,3 +4444,6 @@ Calls the lanes made without a ruling:
 
 - 2026-11-28 (the fixer's call): a canvas whose presets refine each other in a cycle throws, naming them, even where
   none of them disagree on a value. Throwing only when the cycle leaves a key with no winner was the alternative.
+- 2026-11-28 (the fixer's call): `describePresets` files a preset under the package whose list holds it, even when a
+  preset of an earlier package includes it; only a preset no package lists takes its includer's package. Filing it
+  under the first package to reach it, as a test pinned, was the alternative.
