@@ -6,7 +6,7 @@ export interface FramePoint {
 }
 
 function isFrame(el: Element): el is HTMLIFrameElement {
-  return el.localName === "iframe" || el.localName === "frame";
+  return el.localName === 'iframe' || el.localName === 'frame';
 }
 
 /**
@@ -24,13 +24,9 @@ export function intoFrames(el: Element, x: number, y: number): FramePoint {
     const box = frame.getBoundingClientRect();
     const scaleX = frame.offsetWidth > 0 ? box.width / frame.offsetWidth : 1;
     const scaleY = frame.offsetHeight > 0 ? box.height / frame.offsetHeight : 1;
-    const style = (frame.ownerDocument.defaultView ?? window).getComputedStyle(
-      frame,
-    );
-    const left =
-      box.left + (frame.clientLeft + parseFloat(style.paddingLeft)) * scaleX;
-    const top =
-      box.top + (frame.clientTop + parseFloat(style.paddingTop)) * scaleY;
+    const style = (frame.ownerDocument.defaultView ?? window).getComputedStyle(frame);
+    const left = box.left + (frame.clientLeft + parseFloat(style.paddingLeft)) * scaleX;
+    const top = box.top + (frame.clientTop + parseFloat(style.paddingTop)) * scaleY;
     const x = (at.x - left) / scaleX;
     const y = (at.y - top) / scaleY;
     const inner = doc.elementFromPoint(x, y);
