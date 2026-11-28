@@ -124,6 +124,23 @@ describe('animateLifecycle.remove', () => {
     expect(removeNode).toHaveBeenCalledWith('a');
   });
 
+  it('removes the node when a start listener cancels the exit tween before it is returned', () => {
+    const clock = makeClock();
+    const initial = new Map<string, RectPose>([['a', { x: 0, y: 0, width: 20, height: 20 }]]);
+    const { base, removeNode } = makeAdapter(initial);
+    const { result } = renderHook(() => useAnimator(clock));
+    const animator = result.current;
+    animator.watch((event) => { if (event.type === 'start') animator.cancelKey(event.animation.key!); });
+    const wrapped = animateLifecycle(base, animator, {
+      exitTo: (p: RectPose) => ({ ...p, width: 0, height: 0 }),
+      ms: 100,
+    });
+    act(() => { wrapped.removeNode('a'); });
+    expect(removeNode).toHaveBeenCalledWith('a');
+    act(() => { wrapped.insertNode({ id: 'a', pose: { x: 0, y: 0, width: 20, height: 20 } }); });
+    expect(removeNode).toHaveBeenCalledTimes(1);
+  });
+
   it('removes the node once when removal is asked for again mid-exit', () => {
     const clock = makeClock();
     const initial = new Map<string, RectPose>([['a', { x: 0, y: 0, width: 20, height: 20 }]]);
@@ -252,5 +269,27 @@ describe('animateLifecycle under prefers-reduced-motion', () => {
     act(() => clock.advance(16));
     act(() => clock.advance(16));
     expect(removeNode).toHaveBeenCalledWith('a');
+  });
+});
+
+describe('animateLifecycle over a class-based adapter', () => {
+  it('keeps the methods the adapter has on its prototype, called on the adapter', () => {
+    const clock = makeClock();
+    const { result } = renderHook(() => useAnimator(clock));
+    class Store {
+      #poses = new Map<string, RectPose>();
+      getPose(id: string): RectPose { return this.#poses.get(id)!; }
+      setPose(id: string, pose: RectPose): void { this.#poses.set(id, pose); }
+      insertNode(o: Obj): void { this.#poses.set(o.id, o.pose); }
+      removeNode(id: string): void { this.#poses.delete(id); }
+      has(id: string): boolean { return this.#poses.has(id); }
+    }
+    const store = new Store();
+    const wrapped = animateLifecycle<Obj, RectPose, Store>(store, result.current, {});
+    wrapped.insertNode({ id: 'a', pose: { x: 0, y: 0, width: 20, height: 20 } });
+    expect(wrapped.has('a')).toBe(true);
+    expect(wrapped.getPose('a')).toEqual({ x: 0, y: 0, width: 20, height: 20 });
+    wrapped.removeNode('a');
+    expect(store.has('a')).toBe(false);
   });
 });

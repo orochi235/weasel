@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { linear, type Path } from '@weasel-js/geom';
+import { linear, mat3, type Path } from '@weasel-js/geom';
 import { type Animator, type Skeleton, type Skin } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../../core/scene/scene';
@@ -167,5 +167,31 @@ describe('useRigNode binding again', () => {
       scene.update(node, { data: { skeleton: { joints: [ARM.joints[0], { ...ARM.joints[1], name: 'fore' }] } } });
     });
     expect(rig().target.read()).toEqual({ upper: { x: 4 } });
+  });
+
+  it('answers world() with the pose it holds before it is shown again', () => {
+    const { rig, reweigh, turn } = mounted();
+    act(() => { rig().pose({ lower: { rotation: 1 } }); rig().release(); });
+    reweigh();
+    expect(turn()).toBeCloseTo(1, 6);
+  });
+
+  it('shows a pose or a placement given its old binding through the one it has now', () => {
+    const { rig, reweigh, scene, sleeve } = mounted();
+    const before = rig();
+    reweigh();
+    act(() => { before.place(mat3.translated(mat3.identity(), 20, 0)); before.pose({ lower: { rotation: 1 } }); });
+    act(() => { rig().release(); });
+    expect(scene.overrides.has(sleeve)).toBe(false);
+  });
+
+  it('stands at its bind pose once a bake is bound again, so the bake does not compound', () => {
+    const { rig, scene, sleeve, turn } = mounted();
+    act(() => { rig().pose({ lower: { rotation: 1 } }, mat3.translated(mat3.identity(), 20, 0)); });
+    act(() => { rig().bake(); });
+    const baked = scene.get(sleeve)!.data.path;
+    act(() => { rig().place(); });
+    expect(turn()).toBeCloseTo(0, 6);
+    expect(scene.overrides.read(sleeve)?.path ?? baked).toEqual(baked);
   });
 });

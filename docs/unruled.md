@@ -4439,3 +4439,11 @@ Calls the lanes made without a ruling:
   nodes, containers, lanes, or clusters share one anywhere in the document, with no override. A page may share an
   item's id, since a scene renames a page node whose id is taken. Reading it with a warning was the alternative;
   `documentSpecs` would then build two scene nodes under one id.
+
+## Audit scour fix thirty-two (2026-11-28): core's animation
+
+- 2026-11-28 (the fixer's call): while `useRigNode`'s node is deleted, or its data holds no `skeleton`, the hook keeps
+  the last rig it bound, silently, and reads the node again when it comes back. Mounting it on such a node still
+  throws. Throwing during render, which unmounted the tree on a delete an undo could reverse, was the behavior before.
+- 2026-11-28 (the fixer's call): `useRigNode` leaves out a node under the rig with a `skin` and no path for it to bend,
+  with a warning, as it leaves out a node naming a missing joint. `bindRig` and `rigFromNode` still throw on one.

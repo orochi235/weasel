@@ -4,6 +4,7 @@ import type { Path, PolygonPath } from '@weasel-js/geom';
 import { createScene } from '../../core/scene/scene';
 import type { NodeId, RectPose } from '../../core/scene/types';
 import type { Rig } from './bindRig';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import { placeSkeleton, rigFromNode, unplaceSkeleton, useRigNode } from './rigNode';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
@@ -157,6 +158,44 @@ describe('useRigNode', () => {
     // The sleeve bends by the joint it still names.
     latest.pose({ upper: { rotation: Math.PI / 2 } });
     expect(scene.overrides.read(sleeve)?.path).toBeDefined();
+    warn.mockRestore();
+  });
+
+  it('places the skeleton by a new descriptor when it is given one', () => {
+    const { scene, rig } = rigScene();
+    const shifted: PoseDescriptor<RectPose> = {
+      ...(RECT_POSE_DESCRIPTOR as PoseDescriptor<RectPose>),
+      getBounds: (p) => ({ ...p, x: p.x + 10 }),
+    };
+    const seen: Rig[] = [];
+    function Probe({ descriptor }: { descriptor: PoseDescriptor<RectPose> }) {
+      seen.push(useRigNode({ scene, node: rig, descriptor }));
+      return null;
+    }
+    const { rerender } = render(<Probe descriptor={RECT_POSE_DESCRIPTOR as PoseDescriptor<RectPose>} />);
+    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(100);
+    rerender(<Probe descriptor={shifted} />);
+    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(110);
+  });
+
+  it('keeps its rig while its node is deleted, and reads it again when an undo brings it back', () => {
+    const { scene, rig } = rigScene();
+    const { seen } = mount(scene, rig);
+    act(() => { scene.remove(rig); });
+    expect(seen[seen.length - 1]).toBe(seen[0]);
+    act(() => { scene.undo(); });
+    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(100);
+  });
+
+  it('leaves out, with a warning, a skinned node with no path to bend', () => {
+    const { scene, rig, sleeve } = rigScene();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bare = scene.add({ kind: 'mark', layer: 'main', parent: rig, pose: BOX, data: { skin: SLEEVE } });
+    const { seen } = mount(scene, rig);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(bare));
+    seen[0].pose({ lower: { rotation: Math.PI / 2 } });
+    expect(scene.overrides.read(sleeve)?.path).toBeDefined();
+    expect(scene.overrides.read(bare)).toBeUndefined();
     warn.mockRestore();
   });
 });

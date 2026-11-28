@@ -147,7 +147,8 @@ export function createPoseTarget<TPose>(opts: PoseTargetOptions<TPose>): Target<
 }
 
 interface SceneTargets {
-  readonly targets: Map<string, Target<unknown>>;
+  /** Each node's target, and the descriptor it was made with. */
+  readonly targets: Map<string, { target: Target<unknown>; descriptor: PoseDescriptor<unknown> }>;
   /** The size at which the next lookup drops the targets of nodes deleted while at rest. */
   sweepAt: number;
 }
@@ -158,7 +159,7 @@ const sceneTargets = createPart((_overrides: object): SceneTargets => ({ targets
 /** Drop the at-rest targets of nodes the scene no longer holds, at most once per doubling of the table. */
 function sweep(table: SceneTargets, scene: PoseSource<unknown>): void {
   if (table.targets.size < table.sweepAt) return;
-  for (const [id, target] of table.targets) {
+  for (const [id, { target }] of table.targets) {
     if (!target.active && !scene.get(id as NodeId)) table.targets.delete(id);
   }
   table.sweepAt = Math.max(SWEEP_FLOOR, table.targets.size * 2);
@@ -186,7 +187,8 @@ function samePoseShallow(a: unknown, b: unknown): boolean {
  * a caller that wants the move in history records its own op first.
  *
  * Undefined for a node that is not in the scene, or whose pose has no axes. `descriptor`
- * defaults to `RECT_POSE_DESCRIPTOR`, and is read the first time a node's target is made.
+ * defaults to `RECT_POSE_DESCRIPTOR`, and is read the first time a node's target is made: the
+ * node keeps it, through a target remade for a pose that changed shape, until the target is dropped.
  */
 export function scenePoseTarget<TPose>(
   scene: PoseTargetScene<TPose>,
@@ -197,8 +199,11 @@ export function scenePoseTarget<TPose>(
   const made = table.targets;
   const nid = id as NodeId;
   const node = scene.get(nid);
-  const by = descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
-  const held = made.get(id) as Target<TPose> | undefined;
+  const was = made.get(id);
+  const held = was?.target as Target<TPose> | undefined;
+  // A node keeps the descriptor its first target was made with, whatever a later call names.
+  const by = (was?.descriptor as PoseDescriptor<TPose> | undefined)
+    ?? descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
   // A node removed mid-flight keeps its target until the flight rests; one removed at rest has none.
   if (held?.active) return held;
   if (!node) {
@@ -246,6 +251,6 @@ export function scenePoseTarget<TPose>(
     return !!n && mine !== undefined && !samePoseShallow(n.pose, mine);
   });
   if (!target) return undefined;
-  made.set(id, target as Target<unknown>);
+  made.set(id, { target: target as Target<unknown>, descriptor: by as PoseDescriptor<unknown> });
   return target;
 }

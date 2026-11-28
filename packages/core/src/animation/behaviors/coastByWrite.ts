@@ -1,8 +1,8 @@
 import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
-import { clampCorner, coastKey, sameBounds, type Coast, type CoastArgs } from './coast';
+import { samePoseValue, snapshotPose } from 'core/scene/poseSnapshot';
+import { clampCorner, coastKey, type Coast, type CoastArgs } from './coast';
 
 interface Delta { x: number; y: number }
 
@@ -23,15 +23,15 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   // What the scene held for each node right after the coast last wrote it.
   // A node that is gone, or reads back as anything else, has another
   // writer now, an undo or a delete, and leaves the coast unrecorded.
-  const riding = new Set(ctx.draggedIds);
-  const lastSeen = new Map<string, Bounds>();
+  // A dragged node with no release pose was never moved, so it neither rides nor holds up a 'stop'.
+  const riding = new Set(ctx.draggedIds.filter((id) => startPoses.has(id)));
+  const lastSeen = new Map<string, TPose>();
   for (const id of riding) {
-    if (adapter.getNode(id)) lastSeen.set(id, d.getBounds(adapter.getPose(id)));
+    if (adapter.getNode(id)) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
   }
   const stillOurs = (id: string): boolean => {
-    const seen = lastSeen.get(id);
-    return seen !== undefined && adapter.getNode(id) !== undefined
-      && sameBounds(d.getBounds(adapter.getPose(id)), seen);
+    return lastSeen.has(id) && adapter.getNode(id) !== undefined
+      && samePoseValue(lastSeen.get(id), adapter.getPose(id));
   };
   // Where each node was last put, which under bounds is not its start plus the decay's travel.
   const finalPositions = new Map<string, Delta>();
@@ -39,13 +39,8 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   const stopped = new Set<string>();
   const cancelKey = coastKey();
   const coast: Coast = {
-    ids: ctx.draggedIds.slice(),
+    carries: (id) => riding.has(id),
     stop: (): void => {
-      // Canceled from outside (cancelAll, unmount), it stopped long ago and somewhere else.
-      if (!animator.isActive(cancelKey)) {
-        coasts.delete(coast);
-        return;
-      }
       decayHandle.cancel();
       commitFlick();
     },
@@ -71,8 +66,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
           frame.set(id, null);
           continue;
         }
-        const start = startPoses.get(id);
-        if (!start) continue;
+        const start = startPoses.get(id)!;
         const o = d.getBounds(start);
         const held = stopped.has(id) ? finalPositions.get(id) : undefined;
         const { nx, ny, hitX, hitY } = held
@@ -83,9 +77,10 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
         frame.set(id, translatePoseViaDescriptor(start, nx - o.x, ny - o.y, d));
       }
       show(frame);
-      for (const id of riding) lastSeen.set(id, d.getBounds(adapter.getPose(id)));
+      for (const id of riding) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
       if (riding.size === 0) {
         coasts.delete(coast);
+        unwatch();
         decayHandle.cancel();
         return;
       }
@@ -96,16 +91,20 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
       commitFlick();
     },
   });
+  // A decay canceled from outside (cancelAll, an unmount) halts the nodes where it left them.
+  const unwatch = animator.watch((event) => {
+    if ((event.type === 'cancel' || event.type === 'interrupt') && event.animation.id === decayHandle.id) commitFlick();
+  });
 
   function commitFlick(): void {
+    unwatch();
     if (!coasts.delete(coast)) return;
     const ops: Op[] = [];
     const shown = new Map<string, TPose | null>();
     for (const id of riding) {
       shown.set(id, null);
       if (!stillOurs(id)) continue;
-      const start = startPoses.get(id);
-      if (!start) continue;
+      const start = startPoses.get(id)!;
       const o = d.getBounds(start);
       const fp = finalPositions.get(id) ?? { x: o.x + lastValue.x, y: o.y + lastValue.y };
       const finalPose = translatePoseViaDescriptor(start, fp.x - o.x, fp.y - o.y, d);

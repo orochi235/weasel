@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { linear, pathFromD } from '@weasel-js/geom';
+import { linear, pathFromD, poseFrameOf, transformPoint } from '@weasel-js/geom';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
@@ -8,7 +8,10 @@ import { sceneToAdapter } from '../canvas/sceneAdapter';
 import { pathMotion } from './pathMotion';
 import { tweenPose, type PoseAnimationAdapter } from './poseHelpers';
 
-type Box = { x: number; y: number; width: number; height: number; rotation?: number };
+type Box = {
+  x: number; y: number; width: number; height: number; rotation?: number;
+  transform?: readonly [number, number, number, number];
+};
 
 /** Right 100, then down 100: 200 long, turning a corner a straight lerp would cut. */
 const ELL = pathFromD('M 0 0 L 100 0 L 100 100');
@@ -54,6 +57,16 @@ describe('pathMotion', () => {
     const c = center(turned);
     expect(c.x + 5).toBeCloseTo(100, 9);
     expect(c.y - 10).toBeCloseTo(50, 9);
+  });
+
+  it('rides on its anchor as the pose draws it, skewed or stretched', () => {
+    const corner = pathMotion<Box>(ELL, { anchor: { x: 0, y: 0 }, orient: true });
+    for (const transform of [[1, 0, 0.5, 1], [2, 0, 0, 1]] as const) {
+      const p = corner.lerp({ ...BOX, transform }, { ...BOX, transform }, 0.75);
+      const [x, y] = transformPoint(poseFrameOf(p)!, p.x, p.y);
+      expect(x).toBeCloseTo(100, 9);
+      expect(y).toBeCloseTo(50, 9);
+    }
   });
 
   it('refuses orient on a descriptor that cannot rotate, and a 3D table', () => {

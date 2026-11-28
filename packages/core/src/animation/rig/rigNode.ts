@@ -7,8 +7,9 @@ import type { NodeId } from '../../core/scene/types';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
-import { createRigSeat } from './rigSeat';
+import { createRigSeat, resetSeat } from './rigSeat';
 import { useSeatedRig } from './useRig';
+import { dataRestPath, type RestPath } from './skinBinding';
 
 /** What a rig reads from node data: a `skeleton` on the node that is the rig, and on the nodes
  *  under it a `skin` for a path that bends or a `joint` for a node that rides one whole. */
@@ -45,6 +46,8 @@ interface Reading extends RigNodeParts {
   refs: unknown[];
   /** Each node under the rig that names a joint the skeleton lacks, and the joint: left out. */
   dangling: string[];
+  /** Each node under the rig with a skin and no path for it to bend: left out. */
+  pathless: string[];
 }
 
 /** `skin` with only the joints in `names`, and the ones it weighed that are not. */
@@ -143,6 +146,7 @@ function read<TPose>(
   id: NodeId,
   descriptor: PoseDescriptor<TPose>,
   painted: ReadonlyMap<NodeId, Skin> = UNPAINTED,
+  restPath?: RestPath<TPose>,
 ): Reading {
   const node = scene.get(id);
   if (!node) throw new Error(`rigFromNode: the rig is node "${id}", which the scene lacks.`);
@@ -152,13 +156,17 @@ function read<TPose>(
   const skeleton = placeSkeleton(local, node.pose, descriptor);
 
   const names = new Set(skeleton.joints.map((joint) => joint.name));
-  const out: Reading = { skeleton, bindings: {}, skins: {}, refs: [node.pose, node.data], dangling: [] };
+  const out: Reading = {
+    skeleton, bindings: {}, skins: {}, refs: [descriptor, restPath, id, node.pose, node.data], dangling: [], pathless: [],
+  };
   for (const child of rigMembersOf(scene, id)) {
     const n = scene.get(child)!;
     const data = n.data as RigNodeData | null | undefined;
     const skin = painted.get(child) ?? data?.skin;
     out.refs.push(child, n.pose, n.data, skin);
-    if (skin) {
+    if (skin && restPath && !restPath(n)) {
+      out.pathless.push(child);
+    } else if (skin) {
       // A joint renamed or removed from the skeleton, with the document still naming it.
       const { kept, lost } = skinOn(skin, names);
       for (const joint of lost) out.dangling.push(`${child} (skin) → ${joint}`);
@@ -192,6 +200,18 @@ export function rigFromNode<TPose>(
   return { skeleton, bindings, skins };
 }
 
+/** Warn of the nodes under rig `node` that `parts` leaves out. */
+function useRigNodeWarnings(node: NodeId, parts: Reading): void {
+  const dangling = parts.dangling.join(', ');
+  const pathless = parts.pathless.join(', ');
+  useEffect(() => {
+    if (dangling) console.warn(`useRigNode: nodes under rig "${node}" name joints its skeleton lacks, and are left out: ${dangling}.`);
+  }, [node, dangling]);
+  useEffect(() => {
+    if (pathless) console.warn(`useRigNode: nodes under rig "${node}" have a skin and no path to bend, and are left out: ${pathless}.`);
+  }, [node, pathless]);
+}
+
 /** Options for `useRigNode`. */
 export interface UseRigNodeOptions<TPose>
   extends Pick<BindRigOptions<TPose>, 'apply' | 'descriptor' | 'restPath'> {
@@ -214,26 +234,28 @@ export interface UseRigNodeOptions<TPose>
  * joints were added, removed, renamed, or reordered. Then it has a new `target`, which takes
  * over the placement and the pose of every joint the skeleton still names. Animations go on
  * running on the target they were started on and show through the new one, so a joint that
- * was renamed stops moving.
+ * was renamed stops moving. A bake leaves it at the bind pose and unplaced, since the nodes it
+ * binds then hold the baked frame as their rest. A node with a skin and no path to bend is left
+ * out, with a warning. While the rig node is deleted or has no skeleton, the last rig holds.
  */
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const { scene, node, apply, descriptor, restPath, painting } = options;
   const version = useSyncExternalStore(scene.subscribe, scene.getVersion);
   const painted = useSyncExternalStore(painting?.listen ?? noWord, painting?.painted ?? unpainted);
+  const readNow = (): Reading =>
+    read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted, restPath ?? dataRestPath);
   const next = useMemo(
-    () => read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted),
+    // A rig node deleted, or its skeleton taken away, keeps the last rig: an undo can bring it back.
+    () => ((scene.get(node)?.data as RigNodeData | null | undefined)?.skeleton ? readNow() : null),
     // `version` is what says the scene may answer differently.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scene, node, descriptor, version, painted],
+    [scene, node, descriptor, restPath, version, painted],
   );
   // Each read makes new objects; the rig must outlive a read that found nothing changed.
-  const [held, setHeld] = useState(next);
-  const parts = sameRefs(held, next) ? held : next;
-  if (parts !== held) setHeld(next);
-  const dangling = parts.dangling.join(', ');
-  useEffect(() => {
-    if (dangling) console.warn(`useRigNode: nodes under rig "${node}" name joints its skeleton lacks, and are left out: ${dangling}.`);
-  }, [node, dangling]);
+  const [held, setHeld] = useState(() => next ?? readNow());
+  const parts = next === null || sameRefs(held, next) ? held : next;
+  if (parts !== held) setHeld(parts);
+  useRigNodeWarnings(node, parts);
   const joints = JSON.stringify(parts.skeleton.joints.map((joint) => joint.name));
   // A pose target's axes are its joints' names in order, so the seat holds while those do,
   // and the next one takes over from it.
@@ -243,7 +265,16 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
     seat = createRigSeat(parts.skeleton, seated.seat);
     setSeated({ joints, seat });
   }
-  return useSeatedRig({
+  const rig = useSeatedRig({
     scene, skeleton: parts.skeleton, bindings: parts.bindings, skins: parts.skins, apply, descriptor, restPath,
   }, seat);
+  // The baked frame is the document's now, which the next binding reads as its rest.
+  return useMemo((): Rig => ({
+    ...rig,
+    bake(label) {
+      const shown = seat.shown;
+      rig.bake(label);
+      if (shown && !seat.shown) resetSeat(seat);
+    },
+  }), [rig, seat]);
 }
