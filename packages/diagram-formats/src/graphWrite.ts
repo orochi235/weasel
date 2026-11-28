@@ -45,7 +45,11 @@ export function ownPorts(node: DataNode): boolean {
 
 /** A node's text, a line per text row. */
 export function nodeLines(node: DataNode, warnings: Warnings, format: string): string[] {
-  return rowLines(node, () => warnings.add(`${format} holds only text in a shape; its port rows and slots were dropped.`));
+  return rowLines(
+    node,
+    () => warnings.add(`${format} holds only text in a shape; its port rows and slots were dropped.`),
+    () => warnings.add(`${format} has no collapsed shapes; collapsed shapes were written as their header, and the rows they hide were dropped.`),
+  );
 }
 
 function clusterTree(page: GraphPage, theme: DiagramTheme, warnings: Warnings, format: string, holdsPools: boolean) {
