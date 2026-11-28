@@ -1,0 +1,282 @@
+{
+ "run": 34,
+ "area": "core.canvas.SceneCanvas.part1",
+ "commit": "a31339f298ac907995cad34f11c546d2bf32b021",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-11-28T18:53:00.483Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a31339f298ac907995cad34f11c546d2bf32b021",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/describePresets.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/describePresets.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/describePresets.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/DevHuds.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/dispatcherGestureBounds.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/features.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/mergeLayers.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/presetMerge.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] `isAtom` misses a `selectionChrome` given as a class instance (scour): fixed f9327bc2b0",
+     "sha": "f9327bc2b0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] `describePresets` silently drops a different preset sharing an id (scour): fixed 0e63ca698d",
+     "sha": "0e63ca698d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] `describePresets` files an included preset under the package that includes it (scour): fixed f9fb6e6245 and f56e7859ef. My call, recorded in `docs/unruled.md`. An editing test pinned the old behavior, and I rewrote it to follow `PresetDescription.package` (\"the package that ships it\").",
+     "sha": "f9fb6e6245"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Toggling one preset re-runs every preset's `build` (scour): fixed 8deba1d898, plus lint follow-up 6d46bbecab",
+     "sha": "8deba1d898"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Tool-options content key collides on strings containing its separators (scour): fixed 6fe12a04d9",
+     "sha": "6fe12a04d9"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Copy pick band uses one scale for both axes, so a stretched copy rejects ink inside the band (scour): fixed 799a0f76e6",
+     "sha": "799a0f76e6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] A singular copy matrix makes the pick slop Infinity or NaN (scour): fixed 799a0f76e6 (same commit as D2). A collapsed copy is now skipped, and `PickQuery.inCopy` may return undefined.",
+     "sha": "799a0f76e6"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] A frame hook shared by two contributions reports only the first one's failure (scour): fixed cdefa6d9ce",
+     "sha": "cdefa6d9ce"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] `DevHuds.toWorld` keeps the last view id when the canvas api is missing (scour): fixed c3976720a6",
+     "sha": "c3976720a6"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] Insert gesture bounds leave out the preview's copies (scour): fixed eb745bbc27",
+     "sha": "eb745bbc27"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] The `features.ts` module doc lists editing's presets as core's (scour): fixed eba74b34d8",
+     "sha": "eba74b34d8"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] A partial `selectionOverlay.handles` override drops the device-scaled handle size (scour): fixed 3d2b7f364f",
+     "sha": "3d2b7f364f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Cycle in `refines` crashes key merging (scour): fixed 9d58aca696. My call, recorded in `docs/unruled.md`: any refinement cycle throws, even one where the presets don't disagree on a value.",
+     "sha": "9d58aca696"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] Duplicate view or marker ids share one React key (scour): fixed 2a99b7622a",
+     "sha": "2a99b7622a"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour34-core.canvas.SceneCanvas.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2626,
+     "total": 2626
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.3534806,
+   "minutes": 24.369033333333334
+  },
+  {
+   "n": 2,
+   "on": "e632b0b9d16e6021d029773a932cbf62207683ff",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Insert preview loses precision far from the origin (scour): fixed 706e6edd9d. I ran a probe at view x = 1e9 and zoom 1e5: an unmoved copy came out shifted by 0.0156 px. The cause was that composing the copy's screen map as `toScreen·m·toWorld` cancels two terms about 1e14 in size. The translation is now computed as `S·(m(v) − v)` around the view's corner, which keeps an unmoved copy exactly in place. The outlines themselves were already origin-aware and carry the same float32 error as drawn nodes.",
+     "sha": "706e6edd9d"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] An image insert preview is drawn upright under a flipped view while its outline flips (scour): fixed 90524cd545. The bitmap now takes `flipX`/`flipY` from the signs of the view's scale.",
+     "sha": "90524cd545"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] The image insert preview is not drawn in the insert's copies, only the outlines are (scour): fixed 65fb2844a8. Each copy group now draws the bitmap as well as the outline.",
+     "sha": "65fb2844a8"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour34-core.canvas.SceneCanvas.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2509,
+     "total": 2509
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.9275944,
+   "minutes": 12.073316666666667
+  }
+ ],
+ "finished": "2026-11-28T19:29:53.990Z",
+ "relanded": "2026-11-28T19:36:09.643Z"
+}
