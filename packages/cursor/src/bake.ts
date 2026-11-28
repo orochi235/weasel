@@ -36,6 +36,8 @@ const CURSOR_KEYWORDS = new Set([
   'vertical-text', 'alias', 'copy', 'move', 'no-drop', 'not-allowed', 'grab', 'grabbing', 'all-scroll', 'col-resize',
   'row-resize', 'n-resize', 'e-resize', 's-resize', 'w-resize', 'ne-resize', 'nw-resize', 'se-resize', 'sw-resize',
   'ew-resize', 'ns-resize', 'nesw-resize', 'nwse-resize', 'zoom-in', 'zoom-out',
+  // Aliases Chrome and Safari still parse.
+  '-webkit-grab', '-webkit-grabbing', '-webkit-zoom-in', '-webkit-zoom-out',
 ]);
 
 const STRING = String.raw`"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`;

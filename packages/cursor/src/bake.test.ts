@@ -81,6 +81,12 @@ describe('bakeCursor', () => {
     expect(() => bakeCursor(PENCIL, { fallback: 'image-set("a.png" 1x, auto' })).toThrow(RangeError);
   });
 
+  it('takes the -webkit- keyword aliases the browser still parses as a fallback', () => {
+    for (const fallback of ['-webkit-grab', '-webkit-grabbing', 'url(a.png), -webkit-zoom-in', '-WEBKIT-ZOOM-OUT']) {
+      expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
+    }
+  });
+
   it('percent-encodes the payload so no raw # reaches the URI', () => {
     // An unencoded '#' from a color starts a fragment and truncates the SVG.
     const css = bakeCursor(PENCIL, {});
