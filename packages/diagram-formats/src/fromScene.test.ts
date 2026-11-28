@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { composeWorldPose, createPageRun, createScene, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
-import { diagramScene, offPageOps, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row } from '@weasel-js/diagram';
 import { documentFromScene } from './fromScene';
 import { documentSpecs } from './toScene';
-import { DOC_DATA, MEASURE, THEME, docScene, drawnScene, type DocScene } from './testing/docScene';
+import { DOC_DATA, MEASURE, THEME, docScene, drawnScene, pagedDocScene, type DocScene } from './testing/docScene';
 import type { DiagramDocument } from './document';
 import { asGraph } from './testing/asGraph';
 import { moveAction } from '@weasel-js/editing';
@@ -91,6 +91,17 @@ describe('documentFromScene', () => {
       data: { nodes: [{ id: 'a', lines: ['A'], at: { x: 10, y: 10 }, width: 80, height: 40, marks }], edges: [] } }] };
     const back = documentFromScene(drawnScene(documentSpecs(doc, { measure: MEASURE, theme: THEME })));
     expect(asGraph(back.pages[0]!).data.nodes[0]!.marks).toEqual(marks);
+  });
+
+  it('records the theme it read colors against when the scene names none', () => {
+    const data = { nodes: [{ id: 'a', lines: ['A'], at: { x: 10, y: 10 }, width: 80, height: 40 }], edges: [] };
+    const read = (theme: typeof THEME) => documentFromScene(
+      pagedDocScene(diagramScene(data, { layout: 'none', measure: MEASURE, theme }), { doc: { [DIAGRAM_THEME_KEY]: undefined } }), { theme },
+    );
+    const paper = DIAGRAM_THEMES.paper!;
+    expect(read(paper).theme).toBe('paper');
+    const custom = { ...paper, id: 'mine' };
+    expect(read(custom).theme).toBe(custom);
   });
 
   it('keeps only the colors the theme does not give', () => {
