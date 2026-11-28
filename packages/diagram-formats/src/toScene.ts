@@ -62,9 +62,10 @@ function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], cross
  * The scene a document draws as. Its pages are placed with core's
  * `layoutPages`, as a scene's page run places them, and its nodes are drawn
  * there in world space. A graph page whose
- * nodes all have a place is drawn where they say; any other is laid out
- * first, with `layered`, its placed nodes pinned (and grows to hold the
- * result). A sequence page is drawn from its data, one root holding it, and
+ * nodes all have a place, and whose every pool and empty container has a box,
+ * is drawn where they say; any other is laid out first, with the page's
+ * `layout` (`layered` when it names none), its placed nodes pinned (and grows
+ * to hold the result). A sequence page is drawn from its data, one root holding it, and
  * grows to hold its layout. A plot page is one plot root filling its page, its
  * marks under it (`plotSpecs`), drawn in the theme's colors. A graph page's
  * notation, layout, and direction go on its page's `meta`, under
