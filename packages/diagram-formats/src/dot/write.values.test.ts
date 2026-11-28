@@ -23,4 +23,12 @@ describe('writing DOT values', () => {
     expect(text).not.toContain('var(');
     expect(warnings).toContain('DOT has no form for these colors, which were left out: var(--line), var(--brand).');
   });
+
+  it('warns that a routed connector\'s bends were dropped', () => {
+    const { warnings } = writeDot(pageOf({
+      nodes: [{ id: 'a' }, { id: 'b' }],
+      edges: [{ from: 'a', to: 'b', routed: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }] }],
+    }));
+    expect(warnings).toContain('DOT holds no routes; connectors\' bends were dropped.');
+  });
 });
