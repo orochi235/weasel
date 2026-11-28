@@ -117,4 +117,13 @@ describe('DIAGRAM_JSON version', () => {
     }
     expect(() => DIAGRAM_JSON.read!(JSON.stringify({ format: 'weasel-diagram', version: 3, pages: [] }))).toThrow(/newer/);
   });
+
+  it('refuses a document that uses one id twice, across pages or for two pages', () => {
+    const doc = (pages: object[]) => JSON.stringify({ format: 'weasel-diagram', version: 2, pages });
+    const graph = (id: string, nodes: string[]) => ({ kind: 'graph', id, width: 10, height: 10, data: { nodes: nodes.map((n) => ({ id: n })), edges: [] } });
+    expect(() => DIAGRAM_JSON.read!(doc([graph('p', ['a']), graph('q', ['a'])]))).toThrow('uses the id "a" twice');
+    expect(() => DIAGRAM_JSON.read!(doc([graph('p', ['a']), graph('p', ['b'])]))).toThrow('uses the id "p" twice');
+    expect(() => DIAGRAM_JSON.read!(doc([graph('p', ['a']), graph('q', ['b'])]))).not.toThrow();
+    expect(() => DIAGRAM_JSON.read!(doc([graph('p', ['p'])]))).not.toThrow();
+  });
 });
