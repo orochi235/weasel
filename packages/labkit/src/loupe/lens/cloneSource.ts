@@ -47,8 +47,19 @@ function copyCanvases(root: HTMLElement, copy: Element): void {
   });
 }
 
-/** Gives each element in `copy` the scroll offsets and control state of the element at the same place in `root`:
- *  none of these is in the markup a clone copies, and none of them changes it. */
+/** Marks a copy of a showing popover, which the stylesheet shows: the copy itself is never showing. */
+const POPOVER_OPEN_ATTR = 'data-lk-popover-open';
+
+function popoverOpen(el: Element): boolean {
+  try {
+    return el.matches(':popover-open');
+  } catch {
+    return false;
+  }
+}
+
+/** Gives each element in `copy` the scroll offsets, control state and popover state of the element at the same place
+ *  in `root`: none of these is in the markup a clone copies, and none of them changes it. */
 function mirrorState(root: Element, copy: Element): void {
   const from = [root, ...root.querySelectorAll('*')];
   const to = [copy, ...copy.querySelectorAll('*')];
@@ -57,6 +68,7 @@ function mirrorState(root: Element, copy: Element): void {
     if (!target) return;
     if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop;
     if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft;
+    target.toggleAttribute(POPOVER_OPEN_ATTR, source.hasAttribute('popover') && popoverOpen(source));
     if (source instanceof HTMLInputElement && target instanceof HTMLInputElement) {
       if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
         target.value = source.value;
@@ -70,8 +82,8 @@ function mirrorState(root: Element, copy: Element): void {
   });
 }
 
-/** Events after which a root's scroll offsets or control state may differ from its copy's. */
-const STATE_EVENTS = ['scroll', 'input', 'change'] as const;
+/** Events after which a root's scroll offsets, control state or popover state may differ from its copy's. */
+const STATE_EVENTS = ['scroll', 'input', 'change', 'toggle'] as const;
 
 /**
  * Takes the live behavior out of a copy before it is connected: a name would answer the trial's `getElementsByName`

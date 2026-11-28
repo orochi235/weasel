@@ -270,6 +270,21 @@ describe('a clone source keeping its copy current', () => {
     expect(copied('select').selectedIndex).toBe(1);
   });
 
+  it('marks the copy of a showing popover, and unmarks it once the popover hides', () => {
+    const { root, slot } = setup('<p class="probe">hi</p><div class="tip" popover>tip</div>');
+    const tip = root.querySelector('.tip') as HTMLElement;
+    let showing = true;
+    const matches = tip.matches.bind(tip);
+    tip.matches = (sel: string) => (sel === ':popover-open' ? showing : matches(sel));
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const copied = slot.querySelector('.lk-lens-copy .tip') as HTMLElement;
+    expect(copied.hasAttribute('data-lk-popover-open')).toBe(true);
+    showing = false;
+    tip.dispatchEvent(new Event('toggle'));
+    frame();
+    expect(copied.hasAttribute('data-lk-popover-open')).toBe(false);
+  });
+
   it('scrolls its copy’s scrollers as far as the trial’s own', () => {
     const scrolled = new WeakMap<Element, number>();
     const prior = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');

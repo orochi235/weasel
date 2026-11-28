@@ -255,6 +255,12 @@
   }
 }
 
+// A copy of a showing popover is not showing itself, so the user agent hides it; at no specificity, so the story's own
+// display for it still wins.
+:where(.lk-lens-copy [data-lk-popover-open]) {
+  display: block;
+}
+
 // The Loupe keymap's hint, above the lens layer in the lab body's corner.
 .lk-lab-loupe-hint {
   position: absolute;
