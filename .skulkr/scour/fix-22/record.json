@@ -1,0 +1,87 @@
+{
+ "run": 22,
+ "area": "headless",
+ "commit": "4a3dcd2e38cf1e4111a9833c87bbc2ee3596c3ec",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 8,
+ "started": "2026-11-28T12:05:11.441Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4a3dcd2e38cf1e4111a9833c87bbc2ee3596c3ec",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/host.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/host.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/headless/src/page.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/headless/src/protocol.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] a render that finds its idle page gone after dispose opens a browser nothing closes (scour): fixed 25dac5fc82",
+     "sha": "25dac5fc82"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] a second `dispose` call resolves before the first has closed the browser (scour): fixed cf8591d409",
+     "sha": "cf8591d409"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] `usable()` answers true right after a replaced session, so a page refused WebGL fails one more render (scour): fixed 7622b46576",
+     "sha": "7622b46576"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a snapshot with more nodes than one call takes as arguments makes `holdsTypedArray` throw (scour): fixed 2d1a6feb5b",
+     "sha": "2d1a6feb5b"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour22-headless-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 10,
+     "total": 10
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.0381384000000002,
+   "minutes": 8.182366666666667
+  }
+ ]
+}
