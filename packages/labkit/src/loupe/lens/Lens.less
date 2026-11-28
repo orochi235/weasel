@@ -236,7 +236,8 @@
   pointer-events: none;
 
   // The wrapper is the root's border box, which its copy fills edge to edge whatever the root's box-sizing or margin.
-  > * {
+  // The unmatched id lifts this above the root's own class rules, which a story's sheet may load after this one.
+  > :is(*, #lk-lens-copy-root) {
     box-sizing: border-box;
     width: 100%;
     height: 100%;
