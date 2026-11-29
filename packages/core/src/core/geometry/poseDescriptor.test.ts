@@ -60,7 +60,20 @@ describe('RECT_POSE_DESCRIPTOR', () => {
 describe('axis names', () => {
   it('names a rect pose\'s axes by its fields', () => {
     const axes = RECT_POSE_DESCRIPTOR.axes!({ x: 0, y: 0, width: 1, height: 1 })!;
-    expect(axes.names).toEqual(['x', 'y', 'width', 'height', 'rotation']);
+    expect(axes.names).toEqual(['x', 'y', 'width', 'height', 'rotation', 'transform', 'transform', 'transform', 'transform']);
+  });
+
+  it('carries a rect pose\'s transform through its axes, as lerp does', () => {
+    const from = { x: 0, y: 0, width: 10, height: 10 };
+    const to = { x: 0, y: 0, width: 10, height: 10, transform: [1, 0, 0.5, 1] as const };
+    const axes = RECT_POSE_DESCRIPTOR.axes!(to)!;
+    const a = axes.to(from).map((n, i) => (n + axes.to(to)[i]!) / 2);
+    expect(axes.from(a)).toEqual(RECT_POSE_DESCRIPTOR.lerp!(from, to, 0.5));
+    expect(axes.from(axes.to(from))).not.toHaveProperty('transform');
+    expect(axes.add!(from, [0, 0, 0, 0, 0, 0, 0, 0.5, 0]).transform).toEqual([1, 0, 0.5, 1]);
+    const out: number[] = [];
+    axes.write!(to, out, 0);
+    expect(out).toEqual(axes.to(to));
   });
 
   it('names a rect path pose\'s axes by its fields, and leaves a polygon\'s to indexes', () => {

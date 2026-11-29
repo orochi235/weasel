@@ -6,6 +6,13 @@ import type { PoseComposition } from 'core/scene/composeFrame';
 
 const IDENTITY_LINEAR = [1, 0, 0, 1] as const;
 
+
+/** Writes `linear` as `pose.transform`, or drops the field where it draws as no transform. */
+function setLinear(pose: Bounds, linear: readonly [number, number, number, number]): void {
+  if (poseLinearOf({ transform: linear })) pose.transform = linear;
+  else delete pose.transform;
+}
+
 /** `Bounds` with a required rotation angle (radians). Pivot is the AABB
  *  center of the unrotated `{x, y, width, height}`. */
 export interface RotatedPose extends Bounds {
@@ -139,29 +146,33 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
     if (ta || tb) {
       const [a0, a1, a2, a3] = ta ?? IDENTITY_LINEAR;
       const [b0, b1, b2, b3] = tb ?? IDENTITY_LINEAR;
-      const mid = [lerp(a0, b0, t), lerp(a1, b1, t), lerp(a2, b2, t), lerp(a3, b3, t)] as const;
-      if (poseLinearOf({ transform: mid })) pose.transform = mid;
-      else delete pose.transform;
+      setLinear(pose, [lerp(a0, b0, t), lerp(a1, b1, t), lerp(a2, b2, t), lerp(a3, b3, t)]);
     }
     return pose;
   },
   axes: (like) => {
     const flat = [like.x, like.y, like.width, like.height];
     if (!flat.every((n) => typeof n === 'number')) return null;
+    const keepsLinear = poseLinearOf(like) !== null;
     return {
-      count: 5,
-      names: ['x', 'y', 'width', 'height', 'rotation'],
+      count: 9,
+      names: ['x', 'y', 'width', 'height', 'rotation', 'transform', 'transform', 'transform', 'transform'],
       angles: [4],
-      to: (p) => [p.x, p.y, p.width, p.height, p.rotation ?? 0],
+      to: (p) => [p.x, p.y, p.width, p.height, p.rotation ?? 0, ...(poseLinearOf(p) ?? IDENTITY_LINEAR)],
       from: (a) => {
         const pose = { ...like, x: a[0]!, y: a[1]!, width: a[2]!, height: a[3]! };
         if (like.rotation !== undefined || a[4] !== 0) pose.rotation = a[4]!;
+        if (keepsLinear || a[5] !== 1 || a[6] !== 0 || a[7] !== 0 || a[8] !== 1) setLinear(pose, [a[5]!, a[6]!, a[7]!, a[8]!]);
         return pose;
       },
       add: (p, d) => {
         const pose = { ...p, x: p.x + d[0]!, y: p.y + d[1]!, width: p.width + d[2]!, height: p.height + d[3]! };
         const rotation = (p.rotation ?? 0) + d[4]!;
         if (p.rotation !== undefined || rotation !== 0) pose.rotation = rotation;
+        if (d[5] || d[6] || d[7] || d[8]) {
+          const [t0, t1, t2, t3] = poseLinearOf(p) ?? IDENTITY_LINEAR;
+          setLinear(pose, [t0 + d[5]!, t1 + d[6]!, t2 + d[7]!, t3 + d[8]!]);
+        }
         return pose;
       },
       write: (p, out, at) => {
@@ -170,6 +181,11 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
         out[at + 2] = p.width;
         out[at + 3] = p.height;
         out[at + 4] = p.rotation ?? 0;
+        const [t0, t1, t2, t3] = poseLinearOf(p) ?? IDENTITY_LINEAR;
+        out[at + 5] = t0;
+        out[at + 6] = t1;
+        out[at + 7] = t2;
+        out[at + 8] = t3;
       },
     };
   },
