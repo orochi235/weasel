@@ -4,7 +4,7 @@ import { createAudioEngine } from '@weasel-js/audio';
 import { pickFile } from '@weasel-js/editor';
 import { stageFromType, type EffectPipeline } from '@weasel-js/diagram/effect';
 import { AUDIO_STAGE_TYPES, createLiveAudioRunner } from '@weasel-js/diagram/effect-audio';
-import { mergeRuns, splitDomains, usePipelineAudio } from './pipelineAudio';
+import { mergeRuns, splitDomains, useDomains, usePipelineAudio } from './pipelineAudio';
 
 vi.mock('@weasel-js/editor', async (original) => ({ ...(await original<object>()), pickFile: vi.fn() }));
 vi.mock('@weasel-js/audio', async (original) => ({ ...(await original<object>()), createAudioEngine: vi.fn() }));
@@ -15,7 +15,7 @@ vi.mock('@weasel-js/diagram/effect-audio', async (original) => ({
 const wire = (id: string, from: string, to: string) => ({ id, from: { stage: from, port: 'out' }, to: { stage: to, port: 'in' } });
 
 describe('splitDomains', () => {
-  it('puts each stage on the side of its domain, and each wire between two of them, and keeps types and clusters on both', () => {
+  it('puts each stage on the side of its domain, and each wire between two of them, and keeps types on both', () => {
     const pipeline: EffectPipeline = {
       stages: [
         { id: 'src', title: 'Source', type: 'source' },
@@ -33,9 +33,27 @@ describe('splitDomains', () => {
     expect(image.wires.map((w) => w.id)).toEqual(['w1']);
     expect(audio.wires.map((w) => w.id)).toEqual(['w2']);
     for (const half of [image, audio]) {
-      expect(half.clusters).toBe(pipeline.clusters);
+      expect(half.clusters).toBeUndefined();
       expect(half.types).toBe(pipeline.types);
     }
+  });
+});
+
+describe('useDomains', () => {
+  const blur = { id: 'blur', title: 'Blur', type: 'blur' };
+  const gain = { id: 'gain', title: 'Gain', type: 'audio.gain' };
+
+  it('keeps a half the edit did not reach, and remakes the one it did', () => {
+    const start: EffectPipeline = { stages: [blur, gain], wires: [], clusters: [{ id: 'g', label: 'A', members: ['blur'] }] };
+    const { result, rerender } = renderHook(({ p }) => useDomains(p), { initialProps: { p: start } });
+    const first = result.current;
+    rerender({ p: { ...start, stages: [blur, { ...gain, title: 'Louder' }] } });
+    expect(result.current.image).toBe(first.image);
+    expect(result.current.audio).not.toBe(first.audio);
+    const second = result.current;
+    rerender({ p: { ...start, stages: second.image.stages.concat(second.audio.stages), clusters: [{ id: 'g', label: 'B', members: ['blur'] }] } });
+    expect(result.current.image).toBe(second.image);
+    expect(result.current.audio).toBe(second.audio);
   });
 });
 

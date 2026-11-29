@@ -10,7 +10,7 @@ import { pref } from '@weasel-js/prefs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { can } from '../menuBar';
 import { useChartPref } from '../prefs';
-import { mergeRuns, splitDomains, usePipelineAudio } from './pipelineAudio';
+import { mergeRuns, useDomains, usePipelineAudio } from './pipelineAudio';
 import { reportFailure } from '../reportFailure';
 
 export const RUN_ACTIONS = {
@@ -52,7 +52,7 @@ export function usePipelineRun(pipeline: EffectPipeline): PipelineRun {
   const [showPreviews, setShowPreviews] = useChartPref('pipeline.showPreviews');
   const [showSpectrum, setShowSpectrum] = useChartPref('pipeline.showSpectrum');
   const picks = useLatestOnly();
-  const split = useMemo(() => splitDomains(pipeline), [pipeline]);
+  const split = useDomains(pipeline);
   const runner = useEffectRunner({
     pipeline: split.image, evaluators: imageEvaluators, kinds: imageValueKinds, previews: showPreviews,
     ...(sources !== undefined ? { sources } : {}),
