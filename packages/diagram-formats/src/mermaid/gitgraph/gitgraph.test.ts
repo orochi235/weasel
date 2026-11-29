@@ -181,3 +181,11 @@ describe('writing names holding a double quote', () => {
     expect(warnings).toContain('Mermaid strings hold no double quotes; they were written as single quotes.');
   });
 });
+
+describe('a directive setting only a main branch name holding an apostrophe', () => {
+  it('reads the name with no warning of a dropped directive', () => {
+    const read = readMermaidGitGraph('%%{init: {"gitGraph": {"mainBranchName": "O\'Brien"}}}%%\ngitGraph\n  commit');
+    expect((read.document.pages[0] as PlotPage).data).toMatchObject({ mainBranch: 'O\'Brien' });
+    expect(read.warnings).toEqual([]);
+  });
+});
