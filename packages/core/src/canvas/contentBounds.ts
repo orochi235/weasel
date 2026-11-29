@@ -39,7 +39,9 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
     if (!node.copiesFromPose || flags.hidden(node) || consumed(node.id)) continue;
     const copies = copiesWithin(scene, node.id, poseOf);
     if (copies.length === 0) continue;
-    const own = gates.hidden(node) ? unionAabb(scene.childrenOf(node.id).flatMap(shown)) : boxOf(node.id);
+    // A consuming node draws no children, so none under its copies either.
+    const own = node.consumesChildren === true ? null
+      : gates.hidden(node) ? unionAabb(scene.childrenOf(node.id).flatMap(shown)) : boxOf(node.id);
     if (own) for (const m of copies) parts.push(carriedBounds(own, m));
   }
   return unionAabb(parts);
