@@ -58,6 +58,7 @@ export const TREE_READERS = [
   'apps/site/__tests__/releaseIcons.test.ts',
   'apps/site/__tests__/stylesheets.test.ts',
   'apps/site/demos/__tests__/cssModuleClasses.test.ts',
+  'apps/theme-editor/scripts/brand-colors.test.ts',
   'packages/core/src/__tests__/import-shims.parity.test.ts',
   'packages/core/src/index.barrel.test.ts',
   'packages/diagram-formats/src/diagramTypeNotation.test.ts',
