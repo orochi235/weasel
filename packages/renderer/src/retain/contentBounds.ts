@@ -30,12 +30,12 @@ export function contentBox(
   return snapOut(box, scale);
 }
 
-/** `box`, CSS pixels, in whole device pixels with the cull slack around it. */
-function snapOut(box: ScreenBox, scale: number): DeviceBox {
-  const x0 = Math.floor((box.minX - CULL_SLACK_PX) * scale);
-  const y0 = Math.floor((box.minY - CULL_SLACK_PX) * scale);
-  const x1 = Math.ceil((box.maxX + CULL_SLACK_PX) * scale);
-  const y1 = Math.ceil((box.maxY + CULL_SLACK_PX) * scale);
+/** `box`, in units `scale` maps to whole ones, snapped out to those with `slack` units of its own around it. */
+function snapOut(box: ScreenBox, scale: number, slack = CULL_SLACK_PX): DeviceBox {
+  const x0 = Math.floor((box.minX - slack) * scale);
+  const y0 = Math.floor((box.minY - slack) * scale);
+  const x1 = Math.ceil((box.maxX + slack) * scale);
+  const y1 = Math.ceil((box.maxY + slack) * scale);
   if ([x0, y0, x1, y1].some(Number.isNaN)) return { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
   return { x0, y0, x1, y1 };
 }
@@ -91,11 +91,11 @@ export function contentBounds(
  * The rect `commands` can paint under `transform`, in whole units of the space
  * `transform` maps into, within a `width × height` page from that space's
  * origin; zero-sized where nothing lands on it. `scale` is the device pixels
- * per unit they will be drawn at, which is what an effect's reach is measured
- * in.
+ * per unit they will be drawn at, which is what an effect's reach and the
+ * cull slack are measured in.
  */
 export function commandsBounds(
   commands: readonly DrawCommand[], transform: GlMat3, page: { width: number; height: number }, scale = 1,
 ): Rect {
-  return boxWithin(snapOut(listBox(commands, transform, scale), 1), { x: 0, y: 0, width: page.width, height: page.height });
+  return boxWithin(snapOut(listBox(commands, transform, scale), 1, CULL_SLACK_PX / scale), { x: 0, y: 0, width: page.width, height: page.height });
 }
