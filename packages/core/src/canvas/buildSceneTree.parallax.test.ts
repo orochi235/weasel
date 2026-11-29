@@ -130,7 +130,7 @@ describe('buildSceneTree — a copy made on a parallax plane', () => {
       c.children.forEach(walk);
     };
     walk(out[1]!);
-    const sky = createLayerPlaneLookup(scene.layers as never, CAMERA)('sky');
+    const sky = createLayerPlaneLookup(scene.layers as never, CAMERA)!('sky');
     const expected = multiply(multiply(planeMatrix(planeToPlane(sky, null)!), shift), planeMatrix(planeToPlane(null, sky)!));
     expect(transforms).toHaveLength(1);
     close(transforms[0]!, mat3.fromAffine(expected));

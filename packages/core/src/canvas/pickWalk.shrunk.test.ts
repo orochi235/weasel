@@ -60,7 +60,7 @@ describe('a copy a container on a parallax plane draws of a child on another pla
     const shift = translate(100, 0);
     scene.add({ id: asNodeId('g'), kind: 'group', layer: 'sky', data: null, pose: { x: 0, y: 0, width: 10, height: 10 }, copiesFromPose: () => [shift] } as never);
     scene.add({ id: asNodeId('leaf'), kind: 'mark', layer: 'main', data: null, parent: asNodeId('g'), pose: { x: 0, y: 0, width: 10, height: 10 } } as never);
-    const sky = createLayerPlaneLookup(scene.layers as never, camera)('sky');
+    const sky = createLayerPlaneLookup(scene.layers as never, camera)!('sky');
     const m = multiply(multiply(planeMatrix(planeToPlane(sky, null)!), shift), planeMatrix(planeToPlane(null, sky)!));
     const q = marquee({ x: m[4] + 4, y: m[5] + 4, width: 2, height: 2 });
     expect(pickWalk(scenePickSource(scene as never, { camera }), q)).toEqual(['leaf']);

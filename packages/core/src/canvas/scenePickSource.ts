@@ -122,7 +122,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     }
     // With no override carrying a path, only a node that derives one shows a computed path.
     : unoverridden
-      ? (node: PickCandidate<TPose>, pose: TPose): Path | null =>
+      ? (node: PickCandidate<TPose>, pose?: TPose): Path | null =>
         ((node as { dependsOn?: unknown }).dependsOn === undefined ? null : shownPathOf(node, pose))
       : shownPathOf;
 

@@ -71,8 +71,8 @@ export interface PickSource<TPose> {
    *  for a source that hides nothing. */
   isHidden?(node: PickCandidate<TPose>): boolean;
   /** The path a node computes from its dependencies, or null for none, in the unturned box of `pose`,
-   *  the pose it is picked at. */
-  derivedPathOf?(node: PickCandidate<TPose>, pose: TPose): Path | null;
+   *  the pose it is picked at; without one, in its own box. */
+  derivedPathOf?(node: PickCandidate<TPose>, pose?: TPose): Path | null;
   /** The painters its nodes are drawn with — a scene's `nodeShapesOf(scene)` — which every shape
    *  test of the walk asks. Omit for `defaultNodeShapes`. */
   shapes?: NodeShapes;
