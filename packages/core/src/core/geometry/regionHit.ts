@@ -97,7 +97,8 @@ export function regionBoundsOf(node: object, pose: unknown, g: PoseDescriptor<un
 }
 
 /** The outline of a node nothing paints: its pose rect through the pose's
- *  frame, else its visual bounds `b`. */
+ *  frame, else its visual bounds `b`. A pose only its descriptor can read
+ *  comes in as its `framedBounds`. */
 export function poseOutline(pose: unknown, b: Bounds): Path {
   if (poseFrameOf(pose)) {
     const p = pose as Bounds;

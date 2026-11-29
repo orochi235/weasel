@@ -160,11 +160,11 @@ describe('scenePoseTarget', () => {
 describe('poseAxes', () => {
   it('reads a rect pose through its descriptor, with rotation as an angle', () => {
     const axes = poseAxes<Pose>(RECT_POSE_DESCRIPTOR, at(0))!;
-    expect(axes.count).toBe(5);
+    expect(axes.count).toBe(9);
     expect(axes.angles).toEqual([4]);
-    expect(axes.to({ ...at(3, 4), rotation: 1 })).toEqual([3, 4, 10, 10, 1]);
-    expect(axes.from([1, 2, 3, 4, 0])).toEqual({ x: 1, y: 2, width: 3, height: 4 });
-    expect(axes.from([1, 2, 3, 4, 0.5])).toMatchObject({ rotation: 0.5 });
+    expect(axes.to({ ...at(3, 4), rotation: 1 })).toEqual([3, 4, 10, 10, 1, 1, 0, 0, 1]);
+    expect(axes.from([1, 2, 3, 4, 0, 1, 0, 0, 1])).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+    expect(axes.from([1, 2, 3, 4, 0.5, 1, 0, 0, 1])).toMatchObject({ rotation: 0.5 });
   });
 
   it('falls back to the flat fields of a pose the descriptor does not map', () => {

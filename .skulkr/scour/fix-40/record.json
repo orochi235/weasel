@@ -1,0 +1,114 @@
+{
+ "run": 40,
+ "area": "core.core.geometry",
+ "commit": "cc40cf25b881836637d37b0147ed9cb86599fcf6",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-11-29T04:39:31.289Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cc40cf25b881836637d37b0147ed9cb86599fcf6",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/geometry/poseDescriptor.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/geometry/poseDescriptor.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/geometry/regionHit.ts",
+      "packages/core/src/canvas/deps/hitTestArea.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/geometry/regionHit.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/geometry/booleanOfPaths.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/geometry/unionBounds.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Animated rect pose's `transform` jumps instead of easing (scour): fixed 46aa49722d",
+     "sha": "46aa49722d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] An explicit descriptor rotation of 0 left the bounds' own `rotation` in effect (scour): fixed 24596d0666",
+     "sha": "24596d0666"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] `poseOutline` read rotation off the raw pose while the bounds read it through the descriptor (scour): fixed fca984b382. The default `kit:rect-fallback` painter claims every `{x, y, width, height}` pose, so `poseOutline` is only reached for a pose without those fields (a center-based one, say). The test uses one of those.",
+     "sha": "fca984b382"
+    },
+    {
+     "id": "D2",
+     "verdict": "not a defect",
+     "line": "[D2] Coarse `>=` box check rejects exact boundary contact in `intersect` mode (scour): not a defect. Contact with zero area not taking a node is the rule the rect path already applies: the rect-on-rect test is `rectsOverlap`, which checks interiors only. The coarse check agrees with it, and making it inclusive would let a marquee snapped to a neighbor's edge pick that neighbor up.",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] `booleanOfPaths` `subtract` with one operand subtracts an empty union, and with none reads `undefined` (scour): fixed 5f6a70f4a8 → 1666f7dbd7. Only the zero-operand case threw; one operand already gave the right answer, the roundabout way.",
+     "sha": "5f6a70f4a8"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] A union of two finite boxes overflows to an infinite width (scour): not fixed (a repair reverted its fix 4ea66607c2 to pass verify)",
+     "sha": null
+    }
+   ],
+   "commits": 7,
+   "branch": "scour40-core.core.geometry-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2924,
+     "total": 2924
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.219537,
+   "minutes": 28.422933333333333
+  }
+ ]
+}

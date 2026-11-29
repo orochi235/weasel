@@ -10,6 +10,7 @@ import type { Scene, NodeId } from 'core/scene/types';
 import { transformPoint, boundsOfPath, meanScale, pathIntersectsRect, type Affine, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
+  framedBounds,
   poseDescriptorForNode,
   visualBoundsViaDescriptor,
   type PoseDescriptor,
@@ -162,7 +163,7 @@ export function regionPickQuery(
       let ink: boolean | undefined;
       const filled = (): boolean => ink ??= findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived })?.filled !== false;
       return regionTakes(r, mode, asInked(filled, pose), b, () =>
-        asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }) ?? derived ?? poseOutline(pose, b)), filled);
+        asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }) ?? derived ?? poseOutline(framedBounds(pose, g), b)), filled);
     },
     inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor, query),
     // A copy is tested by every walk, so the query carried into one asks no index.
