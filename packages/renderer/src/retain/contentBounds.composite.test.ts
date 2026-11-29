@@ -18,3 +18,11 @@ describe('commandsBounds for a group with its own composite', () => {
     expect(commandsBounds([clipped], mat3.identity(), PAGE)).toMatchObject({ width: 51, height: 41 });
   });
 });
+
+describe('commandsBounds at a scale', () => {
+  it('grows the box by the cull slack in device pixels, not in units', () => {
+    const off: DrawCommand = { ...square, path: { kind: 'rect', x: 50.5, y: 20.5, width: 9, height: 9 } };
+    expect(commandsBounds([off], mat3.identity(), PAGE, 10)).toEqual({ x: 50, y: 20, width: 10, height: 10 });
+    expect(commandsBounds([off], mat3.identity(), PAGE, 0.1)).toEqual({ x: 40, y: 10, width: 30, height: 30 });
+  });
+});

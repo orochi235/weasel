@@ -38,4 +38,9 @@ describe('frameRect', () => {
     // Nothing here knows the sheet has 8 filled cells; index 9 is row 2.
     expect(frameRect(SHEET, 9)).toEqual({ x: 16, y: 48, width: 16, height: 24 });
   });
+
+  it('throws for a grid with no columns, and an index on no cell', () => {
+    for (const columns of [0, -1, 2.5, NaN]) expect(() => frameRect({ ...SHEET, columns }, 0)).toThrow(RangeError);
+    for (const index of [-1, 2.5, NaN, Infinity]) expect(() => frameRect(SHEET, index)).toThrow(RangeError);
+  });
 });

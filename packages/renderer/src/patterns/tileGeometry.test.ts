@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TilePatternSpec } from '@weasel-js/paint';
-import { tileGeometry, type TileShape } from './tileGeometry';
+import { MAX_TILE_SIZE } from './rasterizeTile';
+import { MAX_CHUNKS, tileGeometry, tileSize, type TileShape } from './tileGeometry';
 
 /** Whether `shape`, drawn as `drawTileShapes` draws it (a line butt-capped), covers `(x, y)`. */
 function covers(shape: TileShape, x: number, y: number): boolean {
@@ -86,6 +87,16 @@ describe('tileGeometry on sizes that draw nothing', () => {
     expect(geometry).toEqual(tileGeometry({ kind: 'hatch', color: 'red', size: 6 }));
   });
 
+  it('scatters no more than MAX_CHUNKS chunks on a large tile', () => {
+    const { shapes } = tileGeometry({ kind: 'chunks', color: '#000', size: 2048, chunkSize: 0.01 });
+    expect(shapes.length).toBeLessThanOrEqual(MAX_CHUNKS * 4);
+  });
+
+  it('holds a tile to the largest the raster tile draws', () => {
+    expect(tileSize({ kind: 'chunks', color: '#000', size: 100000 })).toBe(MAX_TILE_SIZE);
+    expect(tileGeometry({ kind: 'hatch', color: '#000', size: 100000 }).size).toBe(MAX_TILE_SIZE);
+  });
+
   it('scatters no more chunks than the tile has pixels, however small or dense they are asked to be', () => {
     for (const spec of [{ chunkSize: 0.01 }, { density: 1e6 }]) {
       const { shapes } = tileGeometry({ kind: 'chunks', color: 'red', size: 16, ...spec });
@@ -124,18 +135,17 @@ describe('dots wider than half the tile', () => {
     expect(farthest).toBeGreaterThan(1.5 * s);
   });
 
-  it('fills the tile once a chunk covers it, however far it reaches', () => {
-    const { shapes } = tileGeometry({ kind: 'chunks', color: 'red', size: 4, chunkSize: 1e6, density: 1e12 });
-    expect(shapes).toEqual([{ kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: 'red' }]);
+  it('fills the tile once for each chunk that covers it, however far it reaches', () => {
+    const { shapes } = tileGeometry({ kind: 'chunks', color: 'rgba(0,0,0,0.5)', size: 4, chunkSize: 1e6, density: 1e12 });
+    const fill = { kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: 'rgba(0,0,0,0.5)' };
+    expect(shapes).toEqual(Array.from({ length: 16 }, () => fill));
   });
 
-  it('keeps the background under a chunk that covers the tile', () => {
+  it('keeps the background under the chunks that cover the tile', () => {
     const { shapes } = tileGeometry({
-      kind: 'chunks', color: 'rgba(0,0,0,0.5)', bg: '#f00', size: 8, chunkSize: 40, density: 1e6,
+      kind: 'chunks', color: 'rgba(0,0,0,0.5)', bg: '#f00', size: 8, chunkSize: 1e6, density: 1e12,
     });
-    expect(shapes).toEqual([
-      { kind: 'rect', x: 0, y: 0, width: 8, height: 8, color: '#f00' },
-      { kind: 'rect', x: 0, y: 0, width: 8, height: 8, color: 'rgba(0,0,0,0.5)' },
-    ]);
+    expect(shapes[0]).toEqual({ kind: 'rect', x: 0, y: 0, width: 8, height: 8, color: '#f00' });
+    expect(shapes.slice(1)).toEqual(Array.from({ length: 64 }, () => ({ kind: 'rect', x: 0, y: 0, width: 8, height: 8, color: 'rgba(0,0,0,0.5)' })));
   });
 });

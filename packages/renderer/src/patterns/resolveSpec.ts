@@ -41,13 +41,27 @@ function canvasNow(): unknown {
   return (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas;
 }
 
+/** Where a spec's id holds a number JSON cannot: the id is what an evicted tile is rebuilt from. */
+const NON_FINITE = '$number';
+
 /** Stable across key order — specs arriving from JSON have no guaranteed
  *  field order, and two orderings must not rasterize two tiles. */
 function specId(spec: TilePatternSpec): string {
   const bag = spec as unknown as Record<string, unknown>;
   const sorted: Record<string, unknown> = {};
   for (const k of Object.keys(bag).sort()) setOwn(sorted, k, bag[k]);
-  return ID_PREFIX + JSON.stringify(sorted);
+  return ID_PREFIX + JSON.stringify(sorted, (_, v: unknown) => (
+    typeof v === 'number' && !Number.isFinite(v) ? { [NON_FINITE]: String(v) } : v
+  ));
+}
+
+function specOfId(id: string): unknown {
+  return JSON.parse(id.slice(ID_PREFIX.length), (_, v: unknown) => {
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return v;
+    const keys = Object.keys(v);
+    const tagged = keys.length === 1 && keys[0] === NON_FINITE ? (v as Record<string, unknown>)[NON_FINITE] : undefined;
+    return typeof tagged === 'string' ? Number(tagged) : v;
+  });
 }
 
 /** @internal Test helper — do not call from product code. */
@@ -70,11 +84,15 @@ export function resolvePatternSpec(spec: TilePatternSpec): TextureHandle | null 
     markUsed(id);
     return hit.handle;
   }
-  if (failed.has(id)) {
-    if (failedUnder === canvasNow()) return null;
-    failed.clear();
-  }
-  return build(id, tile);
+  return failedHere(id) ? null : build(id, tile);
+}
+
+/** Whether `id` failed to rasterize under the `OffscreenCanvas` installed now. */
+function failedHere(id: string): boolean {
+  if (!failed.has(id)) return false;
+  if (failedUnder === canvasNow()) return true;
+  failed.clear();
+  return false;
 }
 
 function markUsed(id: string): void {
@@ -116,9 +134,10 @@ function evict(id: string): void {
 }
 
 function revive(id: string): void {
+  if (failedHere(id)) return;
   let spec: unknown;
   try {
-    spec = JSON.parse(id.slice(ID_PREFIX.length));
+    spec = specOfId(id);
   } catch {
     return;
   }

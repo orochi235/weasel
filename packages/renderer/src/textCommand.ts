@@ -173,7 +173,11 @@ function textBoxOf(cmd: TextDrawCommand): Rect {
   if (width === undefined || height === undefined) {
     // Uncached: the runs are written to after this, which a cached layout of them must not see.
     const { lines, bounds } = layoutRuns(cmd.runs, layoutOptsOf(cmd));
-    if (width === undefined && lines.length > 0) x += Math.min(...lines.map((l) => l.x0));
+    if (width === undefined && lines.length > 0) {
+      let left = Infinity;
+      for (const line of lines) left = Math.min(left, line.x0);
+      x += left;
+    }
     width ??= bounds.width;
     height ??= bounds.height;
   }

@@ -53,6 +53,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/renderer/src/batchHull.ts', 'keeps the last result per matrix and map, replaced when they change'],
   ['packages/renderer/src/draw/alignedRibbon.ts', 'turns on the fill and inner arguments, replaced when they change'],
   ['packages/renderer/src/draw/triangleCut.ts', 'turns on the origin, replaced when it changes'],
+  ['packages/renderer/src/retain/tileCull.ts', 'holds a copy per kept set of children, the oldest dropped past a cap'],
   ['packages/renderer/src/meshPaint/meshPaint.ts', ['set for a different key than it is read for; or deleted', 2]],
   ['packages/renderer/src/rendererParts.ts', 'set by a separate register function and read without being made'],
   ['packages/renderer/src/textBounds.ts', 'set on each refill of a command, and read by its layers without being made'],

@@ -35,7 +35,8 @@ export interface PatternPlacement {
  *
  * `size` is the tile's edge length, and doubles as its extent in paint
  * space — a bigger `size` rasterizes a bigger tile rather than magnifying
- * a small one, which is why there is no separate scale field.
+ * a small one, which is why there is no separate scale field. It rounds to
+ * whole pixels, and a size past 2048 is drawn at 2048.
  */
 export type TilePatternSpec =
   | { kind: 'hatch'; color: string; size?: number; lineWidth?: number }

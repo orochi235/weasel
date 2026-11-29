@@ -8,7 +8,9 @@ import {
 } from './DrawCommand';
 import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
-import { getProgramSource } from './shaders/registerProgram';
+import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
+import { stripWgslComments } from './gpu/webgpu/wgslLexical';
+import { getProgramSource, type ShaderSource } from './shaders/registerProgram';
 import { textBox, textLayerBox } from './textBounds';
 
 /** An axis-aligned box in screen space, CSS pixels. */
@@ -54,21 +56,35 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: number): ScreenBo
 /**
  * A custom shader's `bounds`, which the kit's vertex shader draws its quad
  * over in CSS pixels whatever the transform. `null` for a program with its own
- * vertex shader, which can put geometry anywhere, and for one reading
- * `gl_FragCoord` without `u_fragOrigin`: it would read the wrong pixel in a
- * surface that does not start at the drawing buffer's corner.
+ * vertex shader in either language, which can put geometry anywhere, and for
+ * one reading the fragment's position without the frag origin: it would read
+ * the wrong pixel in a surface that does not start at the drawing buffer's
+ * corner. Both languages answer, since either backend may draw it.
  */
 function shaderBox(cmd: ShaderDrawCommand): ScreenBox | null {
-  const glsl = getProgramSource(cmd.program.id)?.glsl;
-  if (!glsl || glsl.vert !== undefined) return null;
-  if (/\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag)) return null;
+  const src = getProgramSource(cmd.program.id);
+  if (!src || !glslBounded(src.glsl) || !wgslBounded(src.wgsl)) return null;
   const { x, y, width: w, height: h } = cmd.bounds;
   return { minX: Math.min(x, x + w), minY: Math.min(y, y + h), maxX: Math.max(x, x + w), maxY: Math.max(y, y + h) };
 }
 
+function glslBounded(glsl: ShaderSource | undefined): boolean {
+  if (!glsl) return true;
+  return glsl.vert === undefined && !(/\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag));
+}
+
+/** A fragment reads its position as `.position` of the `Varyings` it is handed. */
+function wgslBounded(wgsl: ShaderSource | undefined): boolean {
+  if (!wgsl) return true;
+  if (wgsl.vert !== undefined || declaresEntryPoints(wgsl.frag)) return false;
+  const frag = stripWgslComments(wgsl.frag);
+  return !(/\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag));
+}
+
+/** An effect of unknown reach paints the whole buffer, so even a group that draws nothing is bounded by its clips alone. */
 function grown(box: ScreenBox, by: number): ScreenBox {
-  if (box === EMPTY || box === ANYWHERE || by === 0) return box;
   if (!Number.isFinite(by)) return ANYWHERE;
+  if (box === EMPTY || box === ANYWHERE || by === 0) return box;
   return { minX: box.minX - by, minY: box.minY - by, maxX: box.maxX + by, maxY: box.maxY + by };
 }
 
