@@ -2,12 +2,13 @@ import type { AnalyserTap, AudioEngine, AudioGraph, GraphPatch } from '@weasel-j
 import { createFakeAudioContext } from '@weasel-js/audio/testing/fakeAudioContext';
 import { describe, expect, it, vi } from 'vitest';
 import type { EffectPipeline, EffectStage } from '../types';
-import { createLiveAudioRunner } from './liveRunner';
+import { createLiveAudioRunner, type LiveAudioRunnerOptions } from './liveRunner';
+import { audioStageNodes } from './nodes';
 import { AUDIO_STAGE_TYPES } from './stageTypes';
 
 vi.mock('./scope', () => ({
-  drawScope: () => ({ close: vi.fn(), kind: 'scope' }),
-  drawSpectrum: () => ({ close: vi.fn(), kind: 'spectrum' }),
+  drawScope: (_tap: unknown, size: unknown) => ({ close: vi.fn(), kind: 'scope', size }),
+  drawSpectrum: (_tap: unknown, size: unknown) => ({ close: vi.fn(), kind: 'spectrum', size }),
 }));
 
 const stage = (id: string, type: string): EffectStage => {
@@ -45,14 +46,14 @@ function fakeGraph() {
   return g as typeof g & AudioGraph;
 }
 
-const setup = (p: EffectPipeline = pipeline('a')) => {
+const setup = (p: EffectPipeline = pipeline('a'), opts: Partial<LiveAudioRunnerOptions> = {}) => {
   const graphs: ReturnType<typeof fakeGraph>[] = [];
   const engine = {
     context: createFakeAudioContext(),
     unlock: async () => {},
     graph: () => { const g = fakeGraph(); graphs.push(g); return g; },
   } as never as AudioEngine;
-  const runner = createLiveAudioRunner({ engine, pipeline: p });
+  const runner = createLiveAudioRunner({ engine, pipeline: p, ...opts });
   return { runner, graphs, graph: graphs[0]! };
 };
 
@@ -130,5 +131,35 @@ describe('live runner previews', () => {
     runner.setPreviews('scope');
     runner.dispose();
     expect(graph.taps[0]!.dispose.mock.invocationCallOrder[0]).toBeLessThan(graph.dispose.mock.invocationCallOrder[0]!);
+  });
+
+  it('draws each preview under its stage\'s first output, whatever that port is named', () => {
+    const osc = stage('a', 'audio.oscillator');
+    const p: EffectPipeline = { stages: [{ ...osc, type: 'sig', outputs: [{ id: 'signal', type: 'audio' }] }], wires: [] };
+    const { runner } = setup(p, { nodes: { sig: audioStageNodes['audio.oscillator']! } });
+    runner.setPreviews('scope');
+    runner.frame();
+    expect(Object.keys(runner.state.run!.stages.a!.previews!)).toEqual(['signal']);
+  });
+
+  it('draws at the preview size it is given, and at a new one from the next frame', () => {
+    const { runner } = setup(pipeline('a'), { previewSize: { width: 160, height: 48 } });
+    runner.setPreviews('scope');
+    runner.frame();
+    expect(runner.state.run!.stages.a!.previews!.out).toMatchObject({ size: { width: 160, height: 48 } });
+    runner.setPreviewSize(96);
+    runner.frame();
+    expect(runner.state.run!.stages.a!.previews!.out).toMatchObject({ size: { width: 96, height: 96 } });
+  });
+
+  it('keeps the previews up through an edit that changes the errors while paused', () => {
+    const { runner } = setup(pipeline('a', 'b'));
+    runner.setPreviews('scope');
+    runner.frame();
+    const shown = runner.state.run!.stages.a!.previews!.out;
+    const both = pipeline('a', 'b');
+    runner.setPipeline({ ...both, stages: [both.stages[0]!, stage('b', 'audio.file'), both.stages[2]!] });
+    expect(runner.state.run!.stages.b?.error).toBe('no source audio');
+    expect(runner.state.run!.stages.a!.previews!.out).toBe(shown);
   });
 });

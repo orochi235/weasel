@@ -218,6 +218,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   An infinite or zero dolly factor still reaches the distance limits, as before.
 - 2026-11-27 (my call, canvas scour fix 12): a tool whose static cursor spec `resolveCursor` rejects is logged once,
   as a `cursor()` that throws is, and shows no cursor of its own; the canvas renders on rather than throwing.
+- 2026-11-29 (my call, scour fix 47): `heldKeySpec` (and so `buildToolOffhandBindings`) throws on a key list mixing
+  modifier and other keys (`['Shift', 'k']`). One spec has one modifier rule, and the modifier key's any-mods rule let
+  Cmd or Ctrl with the letter engage the binding and block the browser's chord; each kind needs its own spec.
 
 ## Snapping
 
@@ -1113,8 +1116,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-28: A simulation on a clock takes one integrator step per `handle.step` ms (else
   1000/60), so `ClockSpec.step` is also the integrator's period; `onTick` fires per step. Its clock
   is meant to be `seekable: false`: time going back owes no steps and the nodes stay put, rather than
-  replaying from the start. Time stopped or settled owes none either, and changing `clock` restarts
-  a `stop()`ped simulation like a remount.
+  replaying from the start. Time stopped or settled owes none either. Changing `clock` carries a
+  running simulation over to the new clock and leaves a `stop()`ped or settled one still, as a
+  remount does (2026-11-08).
 
 ## ui, prefs, and theme
 
@@ -1935,6 +1939,10 @@ Calls the round made:
   direction read from computed CSS at the key press, through ui-input's `arrowDir`. `ResizeHandle` stays physical.
 - A `Tree` drop with a zero, negative or NaN indent keeps the row's depth.
 - A pasted table keeps a tab per empty cell before one with text; a trailing empty cell still pastes nothing.
+- 2026-11-29 (my call, scour fix 42): a pasted `<br>` that ends its block or cell is dropped, but a line feed the
+  markup kept (`pre`, `pre-wrap`, `pre-line`) that ends its block stays in the text, standing for that block's break,
+  since the overlay copies a node's own trailing break that way. A break at the very end of a fragment stays too: a
+  copy can stop mid-paragraph.
 - A chunks or dots tile with a size that isn't positive draws nothing.
 - `version-packages` and the site's Releases view read changesets through `@changesets/parse`, which arrives through
   `@changesets/cli` and is not declared at the root. `import { type A }` counts as a run-time import in
@@ -4468,3 +4476,51 @@ Calls the lanes made without a ruling:
   throws. Throwing during render, which unmounted the tree on a delete an undo could reverse, was the behavior before.
 - 2026-11-28 (the fixer's call): `useRigNode` leaves out a node under the rig with a `skin` and no path for it to bend,
   with a warning, as it leaves out a node naming a missing joint. `bindRig` and `rigFromNode` still throw on one.
+
+## Audit scour fix forty-three (2026-11-29): forge's vite plugin
+
+- 2026-11-29 (the fixer's call): forge's issues panel takes a remote host that is a single label `github` or
+  `github-<word>` (`git@github-work:owner/repo.git`) for an SSH alias of github.com, so an Enterprise host reached by
+  such a bare name is misread. Taking it for an Enterprise host, which made gh fail on the common alias, was the
+  alternative.
+- 2026-11-29 (the fixer's call): forge's story index orders a file's stories by its `__namedExportsOrder` and keeps a
+  story the list leaves out, after those it names, in source order. Dropping an unlisted story, as Storybook's
+  `sortExports` does, was the alternative; the runtime loader still loads every export.
+
+## Audit scour fix forty-five (2026-11-29): renderer tiles and sprite sheets
+
+- 2026-11-29 (the fixer's call): a tile pattern's `size` is held to 2048, the texture side every WebGL2 context
+  supports, in both `createTilePattern` and the built-in specs, so a larger one draws and exports a 2048-pixel tile
+  repeating at that period. Declining the paint, so the fill draws nothing, was the alternative.
+- 2026-11-29 (the fixer's call): `frameRect` throws a `RangeError` for a `columns` that is not a positive whole
+  number, and for an `index` that is negative or not whole, rather than give a NaN rect or one straddling two cells.
+  Flooring a fractional index was the alternative; an index past the last cell still runs below the sheet.
+## Audit scour fix forty-four (2026-11-29): editing's move action
+
+- 2026-11-29 (the fixer's call): a move repeats as a translate only when its commit was the default translate or a
+  reparent-on-drop. One that a swap, a delete, a layout slot, a page drop, `snapToContainer`, or any binding
+  behavior's own ops answered calls `forgetTransform`, so "transform again" has nothing to repeat. Leaving the
+  earlier transform in place, or letting a behavior declare that it kept the delta, were the alternatives.
+
+## Audit scour fix forty-six (2026-11-29): the live audio runner
+
+- 2026-11-29 (the fixer's call): when the graph refuses a live audio edit's structural batch, the param writes to nodes
+  that batch would not add, remove or replace still go, and the runner keeps their new levels; only the structure
+  stays as it was. Holding every write until the structure lands, as before, was the alternative.
+## Audit scour fix forty-seven (2026-11-29): routing's actions
+
+- 2026-11-29 (the fixer's call): tuning, session and binding params layer a plain object by its leaves, so
+  `{ fill: { color } }` given over `{ fill: { color, opacity } }` keeps `opacity`, matching the nested shape the
+  last-operation panel stores. Arrays and class instances still replace. A param whose value is a whole object
+  meant to replace another (a discriminated union, say) now merges with it; replacing groups whole, or merging only
+  along the action's `params` form, were the alternatives.
+- 2026-11-29 (the fixer's call): a menu row whose key is both an action's id and another action's variant key
+  (`align:left` beside `align` with variant `left`) resolves to the action of that id, and warns once in dev. Throwing
+  at registration, or picking the variant, were the alternatives.
+## Audit scour fix fifty-two (2026-11-29): WeaselChart's pipeline mode
+
+- 2026-11-29 (the fixer's call): Run › Run and Run › Step are disabled for a pipeline whose stages are all audio, since
+  a live audio graph has no pass to run once or step through; Play starts it. Having Run play the audio, and Step do
+  nothing, was the alternative.
+- 2026-11-29 (the fixer's call): the image and audio halves pipeline mode hands its runners carry stages, wires and
+  types but not clusters, which neither runner reads, so renaming or regrouping leaves a stepped pass where it was.

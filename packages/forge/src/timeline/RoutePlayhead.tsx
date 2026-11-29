@@ -29,7 +29,7 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
       const t = readPlayheadParam();
       hold?.release();
       hold = null;
-      if (t === null || t === shownTime(clock)) return;
+      if (t === null || (clock.rate === 0 && t === shownTime(clock))) return;
       off?.();
       hold = holdAt(handle, t);
       if (off) off = clock.subscribe(toUrl);
@@ -38,7 +38,8 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
     // none. While the span cannot hold a requested time yet, the URL keeps the request.
     let held: number | null | undefined;
     const toUrl = (): void => {
-      if (hold && hold.pending() !== null) return;
+      // Until this trial unmounts, the hash may already name the story taking over.
+      if (readRoute() !== route || (hold && hold.pending() !== null)) return;
       const time = shownTime(clock);
       const next = clock.rate !== 0 || time === clock.origin ? null : time;
       if (next === held) return;
@@ -76,6 +77,10 @@ export function RoutePlayhead() {
   const lab = useLabContext();
   const [route] = useRoute();
   const applied = useRef<string | null>(null);
+  // Runs after the sync's own effect: a route no clock took leaves the next visit to the last one free to apply its `t`.
+  useEffect(() => {
+    if (applied.current !== route) applied.current = null;
+  }, [route]);
   const trial = route === null ? undefined : routedTrial(lab.trials, lab.focusedTrialId, route);
   if (!trial || route === null) return null;
   return <PlayheadSync key={compositeKey([trial.id, route])} trialId={trial.id} route={route} appliedRef={applied} />;

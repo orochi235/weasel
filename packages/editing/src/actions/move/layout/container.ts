@@ -1,16 +1,16 @@
-import { pathContainsPoint, rectContainsPointHalfOpen, type Rect } from '@weasel-js/geom';
+import { pathContainsPoint, type Rect } from '@weasel-js/geom';
 import type { NodeId, Scene, StrategyView } from '@weasel-js/core';
-import { poseDescriptorForNode, toPlane, type PlaneMap, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, type PoseDescriptor, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy } from '@weasel-js/core/engine';
-import { planeOf } from '@weasel-js/core';
+import { planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
 import { carryDragged, type DraggedChild } from './dragged';
-import { containerView, contentBoxOf, draggedInView } from './view';
+import { containerView, contentBoxOf, draggedInView, poseHoldsPoint } from './view';
 
 type Layout = LayoutStrategy<unknown>;
 export interface Candidate {
   id: NodeId;
-  /** The container's body in world: what the pointer is tested against. */
+  /** The container's body in the edited plane, where a refusal of it is drawn. */
   bounds: Rect;
   /** Its content's frame, `bounds` moved by its scroll offset, in `view`'s
    *  space: the `LayoutContainer.bounds` its strategy is handed, so the slots
@@ -19,7 +19,6 @@ export interface Candidate {
   /** The container as its strategy sees it: upright, in its own frame. */
   view: StrategyView<unknown>;
   layout: LayoutStrategy<unknown>;
-  zPath: number[];
   depth: number;
   /** The edited plane into this container's. */
   plane: PlaneMap | null;
@@ -45,25 +44,16 @@ function chooseContainer(
   mode: LayoutDropTargetMode,
   candidates: readonly Candidate[],
 ): Candidate | null {
+  // Painted last wins ties, in the scene's own render order — which crosses
+  // subtrees and layers, where a sibling-index path cannot.
+  const z = renderOrderCompare(scene);
+  const above = (c: Candidate, d: Candidate) => z(c.id, d.id) > 0;
   let dest: Candidate | null = null;
-  if (mode === 'topmost') {
-    // Painted last wins, in the scene's own render order — which crosses
-    // subtrees and layers, where a sibling-index path cannot.
-    const byId = new Map<NodeId, Candidate>(candidates.map((c) => [c.id, c]));
-    for (const id of scene.renderOrder()) dest = byId.get(id) ?? dest;
-  } else {
-    // Deepest wins; sibling-index path breaks ties (higher z = later index).
-    for (const c of candidates) {
-      if (dest === null) { dest = c; continue; }
-      if (c.depth > dest.depth) { dest = c; continue; }
-      if (c.depth < dest.depth) continue;
-      let cAfter = false;
-      for (let i = 0; i < c.zPath.length; i++) {
-        if (c.zPath[i] > dest.zPath[i]) { cAfter = true; break; }
-        if (c.zPath[i] < dest.zPath[i]) { cAfter = false; break; }
-      }
-      if (cAfter) dest = c;
-    }
+  for (const c of candidates) {
+    if (dest === null) { dest = c; continue; }
+    // Innermost: deepest wins, then the one painted over the other.
+    if (mode !== 'topmost' && c.depth !== dest.depth) { if (c.depth > dest.depth) dest = c; continue; }
+    if (above(c, dest)) dest = c;
   }
   return dest;
 }
@@ -84,13 +74,14 @@ export function pickContainer(
   const candidates: Candidate[] = [];
   const mode = session.layoutDropTarget();
   const testInside = (
-    id: NodeId, cPose: unknown, aabb: Rect, layout: Layout, at: { x: number; y: number },
+    id: NodeId, cPose: unknown, g: PoseDescriptor<unknown>, layout: Layout, at: { x: number; y: number },
   ): boolean => {
+    const aabb = g.getBounds(cPose);
     const region = layout.dropRegion?.({ id: id as string, bounds: aabb, node: scene.get(id) }) ?? null;
     if (region) return regionContains(region, aabb, at);
     if (mode === 'region') return false;
     if (layout.contains) return layout.contains(cPose, at);
-    return rectContainsPointHalfOpen(aabb, at.x, at.y);
+    return poseHoldsPoint(pc, g, cPose, at);
   };
   const consider = (id: NodeId, zPath: number[]): void => {
     const layout = layoutDep.getLayout(id as string);
@@ -100,10 +91,9 @@ export function pickContainer(
     if (!node || isPageStructure(node)) return;
     const worldPose = composeWorldPose(poseAdapter, id as string, pc.compose);
     const g = poseDescriptorForNode(d, node);
-    const worldAabb = g.getBounds(worldPose);
     const plane = planeOf(session.view, node.layer);
     const at = plane ? toPlane(plane, center) : center;
-    if (!testInside(id, worldPose, worldAabb, layout, at)) return;
+    if (!testInside(id, worldPose, g, layout, at)) return;
     const verdict = session.verdict(id);
     if (verdict === false) return;
     const refused = refusalOf(verdict);
@@ -118,11 +108,10 @@ export function pickContainer(
     }
     candidates.push({
       id,
-      bounds: worldAabb,
+      bounds: plane ? rectFromPlane(plane, g.getBounds(worldPose)) : g.getBounds(worldPose),
       content,
       view,
       layout,
-      zPath,
       depth: zPath.length,
       plane,
       ...(refused !== null ? { refused } : {}),

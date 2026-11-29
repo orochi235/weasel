@@ -46,4 +46,28 @@ describe('moveAction — layout drop across layers', () => {
     expect(scene.get(dragged)!.parent).toBe(box);
     expect(scene.get(dragged)!.layer).toBe(boxLayer);
   });
+
+  it('undoes a drop from a layer on another plane back to the stored pose it started at', () => {
+    const scene = createScene<object, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const box = scene.add({ kind: 'group', layer: 'top', data: {}, pose: { x: 100, y: 100, width: 100, height: 100 } });
+    const home: RectPose = { x: 0, y: 0, width: 20, height: 10 };
+    const dragged = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: home });
+    const view = { get: () => null, planeOf: (layer: string) => (layer === 'main' ? { scale: { x: 1, y: 1 }, offset: { x: -30, y: 0 } } : null) };
+    const invoker = moveAction.invoker;
+    if (!invoker || invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+    const base = {
+      world: { x: 40, y: 5 },
+      screen: { x: 0, y: 0 },
+      modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      deps: { operands: { get: () => [dragged] as NodeId[] }, scene, view, layout: { getLayout: (cid: string) => (cid === box ? first : null) } },
+    };
+    const drag = { start: { x: 40, y: 5 }, current: { x: 150, y: 150 }, delta: { x: 110, y: 145 } };
+    const handle: OngoingHandle = invoker.start(base as unknown as InvocationCtx, undefined);
+    const at = { ...base, world: drag.current, drag } as unknown as InvocationCtx;
+    handle.onMove!(at);
+    handle.onEnd!(at, 'commit');
+    expect(scene.get(dragged)!.parent).toBe(box);
+    scene.undo();
+    expect(scene.get(dragged)!).toMatchObject({ parent: null, layer: 'main', pose: home });
+  });
 });

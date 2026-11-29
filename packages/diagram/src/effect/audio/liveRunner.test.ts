@@ -173,20 +173,21 @@ describe('createLiveAudioRunner', () => {
     expect(disposed).toEqual(['audio.gain']);
   });
 
-  it('keeps the previous plan when the structural apply throws, sends no sets, and warns once', () => {
+  it('keeps the previous structure when the structural apply throws, still sends the writes to untouched nodes, and warns once', () => {
     const { runner, graph } = setup();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     graph.failWhen = (ps) => (ps.some((p) => p.kind === 'add') ? new Error('@weasel-js/audio: node "gain" has no input port "in"') : undefined);
     runner.setPipeline(withGain(220));
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toMatch(/^@weasel-js\/diagram: /);
-    expect(graph.applies).toHaveLength(1);
+    expect(graph.applies).toHaveLength(2);
+    expect(graph.applies[1]).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 220 }]);
     expect(runner.state.run?.stages.gain?.error).toMatch(/no input port/);
     graph.failWhen = undefined;
-    runner.setPipeline(withGain(220));
-    expect(graph.applies).toHaveLength(3);
-    expect(graph.applies[1]!.some((p) => p.kind === 'add' && p.id === 'gain')).toBe(true);
-    expect(graph.applies[2]).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 220 }]);
+    runner.setPipeline(withGain(330));
+    expect(graph.applies).toHaveLength(4);
+    expect(graph.applies[2]!.some((p) => p.kind === 'add' && p.id === 'gain')).toBe(true);
+    expect(graph.applies[3]).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 330 }]);
     expect(runner.state.run?.stages.gain?.error).toBeUndefined();
   });
 
@@ -197,7 +198,7 @@ describe('createLiveAudioRunner', () => {
     graph.failWhen = (ps) => (ps.every((p) => p.kind === 'set') ? new RangeError(delayMsg) : undefined);
     runner.setPipeline(withGain(220));
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(graph.applies).toHaveLength(4);
+    expect(graph.applies).toHaveLength(3);
     expect(graph.applies[1]!.some((p) => p.kind === 'add' && p.id === 'gain')).toBe(true);
     expect(runner.state.run?.stages.osc?.error).toBe(delayMsg);
     graph.failWhen = undefined;
@@ -219,6 +220,18 @@ describe('createLiveAudioRunner', () => {
     expect(runner.state.run?.stages.gain?.error).toMatch(/no param/);
     expect(runner.state.run?.stages.osc?.error).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies each write that lands once when another write fails', () => {
+    const { runner, graph } = setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    runner.setPipeline(withGain(440));
+    graph.failWhen = (ps) => (ps.some((p) => p.kind === 'set' && p.id === 'gain') ? new Error('@weasel-js/audio: node "gain" has no param "gain"') : undefined);
+    const base = withGain(220);
+    const before = graph.applies.length;
+    runner.setPipeline({ ...base, stages: base.stages.map((s) => (s.id === 'gain' ? stage('gain', 'audio.gain', { gain: 0.5 }) : s)) });
+    const sent = graph.applies.slice(before).flat().filter((p) => p.kind === 'set' && p.id === 'osc');
+    expect(sent).toHaveLength(1);
   });
 
   it('sends a failed write again on the next edit, and blames its stage until one lands', () => {
@@ -309,6 +322,19 @@ describe('createLiveAudioRunner', () => {
     runner.setPipeline(osc(220));
     expect(graph.applies.at(-1)).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 220 }]);
     expect(graph.applies.flat().filter((p) => p.kind === 'remove')).toHaveLength(1);
+  });
+
+  it('plays, and blames the stage, when one source fails to start and the rest start', async () => {
+    const { runner, graph } = setup();
+    const fail = new Error('@weasel-js/audio: node "osc" failed to start');
+    graph.start = () => { throw fail; };
+    await expect(runner.play()).rejects.toBe(fail);
+    expect(runner.state.playing).toBe(true);
+    expect(runner.state.run?.stages.osc?.error).toBe(fail.message);
+    runner.pause();
+    graph.start = () => {};
+    await runner.play();
+    expect(runner.state.run?.stages.osc?.error).toBeUndefined();
   });
 
   it('starts nothing when a pause or reset comes while play waits on the unlock', async () => {

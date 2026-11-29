@@ -38,10 +38,10 @@ export function fieldName(label: string, other: RegExp, kind: string, warn: (mes
   return name;
 }
 
-/** Text a kind that splits its lines on `:` writes, as a gantt and a timeline do: on one line, with a `#` and a `:`
- *  spelled `#35;` and `#58;`, which {@link numberedText} reads back. */
+/** Text a kind that splits its lines on `:` and ends its text at `#` or `;` writes, as a gantt and a timeline do: on one
+ *  line, with each of those spelled `#n;`, which {@link numberedText} reads back. */
 export const spelledLine = (text: string, kind: string, warn: (message: string) => void): string =>
-  oneLine(text, kind, warn).replace(/#/g, '#35;').replace(/:/g, '#58;');
+  oneLine(text, kind, warn).replace(/[#:;]/g, (c) => `#${c.codePointAt(0)};`);
 
 /** Text {@link spelledLine} wrote, trimmed, its numbered references `#n;` read back as their characters. */
 export const numberedText = (s: string): string =>
@@ -57,22 +57,24 @@ export function lineOpening(text: string, words: readonly string[], after = ''):
 /** `text` without the double quotes around it, if it has them. */
 export const unquote = (text: string): string => (/^".*"$/s.test(text) ? text.slice(1, -1) : text);
 
-const RESERVED = new Set(['end', 'subgraph', 'graph', 'flowchart', 'style', 'classdef', 'class', 'click', 'linkstyle', 'direction', 'default', 'call', 'href']);
+const RESERVED = new Set(['end', 'subgraph', 'graph', 'flowchart', 'style', 'classDef', 'class', 'click', 'linkStyle', 'direction', 'default', 'call', 'href']);
 const ASCII = { id: /^[A-Za-z_]\w*$/, other: /\W+/g };
 const UNICODE = { id: /^[\p{L}_][\p{L}\p{N}_]*$/u, other: /[^\p{L}\p{N}_]+/gu };
 
 /** An id Mermaid reads for each of `ids`: itself where it can be, else a cleaned spelling no other id takes. `unicode`
  *  says the kind reads letters and digits of any script in an id, as a flowchart does; else only ASCII ones. `keywords`
  *  are the words a kind reads as keywords, a flowchart's unless given, and `reserved` names more; `id`, where a kind
- *  reads more than those, matches every id it reads. */
+ *  reads more than those, matches every id it reads. `anyCase: false` says the kind reads its keywords in their own case
+ *  only, as a flowchart does, so `End` is no keyword there. */
 export function mermaidIds(
   ids: readonly string[],
-  { unicode = false, keywords = RESERVED, reserved = [] as readonly string[], id: own }:
-    { unicode?: boolean; keywords?: Iterable<string>; reserved?: readonly string[]; id?: RegExp } = {},
+  { unicode = false, keywords = RESERVED, reserved = [] as readonly string[], id: own, anyCase = true }:
+    { unicode?: boolean; keywords?: Iterable<string>; reserved?: readonly string[]; id?: RegExp; anyCase?: boolean } = {},
 ): Map<string, string> {
   const chars = unicode ? UNICODE : ASCII;
-  const words = new Set([...keywords, ...reserved].map((w) => w.toLowerCase()));
-  const valid = (id: string) => (own ?? chars.id).test(id) && !words.has(id.toLowerCase());
+  const fold = (w: string) => (anyCase ? w.toLowerCase() : w);
+  const words = new Set([...keywords, ...reserved].map(fold));
+  const valid = (id: string) => (own ?? chars.id).test(id) && !words.has(fold(id));
   const out = new Map<string, string>();
   const taken = new Set(ids.filter(valid));
   for (const id of ids) {
@@ -80,7 +82,7 @@ export function mermaidIds(
     let base = id.replace(chars.other, '_').replace(/^_+(?=[\p{L}\p{N}_])|(?<=[\p{L}\p{N}_])_+$/gu, '') || 'n';
     if (/^\d/.test(base)) base = `n${base}`;
     if (!valid(base)) base = `${base}_`;
-    const pick = freshId(base, { has: (c) => taken.has(c) || words.has(c.toLowerCase()) }, { from: 2, sep: '_', bare: true });
+    const pick = freshId(base, { has: (c) => taken.has(c) || words.has(fold(c)) }, { from: 2, sep: '_', bare: true });
     taken.add(pick);
     out.set(id, pick);
   }

@@ -83,3 +83,16 @@ describe('settings', () => {
     expect(() => node.settings({ seconds: '2 s' }, {})).toThrow('seconds is not a number: "2 s"');
   });
 });
+
+describe('audio.delay', () => {
+  const delay = audioStageNodes['audio.delay']!;
+  const built = (time: number) => {
+    const levels = { time, feedback: 0.4, mix: 0.5 };
+    return delay.build(setup(), delay.settings({ time }, {}), levels);
+  };
+
+  it('is rebuilt, not set, for a time past its stage type\'s longest', () => {
+    expect(delay.settings({ time: 300 }, {})).not.toEqual(delay.settings({ time: 5000 }, {}));
+    expect(() => built(5000).params.time!(5000, 0)).not.toThrow();
+  });
+});

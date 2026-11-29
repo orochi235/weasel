@@ -62,13 +62,20 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
   let root: HTMLElement | null = null;
   let shape = '';
   let unsubscribe: (() => void) | null = null;
+  // The canvas's own values, kept beside the mirror's and put back when it goes.
+  const ownOwns = element.getAttribute('aria-owns');
+  const ownActive = element.getAttribute('aria-activedescendant');
+  const restore = (name: string, value: string | null) => {
+    if (value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+  };
 
   const clear = () => {
     root?.remove();
     root = null;
     shape = '';
-    element.removeAttribute('aria-owns');
-    element.removeAttribute('aria-activedescendant');
+    restore('aria-owns', ownOwns);
+    restore('aria-activedescendant', ownActive);
   };
 
   // A change of highlight alone moves the active descendant and leaves the elements in place, so
@@ -83,7 +90,7 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
       shape = next;
       hideVisually(root);
       doc.body.appendChild(root);
-      element.setAttribute('aria-owns', root.id);
+      element.setAttribute('aria-owns', ownOwns ? `${ownOwns} ${root.id}` : root.id);
     }
     for (const el of [root, ...root.querySelectorAll('[aria-activedescendant]')]) el.removeAttribute('aria-activedescendant');
     const active = activeIn(node, prefix);
@@ -91,7 +98,7 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
       doc.getElementById(active.container)?.setAttribute('aria-activedescendant', active.id);
       element.setAttribute('aria-activedescendant', active.id);
     } else {
-      element.removeAttribute('aria-activedescendant');
+      restore('aria-activedescendant', ownActive);
     }
   };
 

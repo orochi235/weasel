@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readActionSettings } from './actionSettings';
+import { actionSettingsParams, readActionSettings } from './actionSettings';
 import type { Action } from './action';
 
 describe('readActionSettings', () => {
@@ -16,5 +16,13 @@ describe('readActionSettings', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('settings.read() for action "broken-settings" threw'), broke);
     warn.mockRestore();
+  });
+});
+
+describe('actionSettingsParams', () => {
+  it('nests a grouped field by default, as read gives its values', () => {
+    const settings = { schema: { name: 'Style', fields: [] } as never, read: () => ({ values: {} }) };
+    expect(actionSettingsParams(settings, 'stroke.width', 2)).toEqual({ stroke: { width: 2 } });
+    expect(actionSettingsParams(settings, 'opacity', 1)).toEqual({ opacity: 1 });
   });
 });

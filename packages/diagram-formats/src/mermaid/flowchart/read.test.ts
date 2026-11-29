@@ -159,3 +159,20 @@ describe('reading a linkStyle curve', () => {
     expect(warnings).toEqual(['Mermaid link curves (linkStyle … interpolate) were dropped.']);
   });
 });
+
+describe('a node whose id is also a link\'s', () => {
+  it('is read as a node where it carries no metadata', () => {
+    const { document, warnings } = readFlowchart('flowchart TD\n  A e1@--> B\n  e1 --> C');
+    const data = document.pages[0]!.data as DiagramData;
+    expect(data.nodes.map((n) => n.id).sort()).toEqual(['A', 'B', 'C', 'e1']);
+    expect(data.edges.map((e) => [e.from, e.to])).toEqual([['A', 'B'], ['e1', 'C']]);
+    expect(warnings).not.toContain('Mermaid edge metadata was dropped.');
+  });
+});
+
+describe('node metadata other than a shape and a label', () => {
+  it('is dropped with a warning naming each key', () => {
+    const { warnings } = readFlowchart('flowchart TD\n  A@{ shape: rect, icon: "fa:user", w: 80, img: "x.png" }');
+    expect(warnings.find((m) => m.startsWith('Mermaid node metadata'))).toMatch(/icon.*w.*img|icon, w, img/);
+  });
+});

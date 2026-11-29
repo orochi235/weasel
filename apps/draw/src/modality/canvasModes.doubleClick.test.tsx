@@ -9,7 +9,7 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useState, type ReactElement } from 'react';
 import { createScopingDim, DEFAULT_MODES } from '@weasel-js/modes';
 import { solid } from '@weasel-js/paint';
-import { SceneCanvas, asNodeId, createEnteredGroup, createScene, hasEditablePath, pathFromD, type EnteredGroupApi, type PolygonPath } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createEnteredGroup, createScene, hasEditablePath, pathFromD, type EnteredGroupApi, type PolygonPath, type SelectionApi } from '@weasel-js/core';
 import type { DrawScene } from '../drawDocument';
 import { createModeMachine, type ModeMachine } from './machine';
 import { modeScope } from './modeScope';
@@ -38,7 +38,7 @@ const square = (x: number) => ({ x, y: 0, width: 30, height: 30 });
  *  one child is `deep`. */
 const AT = { anchored: 0, anchorless: 40, text: 80, member: 120, deep: 160, empty: 200 } as const;
 
-function Harness({ machine, into }: { machine: ModeMachine; into: (entered: EnteredGroupApi) => void }): ReactElement {
+function Harness({ machine, into }: { machine: ModeMachine; into: (entered: EnteredGroupApi, scene: DrawScene, selection: SelectionApi) => void }): ReactElement {
   const [scene] = useState(() => {
     const s = createScene({ systemLayers: [{ id: 'main' }] });
     const leaf = (id: string, x: number, data: unknown) =>
@@ -75,7 +75,7 @@ function Harness({ machine, into }: { machine: ModeMachine; into: (entered: Ente
     getTargetIds: modeScope(machine, scene),
   }));
   const [entered] = useState(() => createEnteredGroup(scene));
-  into(entered);
+  into(entered, scene, selection);
   const modes = useCanvasModes(machine, scene, selection, pathEdit);
   return (
     <SceneCanvas features={[presets.draw, pathTools.paths, textTools.text]} scene={scene} selection={selection} layers={{}} width={240} height={60}
@@ -90,7 +90,9 @@ function Harness({ machine, into }: { machine: ModeMachine; into: (entered: Ente
 function setup() {
   const machine = createModeMachine({ modes: DEFAULT_MODES, history: fakeHistory() as never });
   let entered!: EnteredGroupApi;
-  render(<Harness machine={machine} into={(e) => { entered = e; }} />);
+  let scene!: DrawScene;
+  let selection!: SelectionApi;
+  render(<Harness machine={machine} into={(e, s, sel) => { entered = e; scene = s; selection = sel; }} />);
   const doubleClick = (x: number) => {
     const canvas = document.querySelector('canvas')!;
     const press = (type: string) =>
@@ -98,7 +100,7 @@ function setup() {
     act(() => { press('pointerdown'); press('pointerup'); press('pointerdown'); press('pointerup'); });
   };
   const state = () => ({ mode: machine.registry.current().id, target: machine.getActiveTargetId() });
-  return { machine, doubleClick, state, entered: () => entered.get() };
+  return { machine, doubleClick, state, entered: () => entered.get(), scene: () => scene, selection: () => selection };
 }
 
 describe('double-click mode entry in draw', () => {
@@ -163,6 +165,26 @@ describe('double-click mode entry in draw', () => {
     act(() => t.machine.enterMode('crop', {}));
     t.doubleClick(AT.anchorless);
     expect(t.state()).toEqual({ mode: 'crop', target: null });
+  });
+
+  it('a path with anchors takes path-edit from another soft mode, as one without does', () => {
+    const t = setup();
+    act(() => t.machine.enterMode('text-edit', { targetId: 'text' }));
+    t.doubleClick(AT.anchored);
+    expect(t.state()).toEqual({ mode: 'path-edit', target: 'anchored' });
+  });
+
+  it('a locked path enters no mode, with anchors or without, even selected', () => {
+    const t = setup();
+    act(() => {
+      t.selection().set([asNodeId('anchored')]);
+      t.scene().setLocked(asNodeId('anchored'), true);
+      t.scene().setLocked(asNodeId('anchorless'), true);
+    });
+    t.doubleClick(AT.anchored);
+    expect(t.state()).toEqual({ mode: 'normal', target: null });
+    t.doubleClick(AT.anchorless);
+    expect(t.state()).toEqual({ mode: 'normal', target: null });
   });
 
   it('a path with no anchors that path-edit on another path dims enters nothing', () => {

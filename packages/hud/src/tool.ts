@@ -6,7 +6,7 @@ import { loupeAimActions, surfaceKey } from './loupe/loupeRoutes';
 import type { Hud } from './hud';
 import { ANY_MODS, defineAction, hitPredicate, viewToTransform, worldToScreen, type TargetPredicate } from '@weasel-js/core';
 import { claimsOf, type Widget, type HudPointerEvent } from './widget';
-import { createOpenPresses, type OpenPresses } from './openPresses';
+import { createOpenPresses, onHud, type OpenPresses } from './openPresses';
 import type {} from './actionParamSchema';
 
 /** What the HUD layer's `hitTest` resolves and hands to the actions below. */
@@ -26,6 +26,11 @@ function isHudHit(hit: unknown): boolean {
 
 function widgetIn(affordance: unknown): Widget | null {
   return (affordance as { payload?: HudHitPayload } | null | undefined)?.payload?.widget ?? null;
+}
+
+/** Whether `widget`, hit on `hud`, can still hear the pointer: not disposed, and still on `hud` when known. */
+function live(widget: Widget, hud: Hud | undefined): boolean {
+  return hud ? onHud(hud, widget) : widget.disposed !== true;
 }
 
 /** A target matching a HUD hit only when the widget under it consumes this
@@ -99,6 +104,7 @@ function dragAction(presses: OpenPresses): Action {
       start: (ctx: InvocationCtx) => {
         const widget = widgetIn(ctx.drag?.affordance);
         if (!widget) return {};
+        const hud = (ctx.drag?.affordance as { payload?: HudHitPayload } | undefined)?.payload?.hud;
         // Captured here because the dispatcher builds move/end pump ctxs with
         // an empty dep bag: reading `view` off those silently skips the
         // world→screen conversion and the drag runs in the wrong space.
@@ -107,11 +113,13 @@ function dragAction(presses: OpenPresses): Action {
         // eager pointerdown dispatch that precedes this one.
         return {
           onMove: (moveCtx: InvocationCtx) => {
+            if (!live(widget, hud)) return;
             const [x, y] = toScreen(deps, moveCtx.world.x, moveCtx.world.y);
             widget.onPointer({ type: 'move', x, y, native: null } satisfies HudPointerEvent);
           },
           onEnd: (endCtx: InvocationCtx, reason: 'commit' | 'cancel') => {
             presses.closed(widget);
+            if (!live(widget, hud)) return;
             if (reason === 'cancel') {
               widget.onPointer({ type: 'cancel', native: null } satisfies HudPointerEvent);
               return;
@@ -212,9 +220,9 @@ export function createHudContribution(hud?: Hud, options?: AttachHudOptions): Su
   return {
     id: 'weasel-hud',
     attach: (api: CanvasExtensionApi) => {
+      const detach = hud ? attachHud(api, hud, options) : null;
       const key = surfaceKey(api);
       surfaces.add(key);
-      const detach = hud ? attachHud(api, hud, options) : null;
       const win = api.element?.ownerDocument.defaultView ?? (typeof window === 'undefined' ? null : window);
       const unwatch = win ? presses.watch(win) : null;
       if (hud) api.requestRedraw();

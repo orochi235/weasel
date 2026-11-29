@@ -5,6 +5,7 @@ import { expect, it as base } from 'vitest';
 import type { FrameImporters } from '../frame/mountFrame';
 import type { StoryChanges } from '../shell/storyChanges';
 import { readRouteParams } from '../shell/useRoute';
+import { PLAYHEAD_PARAM } from '../route/url';
 import { Workshop } from '../shell/Workshop';
 import type { IndexEntry } from '../story/types';
 import { usePlayhead } from './context';
@@ -96,4 +97,4 @@ export function workshopIt(fixture: WorkshopFixture) {
 export const trial = () => screen.getAllByRole('region', { name: /^Trial / })[0]!;
 export const playhead = () => Number(screen.getAllByRole('status', { name: 'playhead' })[0]!.textContent);
 export const playheads = () => screen.getAllByRole('status', { name: 'playhead' }).map((el) => Number(el.textContent));
-export const tParam = () => readRouteParams().t ?? null;
+export const tParam = () => readRouteParams()[PLAYHEAD_PARAM] ?? null;

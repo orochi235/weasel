@@ -31,13 +31,12 @@ function releaseFrom(
   const srcWorld = composeWorldPose(commitAdapter, srcId, pc.compose);
   const view = containerView(pc, g, srcWorld);
   if (view === null) return { ops: releasedOps, released };
-  // Released children keep their parent, so both ends of a transform
-  // rebase under the same frame.
+  // Released children keep their parent.
   const rebaseReleased = (op: Op): Op | null => {
     const id = (op.args as { id?: string } | undefined)?.id;
     if (id === undefined) return op;
-    const parent = session.scene.get(asNodeId(id))?.parent ?? null;
-    return rebaseTransformOp(opInWorld(view, op), commitAdapter, pc, parent, parent);
+    const node = session.scene.get(asNodeId(id));
+    return rebaseTransformOp(opInWorld(view, op), commitAdapter, pc, node?.pose, node?.parent ?? null);
   };
   const srcContainer: LayoutContainer = {
     id: srcId,
@@ -88,7 +87,7 @@ function plainRootOps(
   if (roots.length === 0) return undefined;
   if (isPaged(session.scene)) {
     const drops = pageDrops(session, at, delta, roots);
-    if (drops === 'refused') return null;
+    if (drops !== null && 'refused' in drops) return null;
     if (drops !== null) return pageDropOps(session, drops, delta, roots);
   }
   const mode = session.reparentOnDrop();
@@ -134,7 +133,9 @@ export function layoutReleaseOps(
     }
     // A child its container let go of outside that container leaves it,
     // keeping the world pose it was dropped at.
-    exits = resolveLayoutExits(session, dropCenter, session.outer.filter((id) => !released.has(id)));
+    const resolved = resolveLayoutExits(session, dropCenter, session.outer.filter((id) => !released.has(id)), delta);
+    if ('refused' in resolved) return null;
+    exits = resolved;
     const below = belowRoots(session, new Set(exits.keys()));
     const pasteboard = pasteboardOn(session.scene);
     for (const [id, toParent] of exits) {
@@ -149,12 +150,15 @@ export function layoutReleaseOps(
       const world = draggedWorldPose(session, grabbed, id, d);
       const to = rebaseLocalPose(commitAdapter, world, toParent as string | null, pc.compose, pc.decompose);
       if (to === null) return null;
-      exitOps.push(coreOps.reparent({
-        id: id as string,
-        fromParentId: node.parent as string | null,
-        toParentId: toParent as string | null,
-        label: 'Reparent',
-      }));
+      // One landing back in the parent it has keeps its place there.
+      if (toParent !== node.parent) {
+        exitOps.push(coreOps.reparent({
+          id: id as string,
+          fromParentId: node.parent as string | null,
+          toParentId: toParent as string | null,
+          label: 'Reparent',
+        }));
+      }
       exitOps.push(coreOps.setPose<unknown>({
         id: id as string,
         from: node.pose,

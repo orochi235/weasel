@@ -1,6 +1,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
-import { freshId, setOwn } from '@weasel-js/registry';
+import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 import type { DiagramLabel } from '../labelTrait';
+import { sceneIdsOf } from './check';
 import { pruneClusters } from './clusterEdit';
 import { pruneLookRoutes } from './lookRoutes';
 import { formatParam } from './stageTypes';
@@ -11,14 +12,14 @@ const withPipeline = (doc: EffectDoc, pipeline: Partial<EffectPipeline>): Effect
   pipeline: { ...doc.pipeline, ...pipeline },
 });
 
-/** `base` if no stage has it, else `base-2`, `base-3`, … */
+/** `base` if no stage, group, or wire has it, else `base-2`, `base-3`, … */
 export function nextStageId(p: EffectPipeline, base: string): string {
-  return freshId(base, new Set(p.stages.map((s) => s.id)), { bare: true, from: 2 });
+  return freshId(base, sceneIdsOf(p), { bare: true, from: 2 });
 }
 
-/** The first of `w1`, `w2`, … no wire has. */
+/** The first of `w1`, `w2`, … no stage, group, or wire has. */
 export function nextWireId(p: EffectPipeline): string {
-  return freshId('w', new Set(p.wires.map((w) => w.id)), { sep: '' });
+  return freshId('w', sceneIdsOf(p), { sep: '' });
 }
 
 /** Appends the stage, pinning it at `at` when given. */
@@ -76,10 +77,13 @@ export function setWireLabel(doc: EffectDoc, wire: string, placement: DiagramLab
   return Object.keys(labels).length > 0 ? { ...rest, labels } : rest;
 }
 
-/** Routes wire `wire` through `points`; none clears its route. */
+/** Routes wire `wire` through `points`; none clears its route, and returns `doc` itself when it has none. */
 export function setWireRoute(doc: EffectDoc, wire: string, points: readonly Vec2[]): EffectDoc {
+  if (points.length === 0 && (doc.routes === undefined || getOwn(doc.routes, wire) === undefined)) return doc;
   const { [wire]: _was, ...rest } = doc.routes ?? {};
-  return { ...doc, routes: points.length > 0 ? { ...rest, [wire]: points.map((p) => ({ x: p.x, y: p.y })) } : rest };
+  const routes = points.length > 0 ? { ...rest, [wire]: points.map((p) => ({ x: p.x, y: p.y })) } : rest;
+  const { routes: _all, ...others } = doc;
+  return Object.keys(routes).length > 0 ? { ...others, routes } : others;
 }
 
 /** Mints an id when the wire has none. */
@@ -101,15 +105,16 @@ export function reconnectWire(doc: EffectDoc, id: string, end: 'from' | 'to', to
   }), [id]);
 }
 
-const addressed = (p: EffectParam, key: string) => (p.id ?? p.label) === key;
+const addressed = (p: EffectParam, i: number, key: string | number) => (typeof key === 'number' ? i === key : (p.id ?? p.label) === key);
 
-/** Replaces a param's control and re-formats its display value. */
-export function setParam(doc: EffectDoc, stage: string, param: string, control: EffectParamControl): EffectDoc {
+/** Replaces a param's control and re-formats its display value. `param` is the param's id (its label when it has
+ *  none), which reaches every param answering to it, or its index in the stage's params, which reaches that one. */
+export function setParam(doc: EffectDoc, stage: string, param: string | number, control: EffectParamControl): EffectDoc {
   return withPipeline(doc, {
     stages: doc.pipeline.stages.map((s) =>
       s.id !== stage || !s.params
         ? s
-        : { ...s, params: s.params.map((p) => (addressed(p, param) ? { ...p, control, value: formatParam(control) } : p)) },
+        : { ...s, params: s.params.map((p, i) => (addressed(p, i, param) ? { ...p, control, value: formatParam(control) } : p)) },
     ),
   });
 }
@@ -126,17 +131,17 @@ export function setLaneOrder(doc: EffectDoc, order: readonly string[]): EffectDo
   return { ...doc, laneOrder: [...order] };
 }
 
-/** Mints ids for id-less wires and for each wire repeating an earlier wire's id, so an edit through one
- *  id touches one wire; returns `doc` itself when every wire has an id of its own. */
+/** Mints ids for id-less wires, for each wire repeating an earlier wire's id, and for each named for a
+ *  stage or group, so an edit through one id touches one wire; returns `doc` itself when every wire has an id of its own. */
 export function ensureWireIds(doc: EffectDoc): EffectDoc {
-  const seen = new Set<string>();
+  const seen = new Set([...doc.pipeline.stages.map((s) => s.id), ...(doc.pipeline.clusters ?? []).map((g) => g.id)]);
   const minted = doc.pipeline.wires.map((w) => {
     const own = w.id !== undefined && !seen.has(w.id);
     if (own) seen.add(w.id!);
     return !own;
   });
   if (!minted.includes(true)) return doc;
-  const used = new Set(doc.pipeline.wires.map((w) => w.id));
+  const used = sceneIdsOf(doc.pipeline);
   const wires = doc.pipeline.wires.map((w, k) => {
     if (!minted[k]) return w;
     const id = freshId('w', used, { sep: '' });

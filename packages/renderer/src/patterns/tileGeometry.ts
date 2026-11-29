@@ -8,6 +8,7 @@
  */
 
 import type { TilePatternSpec } from '@weasel-js/paint';
+import { MAX_TILE_SIZE } from './rasterizeTile';
 
 /** One primitive within a pattern tile, in tile-local coordinates. */
 export type TileShape =
@@ -23,9 +24,10 @@ export interface TileGeometry {
 }
 
 /** Defaults per tile kind, matching each factory's signature. A given `size` rounds to whole pixels, since
- *  the raster tile can only hold whole ones and the vector tile has to repeat at the same period. */
+ *  the raster tile can only hold whole ones and the vector tile has to repeat at the same period, and is held
+ *  to the raster tile's largest. */
 export function tileSize(spec: TilePatternSpec): number {
-  if (spec.size !== undefined) return Math.round(spec.size);
+  if (spec.size !== undefined) return Math.min(Math.round(spec.size), MAX_TILE_SIZE);
   switch (spec.kind) {
     case 'hatch': return 5;
     case 'crosshatch': return 6;
@@ -34,6 +36,9 @@ export function tileSize(spec: TilePatternSpec): number {
     default: return 8;
   }
 }
+
+/** The most chunks one tile scatters, whatever its size and density. */
+export const MAX_CHUNKS = 1 << 18;
 
 /** Seeded PRNG (mulberry32) — `chunks` places its scatter with this, so the
  *  same `seed` yields the same tile in both the raster and vector paths. */
@@ -81,8 +86,9 @@ export function tileGeometry(spec: TilePatternSpec): TileGeometry {
       const chunkSize = spec.chunkSize ?? 3;
       const rand = mulberry32(spec.seed ?? 42);
       const wanted = Math.round((s * s * density) / (chunkSize * chunkSize));
-      // No more chunks than the tile has pixels: past that a scatter covers nothing more, and only hangs.
-      const count = chunkSize > 0 && Number.isFinite(wanted) ? Math.min(wanted, s * s) : 0;
+      // No more chunks than the tile has pixels, nor than MAX_CHUNKS: past that a scatter covers nothing more,
+      // and only hangs.
+      const count = chunkSize > 0 && Number.isFinite(wanted) ? Math.min(wanted, s * s, MAX_CHUNKS) : 0;
       const shapes: TileShape[] = [];
       if (spec.bg !== undefined) {
         shapes.push({ kind: 'rect', x: 0, y: 0, width: s, height: s, color: spec.bg });
@@ -94,10 +100,10 @@ export function tileGeometry(spec: TilePatternSpec): TileGeometry {
         const h = chunkSize * (0.5 + rand());
         const rotation = rand() * Math.PI;
         // A chunk this wide covers the tile from anywhere in it, and copying it at every period it reaches
-        // would only multiply shapes. What it covers stays under it, for a translucent color.
+        // would only multiply shapes.
         if (Math.min(w, h) / 2 >= s * Math.SQRT2) {
           shapes.push({ kind: 'rect', x: 0, y: 0, width: s, height: s, color });
-          return { size: s, shapes };
+          continue;
         }
         // A chunk crossing an edge is drawn again past the opposite one, so
         // the tile repeats without cutting it off at the seam.

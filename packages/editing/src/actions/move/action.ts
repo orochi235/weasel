@@ -1,8 +1,8 @@
 import { defineAction, type Action } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPlane, selectionLayer, recordTransform } from '@weasel-js/core';
-import { beginMove, type MoveFrame } from './session';
+import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
+import { beginMove, type MoveFrame, type MoveSession } from './session';
 import type { ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
 import { commitMove } from './commit';
@@ -74,6 +74,8 @@ export const moveAction: Action = inPlane(defineAction({
         cursor: () => frame.cursor,
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           let committed = false;
+          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+          let told = false;
           try {
             // A press that never moved was never a move: its behaviors
             // started, so they are canceled, not asked to commit.
@@ -84,10 +86,21 @@ export const moveAction: Action = inPlane(defineAction({
                 lastMove = endCtx;
                 show(endCtx);
               }
-              committed = commitMove({ session, delta: frame.delta, at: engaged });
-              if (committed) recordTransform(session.scene, { kind: 'translate', ...frame.delta }, subject);
-            } else runBehaviorCancel(session.behaviors, session.gestureCtx);
+              const commit = commitMove({ session, delta: frame.delta, at: engaged, told: () => { told = true; } });
+              committed = commit.committed;
+              // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
+              if (commit.translated) recordTransform(session.scene, { kind: 'translate', ...frame.delta }, subject);
+              else if (committed) forgetTransform(session.scene);
+            } else {
+              told = true;
+              runBehaviorCancel(session.behaviors, session.gestureCtx);
+            }
+          } catch (err) {
+            // A release that threw before the behaviors heard of it cancels them, so their timers end with the gesture.
+            if (!told) cancelQuietly(session);
+            throw err;
           } finally {
+            session.gestureCtx.refresh = undefined;
             session.snap?.end();
             // After the commit, so no frame can paint the pre-drag pose between
             // the override going away and the document catching up.
@@ -109,3 +122,12 @@ export const moveAction: Action = inPlane(defineAction({
    */
   enabled: () => true,
 }), selectionLayer);
+
+/** Cancels the behaviors while another error is already on its way out, which wins over theirs. */
+function cancelQuietly(session: MoveSession): void {
+  try {
+    runBehaviorCancel(session.behaviors, session.gestureCtx);
+  } catch {
+    // The error that closed the gesture is the one reported.
+  }
+}

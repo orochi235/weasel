@@ -1,4 +1,5 @@
 import { translatePoseViaDescriptor, childFrameAt, type PoseAdapter, type PoseDescriptor } from '@weasel-js/core/engine';
+import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 import type { Op } from '@weasel-js/core';
 import type { PoseComposition, ContainerBounds, LayoutDragged } from '@weasel-js/core/engine';
 import { strategyView, type StrategyView } from '@weasel-js/core';
@@ -56,4 +57,15 @@ export function opInWorld(view: StrategyView<unknown>, op: Op): Op {
   if (!view.turned || op.name !== 'transform') return op;
   const a = op.args as { id: string; from: unknown; to: unknown; label?: string; coalesceKey?: string };
   return ops.setPose<unknown>({ ...a, from: view.toWorld(a.from), to: view.toWorld(a.to) });
+}
+
+/** Whether world `point` falls in the box of a node at world `pose`, measured upright in the node's own frame,
+ *  so a turned node holds what its drawn box covers rather than what its unturned box does. */
+export function poseHoldsPoint(
+  pc: PoseComposition<unknown>, g: PoseDescriptor<unknown>, pose: unknown, point: { x: number; y: number },
+): boolean {
+  const view = containerView(pc, g, pose);
+  if (view === null) return false;
+  const at = viewContainsPoint(view, g, pose, point);
+  return rectContainsPointHalfOpen(view.bounds, at.x, at.y);
 }

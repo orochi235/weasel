@@ -1,0 +1,191 @@
+{
+ "run": 50,
+ "area": "forge.timeline",
+ "commit": "677aab275eb00600d3b4886a71a60eccc99f1b96",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-29T10:24:05.638Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "677aab275eb00600d3b4886a71a60eccc99f1b96",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/clockSpec.ts",
+      "packages/forge/src/timeline/StoryClock.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/StoryClock.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/StoryClock.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/types.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/moves.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/shown.ts",
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/workshopHarness.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] a CSF timeline with a non-boolean `loop` builds a clock with a NaN span, from scour: fixed 99345d4b37",
+     "sha": "99345d4b37"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] a span redeclared on a clock made afresh when the spec comes back after null, from scour: fixed b27f5438d7",
+     "sha": "b27f5438d7"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] OwnClock's registry keeps the first handle, so a clock made later never ticks, from scour: fixed 6915b515fb",
+     "sha": "6915b515fb"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] `useTimeline().loop` reads a pass count as true and `setLoop` takes only a boolean, from scour: fixed 168975a702 (`loop` is now `boolean | number`, so the changeset is `major` and tagged `breaking api`)",
+     "sha": "168975a702"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] the story's seek and setLoop skip the transport's touch, from scour: fixed 2877c076a8",
+     "sha": "2877c076a8"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] the story's seek drops the run back to its first pass, unlike the transport's seek, from scour: fixed d3fdaf1a69 (`seekInPass` in `@weasel-js/clock` is now the one rule both use)",
+     "sha": "d3fdaf1a69"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] the test harness reads the playhead param as a literal `'t'`, from scour: fixed 62bf6ddf2e (no test, since a duplicated constant can't fail one)",
+     "sha": "62bf6ddf2e"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour50-forge.timeline-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 612,
+     "total": 612
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.7025868,
+   "minutes": 18.02075
+  },
+  {
+   "n": 2,
+   "on": "f6e792197677b0d3dbb7a2f5b3c964c67abe1a1e",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/RoutePlayhead.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/RoutePlayhead.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/timeline/RoutePlayhead.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] URL time equal to a playing clock's shown time is dropped instead of pausing it (scour): fixed 930ae591b5",
+     "sha": "930ae591b5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] The outgoing clock writes its playhead into the incoming route's hash (scour): fixed 05b19c5b00",
+     "sha": "05b19c5b00"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Returning to a timed story through one with no clock skips its URL time (scour): fixed 2723ccea5d. The fix also covers a story that no trial shows.",
+     "sha": "2723ccea5d"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour50-forge.timeline-b2",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 22,
+     "total": 22
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6632385999999999,
+   "minutes": 7.609516666666667
+  }
+ ]
+}

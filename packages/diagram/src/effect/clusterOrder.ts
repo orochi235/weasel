@@ -4,7 +4,7 @@ import { maxOf, minOf, rectContainsPoint, type Rect } from '@weasel-js/geom';
 import { clusterLabelIdOf } from '../dataClusters';
 import { slotsAlong, type ReorderItem, type ReorderSlots } from '../reorder';
 import type { ReorderSource } from './editorReorder';
-import { clusterContents, clusterDepth, clusterParents } from './clusterEdit';
+import { clusterContents, clusterDepth, clusterMembers, clusterParents } from './clusterEdit';
 import { mainChain } from './mainChain';
 import type { EffectDoc, EffectPipeline } from './types';
 
@@ -37,7 +37,7 @@ export function clusterRuns(pipeline: EffectPipeline, chain: readonly string[]):
  *  member: its title row, or the top padding where it has no title. */
 export function clusterGripOf(doc: EffectDoc, cluster: string, boxOf: ReorderSource['boxOf']): Rect | undefined {
   const box = boxOf(cluster);
-  const members = doc.pipeline.clusters?.find((g) => g.id === cluster)?.members ?? [];
+  const members = clusterMembers(doc.pipeline.clusters ?? [], cluster);
   const tops = members.flatMap((m) => boxOf(m)?.y ?? []);
   if (box === undefined || tops.length === 0) return undefined;
   const height = minOf(tops) - box.y;
@@ -79,7 +79,7 @@ export function clusterSlotsAt(source: ReorderSource, at: Vec2): ReorderSlots | 
 
   const up = parent.get(held);
   const siblings = up !== undefined
-    ? clusters.find((g) => g.id === up)!.members
+    ? clusterMembers(clusters, up)
     : [...clusters, ...doc.pipeline.stages].flatMap((u) => (parent.has(u.id) ? [] : [u.id]));
   const drawnAt = new Map(order.items.map((i, k) => [i.id, k]));
   const placed = siblings.flatMap((id) => {

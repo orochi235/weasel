@@ -5,19 +5,22 @@ import type { IndexEntry } from '../story/types.ts';
 import { messageOf } from '../messageOf.ts';
 import {
   type Bindings,
-  bindingsOf,
   calleeOf,
+  defaultExportOf,
   dottedName,
   docOf,
   exportedName,
   isDefaultExport,
+  isUndefined,
   objectOf,
   parseFile,
   prop,
   stringOf,
+  stringsOf,
   valueOf,
   type Wrappers,
 } from './ast.ts';
+import { bindingsOf } from './topLevel.ts';
 import { type Foreign, mayBeStory } from './nativeExports.ts';
 
 /**
@@ -52,7 +55,15 @@ export interface ForeignCallee {
  * them may be forge's `meta` or `story` re-exported through another module, which only resolving it can tell.
  */
 export function foreignCallees(code: string, file: string): ForeignCallee[] {
-  const program = parseFile(code, file);
+  try {
+    return foreignCalleesOf(parseFile(code, file));
+  } catch (err) {
+    throw new Error(`${file}: ${messageOf(err)}`, { cause: err });
+  }
+}
+
+/** `foreignCallees`, of a program already parsed. */
+export function foreignCalleesOf(program: t.Program): ForeignCallee[] {
   const { bindings } = scan(program, new Map());
   const imported = new Map<string, ForeignCallee>();
   const namespaces = new Map<string, string>();
@@ -106,15 +117,12 @@ export function scan(program: t.Program, extra: Wrappers): { bindings: Bindings;
 export function indexProgram(program: t.Program, file: string, autoTitle: string, extra: Wrappers, foreign?: Foreign): IndexEntry[] {
   const { bindings, wrappers, imports } = scan(program, extra);
 
-  let metaNode: t.Node | undefined;
+  const metaNode = defaultExportOf(program, bindings);
   let metaDoc: string | undefined;
   // `local`: the binding exported, which CSF2 assignments name. `from`: re-exported from another module, so there is no node to read here.
   const exported: { name: string; local: string; node: t.Node | undefined; doc: string | undefined; from?: boolean }[] = [];
   for (const stmt of program.body) {
-    if (stmt.type === 'ExportDefaultDeclaration') {
-      metaNode = stmt.declaration;
-      metaDoc = docOf(stmt);
-    }
+    if (stmt.type === 'ExportDefaultDeclaration') metaDoc = docOf(stmt);
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
     const doc = docOf(stmt);
     const decl = stmt.declaration;
@@ -130,10 +138,8 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
       const name = exportedName(spec.exported);
       const local = exportedName(spec.local);
       const node = stmt.source ? undefined : bindings.get(local);
-      if (name === 'default') {
-        metaNode = node;
-        metaDoc ??= doc;
-      } else if (stmt.source) exported.push({ name, local, node, doc, from: true });
+      if (name === 'default') metaDoc ??= doc;
+      else if (stmt.source) exported.push({ name, local, node, doc, from: true });
       // An import exported as it stands is read as the identifier it is, which is what `foreign` is asked about.
       else exported.push({ name, local, node: node ?? (spec.local.type === 'Identifier' ? spec.local : undefined), doc });
     }
@@ -152,8 +158,7 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
   const metaTags = tagsOf(meta, bindings, wrappers);
   const native = wrappers.has(calleeOf(metaNode, bindings) ?? '');
 
-  return exported
-    .filter(({ name }) => name !== '__namedExportsOrder')
+  return inNamedExportsOrder(exported, bindings)
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
     .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
@@ -182,6 +187,22 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
     });
 }
 
+/**
+ * `exported` without `__namedExportsOrder`, sorted by it as Storybook sorts a file's stories when it is an array of
+ * strings. A name it leaves out keeps its source order after those it lists.
+ */
+function inNamedExportsOrder<E extends { name: string; node: t.Node | undefined }>(exported: readonly E[], bindings: Bindings): E[] {
+  const order = exported.find((e) => e.name === '__namedExportsOrder');
+  const rest = exported.filter((e) => e !== order);
+  const names = stringsOf(valueOf(order?.node, bindings), bindings);
+  if (!names || names.some((n) => n === undefined)) return rest;
+  const rank = new Map(names.map((n, i) => [n, i]));
+  return rest
+    .map((e, i) => ({ e, key: rank.get(e.name) ?? names.length + i }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ e }) => e);
+}
+
 /** The CSF2 annotations set after a story is declared, `Primary.storyName = '…'`, by the binding they are set on. */
 function assignedProps(program: t.Program): Map<string, t.ObjectProperty[]> {
   const out = new Map<string, t.ObjectProperty[]>();
@@ -205,13 +226,14 @@ function withAssigned(spec: t.ObjectExpression | null, props: readonly t.ObjectP
 
 /**
  * The reason `obj` isolates its story: `isolate` on a native meta or story, `parameters.forge.isolate` in CSF.
+ * `undefined` there sets none.
  * It must be a string literal, inline or in a top-level `const`, because the shell reads it without importing the module.
  */
 function isolateOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers, exportName: string): string | undefined {
   const parameters = objectOf(prop(obj, 'parameters', bindings, wrappers), bindings, wrappers);
   const forge = objectOf(prop(parameters, 'forge', bindings, wrappers), bindings, wrappers);
   const value = prop(obj, 'isolate', bindings, wrappers) ?? prop(forge, 'isolate', bindings, wrappers);
-  if (value === undefined) return undefined;
+  if (value === undefined || isUndefined(value, bindings)) return undefined;
   const literal = stringOf(value, bindings);
   if (literal === undefined) throw new Error(`${exportName}: isolate must be a string literal`);
   return literal;
@@ -229,9 +251,7 @@ function viewportOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers
 
 /** `obj`'s `tags`: the string literals of an array literal. */
 function tagsOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): string[] | undefined {
-  const value = valueOf(prop(obj, 'tags', bindings, wrappers), bindings);
-  if (value?.type !== 'ArrayExpression') return undefined;
-  return value.elements.flatMap((e) => (e ? (stringOf(e, bindings) ?? []) : []));
+  return stringsOf(valueOf(prop(obj, 'tags', bindings, wrappers), bindings), bindings)?.flatMap((tag) => tag ?? []);
 }
 
 /** A story's tags as Storybook combines them: the meta's, then its own, where `!tag` at either level removes `tag`. */
@@ -252,8 +272,8 @@ function storyFilter(obj: t.ObjectExpression | null, key: string, bindings: Bind
     const re = new RegExp(value.pattern, value.flags.replace(/[gy]/g, ''));
     return (name) => re.test(name);
   }
-  const names = value?.type === 'ArrayExpression' ? value.elements.map((e) => (e ? stringOf(e, bindings) : undefined)) : [];
-  if (value?.type === 'ArrayExpression' && names.every((n) => n !== undefined)) {
+  const names = stringsOf(value, bindings);
+  if (names?.every((n) => n !== undefined)) {
     const set = new Set(names);
     return (name) => set.has(name);
   }

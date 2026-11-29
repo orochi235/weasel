@@ -136,3 +136,23 @@ describe('writing a many end with no minimum', () => {
     expect(warnings).toContain('Mermaid ER relationships have no many end without a minimum; it was written as zero or more.');
   });
 });
+
+describe('writing a dash its dashed line does not draw', () => {
+  it('warns that it was written as the one it draws', () => {
+    const doc = (dash: number[]) => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', colors: { dash } }],
+    } }] });
+    const message = 'Mermaid ER diagram lines draw one dash; other dashes were written as it.';
+    expect(writeErDiagram(doc([10, 2])).warnings).toContain(message);
+    expect(writeErDiagram(doc([4, 4])).warnings).not.toContain(message);
+  });
+});
+
+describe('writing a box whose name is its header row', () => {
+  it('names the entity by it', () => {
+    const node: DataNode = { id: 'n1', rows: [{ kind: 'header', text: 'Order' }, { kind: 'field', label: 'int', value: 'id' }] };
+    const { text } = writeErDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [node], edges: [] } }] });
+    expect(text).toContain('Order');
+    expect(text).toContain('int id');
+  });
+});

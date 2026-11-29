@@ -29,7 +29,7 @@ export function createClockSteps(): ClockSteps {
         paid = 0;
         span = stepMs;
       }
-      const due = elapsed < base ? -1 : Math.floor((elapsed - base) / stepMs);
+      const due = elapsed < base ? -1 : wholeSteps((elapsed - base) / stepMs);
       if (due < paid) {
         base = elapsed;
         paid = 0;
@@ -44,4 +44,11 @@ export function createClockSteps(): ClockSteps {
       paid = 0;
     },
   };
+}
+
+/** Whole steps in `q`, a quotient that float error can leave a hair under the integer it means
+ *  (50 / (1000 / 60) is 2.9999999999999996). */
+function wholeSteps(q: number): number {
+  const r = Math.round(q);
+  return Math.abs(q - r) <= 1e-9 * Math.max(1, r) ? r : Math.floor(q);
 }

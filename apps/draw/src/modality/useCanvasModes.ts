@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/core';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { DrawScene } from '../drawDocument';
-import { enterModeOn } from './enterModeOn';
+import { canEnterModeOn, enterModeOn } from './enterModeOn';
 import type { ModeMachine } from './machine';
 import { modalityShortcuts } from './shortcuts';
 
@@ -32,8 +32,8 @@ export function pathToEdit(scene: DrawScene, ids: readonly string[]): string | n
 }
 
 /**
- * A path with anchors is left to the canvas's `enterPathEdit`, which opens it; one without still
- * takes path-edit, as Enter does.
+ * In normal mode a path with anchors is left to the canvas's `enterPathEdit`, which opens it; one
+ * without still takes path-edit, as Enter does. From any other mode the trigger takes both.
  */
 export function useCanvasModes(
   machine: ModeMachine,
@@ -51,7 +51,9 @@ export function useCanvasModes(
   }), [machine, entry]);
 
   const triggers = useMemo(() => createModeTriggersContribution(machine.registry, {
-    canEnter: (id, target) => !(id === 'path-edit' && hasEditablePath(scene.get(asNodeId(target)))),
+    canEnter: (id, target) => canEnterModeOn(machine, id, target) && !(
+      id === 'path-edit' && machine.registry.current().id === 'normal' && hasEditablePath(scene.get(asNodeId(target)))
+    ),
     enter: (id, target) => enterModeOn(machine, id, target),
   }), [machine, scene]);
 
@@ -74,7 +76,7 @@ export function useModeTargetLabel(machine: ModeMachine, scene: DrawScene): stri
     const targetId = machine.getActiveTargetId();
     if (!targetId) return null;
     const data = scene.get(asNodeId(targetId))?.data;
-    return data ? data.label ?? data.text ?? targetId : targetId;
+    return data?.label || data?.text || targetId;
   }, [machine, scene]);
   return useSyncExternalStore(subscribe, read, read);
 }

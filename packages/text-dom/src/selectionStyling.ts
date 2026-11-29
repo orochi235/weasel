@@ -40,6 +40,14 @@ export function patchForToggle(
   return { [toggle]: !on };
 }
 
+/** The keys `patch` takes off that `nodeStyle` sets and a run cannot: a flag lowered, other than bold and italic, and a
+ *  script taken off, since a run has no value for "no script". */
+function nodeKeysUnset(patch: RunStylePatch, nodeStyle: TextStyle): (FlagKey | 'script')[] {
+  const flags = (Object.keys(patch) as FlagKey[]).filter((key) =>
+    key !== 'bold' && key !== 'italic' && patch[key] === false && styleHasFlag(nodeStyle, key));
+  const script = Object.hasOwn(patch, 'script') && patch.script === undefined && nodeStyle.script !== undefined;
+  return script ? [...flags, 'script'] : flags;
+}
 
 /** What the styling commands read and write of the edit they style. */
 export interface SelectionStylingHost {
@@ -87,29 +95,27 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     if (patch.bold === false && !('fontWeight' in patch) && id !== null) {
       patch = { ...patch, ...unboldPatch(styleOf(id) ?? {}) };
     }
-    const unsetFlag = id !== null && canWriteStyle
-      ? (Object.keys(patch) as FlagKey[]).find((key) =>
-          key !== 'bold' && key !== 'italic'
-          && patch[key] === false
-          && styleHasFlag(styleOf(id) ?? {}, key))
-      : undefined;
-    // A script the node sets is taken off the same way: a run has no value for "no script".
-    const unsetScript = id !== null && canWriteStyle && Object.hasOwn(patch, 'script') && patch.script === undefined
-      && styleOf(id)?.script !== undefined;
-    if ((unsetFlag !== undefined || unsetScript) && id !== null) {
-      const key = unsetFlag ?? 'script';
-      const r = unsetFlag !== undefined
-        ? setFlagOverRange(runs, styleOf(id) ?? {}, range.start, range.end, unsetFlag, false)
+    const nodeUnsets = id === null ? [] : nodeKeysUnset(patch, styleOf(id) ?? {});
+    // With nowhere to write the node style, lowering what the node sets is declined; the rest of the patch still applies.
+    if (!canWriteStyle && nodeUnsets.length > 0) {
+      patch = { ...patch };
+      for (const key of nodeUnsets) delete patch[key];
+      if (Object.keys(patch).length === 0) return;
+    }
+    const key = canWriteStyle ? nodeUnsets[0] : undefined;
+    if (key !== undefined && id !== null) {
+      const r = key !== 'script'
+        ? setFlagOverRange(runs, styleOf(id) ?? {}, range.start, range.end, key, false)
         : clearScriptOverRange(runs, styleOf(id) ?? {}, range.start, range.end);
       const resolved = restyleNode(overlay, id, r.style);
-      writeRunsPreservingSelection(overlay, r.runs, range.start, range.end, resolved);
+      writeRunsPreservingSelection(overlay, r.runs, range, resolved);
       publishRange(overlay, range);
       // The rewrite raised the key on every existing run, so a caret sitting
       // at the end of one is now *inside* that span and the next character
       // would be absorbed by it. Arming the key off makes `beforeinput` open
       // a fresh span instead.
       if (range.start === range.end) {
-        armPending({ ...pendingRef.current, [key]: unsetFlag !== undefined ? false : undefined }, range.start);
+        armPending({ ...pendingRef.current, [key]: key !== 'script' ? false : undefined }, range.start);
       }
       restoreOverlayFocus(overlay, range, focusRef.current);
       // Whatever else the patch carried still applies on its own terms.
@@ -129,7 +135,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     }
 
     const next = applyStyleToRange(runs, range.start, range.end, patch);
-    writeRunsPreservingSelection(overlay, next, range.start, range.end, baseRef.current);
+    writeRunsPreservingSelection(overlay, next, range, baseRef.current);
     restoreOverlayFocus(overlay, range, focusRef.current);
     // Republish from the range we just styled, not from the DOM selection:
     // when the patch came from chrome the selection is in that control.
@@ -137,11 +143,12 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     sendDraft(overlay);
   }, [publishRange, armPending, editingIdRef, optsRef, styleOf, restyleNode, sendDraft, pendingRef, selectionRef, baseRef, overlayRef]);
 
-  /** `applyStyle`, as one step of the edit's undo. */
+  /** `applyStyle`, as one step of the edit's undo; one that only armed a style still ends the typing step before it. */
   const applyStyleToSelection = useCallback((patch: RunStylePatch) => {
     historyRef.current?.before('other');
     applyStyle(patch);
     historyRef.current?.after();
+    historyRef.current?.seal();
   }, [applyStyle, historyRef]);
 
   const toggleStyle = useCallback((toggle: StyleToggle) => {

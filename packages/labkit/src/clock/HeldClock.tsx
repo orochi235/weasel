@@ -47,10 +47,14 @@ const openHeld = (spec: ClockCapability): TrialClockHandle =>
 const reaches = (handle: TrialClockHandle, at: number): boolean =>
   !runs(handle) || at >= handle.clock.elapsed;
 
+/** Whether `at` falls on the end of a pass: held there, a looping clock shows that pass's end, not the next's start. */
+const endsPass = (duration: number, at: number): boolean =>
+  at > 0 && Number.isFinite(duration) && duration > 0 && at % duration === 0;
+
 /** Moves `handle`'s paused clock to `at`, as far as it can go. */
 function place(spec: ClockCapability, handle: TrialClockHandle, at: number): void {
   const { clock } = handle;
-  if (clock.seekable) clock.seek(at);
+  if (clock.seekable) clock.seek(at, endsPass(clock.duration, at) ? 'end' : 'start');
   else if (!runs(handle))
     warnOnce(
       spec,

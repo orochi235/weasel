@@ -3,7 +3,8 @@
  * itself, which keeps the keystroke on its undo stack and lets input that
  * names its own range (a text replacement, the double-space period) land
  * there. The hook inserts by hand only where the browser would pick the wrong
- * run: under an armed style, and at a caret between two run spans.
+ * run: under an armed style, at a caret between two run spans, and over a
+ * selection, which takes the style of its first character as a paste over it does.
  *
  * A paste or a drop is never the browser's to insert: it would land as
  * whatever markup the clipboard held. It is read into runs and written
@@ -12,6 +13,7 @@
 
 import { runsToPlainText, supersededKey, type RunStylePatch, type StyledRun } from '@weasel-js/text';
 import { domPositionToCharOffset, domToRuns, normalizeSmallCaps, type OverlayRunBase } from './domRuns';
+import { inBreakStandIn } from './overlayBreaks';
 import { readSelectionOffsets, selectOffsets, writeRunsPreservingSelection } from './overlaySelection';
 import { withArmed } from './armedStyle';
 import { clipboardRuns } from './pasteRuns';
@@ -25,7 +27,7 @@ import { changeKind, historyInput, type OverlayHistory } from './overlayHistory'
 function resplitSmallCaps(overlay: HTMLElement, base: OverlayRunBase, e?: Event): void {
   if (e instanceof InputEvent && e.isComposing) return;
   const at = readSelectionOffsets(overlay);
-  if (normalizeSmallCaps(overlay, base) && at) selectOffsets(overlay, at.start, at.end);
+  if (normalizeSmallCaps(overlay, base) && at) selectOffsets(overlay, at);
 }
 
 /** Whether `ie` names a range of its own to replace, apart from a collapsed caret. */
@@ -62,12 +64,20 @@ function styledForRange(
   });
 }
 
+const NONE: RunStylePatch = Object.freeze({});
+
+/** The style armed for input over `at`: only a caret holds one, and only the caret it was armed at. */
+function armedFor(host: TypingHost, at: TextEditSelection | null): RunStylePatch {
+  return at && at.start === at.end ? host.pending(at.start) : NONE;
+}
+
 const PASTES: ReadonlySet<string> = new Set(['insertFromPaste', 'insertFromDrop']);
+const LINE_BREAKS: ReadonlySet<string> = new Set(['insertLineBreak', 'insertParagraph']);
 
 /** What the typing handlers read from, and report to, the edit that owns the overlay. */
 export interface TypingHost {
-  /** The style armed for the next character; no keys when none is. */
-  pending: () => RunStylePatch;
+  /** The style armed for the next character at the caret `at`; no keys when none is armed there. */
+  pending: (at: number) => RunStylePatch;
   /** The node style run spans are split by. */
   base: () => OverlayRunBase;
   /** The last range published inside the overlay, for when the DOM selection has left it. */
@@ -100,10 +110,11 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const pasted = clipboardRuns(ie.dataTransfer);
     if (pasted.length === 0) return;
     const runs = domToRuns(overlay);
-    const next = replaceRunRange(runs, at.start, at.end, styledForRange(pasted, runs, at, host.pending()));
+    const next = replaceRunRange(runs, at.start, at.end, styledForRange(pasted, runs, at, armedFor(host, at)));
     const after = at.start + runsToPlainText(pasted).length;
-    writeRunsPreservingSelection(overlay, next, after, after, host.base());
-    host.onWritten({ start: after, end: after });
+    const caret = { start: after, end: after };
+    writeRunsPreservingSelection(overlay, next, caret, host.base());
+    host.onWritten(caret);
     host.onEdited();
   };
 
@@ -116,29 +127,46 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     }
     host.history.before(changeKind(ie.inputType));
     if (PASTES.has(ie.inputType)) { onPaste(ie); return; }
-    if (ie.inputType !== 'insertText' || !ie.data) return;
     const sel = window.getSelection();
     const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    // In a break stand-in a typed line feed could not be told from the one standing in, so it goes through the runs.
+    if (LINE_BREAKS.has(ie.inputType) && caret?.collapsed && inBreakStandIn(overlay, caret.startContainer)) {
+      const at = readSelectionOffsets(overlay);
+      if (at && at.start === at.end) { ie.preventDefault(); typeThrough(at, '\n', armedFor(host, at)); }
+      return;
+    }
+    if (ie.inputType !== 'insertText' || !ie.data) return;
     if (caret && namesItsRange(ie, caret)) return;
+    if (caret && !caret.collapsed) {
+      const over = readSelectionOffsets(overlay) && replacedOffsets(overlay, ie, host);
+      if (over && over.start !== over.end) { ie.preventDefault(); typeThrough(over, ie.data, NONE); }
+      return;
+    }
 
     // A browser types into the text node holding the caret, which is the run `runStyleAt` names unless the caret
     // opens that node after earlier text. Anywhere else it would pick a span of its own, so the character is written
     // through the runs: under an armed style, and at a caret between two run spans, at the start of a later run's
     // text, or in an overlay with no text yet, where it takes the run before it, as the caret's `rangeStyle` reports. Rebuilt from the runs rather than spliced into the DOM: `insertNode` inside a
     // run span nests a new span within it, and `domToRuns` reads styling down the ancestor chain.
-    const pending = host.pending();
+    const at = readSelectionOffsets(overlay) ?? host.lastRange();
+    if (!at || at.start !== at.end) return;
+    const pending = armedFor(host, at);
     const armed = Object.keys(pending).length > 0;
     if (!armed && (!caret || !caret.collapsed || !overlay.contains(caret.startContainer))) return;
     const inText = !armed && caret!.startContainer.nodeType === Node.TEXT_NODE;
-    if (inText && caret!.startOffset > 0) return;
-    const at = readSelectionOffsets(overlay) ?? host.lastRange();
-    if (!at || at.start !== at.end || (inText && at.start === 0)) return;
+    if (inText && (caret!.startOffset > 0 || at.start === 0)) return;
     ie.preventDefault();
+    typeThrough(at, ie.data, pending);
+  };
+
+  /** Put `text` over `at` by rewriting the runs, styled for where it lands. */
+  const typeThrough = (at: TextEditSelection, text: string, pending: RunStylePatch): void => {
     const runs = domToRuns(overlay);
-    const next = replaceRunRange(runs, at.start, at.start, styledForRange([{ text: ie.data }], runs, at, pending));
-    const after = at.start + ie.data.length;
-    writeRunsPreservingSelection(overlay, next, after, after, host.base());
-    host.onWritten({ start: after, end: after });
+    const next = replaceRunRange(runs, at.start, at.end, styledForRange([{ text }], runs, at, pending));
+    const after = at.start + text.length;
+    const caret = { start: after, end: after };
+    writeRunsPreservingSelection(overlay, next, caret, host.base());
+    host.onWritten(caret);
     host.onEdited();
   };
 
@@ -148,8 +176,8 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
 
   const onCompositionStart = (): void => {
     host.history.seal();
-    const pending = host.pending();
     const at = readSelectionOffsets(overlay) ?? host.lastRange();
+    const pending = armedFor(host, at);
     composing = at && Object.keys(pending).length > 0 ? { start: at.start, pending } : null;
   };
 
@@ -164,7 +192,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const typed = runsToPlainText(domToRuns(overlay)).slice(armed.start, end);
     const runs = replaceRunRange(domToRuns(overlay), armed.start, end, []);
     const next = replaceRunRange(runs, armed.start, armed.start, styledForRange([{ text: typed }], runs, at, armed.pending));
-    writeRunsPreservingSelection(overlay, next, end, end, host.base());
+    writeRunsPreservingSelection(overlay, next, { start: end, end }, host.base());
     host.onWritten({ start: end, end });
     host.onEdited();
   };

@@ -7,8 +7,19 @@ type Hooks = Partial<Pick<OngoingHandle, 'onMove' | 'onEnd'>>;
  *  instance's methods. */
 export function handleWith(handle: OngoingHandle, over: Hooks): OngoingHandle {
   const bound = new Map<PropertyKey, { of: unknown; fn: unknown }>();
-  return new Proxy(handle, {
-    get(target, key) {
+  const target = handle;
+  // The proxy stands over an empty shell, not `handle`: a frozen handle's own members are fixed, and a proxy over it
+  // may not answer them with the replacements.
+  return new Proxy({} as OngoingHandle, {
+    has: (_shell, key) => Reflect.has(target, key),
+    set: (_shell, key, value) => Reflect.set(target, key, value),
+    getPrototypeOf: () => Reflect.getPrototypeOf(target),
+    ownKeys: () => Reflect.ownKeys(target),
+    getOwnPropertyDescriptor: (_shell, key) => {
+      const own = Reflect.getOwnPropertyDescriptor(target, key);
+      return own && { ...own, configurable: true };
+    },
+    get(_shell, key) {
       const value: unknown = Reflect.get(target, key, target);
       if (Object.hasOwn(over, key) && value !== undefined) return over[key as keyof Hooks];
       if (typeof value !== 'function') return value;

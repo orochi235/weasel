@@ -24,7 +24,10 @@ export function formWith(own: Action['params'], added: Form): Form {
     if (!b) return a;
     // `added` may be drawn as a bar where it is declared (a tool's options row); the panel draws it as a form.
     const { as: _bar, ...form } = b;
-    return a ? { ...form, ...a, children: { ...form.children, ...a.children } } : form;
+    if (!a) return form;
+    // An empty name is no heading, and an unset field is no answer: neither replaces what `added` says.
+    const set = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)) as Partial<PrefGroup>;
+    return { ...form, ...set, name: a.name || form.name, children: { ...form.children, ...a.children } };
   };
   MERGED.set(merged, { own, added });
   return merged;

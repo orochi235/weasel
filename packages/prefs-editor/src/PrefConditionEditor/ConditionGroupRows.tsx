@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { PrefCondition } from '@weasel-js/prefs';
 import { Button, CLOSE_BUTTON_PROPS, Select } from '@weasel-js/ui';
 import { ConditionRow, type ConditionScope, rowLeaf } from './ConditionRow';
@@ -7,6 +7,24 @@ import {
   type Quantifier, QUANTIFIER_LABEL, rowAt, rowCondition, testRowOf,
 } from '@weasel-js/prefs/edit';
 import s from './PrefConditionEditor.module.css';
+
+let nextRowKey = 0;
+const rowKeys = (count: number): number[] => Array.from({ length: count }, () => nextRowKey++);
+
+/**
+ * A key for each of `count` rows that stays with its row when one before it is removed, so a control's draft and
+ * focus stay with their condition. `drop(i)` is called as row `i` is removed; any other change in count keeps the
+ * first keys and mints the rest.
+ */
+function useRowKeys(count: number): { keys: readonly number[]; drop(i: number): void } {
+  const [keys, setKeys] = useState(() => rowKeys(count));
+  if (keys.length !== count) {
+    const next = keys.length > count ? keys.slice(0, count) : [...keys, ...rowKeys(count - keys.length)];
+    setKeys(next);
+    return { keys: next, drop: () => {} };
+  }
+  return { keys, drop: (i) => setKeys(keys.filter((_, j) => j !== i)) };
+}
 
 const QUANTIFIERS = (Object.keys(QUANTIFIER_LABEL) as Quantifier[]).map((value) => ({ value, label: QUANTIFIER_LABEL[value] }));
 
@@ -34,7 +52,8 @@ export function ConditionGroupRows({ name, group, scope, onChange, onRemove, too
   const inner = QUANTIFIER_LABEL[nestedQuantifier(quantifier)];
   const write = (next: readonly PrefCondition[]) => onChange({ quantifier, parts: next });
   const replace = (i: number, next: PrefCondition) => write(parts.map((p, j) => (j === i ? next : p)));
-  const remove = (i: number) => write(parts.filter((_, j) => j !== i));
+  const { keys, drop } = useRowKeys(parts.length);
+  const remove = (i: number) => { drop(i); write(parts.filter((_, j) => j !== i)); };
   // One row under all of is that row, with no quantifier worth showing.
   const quantified = name !== undefined || parts.length > 1 || quantifier !== 'all';
   return (
@@ -57,10 +76,10 @@ export function ConditionGroupRows({ name, group, scope, onChange, onRemove, too
         const leaf = read?.found?.leaf;
         // A `not` no comparison says is none of the one test it wraps.
         if (row && (!row.negated || !leaf || clausesOf({ ...row, test: read!.read }, leaf))) {
-          return <ConditionRow key={i} name={rowName} row={row} scope={scope} onChange={(next) => replace(i, next)} onRemove={() => remove(i)} />;
+          return <ConditionRow key={keys[i]} name={rowName} row={row} scope={scope} onChange={(next) => replace(i, next)} onRemove={() => remove(i)} />;
         }
         return (
-          <div key={i} className={s.group} role="group" aria-label={rowName}>
+          <div key={keys[i]} className={s.group} role="group" aria-label={rowName}>
             <ConditionGroupRows name={rowName} group={groupOf(part)} scope={scope}
               onChange={(next) => replace(i, groupCondition(next))} onRemove={() => remove(i)} />
           </div>

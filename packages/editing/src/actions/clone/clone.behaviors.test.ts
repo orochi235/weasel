@@ -1,5 +1,5 @@
 /** `cloneAction` runs its binding's behaviors: they shape the drag and decide the commit. */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import type { NodeId, RectPose } from '@weasel-js/core';
@@ -48,6 +48,18 @@ describe('cloneAction behaviors', () => {
     handle.onMove!(f.at(13));
     handle.onEnd!(f.at(13), 'commit');
     expect(f.copies()).toMatchObject([{ x: 10, y: 0 }]);
+  });
+
+  it('leaves a behavior no refresh once the gesture has ended', () => {
+    let refresh: (() => void) | undefined;
+    const f = fixture({ onStart: (ctx) => { refresh = () => ctx.refresh?.(); } });
+    const handle = f.start();
+    const shown = vi.fn();
+    handle.subscribe!(shown);
+    handle.onMove!(f.at(13));
+    handle.onEnd!(f.at(13), 'commit');
+    refresh!();
+    expect(shown).not.toHaveBeenCalled();
   });
 
   it('tells a behavior the start, the end, and that the commit landed', () => {

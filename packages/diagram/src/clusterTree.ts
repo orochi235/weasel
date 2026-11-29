@@ -25,13 +25,18 @@ export interface NestedCluster {
   parent?: string;
 }
 
-export function nestClusters(
-  declared: readonly DeclaredCluster[],
-  isNode: (id: string) => boolean,
-): NestedCluster[] {
+/** Who holds what before empty clusters are dropped: each claimed member's cluster, and each cluster's own members. */
+export interface ClusterClaims {
+  /** The cluster each node and cluster is directly inside. */
+  parentOf: Map<string, string>;
+  /** By cluster id: the nodes and clusters it holds directly, in the order they were named. */
+  direct: Map<string, string[]>;
+}
+
+/** Settles which cluster holds each member, by the rule above, keeping clusters with nothing inside. */
+export function claimClusters(declared: readonly DeclaredCluster[], isNode: (id: string) => boolean): ClusterClaims {
   const clusterIds = new Set(declared.map((g) => g.id));
   const parentOf = new Map<string, string>();
-  const claimedNodes = new Set<string>();
   const direct = new Map<string, string[]>();
 
   const isAncestorOrSelf = (candidate: string, of: string): boolean => {
@@ -45,8 +50,8 @@ export function nestClusters(
     const own: string[] = [];
     for (const id of cluster.members) {
       if (isNode(id)) {
-        if (claimedNodes.has(id)) continue;
-        claimedNodes.add(id);
+        if (parentOf.has(id)) continue;
+        parentOf.set(id, cluster.id);
         own.push(id);
       } else if (clusterIds.has(id) && !parentOf.has(id) && !isAncestorOrSelf(id, cluster.id)) {
         parentOf.set(id, cluster.id);
@@ -55,6 +60,15 @@ export function nestClusters(
     }
     direct.set(cluster.id, own);
   }
+  return { parentOf, direct };
+}
+
+export function nestClusters(
+  declared: readonly DeclaredCluster[],
+  isNode: (id: string) => boolean,
+): NestedCluster[] {
+  const clusterIds = new Set(declared.map((g) => g.id));
+  const { parentOf, direct } = claimClusters(declared, isNode);
 
   const flat = new Map<string, string[]>();
   const flatten = (id: string): string[] => {

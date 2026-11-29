@@ -1,24 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Graph, GraphEdge, GraphCluster, GraphNode } from '@weasel-js/diagram/layout';
+import type { Graph } from '@weasel-js/diagram/layout';
 import { elkLayout, elkPlan, elkPlanner } from './elkPlan';
-
-const INSET = { top: 30, right: 12, bottom: 12, left: 12 };
-
-function node(id: string, extra: Partial<GraphNode> = {}): GraphNode {
-  return { id, bounds: { x: 0, y: 0, width: 80, height: 40 }, pinned: false, ...extra };
-}
-
-function graphOf(nodes: GraphNode[], edges: GraphEdge[], clusters: GraphCluster[] = []): Graph {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  return {
-    nodes,
-    edges,
-    clusters,
-    node: (id) => byId.get(id),
-    outgoing: (id) => edges.filter((e) => e.from === id),
-    incoming: (id) => edges.filter((e) => e.to === id),
-  };
-}
+import { graphOf, INSET, node } from './elkGraph.fixture';
 
 /** Where each node ends up: its move, or where it already was. */
 function placed(graph: Graph, moves: ReadonlyMap<string, { x: number; y: number }>) {

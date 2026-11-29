@@ -4,7 +4,7 @@ import type { EffectCluster, EffectPipeline, EffectStage } from './types';
 export interface EffectProblem {
   kind: 'missing-stage' | 'missing-port' | 'wrong-direction' | 'type-mismatch'
     | 'duplicate-stage' | 'duplicate-port' | 'duplicate-wire' | 'duplicate-cluster' | 'missing-member' | 'duplicate-member' | 'cluster-loop' | 'bad-split'
-    | 'reserved-id';
+    | 'reserved-id' | 'crowded-input';
   message: string;
   stage?: string;
   port?: string;
@@ -50,6 +50,15 @@ export function assertNoReservedIds(pipeline: EffectPipeline, look: string): voi
   throw new Error(`the ${look} look can't draw ${what}: ids starting with "${RESERVED_ID_PREFIX}" are kept for the ones looks make`);
 }
 
+/** Every stage, group, and wire id in `pipeline`: a drawing gives each one scene id, so a minted id avoids them all. */
+export function sceneIdsOf(pipeline: EffectPipeline): Set<string> {
+  return new Set([
+    ...pipeline.stages.map((s) => s.id),
+    ...(pipeline.clusters ?? []).map((g) => g.id),
+    ...pipeline.wires.flatMap((w) => (w.id === undefined ? [] : [w.id])),
+  ]);
+}
+
 /** Everything wrong with `pipeline`. Never throws. */
 export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   const out: EffectProblem[] = [];
@@ -78,9 +87,13 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   }
 
   const wireIds = new Set<string>();
+  const clusterNames = new Set((pipeline.clusters ?? []).map((g) => g.id));
+  // Each input's feeding outputs, as `stage.port`.
+  const feeds = new Map<string, string[]>();
   pipeline.wires.forEach((wire, index) => {
     if (wire.id !== undefined) {
-      if (wireIds.has(wire.id)) out.push({ kind: 'duplicate-wire', wire: index, message: `Wire ${index} has the id "${wire.id}" of an earlier wire.` });
+      const owner = wireIds.has(wire.id) ? 'an earlier wire' : stages.has(wire.id) ? 'a stage' : clusterNames.has(wire.id) ? 'a group' : undefined;
+      if (owner !== undefined) out.push({ kind: 'duplicate-wire', wire: index, message: `Wire ${index} has the id "${wire.id}" of ${owner}.` });
       wireIds.add(wire.id);
     }
     const ends = ([['from', 'outputs', 'inputs'], ['to', 'inputs', 'outputs']] as const).map(([end, own, other]) => {
@@ -101,6 +114,16 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
     const [from, to] = ends;
     if (from && to && from.type !== to.type) {
       out.push({ kind: 'type-mismatch', wire: index, message: `Wire ${index} joins a "${from.type}" output to a "${to.type}" input.` });
+    }
+    if (from && to) {
+      const input = `${wire.to.stage}.${wire.to.port}`;
+      const source = `${wire.from.stage}.${wire.from.port}`;
+      const earlier = feeds.get(input) ?? [];
+      // A one-wire input may have several feeds when a decision's branches rejoin; the runner takes the first reached.
+      if (earlier.includes(source)) {
+        out.push({ kind: 'crowded-input', wire: index, stage: wire.to.stage, port: wire.to.port, message: `Wire ${index} joins "${source}" to "${input}", as an earlier wire does.` });
+      }
+      feeds.set(input, [...earlier, source]);
     }
   });
 
@@ -123,14 +146,23 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   });
   const holder = new Map<string, string>();
   for (const cluster of clusters) {
+    const named = new Set<string>();
     for (const member of cluster.members) {
+      if (named.has(member)) {
+        out.push({
+          kind: 'duplicate-member', cluster: cluster.id, ...(stages.has(member) ? { stage: member } : {}),
+          message: `Group "${cluster.id}" names "${member}" twice.`,
+        });
+        continue;
+      }
+      named.add(member);
       if (!stages.has(member) && !clusterIds.has(member)) {
         out.push({ kind: 'missing-member', cluster: cluster.id, message: `Group "${cluster.id}" names "${member}", which is neither a stage nor a group.` });
         continue;
       }
       const first = holder.get(member);
       if (first === undefined) holder.set(member, cluster.id);
-      else if (first !== cluster.id) {
+      else {
         out.push({
           kind: 'duplicate-member', cluster: cluster.id, ...(stages.has(member) ? { stage: member } : {}),
           message: `Group "${cluster.id}" names "${member}", which group "${first}" already holds.`,

@@ -3,16 +3,19 @@
  * browser resolves them the way `layoutRuns` does for the canvas.
  */
 import { paragraphDirection, resolveAlign, type ResolvedTextStyle } from '@weasel-js/text';
+import { sourceText } from './domRuns';
 
 /**
  * A stated direction goes on the overlay as CSS `direction`. `auto` becomes
  * `unicode-bidi: plaintext`, CSS's spelling of "each paragraph reads the way
  * its first strong character does", under which `start` and `end` follow each
- * paragraph too, so those are left for the browser to resolve.
+ * paragraph too, so those are left for the browser to resolve. A paragraph
+ * with no strong character reads LTR, as `paragraphDirection` has it, rather
+ * than in the page's direction.
  */
 export function applyOverlayDirection(el: HTMLElement, style: ResolvedTextStyle): void {
   const auto = style.direction === 'auto';
-  el.style.direction = auto ? '' : style.direction;
+  el.style.direction = auto ? 'ltr' : style.direction;
   el.style.setProperty('unicode-bidi', auto ? 'plaintext' : '');
   el.style.setProperty('tab-size', String(style.tabSize));
   const justify = style.align === 'justify';
@@ -26,7 +29,7 @@ export function applyOverlayDirection(el: HTMLElement, style: ResolvedTextStyle)
   if (justify) el.style.setProperty('text-align-last', edge);
 }
 
-/** The absolute edge the overlay's text is set from, by its first paragraph. */
+/** The absolute edge the overlay's text is set from, by the first paragraph of the text it stands for. */
 export function overlayAlignEdge(el: HTMLElement, style: ResolvedTextStyle): 'left' | 'center' | 'right' {
-  return resolveAlign(style.align, paragraphDirection(el.textContent ?? '', style.direction));
+  return resolveAlign(style.align, paragraphDirection(sourceText(el), style.direction));
 }

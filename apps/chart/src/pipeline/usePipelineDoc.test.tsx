@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { IMAGE_STAGE_TYPES, addStage, stageFromType, type EffectDoc } from '@weasel-js/diagram/effect';
-import { PIPELINE_STORAGE_KEY, emptyPipeline, pipelineFromJson, pipelineToJson, usePipelineDoc } from './usePipelineDoc';
+import { PIPELINE_HISTORY_LIMIT, PIPELINE_STORAGE_KEY, emptyPipeline, pipelineFromJson, pipelineToJson, usePipelineDoc } from './usePipelineDoc';
 
 const blur = IMAGE_STAGE_TYPES.find((t) => t.type === 'blur')!;
 const source = IMAGE_STAGE_TYPES.find((t) => t.type === 'source')!;
@@ -78,6 +78,35 @@ describe('usePipelineDoc', () => {
     expect(result.current.doc).toBe(b);
   });
 
+  it('records no step for a change to the doc already there, keeping the redo stack', () => {
+    const { result } = renderHook(() => usePipelineDoc());
+    const empty = result.current.doc;
+    act(() => result.current.change(emptyPipeline(), 'New pipeline'));
+    expect(result.current.canUndo).toBe(false);
+
+    const a = addStage(empty, stageFromType(blur, 'blur'));
+    act(() => result.current.change(a, 'Add stage'));
+    act(() => result.current.undo());
+    act(() => result.current.preview({ ...empty }));
+    act(() => result.current.change(empty, 'New pipeline'));
+    expect(result.current.doc).toBe(empty);
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(true);
+  });
+
+  it('keeps no more than PIPELINE_HISTORY_LIMIT undo steps, dropping the oldest', () => {
+    const { result } = renderHook(() => usePipelineDoc());
+    const docs = [result.current.doc];
+    for (let i = 0; i < PIPELINE_HISTORY_LIMIT + 5; i++) {
+      const next = { ...docs[docs.length - 1]! };
+      docs.push(next);
+      act(() => result.current.change(next, 'Edit'));
+    }
+    for (let i = 0; i < PIPELINE_HISTORY_LIMIT; i++) act(() => result.current.undo());
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.doc).toBe(docs[5]);
+  });
+
   it('saves each change and loads it in a fresh hook', () => {
     const first = renderHook(() => usePipelineDoc());
     const next = addStage(first.result.current.doc, stageFromType(source, 'source'), { x: 1, y: 2 });
@@ -88,6 +117,17 @@ describe('usePipelineDoc', () => {
     const second = renderHook(() => usePipelineDoc());
     expect(second.result.current.doc).toEqual(next);
     expect(second.result.current.canUndo).toBe(false);
+  });
+
+  it('saves the committed doc, not a preview on screen', () => {
+    const first = renderHook(() => usePipelineDoc());
+    const a = addStage(first.result.current.doc, stageFromType(source, 'source'));
+    act(() => first.result.current.change(a, 'Add stage'));
+    act(() => first.result.current.preview(addStage(a, stageFromType(blur, 'blur'))));
+    expect(first.result.current.committed).toBe(a);
+    first.unmount();
+
+    expect(JSON.parse(localStorage.getItem(PIPELINE_STORAGE_KEY)!)).toEqual(a);
   });
 
   /** A blur stage whose radius has no upper bound. */

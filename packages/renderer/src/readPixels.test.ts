@@ -26,3 +26,22 @@ describe('readPixels', () => {
     }
   });
 });
+
+describe('readPixels, async', () => {
+  it('decodes with the rect it checked, even if the caller changes the rect before the read settles', async () => {
+    // Bottom-up rows of a 2×2 read: row 0 is all 1s, row 1 all 2s.
+    const bytes = new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]);
+    let settle!: () => void;
+    const slow = {
+      ...gpu,
+      readCanvas: () => new Promise<Uint8Array>((resolve) => { settle = () => resolve(bytes); }),
+    } as unknown as GpuDevice;
+    const rect = { x: 0, y: 0, width: 2, height: 2 };
+    const read = readPixels(slow, rect);
+    await Promise.resolve();
+    rect.width = 4;
+    rect.height = 1;
+    settle();
+    expect(Array.from(await read)).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]);
+  });
+});

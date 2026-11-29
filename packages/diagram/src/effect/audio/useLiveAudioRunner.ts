@@ -6,7 +6,7 @@ import { useFollowAudioRunner, type FollowAudioRunnerOptions } from './useFollow
 
 /** Options for `useLiveAudioRunner`: the runner's, which it follows as they change, and how its preview loop is gated. */
 export interface UseLiveAudioRunnerOptions
-  extends LiveAudioRunnerOptions, Pick<FollowAudioRunnerOptions, 'previews' | 'target' | 'requestFrame' | 'cancelFrame'> {}
+  extends LiveAudioRunnerOptions, Pick<FollowAudioRunnerOptions, 'previews' | 'previewSize' | 'target' | 'requestFrame' | 'cancelFrame'> {}
 
 /** What `useLiveAudioRunner` returns: the runner's state, and the runner to drive, null until it mounts. */
 export interface LiveAudioRunnerHandle extends LiveAudioRunnerState {

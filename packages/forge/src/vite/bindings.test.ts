@@ -22,4 +22,14 @@ describe('createBindings', () => {
     expect(reads).toBeLessThan(10);
     expect(await bindings.importKey('/story.ts', imports.get('B')!)).toBe('/b.ts#B');
   });
+
+  it('asks again for an import whose resolution failed, rather than keeping it as unresolvable', async () => {
+    let calls = 0;
+    const bindings = createBindings(() => null, new Map(), async () => {
+      if (++calls === 1) throw new Error('not ready');
+      return '/b.ts';
+    });
+    expect(await bindings.resolveFrom('./b', '/story.ts')).toBeNull();
+    expect(await bindings.resolveFrom('./b', '/story.ts')).toBe('/b.ts');
+  });
 });

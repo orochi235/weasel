@@ -94,10 +94,10 @@ describe('a chart drawn from a notation type\'s stencils writes that notation, a
       { stencil: 'arch-cloud', at: { x: 800, y: 600 } },
     ], [[1, 3], [3, 2]]);
     expect(text).toMatch(/^architecture-beta/m);
-    expect(text).toMatch(/group \w+\(?/);
-    expect(text).toMatch(/service \w+\(server\)\[Server\] in \w+/);
-    expect(text).toMatch(/service \w+\(database\)\[Database\]/);
-    expect(text).toMatch(/junction \w+/);
+    expect(text).toMatch(/group [\w-]+\(?/);
+    expect(text).toMatch(/service [\w-]+\(server\)\[Server\] in [\w-]+/);
+    expect(text).toMatch(/service [\w-]+\(database\)\[Database\]/);
+    expect(text).toMatch(/junction [\w-]+/);
     expect(text).not.toMatch(/-->|<--/);
     expect(graph(back).notation).toBe('architecture');
     expect(outlines(back)).toEqual(expect.arrayContaining(['server', 'cylinder', 'start', 'cloud']));

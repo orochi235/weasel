@@ -9,6 +9,9 @@ import type { ArchSide } from './parse';
 import { ICON_OUTLINES, SIDE_PORTS } from './read';
 
 const OUTLINE_ICONS = new Map(Object.entries(ICON_OUTLINES).map(([icon, outline]) => [outline, icon]));
+/** An id the reader takes: word characters and hyphens. */
+const ARCH_ID = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
+
 const PORT_SIDES = new Map(Object.entries(SIDE_PORTS).map(([side, port]) => [port, side as ArchSide]));
 
 /** A title's text as Mermaid's brackets hold it: one line. */
@@ -25,7 +28,7 @@ class ArchWriter {
   readonly clusters = new Map<string, Cluster>();
 
   constructor(readonly out: GraphOut) {
-    this.ids = mermaidIds([...out.page.data.nodes.map((n) => n.id), ...out.clusterIds], { unicode: true, reserved: ACC_WORDS });
+    this.ids = mermaidIds([...out.page.data.nodes.map((n) => n.id), ...out.clusterIds], { unicode: true, reserved: ACC_WORDS, id: ARCH_ID });
     const visit = (c: Cluster, parent: string | undefined) => {
       this.clusters.set(c.id, c);
       if (parent !== undefined) this.parent.set(c.id, parent);
@@ -76,11 +79,12 @@ class ArchWriter {
 
   edge(e: DataEdge): void {
     const style = edgeStyleIn(this.out, e);
-    if ([e.fromPort, e.toPort].some((p) => p !== undefined && !PORT_SIDES.has(p))) {
+    const ports = [e.fromPort ?? e.routedPorts?.from, e.toPort ?? e.routedPorts?.to] as const;
+    if (ports.some((p) => p !== undefined && !PORT_SIDES.has(p))) {
       this.out.warnings.add('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
     }
-    const from = this.end(e.from, e.fromPort ?? e.routedPorts?.from, 'R');
-    const to = this.end(e.to, e.toPort ?? e.routedPorts?.to, 'L');
+    const from = this.end(e.from, ports[0], 'R');
+    const to = this.end(e.to, ports[1], 'L');
     if (from === null || to === null) {
       this.out.warnings.add('Mermaid architecture edges meet a group through a service in it; edges to groups holding no service of their own were dropped.');
       return;
@@ -99,6 +103,7 @@ export function writeArchitecture(doc: DiagramDocument, opts?: WriteOptions): Ex
   const out = graphOut(doc, opts, 'Mermaid');
   if (out === null) return { text: 'architecture-beta\n', warnings: [] };
   if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
+  if (out.page.direction !== undefined && out.page.direction !== 'right') out.warnings.add('Mermaid architecture diagrams have no direction; they read back running right.');
   const w = new ArchWriter(out);
   w.lines.push(...titleLines(out.page.name), 'architecture-beta');
   for (const c of out.clusters) w.group(c);

@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { PREVIEW_SIZE, shownPorts, uniqueStages } from '../draw';
+import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../draw';
 import type { EffectPipeline, EffectPort, EffectRun, EffectStage, EffectStageRun } from '../types';
 import { runOrder } from './order';
 import { paramValues } from './params';
@@ -21,7 +21,7 @@ export interface RunPipelineOptions {
   /** Make a preview of each output whose kind can. Default true. */
   previews?: boolean;
   /** The size previews are made at: `RunRowOptions.previewSize`. Default `PREVIEW_SIZE`. */
-  previewSize?: number | { width: number; height: number };
+  previewSize?: PreviewSize;
 }
 
 /** A run taken a stage at a time. */
@@ -44,8 +44,7 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
   // Every stage's outputs, shown or not, for `dispose`.
   const owned: Array<[EffectStage, Readonly<Record<string, unknown>>]> = [];
   const sources = opts.sources ?? {};
-  const size = typeof opts.previewSize === 'object' ? opts.previewSize
-    : { width: opts.previewSize ?? PREVIEW_SIZE, height: opts.previewSize ?? PREVIEW_SIZE };
+  const size = previewBoxFor(opts.previewSize);
   const signal = opts.signal ?? new AbortController().signal;
   let run: EffectRun = { stages: {} };
 

@@ -163,3 +163,29 @@ describe('the Mermaid format', () => {
     expect(((await DIAGRAM_MERMAID.read!('gitGraph LR:\n  commit')).document.pages[0] as PlotPage).data.kind).toBe('gitgraph');
   });
 });
+
+describe('writing names holding a double quote', () => {
+  it('spells each one way throughout, kept apart from the others', () => {
+    const data: GitGraphData = { kind: 'gitgraph', mainBranch: 'a"b', commands: [
+      { kind: 'commit', id: 'x"1' }, { kind: 'commit', id: "x'1" },
+      { kind: 'branch', name: 'c"d' }, { kind: 'commit', id: 'y"1' }, { kind: 'branch', name: "c'd" }, { kind: 'commit' },
+      { kind: 'checkout', name: 'a"b' }, { kind: 'cherry-pick', id: 'y"1' }, { kind: 'merge', branch: 'c"d' },
+    ] };
+    const { text, warnings } = writeMermaidGitGraph(pageOf(data));
+    const back = plotOf(text).data as GitGraphData;
+    expect(back.mainBranch).toBe("a'b");
+    expect(back.commands.filter((c) => c.kind === 'branch').map((c) => c.name)).toEqual(["c'd-2", "c'd"]);
+    expect(back.commands.filter((c) => c.kind === 'commit').slice(0, 2).map((c) => c.id)).toEqual(["x'1-2", "x'1"]);
+    expect(back.commands.find((c) => c.kind === 'cherry-pick')).toMatchObject({ id: "y'1" });
+    expect(back.commands.find((c) => c.kind === 'merge')).toMatchObject({ branch: "c'd-2" });
+    expect(warnings).toContain('Mermaid strings hold no double quotes; they were written as single quotes.');
+  });
+});
+
+describe('a directive setting only a main branch name holding an apostrophe', () => {
+  it('reads the name with no warning of a dropped directive', () => {
+    const read = readMermaidGitGraph('%%{init: {"gitGraph": {"mainBranchName": "O\'Brien"}}}%%\ngitGraph\n  commit');
+    expect((read.document.pages[0] as PlotPage).data).toMatchObject({ mainBranch: 'O\'Brien' });
+    expect(read.warnings).toEqual([]);
+  });
+});

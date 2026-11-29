@@ -40,6 +40,14 @@ describe('editorScene', () => {
     expect([blur.x, blur.y]).toEqual([40, 60]);
   });
 
+  it('draws a wire named for a stage under an edge id of its own, mapped to the id ensureWireIds mints', () => {
+    const named: EffectDoc = { ...doc, pipeline: { ...doc.pipeline, wires: [{ ...doc.pipeline.wires[0]!, id: 'pick' }] } };
+    const built = editorScene(named);
+    expect(() => diagramScene(built.data)).not.toThrow();
+    const edge = built.data.edges.map(edgeIdOf).find((id) => id !== 'pick')!;
+    expect(built.wireOf(edge)).toBe(ensureWireIds(named).pipeline.wires[0]!.id);
+  });
+
   it('maps every drawn edge back to its wire, minting ids as ensureWireIds does', () => {
     const { data, wireOf } = editorScene(doc);
     const ids = ensureWireIds(doc).pipeline.wires.map((w) => w.id);

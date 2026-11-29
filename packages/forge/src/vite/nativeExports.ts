@@ -1,6 +1,7 @@
 import type * as t from '@babel/types';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, calleeName, isLiteralValue, patternNames, stringLiteral, type Wrappers } from './ast.ts';
+import { type Bindings, calleeName, isLiteralValue, stringLiteral, type Wrappers } from './ast.ts';
+import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration;
 

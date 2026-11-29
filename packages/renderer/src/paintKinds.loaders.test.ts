@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
-  _resetPaintDrawKindsForTests, getPaintDrawKind, isPaintKindKnown, registerPaintDrawKindLoader, warmPaintKinds,
-  type PaintDrawKind,
+  _resetPaintDrawKindsForTests, getPaintDrawKind, isPaintKindKnown, registerPaintDrawKind, registerPaintDrawKindLoader,
+  warmPaintKinds, type PaintDrawKind,
 } from './paintKinds';
+import { _resetProgramRegistryForTests } from './shaders/registerProgram';
 
 afterEach(() => _resetPaintDrawKindsForTests());
 
@@ -67,7 +68,7 @@ describe('registerPaintDrawKindLoader', () => {
     const warming = warmPaintKinds(['gone']);
     off();
     finish({ id: 'gone' } as PaintDrawKind);
-    await warming;
+    await expect(warming).rejects.toThrow('"gone"');
     expect(getPaintDrawKind('gone')).toBeUndefined();
   });
 
@@ -87,5 +88,81 @@ describe('registerPaintDrawKindLoader', () => {
     await warmPaintKinds(['under']);
     expect(older).toHaveBeenCalledTimes(2);
     expect(getPaintDrawKind('under')).toBe(kind);
+  });
+});
+
+describe('registerPaintDrawKindLoader, edge cases', () => {
+  const quietErrors = () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    return error;
+  };
+
+  it('treats a loader that throws before returning a promise as a failed load, reported once', async () => {
+    const error = quietErrors();
+    const load = vi.fn((): Promise<PaintDrawKind> => { throw new Error('sync'); });
+    registerPaintDrawKindLoader('sync', load);
+    expect(() => getPaintDrawKind('sync')).not.toThrow();
+    expect(() => getPaintDrawKind('sync')).not.toThrow();
+    await expect(warmPaintKinds(['sync'])).rejects.toThrow('sync');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers with the live loader when a displaced one fails, and tries the displaced one again once uncovered', async () => {
+    const error = quietErrors();
+    let fail!: (err: Error) => void;
+    const kind = { id: 'flaky' } as PaintDrawKind;
+    const older = vi.fn()
+      .mockImplementationOnce(() => new Promise<PaintDrawKind>((_, reject) => { fail = reject; }))
+      .mockImplementation(() => Promise.resolve(kind));
+    registerPaintDrawKindLoader('flaky', older);
+    const warming = warmPaintKinds(['flaky']);
+    const off = registerPaintDrawKindLoader('flaky', () => Promise.resolve({ id: 'flaky' } as PaintDrawKind));
+    fail(new Error('offline'));
+    await warming;
+    expect(error).not.toHaveBeenCalled();
+    off();
+    await warmPaintKinds(['flaky']);
+    expect(older).toHaveBeenCalledTimes(2);
+    expect(getPaintDrawKind('flaky')).toBe(kind);
+  });
+
+  it('starts no load on lookup when the loader says its kind has landed', () => {
+    const load = vi.fn(never);
+    registerPaintDrawKindLoader('own', load, { register: () => () => {}, has: () => true });
+    getPaintDrawKind('own');
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('starts the load on lookup when the draw half is registered elsewhere but the loader says the kind has not landed', () => {
+    registerPaintDrawKind({ id: 'half' });
+    const load = vi.fn(never);
+    registerPaintDrawKindLoader('half', load, { register: () => () => {}, has: () => false });
+    getPaintDrawKind('half');
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls a loader declared over one that already landed, and the older one again once uncovered', async () => {
+    const first = { id: 'over' } as PaintDrawKind;
+    const second = { id: 'over' } as PaintDrawKind;
+    const older = vi.fn(() => Promise.resolve(first));
+    registerPaintDrawKindLoader('over', older);
+    await warmPaintKinds(['over']);
+    const off = registerPaintDrawKindLoader('over', () => Promise.resolve(second));
+    await warmPaintKinds(['over']);
+    expect(getPaintDrawKind('over')).toBe(second);
+    off();
+    await warmPaintKinds(['over']);
+    expect(older).toHaveBeenCalledTimes(2);
+    expect(getPaintDrawKind('over')).toBe(first);
+  });
+
+  it('releases the programs of every registered kind on a test reset', () => {
+    onTestFinished(() => _resetProgramRegistryForTests());
+    registerPaintDrawKind({ id: 'x', programs: { p: { glsl: { frag: 'void main() { /* a */ }' } } } });
+    _resetPaintDrawKindsForTests();
+    expect(() => registerPaintDrawKind({ id: 'x', programs: { p: { glsl: { frag: 'void main() { /* b */ }' } } } }))
+      .not.toThrow();
   });
 });

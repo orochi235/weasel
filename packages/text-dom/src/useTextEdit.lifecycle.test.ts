@@ -282,3 +282,16 @@ describe('useTextEdit — ending an edit and restarting it in one dispatch', () 
     expect(result.current.editingId).toBe('a');
   });
 });
+
+describe('useTextEdit — a handler bound before the edit opened', () => {
+  it('commits the open edit when a startEdit from an earlier render opens another', () => {
+    const h = makeHarness({ a: 'hello', b: 'world' });
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    const staleStart = result.current.startEdit;
+    act(() => result.current.startEdit('a'));
+    appendChar(getOverlay(h.container)!, '!');
+    act(() => staleStart('b'));
+    expect(h.texts.a).toBe('hello!');
+    expect(result.current.editingId).toBe('b');
+  });
+});

@@ -1,14 +1,16 @@
-import { act, renderHook } from '@testing-library/react';
-import { type Clock, createClock } from '@weasel-js/clock';
-import { HeldClock, type Instrument, Lab } from '@weasel-js/labkit';
+import { act, render, renderHook } from '@testing-library/react';
+import { type Clock, type ClockHandle, createClock } from '@weasel-js/clock';
+import { HeldClock, type Instrument, Lab, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { type ReactNode, useContext } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { installResizeObserver } from '../shell/labHarness';
 import { clockSpecOf } from './clockSpec';
-import { ClockContext, usePlayhead, useTimeline } from './context';
+import { ClockContext, type StoryTimeline, usePlayhead, useTimeline } from './context';
 import { shownTime } from './shown';
+import { useOwnClock, WithStoryClock } from './StoryClock';
+import type { LoadedStory } from '../story/types';
 import type { TimelineSpec } from './types';
 
 const ran = (spec: TimelineSpec, ms: number) => {
@@ -59,6 +61,15 @@ describe('a story clock', () => {
     }
   });
 
+  it('loops without end for a loop that is neither a boolean nor a positive pass count', () => {
+    for (const loop of ['once', 0, -2, Number.NaN, null]) {
+      const spec = clockSpecOf({ duration: 1000, loop } as unknown as TimelineSpec);
+      expect(spec.loop).toBe(true);
+      expect(shownTime(ran({ duration: 1000, loop } as unknown as TimelineSpec, 2500))).toBe(500);
+    }
+    expect(clockSpecOf({ duration: 1000, loop: 3 } as unknown as TimelineSpec).loop).toBe(3);
+  });
+
   it('plays at speed 1 for a rate that is not positive and finite, and starts at 0 for a start that is not finite', () => {
     for (const rate of [0, -2, Number.NaN]) expect(clockSpecOf({ duration: 100, rate }).speed).toBe(1);
     expect(clockSpecOf({ duration: 100, start: Number.NaN }).origin).toBe(0);
@@ -77,6 +88,25 @@ describe('a story clock', () => {
     expect(hook.result.current.rate).toBe(1);
     act(() => hook.result.current.setRate(2));
     expect(hook.result.current.rate).toBe(2);
+  });
+
+  it('seeks within the pass the clock stands in, as the transport does', () => {
+    const { handle, hook } = timeline({ start: -200, duration: 1000 });
+    act(() => handle.clock.seek(4500));
+    act(() => hook.result.current.seek(100));
+    expect(handle.clock).toMatchObject({ pass: 4, elapsed: 4300 });
+    act(() => hook.result.current.seek(5000));
+    expect(handle.clock).toMatchObject({ pass: 4, elapsed: 5000 });
+    expect(hook.result.current.time).toBe(800);
+  });
+
+  it('reads a pass count as the loop, and keeps it when the loop read is written back', () => {
+    const { handle, hook } = timeline({ duration: 1000, loop: 3 });
+    expect(hook.result.current.loop).toBe(3);
+    act(() => hook.result.current.setLoop(hook.result.current.loop));
+    expect(handle.clock.loop).toBe(3);
+    act(() => hook.result.current.setLoop(2));
+    expect(hook.result.current.loop).toBe(2);
   });
 
   it('shows a rate set while paused, and plays at it', () => {
@@ -148,5 +178,99 @@ describe('a story clock inside a lab', () => {
     for (let t = 0; t <= 160; t += 16) act(() => clock.sync(t));
     expect(clock.elapsed).toBeGreaterThan(0);
     expect(renders).toBe(before);
+  });
+});
+
+describe("a story's moves inside a lab", () => {
+  installResizeObserver();
+
+  it('marks the trial clock as worked by hand on a seek or a loop change, as the transport does', async () => {
+    let story: StoryTimeline | null = null;
+    let touched = (): boolean => false;
+    function Story() {
+      story = useTimeline();
+      const control = useTransportControl();
+      touched = () => control?.touched ?? false;
+      return null;
+    }
+    const timed: Instrument = {
+      name: 'Timed',
+      initialState: () => ({}),
+      clock: { duration: 1000 },
+      render: () => <Trial />,
+    };
+    function Trial() {
+      return (
+        <ClockContext.Provider value={useTrialClockHandle()}>
+          <Story />
+        </ClockContext.Provider>
+      );
+    }
+    for (const move of [(t: StoryTimeline) => t.seek(400), (t: StoryTimeline) => t.setLoop(false)]) {
+      const view = await renderSettled(<Lab instruments={[timed]} />, { wrapper: withIcons });
+      expect(touched()).toBe(false);
+      act(() => move(story!));
+      expect(touched()).toBe(true);
+      view.unmount();
+    }
+  });
+});
+
+describe("a story's own clock", () => {
+  it('does not redeclare a clock made afresh when the timeline comes back after going', () => {
+    const declares: unknown[] = [];
+    const patched = new WeakSet<object>();
+    const hook = renderHook(
+      ({ spec }: { spec: TimelineSpec | null }) => {
+        const handle = useOwnClock(spec);
+        if (handle && !patched.has(handle)) {
+          patched.add(handle);
+          const declare = handle.declare.bind(handle);
+          handle.declare = (next) => {
+            declares.push(next);
+            declare(next);
+          };
+        }
+        return handle;
+      },
+      { initialProps: { spec: { duration: 1000 } as TimelineSpec | null } },
+    );
+    hook.rerender({ spec: { duration: 2000 } });
+    expect(declares).toHaveLength(1);
+    hook.rerender({ spec: null });
+    hook.rerender({ spec: { duration: 1000 } });
+    expect(hook.result.current?.clock.duration).toBe(1000);
+    expect(declares).toHaveLength(1);
+  });
+
+  it('ticks a clock made after a first render that declared none', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    try {
+      const story = { timeline: (config: unknown) => ((config as { on?: boolean }).on ? { duration: 1000 } : undefined) };
+      let handle: ClockHandle | null = null;
+      function Probe() {
+        handle = useContext(ClockContext);
+        return null;
+      }
+      const at = (config: unknown) => (
+        <WithStoryClock story={story as unknown as LoadedStory} config={config}>
+          <Probe />
+        </WithStoryClock>
+      );
+      const view = render(at({}));
+      view.rerender(at({ on: true }));
+      const made = handle as ClockHandle | null;
+      if (!made) throw new Error('no clock was made');
+      act(() => {
+        made.clock.rate = 1;
+      });
+      for (const t of [0, 100, 200]) act(() => frames.splice(0).forEach((cb) => cb(t)));
+      expect(made.clock.elapsed).toBeGreaterThan(0);
+      view.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

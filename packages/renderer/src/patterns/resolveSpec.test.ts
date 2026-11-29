@@ -173,3 +173,37 @@ describe('resolvePaintPattern', () => {
     expect(resolvePaintPattern(solid)).toBe(solid);
   });
 });
+
+describe('resolvePatternSpec, reviving an evicted tile', () => {
+  beforeEach(() => {
+    _resetPatternSpecCacheForTests();
+    _resetTextureRegistryForTests();
+  });
+  afterEach(uninstallFakeOffscreenCanvas);
+
+  it('rebuilds a spec holding NaN as the same tile, and keys it apart from null', () => {
+    const fake = installFakeOffscreenCanvas();
+    const spec = { kind: 'dots', color: 'red', radius: NaN } as TilePatternSpec;
+    const handle = resolvePatternSpec(spec)!;
+    expect(fake.calls.some((c) => c.fn === 'arc' || c.fn === 'ellipse')).toBe(false);
+    expect(resolvePatternSpec({ ...spec, radius: null } as unknown as TilePatternSpec)?.id).not.toBe(handle.id);
+    unregisterTexture(handle);
+    fake.calls.length = 0;
+    expect(getTexture(handle.id)).not.toBeNull();
+    expect(fake.calls.some((c) => c.fn === 'arc' || c.fn === 'ellipse')).toBe(false);
+  });
+
+  it('does not try again on every draw a tile that failed to rasterize under the same canvas', () => {
+    installFakeOffscreenCanvas();
+    const handle = resolvePatternSpec(HATCH)!;
+    unregisterTexture(handle);
+    let made = 0;
+    (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas = class {
+      constructor() { made++; }
+      getContext() { return null; }
+    };
+    expect(getTexture(handle.id)).toBeNull();
+    expect(getTexture(handle.id)).toBeNull();
+    expect(made).toBe(1);
+  });
+});

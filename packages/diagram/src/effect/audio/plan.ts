@@ -43,6 +43,13 @@ function levelsOf(entry: AudioStageNode, params: Readonly<Record<string, unknown
   return out;
 }
 
+/** The input a bypassed stage carries on: its first of the type its first output sends, else its first. */
+function throughPort(stage: EffectStage): string | undefined {
+  const inputs = stage.inputs ?? [];
+  const sent = stage.outputs?.[0]?.type;
+  return (inputs.find((i) => i.type === sent) ?? inputs[0])?.id;
+}
+
 /** Compiles the audio stages of `pipeline`; stages of other types are ignored. */
 export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sources: AudioSources): LivePlan {
   const stages = new Map<string, EffectStage>();
@@ -70,9 +77,8 @@ export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sourc
     if (stage === undefined) continue;
     const isOutput = stage.type === OUTPUT_TYPE;
     const bypassed = stage.bypassed === true && !isOutput;
-    const firstAudio = (stage.inputs ?? []).find((i) => i.type === 'audio')?.id;
     const fed = played
-      .filter((w) => w.to.stage === id && (!bypassed || w.to.port === firstAudio))
+      .filter((w) => w.to.stage === id && (!bypassed || w.to.port === throughPort(stage)))
       .flatMap((w) => (origins.get(w.from.stage) ?? []).map((from) => ({ from, port: w.to.port })));
     if ((stage.inputs?.length ?? 0) > 0 && fed.length === 0) continue;
 

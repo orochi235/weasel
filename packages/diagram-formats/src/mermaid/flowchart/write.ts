@@ -3,7 +3,7 @@ import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { DataEdge, DataNode, LayoutDirection, Outline } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../../graphWrite';
-import { dropEndLabels, dropPorts, styleProps } from '../common/styles';
+import { dashed, dropEndLabels, dropPorts, styleProps } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { withEdgeIds } from '../../graphRead';
 import { REST_KEYWORDS } from './lex';
@@ -23,6 +23,9 @@ const NEAREST: Readonly<Record<string, string>> = {
 
 const px = (n: number) => `${n}px`;
 
+/** An id the lexer reads as one word: hyphens and dots kept between word characters, a leading digit allowed. */
+export const FLOW_ID = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*$/u;
+
 class MermaidWriter {
   readonly lines: string[] = [];
   readonly ids: Map<string, string>;
@@ -33,7 +36,7 @@ class MermaidWriter {
   constructor(readonly out: GraphOut) {
     const items = [...out.page.data.nodes.map((n) => n.id), ...out.clusterIds];
     const edgeIds = out.edges.flatMap((e) => (e.id !== undefined ? [e.id] : []));
-    this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS] });
+    this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS], id: FLOW_ID, anyCase: false });
     this.named = this.namedEdges(items.map((id) => this.id(id)));
   }
 
@@ -62,7 +65,7 @@ class MermaidWriter {
       this.out.warnings.add('Mermaid has no BPMN figures; events were written as circles, gateways as diamonds without their markers, and subprocesses as rounded rectangles.');
     }
     const brackets = typeof outline === 'string' ? getOwn(BRACKETS, nearest ?? outline) : undefined;
-    if (brackets === undefined && typeof outline === 'string') {
+    if (brackets === undefined) {
       this.out.warnings.add('Mermaid has no bracket shape for some outlines; they were written as rectangles.');
     }
     const [open, close] = brackets ?? BRACKETS.rect!;
@@ -91,7 +94,7 @@ class MermaidWriter {
       this.out.warnings.add('Mermaid draws a link\'s two heads alike; some ends were changed.');
       start = '';
     }
-    const body = dash !== undefined ? '-.-' : (width ?? 0) >= 3 ? '==' : '--';
+    const body = dashed(dash) ? '-.-' : (width ?? 0) >= 3 ? '==' : '--';
     const tail = end === '' ? (body === '--' ? '-' : body === '==' ? '=' : '') : end;
     return `${start === '>' ? '<' : start}${body}${tail}`;
   }
@@ -113,7 +116,10 @@ class MermaidWriter {
     const byProps = new Map<string, string[]>();
     for (const n of out.page.data.nodes) {
       const props = styleProps(changed(nodeStyleIn(out, n), base));
-      if (props !== '') byProps.set(props, [...(byProps.get(props) ?? []), this.id(n.id)]);
+      if (props === '') continue;
+      const ids = byProps.get(props);
+      if (ids !== undefined) ids.push(this.id(n.id));
+      else byProps.set(props, [this.id(n.id)]);
     }
     [...byProps].forEach(([props, ids], i) => lines.push(`  classDef s${i + 1} ${props}`, `  class ${ids.join(',')} s${i + 1}`));
     const visit = (c: Cluster) => {

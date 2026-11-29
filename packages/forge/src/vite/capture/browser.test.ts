@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CAPTURE_CLOSED,
   type CaptureBrowser,
-  CONTEXT_CAP,
   captureAvailability,
   IDLE_CLOSE_MS,
   INSTALL_CHROMIUM,
@@ -193,29 +192,16 @@ describe('launchCaptureBrowser', () => {
     expect(await launchCaptureBrowser(load)).toEqual({ unavailable: 'Executable doesn’t exist' });
   });
 
-  it('keeps one context per DPR, and sizes the page to the box', async () => {
+  it('opens a fresh context for every capture at its DPR, so no storage carries over, and closes it after', async () => {
     const fake = fakePlaywright();
     const browser = await launched(fake.load);
     await browser.capture('http://x/', payload);
     await browser.capture('http://x/', payload);
     await browser.capture('http://x/', { ...payload, dpr: 1 });
-    expect(fake.contexts).toEqual([2, 1]);
+    expect(fake.contexts).toEqual([2, 2, 1]);
+    expect(fake.launches[0]!.contextsClosed).toEqual([2, 2, 1]);
     expect(fake.viewports[0]).toEqual({ width: 101, height: 50 });
     expect(fake.launches).toHaveLength(1);
-    await browser.close();
-  });
-
-  it('keeps at most CONTEXT_CAP contexts open, closing the least recently used', async () => {
-    const fake = fakePlaywright();
-    const browser = await launched(fake.load);
-    const dprs = [1, 1.25, 1.5, 1.75];
-    for (const dpr of dprs) await browser.capture('http://localhost:5173/x', { ...payload, dpr });
-    await browser.capture('http://localhost:5173/x', { ...payload, dpr: 1 });
-    await browser.capture('http://localhost:5173/x', { ...payload, dpr: 2 });
-    await vi.waitFor(() => expect(fake.launches[0]!.contextsClosed).toEqual([1.25]));
-    await browser.capture('http://localhost:5173/x', { ...payload, dpr: 1 });
-    expect(fake.contexts).toEqual([...dprs, 2]);
-    expect(CONTEXT_CAP).toBe(dprs.length);
     await browser.close();
   });
 
@@ -257,7 +243,7 @@ describe('launchCaptureBrowser', () => {
     await browser.close();
   });
 
-  it('fails a capture that has not finished in 20 s, closes its page, and takes the next', async () => {
+  it('fails a capture that has not finished in 20 s, closes its context, and takes the next', async () => {
     vi.useFakeTimers();
     const fake = fakePlaywright({ hang: 1 });
     const browser = await launched(fake.load);
@@ -265,7 +251,7 @@ describe('launchCaptureBrowser', () => {
     const failed = expect(stuck).rejects.toThrow('capture took longer than 20 s');
     await vi.advanceTimersByTimeAsync(SHOT_DEADLINE_MS);
     await failed;
-    expect(fake.pagesClosed.length).toBeGreaterThan(0);
+    expect(fake.launches[0]!.contextsClosed).toEqual([2]);
 
     await expect(browser.capture('http://x/', payload)).resolves.toEqual(Buffer.from('png'));
     await browser.close();
@@ -410,6 +396,28 @@ describe('launchCaptureBrowser', () => {
     await browser.close();
   });
 
+  it('cancels the body of every redirect it follows or refuses, so no hop holds its connection', async () => {
+    const fake = fakePlaywright();
+    const canceled: string[] = [];
+    const hops: Record<string, string> = {
+      'https://a.example/x': '/y',
+      'https://a.example/out': 'https://elsewhere.example/',
+    };
+    const fetchImpl = (async (input: string) => {
+      const location = hops[input];
+      if (!location) return new Response('ok');
+      const body = new ReadableStream({ cancel: () => void canceled.push(input) });
+      return new Response(body, { status: 302, headers: { location } });
+    }) as typeof fetch;
+    const browser = await launched(fake.load, fetchImpl);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://a.example']);
+    const [handler] = fake.routes;
+    expect(await decide(handler!, 'https://a.example/x')).toBe('fulfill');
+    expect(await decide(handler!, 'https://a.example/out')).toBe('abort');
+    expect(canceled).toEqual(['https://a.example/x', 'https://a.example/out']);
+    await browser.close();
+  });
+
   it('aborts an allowlisted request that redirects without end', async () => {
     const fake = fakePlaywright();
     let fetches = 0;
@@ -436,6 +444,24 @@ describe('launchCaptureBrowser', () => {
     const [handler] = fake.routes;
     const { fulfilled } = await route(handler!, 'https://fonts.gstatic.com/s/face.woff2');
     expect(fulfilled?.headers).toEqual({ 'content-type': 'font/woff2' });
+    await browser.close();
+  });
+
+  it('passes every Set-Cookie header of an allowlisted response through, one per line as Playwright splits them', async () => {
+    const fake = fakePlaywright();
+    const fetchImpl = (async () =>
+      new Response('ok', {
+        headers: [
+          ['content-type', 'text/plain'],
+          ['set-cookie', 'session=1; Path=/'],
+          ['set-cookie', 'csrf=2; Path=/'],
+        ],
+      })) as typeof fetch;
+    const browser = await launched(fake.load, fetchImpl);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://api.example']);
+    const [handler] = fake.routes;
+    const { fulfilled } = await route(handler!, 'https://api.example/me');
+    expect(fulfilled?.headers).toEqual({ 'content-type': 'text/plain', 'set-cookie': 'session=1; Path=/\ncsrf=2; Path=/' });
     await browser.close();
   });
 

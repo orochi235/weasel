@@ -28,6 +28,18 @@ describe('cullToTile', () => {
     expect(cullToTile(tree, { x: 0, y: 0, width: 200, height: 100 })).toBe(cmds);
   });
 
+  it('gives a redraw of a tile the same culled group and children array as the last one', () => {
+    const deep: DrawCommand = { kind: 'group', children: [rect(0, 60), rect(80, 60)] };
+    const inner: DrawCommand = { kind: 'group', children: [rect(0, 0), rect(80, 20), deep] };
+    const cmds: DrawCommand[] = [inner];
+    const first = cullToTile(boxTree(cmds, I, 2), LEFT)[0] as { children: DrawCommand[] };
+    const again = cullToTile(boxTree(cmds, I, 2), LEFT)[0] as { children: DrawCommand[] };
+    expect(again).toBe(first);
+    expect(again.children).toBe(first.children);
+    expect(again.children[1]).toBe(first.children[1]);
+    expect(cullToTile(boxTree(cmds, I, 2), RIGHT)[0]).not.toBe(first);
+  });
+
   it('drops a group whose children all miss, and keeps a group with effects or isolation whole', () => {
     const blurred: DrawCommand = { kind: 'group', effects: blur({ radius: 2 }), children: [rect(0, 0), rect(80, 0)] };
     const isolated: DrawCommand = { kind: 'group', isolate: true, children: [rect(0, 20), rect(80, 20)] };

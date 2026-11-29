@@ -1,0 +1,310 @@
+{
+ "run": 47,
+ "area": "routing.interactions.actions",
+ "commit": "9dfe315411a9111c633df90928ed3fe34153d2a0",
+ "on": "main",
+ "ledgerCommit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+ "size": 16,
+ "started": "2026-11-29T09:27:57.249Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9dfe315411a9111c633df90928ed3fe34153d2a0",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+      "dispatcher/uiOngoing.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/holdPreview.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/holdPreview.ts",
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/holdPreview.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/lastOperation.ts",
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/lastOperation.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/lastOperation.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/tuning.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/tuning.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/actionItems.ts",
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/actionSettings.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/actionShortcuts.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/handleWith.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/modifierRoles.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/scopeNode.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] scour: trigger returned true when run threw: fixed 1eb1f4c318",
+     "sha": "1eb1f4c318"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: begin started the dispatcher's own lookup of the id instead of the admitted descriptor: fixed c83b5a6222",
+     "sha": "c83b5a6222"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] scour: hold kept the label of the descriptor it was made from: fixed 7a00b9b17d",
+     "sha": "7a00b9b17d"
+    },
+    {
+     "id": "D20",
+     "verdict": "not a defect",
+     "line": "[D20] scour: holdPreview of a no-`requires` action loses the legacy dep bag: not a defect (no longer applies). There is no legacy bag any more. `createActionDeps` builds deps from `requires` alone, so an action with none gets an empty bag. Its hold gets `{ ruleCtx }`, which is no less.",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: hold preview and release ask enabled without the view id and with a stand-in world point: fixed 5ac567960c",
+     "sha": "5ac567960c"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] scour: adjust stores session params even when a tuning `keep`s them: fixed 1aaa41b27c",
+     "sha": "1aaa41b27c"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour: adjusting an immediate command replays the raw given params under the current tuning: fixed 9ca34b499e",
+     "sha": "9ca34b499e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: ongoing last-operation watch seals the history after start instead of before: fixed 4a87aee72c",
+     "sha": "4a87aee72c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] scour: tuning params never reach ctx.params of a UI begin or update that carries none: fixed 2a1380155d. A UI start now always carries `ctx.params`, `{}` when begun with none. One tuning test pinned the old behavior (an update with no params got `undefined`), and I updated it.",
+     "sha": "2a1380155d"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] scour: tuned, session and binding params merge shallowly and lose nested leaves: fixed a35dbc3aa0. This was my call: plain-object groups now merge by leaf. I recorded it in `docs/unruled.md`.",
+     "sha": "a35dbc3aa0"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: a variant key can equal another action's id: fixed 5ce17d2c5c. This was my call: the action of that id wins, with a dev warning. I recorded it in `docs/unruled.md`. The same commit fixes variant lookup for action ids that contain a colon.",
+     "sha": "5ce17d2c5c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: a grouped settings form's default params use a dotted flat key: fixed 845afbb6a1",
+     "sha": "845afbb6a1"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] scour: shortcut lookup runs params thunks of bindings with no shortcut: fixed 29b6d6db11",
+     "sha": "29b6d6db11"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: handleWith's Proxy throws a TypeError on a frozen handle: fixed da6ec37487",
+     "sha": "da6ec37487"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: withRoleMods' admitted check reads the mods it is widening, so the result depends on role order: fixed 2796c2fda8",
+     "sha": "2796c2fda8"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: pushOwner's release removes the newest copy of a value pushed twice: fixed 7fb6cb5bac",
+     "sha": "7fb6cb5bac"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour47-routing.interactions.actions-b1",
+   "verify": {
+    "ok": true,
+    "files": 45,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3581,
+     "total": 3581
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 4.310391999999999,
+   "minutes": 30.1787
+  },
+  {
+   "n": 2,
+   "on": "4291d77a6e29f660dd4e9a5e64f8d77e818ce7b8",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/toolOffhand.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/tunedForm.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/useOngoingAction.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] `heldKeySpec` gave a mixed modifier/letter key list the any-modifier rule, so Ctrl/Cmd+letter could start the tool (scour) — fixed 29d0fbca5a. My call: a key list that mixes modifier and other keys (`['Shift', 'k']`) now throws, because one spec can carry only one modifier rule. This is recorded in `docs/unruled.md`. The existing test that expected such a list to take the any-modifier rule now expects the throw.",
+     "sha": "29d0fbca5a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] `formWith` let an own form's empty `name` overwrite the added form's name (scout) — fixed 876c9a4579. The same fix stops own-form fields set to `undefined` from erasing the added form's values.",
+     "sha": "876c9a4579"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] after an id change, `drive` sent the new action's input to the previous action's open control (scour) — fixed 3b43ae429e. The open control now records the id it was opened on. Input under a new id commits the old edit and opens the new action. The id-change effect commits only an edit opened on the old id.",
+     "sha": "3b43ae429e"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour47-routing.interactions.actions-b2",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3565,
+     "total": 3565
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.973938,
+   "minutes": 11.00915
+  }
+ ]
+}

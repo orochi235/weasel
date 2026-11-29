@@ -33,9 +33,14 @@ describe('toElk', () => {
     });
   }
 
-  it('hands ELK a label with no offset at its own size', () => {
-    const plain = graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b', label: { width: 40, height: 16 } }]);
-    const label = toElk(plain, elkRootOptions()).root.edges![0]!.labels![0]!;
-    expect([label.width, label.height, label.layoutOptions]).toEqual([40, 16, undefined]);
+  it('hands ELK a label with no offset at its own size, centered on its wire', async () => {
+    const plain = graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b', label: { width: 80, height: 16 } }]);
+    const { root, index } = toElk(plain, elkRootOptions());
+    const label = root.edges![0]!.labels![0]!;
+    expect([label.width, label.height]).toEqual([80, 16]);
+    const placed = fromElk(await new ELK().layout(root), index);
+    const box = placed.labels.get('ab')!;
+    const mid = box.x + box.width / 2;
+    expect(placed.routes.get('ab')!.every((p) => Math.abs(p.x - mid) <= 1)).toBe(true);
   });
 });

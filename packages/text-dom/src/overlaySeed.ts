@@ -49,10 +49,19 @@ export function seedOverlay(
   // walkers cannot count and U+2028 into a space.
   else appendOverlayText(overlay, text);
 
-  let ownBreak = endsInBreak(styled ? runsToPlainText(runs) : text);
+  let ownBreak = false;
+  /** The text whose trailing break is the node's own: an edit that comes back to it has the break back. */
+  let ownText: string | null = null;
+  const own = (shown: string): void => {
+    ownBreak = endsInBreak(shown);
+    ownText = ownBreak ? shown : null;
+  };
+  own(styled ? runsToPlainText(runs) : text);
   return {
     edited(el) {
-      if (ownBreak && !endsInBreak(runsToPlainText(domToRuns(el)))) ownBreak = false;
+      const shown = runsToPlainText(domToRuns(el));
+      if (shown === ownText) ownBreak = true;
+      else if (ownBreak && !endsInBreak(shown)) ownBreak = false;
     },
     wrote(el, caret) {
       const shown = runsToPlainText(domToRuns(el));
@@ -62,7 +71,7 @@ export function seedOverlay(
     },
     trim: (read) => (ownBreak ? read : trimCaretHolder(read)),
     reseed(read) {
-      ownBreak = endsInBreak(runsToPlainText(read));
+      own(runsToPlainText(read));
     },
   };
 }

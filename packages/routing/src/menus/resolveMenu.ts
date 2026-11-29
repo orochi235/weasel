@@ -137,10 +137,25 @@ function settingsOf(
  *  variant `id:variant` picks. */
 function itemsNamed(ctx: Ctx, name: string): ActionItem[] {
   const action = ctx.byId.get(name);
-  if (action) return actionItems(action);
-  const colon = name.indexOf(':');
-  const owner = colon > 0 ? ctx.byId.get(name.slice(0, colon)) : undefined;
-  return owner ? actionItems(owner).filter((it) => it.key === name) : [];
+  const variant = variantNamed(ctx, name);
+  if (!action) return variant;
+  if (variant.length && isDev() && !collisionsWarned.has(name)) {
+    collisionsWarned.add(name);
+    console.warn(`weasel: menu row "${name}" names both an action and a variant of "${variant[0]!.action.id}"; the action wins. Rename one.`);
+  }
+  return actionItems(action);
+}
+
+const collisionsWarned = new Set<string>();
+
+/** The variant `name` picks as `id:variant`, trying each colon, since an action id may hold one itself. */
+function variantNamed(ctx: Ctx, name: string): ActionItem[] {
+  for (let colon = name.indexOf(':'); colon > 0; colon = name.indexOf(':', colon + 1)) {
+    const owner = ctx.byId.get(name.slice(0, colon));
+    const hit = owner ? actionItems(owner).filter((it) => it.key === name) : [];
+    if (hit.length) return hit;
+  }
+  return [];
 }
 
 function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): MenuEntry[] {

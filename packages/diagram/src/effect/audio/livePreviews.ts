@@ -1,6 +1,6 @@
 import type { AnalyserTap, AudioGraph } from '@weasel-js/audio';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { PREVIEW_SIZE } from '../draw';
+import { previewBoxFor, type PreviewSize } from '../draw';
 import { closeBitmaps, previewsOf } from '../runner/previews';
 import type { EffectRun, EffectStageRun } from '../types';
 import { drawScope, drawSpectrum, type AudioPreview } from './scope';
@@ -13,8 +13,13 @@ export interface LivePreviews {
   follow(graph: AudioGraph, removed: readonly string[], planned: readonly string[]): void;
   /** Forgets every tap: they went with the graph they were on. */
   restart(): void;
-  /** A run with the previews drawn from every tap, over `errors`; undefined when nothing is tapped. */
-  draw(errors: Readonly<Record<string, string>>): EffectRun | undefined;
+  /** The size previews are drawn at from the next `draw`. */
+  setSize(size: PreviewSize): void;
+  /** A run with the previews drawn from every tap, each under the port `portOf` gives its stage, over `errors`;
+   *  undefined when nothing is tapped. */
+  draw(errors: Readonly<Record<string, string>>, portOf: (id: string) => string | undefined): EffectRun | undefined;
+  /** A run holding `errors` and the previews `from` shows on stages still tapped, so an edit keeps them up between frames. */
+  carry(errors: Readonly<Record<string, string>>, from: EffectRun | undefined): EffectRun;
   /** Notes a run the runner published, so `drawn` can tell which came before it. */
   track(run: EffectRun): void;
   drawn(run: EffectRun | undefined): void;
@@ -29,6 +34,7 @@ export const errorsRun = (errors: Readonly<Record<string, string>>): EffectRun =
 
 export function createLivePreviews(): LivePreviews {
   let mode: AudioPreview = 'off';
+  let size = previewBoxFor();
   let taps = new Map<string, AnalyserTap>();
   // Runs published and not yet known to be off screen, oldest first.
   let published: EffectRun[] = [];
@@ -66,12 +72,24 @@ export function createLivePreviews(): LivePreviews {
     restart() {
       taps = new Map();
     },
-    draw(errors) {
+    setSize(next) {
+      size = previewBoxFor(next);
+    },
+    draw(errors, portOf) {
       if (mode === 'off' || taps.size === 0) return undefined;
       const paint = mode === 'scope' ? drawScope : drawSpectrum;
       const stages: Record<string, EffectStageRun> = { ...errorsRun(errors).stages };
       for (const [id, tap] of taps) {
-        setOwn(stages, id, { ...getOwn(stages, id), previews: { out: paint(tap, { width: PREVIEW_SIZE, height: PREVIEW_SIZE }) } });
+        const port = portOf(id);
+        if (port !== undefined) setOwn(stages, id, { ...getOwn(stages, id), previews: { [port]: paint(tap, size) } });
+      }
+      return { stages };
+    },
+    carry(errors, from) {
+      const stages: Record<string, EffectStageRun> = { ...errorsRun(errors).stages };
+      for (const id of mode === 'off' ? [] : taps.keys()) {
+        const shown = from === undefined ? undefined : getOwn(from.stages, id)?.previews;
+        if (shown !== undefined) setOwn(stages, id, { ...getOwn(stages, id), previews: shown });
       }
       return { stages };
     },

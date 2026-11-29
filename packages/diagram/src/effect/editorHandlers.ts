@@ -77,7 +77,7 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
     if (isBodyEnd(from) || isBodyEnd(to)) return false;
     const { doc, built } = now();
     const except = moving === undefined ? undefined : built.wireOf(moving.edge);
-    return wireFor(doc.pipeline, { stage: from.nodeId, port: untapped(from.id) }, { stage: to.nodeId, port: untapped(to.id) }, except) !== null;
+    return wireFor(ensureWireIds(doc).pipeline, { stage: from.nodeId, port: untapped(from.id) }, { stage: to.nodeId, port: untapped(to.id) }, except) !== null;
   };
   return {
     canConnect,
@@ -98,7 +98,10 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
       const id = b.wireOf(c.edge);
       const { look, specs } = now();
       if (id === undefined) return null;
-      if (look === 'nodeGraph') return setWireRoute(d, id, c.waypoints);
+      if (look === 'nodeGraph') {
+        const next = setWireRoute(d, id, c.waypoints);
+        return next === d ? null : next;
+      }
       if (c.waypoints.length === 0) {
         const routes = d.lookRoutes?.[look];
         const was = routes && getOwn(routes, id);

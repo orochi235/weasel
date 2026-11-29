@@ -1,5 +1,6 @@
 import type { BehaviorResult, GestureContext, MoveBehavior } from '@weasel-js/core/engine';
-import { documentOf, moveEachOps, nodeDescriptors, scenePoseFrame, type NodeId } from '@weasel-js/core';
+import { documentOf, moveEachOps, nodeDescriptors, planeOf, scenePoseFrame, type NodeId } from '@weasel-js/core';
+import { planeToPlane, rectFromPlane, rectToPlane } from '@weasel-js/core/engine';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/routing';
 import type { CursorSpec } from '@weasel-js/cursor';
@@ -27,7 +28,7 @@ const SWAP_CURSOR: CursorSpec = { glyph: 'swap', fallback: 'move' };
 /** The node a swap would trade with and how the preview shows it, armed. */
 interface Armed {
   id: string;
-  /** Its world bounds in the document: the pointer holding inside them keeps it armed. */
+  /** Its world bounds in the edited plane: the pointer holding inside them keeps it armed. */
   bounds: Rect;
   /** It and what moves with it, slid into the dragged node's start place, each in its stored frame. */
   poses: ReadonlyMap<string, unknown>;
@@ -78,12 +79,17 @@ function arm(session: MoveSession, id: string, target: string): Armed {
   const doc = documentOf(session.scene);
   const frame = scenePoseFrame(doc);
   const descriptorOf = nodeDescriptors(doc, session.projection);
-  const home = descriptorOf(id as NodeId).getBounds(frame.world(id as NodeId));
+  const own = planeOf(session.view, session.scene.get(id as NodeId)!.layer);
+  const theirs = planeOf(session.view, session.scene.get(target as NodeId)!.layer);
+  const across = planeToPlane(own, theirs);
+  const homeOwn = descriptorOf(id as NodeId).getBounds(frame.world(id as NodeId));
+  // The slide is written in the target's plane.
+  const home = across ? rectToPlane(across, homeOwn) : homeOwn;
   const bounds = descriptorOf(target as NodeId).getBounds(frame.world(target as NodeId));
   const ops = moveEachOps(doc, [{ ids: [target], dx: home.x - bounds.x, dy: home.y - bounds.y }], { poseDescriptor: session.projection });
   const poses = new Map(ops.filter((op) => op.name === 'transform')
     .map((op) => [(op.args as { id: string }).id, (op.args as { to: unknown }).to]));
-  return { id: target, bounds, poses };
+  return { id: target, bounds: theirs ? rectFromPlane(theirs, bounds) : bounds, poses };
 }
 
 const inside = (r: Rect, p: { x: number; y: number }): boolean =>
@@ -122,8 +128,10 @@ export function swapBehavior(options: SwapOnDropOptions, on: (session: MoveSessi
         return undefined;
       }
       const point = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
-      // Armed, the target is previewed elsewhere, so a hit-test there would miss it: its own place holds it.
-      const target = s.armed && inside(s.armed.bounds, point) ? s.armed.id : targetAt(session, point, id);
+      // Armed, the target is previewed elsewhere, so a hit-test there would miss it: its own place holds it,
+      // while it still may trade places with the dragged node.
+      const holds = s.armed !== null && inside(s.armed.bounds, point) && session.swaps(id, s.armed.id);
+      const target = holds ? s.armed!.id : targetAt(session, point, id);
       if (target !== s.over) {
         disarm(s);
         s.over = target;

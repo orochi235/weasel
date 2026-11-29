@@ -1,0 +1,178 @@
+{
+ "run": 54,
+ "area": "simulation",
+ "commit": "9d5e17a1e2a30ee892ea3c4f7d771dc175eab648",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-11-29T11:25:17.660Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9d5e17a1e2a30ee892ea3c4f7d771dc175eab648",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/useSteps.ts",
+      "packages/simulation/src/clockSteps.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/clockSteps.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/useSteps.ts",
+      "packages/simulation/src/clockSteps.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/useSteps.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "docs/unruled.md"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/useSimulation.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "not a defect",
+     "line": "[D3] looping clock drops steps at each pass boundary (scour) — not a defect (no longer applies): `Clock.elapsed` now counts across passes. A probe of a 1000 ms looping clock read 992 → 1008 across the wrap, so `owed` never sees time go back.",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] a quotient a hair short of a whole step floors one step low, so frames owe 0 then 2 (scour) — fixed b0c467f53d",
+     "sha": "b0c467f53d"
+    },
+    {
+     "id": "D6",
+     "verdict": "not a defect",
+     "line": "[D6] a fast or jumping clock runs every owed step in one frame with no cap (scour) — not a defect: `docs/unruled.md` already rules that a seekable clock catches up every owed step in one frame and leaves it as is, telling hosts to declare such a clock `seekable: false`. A tiny `step` or a large `rate` asks for exactly the steps it owes.",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] stop() then restart() inside a clock frame still runs that frame's remaining steps (scour) — fixed bc11cf977a",
+     "sha": "bc11cf977a"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] the `docs/unruled.md` ruling says a clock change restarts a stopped simulation, but the code doesn't (scour) — fixed 52ec93be9b: the ruling now matches the code, which was changed on purpose on 2026-11-08 (448dcc4868).",
+     "sha": "52ec93be9b"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] stop() from onTick on the frame-loop path doesn't stop the loop (scour) — fixed 405014fa5c",
+     "sha": "405014fa5c"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour54-simulation-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 17,
+     "total": 17
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8770590000000001,
+   "minutes": 8.452766666666667
+  },
+  {
+   "n": 2,
+   "on": "95a866afa5b2b8be28cf82fcbe31ba7a80920ec1",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/createSimulation.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/createSimulation.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/simulation/src/createSimulation.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] NaN position or velocity not primed (scour): fixed b84cc4660e",
+     "sha": "b84cc4660e"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] setForces with the same mutated array never initializes the pushed force (scour): fixed a18addb041",
+     "sha": "a18addb041"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] setForces installs forces before initializing them (scour): fixed a18addb041",
+     "sha": "a18addb041"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour54-simulation-b2",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 338,
+     "total": 338
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5133934000000001,
+   "minutes": 5.17035
+  }
+ ]
+}

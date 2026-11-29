@@ -1,21 +1,24 @@
 /** One graph page as a Mermaid class diagram: boxes as classes, containers as namespaces, `note` shapes as notes. */
 import type { MarkerRef } from '@weasel-js/core';
-import type { DataEdge, DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { readsAsStatement, titleLines } from '../common/lines';
-import { dropEdgeColors, dropPorts, styleProps } from '../common/styles';
+import { dashed, dropEdgeColors, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
+import { labelRows } from '../../rowLines';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
-/** Text as a class diagram's strings hold it: a `#`, a double quote, and line ends spelled as the entities its reader reads. */
-const spelled = (text: string): string => spelledBreaks(text.replace(/#/g, '#35;').replace(/"/g, '#quot;'));
+/** Text as a class diagram's strings hold it: a `#`, a double quote, line ends, and what `also` matches spelled as the
+ *  entities its reader reads. */
+const spelled = (text: string, also?: RegExp): string => spelledBreaks(text.replace(/#/g, '#35;').replace(/"/g, '#quot;')
+  .replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`));
 
 /** A class box's parts, from its rows: what is above the first divider, then between, then below the second. */
 export function classParts(node: DataNode): { annotations: string[]; name: string; attributes: string[]; methods: string[] } {
-  const rows: readonly Row[] = node.rows ?? (node.lines ?? []).map((text) => ({ kind: 'label', text }));
+  const rows = labelRows(node);
   const sections: string[][] = [[]];
   for (const row of rows) {
     if (row.kind === 'divider') sections.push([]);
@@ -23,12 +26,15 @@ export function classParts(node: DataNode): { annotations: string[]; name: strin
     else if (row.kind === 'field') sections.at(-1)!.push(`${row.label} ${row.value}`);
   }
   const [head = [], ...rest] = sections;
-  const annotations = head.filter((t) => /^<<.*>>$/.test(t)).map((t) => t.slice(2, -2));
-  const names = head.filter((t) => !/^<<.*>>$/.test(t));
-  const members = rest.flat();
-  const attributes = rest.length > 1 ? rest[0]! : [...names.slice(1), ...members].filter((m) => !m.includes('('));
-  const methods = rest.length > 1 ? rest.slice(1).flat() : [...names.slice(1), ...members].filter((m) => m.includes('('));
-  return { annotations, name: names[0] ?? node.id, attributes, methods };
+  const shaped = (t: string) => /^<<.*>>$/.test(t);
+  // The reader puts a class's name after its annotations, so a head that is all `<<…>>` ends with the name.
+  const at = head.some((t) => !shaped(t)) ? head.findIndex((t) => !shaped(t)) : head.length - 1;
+  const annotations = head.filter((t, i) => i !== at && shaped(t)).map((t) => t.slice(2, -2));
+  const extra = head.filter((t, i) => i > at && !shaped(t));
+  const [attributes, methods] = rest.length > 1
+    ? [[...extra.filter((m) => !m.includes('(')), ...rest[0]!], [...extra.filter((m) => m.includes('(')), ...rest.slice(1).flat()]]
+    : [[...extra, ...rest.flat()].filter((m) => !m.includes('(')), [...extra, ...rest.flat()].filter((m) => m.includes('('))];
+  return { annotations, name: head[at] ?? node.id, attributes, methods };
 }
 
 /** Whether every `<` in `text` closes, in order, and nothing else does, and every tilde written for one reads back as
@@ -115,7 +121,8 @@ class ClassWriter {
   relation(e: DataEdge): string {
     const style = edgeStyleIn(this.out, e);
     const card = (text: string | undefined) => (text !== undefined ? ` "${spelled(text)}"` : '');
-    const line = style.dash !== undefined ? '..' : '--';
+    const line = dashed(style.dash) ? '..' : '--';
+    warnDash(style.dash, 'class diagram', (m) => this.out.warnings.add(m));
     const drawn = line === '..' ? 'arrow-open' : 'arrow';
     if ([style.markerStart, style.markerEnd].some((m) => (m === 'arrow' || m === 'arrow-open') && m !== drawn)) {
       this.out.warnings.add('Mermaid class relations draw an open arrow on a dashed line and a filled one on a solid line; other arrows were written as their line\'s.');
@@ -127,7 +134,7 @@ class ClassWriter {
 
   noteLines(): void {
     for (const [id, target] of this.notes) {
-      const text = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid').map((l) => spelled(l).replace(/\\/g, '#92;')).join('\\n');
+      const text = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid').map((l) => spelled(l, /\\/g)).join('\\n');
       this.lines.push(target === null ? `  note "${text}"` : `  note for ${this.id(target.to)} "${text}"`);
     }
   }

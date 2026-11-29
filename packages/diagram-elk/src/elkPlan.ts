@@ -13,6 +13,7 @@ import {
   DEFAULT_NODE_GAP,
   DEFAULT_RANK_GAP,
   pinnedSet,
+  plannerPlan,
   movesFrom,
   type Bounds,
   type Graph,
@@ -39,8 +40,9 @@ export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' 
    *  large layout off it. */
   elk?: ElkRunner;
   /** ELK options for the root, applied over the ones this derives from the
-   *  rest, under their full or `elk.`-prefixed ids. Default algorithm
-   *  `elk.layered`, placing nodes by network simplex. */
+   *  rest, under any id ELK takes for them. Default algorithm
+   *  `elk.layered`, placing nodes by network simplex. `elk.json.shapeCoords`
+   *  and `elk.json.edgeCoords` stay `ROOT`: the answer is read in one frame. */
   elkOptions?: Record<string, string>;
 }
 
@@ -64,7 +66,7 @@ const DIRECTIONS: Record<LayoutDirection, string> = { down: 'DOWN', up: 'UP', ri
 /** The ELK options a run starts from, before `opts.elkOptions`. */
 export function elkRootOptions(opts: ElkLayoutOptions = {}): Record<string, string> {
   const spacing = String(opts.nodeGap ?? DEFAULT_NODE_GAP);
-  return {
+  const derived: Record<string, string> = {
     'elk.algorithm': 'layered',
     // ELK's default, Brandes–Köpf, can run a long edge's straight chain past the drawing's outermost node.
     'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
@@ -72,16 +74,27 @@ export function elkRootOptions(opts: ElkLayoutOptions = {}): Record<string, stri
     'elk.spacing.nodeNode': spacing,
     'elk.layered.spacing.nodeNodeBetweenLayers': String(opts.rankGap ?? DEFAULT_RANK_GAP),
     'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+  };
+  return {
+    ...derived,
+    ...shortIds(opts.elkOptions ?? {}, Object.keys(derived)),
+    // `fromElk` reads every position in the root's frame, so these are not the caller's to change.
     'elk.json.shapeCoords': 'ROOT',
     'elk.json.edgeCoords': 'ROOT',
-    ...shortIds(opts.elkOptions ?? {}),
   };
 }
 
-/** `options` with each full `org.eclipse.elk.` id written as its `elk.` alias, so it replaces the option derived under
- *  that alias rather than sitting beside it, where ELK and {@link minimumTransposed} would each pick a different one. */
-function shortIds(options: Readonly<Record<string, string>>): Record<string, string> {
-  return Object.fromEntries(Object.entries(options).map(([k, v]) => [k.replace(/^org\.eclipse\.elk\./, 'elk.'), v]));
+/** `options` with each id naming one of `derived` written as that id, so it replaces the derived option rather than
+ *  sitting beside it, where ELK and `toElk` would each pick a different one. ELK takes an option by its full
+ *  `org.eclipse.elk.` id or any dotted suffix of it (`elk.direction`, `direction`). */
+function shortIds(options: Readonly<Record<string, string>>, derived: readonly string[]): Record<string, string> {
+  const idOf = (key: string): string => {
+    const short = key.replace(/^org\.eclipse\.elk\./, 'elk.');
+    if (short.startsWith('elk.')) return short;
+    const named = derived.filter((d) => `org.eclipse.${d}`.endsWith(`.${key}`));
+    return named.length === 1 ? named[0]! : key;
+  };
+  return Object.fromEntries(Object.entries(options).map(([k, v]) => [idOf(k), v]));
 }
 
 let bundled: Promise<ElkRunner> | undefined;
@@ -101,12 +114,19 @@ function defaultElk(): Promise<ElkRunner> {
 
 /** Lay `graph` out with ELK: where each participant goes, each edge's route
  *  and the port at either end, each label's place, and each cluster's box.
+ *  A node with a `margin` is laid out as its footprint, as `planOf` lays it.
  *  Rejects a graph naming two of its participants and clusters by one id. */
 export async function elkPlan(graph: Graph, opts: ElkLayoutOptions = {}): Promise<ElkPlan> {
-  const { root, index } = toElk(graph, elkRootOptions(opts));
+  // `plannerPlan` hands back the plan it was given with only its moves replaced, so the rest of the ElkPlan survives.
+  return (await plannerPlan({ plan: (laid) => elkPlanOf(laid, graph, opts) }, graph)) as ElkPlan;
+}
+
+/** {@link elkPlan} over `laid`, `graph` with each node at its footprint. */
+async function elkPlanOf(laid: Graph, graph: Graph, opts: ElkLayoutOptions): Promise<ElkPlan> {
+  const { root, index } = toElk(laid, elkRootOptions(opts));
   const elk = opts.elk ?? (await defaultElk());
   const placement = fromElk(await elk.layout(root), index);
-  return planFrom(graph, placement, opts);
+  return planFrom(laid, placement, opts, graph);
 }
 
 /** {@link elkPlan}'s moves alone. */
@@ -120,16 +140,26 @@ export interface ElkPlanner extends LayoutPlanner {
 }
 
 /** ELK as a `LayoutPlanner`, for a live run or `DiagramView.layout`: `opts`
- *  over whatever layout options the run passes. */
+ *  over whatever layout options the run passes. An option `opts` leaves
+ *  undefined keeps the run's. */
 export function elkPlanner(opts: ElkLayoutOptions = {}): ElkPlanner {
-  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...opts }) };
+  const set = Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined));
+  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...set }) };
 }
 
-function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions): ElkPlan {
+function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, real: Graph): ElkPlan {
   const pinned = pinnedSet(graph, opts);
   const tolerance = opts.tolerance ?? 1e-6;
   const d = anchorOffset(graph, placed.nodes, pinned);
   const shift = (p: Vec2): Vec2 => ({ x: p.x + d.x, y: p.y + d.y });
+  // Where a node with a margin really is, inside the footprint ELK placed.
+  const boxOf = (id: string): Bounds | undefined => {
+    const node = real.node(id);
+    const at = placed.nodes.get(id);
+    if (node?.margin === undefined || at === undefined) return undefined;
+    const to = shift(at);
+    return { x: to.x + node.margin.left, y: to.y + node.margin.top, width: node.bounds.width, height: node.bounds.height };
+  };
 
   const unheld = new Set<string>();
   for (const node of graph.nodes) {
@@ -155,7 +185,12 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions): E
     const elkRoute = placed.routes.get(edge.id);
     if (edge.authored || elkRoute === undefined || elkRoute.length < 2 || drawnBySelfLoop(edge)) continue;
     if (displaced.has(edge.from) || displaced.has(edge.to)) continue;
-    const route = elkRoute.map(shift);
+    const shifted = elkRoute.map(shift);
+    const route = [
+      pulledOnto(shifted[0]!, shifted[1]!, boxOf(edge.from)),
+      ...shifted.slice(1, -1),
+      pulledOnto(shifted.at(-1)!, shifted.at(-2)!, boxOf(edge.to)),
+    ];
     routes.set(edge.id, route);
     if (route.length > 2) waypoints.set(edge.id, route.slice(1, -1));
     const box = placed.labels.get(edge.id);
@@ -213,6 +248,16 @@ function endPorts(
   const from = edge.fromPort ?? nearest(edge.from, route[0]!);
   const to = edge.toPort ?? nearest(edge.to, route.at(-1)!);
   return { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) };
+}
+
+/** A route's `end` moved along its last leg, toward `next`, onto `box`: ELK ends a route at a node's footprint, which
+ *  a margin keeps clear of the box. */
+function pulledOnto(end: Vec2, next: Vec2, box: Bounds | undefined): Vec2 {
+  if (box === undefined) return end;
+  const clamp = (v: number, lo: number, size: number) => Math.min(Math.max(v, lo), lo + size);
+  if (end.x === next.x) return { x: end.x, y: clamp(end.y, box.y, box.height) };
+  if (end.y === next.y) return { x: clamp(end.x, box.x, box.width), y: end.y };
+  return end;
 }
 
 /** The side of `box` nearest `p`. */

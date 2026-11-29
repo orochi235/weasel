@@ -13,7 +13,7 @@ const C = asNodeId('c');
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });
 
-function setup(selected: NodeId[] = [A]) {
+function setup(selected: NodeId[] = [A], extra: object = {}) {
   const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   scene.add({ id: A, kind: 'mark', layer: 'main', data: {}, pose: box(0, 0) });
   scene.add({ id: B, kind: 'mark', layer: 'main', data: {}, pose: box(50, 0) });
@@ -27,7 +27,7 @@ function setup(selected: NodeId[] = [A]) {
     }
     return null;
   };
-  const deps = { operands: { get: () => selected }, scene, nodeAtPoint };
+  const deps = { operands: { get: () => selected }, scene, nodeAtPoint, ...extra };
   const at = (x: number, y: number) => ({
     world: { x, y }, screen: { x, y }, modifiers: MODS, deps,
     drag: { start: { x: 5, y: 5 }, current: { x, y }, delta: { x: x - 5, y: y - 5 } },
@@ -187,5 +187,31 @@ describe('moveAction with swapOnDrop: dwell, a derived node selected', () => {
     expect(scene.get(A)!.pose).toEqual(box(50, 0));
     expect(scene.get(B)!.pose).toEqual(box(0, 0));
     expect(scene.historyEntries().at(-1)?.label).toBe('Swap');
+  });
+});
+
+describe('moveAction with swapOnDrop: dwell, a target that goes or sits on another plane', () => {
+  it('disarms a target that may no longer trade places with the dragged node', () => {
+    let swaps = true;
+    const { at, start } = setup([A], { canSwap: () => swaps });
+    const h = start(DWELL);
+    h.onMove!(at(55, 5));
+    vi.advanceTimersByTime(1000);
+    expect(h.cursor?.()).toEqual({ glyph: 'swap', fallback: 'move' });
+    swaps = false;
+    h.onMove!(at(56, 5));
+    expect(h.cursor?.()).toBeUndefined();
+    expect(h.overlay?.() ?? []).toEqual([]);
+  });
+
+  it('outlines a target on a parallax plane where the edited plane shows it', () => {
+    const view = { get: () => null, planeOf: () => ({ scale: { x: 1, y: 1 }, offset: { x: -50, y: 0 } }) };
+    const { at, start } = setup([A], { view });
+    const h = start(DWELL);
+    h.onMove!(at(55, 5));
+    vi.advanceTimersByTime(1000);
+    const [outline] = h.overlay?.() as unknown as { points: { x: number }[] }[];
+    const xs = outline!.points.map((p) => p.x);
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([100, 110]);
   });
 });

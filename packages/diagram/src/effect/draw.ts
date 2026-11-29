@@ -62,15 +62,16 @@ export const PROBLEM_COLOR = '#ff5d5d';
 const BYPASSED_DASH = [4, 3];
 
 /** A color per type: the one given, or the next in `series` in the order
- *  types first appear on the pipeline's ports; `UNTYPED` when `series` is empty. */
+ *  types given none first appear on the pipeline's ports; `UNTYPED` when `series` is empty. */
 export function typeColors(
   pipeline: EffectPipeline, given: Readonly<Record<string, string>> = {}, series: readonly string[] = LOOK_THEME.series,
 ): TypeColor {
   const colors = new Map<string, string>();
+  let next = 0;
   for (const stage of pipeline.stages) {
     for (const port of [...(stage.inputs ?? []), ...(stage.outputs ?? [])]) {
       if (colors.has(port.type)) continue;
-      colors.set(port.type, getOwn(given, port.type) ?? series[colors.size % series.length] ?? UNTYPED);
+      colors.set(port.type, getOwn(given, port.type) ?? series[next++ % series.length] ?? UNTYPED);
     }
   }
   return (type) => (type === undefined ? UNTYPED : colors.get(type) ?? getOwn(given, type) ?? UNTYPED);
@@ -137,12 +138,12 @@ export interface DrawableWire {
 
 /** The wires a look can draw: each one whose two stages and two ports exist,
  *  in the pipeline's order. A wire `checkPipeline` reported and that still has
- *  both ends is kept, with `problem` set; one whose id an earlier wire has is
- *  kept without it, since `diagramScene` throws on an edge id naming two edges. */
+ *  both ends is kept, with `problem` set; one whose id a stage, a group, or an earlier wire has is
+ *  kept without it, since `diagramScene` throws on a scene id naming two things. */
 export function drawableWires(pipeline: EffectPipeline): DrawableWire[] {
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const flagged = new Set(checkPipeline(pipeline).flatMap((p) => (p.wire === undefined ? [] : [p.wire])));
-  const ids = new Set<string>();
+  const ids = new Set([...stages.keys(), ...(pipeline.clusters ?? []).map((g) => g.id)]);
   return pipeline.wires.flatMap((given, index) => {
     const repeat = given.id !== undefined && ids.has(given.id);
     if (given.id !== undefined) ids.add(given.id);
@@ -175,6 +176,13 @@ export const previewRowId = (port: string): string => `preview:${port}`;
 /** `RunRowOptions.previewSize`'s default: a 48-unit square. */
 export const PREVIEW_SIZE = 48;
 
+/** A preview's size: a square's side, or a width and height. */
+export type PreviewSize = number | { width: number; height: number };
+
+/** The width and height a preview of `size` is made at. */
+export const previewBoxFor = (size: PreviewSize = PREVIEW_SIZE): { width: number; height: number } =>
+  (typeof size === 'number' ? { width: size, height: size } : size);
+
 /** Device pixels per preview unit, so a preview stays sharp on a 2× display. */
 export const PREVIEW_DENSITY = 2;
 
@@ -188,7 +196,7 @@ export interface RunRowOptions {
   showPreviews?: boolean;
   /** The preview slot's size: a square's side, or a width and height. A
    *  preview is stretched to fill it. Default `PREVIEW_SIZE`. */
-  previewSize?: number | { width: number; height: number };
+  previewSize?: PreviewSize;
 }
 
 /** The `RunRowOptions` out of a look's options. */
@@ -214,8 +222,7 @@ export function stageRows(
   if (opts.withPorts && ((stage.inputs?.length ?? 0) > 0 || (stage.outputs?.length ?? 0) > 0)) {
     rows.push({ kind: 'ports', left: side(stage.inputs), right: side(stage.outputs) });
   }
-  const size = opts.previewSize ?? PREVIEW_SIZE;
-  const preview = typeof size === 'number' ? { width: size, height: size } : size;
+  const preview = previewBoxFor(opts.previewSize);
   // A repeated port id is a problem `checkPipeline` reports; one row for it.
   const seen = new Set<string>();
   for (const p of shownPorts(stage)) {

@@ -24,3 +24,37 @@ describe('TileTextures', () => {
     expect(tiles.bytes).toBe(16 * 8 * 8 * 4);
   });
 });
+
+describe('TileTextures, edge cases', () => {
+  it('frees from the released size itself when that size was freed into longest ago', () => {
+    const tiles = new TileTextures(webglDevice(createGLRecorder().gl));
+    const ones = Array.from({ length: 9 }, () => tiles.keep(1, tiles.scratchFor(1)));
+    const twos = Array.from({ length: 8 }, () => tiles.keep(2, tiles.scratchFor(2)));
+    tiles.dropScratch();
+    for (const t of ones.slice(0, 8)) tiles.release(t);
+    for (const t of twos) tiles.release(t);
+    tiles.release(ones[8]!);
+    expect(tiles.bytes).toBe(8 * 1 * 4 + 8 * 2 * 2 * 4);
+  });
+
+  it('forgets a scratch buffer it deleted when making its replacement fails', () => {
+    let fail = false;
+    const deleted: object[] = [];
+    const gpu = {
+      limits: {},
+      createTarget: (d: { width: number; height: number }) => {
+        if (fail) throw new Error('out of memory');
+        return { width: d.width, height: d.height, bytes: 0 };
+      },
+      deleteTarget: (t: object) => { deleted.push(t); },
+    } as unknown as ConstructorParameters<typeof TileTextures>[0];
+    const tiles = new TileTextures(gpu);
+    const first = tiles.scratchFor(4);
+    fail = true;
+    expect(() => tiles.scratchFor(8)).toThrow('out of memory');
+    fail = false;
+    expect(tiles.scratchFor(4)).not.toBe(first);
+    tiles.releaseAll();
+    expect(deleted.filter((t) => t === first)).toHaveLength(1);
+  });
+});

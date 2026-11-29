@@ -1,0 +1,180 @@
+{
+ "run": 49,
+ "area": "diagram-elk",
+ "commit": "db17638c58c473a125b985a8401f321da9024f70",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-29T10:17:02.494Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "db17638c58c473a125b985a8401f321da9024f70",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts",
+      "packages/diagram-elk/src/elkPlan.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts",
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/fromElk.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] A caller's `shapeCoords`/`edgeCoords` override misplaces nested nodes (scour): fixed 4b17c2f0bb",
+     "sha": "4b17c2f0bb"
+    },
+    {
+     "id": "D11",
+     "verdict": "not a defect",
+     "line": "[D11] `elkPlanner` drops the run's `order` (scour): not a defect. `LayoutOptions.order` is documented as `layered`-only (\"Other layouts ignore it\"), `ElkLayoutOptions` omits it on purpose, and the diagram-elk README lists `order` as \"Not taken; ELK orders ranks itself\".",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] An option passed to `elkPlanner` as undefined erases the run's value (scour): fixed d517af3853",
+     "sha": "d517af3853"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Authored edges get ELK rank and label room (scour): fixed baa07d46a8. An authored edge no longer gets label room. The edge itself still goes to ELK so it ranks its ends, as it does under `layered`. ELK still inserts its long-edge dummies, and dropping those would mean dropping the edge from ranking.",
+     "sha": "baa07d46a8"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] ELK ignores `GraphNode.margin` (scour): fixed cef496e449, and the README in 5c26f27438. A direct `elkPlan`/`elkLayout` call now lays nodes out by footprint (bounds grown by margin) through `plannerPlan`, and route ends are pulled back onto each node's real box. ELK ignores `elk.margins` as input: I ran elkjs 0.12.1 with it set and the layout came out unchanged.",
+     "sha": "cef496e449"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Gaps and node placement are set only on the root, so clusters use ELK's defaults (scour): fixed 72c86d1127, and the README in 5c26f27438",
+     "sha": "72c86d1127"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] A centered label gets ELK room beside its wire, not on it (scour): fixed cf8b8bfc99",
+     "sha": "cf8b8bfc99"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] A direction under ELK's short suffix id is missed (scour): fixed bbe6412831. When I ran it, ELK took the derived `elk.direction` over the suffix key, so the caller's direction was silently ignored. Any suffix id naming exactly one derived option now replaces it.",
+     "sha": "bbe6412831"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] The direction is compared case-sensitively (scour): fixed c5f7d071b1",
+     "sha": "c5f7d071b1"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] `minimumTransposed` swaps the minimum size under every algorithm (scour): fixed 6849cc4cca",
+     "sha": "6849cc4cca"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Multi-section edges are joined in array order (scour): fixed f558b15a10",
+     "sha": "f558b15a10"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour49-diagram-elk-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 19,
+     "total": 19
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.5989923999999993,
+   "minutes": 17.186866666666667
+  }
+ ]
+}

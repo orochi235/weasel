@@ -41,7 +41,7 @@ export function useClusterTitle(
     if (id === undefined || over === undefined) return null;
     const done = (text: string | null) => {
       setRenaming(null);
-      if (text !== null && text !== was) latest.current.onChange(renameCluster(latest.current.doc, id, text), 'Rename group');
+      if (text !== null && text !== was.trim()) latest.current.onChange(renameCluster(latest.current.doc, id, text), 'Rename group');
     };
     const placement = over === id ? TOP : 'center';
     return [{ target: over, placement, content: <ClusterTitleField key={id} initial={was} onDone={done} /> }];

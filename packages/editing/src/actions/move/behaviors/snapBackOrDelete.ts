@@ -49,15 +49,14 @@ export function snapBackOrDelete<TPose>(args: {
   return {
     clone: { onEnd: (ctx) => (ctx.snap ? undefined : null) },
     onStart(ctx) {
-      // Snapshot the dragged objects + their z-indexes at gesture start so
+      // Snapshot the dragged objects + their sibling ordinals at gesture start so
       // delete can undo with paint order intact.
       const snapshots = new Map<string, { id: string }>();
       const indexes = new Map<string, number>();
-      const nodes = ctx.adapter.getNodes();
       for (const id of ctx.draggedIds) {
         const obj = ctx.adapter.getNode(id) ?? { id };
         snapshots.set(id, obj);
-        indexes.set(id, nodes.findIndex((n) => n.id === id));
+        indexes.set(id, ctx.adapter.getChildren(ctx.adapter.getParent(id)).indexOf(id));
       }
       setScratch(ctx.scratch, SNAPSHOTS, snapshots);
       setScratch(ctx.scratch, INDEXES, indexes);
@@ -80,8 +79,8 @@ export function snapBackOrDelete<TPose>(args: {
         const snapshots = getScratch(ctx.scratch, SNAPSHOTS);
         const indexes = getScratch(ctx.scratch, INDEXES);
         const indexOf = (dragged: string): number => indexes?.get(dragged) ?? -1;
-        // Only roots: a delete takes its subtree. Topmost first, so an undo, which replays in
-        // reverse, restores each index in turn.
+        // Only roots: a delete takes its subtree. Among siblings, topmost first, so an undo, which
+        // replays in reverse, restores each index in turn.
         return [...roots]
           .sort((p, q) => indexOf(q) - indexOf(p))
           .map((dragged): Op => ops.delete({

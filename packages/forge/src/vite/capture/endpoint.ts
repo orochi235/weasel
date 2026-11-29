@@ -18,14 +18,10 @@ const MAX_BODY = 16 * 1024 * 1024;
 
 type Launched = CaptureBrowser | { unavailable: string };
 
-/** JSON with object keys sorted. Not @weasel-js/core's stableStringify: configs load these plugin files before any
- *  workspace package is built, and a payload is parsed JSON, which needs none of what that one handles. */
-const sortedJson = (value: unknown): string =>
-  JSON.stringify(value, (_key, v: unknown) =>
-    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
-  );
-
-const keyOf = (payload: CapturePayload) => createHash('sha1').update(sortedJson(payload)).digest('hex');
+/** Every render input of a capture, as the cache keys it: a payload's key order is the order its config and state
+ *  render in, so it is kept, and the origins a capture may load decide what it shows. */
+const keyOf = (payload: CapturePayload, allowed: readonly string[]) =>
+  createHash('sha1').update(JSON.stringify([payload, [...allowed].sort()])).digest('hex');
 
 /**
  * A socket address as a URL's host: IPv6 bracketed, IPv4-mapped unwrapped. An address with a zone id, which no WHATWG
@@ -88,15 +84,30 @@ export function ownOrigin(origin: string, req: IncomingMessage, protocol: string
   return printed.some((u) => new URL(u).origin === url.origin);
 }
 
+/** The hosts vite adds to `allowedHosts` for its host check: `server.host`, the HMR socket's host, `preview.host`, and
+ *  `server.origin`'s hostname. */
+const configuredHosts = ({ server, preview }: Pick<ViteDevServer['config'], 'server' | 'preview'>): string[] => {
+  const socket = typeof server.ws === 'object' ? server.ws : typeof server.hmr === 'object' ? server.hmr : undefined;
+  const hosts = [server.host, socket?.host, preview.host].filter((h): h is string => typeof h === 'string' && h !== '');
+  if (server.origin) {
+    try {
+      hosts.push(new URL(server.origin).hostname);
+    } catch {
+      // vite skips an origin it cannot parse, too.
+    }
+  }
+  return hosts.map((h) => h.toLowerCase());
+};
+
 /**
  * Whether a request's `Host` could name this server, as vite's own host check asks before its middlewares answer: an
- * IP address, `localhost` or a name under it, `server.host`, an `allowedHosts` entry, or a host vite printed. A name
- * rebound to this machine fails it. Over HTTPS any host passes, as in vite, since a rebound name cannot present this
- * server's certificate.
+ * IP address, `localhost` or a name under it, a host vite adds from its config (`server.host`, the HMR host,
+ * `preview.host`, `server.origin`), an `allowedHosts` entry, or a host vite printed. A name rebound to this machine
+ * fails it. Over HTTPS any host passes, as in vite, since a rebound name cannot present this server's certificate.
  */
 export function ownHost(req: IncomingMessage, protocol: string, server: Pick<ViteDevServer, 'config' | 'resolvedUrls'>): boolean {
   const host = req.headers.host;
-  const { allowedHosts, host: listening } = server.config.server;
+  const { allowedHosts } = server.config.server;
   if (host === undefined || protocol === 'https' || allowedHosts === true) return true;
   let name: string;
   try {
@@ -105,11 +116,15 @@ export function ownHost(req: IncomingMessage, protocol: string, server: Pick<Vit
     return false;
   }
   if (name.startsWith('[') || /^\d+\.\d+\.\d+\.\d+$/.test(name) || name === 'localhost' || name.endsWith('.localhost')) return true;
-  if (typeof listening === 'string' && name === listening.toLowerCase()) return true;
+  if (configuredHosts(server.config).includes(name)) return true;
   if (allowedHosts?.some((entry) => (entry.startsWith('.') ? name === entry.slice(1) || name.endsWith(entry) : name === entry))) return true;
   const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? [])];
   return printed.some((u) => new URL(u).hostname === name);
 }
+
+/** A request URL's path, without its query: what an endpoint matches its own path against. Never parsed as a URL,
+ *  which reads a path starting `//` as a host. */
+export const requestPath = (url: string | undefined): string => (url ?? '/').split('?')[0] ?? '/';
 
 const json = (res: ServerResponse, status: number, body: unknown) => {
   res.statusCode = status;
@@ -187,7 +202,8 @@ export function serveCapture(
     const payload = parsePayload(parsed);
     if ('error' in payload) return json(res, 400, payload);
 
-    const key = keyOf(payload);
+    const allowed = allowOrigins();
+    const key = keyOf(payload, allowed);
     let png = cache.get(key);
     if (!png) {
       const result = await browser();
@@ -195,7 +211,7 @@ export function serveCapture(
       const page = `${socketOrigin(req, protocol)}${base}${payload.isolate ? CAPTURE_PAGES.frame : CAPTURE_PAGES.shell}`;
       const at = revision;
       try {
-        png = await result.capture(page, payload, allowOrigins(), hmrSocketOf(new URL(page), server.config.server));
+        png = await result.capture(page, payload, allowed, hmrSocketOf(new URL(page), server.config.server));
       } catch (err) {
         const message = messageOf(err);
         if (message === QUEUE_FULL) {
@@ -218,7 +234,7 @@ export function serveCapture(
   };
 
   server.middlewares.use((req, res, next) => {
-    if (req.url?.split('?')[0] !== `${base}${CAPTURE_PATH}`) return next();
+    if (requestPath(req.url) !== `${base}${CAPTURE_PATH}`) return next();
     if (req.method === 'GET') return void status(res).catch(next);
     if (req.method === 'POST') return void capture(req, res).catch(next);
     next();

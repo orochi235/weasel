@@ -90,4 +90,14 @@ describe('moveAction — a canDropInto refusal with a reason', () => {
     expect(overlays.filter((o) => o.kind === 'reason')).toHaveLength(1);
     expect(overlays.filter((o) => o.kind === 'polyline')).toHaveLength(1);
   });
+
+  it('outlines a refused container where its plane shows it', () => {
+    const view = { get: () => null, planeOf: () => ({ scale: { x: 1, y: 1 }, offset: { x: -50, y: 0 } }) };
+    for (const deps of [{ view }, { view, layout: undefined, nodeAtPoint: () => INNER }]) {
+      const { overlays } = drag(refuseInner, deps, { reparentOnDrop: 'into' });
+      const outline = overlays.find((o) => o.kind === 'polyline');
+      const xs = (outline as { points: readonly { x: number; y: number }[] }).points.map((p) => p.x);
+      expect([Math.min(...xs), Math.max(...xs)]).toEqual([200, 300]);
+    }
+  });
 });

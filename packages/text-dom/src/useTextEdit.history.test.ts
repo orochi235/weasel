@@ -55,6 +55,18 @@ describe('useTextEdit — undo inside the edit', () => {
     act(() => hook.result.current.commitEdit());
   });
 
+  it('starts a new step for what is typed after a style is armed at the caret', () => {
+    const { hook, el } = open('ab');
+    placeCaretAtChar(el, 2);
+    act(() => { dispatchBeforeInput(el, 'c'); });
+    act(() => hook.result.current.toggleStyle('bold'));
+    act(() => { dispatchBeforeInput(el, 'd'); });
+    expect(domToRuns(el)).toEqual([{ text: 'abc' }, { text: 'd', bold: true }]);
+    undo(el);
+    expect(domToRuns(el)).toEqual([{ text: 'abc' }]);
+    act(() => hook.result.current.commitEdit());
+  });
+
   it('starts a new step for typing after the caret leaves and comes back', async () => {
     const { hook, el } = open('xy');
     placeCaretAtChar(el, 1);

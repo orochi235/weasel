@@ -131,9 +131,13 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
   const handlers = useMemo(() => editHandlers(() => now.current, picks.unpick, setRenaming), [now, picks.unpick]);
   const ambient = useMemo(() => {
     const source = (): ReorderSource => {
-      const { doc: d, built: b, specs: shown, onChange: report } = now.current;
+      const { doc: d, built: b, specs: shown, look: l, options: opts, onChange: report } = now.current;
       const boxes = new Map(shown.map((s) => [s.id as string, s.pose as Rect]));
-      return { doc: d, order: b.order, laneOrder: b.laneOrder, boxOf: (id) => boxes.get(id), onChange: report };
+      const lanesFirst = d.laneOrder ?? (l === 'lanes' ? (opts as LanesOptions | undefined)?.lanes : undefined);
+      return {
+        doc: d, order: b.order, laneOrder: b.laneOrder, boxOf: (id) => boxes.get(id), onChange: report,
+        ...(lanesFirst !== undefined ? { lanesFirst } : {}),
+      };
     };
     return [...createEditorReorderContributions(source), createRenameClusterContribution(source, setRenaming)];
   }, [now]);

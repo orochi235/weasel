@@ -355,6 +355,28 @@ export const __namedExportsOrder = ['One'];
     expect(ids(code)).toEqual([['ui-tag--one', 'One']]);
   });
 
+  it('honors includeStories written with a spread', () => {
+    const code = `
+const SHOWN = ['Shown'];
+export default { title: 'ui/Tag', includeStories: [...SHOWN, 'Also'] };
+export const helper = () => null;
+export const Shown = {};
+export const Also = {};
+`;
+    expect(ids(code).map(([, name]) => name)).toEqual(['Shown', 'Also']);
+  });
+
+  it('orders the stories by __namedExportsOrder, then any it leaves out in source order', () => {
+    const code = `
+export default { title: 'ui/Tag' };
+export const A = {};
+export const B = {};
+export const C = {};
+export const __namedExportsOrder = ['C', 'A'];
+`;
+    expect(ids(code).map(([, name]) => name)).toEqual(['C', 'A', 'B']);
+  });
+
   it('honors excludeStories', () => {
     const code = `
 export default { title: 'ui/Tag', excludeStories: ['helper'] };
@@ -488,6 +510,17 @@ export const A = { viewport: { width: 320, height: 200 } };
   describe('isolate', () => {
     const isolates = (code: string) => indexFile(code, FILE, 'ui/Auto').map((e) => e.isolate);
 
+    it('reads isolate: undefined, or void 0, as not set, so the meta reason holds', () => {
+      const code = `
+const NONE = undefined;
+export default { title: 'ui/Button', parameters: { forge: { isolate: 'meta reason' } } };
+export const A = { parameters: { forge: { isolate: undefined } } };
+export const B = { parameters: { forge: { isolate: void 0 } } };
+export const C = { parameters: { forge: { isolate: NONE } } };
+`;
+      expect(isolates(code)).toEqual(['meta reason', 'meta reason', 'meta reason']);
+    });
+
     it('reads it off a native story', () => {
       const code = `
 import { meta, story } from '@weasel-js/forge';
@@ -576,6 +609,11 @@ export const Basic = {};
 
   describe('tags', () => {
     const tags = (code: string) => indexFile(code, FILE, 'ui/Auto').map((e) => e.tags);
+
+    it('expands a spread of a top-level const array', () => {
+      const code = `const SHARED = ['autodocs'];\nexport default { title: 'ui/S', tags: [...SHARED, 'meta'] };\nexport const A = { tags: [...SHARED, 'beta'] };\n`;
+      expect(tags(code)).toEqual([['autodocs', 'meta', 'beta']]);
+    });
 
     it('gives every story the meta’s tags, from a CSF meta or a native one', () => {
       expect(tags(`export default { title: 'ui/All', tags: ['gallery', 'autodocs'] };\nexport const A = {};\nexport const B = {};\n`)).toEqual([
@@ -670,5 +708,9 @@ export const Plain = {};
 
   it('leaves out calls to forge itself', () => {
     expect(foreignCallees(`import { meta } from '@weasel-js/forge';\nexport default meta({ title: 'ui/X' });\n`, FILE)).toEqual([]);
+  });
+
+  it('names the file when foreignCallees meets a syntax error', () => {
+    expect(() => foreignCallees('export const = ;', FILE)).toThrow(`${FILE}: `);
   });
 });

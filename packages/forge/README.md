@@ -137,7 +137,7 @@ export const Swing = story({
 ```
 
 The span runs from `start` (default 0; below zero is a lead-in) for `duration`.
-`loop` defaults to true and `rate` to 1. A meta's `timeline` covers every story
+`loop` defaults to true, and a number in its place plays that many passes; `rate` defaults to 1. A meta's `timeline` covers every story
 in its file. A function in place of the object is handed the trial's config, or
 a CSF story's args, so the span can follow a control:
 `timeline: (config) => ({ duration: config.seconds * 1000 })`.

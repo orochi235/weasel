@@ -1,4 +1,6 @@
 import type ts from 'typescript';
+import { defaultExportOf, dottedName, objectOf, parseFile, prop } from './ast.ts';
+import { foreignCalleesOf, scan } from './indexFile.ts';
 
 /** The local name standing in for a component a meta does not name: its title's last segment, spaces dropped. */
 export const titleStandIn = (title: string): string | undefined => title.split('/').pop()?.replace(/\s+/g, '');
@@ -9,27 +11,35 @@ export interface FoundComponent {
   declaration: ts.Declaration | undefined;
 }
 
-/** The component a story file's default export names as `component`, wherever it is declared: what its args feed. */
-export function metaComponentOf(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile): FoundComponent | null {
+/**
+ * The component a story file's default export names as `component`, wherever it is declared: what its args feed.
+ * `forge` is the module `@weasel-js/forge` resolves to from the story file, where it resolves.
+ */
+export function metaComponentOf(
+  tsm: typeof ts,
+  checker: ts.TypeChecker,
+  source: ts.SourceFile,
+  forge?: ts.Symbol,
+): FoundComponent | null {
   const exported = defaultOf(checker, source);
   if (!exported) return null;
   const meta = checker.getTypeOfSymbolAtLocation(resolved(tsm, checker, exported), source);
-  const named = meta.getProperty('component');
-  const symbol = named && assigned(tsm, checker, resolved(tsm, checker, exported));
-  return named ? found(checker, source, symbol ?? named) : null;
+  const symbol = assigned(tsm, checker, source, forge) ?? meta.getProperty('component');
+  return symbol ? found(checker, source, symbol) : null;
 }
 
 /**
  * The component a story file documents, as the dependency graph picks it: the one its default export names as
  * `component`, else the import named `fallback`. A native `meta()` names none, and neither a wrapper the story file
  * declares nor a dependency's component is one the graph can key, so the title's last segment stands in for either.
- * Null when neither names a component the project declares.
+ * Null when neither names a component the project declares. `forge` is as `metaComponentOf` takes it.
  */
 export function componentOf(
   tsm: typeof ts,
   checker: ts.TypeChecker,
   source: ts.SourceFile,
   fallback: string | undefined,
+  forge?: ts.Symbol,
 ): FoundComponent | null {
   const exported = defaultOf(checker, source);
   if (!exported) return null;
@@ -39,7 +49,7 @@ export function componentOf(
       const file = declaration.getSourceFile();
       return file === source || file.fileName.split(/[\\/]/).includes('node_modules');
     });
-  let symbol = assigned(tsm, checker, resolved(tsm, checker, exported));
+  let symbol = assigned(tsm, checker, source, forge);
   if (outside(symbol)) symbol = fallback ? importNamed(tsm, checker, source, fallback) : undefined;
   return symbol && !outside(symbol) ? found(checker, source, symbol) : null;
 }
@@ -68,113 +78,105 @@ const resolved = (tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): t
   symbol.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
 /**
- * The symbol the meta object's `component` property is assigned, followed through imports: read from the object as
- * written, since a typed meta's property is declared by its type, not by the object.
+ * The symbol a story file's meta assigns `component`, followed through imports. The story indexer's own reader finds
+ * the node, so the two name one component; TypeScript only decides which imported callees are forge's.
  */
-function assigned(tsm: typeof ts, checker: ts.TypeChecker, meta: ts.Symbol): ts.Symbol | undefined {
-  const value = componentIn(tsm, checker, objectOf(tsm, checker, meta), 0);
-  return value && resolved(tsm, checker, value);
+function assigned(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile, forge: ts.Symbol | undefined): ts.Symbol | undefined {
+  const program = parseFile(source.text, source.fileName);
+  const own = new Map<ts.Symbol, 'meta' | 'story'>();
+  for (const name of WRAPPERS) {
+    const exported = forge && checker.tryGetMemberInModuleExports(name, forge);
+    if (exported) own.set(resolved(tsm, checker, exported), name);
+  }
+  const extra = new Map<string, 'meta' | 'story'>();
+  for (const callee of foreignCalleesOf(program)) {
+    const kind = calleeKind(tsm, checker, source, callee.local, own);
+    if (kind) extra.set(callee.local, kind);
+  }
+  const { bindings, wrappers } = scan(program, extra);
+  const node = prop(objectOf(defaultExportOf(program, bindings), bindings, wrappers), 'component', bindings, wrappers);
+  if (!node || dottedName(node) === undefined || node.start == null || node.end == null) return undefined;
+  const at = nodeAt(tsm, source, node.start, node.end);
+  const symbol = !at
+    ? undefined
+    : tsm.isShorthandPropertyAssignment(at.parent) && at.parent.name === at
+      ? checker.getShorthandAssignmentValueSymbol(at.parent)
+      : checker.getSymbolAtLocation(tsm.isPropertyAccessExpression(at) ? at.name : at);
+  return symbol && resolved(tsm, checker, symbol);
 }
 
-/** The object literal `symbol`'s declaration is initialized with, through casts and forge's `meta(…)`/`story(…)`. */
-function objectOf(tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): ts.ObjectLiteralExpression | undefined {
-  const declaration = symbol.getDeclarations()?.[0];
-  let node: ts.Node | undefined =
-    declaration && tsm.isVariableDeclaration(declaration)
-      ? declaration.initializer
-      : declaration && tsm.isExportAssignment(declaration)
-        ? declaration.expression
-        : undefined;
-  while (node && !tsm.isObjectLiteralExpression(node)) {
-    if (tsm.isCallExpression(node)) node = isForgeWrapper(tsm, checker, node.expression) ? node.arguments[0] : undefined;
-    else if (
-      tsm.isParenthesizedExpression(node) ||
-      tsm.isAsExpression(node) ||
-      tsm.isSatisfiesExpression(node) ||
-      tsm.isTypeAssertionExpression(node) ||
-      tsm.isNonNullExpression(node)
-    ) {
-      node = node.expression;
-    } else node = undefined;
-  }
-  return node;
+/** The identifier or member access spanning exactly `start` to `end` in `source`. */
+function nodeAt(tsm: typeof ts, source: ts.SourceFile, start: number, end: number): ts.Node | undefined {
+  let found: ts.Node | undefined;
+  const visit = (node: ts.Node): void => {
+    if (found || node.pos > start || node.end < end) return;
+    if (node.end === end && node.getStart(source) === start && (tsm.isIdentifier(node) || tsm.isPropertyAccessExpression(node))) found = node;
+    else tsm.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
 }
 
 const FORGE = '@weasel-js/forge';
-const WRAPPERS = new Set(['meta', 'story']);
+const WRAPPERS = ['meta', 'story'] as const;
 
 /**
- * Whether `callee` is forge's `meta` or `story`: imported from forge by name, through re-exports, or read off a
- * namespace import of it. The story indexer reads no other call as a meta, so neither does this.
+ * Whether the import `local` names, `ns.name` for a namespace import's member, is forge's `meta` or `story`: the same
+ * function as forge's own export, or re-exported from forge by name on the way to it.
  */
-function isForgeWrapper(tsm: typeof ts, checker: ts.TypeChecker, callee: ts.Expression): boolean {
+function calleeKind(
+  tsm: typeof ts,
+  checker: ts.TypeChecker,
+  source: ts.SourceFile,
+  local: string,
+  own: ReadonlyMap<ts.Symbol, 'meta' | 'story'>,
+): 'meta' | 'story' | undefined {
+  const [root = '', member] = local.split('.');
+  const id = importedLocal(tsm, source, root);
+  let symbol = id && checker.getSymbolAtLocation(id);
+  if (symbol && member !== undefined) {
+    const module = resolved(tsm, checker, symbol);
+    symbol = module.flags & tsm.SymbolFlags.Module ? checker.tryGetMemberInModuleExports(member, module) : undefined;
+  }
+  if (!symbol) return undefined;
+  const kind = own.get(resolved(tsm, checker, symbol));
+  if (kind) return kind;
   const fromForge = (declaration: ts.Node): boolean => {
     let node: ts.Node | undefined = declaration;
     while (node && !tsm.isImportDeclaration(node) && !tsm.isExportDeclaration(node)) node = node.parent;
     const specifier = node && (node as ts.ImportDeclaration | ts.ExportDeclaration).moduleSpecifier;
     return !!specifier && tsm.isStringLiteral(specifier) && specifier.text === FORGE;
   };
-  if (tsm.isPropertyAccessExpression(callee)) {
-    if (!WRAPPERS.has(callee.name.text)) return false;
-    const held = checker.getSymbolAtLocation(callee.expression);
-    return (held?.getDeclarations() ?? []).some((d) => tsm.isNamespaceImport(d) && fromForge(d));
-  }
-  let symbol = tsm.isIdentifier(callee) ? checker.getSymbolAtLocation(callee) : undefined;
   for (let depth = 0; symbol && symbol.flags & tsm.SymbolFlags.Alias && depth < 16; depth++) {
     const declaration = symbol.getDeclarations()?.[0];
     if (declaration && (tsm.isImportSpecifier(declaration) || tsm.isExportSpecifier(declaration)) && fromForge(declaration)) {
-      return WRAPPERS.has((declaration.propertyName ?? declaration.name).text);
+      const name = (declaration.propertyName ?? declaration.name).text;
+      return WRAPPERS.find((wrapper) => wrapper === name);
     }
     symbol = checker.getImmediateAliasedSymbol(symbol);
-  }
-  return false;
-}
-
-/**
- * The symbol `object` assigns `component`, as the object evaluates: the last property naming it, or what a spread
- * after it carries. A spread it cannot read is taken to set nothing, as the story indexer takes it.
- */
-function componentIn(
-  tsm: typeof ts,
-  checker: ts.TypeChecker,
-  object: ts.ObjectLiteralExpression | undefined,
-  depth: number,
-): ts.Symbol | undefined {
-  if (!object || depth > 16) return undefined;
-  for (const property of [...object.properties].reverse()) {
-    if (tsm.isSpreadAssignment(property)) {
-      const spread = checker.getSymbolAtLocation(property.expression);
-      const found = spread && componentIn(tsm, checker, objectOf(tsm, checker, resolved(tsm, checker, spread)), depth + 1);
-      if (found) return found;
-      continue;
-    }
-    if (keyName(tsm, property.name) !== 'component') continue;
-    if (tsm.isShorthandPropertyAssignment(property)) return checker.getShorthandAssignmentValueSymbol(property);
-    return tsm.isPropertyAssignment(property) ? checker.getSymbolAtLocation(property.initializer) : undefined;
   }
   return undefined;
 }
 
-const keyName = (tsm: typeof ts, name: ts.PropertyName | undefined): string | undefined => {
-  if (name && tsm.isComputedPropertyName(name)) {
-    const key = name.expression;
-    return tsm.isStringLiteral(key) || tsm.isNoSubstitutionTemplateLiteral(key) ? key.text : undefined;
-  }
-  return name && (tsm.isIdentifier(name) || tsm.isStringLiteral(name)) ? name.text : undefined;
-};
-
-function importNamed(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile, name: string): ts.Symbol | undefined {
+/** The identifier an import in `source` binds `name` to. */
+function importedLocal(tsm: typeof ts, source: ts.SourceFile, name: string): ts.Identifier | undefined {
   for (const statement of source.statements) {
     if (!tsm.isImportDeclaration(statement)) continue;
     const clause = statement.importClause;
     const bindings = clause?.namedBindings;
     const names = [
       ...(clause?.name ? [clause.name] : []),
+      ...(bindings && tsm.isNamespaceImport(bindings) ? [bindings.name] : []),
       ...(bindings && tsm.isNamedImports(bindings) ? bindings.elements.map((element) => element.name) : []),
     ];
     const found = names.find((id) => id.text === name);
-    const symbol = found && checker.getSymbolAtLocation(found);
-    if (symbol) return resolved(tsm, checker, symbol);
+    if (found) return found;
   }
   return undefined;
+}
+
+function importNamed(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile, name: string): ts.Symbol | undefined {
+  const id = importedLocal(tsm, source, name);
+  const symbol = id && checker.getSymbolAtLocation(id);
+  return symbol && resolved(tsm, checker, symbol);
 }

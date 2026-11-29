@@ -130,6 +130,13 @@ describe('the entered group in draw', () => {
     expect(screen.getByText('Badge')).toBeTruthy();
   });
 
+  it('the breadcrumb names the entered group by its id when its label is empty', () => {
+    const t = setup();
+    act(() => { t.live().scene.update(asNodeId('g'), { data: { label: '' } as never }); });
+    t.doubleClick(AT.a);
+    expect(screen.getByText('g')).toBeTruthy();
+  });
+
   it('a press inside the entered group selects the member pressed', () => {
     const t = setup();
     t.doubleClick(AT.a);

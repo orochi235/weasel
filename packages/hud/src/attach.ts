@@ -112,7 +112,11 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): 
     id: 'weasel-hud',
     label: 'HUD',
     space: 'screen',
-    deps: (_data, _view, dims) => { depsCtx.dims = dims; return layerDeps(depsCtx); },
+    deps: (_data, _view, dims) => {
+      depsCtx.dims = dims;
+      depsCtx.focusVisible = hud.focusVisible;
+      return layerDeps(depsCtx);
+    },
     draw: createLayerDraw(hud, { defaultFont, tokens: theme, color }),
     hitTest: (worldX, worldY, _data, view, _dims): LayerHit | null => {
       // Convert world to screen so we can hit-test widget bounds.

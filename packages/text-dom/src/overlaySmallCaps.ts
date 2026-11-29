@@ -1,0 +1,177 @@
+/**
+ * A small-caps run's lowercase letters sit in `<span data-small-caps>` pieces,
+ * uppercased and sized at the scale the canvas draws them with, since a
+ * browser's own synthesis uses a fixed factor of its own.
+ */
+
+import {
+  DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
+  type FontVariantCaps, type ResolvedTextStyle, type TextTransform,
+} from '@weasel-js/text';
+import { BLOCK_TAGS } from './domOffsets';
+import { appendOverlayText, BREAK_ATTR, restoreBreak, sourceText } from './overlayBreaks';
+import { cssFontVariant, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, TRANSFORMS, type StyleState } from './runStyle';
+
+/** What a run inherits from its node, for the overlay's small caps: which
+ *  runs have it, and the face and transform that decide their pieces. */
+export type OverlayRunBase = Pick<
+  ResolvedTextStyle, 'fontFamily' | 'fontWeight' | 'fontStyle' | 'textTransform' | 'fontVariantCaps' | 'lang'
+>;
+
+/** The custom property carrying a small-caps run's scale down to its pieces. */
+export const SMALL_CAPS_SCALE_PROPERTY = '--weasel-small-caps';
+
+/** A run's source text cut where small caps changes size, per `smallCapsText`
+ *  over the text as `transform` draws it. `before` is the overlay's text ahead
+ *  of the run, which decides whether `capitalize` finds a word starting at it. */
+function smallCapsPieces(
+  text: string, transform: TextTransform, lang: string | undefined, before: string,
+): Array<{ text: string; small: boolean }> {
+  const [, shown] = transformRunTexts([before, text], ['none', transform], [lang, lang]);
+  const caps = smallCapsText(shown.text, shown.srcMap, lang);
+  const small = new Array<boolean>(text.length).fill(false);
+  caps.small?.forEach((s, i) => {
+    if (s) small[caps.srcMap ? caps.srcMap.starts[i] : i] = true;
+  });
+  const out: Array<{ text: string; small: boolean }> = [];
+  let at = 0;
+  for (const ch of text) {
+    const last = out[out.length - 1];
+    if (last && last.small === small[at]) last.text += ch;
+    else out.push({ text: ch, small: small[at] });
+    at += ch.length;
+  }
+  return out;
+}
+
+/** Replace `span`'s children with `text`, its small-caps letters in pieces. */
+export function writeSmallCaps(
+  span: HTMLElement, text: string, transform: TextTransform, lang: string | undefined, before: string, next: number,
+): void {
+  span.replaceChildren();
+  const pieces = smallCapsPieces(text, transform, lang, before);
+  for (const [i, p] of pieces.entries()) {
+    if (!p.small) { appendOverlayText(span, p.text, i + 1 < pieces.length ? pieces[i + 1].text.charCodeAt(0) : next); continue; }
+    const piece = document.createElement('span');
+    piece.setAttribute('data-small-caps', '');
+    piece.style.fontSize = `calc(var(${SMALL_CAPS_SCALE_PROPERTY}, ${SMALL_CAPS_SCALE}) * 1em)`;
+    piece.style.textTransform = 'uppercase';
+    piece.textContent = p.text;
+    span.appendChild(piece);
+  }
+}
+
+/** A run's child that holds only text: a text node, a `<br>`, a break stand-in, or a small-caps piece. */
+function flatNode(n: ChildNode): string | null {
+  if (n.nodeType === Node.TEXT_NODE) return (n as Text).data;
+  if (!(n instanceof HTMLElement)) return null;
+  if (n.tagName === 'BR') return '\n';
+  if (n.hasAttribute(BREAK_ATTR)) return restoreBreak(n);
+  return isSmallCapsPiece(n) ? n.textContent ?? '' : null;
+}
+
+/** What `nodes` show, piece by piece: plain text run together, and each small-caps piece and break stand-in as
+ *  written, so a stand-in that should be another, or holds what an edit typed, reads apart from the one wanted. */
+function shapeOf(nodes: Iterable<ChildNode>): string[] {
+  const out: string[] = [];
+  let plain = '';
+  for (const n of nodes) {
+    const el = n instanceof HTMLElement && n.tagName !== 'BR' ? n : null;
+    if (!el) { plain += flatNode(n) ?? ''; continue; }
+    if (plain) out.push(`t${plain}`);
+    plain = '';
+    out.push(el.hasAttribute(BREAK_ATTR) ? `b${el.getAttribute(BREAK_ATTR)}:${el.innerHTML}` : `s${el.innerHTML}`);
+  }
+  if (plain) out.push(`t${plain}`);
+  return out;
+}
+
+/**
+ * Put every run span's small-caps pieces and break stand-ins back where its text now needs them.
+ * Returns whether anything was rewritten, which moves the DOM selection: the
+ * caller restores it by character offset. `base` is the node's style, whose
+ * face a run naming none of its own is set in.
+ */
+export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = DEFAULT_TEXT_STYLE): boolean {
+  let changed = false;
+  let before = '';
+  const all = sourceText(parent);
+  /** Rewrite `nodes`, a stretch of text-only children, as the pieces its face and caps need: in a run span of its
+   *  own when they sit outside one, which is where a piece's scale is set. */
+  const normalizeText = (
+    nodes: readonly ChildNode[], v: FontVariantCaps, t: TextTransform, lang: string | undefined,
+    own: StyleState, inRun = true,
+  ): void => {
+    const text = nodes.map((n) => flatNode(n) ?? '').join('');
+    const face = resolveRunFace(toRun(text, own), base);
+    const synth = v === 'small-caps' && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
+    const next = all.charCodeAt(before.length + text.length);
+    let scratch = document.createElement('span');
+    if (synth) writeSmallCaps(scratch, text, t, lang, before, next);
+    else appendOverlayText(scratch, text, next);
+    if (synth && !inRun) {
+      const run = document.createElement('span');
+      run.setAttribute('data-run', '');
+      run.style.setProperty(SMALL_CAPS_SCALE_PROPERTY, String(smallCapsScaleFor(face.fontFamily, face.fontWeight, face.fontStyle)));
+      run.append(...scratch.childNodes);
+      scratch = document.createElement('span');
+      scratch.append(run);
+    }
+    if (shapeOf(nodes).join('\0') !== shapeOf(scratch.childNodes).join('\0')) {
+      nodes[0].before(...scratch.childNodes);
+      for (const n of nodes) n.remove();
+      changed = true;
+    }
+    before += text;
+  };
+  /** A run span, or an element the browser nested in one: its text in pieces, each nested element by its own style. */
+  const normalizeRun = (
+    el: HTMLElement, v: FontVariantCaps, t: TextTransform, lang: string | undefined, own: StyleState,
+  ): void => {
+    for (const piece of Array.from(el.children)) {
+      if (piece instanceof HTMLElement && isSmallCapsPiece(piece) && piece.children.length > 0) {
+        piece.replaceWith(...piece.childNodes);
+        changed = true;
+      }
+    }
+    let flat: ChildNode[] = [];
+    for (const n of Array.from(el.childNodes)) {
+      if (flatNode(n) !== null) { flat.push(n); continue; }
+      if (flat.length > 0) normalizeText(flat, v, t, lang, own);
+      flat = [];
+      if (n instanceof HTMLElement) {
+        if (BLOCK_TAGS.has(n.tagName) && before.length > 0) before += '\n';
+        visit(n, v, t, lang, own, true);
+      }
+    }
+    if (flat.length > 0) normalizeText(flat, v, t, lang, own);
+  };
+  const visit = (
+    el: HTMLElement, variant: FontVariantCaps, transform: TextTransform, inherited: string | undefined,
+    state: StyleState, inRun = false,
+  ): void => {
+    const v = cssFontVariant(el) ?? variant;
+    const tt = el.style.textTransform;
+    const t = TRANSFORMS.has(tt) ? (tt as TextTransform) : transform;
+    const lang = el.hasAttribute('lang') ? el.lang || undefined : inherited;
+    const own = el === parent ? state : styleStateFromElement(el, state);
+    if (inRun || el.hasAttribute('data-run')) {
+      normalizeRun(el, v, t, lang, own);
+      return;
+    }
+    // Text a browser left outside any run span, set as the node's own style sets it.
+    let flat: ChildNode[] = [];
+    for (const n of Array.from(el.childNodes)) {
+      if (flatNode(n) !== null) { flat.push(n); continue; }
+      if (flat.length > 0) normalizeText(flat, v, t, lang, own, false);
+      flat = [];
+      if (n instanceof HTMLElement) {
+        if (BLOCK_TAGS.has(n.tagName) && before.length > 0) before += '\n';
+        visit(n, v, t, lang, own);
+      }
+    }
+    if (flat.length > 0) normalizeText(flat, v, t, lang, own, false);
+  };
+  visit(parent, 'normal', 'none', undefined, EMPTY_STYLE);
+  return changed;
+}

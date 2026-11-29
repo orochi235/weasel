@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { removeStages } from './edit';
-import { clusterStages, moveCluster, moveToCluster, nextClusterId, renameCluster, setClusterBox, dissolveCluster } from './clusterEdit';
+import { clusterContents, clusterParents, clusterStages, moveCluster, moveToCluster, nextClusterId, renameCluster, setClusterBox, dissolveCluster } from './clusterEdit';
 import type { EffectDoc, EffectStage } from './types';
 
 const stage = (id: string): EffectStage => ({ id, title: id, inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'out', type: 'image' }] });
@@ -39,6 +39,17 @@ describe('clusterStages', () => {
     const id = nextClusterId(DOC.pipeline);
     expect(cluster(next, id)).toEqual({ id, members: ['a', 'd'] });
     expect(cluster(next, 'outer')!.members).toEqual(['inner']);
+  });
+
+  it('keeps a boxed cluster it empties, as a move out of it does', () => {
+    const doc: EffectDoc = {
+      ...DOC,
+      pipeline: { ...DOC.pipeline, clusters: [{ id: 'P', members: ['a'] }] },
+      clusterBoxes: { P: { x: 0, y: 0, width: 50, height: 50 } },
+    };
+    const next = clusterStages(doc, ['a', 'b']);
+    expect(cluster(next, 'P')!.members).toEqual([]);
+    expect(next.clusterBoxes?.P).toEqual(doc.clusterBoxes!.P);
   });
 
   it('mints an id no stage or cluster has', () => {
@@ -138,5 +149,18 @@ describe('removeStages', () => {
     const next = removeStages(boxed, ['b', 'c']);
     expect(cluster(next, 'inner')).toBeUndefined();
     expect(next.clusterBoxes).toBeUndefined();
+  });
+});
+
+describe('cluster membership', () => {
+  it('counts a stage named by two clusters only in the first, where it is drawn', () => {
+    const doc: EffectDoc = { ...DOC, pipeline: { ...DOC.pipeline, clusters: [{ id: 'A', members: ['a', 'b'] }, { id: 'B', members: ['b', 'c'] }] } };
+    expect([...clusterContents(doc, 'B').stages]).toEqual(['c']);
+  });
+
+  it('gives a cluster no parent where its claim would close a loop', () => {
+    const parents = clusterParents([{ id: 'A', members: ['B', 'a'] }, { id: 'B', members: ['A', 'b'] }]);
+    expect(parents.get('B')).toBe('A');
+    expect(parents.has('A')).toBe(false);
   });
 });

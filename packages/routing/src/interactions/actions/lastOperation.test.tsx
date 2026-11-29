@@ -333,6 +333,32 @@ describe('the last operation', () => {
     expect(Object.keys(store.get()!.schema.children)).toEqual(['by']);
   });
 
+  it('reruns a command at the params its run resolved, not at what a tuning gives now', () => {
+    const { doc, history, registry, store } = setup();
+    const seen: unknown[] = [];
+    const base = widen(doc, history);
+    const run = base.invoker!.timing === 'immediate' ? base.invoker!.run : () => undefined;
+    let axis = 'x';
+    act(() => {
+      registry.register({ ...base, id: 'widenAlong', invoker: { timing: 'immediate', run: (d, p) => { seen.push(p); return run(d, p); } } });
+      registry.tune(dynamicActionId('widenAlong'), { params: () => ({ axis }) });
+    });
+    act(() => { registry.trigger(dynamicActionId('widenAlong'), { by: 2 }); });
+    axis = 'y';
+    act(() => { store.adjust({ by: 4 }); });
+    expect(seen.at(-1)).toMatchObject({ axis: 'x', by: 4 });
+  });
+
+  it('stores no session params for an action a tuning keeps them for, so none surface once it is gone', () => {
+    const { registry, store } = setup();
+    let release = () => {};
+    act(() => { release = registry.tune('widen', { keep: () => {} }); });
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });
+    act(() => { store.adjust({ by: 5 }); });
+    act(() => { release(); });
+    expect(registry.paramsOf('widen')).toEqual({});
+  });
+
   it('keeps a run of an action that declares no params once a tuning gives it a form', () => {
     const { doc, history, registry, store } = setup();
     const { params: _none, ...bare } = widen(doc, history);

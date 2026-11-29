@@ -1,0 +1,374 @@
+{
+ "run": 45,
+ "area": "renderer.part2",
+ "commit": "24d21e1ed7fa5761315c401b4b984951218a20eb",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 16,
+ "started": "2026-11-29T08:04:49.613Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "24d21e1ed7fa5761315c401b4b984951218a20eb",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintKinds.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintedBounds.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintedBounds.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/resolveSpec.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/resolveSpec.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/retain/TileTextures.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/retain/TileTextures.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/paintToLocalUnits.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/readPixels.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] lookup starts a load even when the loader's `has` says the kind landed (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] a second loader declared after the first one's kind landed is never called (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] lookup never starts a loader whose own `has` misses when the draw half is registered elsewhere (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] a displaced loader that fails is never retried once uncovered (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] warmPaintKinds resolves without the kind when its loader is disposed mid-load (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] a displaced loader's failure rejects warmPaintKinds although the live loader would load the kind (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a loader that throws synchronously throws out of every lookup (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] the test reset leaves registered kinds' programs in the program registry (scour): fixed 6a719e30f6",
+     "sha": "6a719e30f6"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] shaderBox bounds a custom shader from its GLSL alone (scour): fixed 04efc7860b",
+     "sha": "04efc7860b"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] an empty group running an effect of unknown reach is bounded as empty (scour): fixed 04efc7860b",
+     "sha": "04efc7860b"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] a revived pattern tile turns NaN and Infinity into null (scour): fixed f9b51cf10e",
+     "sha": "f9b51cf10e"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] reviving an evicted tile skips the failed-rasterize memo (scour): fixed f9b51cf10e",
+     "sha": "f9b51cf10e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] a failed scratch resize leaves the deleted target cached (scour): fixed a335cc6d27",
+     "sha": "a335cc6d27"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] release never evicts from the released tile's own size bucket (scour): fixed a335cc6d27",
+     "sha": "a335cc6d27"
+    },
+    {
+     "id": "D21",
+     "verdict": "not a defect",
+     "line": "[D21] a 'bounds' conic gradient keeps its angle on a non-square box (scour): not a defect (intended). `PaintUnits` says units cover a gradient's geometry, meaning `from`/`to`, `center` and `radius`, and not the angle. `paintToLocalUnits.test.ts` pins this with \"moves a conic center but leaves its angle alone\". It also matches CSS `conic-gradient`. The renderer's sweep is uniform in angle, so mapping only the start ray would still leave the rest of the sweep inconsistent.",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] async readback decodes with the caller's mutable rect (scour): fixed cc20ce3511",
+     "sha": "cc20ce3511"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour45-renderer.part2-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3200,
+     "total": 3200
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.9756319999999998,
+   "minutes": 16.7791
+  },
+  {
+   "n": 2,
+   "on": "da2de6b257b9685416c783b9f6e6d0e9dc263abd",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.ts",
+      "packages/renderer/src/patterns/rasterizeTile.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/rasterizeTile.ts",
+      "packages/renderer/src/patterns/index.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.ts",
+      "packages/renderer/src/patterns/rasterizeTile.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/retain/contentBounds.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/retain/tileCull.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/spriteSheet.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/textCommand.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] Tile size has no upper bound (scour): fixed 4aefffa128",
+     "sha": "4aefffa128"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] `createTilePattern` rejects a size below 1 before rounding it (scour): fixed 297800bbe1",
+     "sha": "297800bbe1"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] Chunks count is capped at s², which still hangs on a large tile (scour): fixed d0e205541b",
+     "sha": "d0e205541b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Chunks scatter stops at the first chunk that covers the tile (scour): fixed 68d213730b",
+     "sha": "68d213730b"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] `commandsBounds` adds cull slack in units, not pixels (scout): fixed e8d2381449",
+     "sha": "e8d2381449"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] `cullToTile` makes new group copies on every redraw (scour): fixed 3c3c5b6bdd",
+     "sha": "3c3c5b6bdd"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] `frameRect` gives a NaN rect for `columns: 0` and an off-grid rect for a negative or fractional index (scour): fixed 36d3a7dc30",
+     "sha": "36d3a7dc30"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] `textBoxOf` spreads every line into `Math.min` (scour): fixed 7573badef8",
+     "sha": "7573badef8"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour45-renderer.part2-b2",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4555,
+     "total": 4555
+    },
+    "gui": true,
+    "repairs": 2
+   },
+   "repairs": 2,
+   "costUsd": 2.5400134000000003,
+   "minutes": 18.425616666666667
+  }
+ ]
+}

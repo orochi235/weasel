@@ -97,3 +97,26 @@ describe('moveAction with snapToContainer, a group and its own child both dragge
     expect(scene.get(child)!.parent).toBe(group);
   });
 });
+
+describe('moveAction with snapToContainer into a container on a higher layer', () => {
+  it('moves the node onto the container\'s layer, in one undo step', () => {
+    const scene = createScene<object, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const target = scene.add({ kind: 'group', layer: 'top', data: {}, pose: box(200, 0, 200, 200) });
+    const leaf = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: box(0, 0) });
+    const opts: BindingOptions = {
+      behaviors: [
+        snapToContainer<RectPose>({
+          dwellMs: 300, isInstant: () => true,
+          findTarget: (_id, wx) => (wx > 200 ? { parentId: target, slotPose: box(210, 10) } : null),
+        }) as never,
+      ],
+    };
+    const s = scene as unknown as S;
+    const handle = (moveAction.invoker as OngoingInvoker).start(ctx(s, [leaf]), opts) as OngoingHandle;
+    handle.onMove!(ctx(s, [leaf], DRAG));
+    const entries = scene.historyEntries().length;
+    handle.onEnd!(ctx(s, [leaf], DRAG), 'commit');
+    expect(scene.get(leaf)).toMatchObject({ parent: target, layer: 'top' });
+    expect(scene.historyEntries().length - entries).toBe(1);
+  });
+});

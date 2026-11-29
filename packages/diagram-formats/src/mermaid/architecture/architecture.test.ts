@@ -176,3 +176,28 @@ describe('writing connector parts Mermaid architecture diagrams hold no place fo
     expect(writeArchitecture({ pages: [{ ...p, data: { ...p.data, edges } }] }).warnings).toContain('Mermaid architecture diagrams have no styles; colors were dropped.');
   });
 });
+
+describe('an edge whose routed sides are not a service\'s n, s, e or w', () => {
+  it('warns that they were written as its right and left', () => {
+    const { text, warnings } = writeArchitecture({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', routedPorts: { from: 'ne', to: 'sw' } }],
+    } }] });
+    expect(text).toContain('a:R --> L:b');
+    expect(warnings).toContain('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
+  });
+});
+
+describe('a page running other than right', () => {
+  it('warns that its direction was dropped, and writes none for one running right', () => {
+    const doc = (direction: 'down' | 'right') => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, direction, data: { nodes: [{ id: 'a' }], edges: [] } }] });
+    expect(writeArchitecture(doc('down')).warnings).toContain('Mermaid architecture diagrams have no direction; they read back running right.');
+    expect(writeArchitecture(doc('right')).warnings).toEqual([]);
+  });
+});
+
+describe('ids the architecture reader takes', () => {
+  it('are written as they are: a leading digit and a hyphen', () => {
+    const doc = readArchitecture('architecture-beta\n  service node-1(server)\n  service 1(server)\n  node-1:R -- L:1').document;
+    expect(page(writeArchitecture(doc).text).data.nodes.map((n) => n.id).sort()).toEqual(['1', 'node-1']);
+  });
+});

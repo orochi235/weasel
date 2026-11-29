@@ -1,11 +1,14 @@
 import { createModeRegistry, modeLabel, type ModeRegistry } from '@weasel-js/modes';
 import type { ModeDefinition } from '@weasel-js/modes';
-import type { History, Journal } from '@weasel-js/history';
+import type { History, Journal, Op } from '@weasel-js/history';
 
 export interface CreateModeMachineOptions {
   modes: readonly ModeDefinition[];
   history: History;
+  /** The mode the machine opens in, entered as `enterMode` would enter it. Defaults to normal. */
   initial?: string;
+  /** The target `initial` is entered on. */
+  initialTargetId?: string | null;
   /** Whether a soft mode keeps its edits in a journal of its own, which undo steps while the mode
    *  is open and which lands on `history` as one entry when it closes. Read on entry. Without
    *  one, each edit is an entry on `history`. Defaults to true. */
@@ -38,7 +41,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   const { history } = opts;
   const registry = createModeRegistry({
     modes: opts.modes,
-    initial: opts.initial ?? 'normal',
+    initial: 'normal',
   });
 
   let active = false;
@@ -46,6 +49,15 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   let activeTargetId: string | null = null;
   /** In a soft mode with no journal: the id its first entry on `history` gets. */
   let firstEntryId = 0;
+  /** In a soft mode with no journal: the undo stack's ids at entry, oldest first, and the forward ops
+   *  of each of them the mode undid, so Discard can apply them again once a new edit has dropped them. */
+  let entryIds: readonly number[] = [];
+  const undoneBeforeEntry = new Map<number, { label: string; ops: readonly Op[] }>();
+  /** In a soft mode with no journal: the entry on top at entry, and, once an edit in the mode has coalesced
+   *  into it (as a text edit joining its insert does on purpose), its forward ops and what the mode added. */
+  let topAtEntryId: number | undefined;
+  let coalesced: { label: string; ops: readonly Op[]; added: Op[] } | null = null;
+  let stopObserving: (() => void) | null = null;
 
   function enterMode(id: string, args: EnterModeArgs): void {
     if (id === 'normal') return;
@@ -58,6 +70,21 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     const tid = args.targetId ?? null;
     if (def.kind === 'soft' && opts.journalSoftModes?.() === false) {
       firstEntryId = history.nextEntryId();
+      entryIds = history.entries().undo.map((e) => e.id);
+      topAtEntryId = entryIds[entryIds.length - 1];
+      stopObserving = history.observe((step) => {
+        if (step.kind === 'coalesce') {
+          for (const e of step.entries) {
+            if (e.id !== topAtEntryId) continue;
+            coalesced = { label: e.label, ops: e.ops, added: [...(coalesced?.added ?? []), ...e.applied] };
+          }
+          return;
+        }
+        if (step.kind !== 'undo' && step.kind !== 'goto') return;
+        for (const e of step.entries) {
+          if (e.id < firstEntryId) undoneBeforeEntry.set(e.id, { label: e.label, ops: e.ops });
+        }
+      });
     } else {
       activeJournal = history.beginJournal({ targetId: tid ?? undefined, label: def.id });
     }
@@ -67,6 +94,12 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   }
 
   function reset(): void {
+    stopObserving?.();
+    stopObserving = null;
+    undoneBeforeEntry.clear();
+    entryIds = [];
+    topAtEntryId = undefined;
+    coalesced = null;
     active = false;
     activeJournal = null;
     activeTargetId = null;
@@ -79,16 +112,46 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     reset();
   }
 
-  /** Undo every entry pushed on `history` since the mode began. */
-  function undoSinceEntry(): void {
-    let depth = history.undoDepth();
-    while (depth > 0 && history.entries().undo[depth - 1]!.id >= firstEntryId) {
+  const topId = (stack: readonly { id: number }[]): number | undefined => stack[stack.length - 1]?.id;
+
+  /** Return `history` to where it stood at entry: undo every entry pushed since, leaving none of them to
+   *  redo, then bring back each entry from before the mode that the mode undid. */
+  function discardSinceEntry(): void {
+    for (let top = topId(history.entries().undo); top !== undefined && top >= firstEntryId;) {
       history.undo();
-      const after = history.undoDepth();
-      if (after >= depth) break;
-      depth = after;
+      const after = topId(history.entries().undo);
+      if (after === top) break;
+      top = after;
+    }
+    const next = topId(history.entries().redo);
+    if (next !== undefined && next >= firstEntryId) history.dropRedo();
+    restoreTopAtEntry();
+    const top = topId(history.entries().undo);
+    const start = top === undefined ? 0 : entryIds.indexOf(top) + 1;
+    if (start === 0 && top !== undefined) return;
+    for (let k = start; k < entryIds.length; k++) {
+      const id = entryIds[k]!;
+      if (topId(history.entries().redo) === id) {
+        history.redo();
+        continue;
+      }
+      const lost = undoneBeforeEntry.get(id);
+      if (!lost) break;
+      history.applyOps([...lost.ops], lost.label);
     }
   }
+
+  /** Take out what the mode coalesced into the entry on top at entry, leaving one entry in its place
+   *  whose undo returns to where that entry's did. */
+  function restoreTopAtEntry(): void {
+    if (!coalesced || topId(history.entries().undo) !== topAtEntryId) return;
+    const { label, ops, added } = coalesced;
+    history.undo();
+    history.dropRedo();
+    history.applyOps([...ops, ...added.map((op) => op.invert()).reverse()], label);
+  }
+
+  if (opts.initial !== undefined) enterMode(opts.initial, { targetId: opts.initialTargetId ?? null });
 
   const isSoft = (): boolean => active && registry.current().kind === 'soft';
 
@@ -114,7 +177,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     discardMode() {
       if (!isSoft()) return;
       if (activeJournal) activeJournal.cancel();
-      else undoSinceEntry();
+      else discardSinceEntry();
       reset();
     },
   };

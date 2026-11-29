@@ -1,4 +1,4 @@
-import { shownInPass } from '@weasel-js/clock';
+import { seekInPass, shownInPass } from '@weasel-js/clock';
 import { spanOf, type TrialClock } from './trialClock';
 
 /**
@@ -119,10 +119,7 @@ export function transportControl(
       if (playingNow()) clock.rate = signed(kept.speed, backward);
     },
     seek(ms) {
-      if (!scrubs) return;
-      const within = ms - clock.origin;
-      if (within >= length) clock.seek(passStart + length, 'end');
-      else clock.seek(passStart + Math.max(within, 0));
+      if (scrubs) seekInPass(clock, ms);
     },
   };
   return control;
