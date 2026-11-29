@@ -14,7 +14,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from '../core/viewport/view';
 import { createEmitter } from '@weasel-js/registry';
 import { CANVAS_CONTEXT_ATTRIBUTES } from './contextAttributes';
-import { chooseBackend, rememberBackend, subscribeDeviceLost, type CanvasBackend } from './canvasBackend';
+import { chooseBackend, forgetLostDevice, rememberBackend, subscribeDeviceLost, type CanvasBackend } from './canvasBackend';
 import { isRefused, refuse, refuseTile } from './canvasRefusals';
 import { registerShaders } from './registerShaders';
 
@@ -22,6 +22,8 @@ export type { CanvasBackend } from './canvasBackend';
 
 /** The live renderers painting into each element, across every lease. */
 const TENANTS: WeakMap<HTMLCanvasElement, Set<WeaselRenderer>> = new WeakMap();
+/** The device each WebGPU renderer was built on. */
+const DEVICE_OF: WeakMap<WeaselRenderer, GPUDevice> = new WeakMap();
 
 /** A renderer painting into the canvas, if any lease holds one. */
 export function cachedCanvasRenderer(canvas: HTMLCanvasElement): WeaselRenderer | undefined {
@@ -183,7 +185,9 @@ function createWebGPU(canvas: HTMLCanvasElement, device: GPUDevice, setup: Rende
   const context = canvas.getContext('webgpu') as GPUCanvasContext | null;
   if (!context) return null;
   try {
-    return new WeaselRenderer({ gpu: { device, canvas, context }, ...setup });
+    const renderer = new WeaselRenderer({ gpu: { device, canvas, context }, ...setup });
+    DEVICE_OF.set(renderer, device);
+    return renderer;
   } catch (e) {
     refuse(canvas, asked, e);
     return null;
@@ -254,6 +258,8 @@ export function leaseCanvasRenderer(defaults: { backend?: () => CanvasBackend } 
 
     // A lost WebGPU device does not come back: rebuild on the next one.
     const gone = held?.renderer.backend === 'webgpu' && held.renderer.isContextLost();
+    // The device's own loss reaction may not have run yet: drop it now, or the rebuild lands on it.
+    if (gone && held) forgetLostDevice(DEVICE_OF.get(held.renderer));
     if (held && (gone || held.canvas !== canvas || held.shared !== shared)) {
       free(held);
       held = null;

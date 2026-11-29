@@ -59,6 +59,11 @@ function rendererDevice(): DeviceState {
   return pending;
 }
 
+/** Stop handing out `device`, which a renderer found lost before the device's loss reaction ran. */
+export function forgetLostDevice(device: GPUDevice | undefined): void {
+  if (device !== undefined && deviceState?.status === 'ready' && deviceState.device === device) deviceState = null;
+}
+
 /** The kind each canvas took when its first renderer was built. */
 const CHOSEN: WeakMap<HTMLCanvasElement, RendererBackend> = new WeakMap();
 
