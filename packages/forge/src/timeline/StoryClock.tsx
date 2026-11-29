@@ -29,10 +29,13 @@ export function useOwnClock(spec: TimelineSpec | null): ClockHandle | null {
   }
   const latest = useLatest(spec);
   const key = keyOf(spec);
-  const declared = useRef(key);
+  // Keyed by clock too: one made afresh in the render is already built from `key`.
+  const declared = useRef({ clock: current, key });
   useEffect(() => {
-    if (!current || !latest.current || key === declared.current) return;
-    declared.current = key;
+    if (!current || !latest.current) return;
+    const was = declared.current;
+    declared.current = { clock: current, key };
+    if (was.clock !== current || key === was.key) return;
     current.declare(clockSpecOf(latest.current));
   }, [current, key, latest]);
   return current;

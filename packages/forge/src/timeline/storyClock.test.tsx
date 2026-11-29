@@ -1,14 +1,16 @@
-import { act, renderHook } from '@testing-library/react';
-import { type Clock, createClock } from '@weasel-js/clock';
+import { act, render, renderHook } from '@testing-library/react';
+import { type Clock, type ClockHandle, createClock } from '@weasel-js/clock';
 import { HeldClock, type Instrument, Lab } from '@weasel-js/labkit';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { type ReactNode, useContext } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { installResizeObserver } from '../shell/labHarness';
 import { clockSpecOf } from './clockSpec';
 import { ClockContext, usePlayhead, useTimeline } from './context';
 import { shownTime } from './shown';
+import { useOwnClock, WithStoryClock } from './StoryClock';
+import type { LoadedStory } from '../story/types';
 import type { TimelineSpec } from './types';
 
 const ran = (spec: TimelineSpec, ms: number) => {
@@ -157,5 +159,33 @@ describe('a story clock inside a lab', () => {
     for (let t = 0; t <= 160; t += 16) act(() => clock.sync(t));
     expect(clock.elapsed).toBeGreaterThan(0);
     expect(renders).toBe(before);
+  });
+});
+
+describe("a story's own clock", () => {
+  it('does not redeclare a clock made afresh when the timeline comes back after going', () => {
+    const declares: unknown[] = [];
+    const patched = new WeakSet<object>();
+    const hook = renderHook(
+      ({ spec }: { spec: TimelineSpec | null }) => {
+        const handle = useOwnClock(spec);
+        if (handle && !patched.has(handle)) {
+          patched.add(handle);
+          const declare = handle.declare.bind(handle);
+          handle.declare = (next) => {
+            declares.push(next);
+            declare(next);
+          };
+        }
+        return handle;
+      },
+      { initialProps: { spec: { duration: 1000 } as TimelineSpec | null } },
+    );
+    hook.rerender({ spec: { duration: 2000 } });
+    expect(declares).toHaveLength(1);
+    hook.rerender({ spec: null });
+    hook.rerender({ spec: { duration: 1000 } });
+    expect(hook.result.current?.clock.duration).toBe(1000);
+    expect(declares).toHaveLength(1);
   });
 });
