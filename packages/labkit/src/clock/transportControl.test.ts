@@ -75,3 +75,16 @@ describe('transportControl starting a played-out run over', () => {
     expect(handle.clock.rate).toBe(1);
   });
 });
+
+describe('transportControl in the shorter last pass of a fractional loop', () => {
+  it('ends the bar at the end of the run and seeks within it', () => {
+    const { clock } = createTrialClock({ duration: 1000, loop: 2.5 });
+    clock.seek(2200);
+    const control = transportControl(clock, held, () => {});
+    expect(control.length).toBe(500);
+    control.seek(300);
+    expect(clock.elapsed).toBe(2300);
+    transportControl(clock, held, () => {}).seek(800);
+    expect(clock.ended).toBe(true);
+  });
+});

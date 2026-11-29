@@ -16,7 +16,7 @@ export interface TransportControl {
   readonly start: number;
   /** The shown time, ms: `origin` plus the time within the current pass. */
   readonly playhead: number;
-  /** ms per pass; for a run with no end, the time played so far. */
+  /** ms the current pass runs, shorter in a fractional loop's last; for a run with no end, the time played so far. */
   readonly length: number;
   /** Whether the playhead can be moved and the direction flipped. */
   readonly scrubs: boolean;
@@ -55,6 +55,8 @@ export function transportControl(
   const finite = Number.isFinite(clock.duration) && clock.duration > 0;
   const passStart = finite ? clock.pass * clock.duration : 0;
   const scrubs = clock.seekable && finite;
+  // A fractional loop count makes the last pass the shorter rest of the run.
+  const length = finite ? Math.min(clock.duration, spanOf(clock) - passStart) : clock.elapsed;
   const signed = (speed: number, backward: boolean): number =>
     backward && clock.seekable ? -speed : speed;
   const playing = clock.rate !== 0;
@@ -65,7 +67,7 @@ export function transportControl(
     touched: held.touched ?? false,
     start: clock.origin,
     playhead: clock.origin + (finite ? clock.phase * clock.duration : clock.elapsed),
-    length: finite ? clock.duration : clock.elapsed,
+    length,
     scrubs,
     touch,
     play() {
@@ -111,7 +113,7 @@ export function transportControl(
     seek(ms) {
       if (!scrubs) return;
       const within = ms - clock.origin;
-      if (within >= clock.duration) clock.seek((clock.pass + 1) * clock.duration, 'end');
+      if (within >= length) clock.seek(passStart + length, 'end');
       else clock.seek(passStart + Math.max(within, 0));
     },
   };
