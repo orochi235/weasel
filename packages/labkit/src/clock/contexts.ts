@@ -8,8 +8,14 @@ export const ClockRegistryContext = createContext<ClockRegistry | null>(null);
  *  is not made yet, so it resolves to none rather than to another trial's. */
 export const PENDING_CLOCK: unique symbol = Symbol('pending trial clock');
 
-/** The clock of the trial a component renders inside, when it has one. */
-export const TrialClockContext = createContext<ClockHandle | typeof PENDING_CLOCK | null>(null);
+/** Stands in the {@link TrialClockContext} of a trial that declares no clock,
+ *  so it resolves to none rather than to the lab's or the focused trial's. */
+export const NO_CLOCK: unique symbol = Symbol('trial without a clock');
+
+/** The clock of the trial a component renders inside, when it has one; null outside every trial. */
+export const TrialClockContext = createContext<
+  ClockHandle | typeof PENDING_CLOCK | typeof NO_CLOCK | null
+>(null);
 
 /** Where the trial around a component keeps its outermost element, which the
  *  trial's clock registers as the element showing it. */

@@ -3423,11 +3423,16 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): a trial transport's Play, and `<TrialTransport replay>`, start a played-out run over
   in the direction it plays: a run played backward to its start seeks to its end and plays backward, and an ended
-  clock that is not seekable is reset (`handle.reset()`) and played from its start. Limiting `replay` to seekable
+  clock is reset (`handle.reset()`) and played from where it opens, a seekable one from 0 when it opens at its `'end'`
+  (2026-11-28; a seekable one had gone back to 0 always). Limiting `replay` to seekable
   clocks in its doc, and leaving Play inert there, was the alternative.
 - 2026-11-20 (the fixer's call): a clock's transport hold takes each speed a redeclaration gives the clock until a
   transport sets a speed of its own; working the clock otherwise (a pause, a loop toggle, a seek) does not stop it
   following. Following only while the hold is untouched was the alternative.
+- 2026-11-28 (the fixer's call): a clock's transport hold takes the speed and direction of each rate a playing clock
+  is given, a direct `clock.rate` write included, without counting it as a speed a transport set; and a declared
+  speed the hold follows is applied to a playing clock's rate at once. Showing the held speed beside a clock running
+  at another until the next pause and play was the alternative.
 ## Audit round fifty (2026-11-20): labkit's config
 
 - 2026-11-20 (the fixer's call): a field of `f.object`, the item of `f.list` or `f.map`, or a variant of `f.union`
@@ -4447,3 +4452,12 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): `describePresets` files a preset under the package whose list holds it, even when a
   preset of an earlier package includes it; only a preset no package lists takes its includer's package. Filing it
   under the first package to reach it, as a test pinned, was the alternative.
+
+## Audit scour fix thirty-eight (2026-11-28): labkit's clock
+
+- 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable, held before the time the clock
+  opens at, warns once per declaration and shows where it opens. Throwing, or sweeping `<ClockFrames>` from the
+  clock's start rather than from 0, were the alternatives.
+- 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable runs a time past a run that ends to
+  its end, and throws a `RangeError` for `Infinity` on an endless run, as `seek` does there. Running it as far as some
+  cap of frames was the alternative.

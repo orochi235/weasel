@@ -19,8 +19,9 @@ export interface TransportHoldStore {
 }
 
 /** The hold every transport over `clock` shares, opened on the rate the clock
- *  runs at, or at its `speed` forward for one that is paused. Until a transport
- *  sets a speed, it takes the clock's `speed` each time a declaration changes it. */
+ *  runs at, or at its `speed` forward for one that is paused, and taking the rate of a playing clock whenever it
+ *  changes. Until a transport sets a speed, it takes the clock's `speed` each time a declaration changes it, and
+ *  plays a playing clock at that speed. */
 export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStore => {
   let hold: TransportHold = {
     speed: Math.abs(clock.rate) || clock.speed,
@@ -31,9 +32,16 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
   let chosen = false;
   let declared = clock.speed;
   clock.subscribe(() => {
-    if (Object.is(clock.speed, declared)) return;
-    declared = clock.speed;
-    if (!chosen && !Object.is(declared, hold.speed)) replace({ ...hold, speed: declared });
+    if (!Object.is(clock.speed, declared)) {
+      declared = clock.speed;
+      if (!chosen && !Object.is(declared, hold.speed)) {
+        replace({ ...hold, speed: declared });
+        if (clock.rate !== 0) clock.rate = Math.sign(clock.rate) * declared;
+      }
+    }
+    const rate = clock.rate;
+    if (rate !== 0 && (!Object.is(Math.abs(rate), hold.speed) || rate < 0 !== hold.backward))
+      replace({ ...hold, speed: Math.abs(rate), backward: rate < 0 });
   });
   const replace = (next: TransportHold): void => {
     hold = next;

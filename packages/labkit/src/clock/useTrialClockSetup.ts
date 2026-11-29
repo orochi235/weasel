@@ -1,6 +1,7 @@
-import { declaredSpeed, holdPosition } from '@weasel-js/clock';
+import { holdPosition } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
+import { onLeave } from '@weasel-js/storage';
 import {
   useContext,
   useEffect,
@@ -13,13 +14,15 @@ import { useStore } from 'zustand/react';
 import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
-import { ClockRegistryContext, PENDING_CLOCK } from './contexts';
+import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
 import {
   type ClockCapability,
   type ClockPosition,
   clockPosition,
-  createTrialClock,
   declaredClock,
+  declaredShape,
+  openingShape,
+  reopenTrialClock,
   type TrialClockHandle,
 } from './trialClock';
 
@@ -27,17 +30,25 @@ interface Held {
   handle: TrialClockHandle;
   /** Where a reopened clock stood, when its first run could not reach it. */
   reopenAt: ClockPosition | null;
+  /** The declaration the clock opened from. */
+  declared: ClockCapability;
 }
 
-const shape = (s: ClockCapability): string =>
-  `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}`;
-
 function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
-  const handle = createTrialClock(spec, at);
+  const handle = reopenTrialClock(spec, at);
   return {
     handle,
     reopenAt: at && handle.clock.elapsed !== at.elapsed ? at : null,
+    declared: spec,
   };
+}
+
+/** `held`'s clock, last declared `from`, opened again from `spec` where it stands; paused, if it ran backward and
+ *  `spec` cannot. */
+function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
+  const { duration, origin } = from;
+  const at = clockPosition(held.handle.clock, duration, origin);
+  return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
 }
 
 /** Where {@link useSeededClock} keeps its clock, outside React state. Shaped
@@ -57,32 +68,39 @@ function createSlot() {
 }
 
 /**
- * The clock `make` opens while `live`, made in a layout effect so a render
+ * The clock `make` opens while `opening` is not null, made in a layout effect so a render
  * makes none and StrictMode's second effect pass reuses the first one's. It
  * opens at `seed` when it is the first of the mount, or when `seed` changed
- * while there was none (a snapshot load turning it back on); else fresh.
+ * while there was none (a snapshot load turning it back on); else fresh. A new
+ * `opening` while there is one has `remake` open it again.
  */
 function useSeededClock(
-  live: boolean,
+  opening: string | null,
   seed: ClockPosition | undefined,
   make: (at: ClockPosition | undefined) => Held | null,
+  remake: (held: Held) => Held | null,
 ): Held | null {
   const [slot] = useState(createSlot);
-  const held = useSyncExternalStore(slot.subscribe, slot.get);
+  const held = useSyncExternalStore(slot.subscribe, slot.get, slot.get);
   /** The seed as the last clock was dropped; null before the mount's first. */
   const dropped = useRef<{ seed: ClockPosition | undefined } | null>(null);
-  const latest = useLatest({ make, seed });
+  const openedFor = useRef<string | null>(null);
+  const latest = useLatest({ make, remake, seed });
   useLayoutEffect(() => {
-    const { make, seed } = latest.current;
-    if (!live) {
-      if (slot.get()) dropped.current = { seed };
+    const { make, remake, seed } = latest.current;
+    const now = slot.get();
+    if (opening === null) {
+      if (now) dropped.current = { seed };
       slot.set(null);
       return;
     }
-    if (slot.get()) return;
-    slot.set(make(dropped.current === null || dropped.current.seed !== seed ? seed : undefined));
-  }, [live, latest, slot]);
-  return live ? held : null;
+    if (now && openedFor.current === opening) return;
+    openedFor.current = opening;
+    if (now) slot.set(remake(now));
+    else
+      slot.set(make(dropped.current === null || dropped.current.seed !== seed ? seed : undefined));
+  }, [opening, latest, slot]);
+  return opening === null ? null : held;
 }
 
 interface Args {
@@ -101,12 +119,13 @@ interface Args {
  * `record.clock` seeds the first clock of a mount, and a later one when it was
  * written while there was none; a write while there is one, this tab's or
  * another's, leaves the clock where it stands. `provided` is what the trial
- * puts in `TrialClockContext`: the handle, or {@link PENDING_CLOCK} for a
- * declared clock not made yet, which it is for the trial's first render.
+ * puts in `TrialClockContext`: the handle, {@link PENDING_CLOCK} for a
+ * declared clock not made yet, which it is for the trial's first render, or
+ * {@link NO_CLOCK} for a trial that declares none.
  */
 export function useTrialClockSetup({ instrument, config, record, store, target }: Args): {
   handle: TrialClockHandle | null;
-  provided: TrialClockHandle | typeof PENDING_CLOCK | null;
+  provided: TrialClockHandle | typeof PENDING_CLOCK | typeof NO_CLOCK;
 } {
   const clocks = useContext(ClockRegistryContext);
   const updateTrialClock = useStore(store, (s) => s.updateTrialClock);
@@ -118,24 +137,36 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     );
 
   const declaredSpec = useLatest(spec);
-  const held = useSeededClock(spec !== null, record.clock, (at) => {
-    const declared = declaredSpec.current;
-    return declared ? open(declared, at) : null;
-  });
-  const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);
-
-  const declaredShape = spec ? shape(spec) : null;
+  /** The declaration the clock last took up, by the handle it went to. */
   const lastDeclared = useRef<{
     handle: TrialClockHandle;
     shape: string;
+    spec: ClockCapability;
   } | null>(null);
+  const held = useSeededClock(
+    spec ? openingShape(spec) : null,
+    record.clock,
+    (at) => {
+      const declared = declaredSpec.current;
+      return declared ? open(declared, at) : null;
+    },
+    (was) => {
+      const declared = declaredSpec.current;
+      const last = lastDeclared.current;
+      const from = last?.handle === was.handle ? last.spec : was.declared;
+      return declared ? reopen(was, from, declared) : null;
+    },
+  );
+  const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);
+
+  const shape = spec ? declaredShape(spec) : null;
   useLayoutEffect(() => {
-    if (!held || !spec || declaredShape === null) return;
+    if (!held || !spec || shape === null) return;
     const last = lastDeclared.current;
-    lastDeclared.current = { handle: held.handle, shape: declaredShape };
-    if (last?.handle !== held.handle || last.shape === declaredShape) return;
+    lastDeclared.current = { handle: held.handle, shape, spec };
+    if (last?.handle !== held.handle || last.shape === shape) return;
     held.handle.declare(spec);
-  }, [held, declaredShape, spec]);
+  }, [held, shape, spec]);
 
   useEffect(() => {
     if (!handle || !clocks) return;
@@ -145,12 +176,19 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
   useEffect(() => {
     if (!handle || onLab) return;
     const { clock } = handle;
-    return clock.subscribe(() =>
+    const write = () =>
       updateTrialClock(
         record.id,
         clockPosition(clock, declaredSpec.current?.duration, declaredSpec.current?.origin),
-      ),
-    );
+      );
+    // A playing clock notifies only when its run changes, so where it stands is written again as the page goes;
+    // captured, so it lands ahead of the lab storage's own flush.
+    const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
+    const stop = clock.subscribe(write);
+    return () => {
+      stopLeave();
+      stop();
+    };
   }, [handle, onLab, record.id, updateTrialClock, declaredSpec]);
 
   useEffect(() => {
@@ -159,5 +197,5 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
   }, [held]);
 
   const pending = !onLab && spec !== null && held === null;
-  return { handle, provided: pending ? PENDING_CLOCK : handle };
+  return { handle, provided: pending ? PENDING_CLOCK : (handle ?? NO_CLOCK) };
 }

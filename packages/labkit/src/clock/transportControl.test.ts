@@ -1,3 +1,4 @@
+import { shownInPass } from '@weasel-js/clock';
 import { describe, expect, it } from 'vitest';
 import { transportControl } from './transportControl';
 import { createTrialClock } from './trialClock';
@@ -5,7 +6,11 @@ import { createTrialClock } from './trialClock';
 const held = { speed: 1, backward: false };
 
 describe('transportControl over a clock with an origin', () => {
-  const { clock } = createTrialClock({ duration: 3000, origin: -1000, seekable: true });
+  const { clock } = createTrialClock({
+    duration: 3000,
+    origin: -1000,
+    seekable: true,
+  });
   const control = () => transportControl(clock, held, () => {});
 
   it('reads the playhead as shown time', () => {
@@ -27,5 +32,97 @@ describe('transportControl over a clock with an origin', () => {
     expect(transportControl(slow, { speed: slow.speed, backward: false }, () => {}).speed).toBe(
       0.5,
     );
+  });
+});
+
+describe('transportControl over a loop of under one pass', () => {
+  it('plays a run played out backward again from the end of its one pass', () => {
+    const { clock } = createTrialClock({ duration: 1000, loop: 0.5 });
+    transportControl(clock, { speed: 1, backward: true }, () => {}).play();
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.rate).toBe(-1);
+  });
+});
+
+describe('transportControl stepping its speed', () => {
+  it('names the next offered speed each way, and none past either end', () => {
+    const { clock } = createTrialClock({ duration: 1000, speeds: [0.5, 1, 2] });
+    expect(transportControl(clock, { speed: 1, backward: false }, () => {}).speedStep(1)).toBe(2);
+    expect(transportControl(clock, { speed: 1, backward: false }, () => {}).speedStep(-1)).toBe(
+      0.5,
+    );
+    expect(
+      transportControl(clock, { speed: 2, backward: false }, () => {}).speedStep(1),
+    ).toBeUndefined();
+    expect(
+      transportControl(clock, { speed: 0.5, backward: false }, () => {}).speedStep(-1),
+    ).toBeUndefined();
+  });
+});
+
+describe('transportControl starting a played-out run over', () => {
+  it('plays an endless loop played backward to its start again from the end of its first pass', () => {
+    const { clock } = createTrialClock({ duration: 1000, loop: true });
+    transportControl(clock, { speed: 1, backward: true }, () => {}).play();
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.rate).toBe(-1);
+  });
+
+  it('replays a seekable run from where it opens, as a reset does', () => {
+    const handle = createTrialClock({ duration: 2000, start: 500 });
+    handle.clock.seek(2000);
+    transportControl(
+      handle.clock,
+      held,
+      () => {},
+      () => {},
+      handle.reset,
+    ).play();
+    expect(handle.clock.elapsed).toBe(500);
+    expect(handle.clock.rate).toBe(1);
+  });
+});
+
+describe('transportControl in the shorter last pass of a fractional loop', () => {
+  it('ends the bar at the end of the run and seeks within it', () => {
+    const { clock } = createTrialClock({ duration: 1000, loop: 2.5 });
+    clock.seek(2200);
+    const control = transportControl(clock, held, () => {});
+    expect(control.length).toBe(500);
+    control.seek(300);
+    expect(clock.elapsed).toBe(2300);
+    transportControl(clock, held, () => {}).seek(800);
+    expect(clock.ended).toBe(true);
+  });
+});
+
+describe('transportControl reading its playhead', () => {
+  it('reads the time the clock shows within its pass', () => {
+    const { clock } = createTrialClock({ duration: 0.1, loop: true, origin: 3 });
+    clock.seek(123456.7);
+    expect(transportControl(clock, held, () => {}).playhead).toBe(shownInPass(clock));
+  });
+});
+
+describe('transportControl called twice before a fresh one is made', () => {
+  it('undoes a toggle with a second toggle', () => {
+    const { clock } = createTrialClock({ duration: 1000 });
+    const control = transportControl(clock, held, () => {});
+    control.toggle();
+    expect(clock.rate).toBe(1);
+    control.toggle();
+    expect(clock.rate).toBe(0);
+  });
+
+  it('keeps a speed set when the direction is set next', () => {
+    const { clock } = createTrialClock({ duration: 1000, rate: 1 });
+    let kept = held;
+    const control = transportControl(clock, held, (next) => {
+      kept = { ...kept, ...next };
+    });
+    control.setSpeed(2);
+    control.setBackward(true);
+    expect(kept).toMatchObject({ speed: 2, backward: true });
+    expect(clock.rate).toBe(-2);
   });
 });

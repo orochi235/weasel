@@ -10,7 +10,7 @@ import { useTransportKeys } from './useTransportKeys';
 /** Props for `<TrialTransport>`. */
 export interface TrialTransportProps {
   /** The trial whose clock it plays, resolved as `useTrialClock` does: this
-   *  trial's, else the one it renders inside, else the lab's focused trial's. */
+   *  trial's, else the one it renders inside, else, outside every trial, the lab's focused trial's. */
   trialId?: string;
   /** Answer Space, the arrows, Home and End, R, and `<` / `>` on the page
    *  while focus is outside a field, a control and a canvas, which has keys

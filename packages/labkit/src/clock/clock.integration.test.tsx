@@ -96,6 +96,23 @@ describe('a trial clock in a mounted lab', () => {
     expect(screen.getByLabelText('inside')).toHaveTextContent('none');
   });
 
+  it("gives an instrument without a clock none in a lab that has one, rather than the lab's", async () => {
+    const plain: Instrument = {
+      ...timed,
+      name: 'Plain',
+      clock: undefined,
+      render: () => <Readout label="inside" />,
+    };
+    await renderSettled(
+      <Lab title="T" instruments={[plain]} clock={{ duration: 1000 }}>
+        <Readout label="outside" />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    expect(screen.getByLabelText('outside')).not.toHaveTextContent('none');
+    expect(screen.getByLabelText('inside')).toHaveTextContent('none');
+  });
+
   it("puts every trial declaring 'lab' on the lab's one clock", async () => {
     const shared: Instrument = {
       ...timed,

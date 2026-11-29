@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { RecordCache } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { valueRecord } from '../state/labRecords';
 import type { ClockCapability } from './trialClock';
 import { useLabClocks } from './useLabClocks';
 
@@ -24,5 +25,47 @@ describe('useLabClocks', () => {
     act(() => result.current.shared?.clock.seek(500));
     const [position] = [...records.values.values()];
     expect(position).toEqual({ elapsed: 500, rate: 0 });
+  });
+
+  it('comes back where its record stood once a shorter span grows to reach it', () => {
+    const records = memoryRecords();
+    records.values.set(valueRecord(null, 'lk-lab-clock'), { elapsed: 6000, rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    expect(clock.elapsed).toBe(1000);
+    act(() => {
+      clock.duration = 10_000;
+    });
+    expect(clock.elapsed).toBe(6000);
+  });
+
+  it('opens fresh from a stored position its declaration refuses', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const records = memoryRecords();
+    records.values.set(valueRecord(null, 'lk-lab-clock'), { elapsed: 500, rate: -1 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000, seekable: false }, records));
+    expect(result.current.shared?.clock.elapsed).toBe(0);
+    expect(result.current.shared?.clock.rate).toBe(0);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it('records where a playing clock stands as the page goes', () => {
+    const records = memoryRecords();
+    const { result } = renderHook(() => useLabClocks({ duration: 10_000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.rate = 1;
+      clock.sync(100);
+      clock.sync(2100);
+    });
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(records.values.get(valueRecord(null, 'lk-lab-clock'))).toEqual({
+      elapsed: clock.elapsed,
+      rate: 1,
+    });
+    expect(clock.elapsed).toBeGreaterThan(0);
   });
 });

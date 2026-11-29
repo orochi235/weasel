@@ -1,4 +1,12 @@
-import { type Clock, type ClockHandle, type ClockSpec, createClock } from '@weasel-js/clock';
+import {
+  type Clock,
+  type ClockHandle,
+  type ClockPosition,
+  type ClockSpec,
+  createClock,
+  declaredSpeed,
+} from '@weasel-js/clock';
+import { isDev } from '@weasel-js/react';
 import type { Instrument } from '../instrument/types';
 
 export { type ClockedMix, type ClockPosition, clockPosition } from '@weasel-js/clock';
@@ -11,6 +19,39 @@ export type TrialClock = Clock;
 export type TrialClockHandle = ClockHandle;
 /** A trial's clock, opened from its declaration. */
 export const createTrialClock = createClock;
+
+/** What a declaration sets that a clock takes up in place, through `declare`. */
+export const declaredShape = (s: ClockSpec): string =>
+  `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}`;
+
+/** What a declaration sets that only a clock opened from it has; a change to any of it is a new clock. */
+export const openingShape = (s: ClockSpec): string =>
+  `${s.seekable ?? true}|${s.step}|${s.start ?? 0}|${String(s.speeds ?? '')}`;
+
+/** A trial's clock reopened at `at`, a stored position, or opened fresh where the declaration refuses it: a stored
+ *  backward rate on a clock now declared not seekable, or a record edited by hand. */
+export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined): ClockHandle {
+  if (!at) return createClock(spec);
+  try {
+    return createClock(spec, at);
+  } catch (error) {
+    const fresh = createClock(spec);
+    if (isDev())
+      console.warn(
+        `[labkit] a stored clock position its declaration refuses opens fresh: ${error}`,
+      );
+    return fresh;
+  }
+}
+
+/** How long `clock`'s whole run lasts, every pass of it; a run makes at least one pass. */
+export const spanOf = (clock: Pick<TrialClock, 'duration' | 'loop'>): number =>
+  clock.duration *
+  (clock.loop === true
+    ? Number.POSITIVE_INFINITY
+    : clock.loop === false
+      ? 1
+      : Math.max(1, clock.loop));
 
 /** The clock `instrument` declares for `config`: null for none, and for one
  *  playing on the lab's clock. */

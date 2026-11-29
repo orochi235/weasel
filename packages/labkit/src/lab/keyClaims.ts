@@ -28,5 +28,6 @@ export function createKeyClaims<T>(): KeyClaims<T> {
 
 /** Whether anything claims `claims` now: its actions are registered only then, so a lab lists no keys nothing answers. */
 export function useClaimed<T>(claims: KeyClaims<T>): boolean {
-  return useSyncExternalStore(claims.subscribe, () => claims.all.size > 0);
+  const claimed = () => claims.all.size > 0;
+  return useSyncExternalStore(claims.subscribe, claimed, claimed);
 }
