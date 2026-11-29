@@ -13,3 +13,27 @@ describe('rasterizeTile with no OffscreenCanvas', () => {
     }
   });
 });
+
+describe('rasterizeTile sizes', () => {
+  function drawnSize(size: number): number | null {
+    const made: number[] = [];
+    class Offscreen {
+      constructor(w: number) { made.push(w); }
+      getContext() { return {}; }
+      transferToImageBitmap() { return {}; }
+    }
+    vi.stubGlobal('OffscreenCanvas', Offscreen);
+    try {
+      let drawn: number | null = null;
+      rasterizeTile({ size, draw: (_oc, s) => { drawn = s; } });
+      return drawn;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+
+  it('rounds a size before checking it holds a pixel', () => {
+    expect(drawnSize(0.6)).toBe(1);
+    expect(drawnSize(0.4)).toBeNull();
+  });
+});
