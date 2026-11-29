@@ -29,3 +29,12 @@ describe('transportControl over a clock with an origin', () => {
     );
   });
 });
+
+describe('transportControl over a loop of under one pass', () => {
+  it('plays a run played out backward again from the end of its one pass', () => {
+    const { clock } = createTrialClock({ duration: 1000, loop: 0.5 });
+    transportControl(clock, { speed: 1, backward: true }, () => {}).play();
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.rate).toBe(-1);
+  });
+});

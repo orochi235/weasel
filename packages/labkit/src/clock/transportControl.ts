@@ -1,4 +1,4 @@
-import type { TrialClock } from './trialClock';
+import { spanOf, type TrialClock } from './trialClock';
 
 /**
  * What a transport does to a trial clock. The clock holds one signed rate,
@@ -34,10 +34,6 @@ export interface TransportControl {
 }
 
 /** The whole run in ms: `Infinity` for one that never ends. */
-const spanOf = (clock: TrialClock): number =>
-  clock.duration *
-  (clock.loop === true ? Number.POSITIVE_INFINITY : clock.loop === false ? 1 : clock.loop);
-
 /** Whether `clock` has played out in the direction it plays, so play starts it over: a forward run at its end, a
  *  backward one at its start. */
 export function playedOut(clock: TrialClock, backward: boolean): boolean {
