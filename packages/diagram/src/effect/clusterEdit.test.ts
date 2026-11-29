@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { removeStages } from './edit';
-import { clusterStages, moveCluster, moveToCluster, nextClusterId, renameCluster, setClusterBox, dissolveCluster } from './clusterEdit';
+import { clusterContents, clusterParents, clusterStages, moveCluster, moveToCluster, nextClusterId, renameCluster, setClusterBox, dissolveCluster } from './clusterEdit';
 import type { EffectDoc, EffectStage } from './types';
 
 const stage = (id: string): EffectStage => ({ id, title: id, inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'out', type: 'image' }] });
@@ -149,5 +149,18 @@ describe('removeStages', () => {
     const next = removeStages(boxed, ['b', 'c']);
     expect(cluster(next, 'inner')).toBeUndefined();
     expect(next.clusterBoxes).toBeUndefined();
+  });
+});
+
+describe('cluster membership', () => {
+  it('counts a stage named by two clusters only in the first, where it is drawn', () => {
+    const doc: EffectDoc = { ...DOC, pipeline: { ...DOC.pipeline, clusters: [{ id: 'A', members: ['a', 'b'] }, { id: 'B', members: ['b', 'c'] }] } };
+    expect([...clusterContents(doc, 'B').stages]).toEqual(['c']);
+  });
+
+  it('gives a cluster no parent where its claim would close a loop', () => {
+    const parents = clusterParents([{ id: 'A', members: ['B', 'a'] }, { id: 'B', members: ['A', 'b'] }]);
+    expect(parents.get('B')).toBe('A');
+    expect(parents.has('A')).toBe(false);
   });
 });

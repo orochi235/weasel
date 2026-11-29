@@ -3,6 +3,7 @@ import type { Vec2 } from '@weasel-js/core/math';
 import { freshId, getOwn } from '@weasel-js/registry';
 import type { EffectDoc, EffectCluster, EffectPipeline } from './types';
 import type { Rect } from '@weasel-js/geom';
+import { claimClusters } from '../clusterTree';
 
 const clustersOf = (doc: EffectDoc): readonly EffectCluster[] => doc.pipeline.clusters ?? [];
 
@@ -34,14 +35,21 @@ export function pruneClusters(
 /** Whether cluster `id` has a box of its own, which keeps it when an edit empties it. */
 const boxed = (doc: EffectDoc, id: string): boolean => doc.clusterBoxes !== undefined && getOwn(doc.clusterBoxes, id) !== undefined;
 
-/** The cluster holding `id` directly, if any. */
-const parentOf = (clusters: readonly EffectCluster[], id: string) => clusters.find((g) => g.members.includes(id));
 
-/** Each cluster member's id, mapped to the first cluster that names it: the one it is drawn in. */
+/** Who holds what as the clusters are drawn (`claimClusters`): any member that names no cluster counts as a stage. */
+const claimsOf = (clusters: readonly EffectCluster[]) => {
+  const ids = new Set(clusters.map((g) => g.id));
+  return claimClusters(clusters, (id) => !ids.has(id));
+};
+
+/** Each cluster member's id, mapped to the cluster it is drawn in. */
 export function clusterParents(clusters: readonly EffectCluster[]): Map<string, string> {
-  const parent = new Map<string, string>();
-  for (const g of clusters) for (const m of g.members) if (!parent.has(m)) parent.set(m, g.id);
-  return parent;
+  return claimsOf(clusters).parentOf;
+}
+
+/** The stages and clusters drawn directly inside cluster `id`, in the order it names them. */
+export function clusterMembers(clusters: readonly EffectCluster[], id: string): readonly string[] {
+  return claimsOf(clusters).direct.get(id) ?? [];
 }
 
 /** How many clusters hold `id`, directly or through others, each counted once so a loop of clusters ends. */
@@ -74,7 +82,8 @@ export function clusterStages(doc: EffectDoc, given: readonly string[], label?: 
   const ids = outermost(clusters, given.filter((m) => known.has(m)));
   const id = nextClusterId(doc.pipeline);
   if (ids.length === 0) return doc;
-  const parents = new Set(ids.map((m) => parentOf(clusters, m)?.id));
+  const parent = clusterParents(clusters);
+  const parents = new Set(ids.map((m) => parent.get(m)));
   const shared = parents.size === 1 ? [...parents][0] : undefined;
   const taken = new Set(ids);
   const made: EffectCluster = { id, ...(label ? { label } : {}), members: [...ids] };
@@ -108,10 +117,10 @@ export function renameCluster(doc: EffectDoc, id: string, label: string): Effect
   }));
 }
 
-/** Whether `inner` is `outer` or inside it. Clusters holding each other in a loop end the climb. */
+/** Whether `inner` is `outer` or inside it, as the clusters are drawn. */
 function within(clusters: readonly EffectCluster[], inner: string, outer: string): boolean {
-  let at: string | undefined = inner;
-  for (let climbed = 0; at !== undefined && climbed <= clusters.length; climbed++, at = parentOf(clusters, at)?.id) if (at === outer) return true;
+  const parent = clusterParents(clusters);
+  for (let at: string | undefined = inner; at !== undefined; at = parent.get(at)) if (at === outer) return true;
   return false;
 }
 
@@ -137,19 +146,19 @@ export function setClusterBox(doc: EffectDoc, id: string, box: Rect | null): Eff
   return withClusters(doc, clustersOf(doc), box === null ? rest : { ...rest, [id]: { x: box.x, y: box.y, width: box.width, height: box.height } });
 }
 
-/** Cluster `id` and every stage and cluster inside it. */
+/** Cluster `id` and every stage and cluster drawn inside it. */
 export function clusterContents(doc: EffectDoc, id: string): { stages: Set<string>; clusters: Set<string> } {
-  const clusters = new Map(clustersOf(doc).map((g) => [g.id, g]));
+  const { direct } = claimsOf(clustersOf(doc));
   const out = { stages: new Set<string>(), clusters: new Set<string>() };
   const visit = (g: string) => {
     if (out.clusters.has(g)) return;
     out.clusters.add(g);
-    for (const m of clusters.get(g)?.members ?? []) {
-      if (clusters.has(m)) visit(m);
+    for (const m of direct.get(g)!) {
+      if (direct.has(m)) visit(m);
       else out.stages.add(m);
     }
   };
-  if (clusters.has(id)) visit(id);
+  if (direct.has(id)) visit(id);
   return out;
 }
 
