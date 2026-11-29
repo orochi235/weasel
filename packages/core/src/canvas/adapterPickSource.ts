@@ -11,6 +11,8 @@ export interface PickAdapter<TPose> {
   getPose(id: string): TPose;
   getNode(id: string): unknown;
   getChildren(parentId: string | null): readonly string[];
+  /** The scene layers, when the adapter has them: a node on one `visible: false` is not painted, so not picked. */
+  getLayers?(): readonly { id: string; visible: boolean }[];
 }
 
 /**
@@ -21,7 +23,8 @@ export interface PickAdapter<TPose> {
  *
  * A hidden subtree and the children a node consumes are not walked, and a node
  * is locked when it or a node above it says so, as `buildSceneTree` paints and
- * `nodeGates` locks. `gates` come from whichever view is picking, never from the adapter.
+ * `nodeGates` locks. `gates` come from whichever view is picking; without its `layerIsPainted`,
+ * a layer the adapter's `getLayers` reports hidden is not picked.
  */
 export function adapterPickSource<TPose>(
   adapter: PickAdapter<TPose>,
@@ -31,6 +34,7 @@ export function adapterPickSource<TPose>(
   // is the only thing that reads it.
   let parents = new Map<string, PickCandidate<TPose>>();
   let locked = new Set<string>();
+  let hiddenLayers = new Set<string>();
 
   // The adapter composes if it has a strategy; `getPose` alone is the node's
   // own pose, which is not where a framed child is drawn.
@@ -63,10 +67,12 @@ export function adapterPickSource<TPose>(
       visit(null, null, false);
       parents = next;
       locked = nextLocked;
+      hiddenLayers = new Set(adapter.getLayers?.().filter((l) => !l.visible).map((l) => l.id));
       return out;
     },
     ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),
-    ...(gates.layerIsPainted ? { layerIsPainted: gates.layerIsPainted } : {}),
+    ...(gates.layerIsPainted ? { layerIsPainted: gates.layerIsPainted }
+      : adapter.getLayers ? { layerIsPainted: (layer: string) => !hiddenLayers.has(layer) } : {}),
     ...(gates.planeOf ? { planeOf: gates.planeOf } : {}),
     poseOf: (node) => worldPose(node.id),
     isLocked: (node) => locked.has(node.id),
