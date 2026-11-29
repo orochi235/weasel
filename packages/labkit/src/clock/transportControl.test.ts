@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shownInPass } from '@weasel-js/clock';
 import { transportControl } from './transportControl';
 import { createTrialClock } from './trialClock';
 
@@ -86,5 +87,13 @@ describe('transportControl in the shorter last pass of a fractional loop', () =>
     expect(clock.elapsed).toBe(2300);
     transportControl(clock, held, () => {}).seek(800);
     expect(clock.ended).toBe(true);
+  });
+});
+
+describe('transportControl reading its playhead', () => {
+  it('reads the time the clock shows within its pass', () => {
+    const { clock } = createTrialClock({ duration: 0.1, loop: true, origin: 3 });
+    clock.seek(123456.7);
+    expect(transportControl(clock, held, () => {}).playhead).toBe(shownInPass(clock));
   });
 });

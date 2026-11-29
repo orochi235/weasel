@@ -1,3 +1,4 @@
+import { shownInPass } from '@weasel-js/clock';
 import { spanOf, type TrialClock } from './trialClock';
 
 /**
@@ -66,7 +67,7 @@ export function transportControl(
     backward: held.backward,
     touched: held.touched ?? false,
     start: clock.origin,
-    playhead: clock.origin + (finite ? clock.phase * clock.duration : clock.elapsed),
+    playhead: shownInPass(clock),
     length,
     scrubs,
     touch,
