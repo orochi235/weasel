@@ -3,6 +3,6 @@
 '@weasel-js/prefs-editor': patch
 ---
 
-A group added to an empty `PrefConditionEditor`, or left alone at its root, stays a nested group: `rootCondition` writes one group under `all` as `{ all: [group] }`.
+A lone group at `PrefConditionEditor`'s root stays nested: `rootCondition` writes it as `{ all: [group] }`, not as the root.
 
 <!-- entry: fix -->
