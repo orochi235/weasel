@@ -1,8 +1,24 @@
 /**
- * The parsing and rendering behind `gen-brand-colors.mjs`, kept apart from its
- * fetches and writes so it can be tested on fixed input.
+ * The fetching, parsing, rendering and writing behind `gen-brand-colors.mjs`,
+ * kept apart from its run so it can be tested on fixed input.
  */
 import { join } from 'node:path';
+
+/**
+ * A fetch that fails on a non-2xx answer, so a block page is never parsed as
+ * the source, and on no answer within `ms`, so a stalled source cannot hang the run.
+ */
+export async function get(url, init = {}, ms = 30_000) {
+  let r;
+  try {
+    r = await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
+  } catch (e) {
+    if (e?.name === 'TimeoutError') throw new Error(`gen-brand-colors: ${url} gave no answer in ${ms} ms`);
+    throw e;
+  }
+  if (!r.ok) throw new Error(`gen-brand-colors: ${url} answered ${r.status} ${r.statusText}`);
+  return r;
+}
 
 /** Where the tables go, from this file rather than the cwd, so the script runs from anywhere. */
 export const PALETTE_FILES = {

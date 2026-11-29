@@ -12,16 +12,9 @@
  *         the swatch images on copic.jp rather than someone's idealisation.
  */
 import { writeFileSync } from 'node:fs';
-import { PALETTE_FILES, parseCopic, parseLego, renderCopic, renderLego } from './brand-colors.mjs';
+import { PALETTE_FILES, get, parseCopic, parseLego, renderCopic, renderLego } from './brand-colors.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' };
-
-/** A fetch that fails on a non-2xx answer, so a block page is never parsed as the source. */
-async function get(url, init) {
-  const r = await fetch(url, init);
-  if (!r.ok) throw new Error(`gen-brand-colors: ${url} answered ${r.status} ${r.statusText}`);
-  return r;
-}
 
 const [legoRows, copicRows] = await Promise.all([
   get('https://brickset.com/colours/status-Current', { headers: UA }).then((r) => r.text()).then(parseLego),

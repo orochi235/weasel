@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPIC_COLORS } from '../src/palette/copicColors';
-import { PALETTE_FILES, copicCodeOrder, decodeEntities, parseCopic, parseLego, renderCopic, renderLego } from './brand-colors.mjs';
+import { PALETTE_FILES, copicCodeOrder, decodeEntities, get, parseCopic, parseLego, renderCopic, renderLego } from './brand-colors.mjs';
 
 const legoBlock = (name: string, rgb: string, type = 'Solid') =>
   `<article class='set'><a title="${name}"></a><div style="background-color:rgb(${rgb})"></div><a href='/colours/type-${type}'></a></article>`;
@@ -118,5 +118,14 @@ describe('copicCodeOrder', () => {
   it('is the order the committed table is in', () => {
     const codes = COPIC_COLORS.map((c) => c.code);
     expect(codes).toEqual([...codes].sort(copicCodeOrder));
+  });
+});
+
+describe('get', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives up on a source that never answers', async () => {
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))));
+    await expect(get('https://example.test/', {}, 10)).rejects.toThrow(/gen-brand-colors: https:\/\/example.test\/ gave no answer in 10 ms/);
   });
 });
