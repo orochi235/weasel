@@ -100,7 +100,7 @@ describe('createHistoryReader', () => {
     const state = { head, tags: [] as string[] };
     const git: Git = async (args) => {
       calls.push(args[0]!);
-      if (args[0] === 'rev-parse' && args.includes('HEAD')) return [state.head, ...(args.includes('--tags') ? state.tags : []), ''].join('\n');
+      if (args[0] === 'show-ref') return [`${state.head} HEAD`, ...state.tags, ''].join('\n');
       if (args[0] === 'rev-parse') return '/nowhere/repo\npkg/forge/\n';
       if (args[0] === 'log') return LOG;
       if (args[0] === 'name-rev') {
@@ -139,7 +139,17 @@ describe('createHistoryReader', () => {
     const { git, calls, state } = repo();
     const reader = createHistoryReader('/nowhere/repo/pkg/forge', git);
     await reader.read(['../ui/src/Badge.tsx']);
-    state.tags.push('t1');
+    state.tags.push('c1 refs/tags/v0.4.0');
+    await reader.read(['../ui/src/Badge.tsx']);
+    expect(calls.filter((call) => call === 'log')).toHaveLength(2);
+  });
+
+  it('reads again once a tag is renamed on the commit it named', async () => {
+    const { git, calls, state } = repo();
+    const reader = createHistoryReader('/nowhere/repo/pkg/forge', git);
+    state.tags.push('c1 refs/tags/v0.4.0');
+    await reader.read(['../ui/src/Badge.tsx']);
+    state.tags[0] = 'c1 refs/tags/v0.4.1';
     await reader.read(['../ui/src/Badge.tsx']);
     expect(calls.filter((call) => call === 'log')).toHaveLength(2);
   });
@@ -157,7 +167,8 @@ describe('createHistoryReader', () => {
     const log = files.map((file, i) => commit(hash(i), '2026-01-01T00:00:00Z', `A\t${file}`)).reverse().join('\n');
     const lengths: number[] = [];
     const git: Git = async (args) => {
-      if (args[0] === 'rev-parse') return args.includes('HEAD') ? 'h1\n' : '/nowhere/repo\n\n';
+      if (args[0] === 'show-ref') return 'h1 HEAD\n';
+      if (args[0] === 'rev-parse') return '/nowhere/repo\n\n';
       if (args[0] === 'log') return log;
       lengths.push(args.join(' ').length);
       return args.filter((arg) => /^[0-9a-f]{40}$/.test(arg)).map((sha) => (sha === hash(699) ? 'v2.0.0' : 'undefined')).join('\n');

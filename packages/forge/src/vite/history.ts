@@ -156,8 +156,9 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
   return {
     async read(sources) {
       try {
-        // HEAD and every tag: a release tagged onto a commit already read changes no date but does change a version.
-        const refs = (await git(['rev-parse', 'HEAD', '--tags'], root)).trim();
+        // HEAD and every tag by name and target: a release tagged onto a commit already read, or a tag renamed, changes
+        // no date but does change a version.
+        const refs = (await git(['show-ref', '--head', '--tags'], root)).trim();
         const key = [...sources].sort().join('\n');
         if (cached?.refs !== refs || cached.sources !== key) cached = { refs, sources: key, history: await load(sources) };
         return cached.history;
