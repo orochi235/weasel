@@ -1,0 +1,127 @@
+{
+ "run": 33,
+ "area": "export",
+ "commit": "a31339f298ac907995cad34f11c546d2bf32b021",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-28T18:33:56.052Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a31339f298ac907995cad34f11c546d2bf32b021",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/export/src/selectionRegion.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/export/src/selectionRegion.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/export/src/selectionRegion.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/export/src/selectionRegion.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/export/src/selectionRegion.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/export/src/exportFormats.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/export/src/regionPng.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] A selected container's box included its annotation-layer members (scour): fixed 0042a0cc44",
+     "sha": "0042a0cc44"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] `selectionRegion` left out the copies a container draws through `copiesFromPose` (scour): fixed 0042a0cc44. `carriedBounds` is now public in core, so the export and `sceneContentBounds` frame copies the same way.",
+     "sha": "0042a0cc44"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] A box with zero width or height counted as a region, and the PNG export then rejected it (scour): fixed 0042a0cc44",
+     "sha": "0042a0cc44"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] A consumed operand produced a selection region (scour): fixed 0042a0cc44",
+     "sha": "0042a0cc44"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] `shownIds` went into a consuming node's operands when that node sat on a hidden or annotation layer (scour): fixed 0042a0cc44. The test covers the hidden-layer case only. A child can't sit on a layer below its parent, so on an annotation layer the operands are annotations too and were already left out.",
+     "sha": "0042a0cc44"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Unread-option warning skipped for an override registered under the same format id (scour): fixed 1718d884cd",
+     "sha": "1718d884cd"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Strict PNG export checked only the warmup plan's losses, not the plan it writes (scour): fixed 8e7a346b39. `reportCommandLosses` is now public in core.",
+     "sha": "8e7a346b39"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour33-export-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2509,
+     "total": 2509
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.9826532000000001,
+   "minutes": 18.69735
+  }
+ ],
+ "finished": "2026-11-28T18:52:54.356Z"
+}
