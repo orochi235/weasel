@@ -105,10 +105,12 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id)));
   }
   const transposed = minimumTransposed(layoutOptions);
+  const inherited = spacingOf(layoutOptions);
   const boxOf = (g: GraphCluster): ElkNode => {
     const children = [...clusters.filter((c) => parentOf.get(c.id) === g.id).map(boxOf), ...(leaves.get(g.id) ?? [])];
     // A cluster holding nothing is a leaf to ELK, which reads a leaf's minimum the right way round.
-    return { id: elkIdOf.get(g.id)!, layoutOptions: clusterOptions(g, transposed && children.length > 0), children };
+    const own = clusterOptions(g, transposed && children.length > 0);
+    return { id: elkIdOf.get(g.id)!, layoutOptions: { ...inherited, ...own }, children };
   };
 
   const across = crossAxis(layoutOptions);
@@ -159,6 +161,13 @@ function leafOf(node: GraphNode, id: string, ports: ReadonlySet<string> | undefi
     .filter((p) => ports.has(p.id))
     .map((p) => ({ id: portId(id, p.id), x: p.point.x, y: p.point.y, width: 0, height: 0 }));
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
+}
+
+/** The spacing and node placement in `options`, which ELK reads from each compound node's own options rather than
+ *  passing them down from the root. */
+function spacingOf(options: Readonly<Record<string, string>>): Record<string, string> {
+  const held = /^(org\.eclipse\.)?elk\.(spacing\.|layered\.spacing\.|layered\.nodePlacement\.)/;
+  return Object.fromEntries(Object.entries(options).filter(([k]) => held.test(k)));
 }
 
 function clusterOptions(g: GraphCluster, transposed: boolean): Record<string, string> {

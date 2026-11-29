@@ -26,3 +26,17 @@ describe('toElk cluster minimums', () => {
     });
   }
 });
+
+describe('toElk cluster spacing', () => {
+  it('spaces nodes inside a cluster by the gaps asked for', async () => {
+    const graph = graphOf(
+      [node('a', { cluster: 'G' }), node('b', { cluster: 'G' }), node('c', { cluster: 'G' })],
+      [{ id: 'ab', from: 'a', to: 'b' }, { id: 'ac', from: 'a', to: 'c' }],
+      [{ id: 'G', members: ['a', 'b', 'c'], inset: INSET }],
+    );
+    const laid = await new ELK().layout(toElk(graph, elkRootOptions({ nodeGap: 80, rankGap: 150 })).root);
+    const [a, b, c] = laid.children![0]!.children!;
+    expect(b!.y! - (a!.y! + 40)).toBeGreaterThanOrEqual(150);
+    expect(Math.abs(c!.x! - b!.x!) - 80).toBeGreaterThanOrEqual(80);
+  });
+});
