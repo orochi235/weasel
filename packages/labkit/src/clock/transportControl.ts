@@ -60,9 +60,15 @@ export function transportControl(
   const length = finite ? Math.min(clock.duration, spanOf(clock) - passStart) : clock.elapsed;
   const signed = (speed: number, backward: boolean): number =>
     backward && clock.seekable ? -speed : speed;
-  const playing = clock.rate !== 0;
+  // Read live, so calls made before a fresh control is made build on each other.
+  const playingNow = (): boolean => clock.rate !== 0;
+  let kept = { speed: held.speed, backward: held.backward };
+  const keep = (next: { speed: number; backward: boolean }): void => {
+    kept = next;
+    hold(next);
+  };
   const control: TransportControl = {
-    playing,
+    playing: playingNow(),
     speed: held.speed,
     backward: held.backward,
     touched: held.touched ?? false,
@@ -73,34 +79,34 @@ export function transportControl(
     touch,
     play() {
       // A run played out starts over, the way a player's play does.
-      if (playedOut(clock, held.backward)) {
+      if (playedOut(clock, kept.backward)) {
         if (!clock.seekable) reset?.();
         // An endless run starts over from the end of its first pass.
-        else if (held.backward) clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
+        else if (kept.backward) clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
         else {
           reset?.();
           // A run that opens at its end starts over from its start instead.
           if (clock.ended || !reset) clock.seek(0);
         }
       }
-      clock.rate = signed(held.speed, held.backward);
+      clock.rate = signed(kept.speed, kept.backward);
     },
     pause() {
       clock.rate = 0;
     },
     toggle() {
-      if (playing) control.pause();
+      if (playingNow()) control.pause();
       else control.play();
     },
     setSpeed(speed) {
-      hold({ ...held, speed });
-      if (playing) clock.rate = signed(speed, held.backward);
+      keep({ ...kept, speed });
+      if (playingNow()) clock.rate = signed(speed, kept.backward);
     },
     speedStep(direction) {
       const speeds = clock.speeds;
       return direction > 0
-        ? speeds.find((r) => r > held.speed)
-        : [...speeds].reverse().find((r) => r < held.speed);
+        ? speeds.find((r) => r > kept.speed)
+        : [...speeds].reverse().find((r) => r < kept.speed);
     },
     stepSpeed(direction) {
       const next = control.speedStep(direction);
@@ -108,8 +114,8 @@ export function transportControl(
     },
     setBackward(backward) {
       if (!clock.seekable) return;
-      hold({ ...held, backward });
-      if (playing) clock.rate = signed(held.speed, backward);
+      keep({ ...kept, backward });
+      if (playingNow()) clock.rate = signed(kept.speed, backward);
     },
     seek(ms) {
       if (!scrubs) return;

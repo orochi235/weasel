@@ -97,3 +97,26 @@ describe('transportControl reading its playhead', () => {
     expect(transportControl(clock, held, () => {}).playhead).toBe(shownInPass(clock));
   });
 });
+
+describe('transportControl called twice before a fresh one is made', () => {
+  it('undoes a toggle with a second toggle', () => {
+    const { clock } = createTrialClock({ duration: 1000 });
+    const control = transportControl(clock, held, () => {});
+    control.toggle();
+    expect(clock.rate).toBe(1);
+    control.toggle();
+    expect(clock.rate).toBe(0);
+  });
+
+  it('keeps a speed set when the direction is set next', () => {
+    const { clock } = createTrialClock({ duration: 1000, rate: 1 });
+    let kept = held;
+    const control = transportControl(clock, held, (next) => {
+      kept = { ...kept, ...next };
+    });
+    control.setSpeed(2);
+    control.setBackward(true);
+    expect(kept).toMatchObject({ speed: 2, backward: true });
+    expect(clock.rate).toBe(-2);
+  });
+});
