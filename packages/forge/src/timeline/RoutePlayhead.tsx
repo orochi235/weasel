@@ -38,7 +38,8 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
     // none. While the span cannot hold a requested time yet, the URL keeps the request.
     let held: number | null | undefined;
     const toUrl = (): void => {
-      if (hold && hold.pending() !== null) return;
+      // Until this trial unmounts, the hash may already name the story taking over.
+      if (readRoute() !== route || (hold && hold.pending() !== null)) return;
       const time = shownTime(clock);
       const next = clock.rate !== 0 || time === clock.origin ? null : time;
       if (next === held) return;

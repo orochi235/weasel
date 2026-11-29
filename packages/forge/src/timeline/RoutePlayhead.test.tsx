@@ -45,4 +45,12 @@ describe('RoutePlayhead', () => {
     expect(a.clock.elapsed).toBe(1500);
     expect(location.hash).toBe('#/a?t=1.5');
   });
+
+  it('never writes its playhead into another story’s hash', () => {
+    history.replaceState(null, '', '#/a');
+    render(<RoutePlayhead />);
+    history.replaceState(null, '', '#/b');
+    a.clock.seek(1500);
+    expect(location.hash).toBe('#/b');
+  });
 });
