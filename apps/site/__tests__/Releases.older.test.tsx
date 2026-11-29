@@ -44,6 +44,12 @@ describe('moving between the two release pages', () => {
     expect(window.location.search).toBe('?pkg=core');
   });
 
+  it('keeps a package it does not list in the URL, so going back to the other page restores it', () => {
+    window.history.replaceState(null, '', '/?pkg=newpkg,core#__older_releases');
+    render(<OlderReleases />);
+    expect(new URLSearchParams(window.location.search).get('pkg')).toBe('newpkg,core');
+  });
+
   it('leaves the arriving entry of the other page alone on Back', () => {
     window.history.replaceState(null, '', '/?pkg=core#__older_releases');
     render(<OlderReleases />);

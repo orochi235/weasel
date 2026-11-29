@@ -160,12 +160,15 @@ describe('the filter in the URL', () => {
     expect(await titles()).toHaveLength(2);
   });
 
-  it('ignores a package name that no entry carries, as it does a name that is not a tag', async () => {
+  it('filters by only the packages it lists, and keeps the rest in the URL for the other release page', async () => {
     window.history.replaceState(null, '', '/?pkg=nonesuch,bidi');
     render(<Releases />);
     expect(chip('bidi')).toHaveAttribute('aria-pressed', 'true');
     expect(await titles()).toEqual(['bidi only']);
-    expect(new URLSearchParams(window.location.search).get('pkg')).toBe('bidi');
+    expect(new URLSearchParams(window.location.search).get('pkg')).toBe('nonesuch,bidi');
+    await userEvent.click(chip('bidi'));
+    expect(new URLSearchParams(window.location.search).get('pkg')).toBe('nonesuch');
+    expect(versions()).toEqual(['Unreleased', '1.5.0']);
   });
 });
 
@@ -204,5 +207,20 @@ describe('a version named in the URL', () => {
     expect(scrolled).toEqual(['1.5.0']);
     expect(screen.getByRole('heading', { level: 3, name: '1.5.0' }).closest('details')!.open).toBe(false);
     vi.restoreAllMocks();
+  });
+
+  it('is dropped from the URL once the filter hides it, and stays dropped', async () => {
+    window.history.replaceState(null, '', '/?v=1.5.0#__releases');
+    render(<Releases />);
+    await userEvent.click(chip('bidi'));
+    expect(new URLSearchParams(window.location.search).get('v')).toBeNull();
+    await userEvent.click(chip('bidi'));
+    expect(new URLSearchParams(window.location.search).get('v')).toBeNull();
+  });
+
+  it('is dropped at mount when the filter beside it hides it', () => {
+    window.history.replaceState(null, '', '/?pkg=bidi&v=1.5.0#__releases');
+    render(<Releases />);
+    expect(window.location.search).toBe('?pkg=bidi');
   });
 });
