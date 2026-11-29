@@ -233,3 +233,51 @@ describe('writing connector parts Mermaid class diagrams hold no place for', () 
     expect(warnings).toEqual(expect.arrayContaining(['Mermaid class diagram connectors hold no line colors, label colors, or widths; they were dropped.']));
   });
 });
+
+describe('writing a dash its dashed line does not draw', () => {
+  it('warns that it was written as the one it draws', () => {
+    const doc = (dash: number[]) => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', colors: { dash } }],
+    } }] });
+    const message = 'Mermaid class diagram lines draw one dash; other dashes were written as it.';
+    expect(writeClassDiagram(doc([10, 2])).warnings).toContain(message);
+    expect(writeClassDiagram(doc([4, 4])).warnings).not.toContain(message);
+  });
+});
+
+describe('writing a box whose name is its header row', () => {
+  it('names the class by it', () => {
+    const node: DataNode = { id: 'n1', rows: [{ kind: 'header', text: 'Order' }, { kind: 'label', text: 'id: int' }] };
+    expect(classParts(node)).toMatchObject({ name: 'Order', attributes: ['id: int'] });
+  });
+});
+
+describe('a class name written as <<…>>', () => {
+  it('reads back as the name, with no annotation added', () => {
+    const back = page(writeClassDiagram(readClassDiagram('classDiagram\n  class A["<<x>>"]').document).text);
+    expect(classParts(back.data.nodes[0]!)).toMatchObject({ name: '<<x>>', annotations: [] });
+  });
+
+  it('is the name after a class\'s annotations', () => {
+    const n: DataNode = { id: 'A', rows: [{ kind: 'label', text: '<<interface>>' }, { kind: 'label', text: '<<Service>>' }] };
+    expect(classParts(n)).toMatchObject({ name: '<<Service>>', annotations: ['interface'] });
+  });
+});
+
+describe('a class box\'s name lines past the first', () => {
+  it('are kept as members whether or not the box has two dividers', () => {
+    const rows = (dividers: number): DataNode['rows'] => [
+      { kind: 'label', text: 'A' }, { kind: 'label', text: 'B' }, { kind: 'divider' }, { kind: 'label', text: 'x' },
+      ...(dividers > 1 ? [{ kind: 'divider' } as const] : []), { kind: 'label', text: 'm()' },
+    ];
+    expect(classParts({ id: 'A', rows: rows(2) })).toMatchObject({ attributes: ['B', 'x'], methods: ['m()'] });
+    expect(classParts({ id: 'A', rows: rows(1) })).toMatchObject({ attributes: ['B', 'x'], methods: ['m()'] });
+  });
+});
+
+describe('a class note holding an ampersand before a backslash', () => {
+  it('reads back as written', () => {
+    const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 400, height: 300, data: { nodes: [{ id: 'n', outline: 'note' as const, lines: ['R&\\D'] }], edges: [] } }] };
+    expect(page(writeClassDiagram(doc).text).data.nodes[0]!.lines).toEqual(['R&\\D']);
+  });
+});

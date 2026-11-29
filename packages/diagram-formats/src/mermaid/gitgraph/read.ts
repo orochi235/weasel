@@ -15,10 +15,12 @@ const HEADER = /^gitGraph(?:\s+(LR|TB|BT))?\s*:?$/;
 
 const BRANCH_NAME = /['"]?mainBranchName['"]?\s*:\s*(?:"([^"]*)"|'([^']*)'|([^\s,}]+))/;
 
-/** A directive's settings as JSON, Mermaid's single quotes read as double ones, or null when it does not parse. */
+/** A directive's settings as JSON, Mermaid's single-quoted strings read as double-quoted ones, or null when it does not parse. */
 function directiveJson(text: string): unknown {
   try {
-    return JSON.parse(`{${text.replace(/^\s*(init|initialize)\s*:/, '"$1":').replace(/'/g, '"')}}`);
+    const quoted = text.replace(/"(?:[^"\\]|\\.)*"|'((?:[^'\\]|\\.)*)'/g, (whole, single?: string) =>
+      (single !== undefined ? JSON.stringify(single.replace(/\\'/g, "'")) : whole));
+    return JSON.parse(`{${quoted.replace(/^\s*(init|initialize)\s*:/, '"$1":')}}`);
   } catch {
     return null;
   }

@@ -139,7 +139,7 @@ describe('writing a Mermaid block diagram', () => {
     expect(text).toContain('block-beta\n  columns 3\n  block:g\n    columns 2\n    a\n  end\n  space\n  b:3\n');
     expect(page(text).layout).toMatchObject({ options: { grid: { columns: 3, clusterColumns: { g: 2 }, spans: { b: 3 }, skips: { b: 1 } } } });
     expect(warnings).toContain('Mermaid block column counts are whole numbers; others were rounded.');
-    expect(warnings).toContain('Mermaid block spaces are whole numbers from 1; others were dropped.');
+    expect(warnings).toContain('Mermaid block spaces are whole numbers; others were rounded.');
   });
 
   it('writes columns, spans, spaces, groups, and links', () => {
@@ -227,5 +227,104 @@ describe('a space before a block mentioned again', () => {
       const p = page(`block-beta\n  a\n  space\n  ${line}`);
       expect(p.layout).toMatchObject({ options: { grid: { skips: { b: 1 } } } });
     }
+  });
+});
+
+describe('writing a dash its dashed line does not draw', () => {
+  it('warns that it was written as the one it draws', () => {
+    const doc = (dash: number[]) => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', colors: { dash } }],
+    } }] });
+    const message = 'Mermaid block diagram lines draw one dash; other dashes were written as it.';
+    expect(writeBlockDiagram(doc([10, 2])).warnings).toContain(message);
+    expect(writeBlockDiagram(doc([4, 4])).warnings).not.toContain(message);
+  });
+});
+
+describe('writing a grid skip of 0', () => {
+  it('writes no space and warns of no space dropped', () => {
+    const { text, warnings } = writeBlockDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100,
+      notation: 'block', layout: { name: 'grid', options: { nodeGap: 24, rankGap: 40, grid: { skips: { b: 0 } } } }, data: { nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }], edges: [] } }] });
+    expect(text).toBe('block-beta\n  a\n  b\n');
+    expect(warnings.filter((m) => m.startsWith('Mermaid block spaces'))).toEqual([]);
+  });
+});
+
+describe('writing a page laid out as a block diagram\'s grid', () => {
+  it('warns of no layout dropped, and does for gaps it cannot write', () => {
+    const message = 'Mermaid holds no layout settings; the page\'s layout and its options were dropped.';
+    expect(writeBlockDiagram(readBlockDiagram(SYSTEM).document).warnings).not.toContain(message);
+    const p = page('block-beta\n  a b');
+    expect(writeBlockDiagram({ pages: [{ ...p, layout: { name: 'grid', options: { nodeGap: 5 } } }] }).warnings).toContain(message);
+    expect(writeBlockDiagram({ pages: [{ ...p, layout: { name: 'force' } }] }).warnings).toContain(message);
+  });
+});
+
+describe('reading a column count or span of 0', () => {
+  it('drops it, with a warning', () => {
+    const message = 'Mermaid block column counts and spans are whole numbers from 1; those of 0 were dropped.';
+    for (const text of ['block-beta\n  columns 0\n  a b', 'block-beta\n  block:g:0\n    columns 0\n    a\n  end', 'block-beta\n  a:0 b']) {
+      const { document, warnings } = readBlockDiagram(text);
+      expect(onlyPage(document).layout).toEqual({ name: 'grid', options: { nodeGap: 24, rankGap: 40, grid: {} } });
+      expect(warnings).toContain(message);
+    }
+  });
+});
+
+describe('reading a group holding no blocks before a block beside it', () => {
+  it('warns that it moved after them, as the grid places it, and not when it is last', () => {
+    const message = 'Mermaid block groups holding no blocks stand after the blocks beside them; they were moved there.';
+    expect(readBlockDiagram('block-beta\n  columns 3\n  a\n  block:g\n  end\n  b').warnings).toContain(message);
+    expect(readBlockDiagram('block-beta\n  block:o\n    block:g\n    end\n    a\n  end').warnings).toContain(message);
+    expect(readBlockDiagram('block-beta\n  a\n  b\n  block:g\n  end').warnings).not.toContain(message);
+    expect(readBlockDiagram('block-beta\n  block:o\n    block:g\n      x\n    end\n  end\n  a').warnings).not.toContain(message);
+  });
+});
+
+describe('writing a group whose id reads as one the reader mints', () => {
+  it('writes the id where the reader would mint another, so every group reads back as itself', () => {
+    const doc = (ids: string[]) => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, notation: 'block', data: {
+      nodes: ids.map((g) => ({ id: `${g}x`, lines: ['x'] })), edges: [],
+      containers: ids.map((g) => ({ id: g, role: 'container' as const, members: [`${g}x`] })),
+    } }] });
+    for (const ids of [['block-2'], ['block-2', 'block-1'], ['block-1', 'block-3'], ['block-1', 'block-2']]) {
+      const back = page(writeBlockDiagram(doc(ids)).text);
+      expect((back.data.containers ?? []).map((c) => c.id).sort()).toEqual([...ids].sort());
+    }
+    expect(writeBlockDiagram(doc(['block-1', 'block-2'])).text).not.toContain('block:');
+  });
+});
+
+describe('writing a block id holding a hyphen', () => {
+  it('keeps it, unless the line would read as a statement', () => {
+    const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, notation: 'block', data: {
+      nodes: ['web-1', 'click-a', 'direction-b'].map((id) => ({ id, lines: ['x'] })), edges: [],
+    } }] };
+    expect(page(writeBlockDiagram(doc).text).data.nodes.map((n) => n.id)).toEqual(['web-1', 'click_a', 'direction_b']);
+  });
+});
+
+describe('reading a line whose blocks and links do not take turns', () => {
+  it('names the line, for two links in a row, two blocks in a row, or a link at the end', () => {
+    for (const line of ['a --> --> b c', 'a b --> --> c', 'a b -->', 'a --> b c', 'a b --> c']) {
+      expect(() => parseBlockDiagram(`block-beta\n  ${line}`)).toThrow(`Mermaid, line 2: cannot read "${line}" as blocks joined by links`);
+    }
+    expect(parseBlockDiagram('block-beta\n  a --> b --> c').stmts[0]).toMatchObject({ kind: 'links', ends: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] });
+  });
+});
+
+describe('ids the block reader takes', () => {
+  it('are written as they are: a leading digit, a hyphen, and a dot', () => {
+    const doc = readBlockDiagram('block-beta\n  1 node-1 a.b\n  1 --> a.b').document;
+    const back = onlyPage(readBlockDiagram(writeBlockDiagram(doc).text).document);
+    expect(back.data.nodes.map((n) => n.id).sort()).toEqual(['1', 'a.b', 'node-1']);
+  });
+
+  it('keep a minted group id that a link names', () => {
+    const doc = readBlockDiagram('block-beta\n  a\n  block\n    c\n  end').document;
+    const p = onlyPage(doc);
+    const linked = { ...doc, pages: [{ ...p, data: { ...p.data, edges: [{ from: 'a', to: p.data.containers![0]!.id }] } }] };
+    const back = onlyPage(readBlockDiagram(writeBlockDiagram(linked).text).document);
+    expect(back.data.containers?.map((c) => c.id)).toEqual(['block-1']);
   });
 });

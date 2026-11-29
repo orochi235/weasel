@@ -44,9 +44,11 @@ export function writeMermaidJourney(page: PlotPage): ExportResult {
     return s.replace(syntax, '').trim();
   };
   const lines = ['journey'];
-  if (data.title?.trim()) lines.push(`  title ${plain(data.title, /[#;]/g)}`);
+  const title = data.title !== undefined ? plain(data.title, /[#;]/g) : '';
+  if (title !== '') lines.push(`  title ${title}`);
   data.sections.forEach((section, s) => {
-    if (section.name !== undefined && section.name.trim() !== '') lines.push(`  section ${plain(section.name, /[#:;]/g)}`);
+    const heading = section.name !== undefined ? plain(section.name, /[#:;]/g) : '';
+    if (heading !== '') lines.push(`  section ${heading}`);
     else if (s > 0) warnings.add('Mermaid holds a section with no name only first; its steps were written under the section before.');
     for (const t of section.tasks) {
       const score = Math.min(5, Math.max(1, Math.round(Number.isFinite(t.score) ? t.score : 1)));

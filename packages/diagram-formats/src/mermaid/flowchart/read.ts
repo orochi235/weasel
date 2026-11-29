@@ -8,7 +8,7 @@ import type { DataContainer, DataEdge, DataNode, EdgeStyle, LayoutDirection, Out
 import type { ImportResult } from '../../document';
 import { Membership, Warnings, graphPage } from '../../graphRead';
 import { readPageName } from '../common/lines';
-import { StyleSheet, checkProps, dashOf, mermaidColor, strokeWidthOf } from '../common/styles';
+import { MERMAID_DASH, StyleSheet, checkProps, dashOf, mermaidColor, strokeWidthOf } from '../common/styles';
 import { textLines } from '../common/text';
 import type { LinkHead, MermaidShape } from './lex';
 import { parseFlowchart, type MermaidLink, type MermaidNodeRef, type MermaidStmt, type StyleProps } from './parse';
@@ -44,7 +44,7 @@ export function warnMirrored(name: string, warnings: Warnings): void {
 }
 
 /** The dash a dotted link draws. */
-export const DOTTED_DASH: readonly number[] = [4, 4];
+export const DOTTED_DASH = MERMAID_DASH;
 
 interface NodeDraft { lines: string[]; outline: Outline; classes: string[] }
 interface EdgeDraft { edge: DataEdge; index: number }
@@ -65,7 +65,7 @@ class MermaidReader {
   constructor(readonly subgraphIds: ReadonlySet<string>, readonly edgeIds: ReadonlySet<string>) {}
 
   mention(ref: MermaidNodeRef, cluster: string | null): void {
-    if (this.edgeIds.has(ref.id) && ref.shape === undefined) {
+    if (this.edgeIds.has(ref.id) && ref.shape === undefined && ref.meta !== undefined) {
       this.warnings.add('Mermaid edge metadata was dropped.');
       return;
     }
@@ -89,6 +89,7 @@ class MermaidReader {
       warnMirrored(ref.meta.shape, this.warnings);
     }
     if (ref.meta?.label !== undefined) draft.lines = textLines(ref.meta.label);
+    for (const key of Object.keys(ref.meta ?? {})) if (key !== 'shape' && key !== 'label') this.warnings.list('Mermaid node metadata a diagram does not hold was dropped', key);
     for (const c of ref.classes) this.addClass(ref.id, c);
   }
 

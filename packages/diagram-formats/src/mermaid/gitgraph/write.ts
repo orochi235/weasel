@@ -1,5 +1,6 @@
 /** A plot page holding a gitgraph as Mermaid `gitGraph` text: front matter for its title, then a line per command. */
 import type { GitCommand } from '@weasel-js/plot';
+import { freshId } from '@weasel-js/registry';
 import type { ExportResult, PlotPage } from '../../document';
 import { titleLines, warnDroppedPageName } from '../common/lines';
 import { oneLine } from '../common/text';
@@ -13,8 +14,40 @@ function quoted(text: string, warn: Warn): string {
   return `"${s.replace(/"/g, "'")}"`;
 }
 
-/** A branch name bare where Mermaid reads it back the same, else quoted. */
-const branchName = (s: string, warn: Warn): string => (/^[^\s"]+$/.test(s) ? s : quoted(s, warn));
+/** Each of `names` as Mermaid strings hold it: its double quotes made single, and where that makes it another of
+ *  `names`, numbered so that it stays apart. */
+function spellings(names: Iterable<string>, warn: Warn): Map<string, string> {
+  const all = new Set(names);
+  const taken = new Set([...all].filter((n) => !n.includes('"')));
+  const out = new Map<string, string>();
+  for (const name of all) {
+    if (!name.includes('"')) {
+      out.set(name, name);
+      continue;
+    }
+    const pick = freshId(name.replace(/"/g, "'"), taken, { bare: true, from: 2 });
+    if (pick !== name.replace(/"/g, "'")) warn('Mermaid strings hold no double quotes; names that would then be another\'s were numbered.');
+    taken.add(pick);
+    out.set(name, pick);
+  }
+  return out;
+}
+
+/** The names of `commands`' branches, `main` among them, and of their commits, each as `spellings` writes it. */
+function namesIn(commands: readonly GitCommand[], main: string, warn: Warn): Names {
+  const branches = [main, ...commands.flatMap((c) => (c.kind === 'branch' || c.kind === 'checkout' ? [c.name] : c.kind === 'merge' ? [c.branch] : []))];
+  const commits = commands.flatMap((c) => (c.kind === 'cherry-pick' ? [c.id, c.parent] : [c.kind === 'commit' || c.kind === 'merge' ? c.id : undefined]));
+  return { branch: spellings(branches, warn), commit: spellings(commits.filter((c) => c !== undefined), warn) };
+}
+
+interface Names { branch: ReadonlyMap<string, string>; commit: ReadonlyMap<string, string> }
+
+/** A name as `names` spells it, bare where Mermaid reads it back the same, else quoted. */
+function nameText(s: string, names: ReadonlyMap<string, string>, warn: Warn): string {
+  if (s.includes('"')) warn('Mermaid strings hold no double quotes; they were written as single quotes.');
+  const name = names.get(s) ?? s;
+  return /^[^\s"]+$/.test(name) ? name : `"${oneLine(name, 'gitGraph', warn)}"`;
+}
 
 /** ` key: value` for each of `pairs` that has a value, strings quoted. */
 const attrs = (pairs: readonly [string, string | number | undefined, boolean][], warn: Warn): string =>
@@ -33,18 +66,23 @@ function branchOrder(order: number | undefined, warn: Warn): number | undefined 
   return n;
 }
 
-function commandLine(cmd: GitCommand, warn: Warn): string {
+function commandLine(cmd: GitCommand, names: Names, warn: Warn): string {
+  const branch = (name: string) => nameText(name, names.branch, warn);
+  const id = (value: string | undefined) => {
+    if (value?.includes('"')) warn('Mermaid strings hold no double quotes; they were written as single quotes.');
+    return value === undefined ? undefined : names.commit.get(value) ?? value;
+  };
   switch (cmd.kind) {
     case 'commit':
-      return `commit${attrs([['id', cmd.id, true], ['type', cmd.type, false], ['tag', cmd.tag, true], ['msg', cmd.message, true]], warn)}`;
+      return `commit${attrs([['id', id(cmd.id), true], ['type', cmd.type, false], ['tag', cmd.tag, true], ['msg', cmd.message, true]], warn)}`;
     case 'branch':
-      return `branch ${branchName(cmd.name, warn)}${attrs([['order', branchOrder(cmd.order, warn), false]], warn)}`;
+      return `branch ${branch(cmd.name)}${attrs([['order', branchOrder(cmd.order, warn), false]], warn)}`;
     case 'checkout':
-      return `checkout ${branchName(cmd.name, warn)}`;
+      return `checkout ${branch(cmd.name)}`;
     case 'merge':
-      return `merge ${branchName(cmd.branch, warn)}${attrs([['id', cmd.id, true], ['type', cmd.type, false], ['tag', cmd.tag, true]], warn)}`;
+      return `merge ${branch(cmd.branch)}${attrs([['id', id(cmd.id), true], ['type', cmd.type, false], ['tag', cmd.tag, true]], warn)}`;
     case 'cherry-pick':
-      return `cherry-pick${attrs([['id', cmd.id, true], ['tag', cmd.tag, true], ['parent', cmd.parent, true]], warn)}`;
+      return `cherry-pick${attrs([['id', id(cmd.id), true], ['tag', cmd.tag, true], ['parent', id(cmd.parent), true]], warn)}`;
   }
 }
 
@@ -66,6 +104,8 @@ export function writeMermaidGitGraph(page: PlotPage): ExportResult {
   };
   warnDroppedPageName(page, warn);
   const header = data.orientation === undefined ? 'gitGraph' : `gitGraph ${data.orientation}:`;
-  const lines = [...frontLines(data.title, data.mainBranch ?? 'main'), header, ...data.commands.map((c) => `  ${commandLine(c, warn)}`)];
+  const main = data.mainBranch ?? 'main';
+  const names = namesIn(data.commands, main, warn);
+  const lines = [...frontLines(data.title, names.branch.get(main)!), header, ...data.commands.map((c) => `  ${commandLine(c, names, warn)}`)];
   return { text: `${lines.join('\n')}\n`, warnings };
 }

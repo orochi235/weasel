@@ -140,3 +140,12 @@ describe('the Mermaid format', () => {
     expect(DIAGRAM_MERMAID.write!(document).text.startsWith('journey\n')).toBe(true);
   });
 });
+
+describe('a journey title or section name of nothing but syntax characters', () => {
+  it('is left out, not written as a bare keyword', () => {
+    const page = plotOf('journey\n  title T\n  section S\n    a: 3: Me');
+    const data = { ...page.data, title: '#;', sections: page.data.kind === 'journey' ? page.data.sections.map((s) => ({ ...s, name: ':' })) : [] };
+    const { text } = writeMermaidJourney({ ...page, data } as PlotPage);
+    expect(text).not.toMatch(/^\s*(?:title|section)\s*$/m);
+  });
+});

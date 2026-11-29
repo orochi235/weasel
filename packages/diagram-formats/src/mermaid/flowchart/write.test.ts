@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rectPath } from '@weasel-js/geom';
 import { asGraph } from '../../testing/asGraph';
 import type { DiagramData } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage } from '../../document';
@@ -78,6 +79,13 @@ describe('writing Mermaid', () => {
     expect(topology(p.data)).toEqual([['end_', 'two_words_2', undefined], ['two_words_2', 'x_y', undefined]]);
   });
 
+  it('keeps ids that differ from a keyword only in case, which a flowchart reads as ids', () => {
+    const data: DiagramData = { nodes: [{ id: 'Start' }, { id: 'End' }, { id: 'GRAPH' }, { id: 'Style' }], edges: [{ from: 'Start', to: 'End' }] };
+    const p = back(pageOf(data));
+    expect(p.data.nodes.map((n) => n.id)).toEqual(['Start', 'End', 'GRAPH', 'Style']);
+    expect(topology(p.data)).toEqual([['Start', 'End', undefined]]);
+  });
+
   it('keeps ids in other scripts, which a flowchart reads', () => {
     const data: DiagramData = { nodes: [{ id: 'café' }, { id: '日本' }, { id: 'Ωmega_2' }], edges: [{ from: 'café', to: '日本' }] };
     const p = back(pageOf(data));
@@ -111,7 +119,7 @@ describe('writing Mermaid', () => {
         { id: '5', from: 'a', to: 'b', colors: { width: 3 } },
       ],
     };
-    expect(writeFlowchart(pageOf(data)).text).toMatch(/a --- b\n {2}a o--o b\n {2}a <--> b\n {2}a -.-> b\n {2}a ==> b\n/);
+    expect(writeFlowchart(pageOf(data)).text).toMatch(/a 1@--- b\n {2}a 2@o--o b\n {2}a 3@<--> b\n {2}a 4@-.-> b\n {2}a 5@==> b\n/);
     const strokes = (e: DiagramData['edges'][number]) =>
       [e.colors?.markerStart, e.colors?.markerEnd, e.colors?.dash !== undefined, (e.colors?.width ?? 0) >= 3];
     expect(back(pageOf(data)).data.edges.map(strokes)).toEqual(data.edges.map(strokes));
@@ -126,7 +134,7 @@ describe('writing Mermaid', () => {
       ],
     };
     const { text } = writeFlowchart(pageOf(data));
-    expect(text).toContain('  a --> b\n  a go@--> b\n  b back@--> a\n  b --> a\n  b --> a\n');
+    expect(text).toContain('  a --> b\n  a go@--> b\n  b back@--> a\n  b b-a@--> a\n  b --> a\n');
     expect(back(pageOf(data)).data.edges.map((e) => e.id)).toEqual(['a-b', 'go', 'back', 'b-a', 'b-a-2']);
   });
 
@@ -214,5 +222,21 @@ describe('writing Mermaid', () => {
       expect(text).toContain('a --> b');
       expect(warnings).toContain('Mermaid flowchart links end in arrows or circles; other ends were written as arrows.');
     }
+  });
+});
+
+describe('ids the flowchart reader takes', () => {
+  it('are written as they are: a leading digit, a hyphen, and a dot', () => {
+    const doc = readFlowchart('flowchart TD\n  1 --> node-1\n  a.b --> 1').document;
+    const ids = (d: DiagramDocument) => asGraph(d.pages[0]!).data.nodes.map((n) => n.id).sort();
+    expect(ids(readFlowchart(writeFlowchart(doc).text).document)).toEqual(['1', 'a.b', 'node-1']);
+  });
+});
+
+describe('a node outlined by a path', () => {
+  it('is written as a rectangle, with a warning', () => {
+    const { text, warnings } = writeFlowchart(pageOf({ nodes: [{ id: 'a', outline: rectPath(0, 0, 10, 10) }], edges: [] }));
+    expect(text).toContain('a[" "]');
+    expect(warnings).toContain('Mermaid has no bracket shape for some outlines; they were written as rectangles.');
   });
 });
