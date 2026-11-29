@@ -266,3 +266,12 @@ describe('reading a relationship macro Mermaid has no such form of', () => {
     expect(onlyPage(readC4(`${decl}  RelIndex(1, a, b, "x")`).document).data.edges).toHaveLength(1);
   });
 });
+
+describe('a relationship with a technology and no label', () => {
+  it('reads back with the technology apart', () => {
+    const text = 'C4Context\n  Person(a, "A")\n  Person(b, "B")\n  Rel(a, b, "", "HTTPS")';
+    const written = writeC4(readC4(text).document).text;
+    expect(written).toContain('Rel(a, b, "", "HTTPS")');
+    expect(onlyPage(readC4(written).document).data.edges[0]!.label).toBe('[HTTPS]');
+  });
+});

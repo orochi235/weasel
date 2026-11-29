@@ -85,7 +85,7 @@ class C4Writer {
     if (way === undefined && (e.fromPort !== undefined || e.toPort !== undefined)) {
       this.out.warnings.add('Mermaid C4 relationships run up, down, left or right, from one side to the opposite; other ports were dropped.');
     }
-    const m = /^(.*?)(?: \[([^\]]*)\])?$/s.exec(e.label ?? '')!;
+    const m = /^(.*?)(?:(?:^| )\[([^\]]*)\])?$/s.exec(e.label ?? '')!;
     this.lines.push(`  ${macro}(${args([this.id(e.from), this.id(e.to), m[1]!, m[2]], 2)})`);
     const role = e.style !== undefined ? changed(dataEdgeStyle({ style: e.style }, this.out.theme), dataEdgeStyle({}, this.out.theme)) : {};
     this.relColors(e, { ...(role.stroke !== undefined ? { stroke: role.stroke } : {}), ...(role.label !== undefined ? { label: role.label } : {}), ...e.colors });
