@@ -132,9 +132,11 @@ export interface ElkPlanner extends LayoutPlanner {
 }
 
 /** ELK as a `LayoutPlanner`, for a live run or `DiagramView.layout`: `opts`
- *  over whatever layout options the run passes. */
+ *  over whatever layout options the run passes. An option `opts` leaves
+ *  undefined keeps the run's. */
 export function elkPlanner(opts: ElkLayoutOptions = {}): ElkPlanner {
-  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...opts }) };
+  const set = Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined));
+  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...set }) };
 }
 
 function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions): ElkPlan {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elkPlan } from './elkPlan';
+import { elkPlan, elkPlanner } from './elkPlan';
 import { graphOf, INSET, node } from './elkGraph.fixture';
 
 /** a feeding b, which sits inside cluster G. */
@@ -24,4 +24,14 @@ describe('elkPlan option ids', () => {
       expect(b.x).toBeGreaterThan(a.x);
     });
   }
+});
+
+describe('elkPlanner', () => {
+  it('keeps the run\'s option where its own is undefined', async () => {
+    const graph = graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b' }]);
+    const plan = await elkPlanner({ direction: undefined }).plan(graph, { direction: 'right' });
+    const [a, b] = [plan.moves.get('a') ?? { x: 0, y: 0 }, plan.moves.get('b') ?? { x: 0, y: 0 }];
+    expect(a.y).toBe(b.y);
+    expect(b.x).toBeGreaterThan(a.x);
+  });
 });
