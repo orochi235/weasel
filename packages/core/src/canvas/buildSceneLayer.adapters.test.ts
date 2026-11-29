@@ -36,3 +36,42 @@ describe('buildSceneLayer over a class-based adapter', () => {
     expect(seen().child).toMatchObject({ x: 50, y: 0 });
   });
 });
+
+describe('buildSceneLayer resolving a derived path off a bare adapter', () => {
+  /** A frame at (50, 0) holding `child`, and a root `edge` whose path starts at its dependency. */
+  function composingAdapter(): HierarchicalAdapter<N, Pose> {
+    const nodes: Record<string, N & { dependsOn?: string[]; derivePath?: unknown }> = {
+      frame: { id: 'frame', kind: 'group', layer: 'main', parent: null },
+      child: { id: 'child', kind: 'mark', layer: 'main', parent: 'frame' },
+      edge: {
+        id: 'edge', kind: 'mark', layer: 'main', parent: null, dependsOn: ['child'],
+        derivePath: (_n: unknown, deps: readonly ({ pose: Pose } | undefined)[]) =>
+          ({ kind: 'polyline', points: [{ x: deps[0]!.pose.x, y: deps[0]!.pose.y }, { x: 0, y: 0 }] }),
+      },
+    };
+    return {
+      getLayers: () => [{ id: 'main', visible: true }],
+      getNode: (id) => nodes[id],
+      getChildren: (id) => (id === null ? ['frame', 'edge'] : id === 'frame' ? ['child'] : []),
+      getPose: (id) => (id === 'frame' ? { x: 50, y: 0, width: 10, height: 10 } : { x: 0, y: 0, width: 10, height: 10 }),
+      composePose: (parent, child) => ({ ...child, x: parent.x + child.x, y: parent.y + child.y }),
+    };
+  }
+
+  const derivedFor = (adapter: HierarchicalAdapter<N, Pose>, toPose?: (n: N) => Pose) => {
+    let path: unknown;
+    const layer = buildSceneLayer<N, Pose>(
+      { ...(toPose ? { toPose } : {}), drawOne: (n, _pose, _v, ctx) => { if (n.id === 'edge') path = ctx?.derivedPath; return []; } },
+      adapter, undefined, () => null,
+    );
+    layer.draw(null, VIEW, DIMS);
+    return path;
+  };
+
+  it('reads a dependency where a composing adapter draws it, with or without a toPose', () => {
+    const adapter = composingAdapter();
+    const bare = derivedFor(adapter);
+    expect(bare).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
+    expect(bare).toEqual(derivedFor(adapter, (n) => adapter.getPose(n.id)));
+  });
+});

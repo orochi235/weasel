@@ -122,7 +122,10 @@ function withAdapterDerivedPaths<TNode extends { id: string }, TPose>(
 ): Pick<SceneSlotConfig<TNode, TPose>, 'drawOne' | 'derivedPathOf'> {
   const drawOne = cfg.drawOne;
   if (cfg.derivedPathOf !== undefined || !drawOne || !adapter) return cfg;
-  const pathOf = adapterDerivedPathOf<TPose>(cfg.toPose === undefined ? adapter : toPoseReads(adapter, toPose));
+  // An adapter that composes but cannot say where a node is drawn gets the walk's fold.
+  const answersWorld = typeof (adapter as Partial<DerivingAdapter<TPose>>).getWorldPose === 'function';
+  const asIs = cfg.toPose === undefined && (adapter.composePose === undefined || answersWorld);
+  const pathOf = adapterDerivedPathOf<TPose>(asIs ? adapter : toPoseReads(adapter, toPose));
   return {
     derivedPathOf: (obj) => pathOf(obj.id),
     drawOne: (obj, pose, view, ctx) => ((obj as { dependsOn?: unknown }).dependsOn === undefined
