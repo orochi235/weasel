@@ -29,9 +29,10 @@ export interface GlyphPlacement {
 interface Tag { close: boolean; name: string; attrs: Record<string, string>; selfClosing: boolean }
 
 function* tags(body: string): Generator<Tag> {
-  for (const m of body.matchAll(/<(\/?)([a-zA-Z]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g)) {
+  // Any tag the close half matches the open half matches too, so a `</g>` never pops a frame its `<g>` did not push.
+  for (const m of body.matchAll(/<(\/?)([a-zA-Z]+)((?:[^>"'/]|"[^"]*"|'[^']*'|\/(?!>))*)(\/?)>/g)) {
     const attrs: Record<string, string> = {};
-    for (const a of m[3]!.matchAll(/([\w:-]+)="([^"]*)"/g)) setOwn(attrs, a[1]!, a[2]!);
+    for (const a of m[3]!.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) setOwn(attrs, a[1]!, a[2] ?? a[3]!);
     yield { close: m[1] === '/', name: m[2]!, attrs, selfClosing: m[4] === '/' };
   }
 }

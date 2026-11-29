@@ -28,6 +28,17 @@ describe('glyphCommands', () => {
     expect(cmd!.stroke).toMatchObject({ paint: { color: '#123456' }, width: 1.5, cap: 'round', join: 'round' });
   });
 
+  it("reads single-quoted attributes and spaces around '=', so a group's close tag pops only its own frame", () => {
+    const body = '<g transform="translate(5 0)"><g transform=\'translate(2 2)\' stroke-width = "3"><path d="M0 0 L1 1"/></g>'
+      + '<path d="M0 0 L2 2"/></g>';
+    const found = paths(glyphCommands(glyph(body), at));
+    expect(found).toHaveLength(2);
+    expect(found[0]!.above).toHaveLength(3);
+    expect(found[0]!.cmd.stroke).toMatchObject({ width: 3 });
+    expect(found[1]!.above).toHaveLength(2);
+    expect([...found[1]!.above[1]!.transform!]).toContain(5);
+  });
+
   it('draws every shape element the tables use, and inherits presentation from a g', () => {
     const body = '<g stroke-width="2" stroke-linecap="butt"><rect x="1" y="1" width="4" height="4" rx="1"/>'
       + '<circle cx="10" cy="10" r="2" fill="currentColor"/></g><ellipse cx="5" cy="5" rx="2" ry="1"/>'
