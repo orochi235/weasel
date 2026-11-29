@@ -249,3 +249,13 @@ describe('writing a grid skip of 0', () => {
     expect(warnings.filter((m) => m.startsWith('Mermaid block spaces'))).toEqual([]);
   });
 });
+
+describe('writing a page laid out as a block diagram\'s grid', () => {
+  it('warns of no layout dropped, and does for gaps it cannot write', () => {
+    const message = 'Mermaid holds no layout settings; the page\'s layout and its options were dropped.';
+    expect(writeBlockDiagram(readBlockDiagram(SYSTEM).document).warnings).not.toContain(message);
+    const p = page('block-beta\n  a b');
+    expect(writeBlockDiagram({ pages: [{ ...p, layout: { name: 'grid', options: { nodeGap: 5 } } }] }).warnings).toContain(message);
+    expect(writeBlockDiagram({ pages: [{ ...p, layout: { name: 'force' } }] }).warnings).toContain(message);
+  });
+});

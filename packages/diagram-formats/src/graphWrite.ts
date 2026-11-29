@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/diagram';
 import { normalizeHex, rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
 import { deepEqual } from '@weasel-js/registry';
-import { requireGraphPage, writtenPage, type DiagramDocument, type GraphPage, type WriteOptions } from './document';
+import { requireGraphPage, writtenPage, type DiagramDocument, type GraphPage, type PageLayout, type WriteOptions } from './document';
 import { Warnings } from './graphRead';
 import { rowLines } from './rowLines';
 
@@ -101,8 +101,11 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, warnings: Warnings, f
 }
 
 /** The page `opts` names, ready to write, with the warnings every graph format shares. `null` for a document with no pages.
- *  `holdsPools` says the writer has a form of its own for a pool and its lanes, which are then written without a warning. */
-export function graphOut(doc: DiagramDocument, opts: WriteOptions | undefined, format: string, holdsPools = false): GraphOut | null {
+ *  `holdsPools` says the writer has a form of its own for a pool and its lanes, which are then written without a warning,
+ *  and `holdsLayout` which layouts it writes, which are then written without one too. */
+export function graphOut(
+  doc: DiagramDocument, opts: WriteOptions | undefined, format: string, holdsPools = false, holdsLayout?: (layout: PageLayout) => boolean,
+): GraphOut | null {
   const written = writtenPage(doc, opts);
   if (written === null) return null;
   const page = requireGraphPage(written, format);
@@ -123,7 +126,7 @@ export function graphOut(doc: DiagramDocument, opts: WriteOptions | undefined, f
     warnings.add(`${format} holds no routes; connectors' bends were dropped.`);
   }
   const { layout } = page;
-  if (layout !== undefined && (layout.name !== 'layered' || Object.keys(layout.options ?? {}).length > 0)) {
+  if (layout !== undefined && !holdsLayout?.(layout) && (layout.name !== 'layered' || Object.keys(layout.options ?? {}).length > 0)) {
     warnings.add(`${format} holds no layout settings; the page's layout and its options were dropped.`);
   }
   if (page.data.edges.some((e) => (e.router ?? DEFAULT_DATA_ROUTER) !== DEFAULT_DATA_ROUTER)) {

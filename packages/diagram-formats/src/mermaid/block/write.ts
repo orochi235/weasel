@@ -1,12 +1,13 @@
 /** One graph page as a Mermaid block diagram: its grid layout's columns, spans, and spaces, and containers as groups. */
 import type { DataEdge, DataNode, GridOptions } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
-import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
+import type { DiagramDocument, ExportResult, PageLayout, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { arrowHead, dropEndLabels, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { BRACKETS } from '../flowchart/write';
+import { BLOCK_GAPS } from './read';
 
 const ANONYMOUS = /^block-\d+$/;
 
@@ -14,6 +15,13 @@ const ANONYMOUS = /^block-\d+$/;
 const BLOCK_WORDS = ['block', 'space', 'columns', ...ACC_WORDS];
 
 type Item = { node: DataNode } | { cluster: Cluster };
+
+/** Whether `layout` is a grid as a block diagram writes one: its own gaps, whose cells the diagram spells out. */
+const holdsLayout = (layout: PageLayout): boolean => {
+  if (layout.name !== 'grid') return false;
+  const { nodeGap = BLOCK_GAPS.nodeGap, rankGap = BLOCK_GAPS.rankGap, ...rest } = layout.options ?? {};
+  return nodeGap === BLOCK_GAPS.nodeGap && rankGap === BLOCK_GAPS.rankGap && Object.keys(rest).every((k) => k === 'grid');
+};
 
 /** A grid count as Mermaid reads one, a whole number from `from`: rounded, with a warning, where it is a number that is
  *  not one, and dropped where it rounds below `from`. */
@@ -133,7 +141,7 @@ class BlockWriter {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid block diagram. */
 export function writeBlockDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid');
+  const out = graphOut(doc, opts, 'Mermaid', false, holdsLayout);
   if (out === null) return { text: 'block-beta\n', warnings: [] };
   if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
   dropEndLabels(out.edges, 'block diagrams', (m) => out.warnings.add(m));
