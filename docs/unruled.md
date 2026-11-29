@@ -3423,7 +3423,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): a trial transport's Play, and `<TrialTransport replay>`, start a played-out run over
   in the direction it plays: a run played backward to its start seeks to its end and plays backward, and an ended
-  clock that is not seekable is reset (`handle.reset()`) and played from its start. Limiting `replay` to seekable
+  clock is reset (`handle.reset()`) and played from where it opens, a seekable one from 0 when it opens at its `'end'`
+  (2026-11-28; a seekable one had gone back to 0 always). Limiting `replay` to seekable
   clocks in its doc, and leaving Play inert there, was the alternative.
 - 2026-11-20 (the fixer's call): a clock's transport hold takes each speed a redeclaration gives the clock until a
   transport sets a speed of its own; working the clock otherwise (a pause, a loop toggle, a seek) does not stop it
