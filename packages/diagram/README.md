@@ -1216,6 +1216,7 @@ they can:
 | `missing-stage`, `missing-port` | A wire names a stage or port that does not exist. | The wire is left out. |
 | `wrong-direction` | A wire starts at an input or ends at an output. | The wire is drawn in the warning color. |
 | `type-mismatch` | A wire joins ports of different types. | The wire is drawn in the warning color. |
+| `crowded-input` | A wire feeds an input an earlier wire feeds, when the input has no `many`, or joins the same output as that earlier wire when it does. `stage` and `port` name the input. | The wire is drawn in the warning color. |
 | `duplicate-stage` | Two stages share an id. | The first is drawn. |
 | `duplicate-port` | Two ports on one stage share an id. | Both are listed; wires attach to the first. |
 | `duplicate-wire` | A wire's `id` repeats an earlier wire's, or is a stage's or a cluster's. | The wire is drawn in the warning color, without the id. |

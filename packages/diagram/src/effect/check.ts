@@ -4,7 +4,7 @@ import type { EffectCluster, EffectPipeline, EffectStage } from './types';
 export interface EffectProblem {
   kind: 'missing-stage' | 'missing-port' | 'wrong-direction' | 'type-mismatch'
     | 'duplicate-stage' | 'duplicate-port' | 'duplicate-wire' | 'duplicate-cluster' | 'missing-member' | 'duplicate-member' | 'cluster-loop' | 'bad-split'
-    | 'reserved-id';
+    | 'reserved-id' | 'crowded-input';
   message: string;
   stage?: string;
   port?: string;
@@ -88,6 +88,8 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
 
   const wireIds = new Set<string>();
   const clusterNames = new Set((pipeline.clusters ?? []).map((g) => g.id));
+  // Each input's feeding outputs, as `stage.port`.
+  const feeds = new Map<string, string[]>();
   pipeline.wires.forEach((wire, index) => {
     if (wire.id !== undefined) {
       const owner = wireIds.has(wire.id) ? 'an earlier wire' : stages.has(wire.id) ? 'a stage' : clusterNames.has(wire.id) ? 'a group' : undefined;
@@ -112,6 +114,17 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
     const [from, to] = ends;
     if (from && to && from.type !== to.type) {
       out.push({ kind: 'type-mismatch', wire: index, message: `Wire ${index} joins a "${from.type}" output to a "${to.type}" input.` });
+    }
+    if (from && to) {
+      const input = `${wire.to.stage}.${wire.to.port}`;
+      const source = `${wire.from.stage}.${wire.from.port}`;
+      const earlier = feeds.get(input) ?? [];
+      if (to.many !== true && earlier.length > 0) {
+        out.push({ kind: 'crowded-input', wire: index, stage: wire.to.stage, port: wire.to.port, message: `Wire ${index} feeds "${input}", which takes one wire and an earlier wire feeds.` });
+      } else if (earlier.includes(source)) {
+        out.push({ kind: 'crowded-input', wire: index, stage: wire.to.stage, port: wire.to.port, message: `Wire ${index} joins "${source}" to "${input}", as an earlier wire does.` });
+      }
+      feeds.set(input, [...earlier, source]);
     }
   });
 
