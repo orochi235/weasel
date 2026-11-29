@@ -10,6 +10,9 @@ export type QuantityTextProps = {
   locale?: string;
   /** Draw no copy for a screen reader: set where the control around this speaks the value itself. */
   mute?: boolean;
+  /** Hang a sign that attaches to the number (`%`, `°`, `″`) past the end of the box, out of flow, so the box is the
+   *  number alone and nothing laid out around it moves for the sign. */
+  hang?: boolean;
   className?: string;
 } & (
     | { value: Quantity; range?: undefined; vector?: undefined; unit?: undefined }
@@ -76,8 +79,13 @@ export function QuantityText(props: QuantityTextProps) {
   const { text, spoken, html, mathml, stacked } = presented(props, locale);
   const reads = !props.mute && spoken !== text;
   const drawsMath = stacked && mathml !== undefined && props.value !== undefined;
+  // Whether a unit attaches is the catalog's to say, by the form the display wrote.
+  const unitText = props.hang ? /data-part="unit">([^<]*)</.exec(html)?.[1] : undefined;
   return (
-    <span className={[s.quantity, !drawsMath && s.figures, props.className].filter(Boolean).join(' ')}>
+    <span
+      className={[s.quantity, !drawsMath && s.figures, props.className].filter(Boolean).join(' ')}
+      data-hang={props.hang ? (unitText !== undefined && unitSymbol(unitText).attaches ? 'unit' : '') : undefined}
+    >
       {/* The package escapes every run it writes, a consumer's labels and separators included. */}
       {drawsMath ? (
         <span aria-hidden={reads || undefined}>

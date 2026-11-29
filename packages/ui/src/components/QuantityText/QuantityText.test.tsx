@@ -69,6 +69,14 @@ it('draws only the HTML form when muted, for a control that speaks the value its
   expect(form.hasAttribute('aria-hidden')).toBe(false);
 });
 
+it('marks a hung quantity, and one whose unit attaches as hanging its unit too', () => {
+  const hung = (q: Parameters<typeof present>[0]) => render(<QuantityText value={q} hang />).container.firstElementChild?.getAttribute('data-hang');
+  expect(hung(0.25)).toBe('');
+  expect(hung(tag(90, unit('deg')))).toBe('unit');
+  expect(hung(tag(2, unit('ft')))).toBe('');
+  expect(render(<QuantityText value={0.25} />).container.firstElementChild?.hasAttribute('data-hang')).toBe(false);
+});
+
 it('draws a unit alone as the unit part of a quantity, for one shown beside a field holding the number', () => {
   const { container } = render(<QuantityText unit="px" />);
   const part = container.querySelector('[data-part="unit"]');

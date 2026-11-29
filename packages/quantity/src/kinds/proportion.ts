@@ -7,6 +7,8 @@ export type PercentDisplay = {
   kind: 'percent';
   /** Most decimals shown. Default 0. */
   places?: number;
+  /** Show `places` decimals always, trailing zeros included: `10.0%`, not `10%`. */
+  fixed?: boolean;
 };
 
 /** A {@link PercentDisplay}. */
@@ -18,7 +20,7 @@ export function percent(options: Omit<PercentDisplay, 'kind'> = {}): PercentDisp
 export const percentKind: DisplayKind<PercentDisplay> = {
   kind: 'percent',
   format: (value, d, ctx) =>
-    intlParts(value, ctx.locale, { style: 'percent', maximumFractionDigits: d.places ?? 0 }),
+    intlParts(value, ctx.locale, { style: 'percent', maximumFractionDigits: d.places ?? 0, ...(d.fixed ? { minimumFractionDigits: d.places ?? 0 } : {}) }),
   speak: (value, d, ctx) =>
     spokenSign(
       textOf(
@@ -27,6 +29,7 @@ export const percentKind: DisplayKind<PercentDisplay> = {
           unit: 'percent',
           unitDisplay: 'long',
           maximumFractionDigits: d.places ?? 0,
+          ...(d.fixed ? { minimumFractionDigits: d.places ?? 0 } : {}),
         }),
       ),
     ),

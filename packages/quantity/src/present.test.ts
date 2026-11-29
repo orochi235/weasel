@@ -56,6 +56,8 @@ describe('quantity shape', () => {
   it("lets a value's own display win over the fallback", () => {
     expect(qty(tag(0.5, fraction()), percent()).text).toBe('1/2');
     expect(qty(0.5, percent()).text).toBe('50%');
+    expect(qty(0.1, percent({ places: 1 })).text).toBe('10%');
+    expect(qty(0.1, percent({ places: 1, fixed: true })).text).toBe('10.0%');
   });
 
   it('shows an unknown kind as decimal and keeps its tag', () => {

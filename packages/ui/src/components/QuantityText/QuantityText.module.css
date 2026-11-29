@@ -14,6 +14,13 @@
   color: var(--wzl-fg-muted);
 }
 
+/* A hung sign leaves the box to the number: `data-hang` hangs a percent sign, `data-hang='unit'` an attached unit too. */
+.quantity[data-hang] [data-part='percentSign'],
+.quantity[data-hang='unit'] [data-part='unit'] {
+  position: absolute;
+  inset-inline-start: 100%;
+}
+
 /* An attached `%` is set like `°`: smaller, its top level with the digits'. */
 .quantity [data-raise] {
   font-size: 70%;
