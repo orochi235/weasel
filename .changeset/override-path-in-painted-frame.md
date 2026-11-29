@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-In a scene whose poses are local to their containers, a path being dragged inside a moved container paints, culls, and picks where it is shown.
+In a scene of container-local poses, a path dragged inside a moved container paints, culls, and picks where it is shown.
 
 <!-- entry: fix visual -->
