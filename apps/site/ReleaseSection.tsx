@@ -28,7 +28,9 @@ const loaded = new WeakMap<ReleaseIndexEntry, ChangelogEntry[]>();
  * the page boundary shows it, and reloads once for a chunk a deploy removed.
  */
 function useEntries(release: ReleaseIndexEntry, open: boolean): ChangelogEntry[] | null {
-  const [entries, setEntries] = useState(() => loaded.get(release) ?? null);
+  const [fetched, setEntries] = useState<ChangelogEntry[] | null>(null);
+  // A fetch that finished while the release was closed is in `loaded` though not in state.
+  const entries = fetched ?? loaded.get(release) ?? null;
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   if (failure) throw failure.error;
   useEffect(() => {
