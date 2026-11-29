@@ -1,0 +1,370 @@
+{
+ "run": 32,
+ "area": "core.animation",
+ "commit": "a97ff2a622e76f51961146cb8bb4d1aba53b192e",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 8,
+ "started": "2026-11-28T17:12:45.358Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a97ff2a622e76f51961146cb8bb4d1aba53b192e",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/rig/bindRig.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/rig/bindRig.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/rig/bindRig.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/rig/bindRig.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/animation/behaviors/coastByWrite.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/behaviors/coastByWrite.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/behaviors/momentum.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/behaviors/momentum.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] Rig.world() returns the rest worlds until the rig is next shown (scour): fixed bd1a7de5cc",
+     "sha": "bd1a7de5cc"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] bindRig silently accepts a node bound twice (scour): fixed bb3e8bac6f",
+     "sha": "bb3e8bac6f"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] a rebound Rig still writes through its dropped binding from place() and pose() (scour): fixed 95b6cd9751. Its release() now also drops the current binding's overrides.",
+     "sha": "95b6cd9751"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] Rig.bake compounds under useRigNode (scour): fixed e9f0c26439",
+     "sha": "e9f0c26439"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] coastByWrite never hears an outside cancel of its decay (scour): fixed df94af5ec5",
+     "sha": "df94af5ec5"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] coastByWrite never ends a 'stop' coast early when a dragged id has no release pose (scour): fixed 6b05339ea0",
+     "sha": "6b05339ea0"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] momentum asks for pose targets with one default descriptor and coasts with another (scour): fixed 102bb1abc2",
+     "sha": "102bb1abc2"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] a node that already dropped out of a coast still stops the whole coast when dragged again (scour): fixed f54135f074",
+     "sha": "f54135f074"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour32-core.animation-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2464,
+     "total": 2464
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.9273977999999998,
+   "minutes": 23.531916666666667
+  },
+  {
+   "n": 2,
+   "on": "03ee301384356b75c0e5102936a8b0f3aef0b838",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/behaviors/coastOnTargets.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/behaviors/coastOnTargets.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/behaviors/coastOnTargets.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/departures.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/pathMotion.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/poseHelpers.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/poseTarget.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/reflow.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] scour: the coasts only checked whether a node's unrotated bounds still matched, so a write that only turned the node went unnoticed | fixed 96949e0eae",
+     "sha": "96949e0eae"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] scour: a pose-target coast ran under its own key, so `pose:<id>` missed it | fixed 225b9f9464",
+     "sha": "225b9f9464"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: a coast taken over by springPose recorded the spring's destination and wrote the document back to the drag origin | fixed 225b9f9464. At this commit springPose did not interrupt the coast at all: it added its own travel on top, and the node jumped (shown by a test). Moving the coast onto `pose:<id>` for D15 makes springPose interrupt it, which would have brought back the literal D10 path. An interrupted node now leaves the coast with no flick recorded.",
+     "sha": "225b9f9464"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] scour: createDepartures dropped every fading ghost when the transition object changed | fixed 06fb959625",
+     "sha": "06fb959625"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour: pathMotion turned the anchor offset by rotation only, ignoring skew and stretch | fixed f6320d602c",
+     "sha": "f6320d602c"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: a refused tween still wrote and recorded its destination | fixed 846b269594. The op has to go before the target commits its destination: I tried recording it after the start, and the scene stores no entry for a write that changes nothing. So animator now exports `checkTargetTween` and `checkTargetSpring`, built from the checks its own start runs, and the pose helpers call them first. That adds public API to `@weasel-js/animator`, with its own `minor` changeset.",
+     "sha": "846b269594"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: scenePoseTarget checked the pose's shape with the caller's descriptor instead of the one the target was built with | fixed 7da795303b, then 4ef4555b43. The second commit moves the stored descriptor into the scene's target table because `check:part-caches` rejected a separate WeakMap. It has no trailer.",
+     "sha": "7da795303b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: two reflows on one animator share keys made from the node id alone, so disposing one canceled the other's glide | fixed 42ffbe72eb. Stopping and disposing now touch only the reflow's own glides. One related problem is left: a spring retarget in one reflow still interrupts the other's glide of the same id, because the animator's interrupt reaches that key on every target. Fixing that needs an interrupt scoped to one target in animator or blits, which is outside this area, so I filed it in `docs/TODO.md` (P3) in the same commit.",
+     "sha": "42ffbe72eb"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour32-core.animation-b2",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2706,
+     "total": 2706
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 5.194142400000001,
+   "minutes": 37.995983333333335
+  },
+  {
+   "n": 3,
+   "on": "74795d3366dd0b71879c7b3adcd6a3e0a7dc3866",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/rig/rigNode.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/rig/rigNode.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/rig/rigNode.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/animation/rig/skinBinding.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/wrappers/animateLifecycle.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/animation/wrappers/animateOnSetPose.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] useRigNode throws during render on a skinned node with no path (scour): fixed db90382b3f. Made the strict call and recorded it in `docs/unruled.md`: `useRigNode` leaves the node out with a warning, and `bindRig` and `rigFromNode` still throw on one.",
+     "sha": "db90382b3f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] useRigNode throws during render when its rig node is deleted (scour): fixed b4f8aa18db. Made the strict call and recorded it in `docs/unruled.md`: the hook keeps its last rig while the node is deleted or has no skeleton, reads it again after an undo, and still throws if it is first mounted on such a node.",
+     "sha": "b4f8aa18db"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] useRigNode ignores a new descriptor (scour): fixed 3e3729ed80",
+     "sha": "3e3729ed80"
+    },
+    {
+     "id": "D5",
+     "verdict": "not a defect",
+     "line": "[D5] a rotated skinned node is bent and baked with its rotation applied twice (scour): not a defect (no longer applies). `PoseDescriptor.fromBounds` must carry none of the template's shape, so every built-in descriptor drops the rotation from the shown and baked pose. A probe that baked a node turned a quarter turn got pose `{x:145,y:50,width:10,height:100}`, with the path drawn once at `[155,50,155,150,145,150,145,50]`, and the existing test \"skins a turned node from where it is drawn\" covers the shown pose.",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] a start listener that cancels the exit tween strands the leaving node (scour): fixed bf1602b18e (its type error is fixed in 80e88d4cf8)",
+     "sha": "bf1602b18e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] animateOnSetPose and animateLifecycle drop a class adapter's prototype methods (scour): fixed e45dab1d51 (proto-index lint fixed in 71665bba7c)",
+     "sha": "e45dab1d51"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour32-core.animation-b3",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2461,
+     "total": 2461
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.0476336,
+   "minutes": 18.462316666666666
+  }
+ ],
+ "finished": "2026-11-28T18:33:27.136Z"
+}
