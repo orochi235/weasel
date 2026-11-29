@@ -149,12 +149,15 @@ export function layoutReleaseOps(
       const world = draggedWorldPose(session, grabbed, id, d);
       const to = rebaseLocalPose(commitAdapter, world, toParent as string | null, pc.compose, pc.decompose);
       if (to === null) return null;
-      exitOps.push(coreOps.reparent({
-        id: id as string,
-        fromParentId: node.parent as string | null,
-        toParentId: toParent as string | null,
-        label: 'Reparent',
-      }));
+      // One landing back in the parent it has keeps its place there.
+      if (toParent !== node.parent) {
+        exitOps.push(coreOps.reparent({
+          id: id as string,
+          fromParentId: node.parent as string | null,
+          toParentId: toParent as string | null,
+          label: 'Reparent',
+        }));
+      }
       exitOps.push(coreOps.setPose<unknown>({
         id: id as string,
         from: node.pose,
