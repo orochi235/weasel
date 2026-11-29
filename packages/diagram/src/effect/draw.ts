@@ -175,6 +175,13 @@ export const previewRowId = (port: string): string => `preview:${port}`;
 /** `RunRowOptions.previewSize`'s default: a 48-unit square. */
 export const PREVIEW_SIZE = 48;
 
+/** A preview's size: a square's side, or a width and height. */
+export type PreviewSize = number | { width: number; height: number };
+
+/** The width and height a preview of `size` is made at. */
+export const previewBoxFor = (size: PreviewSize = PREVIEW_SIZE): { width: number; height: number } =>
+  (typeof size === 'number' ? { width: size, height: size } : size);
+
 /** Device pixels per preview unit, so a preview stays sharp on a 2× display. */
 export const PREVIEW_DENSITY = 2;
 
@@ -188,7 +195,7 @@ export interface RunRowOptions {
   showPreviews?: boolean;
   /** The preview slot's size: a square's side, or a width and height. A
    *  preview is stretched to fill it. Default `PREVIEW_SIZE`. */
-  previewSize?: number | { width: number; height: number };
+  previewSize?: PreviewSize;
 }
 
 /** The `RunRowOptions` out of a look's options. */
@@ -214,8 +221,7 @@ export function stageRows(
   if (opts.withPorts && ((stage.inputs?.length ?? 0) > 0 || (stage.outputs?.length ?? 0) > 0)) {
     rows.push({ kind: 'ports', left: side(stage.inputs), right: side(stage.outputs) });
   }
-  const size = opts.previewSize ?? PREVIEW_SIZE;
-  const preview = typeof size === 'number' ? { width: size, height: size } : size;
+  const preview = previewBoxFor(opts.previewSize);
   // A repeated port id is a problem `checkPipeline` reports; one row for it.
   const seen = new Set<string>();
   for (const p of shownPorts(stage)) {

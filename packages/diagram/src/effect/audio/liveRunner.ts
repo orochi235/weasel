@@ -1,5 +1,6 @@
 import type { AudioEngine, AudioGraph } from '@weasel-js/audio';
 import { createEmitter, createLatest, getOwn } from '@weasel-js/registry';
+import { shownPorts, uniqueStages, type PreviewSize } from '../draw';
 import type { EffectPipeline, EffectRun } from '../types';
 import { audioStageNodes, type AudioSources, type AudioStageNodes } from './nodes';
 import { createLivePreviews, errorsRun } from './livePreviews';
@@ -18,6 +19,8 @@ export interface LiveAudioRunnerOptions {
   sources?: AudioSources;
   /** The engine bus the graph plays through. */
   bus?: string;
+  /** The size previews are drawn at: `RunRowOptions.previewSize`. Default `PREVIEW_SIZE`. */
+  previewSize?: PreviewSize;
 }
 
 /** Plays an audio pipeline through a patchable graph, editing the graph as the pipeline changes. */
@@ -30,8 +33,10 @@ export interface LiveAudioRunner {
   /** Unlocks the engine, then starts the graph, unless a `pause`, `reset` or later `play` came first. */
   play(): Promise<void>;
   pause(): void;
-  /** Which stages draw into their `out` preview: a scope, a spectrum, or none. Takes effect on the next `frame`. */
+  /** Which stages draw into the preview of their first shown port: a scope, a spectrum, or none. Takes effect on the next `frame`. */
   setPreviews(mode: AudioPreview): void;
+  /** The size previews are drawn at from the next `frame`. */
+  setPreviewSize(size: PreviewSize): void;
   /** Publishes a run with each tapped stage's preview drawn from its tap's current window. */
   frame(): void;
   /** Call after the render that shows `run`: the bitmaps of earlier runs are closed. */
@@ -59,6 +64,9 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
   const transport = createLatest();
   const listeners = createEmitter();
   const previews = createLivePreviews();
+  if (opts.previewSize !== undefined) previews.setSize(opts.previewSize);
+  /** The port each stage's preview goes under: the first its look shows. */
+  let previewPorts = new Map<string, string>();
 
   const set = (next: Partial<LiveAudioRunnerState>) => {
     const merged = { ...state, ...next };
@@ -70,7 +78,7 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
   const publishErrors = (next: Readonly<Record<string, string>>) => {
     if (sameErrors(errors, next)) return;
     errors = next;
-    set({ run: errorsRun(next) });
+    set({ run: previews.carry(next, state.run) });
   };
 
   /** The input ports of each node in the graph, from the def it was built with. */
@@ -83,6 +91,10 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
   /** Brings the graph from `from` to the plan `pipeline` and `sources` now give. */
   const sync = (from: LivePlan) => {
     const planned = livePlan(pipeline, nodes, sources);
+    previewPorts = new Map(uniqueStages(pipeline).flatMap((st) => {
+      const port = shownPorts(st)[0]?.id;
+      return port === undefined ? [] : [[st.id, port] as const];
+    }));
     const build = (n: PlanNode) => getOwn(nodes, n.type)!.build(engine.context, n.settings, n.levels);
     const synced = syncGraph({ graph, ports, broken }, from, planned, build);
     plan = synced.plan;
@@ -128,9 +140,13 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
       previews.setMode(mode, graph, Object.keys(plan.nodes));
       if (mode === 'off') set({ run: errorsRun(errors) });
     },
+    setPreviewSize(size) {
+      if (disposed) return;
+      previews.setSize(size);
+    },
     frame() {
       if (disposed) return;
-      const run = previews.draw(errors);
+      const run = previews.draw(errors, (id) => previewPorts.get(id));
       if (run !== undefined) set({ run });
     },
     drawn: previews.drawn,
