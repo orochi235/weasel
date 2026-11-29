@@ -43,12 +43,15 @@ export function useSteps(
   /** Whether `start` ran during the current step, so a step that ends its run and restarts it
    *  from its own `onEnd` keeps running. */
   const restarted = useRef(false);
+  /** Whether `start` forgave the clock's time up to now during the current frame's steps. */
+  const rebased = useRef(false);
   const owed = useRef(createClockSteps()).current;
   useLayoutEffect(() => {
     if (!clock) return;
     return clock.onFrame((elapsed) => {
       const n = owed.owed(elapsed, clock.step ?? DEFAULT_STEP_MS);
-      for (let i = 0; i < n && running.current; i++) {
+      rebased.current = false;
+      for (let i = 0; i < n && running.current && !rebased.current; i++) {
         restarted.current = false;
         if (!stepRef.current() && !restarted.current) running.current = false;
       }
@@ -61,7 +64,10 @@ export function useSteps(
         frameLoop.request();
         return;
       }
-      if (!running.current) owed.rebase(clock.clock.elapsed);
+      if (!running.current) {
+        owed.rebase(clock.clock.elapsed);
+        rebased.current = true;
+      }
       running.current = true;
       restarted.current = true;
     },

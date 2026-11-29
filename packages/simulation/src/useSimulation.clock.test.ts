@@ -71,6 +71,21 @@ describe('useSimulation on a clock', () => {
     expect(onTick).toHaveBeenCalledTimes(3);
   });
 
+  it('runs none of the rest of a frame\'s steps once onTick stops and restarts it', () => {
+    const { sim, step, onTick } = setup();
+    let first = true;
+    onTick.mockImplementation(() => {
+      if (!first) return;
+      first = false;
+      sim.stop();
+      sim.restart();
+    });
+    step(50);
+    expect(onTick).toHaveBeenCalledTimes(1);
+    step(10);
+    expect(onTick).toHaveBeenCalledTimes(2);
+  });
+
   it('stops stepping once settled, and ends once', () => {
     const { sim, step, onEnd } = setup();
     for (let i = 0; i < 100 && !sim.isSettled(); i++) step(100);
