@@ -16,9 +16,8 @@ For the session picking this up: what is in flight and what has no other home. O
   starting anything that overlaps.
 - **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
   in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
-  stubs as thick as the S's stroke from 500. Just landed and not yet judged by him: a comma or period after `1`, `4`
-  or `7` shifted left by half that digit's extra space (`TUCK = 0.5`; he has also seen `1.0`, which opens a gap
-  after the comma instead). Sheets are on the wall, zone `weasel`.
+  stubs as thick as the S's stroke from 500; a comma or period after `1`, `4` or `7` shifted left by half that digit's
+  extra space (`TUCK = 0.5`; `1.0` opened a gap after the comma instead). Nothing open; seen only on standalone sheets.
 
 ## Decisions taken in conversation and not visible in the code
 
