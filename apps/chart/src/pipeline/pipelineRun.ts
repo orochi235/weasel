@@ -123,12 +123,19 @@ export function useSourceImage(): {
   return { sources, replace };
 }
 
-/** The image picked, or null for none or for one a later pick of `picks` has overtaken while it decoded. */
+/** The image picked, or null for none or for one a later pick of `picks` has overtaken while it decoded,
+ *  whose decode failure is no one's either. */
 export async function chooseImage(picks: Latest): Promise<ImageBitmap | null> {
   const file = await pickFile('image/*');
   if (file === null) return null;
   const mine = picks.take();
-  const image = await createImageBitmap(file);
+  let image: ImageBitmap;
+  try {
+    image = await createImageBitmap(file);
+  } catch (err) {
+    if (!mine()) return null;
+    throw err;
+  }
   if (mine()) return image;
   image.close();
   return null;

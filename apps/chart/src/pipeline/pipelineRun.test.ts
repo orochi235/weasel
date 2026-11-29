@@ -41,6 +41,20 @@ describe('chooseImage', () => {
     decoded(image);
     expect(await first).toBe(image);
   });
+
+  it('says nothing of a decode failure once a later pick has overtaken it', async () => {
+    const decodes: { reject: (err: Error) => void }[] = [];
+    vi.stubGlobal('createImageBitmap', () => new Promise<ImageBitmap>((_, reject) => { decodes.push({ reject }); }));
+    vi.mocked(pickFile).mockResolvedValue(new File([new Uint8Array(4)], 'a.png'));
+    const picks = createLatest();
+    const first = chooseImage(picks);
+    const second = chooseImage(picks);
+    await waitFor(() => expect(decodes).toHaveLength(2), { timeout: 10_000 });
+    decodes[0]?.reject(new Error('corrupt'));
+    expect(await first).toBeNull();
+    decodes[1]?.reject(new Error('corrupt'));
+    await expect(second).rejects.toThrow('corrupt');
+  });
 });
 
 describe('useSourceImage', () => {
