@@ -4,7 +4,7 @@
  * registration lives in the node it was made in, and a lookup starts at a leaf
  * and walks up, so one canvas never answers for another.
  */
-import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { createEmitter, createPart, type Emitter } from '@weasel-js/registry';
 
 /** What every node of one tree shares: a version and the listeners to it. */
 export interface ScopeTree {
@@ -115,8 +115,7 @@ export class ScopeNode<N extends ScopeNode<N>> {
  */
 export function pushOwner<T>(stack: T[], value: T | null): () => void {
   if (value === null) return () => {};
-  let slots = SLOTS.get(stack);
-  if (!slots) SLOTS.set(stack, (slots = []));
+  const slots = slotsOf(stack);
   const slot = {};
   stack.push(value);
   slots.push(slot);
@@ -132,4 +131,4 @@ export function pushOwner<T>(stack: T[], value: T | null): () => void {
 }
 
 /** One token per entry of each owner stack, beside it, so a release finds its own push when a value is pushed twice. */
-const SLOTS = new WeakMap<unknown[], object[]>();
+const slotsOf = createPart((_stack: unknown[]): object[] => []);
