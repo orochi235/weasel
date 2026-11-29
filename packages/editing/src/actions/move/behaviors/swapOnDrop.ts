@@ -122,8 +122,10 @@ export function swapBehavior(options: SwapOnDropOptions, on: (session: MoveSessi
         return undefined;
       }
       const point = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
-      // Armed, the target is previewed elsewhere, so a hit-test there would miss it: its own place holds it.
-      const target = s.armed && inside(s.armed.bounds, point) ? s.armed.id : targetAt(session, point, id);
+      // Armed, the target is previewed elsewhere, so a hit-test there would miss it: its own place holds it,
+      // while it still may trade places with the dragged node.
+      const holds = s.armed !== null && inside(s.armed.bounds, point) && session.swaps(id, s.armed.id);
+      const target = holds ? s.armed!.id : targetAt(session, point, id);
       if (target !== s.over) {
         disarm(s);
         s.over = target;
