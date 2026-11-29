@@ -51,7 +51,7 @@ export interface TileHost {
 const DRAW_THROUGH_SHARE = 0.25;
 
 type Pyramid = TilePyramid<PlaneTileKey, PlaneTileView, TileTexture>;
-interface LayerTiles { pyramid: Pyramid; bakes: TileBakes; tilePx: number; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
+interface LayerTiles { pyramid: Pyramid; bakes: TileBakes; tilePx: number; live: { opts: TileOptions }; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
 
 /** The world box `view` shows on a `dims` canvas, `[x0, y0, x1, y1]`. */
 function worldBox(view: View, dims: LayerDims): number[] {
@@ -93,20 +93,10 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       l = undefined;
     }
     if (!l) {
-      const scheme = createPlaneScheme(tilePx);
-      const size = tilePx + 2 * GUTTER;
-      const pyramid: Pyramid = new TilePyramid({
-        scheme, maxLevel: opts.maxLevel, fadeMs: opts.fadeMs ?? 160, maxBytes: share.bytes, bytesPerTile: size * size * 4,
-        bytesOf: (t) => t.size * t.size * 4,
-        release: (t) => baker.release(t),
-        floor: () => {
-          const b = opts.bounds?.();
-          return b ? planeFloor(scheme, tilePx, b, opts.floorTiles ?? 2) : [];
-        },
-      });
-      l = { pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock), tilePx, seen: true, last: null, deps: undefined };
+      l = createLayerTiles(baker, share.bytes, tilePx, opts, clock);
       layers.set(id, l);
     }
+    l.live.opts = opts;
     l.seen = true;
     return l;
   };
@@ -180,6 +170,25 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       baker.idle();
     },
   };
+}
+
+/** A layer's tile pyramid and bakes. The pyramid reads `live.opts` each frame, so the options a layer passes later take effect. */
+function createLayerTiles(baker: TileBaker, maxBytes: number, tilePx: number, opts: TileOptions, clock: () => number): LayerTiles {
+  const scheme = createPlaneScheme(tilePx);
+  const size = tilePx + 2 * GUTTER;
+  const live = { opts };
+  const pyramid: Pyramid = new TilePyramid({
+    scheme, maxBytes, bytesPerTile: size * size * 4,
+    get maxLevel() { return live.opts.maxLevel; },
+    get fadeMs() { return live.opts.fadeMs ?? 160; },
+    bytesOf: (t) => t.size * t.size * 4,
+    release: (t) => baker.release(t),
+    floor: () => {
+      const b = live.opts.bounds?.();
+      return b ? planeFloor(scheme, tilePx, b, live.opts.floorTiles ?? 2) : [];
+    },
+  });
+  return { pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock), tilePx, live, seen: true, last: null, deps: undefined };
 }
 
 /** Free what a layer's tiles hold. */

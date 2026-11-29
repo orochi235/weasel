@@ -69,6 +69,18 @@ describe('a tiled layer', () => {
     expect(kinds(out)).toEqual(['"kind":"path"']);
   });
 
+  it('reads its options on every frame, not only the first', () => {
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+    const draws: string[] = [];
+    const view = { x: 0, y: 0, scale: { x: 8, y: 8 } };
+    frame(tiledLayer({ tilePx: 64, maxLevel: 1, bounds: () => [0, 0, 100, 100] }, draws), host, view);
+    expect(draws).toEqual(['live']);
+    let asked = 0;
+    const out = frame(tiledLayer({ tilePx: 64, maxLevel: 10, bounds: () => (asked++, [0, 0, 100, 100]) }, draws), host, view);
+    expect(kinds(out)).toContain('"kind":"tile"');
+    expect(asked).toBeGreaterThan(0);
+  });
+
   it('stales every tile when its deps move, and bakes them again', () => {
     const baker = fakeBaker();
     const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
