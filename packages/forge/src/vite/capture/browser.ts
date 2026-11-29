@@ -61,6 +61,15 @@ const CREDENTIAL_HEADERS = new Set(['authorization', 'cookie', 'proxy-authorizat
 const withoutCredentials = (headers: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(headers).filter(([name]) => !CREDENTIAL_HEADERS.has(name.toLowerCase())));
 
+/** `headers` as `route.fulfill` takes them: without the wire headers, and every `set-cookie` on a line of its own,
+ *  which Playwright splits back into one header each. */
+function fulfilledHeaders(headers: Headers): Record<string, string> {
+  const out = Object.fromEntries([...headers].filter(([name]) => !WIRE_HEADERS.has(name) && name !== 'set-cookie'));
+  const cookies = headers.getSetCookie();
+  if (cookies.length > 0) out['set-cookie'] = cookies.join('\n');
+  return out;
+}
+
 /** How many redirects an allowlisted request may follow before it is aborted. */
 const MAX_REDIRECTS = 5;
 
@@ -88,7 +97,7 @@ async function passThrough(route: Route, reach: (origin: string) => boolean, fet
       }
       return await route.fulfill({
         status: response.status,
-        headers: Object.fromEntries([...response.headers].filter(([name]) => !WIRE_HEADERS.has(name))),
+        headers: fulfilledHeaders(response.headers),
         body: Buffer.from(await response.arrayBuffer()),
       });
     }

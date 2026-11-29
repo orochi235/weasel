@@ -439,6 +439,24 @@ describe('launchCaptureBrowser', () => {
     await browser.close();
   });
 
+  it('passes every Set-Cookie header of an allowlisted response through, one per line as Playwright splits them', async () => {
+    const fake = fakePlaywright();
+    const fetchImpl = (async () =>
+      new Response('ok', {
+        headers: [
+          ['content-type', 'text/plain'],
+          ['set-cookie', 'session=1; Path=/'],
+          ['set-cookie', 'csrf=2; Path=/'],
+        ],
+      })) as typeof fetch;
+    const browser = await launched(fake.load, fetchImpl);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://api.example']);
+    const [handler] = fake.routes;
+    const { fulfilled } = await route(handler!, 'https://api.example/me');
+    expect(fulfilled?.headers).toEqual({ 'content-type': 'text/plain', 'set-cookie': 'session=1; Path=/\ncsrf=2; Path=/' });
+    await browser.close();
+  });
+
   it('passes only GET and HEAD through to an allowlisted origin, and aborts anything else', async () => {
     const fake = fakePlaywright();
     const fetched: string[] = [];
