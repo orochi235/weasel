@@ -1,0 +1,191 @@
+{
+ "run": 51,
+ "area": "prefs-editor",
+ "commit": "bb825d2634325771f4b9d6c5a3223757cecc59c4",
+ "on": "main",
+ "ledgerCommit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+ "size": 16,
+ "started": "2026-11-29T10:40:40.527Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bb825d2634325771f4b9d6c5a3223757cecc59c4",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionClipboard.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionGroupRows.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/conditionGroups.ts",
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionGroupRows.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour, Copy reports success for `Infinity`/`NaN`, which JSON writes as `null`: fixed a3b6059161. Copy now leaves the clipboard alone and says \"The condition holds a number JSON cannot write.\"",
+     "sha": "a3b6059161"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour, a paste failure message is tagged with the value from before the read: fixed a24bcab969. A failure from the latest paste is now said against the condition as it is when the read ends.",
+     "sha": "a24bcab969"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour, Copy's status is tagged with a value other than the one copied: fixed a24bcab969. It is tagged with the content that was copied, so an equal rebuilt value still shows it.",
+     "sha": "a24bcab969"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour, a pending paste overwrites a newer edit or a later paste: fixed a24bcab969",
+     "sha": "a24bcab969"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour, the status vanishes when the consumer builds a fresh `value` on every render: fixed a24bcab969. The status is now keyed by the condition's content, not its object identity.",
+     "sha": "a24bcab969"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour, index keys hand later rows' drafts and focus to the wrong condition: fixed e6b646d4e8. Rows now get stable keys that move with them when a row is removed.",
+     "sha": "e6b646d4e8"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour, adding a group to an empty editor writes `{ any: [] }`, which reads back as the root: fixed 20039337d6. `rootCondition` now writes a lone row bare only when it is a test, so a lone group is kept as `{ all: [group] }`.",
+     "sha": "20039337d6"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour51-prefs-editor-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 116,
+     "total": 116
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.1311628,
+   "minutes": 14.108333333333333
+  },
+  {
+   "n": 2,
+   "on": "f3ce2fb9bfd5187e837e337e43e3a47e721e0d94",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx",
+      "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] row's fallback option said \"this entry:\" where the pickers name the item (scour): fixed 1f60b7e94c. Both the row and the pickers now build their options with one function, `prefOptionFor` in `packages/prefs-editor/src/PrefConditionEditor/prefOption.tsx`.",
+     "sha": "1f60b7e94c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] exclude `phases.*` left every field of the entry in the pickers (scour): fixed 49317eb270",
+     "sha": "49317eb270"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] a pref with no name was labeled by its path but its textValue began with a blank (scour): fixed 1f60b7e94c (same commit and formatter as D6)",
+     "sha": "1f60b7e94c"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour51-prefs-editor-b2",
+   "verify": {
+    "ok": true,
+    "files": 7,
+    "testFiles": {
+     "failed": 0,
+     "passed": 89,
+     "total": 89
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7045246,
+   "minutes": 6.863816666666667
+  }
+ ]
+}
