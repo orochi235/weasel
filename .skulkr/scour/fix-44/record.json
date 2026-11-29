@@ -1,0 +1,440 @@
+{
+ "run": 44,
+ "area": "editing.actions.move",
+ "commit": "3e4c7da125cffd6970e7b8a57ada60ccd3bceb76",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-29T07:36:47.456Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3e4c7da125cffd6970e7b8a57ada60ccd3bceb76",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/behaviors/pageDrop.ts",
+      "packages/editing/src/actions/move/commit/pageDrop.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/behaviors/snapToContainer.ts",
+      "packages/editing/src/actions/move/commit/reparent.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/layoutDrop.ts",
+      "packages/editing/src/actions/move/commit/layoutRelease.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/layoutDrop.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/layoutDrop.ts",
+      "packages/editing/src/actions/move/commit/reparent.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/layoutDrop.ts",
+      "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/layoutRelease.ts",
+      "packages/editing/src/actions/move/layout/exits.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/pageDrop.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/reparent.ts",
+      "packages/editing/src/actions/move/commit/pageDrop.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/behaviors/swapOnDrop.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/behaviors/swapOnDrop.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/layout/container.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/layout/container.ts",
+      "packages/editing/src/actions/move/refusal.ts",
+      "packages/editing/src/actions/move/layout/dropPass.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/behaviors/clampMove.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/behaviors/snapBackOrDelete.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] A page refusing a drop with a reason gave no feedback during the drag (scour): fixed 4dff8cd5f2",
+     "sha": "4dff8cd5f2"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] snapToContainer reparented into a container on a higher layer without changing the node's layer, so the commit threw (scour): fixed 01ff0b5836, and the clone path's same gap in core's `copyOps` in 80448d5338",
+     "sha": "01ff0b5836"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Undoing a layout drop restored the strategy's `originPose`, not the node's stored pose (scour): fixed 42f208531d",
+     "sha": "42f208531d"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] Undoing a cross-plane layout drop restored a pose taken from the destination's plane (scour): fixed 42f208531d",
+     "sha": "42f208531d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] A layout drop threw when its destination, a dragged root, or a reflow sibling was removed before release (scour): fixed b7344e2c7a",
+     "sha": "b7344e2c7a"
+    },
+    {
+     "id": "D26",
+     "verdict": "not a defect",
+     "line": "[D26] Envelope descendants of a root reparented by a layout drop or a snap slot landed by a delta that mixed two frames (scour): not a defect (no longer applies). Tests for a layout drop from an offset frame and a snap into a quarter-turned container both land the members in the slot; they stay as regression coverage in 67edf538d7.",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] A layout exit back into the parent the node already has appended it, losing its stacking place (scour): fixed d595002f81",
+     "sha": "d595002f81"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] pageDropOps computed a landing index from a sibling list that still held a root an earlier op had moved out (scour): fixed 324c7253a6",
+     "sha": "324c7253a6"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] Several roots reparented above one sibling stacked in reverse order (scour): fixed b0362cd286",
+     "sha": "b0362cd286"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] Swap's armed bounds were in the target's plane but were tested against and drawn with the edited-plane pointer (scour): fixed e1e7fea01f",
+     "sha": "e1e7fea01f"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Swap kept previewing an armed target without rechecking that it was still eligible (scour): fixed 3aca4abb02. The finding as written, a removed target armed by the timer, never previews, because the refresh frame re-hit-tests and disarms it. What does reproduce is a target that stops being swappable after arming (locked, or refused by `canSwap`) and stays armed while the pointer rests inside it. That check is now in `onMove`.",
+     "sha": "3aca4abb02"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] An innermost layout drop broke equal-depth ties by tree index instead of paint order (scour): fixed 25aa202f35",
+     "sha": "25aa202f35"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] A refused container on another plane was outlined at its own-plane bounds (scour): fixed 01d096590e",
+     "sha": "01d096590e"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] clampMove did not clamp an Alt-drag clone (scour): fixed e07a160b49",
+     "sha": "e07a160b49"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] snapBackOrDelete recorded a position in the flat list of all nodes as each root's sibling index (scour): fixed f1b2184e8b",
+     "sha": "f1b2184e8b"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour44-editing.actions.move-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2469,
+     "total": 2469
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 7.770101800000001,
+   "minutes": 40.94153333333333
+  },
+  {
+   "n": 2,
+   "on": "f63b99e177e6109e21193a6c019de3448c1fed87",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/reparent.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/reparent.ts",
+      "packages/editing/src/actions/move/commit/pageDrop.ts",
+      "packages/editing/src/actions/move/commit/layoutRelease.ts",
+      "packages/editing/src/actions/move/landedDescendants.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/commit/layoutDrop.ts",
+      "packages/editing/src/actions/move/behaviors/snapToContainer.ts",
+      "packages/editing/src/actions/move/landedDescendants.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/landedDescendants.ts",
+      "packages/editing/src/actions/move/commit/layoutDrop.ts",
+      "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/layout/exits.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/layout/exits.ts",
+      "packages/editing/src/actions/move/commit/layoutRelease.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/layout/exits.ts",
+      "packages/editing/src/actions/move/commit/layoutRelease.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Riders of a reparented envelope got only a translation and kept their old local rotation (scour): fixed 35c7495a5b",
+     "sha": "35c7495a5b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] Landing paths wrote a bare setPose and skipped the data-held geometry op (scour): fixed 35fe98494d. The commit now adds the geometry op for every node its ops move and write no data for. This covers reparent, page drop, layout drop and exit, snap, and landed members, and removes the layout drop's TODO.",
+     "sha": "35fe98494d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] snapToContainer previewed a second root's members at the first root's offset (scour): fixed cfbf2b373b. The fix is in `nextFrame`, so it holds for any behavior that poses a root.",
+     "sha": "cfbf2b373b"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] `landedDescendantOps` measured a caught root's landing from its shown pose (scour): fixed 643c81b13b",
+     "sha": "643c81b13b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] `landedDescendantOps` applied a delta in the root's stored frame to world poses (scour): fixed 643c81b13b. Members are now translated in the stored frame they share with the root.",
+     "sha": "643c81b13b"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Rotated layout container tested against its unturned box on exit (scour): fixed eef52ee215. The layout drop's container pick had the same fallback, fixed in the same commit.",
+     "sha": "eef52ee215"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Layout exit ignored a plain container's refusal with a reason (scour): fixed eef52ee215",
+     "sha": "eef52ee215"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] Layout exit over a refusing page skipped the page rule: no refusal check, no overlap (scour): fixed eef52ee215. Exits now share `pageUnder` and `landingPage` with `pageDrops`.",
+     "sha": "eef52ee215"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour44-editing.actions.move-b2",
+   "verify": {
+    "ok": true,
+    "files": 24,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1513,
+     "total": 1513
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 5.124184599999999,
+   "minutes": 38.297716666666666
+  },
+  {
+   "n": 3,
+   "on": "8362f5fd23010f3595d0cd12c4e168d255c886f8",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/action.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/action.ts",
+      "packages/editing/src/actions/move/commit/index.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/move/action.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] a move's `refresh` stays wired after the gesture ends, so a dwell timer repaints the closed drag (scour): fixed 78f4acf72c",
+     "sha": "78f4acf72c"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] a swap, delete, or layout placement is recorded as a translate by the drag for \"transform again\" (scour): fixed 301cac765f. The behavior call wasn't ruled, so I made the strict one and recorded it in `docs/unruled.md`: only the default translate and reparent-on-drop record a translate, and any other commit calls `forgetTransform`. That includes page drops, which add a per-page shift to the delta.",
+     "sha": "301cac765f"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] a release frame that throws skips every behavior's `onEnd` and `onCancel`, so dwell timers outlive the gesture (scour): fixed 78f4acf72c. It is the same root cause as D18, and one commit fixes both: the move cancels its behaviors when the release throws before they hear `onEnd`, and it unwires `refresh` at close.",
+     "sha": "78f4acf72c"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour44-editing.actions.move-b3",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1518,
+     "total": 1518
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.5831083999999997,
+   "minutes": 12.432116666666667
+  }
+ ]
+}
