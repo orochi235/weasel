@@ -39,7 +39,7 @@ export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' 
    *  large layout off it. */
   elk?: ElkRunner;
   /** ELK options for the root, applied over the ones this derives from the
-   *  rest, under their full or `elk.`-prefixed ids. Default algorithm
+   *  rest, under any id ELK takes for them. Default algorithm
    *  `elk.layered`, placing nodes by network simplex. `elk.json.shapeCoords`
    *  and `elk.json.edgeCoords` stay `ROOT`: the answer is read in one frame. */
   elkOptions?: Record<string, string>;
@@ -76,17 +76,24 @@ export function elkRootOptions(opts: ElkLayoutOptions = {}): Record<string, stri
   };
   return {
     ...derived,
-    ...shortIds(opts.elkOptions ?? {}),
+    ...shortIds(opts.elkOptions ?? {}, Object.keys(derived)),
     // `fromElk` reads every position in the root's frame, so these are not the caller's to change.
     'elk.json.shapeCoords': 'ROOT',
     'elk.json.edgeCoords': 'ROOT',
   };
 }
 
-/** `options` with each full `org.eclipse.elk.` id written as its `elk.` alias, so it replaces the option derived under
- *  that alias rather than sitting beside it, where ELK and {@link minimumTransposed} would each pick a different one. */
-function shortIds(options: Readonly<Record<string, string>>): Record<string, string> {
-  return Object.fromEntries(Object.entries(options).map(([k, v]) => [k.replace(/^org\.eclipse\.elk\./, 'elk.'), v]));
+/** `options` with each id naming one of `derived` written as that id, so it replaces the derived option rather than
+ *  sitting beside it, where ELK and `toElk` would each pick a different one. ELK takes an option by its full
+ *  `org.eclipse.elk.` id or any dotted suffix of it (`elk.direction`, `direction`). */
+function shortIds(options: Readonly<Record<string, string>>, derived: readonly string[]): Record<string, string> {
+  const idOf = (key: string): string => {
+    const short = key.replace(/^org\.eclipse\.elk\./, 'elk.');
+    if (short.startsWith('elk.')) return short;
+    const named = derived.filter((d) => `org.eclipse.${d}`.endsWith(`.${key}`));
+    return named.length === 1 ? named[0]! : key;
+  };
+  return Object.fromEntries(Object.entries(options).map(([k, v]) => [idOf(k), v]));
 }
 
 let bundled: Promise<ElkRunner> | undefined;

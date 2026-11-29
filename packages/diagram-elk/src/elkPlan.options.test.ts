@@ -14,3 +14,14 @@ describe('elkPlan options', () => {
     expect(parent.routes.get('ab')).toEqual(plain.routes.get('ab'));
   });
 });
+
+describe('elkPlan option ids', () => {
+  for (const key of ['direction', 'elk.direction', 'org.eclipse.elk.direction']) {
+    it(`lays ranks out the way elkOptions' ${key} says`, async () => {
+      const plan = await elkPlan(graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b' }]), { elkOptions: { [key]: 'RIGHT' } });
+      const [a, b] = [plan.moves.get('a') ?? { x: 0, y: 0 }, plan.moves.get('b') ?? { x: 0, y: 0 }];
+      expect(a.y).toBe(b.y);
+      expect(b.x).toBeGreaterThan(a.x);
+    });
+  }
+});
