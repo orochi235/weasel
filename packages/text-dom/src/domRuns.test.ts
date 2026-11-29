@@ -712,6 +712,13 @@ describe('caret offsets across the breaks a browser or a paste inserts', () => {
   });
 });
 
+it('reads a <br> an edit left inside a break stand-in as the line feed it counts for', () => {
+  const parent = document.createElement('div');
+  parent.innerHTML = '<span data-run="">a<span data-break="2028">\n<br></span>b</span>';
+  expect(domToRuns(parent)).toEqual([{ text: 'a\u2028\nb' }]);
+  expect(domPositionToCharOffset(parent, parent, 1)).toBe(4);
+});
+
 describe('hard line breaks in the overlay', () => {
   const TEXT = 'a\u2028b\u2029c\rd\r\ne\u000bf\u000cg\u0085h\ni';
   let parent: HTMLDivElement;

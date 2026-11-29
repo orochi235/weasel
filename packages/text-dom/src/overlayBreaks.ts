@@ -10,12 +10,21 @@ import { BLOCK_TAGS } from './domOffsets';
 
 export const BREAK_ATTR = 'data-break';
 
-/** A break stand-in's source text: its hard break, and anything typed into it before or after. */
-export function restoreBreak(el: Element): string {
-  const text = el.textContent ?? '';
+/** A break stand-in's source text: its hard break in place of the line feed it holds, and anything an edit put
+ *  in it before or after, read as `sourceText` reads it. */
+export function restoreBreak(el: Element, before = ''): string {
   const code = parseInt(el.getAttribute(BREAK_ATTR) ?? '', 16);
-  const at = text.indexOf('\n');
-  return at >= 0 && Number.isFinite(code) ? text.slice(0, at) + String.fromCharCode(code) + text.slice(at + 1) : text;
+  let placed = !Number.isFinite(code);
+  let out = '';
+  for (const n of el.childNodes) {
+    const data = n.nodeType === Node.TEXT_NODE ? (n as Text).data : '';
+    const at = placed ? -1 : data.indexOf('\n');
+    if (at >= 0) {
+      out += data.slice(0, at) + String.fromCharCode(code) + data.slice(at + 1);
+      placed = true;
+    } else out += nodeText(n, before + out);
+  }
+  return out;
 }
 
 /**
@@ -44,14 +53,16 @@ export function appendOverlayText(parent: Node, text: string, next = NaN): void 
  *  block after any text, `before` included, opening with one. */
 export function sourceText(el: Element, before = ''): string {
   let out = '';
-  for (const n of el.childNodes) {
-    if (n.nodeType === Node.TEXT_NODE) out += (n as Text).data;
-    else if (n instanceof Element && n.tagName === 'BR') out += '\n';
-    else if (n instanceof Element && n.hasAttribute(BREAK_ATTR)) out += restoreBreak(n);
-    else if (n instanceof Element) {
-      if (BLOCK_TAGS.has(n.tagName) && before.length + out.length > 0) out += '\n';
-      out += sourceText(n, before + out);
-    }
-  }
+  for (const n of el.childNodes) out += nodeText(n, before + out);
   return out;
+}
+
+/** One node's part of `sourceText`, after `before`. */
+function nodeText(n: ChildNode, before: string): string {
+  if (n.nodeType === Node.TEXT_NODE) return (n as Text).data;
+  if (!(n instanceof Element)) return '';
+  if (n.tagName === 'BR') return '\n';
+  if (n.hasAttribute(BREAK_ATTR)) return restoreBreak(n, before);
+  const open = BLOCK_TAGS.has(n.tagName) && before.length > 0 ? '\n' : '';
+  return open + sourceText(n, before + open);
 }
