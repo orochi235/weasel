@@ -85,6 +85,15 @@ describe('tile bakes under a frame budget', () => {
     expect(r.bakes.inFlight).toBe(false);
   });
 
+  it('throw a part-baked tile away when damage falls only on its gutter', () => {
+    const r = rig(40 / (SIZE * SIZE));
+    const key = { z: 0, x: 0, y: 0 };
+    expect(r.bakes.bake(key, r.draw, 10)).toBeNull();
+    // Ends exactly at the tile's left edge, inside the texel of gutter past it.
+    r.bakes.damaged([[-5, 10, 0, 20]]);
+    expect(r.cancels()).toBe(1);
+  });
+
   it('give up a part-baked tile for another', () => {
     const r = rig(40 / (SIZE * SIZE));
     expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10)).toBeNull();

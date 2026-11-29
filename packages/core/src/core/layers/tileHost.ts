@@ -111,7 +111,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const damage = opts.damage?.since();
       const hit = depsMoved ? 'all' : damage;
       if (hit === 'all') pyramid.dirtyAll();
-      else if (hit) for (const box of hit) pyramid.dirty(box);
+      else if (hit) for (const box of hit) pyramid.dirty(box, GUTTER);
       if (hit && hit.length > 0) l.bakes.damaged(hit);
 
       const scheme = pyramid.cache.scheme;

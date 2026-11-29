@@ -137,8 +137,10 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
     damaged(boxes) {
       if (!part) return;
       if (boxes === 'all') return cancel();
+      // The bake covers the tile's gutter too, so damage there reaches it.
       const b = scheme.boundsOf(part.key);
-      if (boxes.some((d) => d[0]! < b[2]! && d[2]! > b[0]! && d[1]! < b[3]! && d[3]! > b[1]!)) cancel();
+      const g = GUTTER / scheme.texelsPerUnit(part.key);
+      if (boxes.some((d) => d[0]! < b[2]! + g && d[2]! > b[0]! - g && d[1]! < b[3]! + g && d[3]! > b[1]! - g)) cancel();
     },
     get inFlight() { return part !== null; },
     dispose: cancel,
