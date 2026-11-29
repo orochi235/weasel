@@ -177,7 +177,7 @@ describe('double-click mode entry in draw', () => {
   it('a locked path enters no mode, with anchors or without, even selected', () => {
     const t = setup();
     act(() => {
-      t.selection().set(['anchored']);
+      t.selection().set([asNodeId('anchored')]);
       t.scene().setLocked(asNodeId('anchored'), true);
       t.scene().setLocked(asNodeId('anchorless'), true);
     });
