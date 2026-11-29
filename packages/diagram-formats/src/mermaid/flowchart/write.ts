@@ -65,7 +65,7 @@ class MermaidWriter {
       this.out.warnings.add('Mermaid has no BPMN figures; events were written as circles, gateways as diamonds without their markers, and subprocesses as rounded rectangles.');
     }
     const brackets = typeof outline === 'string' ? getOwn(BRACKETS, nearest ?? outline) : undefined;
-    if (brackets === undefined && typeof outline === 'string') {
+    if (brackets === undefined) {
       this.out.warnings.add('Mermaid has no bracket shape for some outlines; they were written as rectangles.');
     }
     const [open, close] = brackets ?? BRACKETS.rect!;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rectPath } from '@weasel-js/geom';
 import { asGraph } from '../../testing/asGraph';
 import type { DiagramData } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage } from '../../document';
@@ -222,5 +223,13 @@ describe('ids the flowchart reader takes', () => {
     const doc = readFlowchart('flowchart TD\n  1 --> node-1\n  a.b --> 1').document;
     const ids = (d: DiagramDocument) => asGraph(d.pages[0]!).data.nodes.map((n) => n.id).sort();
     expect(ids(readFlowchart(writeFlowchart(doc).text).document)).toEqual(['1', 'a.b', 'node-1']);
+  });
+});
+
+describe('a node outlined by a path', () => {
+  it('is written as a rectangle, with a warning', () => {
+    const { text, warnings } = writeFlowchart(pageOf({ nodes: [{ id: 'a', outline: rectPath(0, 0, 10, 10) }], edges: [] }));
+    expect(text).toContain('a[" "]');
+    expect(warnings).toContain('Mermaid has no bracket shape for some outlines; they were written as rectangles.');
   });
 });
