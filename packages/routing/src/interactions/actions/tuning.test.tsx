@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { actionBindings } from './binding';
 import { resolveParams, type BindingOptions, type InvocationCtx } from './invoker';
 import type { Action } from './action';
-import { invokedParams, tuneAction } from './tuning';
+import { invokedParams, tunedParams, tuneAction } from './tuning';
 import { actionShortcuts } from './actionShortcuts';
 import { pref } from '@weasel-js/prefs-schema';
 import { ActionsProvider, useActionsRegistry } from './ActionsProvider';
@@ -55,7 +55,7 @@ describe('tuneAction', () => {
     const handle = tuned.invoker.start({ ...ctx, params: { color: '#f00' } }, { params: { color: '#f00' } });
     handle.onMove?.({ ...ctx, params: { color: '#0f0' } });
     handle.onMove?.(ctx);
-    expect(moves).toEqual([{ alpha: 0.5, color: '#0f0' }, undefined]);
+    expect(moves).toEqual([{ alpha: 0.5, color: '#0f0' }, { alpha: 0.5 }]);
   });
 
   it("hands an ongoing action a thunk that stays live through the gesture", () => {
@@ -227,5 +227,10 @@ describe('invokedParams', () => {
     const listed = reg.list().find((a) => a.id === 'flip')!;
     expect(invokedParams(listed)).toEqual({ axis: 'y' });
     expect(actionShortcuts(listed, { axis: 'y' })).toHaveLength(1);
+  });
+
+  it('lays a group of params over another by its leaves', () => {
+    expect(tunedParams([{ params: { fill: { color: 'blue', opacity: 0.5 }, by: 1 } }], { fill: { color: 'red' } }))
+      .toEqual({ fill: { color: 'red', opacity: 0.5 }, by: 1 });
   });
 });

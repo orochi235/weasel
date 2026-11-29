@@ -15,10 +15,11 @@ export function showPreview(
   depsOf: (action: Action) => ActionDeps,
   params: Record<string, unknown> | undefined,
   at: WorldPoint | undefined,
+  viewId?: string | null,
 ): () => void {
   if (!action?.preview) return NO_PREVIEW;
   const bag = depsOf(action);
-  if (!checkEnabled(action, bag, at, params).enabled) return NO_PREVIEW;
+  if (!checkEnabled(action, bag, at, params, viewId).enabled) return NO_PREVIEW;
   let stop: (() => void) | void;
   try {
     stop = action.preview(bag, params);

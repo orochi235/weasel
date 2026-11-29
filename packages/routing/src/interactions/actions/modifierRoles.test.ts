@@ -13,4 +13,10 @@ describe('withRoleMods', () => {
     const spec = { kind: 'drag' as const, mods: roleMods(roles) };
     expect(withRoleMods(spec, roles, { r: ['alt'] }).mods).toEqual({ shift: 'optional', alt: 'optional' });
   });
+
+  it('widens only for roles whose old keys the spec as written admits, whatever order they are declared in', () => {
+    const roles = { a: { label: 'A', keys: ['shift' as const] }, b: { label: 'B', keys: ['alt' as const] } };
+    const spec = { kind: 'drag' as const, mods: { shift: 'optional' as const } };
+    expect(withRoleMods(spec, roles, { a: ['alt'], b: ['ctrl'] }).mods).toEqual({ shift: 'optional', alt: 'optional' });
+  });
 });

@@ -291,3 +291,35 @@ describe('the last operation inside a journal', () => {
     expect(store.get()).toBeNull();
   });
 });
+
+describe('a gesture that edits from its start', () => {
+  it('coalesces its later edits into the entry its start pushed, and is held', () => {
+    const { doc, history, registry, store } = setup({ replays: true });
+    act(() => {
+      registry.register({
+        id: 'grow', label: 'Grow', params: STRETCH_PARAMS,
+        invoker: {
+          timing: 'ongoing',
+          start: () => {
+            push(history, [setWidth(doc, doc.width + 1)]);
+            return {
+              onMove: (m) => { push(history, [setWidth(doc, 11 + m.world.x)]); },
+              onEnd: () => {},
+              replay: () => {},
+            };
+          },
+        },
+      });
+    });
+    const invoker = registry.list().find((a) => a.id === 'grow')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0));
+      handle.onMove?.(ctxAt(2));
+      handle.onEnd?.(ctxAt(2), 'commit');
+    });
+    expect(doc.width).toBe(13);
+    expect(history.undoDepth()).toBe(1);
+    expect(store.get()).toMatchObject({ id: 'grow' });
+  });
+});

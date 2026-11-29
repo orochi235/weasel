@@ -11,6 +11,7 @@ import { resolveParams, type BindingOptions, type Invoker } from './invoker';
 import { rebindRoles, type RoleRebinds } from './modifierRoles';
 import { formWith } from './tunedForm';
 import { handleWith } from './handleWith';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 /** An action's params, or a thunk read each time the action asks for them. */
 export type ActionParams<P = Record<string, unknown>> = Partial<P> | (() => Partial<P>);
@@ -76,11 +77,13 @@ function wrapInvoker(invoker: Invoker, params: ActionParams): Invoker {
     : {
         ...invoker,
         start: (ctx, opts) => {
-          const handle = invoker.start(ctx.params ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(params, opts?.params) });
+          // Only a UI-driven start carries `ctx.params`, and then each of its updates takes the tuning too.
+          const driven = ctx.params !== undefined;
+          const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(params, opts?.params) });
           const { onMove } = handle;
-          if (!onMove) return handle;
+          if (!onMove || !driven) return handle;
           return handleWith(handle, {
-            onMove: (moveCtx) => onMove.call(handle, moveCtx.params ? { ...moveCtx, params: base(moveCtx.params) } : moveCtx),
+            onMove: (moveCtx) => onMove.call(handle, { ...moveCtx, params: base(moveCtx.params) }),
           });
         },
       };
@@ -161,14 +164,37 @@ export function underFirst(tunings: readonly ActionTuning[]): ActionTuning[] {
 }
 
 /** The params an invocation passing `given` starts with under `tunings`:
- *  each tuning's params over the one before, and `given` over them all. */
+ *  each tuning's params over the one before, and `given` over them all, a group (a plain object) by its leaves. */
 export function tunedParams(
   tunings: readonly ActionTuning[],
   given?: Record<string, unknown>,
 ): Record<string, unknown> {
   let out: Record<string, unknown> = {};
-  for (const t of tunings) out = { ...out, ...resolveParams(t.params as Params) };
-  return { ...out, ...given };
+  for (const t of tunings) out = laidOver(out, resolveParams(t.params as Params));
+  return laidOver(out, given);
+}
+
+/** `over` laid on `under`, merging the groups both hold rather than replacing one with the other. */
+function laidOver(under: Record<string, unknown>, over: Record<string, unknown> | undefined): Record<string, unknown> {
+  if (!over) return { ...under };
+  const out = { ...under };
+  for (const key of Object.keys(over)) {
+    const was = getOwn(under, key);
+    const now = over[key];
+    setOwn(out, key, isPlainObject(was) && isPlainObject(now) ? laidOver(was, now) : now);
+  }
+  return out;
+}
+
+/** Hand `params` to each of `tunings` that keeps its action's params, and say whether any did. */
+export function keepParams(tunings: readonly ActionTuning[], params: Readonly<Record<string, unknown>>): boolean {
+  let kept = false;
+  for (const t of tunings) {
+    if (!t.keep) continue;
+    t.keep(params);
+    kept = true;
+  }
+  return kept;
 }
 
 /** `action` with each tuning applied in turn, a later one's params over an

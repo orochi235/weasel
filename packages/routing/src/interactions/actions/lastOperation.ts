@@ -58,8 +58,9 @@ export interface LastOperationHost {
   /** Whether the action live for `id` here would run with `params`: one is registered, and neither its `eligible`
    *  rule nor `enabled` refuses. */
   admits(id: string, params: Record<string, unknown>): boolean;
-  /** Hand `params`, which a panel change made `id`'s for the session, to each tuning of `id` that keeps them. */
-  keep(id: string, params: Readonly<Record<string, unknown>>): void;
+  /** Hand `params`, which a panel change made `id`'s for the session, to each tuning of `id` that keeps them, and
+   *  say whether any did. */
+  keep(id: string, params: Readonly<Record<string, unknown>>): boolean;
 }
 
 /** Where an edit lands: the history, or the journal open on it. */
@@ -87,8 +88,8 @@ interface Held {
   /** Run the operation again with `values`, laid over what its first run was handed beyond them, such as the
    *  point a binding carried. False when it could not run. */
   rerun: (values: Record<string, unknown>) => boolean;
-  /** Hand the params `values` make to the tunings that keep the action's params. */
-  keep: (values: Readonly<Record<string, unknown>>) => void;
+  /** Hand the params `values` make to the tunings that keep the action's params, and say whether any did. */
+  keep: (values: Readonly<Record<string, unknown>>) => boolean;
   /** The scope it ran in, whose leaving ends it. */
   host: LastOperationHost;
   unobserve: () => void;
@@ -236,8 +237,7 @@ export class LastOperationKeeper implements LastOperationStore {
       return false;
     }
     held.op = { ...held.op, values };
-    this.remember(held.op.id, values);
-    held.keep(nestPrefValues(values));
+    if (!held.keep(nestPrefValues(values))) this.remember(held.op.id, values);
     // More than one entry: the next adjustment could undo only one of them.
     if (!clean) this.dismiss();
     else this.listeners.emit();
@@ -272,7 +272,7 @@ export class LastOperationKeeper implements LastOperationStore {
       if (entry !== null && out !== 'pass') {
         const op = { id: action.id, label: schema.name || action.label, schema, values };
         const keep = (v: Readonly<Record<string, unknown>>) => host.keep(action.id, v);
-        const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(given, v));
+        const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(resolved, v));
         this.hold({ op, gesture: false, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
       }
       return out;
@@ -288,10 +288,20 @@ export class LastOperationKeeper implements LastOperationStore {
       const restore = history ? host.takeSelection() : null;
       // Read before `start`, which may open a journal of its own that lands on this stack as one entry.
       const stack = history ? editStackOf(history) : null;
-      const handle = invoker.start(ctx, opts);
+      // Sealed before `start`, as a command is before its run, so an edit `start` makes is the gesture's own entry.
+      const watch = stack ? watchEntry(stack) : null;
+      let handle: OngoingHandle;
+      try {
+        handle = invoker.start(ctx, opts);
+      } catch (err) {
+        watch?.stop();
+        throw err;
+      }
       const { onMove, onEnd, replay } = handle;
-      if (!history || !stack || !onEnd || !replay) return handle;
-      const watch = watchEntry(stack);
+      if (!history || !stack || !watch || !onEnd || !replay) {
+        watch?.stop();
+        return handle;
+      }
       // A UI-driven edit's params arrive on the ctx, the start's and then each update's in place of the last.
       let driven = ctx.params;
       const moved: OngoingHandle['onMove'] = (moveCtx) => {

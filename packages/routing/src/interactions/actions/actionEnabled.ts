@@ -57,7 +57,7 @@ export function gateEnabled(action: Action, ask: () => true | ActionUnavailable)
 
 /**
  * Safely evaluate an action's `enabled` predicate for the entry `params`
- * names. Returns `{enabled: true}` when no predicate is supplied. Catches
+ * names, at `at` in view `viewId` where the caller knows them. Returns `{enabled: true}` when no predicate is supplied. Catches
  * throws and treats them as disabled with reason `ActionDisabledReason.PredicateThrew` (`'predicate-threw'`). In
  * dev mode, warns once per action id when a single call exceeds 4ms (single
  * frame at 240fps — generous; real predicates should be sub-millisecond).
@@ -67,6 +67,7 @@ export function checkEnabled(
   deps?: ActionDeps,
   at?: { x: number; y: number },
   params?: Readonly<Record<string, unknown>>,
+  viewId?: string | null,
 ): ActionEnabledResult {
   if (!action.enabled) return { enabled: true };
   const dev = isDev();
@@ -75,7 +76,7 @@ export function checkEnabled(
     : () => Date.now();
   const start = dev ? now() : 0;
   const { enabled } = action;
-  const result = gateEnabled(action, () => enabled(deps, at, undefined, params));
+  const result = gateEnabled(action, () => enabled(deps, at, undefined, params, viewId));
   if (dev) {
     const elapsed = now() - start;
     if (elapsed > ENABLED_BUDGET_MS && !enabledSlowWarned.has(action.id)) {

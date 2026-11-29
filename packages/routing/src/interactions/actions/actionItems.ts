@@ -10,7 +10,8 @@ const NO_TAGS: readonly string[] = Object.freeze([]);
 
 /** One renderable entry: an action, optionally with params. */
 export interface ActionItem {
-  /** `action.id`, or `action.id:variant.key` — unique across a registry. */
+  /** `action.id`, or `action.id:variant.key`: unique across a registry unless another action is registered under
+   *  that very id, which a menu row naming it warns of in dev. */
   key: string;
   action: Action;
   label: string;

@@ -31,7 +31,7 @@ type Hold = Action & { [HOLDS]?: string };
  * a mute, which mutes the hold too.
  */
 export function holdPreview(action: Action): Action {
-  const hold: Hold = { id: holdPreviewId(action.id), label: action.label, ...holding(action), [HOLDS]: action.id };
+  const hold: Hold = { id: holdPreviewId(action.id), ...holding(action), [HOLDS]: action.id };
   return hold;
 }
 
@@ -42,21 +42,24 @@ export function heldActionId(a: Action): string | undefined {
 
 /** @internal `hold` holding `action`, the live descriptor for its id, in place of the one it was made from. */
 export function holdingLive(hold: Action, action: Action): Action {
-  const { requires: _r, enabled: _e, eligible: _g, invoker: _i, ...rest } = hold;
+  const { label: _l, requires: _r, enabled: _e, eligible: _g, invoker: _i, ...rest } = hold;
   return { ...rest, ...holding(action) };
 }
 
-/** What a hold of `action` takes from it: its gates, and an invoker running it. */
-function holding(action: Action): Pick<Action, 'requires' | 'enabled' | 'eligible' | 'invoker'> {
+/** What a hold of `action` takes from it: its label, its gates, and an invoker running it. */
+function holding(action: Action): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker'> {
   const { invoker } = action;
   return {
+    label: action.label,
     ...(action.eligible ? { requires: [...(action.requires ?? []), 'ruleCtx'] } : action.requires ? { requires: action.requires } : {}),
     ...(action.enabled ? { enabled: action.enabled } : {}),
     ...(action.eligible ? { eligible: action.eligible } : {}),
     invoker: {
       timing: 'ongoing',
       start: (ctx, opts): OngoingHandle => {
-        const hide = showPreview(action, () => ctx.deps, resolveParams(opts?.params), ctx.world);
+        // A key carries no point: its `ctx.world` is a stand-in, which the dispatcher's own gate never asks at.
+        const at = ctx.key ? undefined : ctx.world;
+        const hide = showPreview(action, () => ctx.deps, resolveParams(opts?.params), at, ctx.viewId);
         return {
           // An end's ctx carries no deps, so the run takes the press's.
           onEnd: (_end, reason) => {
@@ -66,7 +69,7 @@ function holding(action: Action): Pick<Action, 'requires' | 'enabled' | 'eligibl
             // the key was held.
             const now = resolveParams(opts?.params);
             if (action.eligible && !eligibleNow(action, ctx.deps.ruleCtx)) return;
-            if (checkEnabled(action, ctx.deps, ctx.world, now).enabled) invoker.run(ctx.deps, now);
+            if (checkEnabled(action, ctx.deps, at, now, ctx.viewId).enabled) invoker.run(ctx.deps, now);
           },
         };
       },

@@ -26,6 +26,15 @@ describe('ActionsRegistry.trigger', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it('answers false when run throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { registry } = new ActionsNode(null, true, () => null);
+    registry.register({ id: 'test.throws', label: 'Throws', invoker: { timing: 'immediate', run: () => { throw new Error('boom'); } } });
+    expect(registry.trigger('test.throws')).toBe(false);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
   it('answers false when run passes', () => {
     const { registry } = new ActionsNode(null, true, () => null);
     registry.register({ id: 'test.pass', label: 'Pass', invoker: { timing: 'immediate', run: () => 'pass' } });

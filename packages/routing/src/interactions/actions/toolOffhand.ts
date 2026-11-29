@@ -52,10 +52,18 @@ export function buildToolOffhandBindings(
  *  A modifier key gets every modifier optional, since its own keydown reports
  *  its flag set. Any other key engages with Shift or Alt already down and not
  *  with Cmd or Ctrl, so a letter trigger leaves its browser chord alone.
- *  Every hold-a-key binding builds its spec here, so that rule has one home. */
+ *  Every hold-a-key binding builds its spec here, so that rule has one home.
+ *  One spec has one modifier rule, so a list mixing modifier and other keys
+ *  throws: bind each kind with a spec of its own. */
 export function heldKeySpec(key: string | string[]): KeyHeldSpec {
-  const isModifier = [key].flat().some((k) => MODIFIER_KEYS.has(k.toLowerCase()));
-  return { kind: 'keyHeld', key, mods: { ...(isModifier ? ANY_MODS : SHIFT_OR_ALT) } };
+  const keys = [key].flat();
+  const modifiers = keys.filter((k) => MODIFIER_KEYS.has(k.toLowerCase())).length;
+  if (modifiers > 0 && modifiers < keys.length) {
+    throw new Error(
+      `weasel: heldKeySpec(${JSON.stringify(key)}) mixes modifier and other keys, which take different modifier rules; give each kind its own spec.`,
+    );
+  }
+  return { kind: 'keyHeld', key, mods: { ...(modifiers > 0 ? ANY_MODS : SHIFT_OR_ALT) } };
 }
 
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['alt', 'control', 'meta', 'shift']);

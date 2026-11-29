@@ -30,7 +30,7 @@ import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../..
 import { MenuHostContext } from '../../menus/MenuHostContext';
 import { pushOwner, ScopeNode } from './scopeNode';
 import { dropKeysOf, holdsKeysNow, takeKeys } from './keyOrder';
-import { tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
+import { keepParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
 import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, type BindingOverrides, type ResolvedBindingOverrides } from './bindingOverrides';
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
@@ -133,7 +133,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
         if (a?.invoker?.timing !== 'immediate' || !this.opHost?.admits(id, params)) return false;
         return a.invoker.run(depsFor(a, this.deps()), params) !== 'pass';
       },
-      keep: (id, params) => { for (const t of this.tuningsOf(id)) t.keep?.(params); },
+      keep: (id, params) => keepParams(this.tuningsOf(id), params),
     };
   }
 
@@ -302,6 +302,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
         if (a.invoker.run(deps, params) === 'pass') return false;
       } catch (err) {
         console.error(`weasel ActionsRegistry: action "${id}" threw`, err);
+        return false;
       }
       return true;
     },
@@ -321,7 +322,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const given = params as Record<string, unknown> | undefined;
       const deps = leaf.depsOf(a);
       if (!checkEnabled(a, deps, pointOf(given), given).enabled) return null;
-      return disp.beginUiOngoing(id, deps, given) as UiOngoingControl<InvokeParams<Id>> | null;
+      return disp.beginUiOngoing(id, deps, given, a) as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
     isActive: () => this.isActive(),

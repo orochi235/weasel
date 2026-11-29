@@ -180,7 +180,8 @@ export interface InvocationCtx<P = Record<string, unknown>> {
   viewId?: string | null;
   /**
    * Per-invocation parameters. Populated by `ActionsRegistry.begin()` for
-   * UI-driven ongoing actions (color picker, opacity slider). The gesture
+   * UI-driven ongoing actions (color picker, opacity slider), on `start` even
+   * when begun with none. The gesture
    * dispatcher does not populate this field; gesture-driven actions receive
    * params via `BindingOptions.params` on `start` (the `opts` arg).
    */
