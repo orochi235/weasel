@@ -69,7 +69,7 @@ What comes back, beyond a `LayoutPlan`'s `moves`, `waypoints` and `labels`:
 | `unheld` | Pinned nodes ELK put somewhere else. The layout is translated so the first pin stays where it is; ELK cannot be told about the rest. An edge at one, or at a cluster holding one, gets no route, label point or port back. |
 
 An edge the author routed (`GraphEdge.authored`) still shapes the layout but
-gets no route back. Anything else ELK takes goes in `elkOptions`, applied
+gets no route back, and no room for its label. Anything else ELK takes goes in `elkOptions`, applied
 over the options derived from the rest:
 
 ```ts

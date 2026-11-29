@@ -40,3 +40,19 @@ describe('toElk cluster spacing', () => {
     expect(Math.abs(c!.x! - b!.x!) - 80).toBeGreaterThanOrEqual(80);
   });
 });
+
+describe('toElk authored edges', () => {
+  it('keeps no room for an authored edge\'s label', async () => {
+    const chain = (label?: { width: number; height: number }) =>
+      graphOf([node('a'), node('b'), node('c')], [
+        { id: 'ab', from: 'a', to: 'b' },
+        { id: 'bc', from: 'b', to: 'c' },
+        { id: 'ac', from: 'a', to: 'c', authored: true, ...(label !== undefined ? { label } : {}) },
+      ]);
+    const labeled = toElk(chain({ width: 120, height: 40 }), elkRootOptions());
+    expect(labeled.root.edges!.find((e) => labeled.index.edges.get(e.id)?.id === 'ac')!.labels).toBeUndefined();
+    const elk = new ELK();
+    const [withLabel, without] = await Promise.all([elk.layout(labeled.root), elk.layout(toElk(chain(), elkRootOptions()).root)]);
+    expect(withLabel.children!.map((n) => [n.x, n.y])).toEqual(without.children!.map((n) => [n.x, n.y]));
+  });
+});

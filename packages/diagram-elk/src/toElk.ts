@@ -122,9 +122,9 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
       id: `e${i}`,
       sources: [end(e.from, e.fromPort)],
       targets: [end(e.to, e.toPort)],
-      // ELK leaves a label with no text at the origin, unplaced, in some
-      // graphs; the text is never measured, since the size is given.
-      ...(e.label !== undefined ? { labels: [{ id: `e${i}l`, text: e.id, ...labelRoom(e.label, across) }] } : {}),
+      // ELK leaves a label with no text at the origin, unplaced, in some graphs; the text is never measured, since the
+      // size is given. An authored route keeps its label where its author put it, so the ranks keep no room for one.
+      ...(e.label !== undefined && !e.authored ? { labels: [{ id: `e${i}l`, text: e.id, ...labelRoom(e.label, across) }] } : {}),
     };
   });
 
