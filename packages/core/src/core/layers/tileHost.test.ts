@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { drawLayers, type RenderLayer } from './render';
@@ -69,6 +69,44 @@ describe('a tiled layer', () => {
     expect(kinds(out)).toEqual(['"kind":"path"']);
   });
 
+  it('reads its options on every frame, not only the first', () => {
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+    const draws: string[] = [];
+    const view = { x: 0, y: 0, scale: { x: 8, y: 8 } };
+    frame(tiledLayer({ tilePx: 64, maxLevel: 1, bounds: () => [0, 0, 100, 100] }, draws), host, view);
+    expect(draws).toEqual(['live']);
+    let asked = 0;
+    const out = frame(tiledLayer({ tilePx: 64, maxLevel: 10, bounds: () => (asked++, [0, 0, 100, 100]) }, draws), host, view);
+    expect(kinds(out)).toContain('"kind":"tile"');
+    expect(asked).toBeGreaterThan(0);
+  });
+
+  it('shares one tile budget across its layers, so a later layer bakes nothing once it is spent', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 4 }, () => 0);
+    const layers = Array.from({ length: 6 }, (_, i) => ({ ...tiledLayer({ tilePx: 64, bounds: () => [0, 0, 2000, 2000] }, []), id: `l${i}` }));
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    for (let f = 0; f < 3; f++) {
+      const before = baker.baked;
+      drawLayers(layers, null, {}, undefined, view, DIMS, undefined, undefined, undefined, undefined, false, host);
+      expect(baker.baked - before).toBeLessThanOrEqual(4);
+      expect(host.stats().baked).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('draws an edit through its stale tile in place of that tile, so what moved does not show twice', () => {
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+    let pending: 'all' | [number, number, number, number][] = [];
+    const layer = tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 2000, 2000], damage: { since: () => { const d = pending; pending = []; return d; } } }, []);
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    for (let f = 0; f < 5; f++) frame(layer, host, view);
+    const tilesBefore = kinds(frame(layer, host, view)).filter((k) => k === '"kind":"tile"').length;
+    pending = [[10, 10, 20, 20]];
+    const out = frame(layer, host, view);
+    expect(host.stats().liveDraws).toBe(1);
+    expect(kinds(out).filter((k) => k === '"kind":"tile"').length).toBe(tilesBefore - 1);
+  });
+
   it('stales every tile when its deps move, and bakes them again', () => {
     const baker = fakeBaker();
     const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
@@ -95,11 +133,19 @@ describe('a tiled layer', () => {
     expect(baker.held.size).toBe(0);
   });
 
-  it('refuses a screen-space layer', () => {
+  it('draws a screen-space layer live, warning once and reporting no error, with a tile host or without', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const errors: string[] = [];
-    const layer: RenderLayer<null> = { ...tiledLayer({}, []), space: 'screen' };
-    drawLayers([layer], null, {}, undefined, undefined, DIMS, undefined, (f) => errors.push(f.layerId), undefined, undefined, false,
-      createTileHost(fakeBaker()));
-    expect(errors).toEqual(['bg']);
+    const draws: string[] = [];
+    const layer: RenderLayer<null> = { ...tiledLayer({}, draws), id: 'screen-tiled', space: 'screen' };
+    const host = createTileHost(fakeBaker());
+    for (const h of [host, host, undefined]) {
+      const out = drawLayers([layer], null, {}, undefined, undefined, DIMS, undefined, (f) => errors.push(f.layerId), undefined, undefined, false, h);
+      expect(kinds(out)).toEqual(['"kind":"path"']);
+    }
+    expect(errors).toEqual([]);
+    expect(draws).toEqual(['live', 'live', 'live']);
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes('screen-tiled'))).toHaveLength(1);
+    warn.mockRestore();
   });
 });

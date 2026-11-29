@@ -36,8 +36,9 @@ interface Scheme { boundsOf(k: PlaneTileKey): Float64Array; texelsPerUnit(k: Pla
 
 /** One layer's bakes: what each level has cost, and the tile being baked in parts. */
 export interface TileBakes {
-  /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. */
-  bake(key: PlaneTileKey, draw: Draw, deadline: number): TileTexture | null;
+  /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. `frame` numbers
+   *  the caller's frames: a tile part-baked earlier in the same one keeps its place over `key`. */
+  bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number): TileTexture | null;
   /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`. */
   damaged(boxes: 'all' | readonly TileBox[]): void;
   /** A tile is part-baked: another frame is owed. */
@@ -61,7 +62,7 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
     }
     return best;
   };
-  let part: { id: string; key: PlaneTileKey; bake: TileBake; todo: Box[] } | null = null;
+  let part: { id: string; key: PlaneTileKey; bake: TileBake; todo: Box[]; frame: number } | null = null;
 
   const drawn = (key: PlaneTileKey, draw: Draw, box: Box): DrawCommand[] => {
     const b = scheme.boundsOf(key);
@@ -88,19 +89,23 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
   };
 
   return {
-    bake(key, draw, deadline) {
+    bake(key, draw, deadline, frame) {
       const id = scheme.idOf(key);
-      if (part && part.id !== id) cancel();
-      const cost = costAt(key.z);
-      if (!part) {
-        if (cost !== undefined && cost * area <= Math.max(deadline - clock(), FLOOR_MS)) {
+      // A tile part-baked this frame was asked for first, so it ranks first: another tile may only bake whole.
+      const yields = part !== null && part.id !== id && part.frame === frame;
+      if (part && part.id !== id && !yields) cancel();
+      if (!part || yields) {
+        const cost = costAt(key.z);
+        if (cost !== undefined && cost * area <= Math.max(deadline - clock(), yields ? 0 : FLOOR_MS)) {
           return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size));
         }
+        if (yields) return null;
         const bake = baker.begin(size);
         if (!bake) return null;
-        part = { id, key, bake, todo: [[0, 0, size, size]] };
+        part = { id, key, bake, todo: [[0, 0, size, size]], frame };
       }
-      const p = part;
+      const p = part!;
+      p.frame = frame;
       let did = 0;
       while (p.todo.length > 0) {
         const box = p.todo.pop()!;
@@ -116,7 +121,13 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
           p.todo.push(box);
           break;
         }
-        const ok = timed(key.z, w * h, () => p.bake.draw(drawn(key, draw, box)));
+        let ok: boolean;
+        try {
+          ok = timed(key.z, w * h, () => p.bake.draw(drawn(key, draw, box)));
+        } catch (error) {
+          cancel();
+          throw error;
+        }
         if (!ok) {
           cancel();
           return null;
@@ -131,8 +142,10 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
     damaged(boxes) {
       if (!part) return;
       if (boxes === 'all') return cancel();
+      // The bake covers the tile's gutter too, so damage there reaches it.
       const b = scheme.boundsOf(part.key);
-      if (boxes.some((d) => d[0]! < b[2]! && d[2]! > b[0]! && d[1]! < b[3]! && d[3]! > b[1]!)) cancel();
+      const g = GUTTER / scheme.texelsPerUnit(part.key);
+      if (boxes.some((d) => d[0]! < b[2]! + g && d[2]! > b[0]! - g && d[1]! < b[3]! + g && d[3]! > b[1]! - g)) cancel();
     },
     get inFlight() { return part !== null; },
     dispose: cancel,

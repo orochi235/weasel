@@ -9,8 +9,8 @@ import { subscribeToSources, type RenderLayer } from './render';
 
 /** Options for `gateLayer`. */
 export interface GateLayerOptions<TData> {
-  /** The wrapped layer. Everything but `draw`, `hitTest`, and `deps` flows
-   *  through unchanged. */
+  /** The wrapped layer. Everything but `draw`, `hitTest`, `deps`, and `tiles`
+   *  flows through unchanged. */
   layer: RenderLayer<TData>;
   /** Returns `true` to render the layer this frame, `false` to skip. */
   visible: () => boolean;
@@ -28,5 +28,8 @@ export function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TDa
   if (deps) wrapped.deps = (data, view, dims) => [visible(), ...deps(data, view, dims)];
   if (hitTest) wrapped.hitTest = (...args) => (visible() ? hitTest(...args) : null);
   if (layer.subscribe) wrapped.subscribe = subscribeToSources([layer]);
+  // A tiled layer paints from its tiles without calling `draw`, so a hidden one must stop being tiled.
+  const { tiles } = layer;
+  if (tiles) Object.defineProperty(wrapped, 'tiles', { get: () => (visible() ? tiles : undefined), enumerable: true });
   return wrapped;
 }

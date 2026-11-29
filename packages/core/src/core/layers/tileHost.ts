@@ -51,7 +51,7 @@ export interface TileHost {
 const DRAW_THROUGH_SHARE = 0.25;
 
 type Pyramid = TilePyramid<PlaneTileKey, PlaneTileView, TileTexture>;
-interface LayerTiles { pyramid: Pyramid; bakes: TileBakes; tilePx: number; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
+interface LayerTiles { pyramid: Pyramid; bakes: TileBakes; tilePx: number; live: { opts: TileOptions }; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
 
 /** The world box `view` shows on a `dims` canvas, `[x0, y0, x1, y1]`. */
 function worldBox(view: View, dims: LayerDims): number[] {
@@ -93,20 +93,10 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       l = undefined;
     }
     if (!l) {
-      const scheme = createPlaneScheme(tilePx);
-      const size = tilePx + 2 * GUTTER;
-      const pyramid: Pyramid = new TilePyramid({
-        scheme, maxLevel: opts.maxLevel, fadeMs: opts.fadeMs ?? 160, maxBytes: share.bytes, bytesPerTile: size * size * 4,
-        bytesOf: (t) => t.size * t.size * 4,
-        release: (t) => baker.release(t),
-        floor: () => {
-          const b = opts.bounds?.();
-          return b ? planeFloor(scheme, tilePx, b, opts.floorTiles ?? 2) : [];
-        },
-      });
-      l = { pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock), tilePx, seen: true, last: null, deps: undefined };
+      l = createLayerTiles(baker, share.bytes, tilePx, opts, clock);
       layers.set(id, l);
     }
+    l.live.opts = opts;
     l.seen = true;
     return l;
   };
@@ -121,7 +111,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const damage = opts.damage?.since();
       const hit = depsMoved ? 'all' : damage;
       if (hit === 'all') pyramid.dirtyAll();
-      else if (hit) for (const box of hit) pyramid.dirty(box);
+      else if (hit) for (const box of hit) pyramid.dirty(box, GUTTER);
       if (hit && hit.length > 0) l.bakes.damaged(hit);
 
       const scheme = pyramid.cache.scheme;
@@ -131,8 +121,10 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const pxPerUnit = Math.max(Math.abs(view.scale.x), Math.abs(view.scale.y)) * dims.dpr;
       const t0 = clock();
       const ms = Math.max(0, share.ms - (t0 - frameStart));
-      const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, (key) => l.bakes.bake(key, draw, t0 + ms), {
-        ms, tiles: Math.max(1, share.tiles - stats.baked), clock,
+      // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
+      const spent = stats.baked > 0 && (stats.baked >= share.tiles || ms <= 0);
+      const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, (key) => l.bakes.bake(key, draw, t0 + ms, pyramid.frame), {
+        ms, tiles: spent ? 0 : Math.max(1, share.tiles - stats.baked), clock,
       });
       stats.baked += frame.baked;
       stats.bakeMs += clock() - t0;
@@ -141,14 +133,20 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
         stats.liveDraws++;
         return draw(view, dims);
       }
-      const out: DrawCommand[] = frame.draws.map((d) => quadOf(d, scheme, tilePx));
-      for (const d of frame.draws) if (d.tile.id !== scheme.idOf(d.at)) stats.standIns++;
-      // An edit in progress draws through its stale tiles live, while they cover little of the screen;
-      // they rebake once it has held still for a frame.
+      // An edit in progress draws through its stale tiles live, while they cover little of the screen,
+      // in place of their quads, which still show what the edit moved; they rebake once it holds still.
       const editing = frame.stale.filter((k) => (pyramid.cache.get(scheme.idOf(k))?.dirtiedAt ?? -1) >= pyramid.frame - 1);
       const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { ring?: boolean }[] })
         .wanted({ box, pxPerUnit }, frame.level).filter((w) => !w.ring).length;
-      if (editing.length > 0 && editing.length <= Math.max(1, onScreen * DRAW_THROUGH_SHARE)) {
+      const through = editing.length > 0 && editing.length <= Math.max(1, onScreen * DRAW_THROUGH_SHARE);
+      const skip = new Set(through ? editing.map((k) => scheme.idOf(k)) : []);
+      const out: DrawCommand[] = [];
+      for (const d of frame.draws) {
+        if (skip.has(d.tile.id)) continue;
+        out.push(quadOf(d, scheme, tilePx));
+        if (d.tile.id !== scheme.idOf(d.at)) stats.standIns++;
+      }
+      if (through) {
         stats.liveDraws++;
         out.push({ kind: 'group', clip: unionOf(editing.map((k) => scheme.boundsOf(k))), children: draw(view, dims) });
         owes = true;
@@ -180,6 +178,25 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       baker.idle();
     },
   };
+}
+
+/** A layer's tile pyramid and bakes. The pyramid reads `live.opts` each frame, so the options a layer passes later take effect. */
+function createLayerTiles(baker: TileBaker, maxBytes: number, tilePx: number, opts: TileOptions, clock: () => number): LayerTiles {
+  const scheme = createPlaneScheme(tilePx);
+  const size = tilePx + 2 * GUTTER;
+  const live = { opts };
+  const pyramid: Pyramid = new TilePyramid({
+    scheme, maxBytes, bytesPerTile: size * size * 4,
+    get maxLevel() { return live.opts.maxLevel; },
+    get fadeMs() { return live.opts.fadeMs ?? 160; },
+    bytesOf: (t) => t.size * t.size * 4,
+    release: (t) => baker.release(t),
+    floor: () => {
+      const b = live.opts.bounds?.();
+      return b ? planeFloor(scheme, tilePx, b, live.opts.floorTiles ?? 2) : [];
+    },
+  });
+  return { pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock), tilePx, live, seen: true, last: null, deps: undefined };
 }
 
 /** Free what a layer's tiles hold. */
