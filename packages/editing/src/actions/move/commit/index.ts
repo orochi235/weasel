@@ -42,6 +42,7 @@ export function commitMove(input: CommitInput): boolean {
         scene: session.scene,
         descriptorOf: session.descriptorOf,
         startPoses: session.startPoses,
+        caught: session.caught,
         label: session.lifecycle.label,
       },
       ops,
