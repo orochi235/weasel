@@ -118,8 +118,9 @@ function unitsBefore(move: ReorderMove): string[] {
 
 function clusterReorder(now: () => ReorderSource): Contribution {
   const moved = (move: ReorderMove) => {
-    const { doc, order } = now();
-    return order === undefined ? null : clusterMove(doc, order, unitsBefore(move), move);
+    const { doc, order, boxOf } = now();
+    const drawn = drawnOrder(order, boxOf);
+    return drawn === undefined ? null : clusterMove(doc, drawn, unitsBefore(move), move);
   };
   return createReorderContribution({
     id: REORDER_CLUSTERS_ACTION_ID,
