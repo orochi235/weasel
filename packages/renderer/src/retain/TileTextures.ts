@@ -56,6 +56,7 @@ export class TileTextures {
     const held = this.scratch;
     if (held && held.width === size && held.height === size) return held;
     if (held) this.gpu.deleteTarget(held);
+    this.scratch = null;
     this.scratch = this.gpu.createTarget({ width: size, height: size, samples: this.samples, stencil: true });
     return this.scratch;
   }
@@ -96,21 +97,14 @@ export class TileTextures {
     if (!target) return;
     this.live.delete(tile);
     const list = this.pool.get(tile.size) ?? [];
-    this.pool.delete(tile.size);
     if (this.pooled >= POOL_KEPT) {
-      const oldest = this.pool.entries().next().value;
-      if (!oldest) {
-        // Every pooled texture is this size already.
-        this.gpu.deleteTarget(target);
-        this.pool.set(tile.size, list);
-        return;
-      }
-      const [size, from] = oldest;
+      const [size, from] = this.pool.entries().next().value!;
       this.gpu.deleteTarget(from.shift()!);
       if (from.length === 0) this.pool.delete(size);
       this.pooled--;
     }
     list.push(target);
+    this.pool.delete(tile.size);
     this.pool.set(tile.size, list);
     this.pooled++;
   }
