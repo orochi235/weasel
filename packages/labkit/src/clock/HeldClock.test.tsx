@@ -152,7 +152,34 @@ describe('HeldClock', () => {
   });
 });
 
+describe('HeldClock at a pass boundary', () => {
+  it('shows the end of the pass it closes, not the start of the next', () => {
+    let seen: { pass: number; phase: number } | null = null;
+    function Phase() {
+      const clock = useTrialClock();
+      seen = clock ? { pass: clock.pass, phase: clock.phase } : null;
+      return null;
+    }
+    render(
+      <HeldClock spec={{ duration: 400, loop: true }} at={400}>
+        <Phase />
+      </HeldClock>,
+    );
+    expect(seen).toEqual({ pass: 0, phase: 1 });
+  });
+});
+
 describe('ClockFrames', () => {
+  it('caps an endless loop walked through every pass', () => {
+    render(
+      <ClockFrames aria-label="Spin" spec={{ duration: 400, loop: true }} every={100} passes="all">
+        <Readout />
+      </ClockFrames>,
+    );
+    expect(screen.getAllByLabelText('elapsed')).toHaveLength(256);
+    expect(screen.getByText(/Showing the first 256 steps/)).toBeInTheDocument();
+  });
+
   it('shows each frame of a looping pass under a clock held at its time', () => {
     render(
       <ClockFrames aria-label="Spin" spec={{ duration: 400, loop: true }} every={100}>
