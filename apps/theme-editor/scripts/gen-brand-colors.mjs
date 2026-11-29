@@ -11,8 +11,7 @@
  * Copic — github.com/meodai/copic-colors (MIT), whose values are sampled from
  *         the swatch images on copic.jp rather than someone's idealisation.
  */
-import { writeFileSync } from 'node:fs';
-import { PALETTE_FILES, get, parseCopic, parseLego, renderCopic, renderLego } from './brand-colors.mjs';
+import { PALETTE_FILES, get, parseCopic, parseLego, renderCopic, renderLego, writeTogether } from './brand-colors.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' };
 
@@ -21,10 +20,9 @@ const [legoRows, copicRows] = await Promise.all([
   get('https://raw.githubusercontent.com/meodai/copic-colors/main/colors.json').then((r) => r.json()).then(parseCopic),
 ]);
 
-// Both render before either is written, so a failure leaves both files as they were.
-const lego = renderLego(legoRows);
-const copic = renderCopic(copicRows);
-writeFileSync(PALETTE_FILES.lego, lego);
-writeFileSync(PALETTE_FILES.copic, copic);
+writeTogether([
+  [PALETTE_FILES.lego, renderLego(legoRows)],
+  [PALETTE_FILES.copic, renderCopic(copicRows)],
+]);
 console.log(`lego: ${legoRows.length} current solid chromatic colours`);
 console.log(`copic: ${copicRows.length} markers`);

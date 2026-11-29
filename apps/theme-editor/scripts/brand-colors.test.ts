@@ -1,7 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPIC_COLORS } from '../src/palette/copicColors';
-import { PALETTE_FILES, copicCodeOrder, decodeEntities, get, parseCopic, parseLego, renderCopic, renderLego } from './brand-colors.mjs';
+import { PALETTE_FILES, copicCodeOrder, decodeEntities, get, parseCopic, parseLego, renderCopic, renderLego, writeTogether } from './brand-colors.mjs';
 
 const legoBlock = (name: string, rgb: string, type = 'Solid') =>
   `<article class='set'><a title="${name}"></a><div style="background-color:rgb(${rgb})"></div><a href='/colours/type-${type}'></a></article>`;
@@ -127,5 +129,31 @@ describe('get', () => {
   it('gives up on a source that never answers', async () => {
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))));
     await expect(get('https://example.test/', {}, 10)).rejects.toThrow(/gen-brand-colors: https:\/\/example.test\/ gave no answer in 10 ms/);
+  });
+});
+
+describe('writeTogether', () => {
+  it('leaves every file as it was when one of the writes fails', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    try {
+      const lego = join(dir, 'lego.ts');
+      writeFileSync(lego, 'old');
+      expect(() => writeTogether([[lego, 'new'], [join(dir, 'missing', 'copic.ts'), 'new']])).toThrow();
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      expect(readdirSync(dir).sort()).toEqual(['lego.ts']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('writes every file when all succeed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    try {
+      writeTogether([[join(dir, 'a.ts'), 'a'], [join(dir, 'b.ts'), 'b']]);
+      expect([readFileSync(join(dir, 'a.ts'), 'utf8'), readFileSync(join(dir, 'b.ts'), 'utf8')]).toEqual(['a', 'b']);
+      expect(readdirSync(dir).sort()).toEqual(['a.ts', 'b.ts']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 });
