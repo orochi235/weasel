@@ -89,6 +89,7 @@ async function passThrough(route: Route, reach: (origin: string) => boolean, fet
       const response = await fetchImpl(url, { method, headers, redirect: 'manual' });
       const location = response.headers.get('location');
       if (response.status >= 300 && response.status < 400 && location !== null) {
+        await response.body?.cancel().catch(() => {});
         const next = new URL(location, url);
         if (!reach(next.origin)) return await route.abort();
         if (next.origin !== new URL(url).origin) headers = withoutCredentials(headers);

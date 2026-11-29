@@ -410,6 +410,28 @@ describe('launchCaptureBrowser', () => {
     await browser.close();
   });
 
+  it('cancels the body of every redirect it follows or refuses, so no hop holds its connection', async () => {
+    const fake = fakePlaywright();
+    const canceled: string[] = [];
+    const hops: Record<string, string> = {
+      'https://a.example/x': '/y',
+      'https://a.example/out': 'https://elsewhere.example/',
+    };
+    const fetchImpl = (async (input: string) => {
+      const location = hops[input];
+      if (!location) return new Response('ok');
+      const body = new ReadableStream({ cancel: () => void canceled.push(input) });
+      return new Response(body, { status: 302, headers: { location } });
+    }) as typeof fetch;
+    const browser = await launched(fake.load, fetchImpl);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://a.example']);
+    const [handler] = fake.routes;
+    expect(await decide(handler!, 'https://a.example/x')).toBe('fulfill');
+    expect(await decide(handler!, 'https://a.example/out')).toBe('abort');
+    expect(canceled).toEqual(['https://a.example/x', 'https://a.example/out']);
+    await browser.close();
+  });
+
   it('aborts an allowlisted request that redirects without end', async () => {
     const fake = fakePlaywright();
     let fetches = 0;
