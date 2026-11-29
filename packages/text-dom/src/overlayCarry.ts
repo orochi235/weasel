@@ -34,7 +34,8 @@ export function useEditCarry(host: EditCarryHost) {
   const { editingIdRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef } = host;
   const carryRef = useRef<CarriedEdit | null>(null);
 
-  /** The edit carried for `id`, taken once it has a container to open in. One carried for any other edit is dropped. */
+  /** The edit carried for `id`, taken once it has a container to open in, or once the edit ends. One carried for any
+   *  other edit is dropped. */
   const takeCarry = useCallback((id: string | null, hasContainer: boolean): CarriedEdit | null => {
     const carried = carryRef.current?.id === id ? carryRef.current : null;
     carryRef.current = hasContainer ? null : carried;
@@ -56,10 +57,5 @@ export function useEditCarry(host: EditCarryHost) {
     };
   }, [editingIdRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef]);
 
-  /** The edit carried for `id`, left in place. */
-  const peekCarry = useCallback((id: string | null): CarriedEdit | null => (
-    carryRef.current?.id === id ? carryRef.current : null
-  ), []);
-
-  return { takeCarry, stashCarry, peekCarry };
+  return { takeCarry, stashCarry };
 }

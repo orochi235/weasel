@@ -48,22 +48,27 @@ export function useTextEdit(
   const { selection, rangeStyle, selectionRef, publishRange, syncSelection, clearSelection } =
     usePublishedRange(overlayRef, pendingAtRef, dropPending, editingIdRef, inheritedOf);
 
-  // Each way out drops the draft first: a blur `onEnd` causes reaches `commit` while the overlay is still mounted.
-  const cancelEdit = useCallback(() => { draftRef.current = null; setEditingId(null); }, [setEditingId]);
-
-  const { takeCarry, stashCarry, peekCarry } = useEditCarry({
+  const { takeCarry, stashCarry } = useEditCarry({
     editingIdRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef,
   });
 
+  // Each way out drops the draft and any carried edit first: a blur `onEnd` causes reaches `commit` while the overlay
+  // is still mounted, and the same node reopened before a render would take the carry up again.
+  const cancelEdit = useCallback(() => {
+    draftRef.current = null;
+    takeCarry(null, true);
+    setEditingId(null);
+  }, [setEditingId, takeCarry]);
+
   const commit = useCallback(() => {
     const id = editingId;
-    const open = openEdit(overlayRef.current, draftRef.current, nodeStyleRef.current, peekCarry(id));
+    const open = openEdit(overlayRef.current, draftRef.current, nodeStyleRef.current, takeCarry(id, true));
     draftRef.current = null;
     if (id == null || !open) return void setEditingId(null);
     const edit = open.draft.finished(open.overlay, open.held);
     if (edit) { holdNodeStyle(null); writeEdit(optsRef.current, id, edit); }
     setEditingId(null);
-  }, [editingId, optsRef, holdNodeStyle, setEditingId, nodeStyleRef, peekCarry]);
+  }, [editingId, optsRef, holdNodeStyle, setEditingId, nodeStyleRef, takeCarry]);
 
   const startEdit = useCallback((id: string, opts?: StartEditOptions) => {
     initialCaretRef.current = opts?.caret ?? 'all';
