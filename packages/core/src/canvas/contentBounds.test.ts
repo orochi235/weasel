@@ -85,6 +85,13 @@ describe('sceneContentBounds', () => {
     const of = boxOf(scene as never) as (id: NodeId) => RectPose | null;
     expect(sceneContentBounds(scene, (id) => (scene.get(id)!.layer === 'off' && scene.get(id)!.kind === 'mark' ? null : of(id)))).toEqual(box(0, 0, 110, 10));
   });
+  it('carries only a copying group\'s children through its copies, not its own paint', () => {
+    const scene = make();
+    const g = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 50, 10), data: {}, copiesFromPose: () => [translate(100, 0)] });
+    scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: g });
+    expect(sceneContentBounds(scene, boxOf(scene))).toEqual(box(0, 0, 110, 10));
+  });
+
   it('leaves out the copies of a group under a hidden ancestor', () => {
     const scene = make();
     scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {} });
