@@ -1,0 +1,446 @@
+{
+ "run": 42,
+ "area": "text-dom",
+ "commit": "a2d1111b5d2b326be36024e8cb719d93316631f9",
+ "on": "main",
+ "ledgerCommit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+ "size": 16,
+ "started": "2026-11-29T05:41:35.477Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a2d1111b5d2b326be36024e8cb719d93316631f9",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/domRuns.ts",
+      "packages/text-dom/src/overlayTyping.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/domRuns.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/domRuns.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/domRuns.ts",
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/domRuns.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/domRuns.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlayDirection.ts",
+      "packages/text-dom/src/overlayPlace.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlayDirection.ts",
+      "packages/text-dom/src/domRuns.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlayDirection.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlayPlace.ts",
+      "packages/text-dom/src/useTextEdit.ts",
+      "packages/text-dom/src/heldNodeStyle.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/testing/textEditHarness.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/testing/textEditHarness.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlaySeed.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed ff7652e118 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "ff7652e118"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 02f3779923 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "02f3779923"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 0dfa2eceef (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "0dfa2eceef"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 49757654e6 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "49757654e6"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed ca15cecfc5 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "ca15cecfc5"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ca15cecfc5 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "ca15cecfc5"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 63cb47db65 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "63cb47db65"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 657bf8d9bf (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "657bf8d9bf"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 657bf8d9bf (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "657bf8d9bf"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 1c29a6c8fc (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "1c29a6c8fc"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 0824c3afc9 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "0824c3afc9"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed c0f43d822f (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "c0f43d822f"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 0dc1f49ccd (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "0dc1f49ccd"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour42-text-dom-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1149,
+     "total": 1149
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 50.13786666666667
+  },
+  {
+   "n": 2,
+   "on": "09248ec4c4d6c4b37b7c798bb04900162c970f90",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlaySelection.ts",
+      "packages/text-dom/src/overlayTyping.ts",
+      "packages/text-dom/src/selectionStyling.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlayTyping.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/overlayTyping.ts",
+      "packages/text-dom/src/armedStyle.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/selectionStyling.ts",
+      "packages/text-dom/src/textEditTypes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/selectionStyling.ts",
+      "packages/text-dom/src/overlayHistory.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/textEditTypes.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/textEditTypes.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/useTextEdit.ts",
+      "packages/text-dom/src/overlayCarry.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/useTextEdit.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/useTextEdit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] backward selection turned forward on rewrite (scour) — fixed 86e896f569",
+     "sha": "86e896f569"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] typing over a selection took a different style than pasting over it (scour) — fixed 634d490774",
+     "sha": "634d490774"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] armed style spent at a caret other than the one it was armed at (scour) — fixed 85bb9c71e8",
+     "sha": "85bb9c71e8"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] declined node-level unset with no style writer still rewrote the runs (scour) — fixed 6b1434cdc4",
+     "sha": "6b1434cdc4"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] arming a style at the caret left the typing undo step open (scour) — fixed 25db4f8c41",
+     "sha": "25db4f8c41"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] `setStyle` doc left out taking off a node-level script (scour) — fixed 366296ea39",
+     "sha": "366296ea39"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] `applyStyleToSelection` doc left out taking off a node-level script (scour) — fixed 366296ea39",
+     "sha": "366296ea39"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] carried edit survived its own commit when the node reopened before a render (scour) — fixed 641149d34d",
+     "sha": "641149d34d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] `commit`/`startEdit` read a stale edit id from an earlier render (scour) — fixed 0dee566523",
+     "sha": "0dee566523"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] edit teardown left `focusRef` holding the removed overlay's focus (scour) — fixed d2b04e9bca. No test: `focusRef` can't be reached through the public API, and the only effect is the old overlay staying in memory.",
+     "sha": "d2b04e9bca"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour42-text-dom-b2",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1133,
+     "total": 1133
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.0174590000000006,
+   "minutes": 29.88025
+  },
+  {
+   "n": 3,
+   "on": "9fdec4cbd2b2bbd04aac4df5613f3e786aa8815d",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] kept line feed ending a pasted block gave an extra blank line (scour): fixed 8cccc30eaf, 164fe878ff. `<pre>a\\n</pre><p>b</p>` now pastes as `a\\nb`. The feed ending a block stays in the text and stands for that block's break, so the boundary adds no second one. The finding also claims `<pre>a\\n</pre>` alone should drop its feed; I didn't take that part. `overlaySeed.ts` says the canvas draws no last line for text ending in a break, and the overlay's own copy round trip (`runSplice.pbt.test.ts`) needs that feed kept. I recorded this call in `docs/unruled.md`.",
+     "sha": "8cccc30eaf"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] HTML paste kept U+00A0 where the plain-text paste has spaces (scour): fixed f41460107d, 375299aa9a (shortened its changeset title).",
+     "sha": "f41460107d"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] pasted markup kept text hidden with display: none (scour): fixed 21a16f08f3, 855c0c2638 (typecheck fix). The `hidden` attribute, inline `display: none`, and `visibility: hidden`/`collapse` now hide text, and a child set `visibility: visible` shows again.",
+     "sha": "21a16f08f3"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] a `<br>` closing the last pasted block left a trailing newline (scour): fixed bec7533326, 164fe878ff. A `<br>` that ends its block or table cell is now held and dropped. A break at the very end of a fragment stays, since a copy can stop mid-paragraph; that call is recorded in `docs/unruled.md`.",
+     "sha": "bec7533326"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour42-text-dom-b3",
+   "verify": {
+    "ok": true,
+    "files": 7,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1132,
+     "total": 1132
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 1.5649984000000001,
+   "minutes": 21.181
+  }
+ ]
+}
