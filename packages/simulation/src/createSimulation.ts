@@ -29,6 +29,10 @@ function finiteOr0(value: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+function isUnset(value: number | null | undefined): boolean {
+  return value == null || Number.isNaN(value);
+}
+
 /** `value`, or a `RangeError` naming `what` when it is not a finite number. */
 function finite(what: string, value: number): number {
   if (!Number.isFinite(value)) throw new RangeError(`a simulation's ${what} is a finite number, not ${value}`);
@@ -95,14 +99,14 @@ export function createSimulation<TNode extends SimulationNode>(
 
   /** `index` is what `forceLink` and friends address nodes by, and a d3 force
    *  does `n.vx += …` without checking, so both must exist before the first
-   *  tick or the first tick produces NaN. */
+   *  tick or the first tick produces NaN. A NaN field counts as missing, as in d3. */
   function prime(list: TNode[]): void {
     list.forEach((n, i) => {
       n.index = i;
       const fields = n as Fields;
       for (const a of axes) {
-        if (fields[a.position] == null) fields[a.position] = 0;
-        if (fields[a.velocity] == null) fields[a.velocity] = 0;
+        if (isUnset(fields[a.position])) fields[a.position] = 0;
+        if (isUnset(fields[a.velocity])) fields[a.velocity] = 0;
       }
     });
   }

@@ -35,6 +35,17 @@ describe('createSimulation', () => {
     expect(sim.nodes.every((n) => Number.isFinite(n.y))).toBe(true);
   });
 
+  it('primes a NaN position or velocity the way it primes a missing one', () => {
+    let seen: number[] = [];
+    const a: TestNode = { id: 'a', x: NaN, y: 5, vx: 0, vy: NaN };
+    const sim = createSimulation<TestNode>({
+      nodes: [a],
+      forces: [() => { seen = [a.x, a.y, a.vx!, a.vy!]; }],
+    });
+    sim.tick();
+    expect(seen).toEqual([0, 5, 0, 0]);
+  });
+
   it('settles under an alphaTarget below alphaMin, where alpha can never climb back over it', () => {
     const sim = createSimulation<TestNode>({ nodes: [node('a')], forces: [inert], alphaTarget: DEFAULT_ALPHA_MIN / 2 });
     sim.tick(1000);
