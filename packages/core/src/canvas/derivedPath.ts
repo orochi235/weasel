@@ -47,6 +47,32 @@ export function sceneShownToPose<TData, TLayer extends string, TPose>(
   return (node) => toPose(shownNode(scene, node));
 }
 
+/** `(node) => the pose it is shown at in its own frame`: its `toPose` answer, else the scene's effective pose. */
+function shownLocalPoseOf<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  toPose?: ToPose<TData, TLayer, TPose>,
+): ToPose<TData, TLayer, TPose> {
+  return toPose ? sceneShownToPose(scene, toPose) : (node) => effectivePose(scene, node);
+}
+
+/**
+ * `(node, pose) => the path its pose override shows it by`, in the unturned box of `pose`, the
+ * pose it is painted at. Where the scene composes frames that pose is the world one, and the
+ * override's path, given in the node's own box, is carried there. Without `pose`, the local box.
+ */
+function sceneOverridePathAt<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  toPose?: ToPose<TData, TLayer, TPose>,
+): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | undefined {
+  const overridePathOf = sceneOverridePathOf(scene, toPose);
+  if (!composesFrames(scene.composition)) return overridePathOf;
+  const ownPoseOf = shownLocalPoseOf(scene, toPose);
+  return (node, pose) => {
+    const path = overridePathOf(node);
+    return path === undefined || pose === undefined ? path : carryBoxPath(path, ownPoseOf(node), pose);
+  };
+}
+
 /**
  * `(node) => the path its pose override shows it by`, in the frame the reader paints in: as
  * the override has it, or under a `toPose` carried from the box the scene shows the node at
@@ -75,9 +101,7 @@ export function scenePaintedPoseOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): (node: Node<TData, TLayer, TPose>) => TPose {
-  const local = toPose
-    ? sceneShownToPose(scene, toPose)
-    : (node: Node<TData, TLayer, TPose>) => effectivePose(scene, node);
+  const local = shownLocalPoseOf(scene, toPose);
   if (!composesFrames(scene.composition)) return local;
   const chain: PoseAdapter<TPose> = viewPoseAdapter(scene, {
     getPose: (id) => {
@@ -110,9 +134,7 @@ export function sceneDepLookup<TData, TLayer extends string, TPose>(
   if (slot === undefined) return (id) => derivedDepOf(scene, id);
   const ctx: SlotLookup<TPose> = {
     at: scenePaintedPoseOf(scene, toPose) as (node: unknown) => TPose,
-    local: (toPose
-      ? sceneShownToPose(scene, toPose)
-      : (node: Node<TData, TLayer, TPose>) => effectivePose(scene, node)) as (node: unknown) => TPose,
+    local: shownLocalPoseOf(scene, toPose) as (node: unknown) => TPose,
     slot,
     shown: sceneOverridePathOf(scene, toPose) as (node: unknown) => Path | undefined,
     childrenOf: (id: NodeId) => scene.childrenOf(id),
@@ -184,21 +206,21 @@ export function showsComputedPath<TData, TLayer extends string, TPose>(
 }
 
 /**
- * `(node) => the path it shows in place of its data's`: a pose override's `path`, else the
- * one it derives, read through {@link sceneDepLookup}. A reader painting through a `toPose`
- * is answered the override's path carried into the box its `toPose` answers.
+ * `(node, pose) => the path it shows in place of its data's`: a pose override's `path`, else the
+ * one it derives, read through {@link sceneDepLookup}. The override's path is answered in the
+ * unturned box of `pose`, the pose the node is painted at, as {@link sceneOverridePathAt} carries it.
  */
 export function sceneDerivedPathOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
-): (node: Node<TData, TLayer, TPose>) => Path | null {
+): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | null {
   const depOf = sceneDepLookup(scene, toPose);
   const slot = memoSlotFor(toPose, composesFrames(scene.composition));
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
   const derived = (node: Node<TData, TLayer, TPose>): Path | null =>
     resolveDerivedPath(node, depOf, childrenOf, slot);
-  const overridePathOf = sceneOverridePathOf(scene, toPose);
-  return (node) => overridePathOf(node) ?? derived(node);
+  const overridePathAt = sceneOverridePathAt(scene, toPose);
+  return (node, pose) => overridePathAt(node, pose) ?? derived(node);
 }
 
 const toPoseScopes = createPart((_toPose: object): { local?: NodeMemoScope; world?: NodeMemoScope } => ({}));
@@ -231,12 +253,10 @@ export function withDerivedPaths<TData, TLayer extends string, TPose>(
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): SceneViewDrawOne<TData, TLayer, TPose> {
   const derivedPathOf = sceneDerivedPathOf(scene, toPose);
-  const ownPoseOf = composesFrames(scene.composition)
-    ? (toPose ? sceneShownToPose(scene, toPose) : (node: Node<TData, TLayer, TPose>) => effectivePose(scene, node))
-    : null;
+  const ownPoseOf = composesFrames(scene.composition) ? shownLocalPoseOf(scene, toPose) : null;
   return (node, pose, view, ctx) => {
     if (!showsComputedPath(scene, node)) return drawOne(node, pose, view, ctx);
-    let path = derivedPathOf(node);
+    let path = derivedPathOf(node, pose);
     if (path !== null && ownPoseOf !== null && scene.overrides.read(node.id)?.path === undefined) {
       path = withoutInheritedFrame(path, pose, ownPoseOf(node));
     }
@@ -251,9 +271,9 @@ export function withOverridePathBounds<TData, TLayer extends string, TPose>(
   paintBounds: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>,
   toPose?: ToPose<TData, TLayer, TPose>,
 ): PaintBoundsFn<Node<TData, TLayer, TPose>, TPose> {
-  const overridePathOf = sceneOverridePathOf(scene, toPose);
+  const overridePathAt = sceneOverridePathAt(scene, toPose);
   return (node, pose, view, ctx) => {
-    const path = overridePathOf(node);
+    const path = overridePathAt(node, pose);
     return paintBounds(node, pose, view, path === undefined ? ctx : { ...ctx, derivedPath: path });
   };
 }

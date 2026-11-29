@@ -70,8 +70,9 @@ export interface PickSource<TPose> {
   /** Whether the source hides the node, so nothing of it is on screen. Omit
    *  for a source that hides nothing. */
   isHidden?(node: PickCandidate<TPose>): boolean;
-  /** The path a node computes from its dependencies, or null for none. */
-  derivedPathOf?(node: PickCandidate<TPose>): Path | null;
+  /** The path a node computes from its dependencies, or null for none, in the unturned box of `pose`,
+   *  the pose it is picked at. */
+  derivedPathOf?(node: PickCandidate<TPose>, pose: TPose): Path | null;
   /** The painters its nodes are drawn with — a scene's `nodeShapesOf(scene)` — which every shape
    *  test of the walk asks. Omit for `defaultNodeShapes`. */
   shapes?: NodeShapes;
@@ -189,8 +190,9 @@ export function pickWalk<TPose>(
     const cached = clipPath.get(ancestor.id);
     if (cached !== undefined) return cached;
     // Drawn in its own layer's plane, so sized at the scale the view reaches it with.
+    const at = src.poseOf(ancestor);
     const resolved = ownClipOf(
-      ancestor, src.poseOf(ancestor), () => src.derivedPathOf?.(ancestor), src.shapes,
+      ancestor, at, () => src.derivedPathOf?.(ancestor, at), src.shapes,
       (queryFor(ancestor.layer) ?? q).scale,
     );
     clipPath.set(ancestor.id, resolved);
@@ -252,7 +254,7 @@ export function pickWalk<TPose>(
     const query = queryFor(node.layer);
     if (query === null) continue;
     const pose = src.poseOf(node);
-    const derived = src.derivedPathOf?.(node);
+    const derived = src.derivedPathOf?.(node, pose);
     const inherited = inheritsPaint(node) ? inheritedPaintOf(node, src.parentsOf(node)) : undefined;
     if (!reaches(node, pose, derived, inherited, query, parentsOf, copying, lookups, src.shapes)) continue;
     // Drawn as part of a collapsed ancestor, which answers for it as its own candidate.

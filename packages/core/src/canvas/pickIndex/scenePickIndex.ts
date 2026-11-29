@@ -123,7 +123,8 @@ class PickIndex implements ScenePickIndex {
         let outsetPx: number;
         try {
           const inherited = inheritsPaint(node) ? inheritedPaintOf(node, parents) : undefined;
-          outsetPx = nodeBroadBox(node, poseOf(node as never), pathOf(node), inherited, descriptor, box, shapes);
+          const at = poseOf(node as never);
+          outsetPx = nodeBroadBox(node, at, pathOf(node, at), inherited, descriptor, box, shapes);
         } catch {
           return BOX_ALL;
         }

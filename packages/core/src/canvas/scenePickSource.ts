@@ -93,7 +93,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     if ((node as { dependsOn?: unknown }).dependsOn === undefined) return painted;
     if (!unoverridden && scene.overrides.read(node.id as NodeId)?.path !== undefined) return painted;
     // One that derives only its pose, or no path this time, is drawn at its painted pose.
-    if (derivedPathOf(node) === null) return painted;
+    if (derivedPathOf(node, painted) === null) return painted;
     return derivedFramePose(painted, effectivePose(scene, node as never));
   };
 
@@ -122,8 +122,8 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     }
     // With no override carrying a path, only a node that derives one shows a computed path.
     : unoverridden
-      ? (node: PickCandidate<TPose>): Path | null =>
-        ((node as { dependsOn?: unknown }).dependsOn === undefined ? null : shownPathOf(node))
+      ? (node: PickCandidate<TPose>, pose: TPose): Path | null =>
+        ((node as { dependsOn?: unknown }).dependsOn === undefined ? null : shownPathOf(node, pose))
       : shownPathOf;
 
   const planeOf = opts.camera ? createLayerPlaneLookup(scene.layers, opts.camera) : null;
