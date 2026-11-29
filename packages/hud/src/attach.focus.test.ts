@@ -123,6 +123,14 @@ describe('focus from the pointer', () => {
     expect(hud.focused).toBeNull();
   });
 
+  it('the window losing focus leaves the HUD focused', () => {
+    const a = box('a', 0);
+    hud.add(a.w);
+    hud.focus(a.w);
+    el.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+    expect(hud.focused).toBe(a.w);
+  });
+
   it('the canvas losing DOM focus blurs the HUD', () => {
     const a = box('a', 0);
     hud.add(a.w);

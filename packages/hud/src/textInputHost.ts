@@ -83,6 +83,8 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     input.value = '';
   };
   const onBlur = (e: FocusEvent) => {
+    // A window switch: the input stays the active element and gets DOM focus back on return.
+    if (doc.activeElement === input) return;
     target()?.compose('');
     if (e.relatedTarget !== element) on.blur();
   };
