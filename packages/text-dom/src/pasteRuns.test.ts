@@ -72,6 +72,12 @@ describe('htmlToRuns', () => {
     expect(htmlToRuns('a<br>')).toEqual([{ text: 'a' }]);
   });
 
+  it('draws no line for a kept line feed that ends its block', () => {
+    expect(htmlToRuns('<pre>a\n</pre><p>b</p>')).toEqual([{ text: 'a\nb' }]);
+    expect(htmlToRuns('<pre>a\n</pre>')).toEqual([{ text: 'a' }]);
+    expect(htmlToRuns('<pre>a\n\n</pre><p>b</p>')).toEqual([{ text: 'a\n\nb' }]);
+    expect(htmlToRuns('<pre>a\n<b>b</b>\n</pre>')).toEqual([{ text: 'a\n' }, { text: 'b', bold: true }]);
+  });
 
   it('keeps a column for each empty cell before a cell with text', () => {
     expect(htmlToRuns('<table><tr><td>a</td><td></td><td>b</td></tr></table>')).toEqual([{ text: 'a\t\tb' }]);

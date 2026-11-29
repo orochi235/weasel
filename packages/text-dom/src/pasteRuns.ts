@@ -141,9 +141,13 @@ export function htmlToRuns(html: string): StyledRun[] {
   const visit = (node: Node, style: StyleState, mode: SpaceMode): void => {
     if (node.nodeType === Node.TEXT_NODE) {
       const data = toLineFeeds((node as Text).data);
-      if (mode === 'keep' || mode === 'spaces') {
-        const text = mode === 'spaces' ? data.replace(/\n/g, ' ') : data;
-        if (text.length > 0) write(text, style);
+      if (mode === 'spaces') {
+        if (data.length > 0) write(data.replace(/\n/g, ' '), style);
+      } else if (mode === 'keep') {
+        data.split('\n').forEach((line, i) => {
+          if (i > 0) lineBreak(style);
+          if (line.length > 0) write(line, style);
+        });
       } else if (mode === 'breaks') {
         data.split('\n').forEach((line, i) => {
           if (i > 0) lineBreak(style);
