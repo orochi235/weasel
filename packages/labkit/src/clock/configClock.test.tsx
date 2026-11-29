@@ -112,6 +112,20 @@ describe('a clock declared from config', () => {
     expect(readout()).toHaveTextContent('1500/10000');
   });
 
+  it('records where a playing clock stands as the page goes', async () => {
+    await mount((s) => ({ duration: s * 1000 }));
+    const clock = handle?.clock;
+    if (!clock) throw new Error('the trial made no clock');
+    act(() => {
+      clock.rate = 1;
+      clock.sync(100);
+      clock.sync(600);
+    });
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(store?.getState().trials[0]?.clock).toEqual({ elapsed: clock.elapsed, rate: 1 });
+    expect(clock.elapsed).toBeGreaterThan(0);
+  });
+
   it('drops the clock on null and opens a fresh one at the start on return', async () => {
     await mount((s) => (s > 0 ? { duration: s * 1000 } : null));
     await click('seek');

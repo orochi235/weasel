@@ -1,6 +1,7 @@
 import { holdPosition } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
+import { onLeave } from '@weasel-js/storage';
 import {
   useContext,
   useEffect,
@@ -171,12 +172,19 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
   useEffect(() => {
     if (!handle || onLab) return;
     const { clock } = handle;
-    return clock.subscribe(() =>
+    const write = () =>
       updateTrialClock(
         record.id,
         clockPosition(clock, declaredSpec.current?.duration, declaredSpec.current?.origin),
-      ),
-    );
+      );
+    // A playing clock notifies only when its run changes, so where it stands is written again as the page goes;
+    // captured, so it lands ahead of the lab storage's own flush.
+    const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
+    const stop = clock.subscribe(write);
+    return () => {
+      stopLeave();
+      stop();
+    };
   }, [handle, onLab, record.id, updateTrialClock, declaredSpec]);
 
   useEffect(() => {

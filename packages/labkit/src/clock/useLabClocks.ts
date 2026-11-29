@@ -1,6 +1,6 @@
 import { type ClockRegistry, createClockRegistry, holdPosition } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
-import type { RecordCache } from '@weasel-js/storage';
+import { onLeave, type RecordCache } from '@weasel-js/storage';
 import { useEffect, useState } from 'react';
 import { valueRecord } from '../state/labRecords';
 import {
@@ -38,9 +38,15 @@ export function useLabClocks(
     const lab = clocks.shared;
     if (!lab) return;
     // Against the declaration the clock was made from, so a later `spec` is not recorded as an override.
-    return lab.clock.subscribe(() =>
-      records.set(LAB_CLOCK_RECORD, clockPosition(lab.clock, opened?.duration, opened?.origin)),
-    );
+    const write = () =>
+      records.set(LAB_CLOCK_RECORD, clockPosition(lab.clock, opened?.duration, opened?.origin));
+    // Captured, so a playing clock's place lands ahead of the records' own flush as the page goes.
+    const stopLeave = onLeave(() => lab.clock.rate !== 0 && write(), { capture: true });
+    const stop = lab.clock.subscribe(write);
+    return () => {
+      stopLeave();
+      stop();
+    };
   }, [clocks, opened, records]);
   useClockLoop(clocks);
   return clocks;

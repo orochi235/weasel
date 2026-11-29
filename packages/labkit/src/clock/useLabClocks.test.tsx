@@ -50,4 +50,22 @@ describe('useLabClocks', () => {
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
+
+  it('records where a playing clock stands as the page goes', () => {
+    const records = memoryRecords();
+    const { result } = renderHook(() => useLabClocks({ duration: 10_000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.rate = 1;
+      clock.sync(100);
+      clock.sync(2100);
+    });
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(records.values.get(valueRecord(null, 'lk-lab-clock'))).toEqual({
+      elapsed: clock.elapsed,
+      rate: 1,
+    });
+    expect(clock.elapsed).toBeGreaterThan(0);
+  });
 });
