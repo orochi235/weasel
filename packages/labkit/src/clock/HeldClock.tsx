@@ -10,7 +10,13 @@ import {
 import { type ReactElement, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { HeldClockContext, TrialClockContext } from './contexts';
 import { runs, runTo } from './runTo';
-import { type ClockCapability, createTrialClock, type TrialClockHandle } from './trialClock';
+import {
+  type ClockCapability,
+  createTrialClock,
+  declaredShape,
+  openingShape,
+  type TrialClockHandle,
+} from './trialClock';
 
 /** Props for {@link HeldClock}. */
 export interface HeldClockProps {
@@ -84,16 +90,7 @@ function createHeldKeeper() {
 /** Whether two declarations open the same held clock; `mix` aside, which is made anew with each. A held clock is
  *  paused, so `rate` counts only through the speed it declares. */
 function sameDeclaration(a: ClockCapability, b: ClockCapability): boolean {
-  return (
-    a.duration === b.duration &&
-    a.loop === b.loop &&
-    a.origin === b.origin &&
-    a.start === b.start &&
-    declaredSpeed(a) === declaredSpeed(b) &&
-    a.seekable === b.seekable &&
-    a.step === b.step &&
-    String(a.speeds) === String(b.speeds)
-  );
+  return declaredShape(a) === declaredShape(b) && openingShape(a) === openingShape(b);
 }
 
 /** `spec`, kept the same object while it declares the same clock, as one written inline is new each render. */

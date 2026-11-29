@@ -1,4 +1,4 @@
-import { declaredSpeed, holdPosition } from '@weasel-js/clock';
+import { holdPosition } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 import {
@@ -19,6 +19,8 @@ import {
   type ClockPosition,
   clockPosition,
   declaredClock,
+  declaredShape,
+  openingShape,
   reopenTrialClock,
   type TrialClockHandle,
 } from './trialClock';
@@ -27,17 +29,24 @@ interface Held {
   handle: TrialClockHandle;
   /** Where a reopened clock stood, when its first run could not reach it. */
   reopenAt: ClockPosition | null;
+  /** The declaration the clock last took up. */
+  declared: ClockCapability;
 }
-
-const shape = (s: ClockCapability): string =>
-  `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}`;
 
 function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
   const handle = reopenTrialClock(spec, at);
   return {
     handle,
     reopenAt: at && handle.clock.elapsed !== at.elapsed ? at : null,
+    declared: spec,
   };
+}
+
+/** `held`'s clock opened again from `spec`, where it stands; paused, if it ran backward and `spec` cannot. */
+function reopen(held: Held, spec: ClockCapability): Held {
+  const { duration, origin } = held.declared;
+  const at = clockPosition(held.handle.clock, duration, origin);
+  return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
 }
 
 /** Where {@link useSeededClock} keeps its clock, outside React state. Shaped
@@ -57,32 +66,39 @@ function createSlot() {
 }
 
 /**
- * The clock `make` opens while `live`, made in a layout effect so a render
+ * The clock `make` opens while `opening` is not null, made in a layout effect so a render
  * makes none and StrictMode's second effect pass reuses the first one's. It
  * opens at `seed` when it is the first of the mount, or when `seed` changed
- * while there was none (a snapshot load turning it back on); else fresh.
+ * while there was none (a snapshot load turning it back on); else fresh. A new
+ * `opening` while there is one has `remake` open it again.
  */
 function useSeededClock(
-  live: boolean,
+  opening: string | null,
   seed: ClockPosition | undefined,
   make: (at: ClockPosition | undefined) => Held | null,
+  remake: (held: Held) => Held | null,
 ): Held | null {
   const [slot] = useState(createSlot);
   const held = useSyncExternalStore(slot.subscribe, slot.get);
   /** The seed as the last clock was dropped; null before the mount's first. */
   const dropped = useRef<{ seed: ClockPosition | undefined } | null>(null);
-  const latest = useLatest({ make, seed });
+  const openedFor = useRef<string | null>(null);
+  const latest = useLatest({ make, remake, seed });
   useLayoutEffect(() => {
-    const { make, seed } = latest.current;
-    if (!live) {
-      if (slot.get()) dropped.current = { seed };
+    const { make, remake, seed } = latest.current;
+    const now = slot.get();
+    if (opening === null) {
+      if (now) dropped.current = { seed };
       slot.set(null);
       return;
     }
-    if (slot.get()) return;
-    slot.set(make(dropped.current === null || dropped.current.seed !== seed ? seed : undefined));
-  }, [live, latest, slot]);
-  return live ? held : null;
+    if (now && openedFor.current === opening) return;
+    openedFor.current = opening;
+    if (now) slot.set(remake(now));
+    else
+      slot.set(make(dropped.current === null || dropped.current.seed !== seed ? seed : undefined));
+  }, [opening, latest, slot]);
+  return opening === null ? null : held;
 }
 
 interface Args {
@@ -119,24 +135,33 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     );
 
   const declaredSpec = useLatest(spec);
-  const held = useSeededClock(spec !== null, record.clock, (at) => {
-    const declared = declaredSpec.current;
-    return declared ? open(declared, at) : null;
-  });
+  const held = useSeededClock(
+    spec ? openingShape(spec) : null,
+    record.clock,
+    (at) => {
+      const declared = declaredSpec.current;
+      return declared ? open(declared, at) : null;
+    },
+    (was) => {
+      const declared = declaredSpec.current;
+      return declared ? reopen(was, declared) : null;
+    },
+  );
   const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);
 
-  const declaredShape = spec ? shape(spec) : null;
+  const shape = spec ? declaredShape(spec) : null;
   const lastDeclared = useRef<{
     handle: TrialClockHandle;
     shape: string;
   } | null>(null);
   useLayoutEffect(() => {
-    if (!held || !spec || declaredShape === null) return;
+    if (!held || !spec || shape === null) return;
     const last = lastDeclared.current;
-    lastDeclared.current = { handle: held.handle, shape: declaredShape };
-    if (last?.handle !== held.handle || last.shape === declaredShape) return;
+    lastDeclared.current = { handle: held.handle, shape };
+    if (last?.handle !== held.handle || last.shape === shape) return;
     held.handle.declare(spec);
-  }, [held, declaredShape, spec]);
+    held.declared = spec;
+  }, [held, shape, spec]);
 
   useEffect(() => {
     if (!handle || !clocks) return;

@@ -99,6 +99,19 @@ describe('a clock declared from config', () => {
     expect(handle?.clock.speed).toBe(4);
   });
 
+  it('opens a new clock where the old one stood for a new `seekable` or `speeds`', async () => {
+    await mount((s) => ({
+      duration: 10_000,
+      seekable: s !== 4,
+      ...(s === 4 ? { speeds: [1, 4] } : {}),
+    }));
+    await click('seek');
+    await click('four');
+    expect(handle?.clock.seekable).toBe(false);
+    expect(handle?.clock.speeds).toEqual([1, 4]);
+    expect(readout()).toHaveTextContent('1500/10000');
+  });
+
   it('drops the clock on null and opens a fresh one at the start on return', async () => {
     await mount((s) => (s > 0 ? { duration: s * 1000 } : null));
     await click('seek');

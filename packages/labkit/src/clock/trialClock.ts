@@ -4,6 +4,7 @@ import {
   type ClockPosition,
   type ClockSpec,
   createClock,
+  declaredSpeed,
 } from '@weasel-js/clock';
 import { isDev } from '@weasel-js/react';
 import type { Instrument } from '../instrument/types';
@@ -18,6 +19,14 @@ export type TrialClock = Clock;
 export type TrialClockHandle = ClockHandle;
 /** A trial's clock, opened from its declaration. */
 export const createTrialClock = createClock;
+
+/** What a declaration sets that a clock takes up in place, through `declare`. */
+export const declaredShape = (s: ClockSpec): string =>
+  `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}`;
+
+/** What a declaration sets that only a clock opened from it has; a change to any of it is a new clock. */
+export const openingShape = (s: ClockSpec): string =>
+  `${s.seekable ?? true}|${s.step}|${s.start ?? 0}|${String(s.speeds ?? '')}`;
 
 /** A trial's clock reopened at `at`, a stored position, or opened fresh where the declaration refuses it: a stored
  *  backward rate on a clock now declared not seekable, or a record edited by hand. */
