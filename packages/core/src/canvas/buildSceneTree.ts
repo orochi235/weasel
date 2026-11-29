@@ -182,6 +182,12 @@ export function buildSceneTree<
   const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
   const carry: Carriers = { clip: clipCarrier(planes), copy: copyCarrier(planes) };
 
+  /** The transforms of the copies `node` draws of its children at `pose`. */
+  function copiesOf(node: TNode, pose: TPose): readonly Affine[] | null {
+    const container = node as { copiesFromPose?: (pose: TPose, node: unknown) => readonly Affine[] | null };
+    return typeof container.copiesFromPose === 'function' ? container.copiesFromPose(pose, node) : null;
+  }
+
   /** The children of `node`, as authored and under each copy it draws. */
   function visitBelow(
     id: string,
@@ -200,9 +206,7 @@ export function buildSceneTree<
 
     // A copy is a copy of the clipped content, so its transform encloses the
     // container's own clip and sits inside every clip above it.
-    const container = node as { copiesFromPose?: (pose: TPose, node: unknown) => readonly Affine[] | null };
-    const copies = typeof container.copiesFromPose === 'function' ? container.copiesFromPose(pose, node) : null;
-    for (const copy of copies ?? []) {
+    for (const copy of copiesOf(node, pose) ?? []) {
       const chain: ChainEntry[] = [...ancestorClips, { copy, layer: node.layer }, ...(ownClip ? [ownClip] : [])];
       for (const cid of children) visit(cid, chain, childFrame, true);
     }
@@ -247,8 +251,15 @@ export function buildSceneTree<
     // its children or under them, takes only the clips above it.
     const wrap = wrapperFor(adapter.pickIdOf?.(id), ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
-    // A rung that skips children draws in their place.
+    // A rung that skips children draws in their place, under each copy too.
     if (pick?.skip !== true) visitBelow(id, node, pose, ancestorClips, ownClip, parentFrame, copied);
+    else if (bucket) {
+      const copies = copiesOf(node, pose) ?? [];
+      const standIn = copies.length > 0 ? painted ?? drawOne(node, drawn, v, pick.rung) : [];
+      for (const copy of copies) {
+        bucket.push(wrapperFor(adapter.pickIdOf?.(id), [...ancestorClips, { copy, layer: node.layer }], node.layer, carry)(standIn));
+      }
+    }
 
     if (bucket && over.length > 0) bucket.push(wrap(over));
   }

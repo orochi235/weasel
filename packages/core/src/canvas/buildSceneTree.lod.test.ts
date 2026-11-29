@@ -92,6 +92,16 @@ describe('a rung that skips children', () => {
     }
   });
 
+  it('draws its stand-in under every copy the group makes', () => {
+    const nodes: TNode[] = [
+      { id: 'g', layer: 'a', kind: 'group', parent: null, pose: box, copiesFromPose: () => [translate(100, 0), translate(200, 0)] },
+      { id: 'leaf', layer: 'a', kind: 'mark', parent: 'g', pose: box },
+    ];
+    const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW,
+      undefined, undefined, undefined, undefined, VIEW, undefined, undefined, lodFor('g', 'box'));
+    expect(painted(out)).toEqual([{ label: 'g:box', dx: 0 }, { label: 'g:box', dx: 100 }, { label: 'g:box', dx: 200 }]);
+  });
+
   it('is not culled by the bounds of the full paint it replaces', () => {
     const nodes: TNode[] = [{ id: 'g', layer: 'a', kind: 'group', parent: null, pose: box }];
     const culled = () => true;
