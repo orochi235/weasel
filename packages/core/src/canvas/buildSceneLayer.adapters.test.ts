@@ -5,6 +5,7 @@ import { createScene } from 'core/scene/scene';
 import { linePath } from '@weasel-js/geom';
 import { sceneToAdapter } from './sceneAdapter';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
+import { createNodeShapes } from './nodeShapeRegistry';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 100, height: 100, dpr: 1 };
@@ -106,5 +107,55 @@ describe('buildSceneLayer under a rotated container', () => {
     const wired = pathVia(true);
     expect(wired).toBeDefined();
     expect(pathVia(false)).toEqual(wired);
+  });
+});
+
+describe('buildSceneLayer painting a node', () => {
+  type M = { id: string; kind: string; layer: string; lod?: readonly { as: string; fromPx: number }[] };
+  const node = (id: string, extra: Partial<M> = {}): M => ({ id, kind: 'mark', layer: 'main', ...extra });
+  const flat = (nodes: M[]): HierarchicalAdapter<M, Pose> => ({
+    getLayers: () => [{ id: 'main', visible: true }],
+    getNode: (id) => nodes.find((n) => n.id === id),
+    getChildren: (id) => (id === null ? nodes.map((n) => n.id) : []),
+    getPose: (id) => ({ x: id === 'far' ? 5000 : 0, y: 0, width: 10, height: 10 }),
+  });
+
+  it.each([['the tree', false], ['an objects list', true]] as const)('hands %s\'s painters the slot\'s shapes', (_name, listed) => {
+    const shapes = createNodeShapes();
+    const seen: unknown[] = [];
+    const nodes = [node('a')];
+    buildSceneLayer<M, Pose>(
+      { shapes, ...(listed ? { objects: nodes } : {}), drawOne: (_n, _p, _v, ctx) => { seen.push(ctx?.shapes); return []; } },
+      flat(nodes), undefined, () => null,
+    ).draw(null, VIEW, DIMS);
+    expect(seen).toEqual([shapes]);
+  });
+
+  it.each([['the tree', false], ['an objects list', true]] as const)('in %s, picks a rung by size on screen', (_name, listed) => {
+    const rungs: unknown[] = [];
+    const nodes = [node('a', { lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 100 }] }), node('b', { lod: [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 100 }] })];
+    buildSceneLayer<M, Pose>(
+      { ...(listed ? { objects: nodes } : {}), drawOne: (n, _p, _v, ctx) => { rungs.push([n.id, ctx?.rung]); return []; } },
+      flat(nodes), undefined, () => null,
+    ).draw(null, VIEW, DIMS);
+    expect(rungs).toEqual([['a', 'box']]);
+  });
+
+  it.each([['the tree', false], ['an objects list', true]] as const)('in %s, records debug boxes for what it paints, at the drawn pose', (_name, listed) => {
+    const bounds: string[] = [];
+    const origins: Record<string, unknown> = {};
+    const sink = { recordBounds: (id: string) => bounds.push(id), recordOrigin: (id: string, at: unknown) => { origins[id] = at; } };
+    const nodes = [node('a'), node('far')];
+    buildSceneLayer<M, Pose>(
+      {
+        ...(listed ? { objects: nodes } : {}), cull: true,
+        paintBounds: (_n, pose) => ({ x: pose.x, y: pose.y, width: pose.width, height: pose.height }),
+        drawnPose: (_n, pose) => ({ ...pose, x: pose.x + 1 }),
+        drawOne: () => [],
+      },
+      flat(nodes), () => ({ x: 0, y: 0, width: 10, height: 10 }), () => null,
+    ).draw({ getDebug: () => sink }, VIEW, DIMS);
+    expect(bounds).toEqual(['a']);
+    expect(origins).toEqual({ a: { x: 1, y: 0 } });
   });
 });
