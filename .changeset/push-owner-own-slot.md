@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-A tuning, binding override or dispatcher registered twice with the same value, another between them, keeps the later registration on top when the first is released.
+Releasing the first of two identical tunings or binding overrides no longer reorders the ones registered between them.
 
 <!-- entry: fix -->

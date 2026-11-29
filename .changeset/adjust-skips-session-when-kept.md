@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-A last-operation adjustment of an action whose tuning keeps its params no longer also stores them for the session, so they do not come back once that tuning is removed.
+An adjustment kept by a tool's tuning no longer also becomes the action's session params, which surfaced once that tuning left.
 
 <!-- entry: fix -->

@@ -186,6 +186,17 @@ function laidOver(under: Record<string, unknown>, over: Record<string, unknown> 
   return out;
 }
 
+/** Hand `params` to each of `tunings` that keeps its action's params, and say whether any did. */
+export function keepParams(tunings: readonly ActionTuning[], params: Readonly<Record<string, unknown>>): boolean {
+  let kept = false;
+  for (const t of tunings) {
+    if (!t.keep) continue;
+    t.keep(params);
+    kept = true;
+  }
+  return kept;
+}
+
 /** `action` with each tuning applied in turn, a later one's params over an
  *  earlier one's. Applying a tuning to a copy it already tuned changes nothing. */
 export function tuneAction(action: Action, tunings: readonly ActionTuning[]): Action {

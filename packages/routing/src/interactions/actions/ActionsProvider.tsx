@@ -30,7 +30,7 @@ import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../..
 import { MenuHostContext } from '../../menus/MenuHostContext';
 import { pushOwner, ScopeNode } from './scopeNode';
 import { dropKeysOf, holdsKeysNow, takeKeys } from './keyOrder';
-import { tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
+import { keepParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
 import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, type BindingOverrides, type ResolvedBindingOverrides } from './bindingOverrides';
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
@@ -133,15 +133,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
         if (a?.invoker?.timing !== 'immediate' || !this.opHost?.admits(id, params)) return false;
         return a.invoker.run(depsFor(a, this.deps()), params) !== 'pass';
       },
-      keep: (id, params) => {
-        let kept = false;
-        for (const t of this.tuningsOf(id)) {
-          if (!t.keep) continue;
-          t.keep(params);
-          kept = true;
-        }
-        return kept;
-      },
+      keep: (id, params) => keepParams(this.tuningsOf(id), params),
     };
   }
 
