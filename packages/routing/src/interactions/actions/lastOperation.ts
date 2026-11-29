@@ -288,10 +288,20 @@ export class LastOperationKeeper implements LastOperationStore {
       const restore = history ? host.takeSelection() : null;
       // Read before `start`, which may open a journal of its own that lands on this stack as one entry.
       const stack = history ? editStackOf(history) : null;
-      const handle = invoker.start(ctx, opts);
+      // Sealed before `start`, as a command is before its run, so an edit `start` makes is the gesture's own entry.
+      const watch = stack ? watchEntry(stack) : null;
+      let handle: OngoingHandle;
+      try {
+        handle = invoker.start(ctx, opts);
+      } catch (err) {
+        watch?.stop();
+        throw err;
+      }
       const { onMove, onEnd, replay } = handle;
-      if (!history || !stack || !onEnd || !replay) return handle;
-      const watch = watchEntry(stack);
+      if (!history || !stack || !watch || !onEnd || !replay) {
+        watch?.stop();
+        return handle;
+      }
       // A UI-driven edit's params arrive on the ctx, the start's and then each update's in place of the last.
       let driven = ctx.params;
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
