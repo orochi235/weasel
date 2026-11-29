@@ -58,7 +58,8 @@ function admitted(mods: ModSpec, key: ModifierKey): boolean {
 export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, rebinds?: RoleRebinds): S {
   const declared = declaredRoles(roles);
   const keys = roleKeysOf(roles, rebinds)!;
-  const mods: ModSpec = { ...(spec as { mods?: ModSpec }).mods };
+  const written: ModSpec = { ...(spec as { mods?: ModSpec }).mods };
+  const mods: ModSpec = { ...written };
   let widened = false;
   const allow = (k: PlainKey): void => {
     if (mods[k] !== undefined) return;
@@ -69,7 +70,7 @@ export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, re
     const was = declared[id].keys;
     const now = ownOf(keys, id) ?? was;
     if (now.length === was.length && now.every((k) => was.includes(k))) continue;
-    if (was.length === 0 || !was.every((k) => admitted(mods, k))) continue;
+    if (was.length === 0 || !was.every((k) => admitted(written, k))) continue;
     for (const key of now) {
       if (key === 'mod') { allow('meta'); allow('ctrl'); } else allow(key);
     }
