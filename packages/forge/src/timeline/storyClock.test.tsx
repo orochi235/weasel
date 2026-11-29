@@ -90,6 +90,15 @@ describe('a story clock', () => {
     expect(hook.result.current.rate).toBe(2);
   });
 
+  it('reads a pass count as the loop, and keeps it when the loop read is written back', () => {
+    const { handle, hook } = timeline({ duration: 1000, loop: 3 });
+    expect(hook.result.current.loop).toBe(3);
+    act(() => hook.result.current.setLoop(hook.result.current.loop));
+    expect(handle.clock.loop).toBe(3);
+    act(() => hook.result.current.setLoop(2));
+    expect(hook.result.current.loop).toBe(2);
+  });
+
   it('shows a rate set while paused, and plays at it', () => {
     const { handle, hook } = timeline({ duration: 1000 });
     act(() => hook.result.current.setRate(3));

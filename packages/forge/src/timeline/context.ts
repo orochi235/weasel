@@ -15,13 +15,14 @@ export interface StoryTimeline {
   /** The playhead, in ms, always inside `span`. */
   time: number;
   playing: boolean;
-  loop: boolean;
+  /** True loops without end, false plays one pass, and a number is how many passes play. */
+  loop: boolean | number;
   rate: number;
   span: TimelineSpan;
   play(): void;
   pause(): void;
   seek(time: number): void;
-  setLoop(loop: boolean): void;
+  setLoop(loop: boolean | number): void;
   setRate(rate: number): void;
   /** Replaces the declared span, for one the story only learns once it runs; null goes back to the declared one. */
   setSpan(span: SpanOverride | null): void;
@@ -91,7 +92,7 @@ export function useTimeline(): StoryTimeline {
   );
   const time = shownTime(clock);
   const playing = clock.rate !== 0;
-  const loop = clock.loop !== false;
+  const { loop } = clock;
   const rate = moves.speed();
   const { origin, duration } = clock;
 
@@ -100,7 +101,7 @@ export function useTimeline(): StoryTimeline {
       play: () => latest.current.moves.play(),
       pause: () => latest.current.moves.pause(),
       seek: (t: number) => seekShown(handle.clock, t),
-      setLoop: (next: boolean) => setLoop(handle.clock, next),
+      setLoop: (next: boolean | number) => setLoop(handle.clock, next),
       setRate: (next: number) => {
         if (validRate(next)) latest.current.moves.setSpeed(next);
       },

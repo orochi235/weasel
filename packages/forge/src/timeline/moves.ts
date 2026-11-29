@@ -1,8 +1,8 @@
 import type { Clock } from '@weasel-js/clock';
 import { createEmitter } from '@weasel-js/registry';
 
-/** Loops the clock without end, or plays it once. */
-export function setLoop(clock: Clock, loop: boolean): void {
+/** Loops the clock without end, plays it once, or plays it `loop` passes. */
+export function setLoop(clock: Clock, loop: boolean | number): void {
   clock.loop = loop;
 }
 

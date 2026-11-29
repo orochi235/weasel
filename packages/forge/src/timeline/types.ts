@@ -4,8 +4,8 @@ export interface TimelineSpec {
   duration: number;
   /** Where the span begins; below zero gives a lead-in before the story's zero. A fresh trial opens here. Default 0. */
   start?: number;
-  /** Whether playing past the end wraps back to `start`. Default true. */
-  loop?: boolean;
+  /** Whether playing past the end wraps back to `start`, or how many passes it plays before it stops. Default true. */
+  loop?: boolean | number;
   /** Playback speed multiplier. Default 1. */
   rate?: number;
 }
