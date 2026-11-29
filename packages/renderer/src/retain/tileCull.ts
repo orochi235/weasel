@@ -52,7 +52,7 @@ export function cullToTile(tree: BoxTree, tile: Rect): readonly DrawCommand[] {
     if (keep && sub) {
       const children = cullToTile(sub, tile);
       if (children.length === 0) keep = false;
-      else if (children !== sub.cmds) cmd = { ...(cmd as GroupDrawCommand), children: children as DrawCommand[] };
+      else if (children !== sub.cmds) cmd = culledCopy(cmd as GroupDrawCommand, children);
     }
     if (keep && cmd === cmds[i]) {
       out?.push(cmd);
@@ -62,6 +62,27 @@ export function cullToTile(tree: BoxTree, tile: Rect): readonly DrawCommand[] {
     if (keep) out.push(cmd);
   }
   return out ?? cmds;
+}
+
+/** The copies of each group culled so far, by the group: a redraw keeping the same children gets the same copy
+ *  and children array, which caches downstream key on. */
+const copies = new WeakMap<GroupDrawCommand, GroupDrawCommand[]>();
+/** Copies kept per group, past the distinct tiles one surface cuts it into. */
+const MAX_COPIES = 64;
+
+function culledCopy(group: GroupDrawCommand, children: readonly DrawCommand[]): GroupDrawCommand {
+  let made = copies.get(group);
+  if (!made) copies.set(group, made = []);
+  for (const copy of made) if (sameItems(copy.children, children)) return copy;
+  const copy = { ...group, children: children as DrawCommand[] };
+  if (made.push(copy) > MAX_COPIES) made.shift();
+  return copy;
+}
+
+function sameItems(a: readonly DrawCommand[], b: readonly DrawCommand[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 function boxMeets(box: DeviceBox, rect: Rect): boolean {
