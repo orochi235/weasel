@@ -107,6 +107,16 @@ export function dropEdgeColors(
   warn(`Mermaid ${kind} connectors hold no ${list}; they were dropped.`);
 }
 
+/** The dash a Mermaid dotted or dashed line reads back as. */
+export const MERMAID_DASH: readonly number[] = [4, 4];
+
+/** Warns, naming `kind`, where `dash` is not the one its dashed line reads back as. */
+export function warnDash(dash: readonly number[] | undefined, kind: string, warn: (message: string) => void): void {
+  if (dash !== undefined && (dash.length !== MERMAID_DASH.length || dash.some((d, i) => d !== MERMAID_DASH[i]))) {
+    warn(`Mermaid ${kind} lines draw one dash; other dashes were written as it.`);
+  }
+}
+
 /** Whether `marker` draws a head, for a kind that draws every head as an arrow. `warn` hears, naming `kind`, of a head
  *  that is not one. */
 

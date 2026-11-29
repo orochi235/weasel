@@ -4,7 +4,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, titleLines } from '../common/lines';
-import { arrowHead, dropEndLabels, dropPorts, styleProps } from '../common/styles';
+import { arrowHead, dropEndLabels, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { BRACKETS } from '../flowchart/write';
 
@@ -103,6 +103,7 @@ class BlockWriter {
     const body = dash !== undefined ? '-.-' : (width ?? 0) >= 3 ? '==' : '--';
     const warn = (m: string) => this.out.warnings.add(m);
     dropPorts(e, warn);
+    warnDash(dash, 'block diagram', warn);
     if (e.colors?.stroke !== undefined || e.colors?.label !== undefined) warn('Mermaid block diagram links have no styles; their colors were dropped.');
     const own = e.colors?.width;
     if (own !== undefined && (dash !== undefined || own !== 3)) warn('Mermaid block diagram links are thin, thick (width 3), or dotted; other widths were dropped.');

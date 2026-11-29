@@ -233,3 +233,14 @@ describe('writing connector parts Mermaid class diagrams hold no place for', () 
     expect(warnings).toEqual(expect.arrayContaining(['Mermaid class diagram connectors hold no line colors, label colors, or widths; they were dropped.']));
   });
 });
+
+describe('writing a dash its dashed line does not draw', () => {
+  it('warns that it was written as the one it draws', () => {
+    const doc = (dash: number[]) => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', colors: { dash } }],
+    } }] });
+    const message = 'Mermaid class diagram lines draw one dash; other dashes were written as it.';
+    expect(writeClassDiagram(doc([10, 2])).warnings).toContain(message);
+    expect(writeClassDiagram(doc([4, 4])).warnings).not.toContain(message);
+  });
+});

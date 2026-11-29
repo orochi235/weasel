@@ -5,7 +5,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { readsAsStatement, titleLines } from '../common/lines';
-import { dropEdgeColors, dropPorts, styleProps } from '../common/styles';
+import { dropEdgeColors, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
@@ -116,6 +116,7 @@ class ClassWriter {
     const style = edgeStyleIn(this.out, e);
     const card = (text: string | undefined) => (text !== undefined ? ` "${spelled(text)}"` : '');
     const line = style.dash !== undefined ? '..' : '--';
+    warnDash(style.dash, 'class diagram', (m) => this.out.warnings.add(m));
     const drawn = line === '..' ? 'arrow-open' : 'arrow';
     if ([style.markerStart, style.markerEnd].some((m) => (m === 'arrow' || m === 'arrow-open') && m !== drawn)) {
       this.out.warnings.add('Mermaid class relations draw an open arrow on a dashed line and a filled one on a solid line; other arrows were written as their line\'s.');

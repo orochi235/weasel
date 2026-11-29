@@ -8,7 +8,7 @@ import type { DataContainer, DataEdge, DataNode, EdgeStyle, LayoutDirection, Out
 import type { ImportResult } from '../../document';
 import { Membership, Warnings, graphPage } from '../../graphRead';
 import { readPageName } from '../common/lines';
-import { StyleSheet, checkProps, dashOf, mermaidColor, strokeWidthOf } from '../common/styles';
+import { MERMAID_DASH, StyleSheet, checkProps, dashOf, mermaidColor, strokeWidthOf } from '../common/styles';
 import { textLines } from '../common/text';
 import type { LinkHead, MermaidShape } from './lex';
 import { parseFlowchart, type MermaidLink, type MermaidNodeRef, type MermaidStmt, type StyleProps } from './parse';
@@ -44,7 +44,7 @@ export function warnMirrored(name: string, warnings: Warnings): void {
 }
 
 /** The dash a dotted link draws. */
-export const DOTTED_DASH: readonly number[] = [4, 4];
+export const DOTTED_DASH = MERMAID_DASH;
 
 interface NodeDraft { lines: string[]; outline: Outline; classes: string[] }
 interface EdgeDraft { edge: DataEdge; index: number }
