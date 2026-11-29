@@ -4484,3 +4484,9 @@ Calls the lanes made without a ruling:
 - 2026-11-29 (the fixer's call): `frameRect` throws a `RangeError` for a `columns` that is not a positive whole
   number, and for an `index` that is negative or not whole, rather than give a NaN rect or one straddling two cells.
   Flooring a fractional index was the alternative; an index past the last cell still runs below the sheet.
+
+## Audit scour fix forty-six (2026-11-29): the live audio runner
+
+- 2026-11-29 (the fixer's call): when the graph refuses a live audio edit's structural batch, the param writes to nodes
+  that batch would not add, remove or replace still go, and the runner keeps their new levels; only the structure
+  stays as it was. Holding every write until the structure lands, as before, was the alternative.

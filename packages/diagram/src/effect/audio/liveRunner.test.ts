@@ -173,20 +173,21 @@ describe('createLiveAudioRunner', () => {
     expect(disposed).toEqual(['audio.gain']);
   });
 
-  it('keeps the previous plan when the structural apply throws, sends no sets, and warns once', () => {
+  it('keeps the previous structure when the structural apply throws, still sends the writes to untouched nodes, and warns once', () => {
     const { runner, graph } = setup();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     graph.failWhen = (ps) => (ps.some((p) => p.kind === 'add') ? new Error('@weasel-js/audio: node "gain" has no input port "in"') : undefined);
     runner.setPipeline(withGain(220));
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toMatch(/^@weasel-js\/diagram: /);
-    expect(graph.applies).toHaveLength(1);
+    expect(graph.applies).toHaveLength(2);
+    expect(graph.applies[1]).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 220 }]);
     expect(runner.state.run?.stages.gain?.error).toMatch(/no input port/);
     graph.failWhen = undefined;
-    runner.setPipeline(withGain(220));
-    expect(graph.applies).toHaveLength(3);
-    expect(graph.applies[1]!.some((p) => p.kind === 'add' && p.id === 'gain')).toBe(true);
-    expect(graph.applies[2]).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 220 }]);
+    runner.setPipeline(withGain(330));
+    expect(graph.applies).toHaveLength(4);
+    expect(graph.applies[2]!.some((p) => p.kind === 'add' && p.id === 'gain')).toBe(true);
+    expect(graph.applies[3]).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 330 }]);
     expect(runner.state.run?.stages.gain?.error).toBeUndefined();
   });
 

@@ -93,6 +93,14 @@ function unset(from: LivePlan, next: LivePlan, failed: readonly SetPatch[]): Liv
   return { ...next, nodes };
 }
 
+/** `from` with the levels `next` gives each node `sets` writes to. */
+function withLevels(from: LivePlan, next: LivePlan, sets: readonly SetPatch[]): LivePlan {
+  if (sets.length === 0) return from;
+  const nodes = { ...from.nodes };
+  for (const { id } of sets) setOwn(nodes, id, { ...getOwn(from.nodes, id)!, levels: getOwn(next.nodes, id)!.levels });
+  return { ...from, nodes };
+}
+
 /** `plan` without the nodes in `drop`, the edges touching them, and the edges `cut` names by `edgeKey`. */
 function prune(plan: LivePlan, drop: ReadonlySet<string>, cut: ReadonlySet<string>): LivePlan {
   const touches = (e: PlanEdge) => drop.has(e.from) || ('node' in e.to && drop.has(e.to.node));
@@ -217,8 +225,10 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
       if (applied.broken) broken.set(...applied.broken);
     }
     for (const [id, message] of broken) if (!Object.hasOwn(merged, id)) setOwn(merged, id, message);
-    const sets = landed ? patches.filter((p): p is SetPatch => p.kind === 'set') : [];
-    const adopted = landed ? unset(from, next, applySets(graph, sets, merged)) : from;
+    // A refused batch changed nothing, so the writes to nodes it would not have added, removed or replaced still go.
+    const rebuilt = new Set(landed ? [] : structural.flatMap((p) => (p.kind === 'add' || p.kind === 'remove' || p.kind === 'replace' ? [p.id] : [])));
+    const sets = patches.filter((p): p is SetPatch => p.kind === 'set' && !rebuilt.has(p.id));
+    const adopted = unset(from, landed ? next : withLevels(from, next, sets), applySets(graph, sets, merged));
     plan = adopted;
     if (landed) {
       for (const id of ports.keys()) if (!Object.hasOwn(next.nodes, id)) ports.delete(id);
