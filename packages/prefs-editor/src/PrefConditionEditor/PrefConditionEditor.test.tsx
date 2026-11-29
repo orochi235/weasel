@@ -230,6 +230,20 @@ describe('PrefConditionEditor groups', () => {
     expect(screen.getByRole('group', { name: 'Condition 3.1' })).toHaveTextContent('No rows, which always holds.');
   });
 
+  it('keeps a row\'s unfinished number with its condition when a row before it is removed', () => {
+    open({ all: [{ path: 'view.step', above: 1 }, { path: 'view.step', above: 2 }] });
+    fireEvent.change(within(row(2)).getByRole('spinbutton'), { target: { value: '7' } });
+    fireEvent.click(within(row(1)).getByRole('button', { name: 'Remove condition 1' }));
+    expect(within(row(1)).getByRole('spinbutton')).toHaveValue('7');
+  });
+
+  it('adds a group to an empty editor as a group, not as the root', () => {
+    const seen = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Add any of rows' }));
+    expect(seen.value).toEqual({ all: [{ any: [] }] });
+    expect(row(1)).toHaveTextContent('No rows, which never holds.');
+  });
+
   it('draws the not of the whole condition as its quantifier, and a not no comparison says as none of one row', () => {
     const seen = open({ not: { all: [{ path: 'view.grid' }, { not: { path: 'view.units', is: 'mm' } }] } });
     expect(quantifier()).toHaveTextContent('Not all of');
@@ -292,6 +306,14 @@ describe('PrefConditionEditor exclude', () => {
     expect(offered(screen.getByRole('group', { name: 'Shown if' }), /Add a condition/)).toHaveLength(4);
   });
 
+  it('finds a pref with no name by typing its path, as it is drawn', () => {
+    const unnamed: PrefGroup = { name: 'Root', children: { zoom: { kind: 'number', name: '', description: '', default: 1 }, grid: { kind: 'boolean', name: 'Grid', description: '', default: false } } };
+    const onChange = vi.fn();
+    renderWithIcons(<PrefConditionEditor aria-label="Shown if" schema={unnamed} value={undefined} onChange={onChange} />);
+    fireEvent.keyDown(within(screen.getByRole('group', { name: 'Shown if' })).getByRole('button', { name: /Add a condition/ }), { key: 'z' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ path: 'zoom' }));
+  });
+
   it('keeps a row that already reads an excluded path as its controls, with that pref still named', () => {
     renderWithIcons(<PrefConditionEditor aria-label="Shown if" schema={SCHEMA} exclude={['view.units']}
       value={{ path: 'view.units', is: 'mm' }} onChange={() => {}} />);
@@ -350,6 +372,17 @@ describe('PrefConditionEditor inside an entry', () => {
   it('offers no field of the entry an excluded path through the entry names', () => {
     renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases} exclude={['phases.*.mode']} value={undefined} onChange={() => {}} />);
     expect(offered(group(), /Add a condition/)).toEqual(['Length this Phase: length', 'Mode mode', 'Phases phases']);
+  });
+
+  it('names a row\'s own option for an excluded field of the entry as the pickers do, for the entry', () => {
+    renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases} exclude={['phases.*.mode']}
+      value={{ from: 'item', path: 'mode', is: 'hold' }} onChange={() => {}} />);
+    expect(within(row(1)).getByRole('button', { name: /pref/ })).toHaveTextContent('Mode this Phase: mode');
+  });
+
+  it('offers no field of the entry when the excluded path is the entry itself', () => {
+    renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases} exclude={['phases.*']} value={undefined} onChange={() => {}} />);
+    expect(offered(group(), /Add a condition/)).toEqual(['Mode mode', 'Phases phases']);
   });
 
   it('says what is wrong with a test of the entry where there is no entry, or no such field', () => {

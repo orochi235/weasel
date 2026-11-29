@@ -74,10 +74,13 @@ export function rootGroup(value: PrefCondition | undefined): ConditionGroup {
   return isTest(inner) ? { quantifier: 'all', parts: [value] } : groupOf(value);
 }
 
-/** The root group as a condition: no rows is no condition, and one row under `all` is that row itself. */
+/**
+ * The root group as a condition: no rows is no condition, and one test row under `all` is that row itself. One group
+ * under `all` stays nested, since written bare it would read back as the root.
+ */
 export function rootCondition(group: ConditionGroup): PrefCondition | undefined {
   if (group.parts.length === 0) return undefined;
-  if (group.parts.length === 1 && group.quantifier === 'all') return group.parts[0];
+  if (group.parts.length === 1 && group.quantifier === 'all' && testRowOf(group.parts[0]!)) return group.parts[0];
   return groupCondition(group);
 }
 

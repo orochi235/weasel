@@ -6,6 +6,7 @@ import {
 import { Button, Code, type ListOption } from '@weasel-js/ui';
 import { ConditionClipboard } from './ConditionClipboard';
 import { ConditionGroupRows } from './ConditionGroupRows';
+import { type PrefPlaces, prefOptionFor } from './prefOption';
 import type { ConditionScope } from './ConditionRow';
 import { type ConditionLeaf, conditionLeaves, leafKey, rootCondition, rootGroup } from '@weasel-js/prefs/edit';
 import s from './PrefConditionEditor.module.css';
@@ -23,8 +24,12 @@ function excluded(found: ConditionLeaf, exclude: readonly string[], group: strin
     return exclude.some((out) => beneath(at, out));
   }
   return exclude.some((out) => {
-    const at = out.lastIndexOf(ENTRY_STEP);
-    return at >= 0 && beneath(found.path, out.slice(at + ENTRY_STEP.length));
+    // A path ending at the entry (`phases.*`) names all of it.
+    const through = `${out}.`;
+    const at = through.lastIndexOf(ENTRY_STEP);
+    if (at < 0) return false;
+    const field = through.slice(at + ENTRY_STEP.length, -1);
+    return field === '' || beneath(found.path, field);
   });
 }
 
@@ -45,8 +50,8 @@ export interface PrefConditionEditorProps {
   /**
    * Value paths no row is offered: the pref at one, and every pref beneath one, is left out of the pickers. For
    * what the condition belongs to, which cannot sensibly be shown or enabled by its own value. A path through an
-   * entry (`phases.*.mode`) leaves out, from `entryOf`'s fields, the one at what follows its last `*` (`mode`). A row
-   * that already reads such a pref keeps it.
+   * entry (`phases.*.mode`) leaves out, from `entryOf`'s fields, the one at what follows its last `*` (`mode`), and
+   * one ending at the entry (`phases.*`) leaves out every one. A row that already reads such a pref keeps it.
    */
   exclude?: readonly string[];
   /**
@@ -81,19 +86,10 @@ export interface PrefConditionEditorProps {
 export function PrefConditionEditor({ value, onChange, schema, over, exclude = NO_PATHS, entryOf, group, 'aria-label': ariaLabel, className }: PrefConditionEditorProps) {
   const leaves = useMemo(() => conditionLeaves(schema, entryOf, over, group), [schema, entryOf, over, group]);
   const site = useMemo<PrefConditionSite>(() => ({ ...(entryOf ? { within: entryOf } : {}), ...(group === undefined ? {} : { group }) }), [entryOf, group]);
+  const places = useMemo<PrefPlaces>(() => ({ entry: entryOf?.item.name || 'entry', over: over?.name || 'another schema' }), [entryOf, over]);
   const prefOptions = useMemo<ListOption[]>(() => leaves
     .filter((found) => !excluded(found, exclude, group))
-    .map((found) => {
-      const { path, leaf, from } = found;
-      // A field of the entry is named as the entry's, so it reads apart from a root pref at the same path; a pref
-      // of the schema this one is drawn over is named for that schema.
-      const where = from === 'item' ? `this ${entryOf?.item.name || 'entry'}: ${path}` : from === 'group' ? `this group: ${path}` : found.over ? `${over?.name || 'another schema'}: ${path}` : path;
-      return {
-        value: leafKey(found),
-        label: <>{leaf.name || path} <span className={s.path}>{where}</span></>,
-        textValue: `${leaf.name} ${where}`,
-      };
-    }), [leaves, exclude, entryOf, over, group]);
+    .map((found) => prefOptionFor(leafKey(found), found, found.leaf.name, places)), [leaves, exclude, group, places]);
   const classes = [s.editor, className].filter(Boolean).join(' ');
   // A page not served securely has no clipboard, and then neither button is drawn.
   const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
@@ -112,7 +108,7 @@ export function PrefConditionEditor({ value, onChange, schema, over, exclude = N
     );
   }
 
-  const scope: ConditionScope = { schema, over, site, leaves, prefOptions };
+  const scope: ConditionScope = { schema, over, site, leaves, prefOptions, places };
   return (
     <div className={classes} role="group" aria-label={ariaLabel}>
       <ConditionGroupRows group={rootGroup(value)} scope={scope} onChange={(next) => onChange(rootCondition(next))}

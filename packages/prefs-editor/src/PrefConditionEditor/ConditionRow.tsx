@@ -12,6 +12,7 @@ import {
   withComparison, withoutClause, withValue,
 } from '@weasel-js/prefs/edit';
 import s from './PrefConditionEditor.module.css';
+import { type PrefPlaces, prefOptionFor } from './prefOption';
 
 /** What every row of one editor is drawn against. */
 export interface ConditionScope {
@@ -24,6 +25,8 @@ export interface ConditionScope {
   leaves: readonly ConditionLeaf[];
   /** The prefs a row may be pointed at. */
   prefOptions: readonly ListOption[];
+  /** What a row's own option, for a pref the pickers leave out, calls where it is read. */
+  places: PrefPlaces;
 }
 
 /**
@@ -97,14 +100,12 @@ export function ConditionRow({ name, row, scope, onChange, onRemove }: Condition
   const bound = found && clauses ? openBound(found.leaf, clauses) : undefined;
   const repoint = (next: TestRow) => onChange(rowCondition(next));
   const write = (next: TestRow) => repoint(read === test ? next : { ...next, test: { ...next.test, from: test.from, path: test.path } });
-  const named = found?.leaf.name || test.path;
-  const where = test.from === 'group' ? `this group: ${test.path}` : test.from === 'item' ? `this entry: ${test.path}` : test.path;
   const nth = (i: number) => (i === 0 ? '' : ` ${i + 1}`);
   const remove = <Button {...CLOSE_BUTTON_PROPS} className={s.removeRow} aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove} />;
   return (
     <div className={s.row} role="group" aria-label={name} data-invalid={problems.length > 0 || undefined}>
       <Select className={s.pref} aria-label={`${name} pref`} selectedKey={leafKey(test)}
-        options={prefOptions.some((o) => o.value === leafKey(test)) ? prefOptions : [{ value: leafKey(test), label: <>{named} <span className={s.path}>{where}</span></>, textValue: `${named} ${where}` }, ...prefOptions]}
+        options={prefOptions.some((o) => o.value === leafKey(test)) ? prefOptions : [prefOptionFor(leafKey(test), { path: test.path, from: test.from, over: found?.over }, found?.leaf.name, scope.places), ...prefOptions]}
         onSelectionChange={(key) => {
           const next = leaves.find((l) => leafKey(l) === key);
           if (next) repoint(rowAt(next, row));
