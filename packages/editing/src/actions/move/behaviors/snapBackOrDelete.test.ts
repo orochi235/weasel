@@ -18,6 +18,7 @@ function ctx(originPose: Pose, currentPose: Pose, objectsById: Record<string, an
       getNode: (id: string) => objectsById[id],
       getParent: () => null,
       getNodes: () => [],
+      getChildren: () => [],
     } as any,
     scratch: {},
   };
@@ -54,7 +55,10 @@ describe('snapBackOrDelete', () => {
       c.origin.set(id, { x: 5, y: 5 });
       c.current.set(id, { x: 50, y: 50 });
     }
-    c.adapter = { getNode: (id: string) => nodes.find((n) => n.id === id), getNodes: () => nodes, getParent: () => null } as any;
+    c.adapter = {
+      getNode: (id: string) => nodes.find((n) => n.id === id), getNodes: () => nodes, getParent: () => null,
+      getChildren: () => nodes.map((n) => n.id),
+    } as any;
     b.onStart!(c);
     const ops = b.onEnd!(c, moveEnd()) as any[];
     expect(ops.map((op) => op.args.node.id)).toEqual(['c', 'b', 'a']);
@@ -92,7 +96,11 @@ describe('snapBackOrDelete', () => {
       c.origin.set(id, { x: 5, y: 5 });
       c.current.set(id, { x: 50, y: 50 });
     }
-    c.adapter = { getNode: (id: string) => nodes.find((n) => n.id === id), getNodes: () => nodes, getParent: (id: string) => (id === 'a' ? 'g' : null) } as any;
+    c.adapter = {
+      getNode: (id: string) => nodes.find((n) => n.id === id), getNodes: () => nodes,
+      getParent: (id: string) => (id === 'a' ? 'g' : null),
+      getChildren: (p: string | null) => (p === 'g' ? ['a'] : ['g', 'b']),
+    } as any;
     b.onStart!(c);
     const ops = b.onEnd!(c, moveEnd()) as any[];
     expect(ops.map((op) => op.args.node.id)).toEqual(['b', 'g']);
@@ -103,5 +111,19 @@ describe('snapBackOrDelete', () => {
     const c = ctx({ x: 0, y: 0 }, { x: 3, y: 0 });
     c.frames = { toWorld: (_id: string, p: Pose) => ({ x: p.x * 10, y: p.y * 10 }) } as any;
     expect(b.onEnd!(c, moveEnd())).toHaveLength(1);
+  });
+
+  it('records each root\'s index among its siblings, not in the list of every node', () => {
+    const b = snapBackOrDelete<Pose>({ radius: 1, onFreeRelease: 'delete' });
+    const nodes = [{ id: 'g' }, { id: 'k' }, { id: 'a' }];
+    const c = ctx({ x: 5, y: 5 }, { x: 50, y: 50 });
+    c.adapter = {
+      getNode: (id: string) => nodes.find((n) => n.id === id), getNodes: () => nodes,
+      getParent: (id: string) => (id === 'a' ? 'g' : null),
+      getChildren: (p: string | null) => (p === 'g' ? ['k', 'a'] : ['g']),
+    } as any;
+    b.onStart!(c);
+    const ops = b.onEnd!(c, moveEnd()) as any[];
+    expect(ops[0].args.slot.index).toBe(1);
   });
 });
