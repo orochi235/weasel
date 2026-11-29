@@ -1,5 +1,6 @@
 import { PACKAGES_ID, packageRoute, parsePackageRoute } from '@shared/packageRoutes';
 import { PACKAGES_BY_NAME } from './Packages/catalog';
+import { isPlainClick } from './isPlainClick';
 import { CATEGORIES, DEMOS, type DemoEntry } from './registry';
 import { FEATURES_ID, GET_STARTED_ID, isReleasesPage, RELEASES_ID, WHATS_NEW_ID } from './routes';
 
@@ -49,7 +50,7 @@ export function SiteNav({ activeId, onPick }: NavProps) {
                   <a
                     href={`#${packageRoute(pkg)}`}
                     className={pkg === activePackage ? 'active' : ''}
-                    onClick={(e) => { e.preventDefault(); onPick(packageRoute(pkg)); }}
+                    onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); onPick(packageRoute(pkg)); }}
                   >{pkg}</a>
                 ) : pkg}
               </h3>
@@ -71,7 +72,7 @@ function NavLink({ id, activeId, onPick, children }: NavProps & { id: string; ch
     <a
       href={`#${id}`}
       className={ownsPage(id, activeId) ? 'active' : ''}
-      onClick={(e) => { e.preventDefault(); onPick(id); }}
+      onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); onPick(id); }}
     >{children}</a>
   );
 }

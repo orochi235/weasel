@@ -22,6 +22,7 @@ import {
 } from './routes';
 import { isPackagePage } from './Packages/catalog';
 import { ageOf } from './isoDay';
+import { isPlainClick } from './isPlainClick';
 import { SiteNav } from './SiteNav';
 import { DemoFrame } from './DemoFrame';
 import { DevtoolsSplit } from './DevtoolsSplit';
@@ -96,7 +97,7 @@ export function WeaselDemos() {
               href="./"
               className="ckd-sidebar-home"
               aria-label="weasel home"
-              onClick={(e) => { e.preventDefault(); goFront('push'); }}
+              onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); goFront('push'); }}
             ><Wordmark /></a>
             <VersionPill className="ckd-sidebar-version" />
           </h1>

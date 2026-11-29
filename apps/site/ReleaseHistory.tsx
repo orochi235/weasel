@@ -4,6 +4,7 @@ import num from '@weasel-js/theme/numeric.module.css';
 import { type Filter, matches, NO_FILTER, type ReleaseIndexEntry, type Tag, TAGS } from '@shared/releases';
 import { hasOwnKey } from '@weasel-js/registry';
 import { isReleasesPage, VERSION_PARAM } from './routes';
+import { isPlainClick } from './isPlainClick';
 import { describeFilter, ReleaseFilter } from './ReleaseFilter';
 import { ReleaseSection } from './ReleaseSection';
 import './Releases.css';
@@ -86,6 +87,7 @@ export function ReleasesPageLink({ id, children }: { id: string; children: React
       <a
         href={`#${id}`}
         onClick={(e) => {
+          if (!isPlainClick(e)) return;
           e.preventDefault();
           openReleasesPage(id);
         }}
