@@ -244,3 +244,10 @@ describe('writing a dash its dashed line does not draw', () => {
     expect(writeClassDiagram(doc([4, 4])).warnings).not.toContain(message);
   });
 });
+
+describe('writing a box whose name is its header row', () => {
+  it('names the class by it', () => {
+    const node: DataNode = { id: 'n1', rows: [{ kind: 'header', text: 'Order' }, { kind: 'label', text: 'id: int' }] };
+    expect(classParts(node)).toMatchObject({ name: 'Order', attributes: ['id: int'] });
+  });
+});

@@ -147,3 +147,12 @@ describe('writing a dash its dashed line does not draw', () => {
     expect(writeErDiagram(doc([4, 4])).warnings).not.toContain(message);
   });
 });
+
+describe('writing a box whose name is its header row', () => {
+  it('names the entity by it', () => {
+    const node: DataNode = { id: 'n1', rows: [{ kind: 'header', text: 'Order' }, { kind: 'field', label: 'int', value: 'id' }] };
+    const { text } = writeErDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [node], edges: [] } }] });
+    expect(text).toContain('Order');
+    expect(text).toContain('int id');
+  });
+});

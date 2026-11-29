@@ -1,12 +1,13 @@
 /** One graph page as a Mermaid ER diagram: boxes as entities, their rows past the name as attributes, edges as relationships. */
 import type { MarkerRef } from '@weasel-js/core';
-import type { DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
+import type { DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, readsAsStatement, titleLines } from '../common/lines';
 import { dropEdgeColors, dropEndLabels, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
+import { labelRows } from '../../rowLines';
 import { ATTRIBUTE } from './parse';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
@@ -19,8 +20,7 @@ const ENDS: Readonly<Record<string, readonly [string, string]>> = {
 /** An entity's name and attribute lines. A row past the name with no field is written as it reads, and dropped, with a
  *  warning, when it would not read as an attribute. */
 function entityParts(out: GraphOut, node: DataNode): { name: string; attributes: string[] } {
-  const rows: readonly Row[] = node.rows ?? (node.lines ?? []).map((text) => ({ kind: 'label', text }));
-  const text = rows.filter((r) => r.kind === 'label' || r.kind === 'field');
+  const text = labelRows(node).filter((r) => r.kind === 'label' || r.kind === 'field');
   const [first, ...rest] = text;
   const name = first === undefined ? node.id : first.kind === 'label' ? first.text : `${first.label} ${first.value}`;
   const lines = rest.map((r) => oneLine(r.kind === 'field' ? `${r.label} ${r.value}` : (r as { text: string }).text, 'ER', (m) => out.warnings.add(m)).trim());

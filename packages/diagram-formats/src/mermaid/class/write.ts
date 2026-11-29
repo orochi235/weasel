@@ -1,12 +1,13 @@
 /** One graph page as a Mermaid class diagram: boxes as classes, containers as namespaces, `note` shapes as notes. */
 import type { MarkerRef } from '@weasel-js/core';
-import type { DataEdge, DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { readsAsStatement, titleLines } from '../common/lines';
 import { dropEdgeColors, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
+import { labelRows } from '../../rowLines';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
@@ -15,7 +16,7 @@ const spelled = (text: string): string => spelledBreaks(text.replace(/#/g, '#35;
 
 /** A class box's parts, from its rows: what is above the first divider, then between, then below the second. */
 export function classParts(node: DataNode): { annotations: string[]; name: string; attributes: string[]; methods: string[] } {
-  const rows: readonly Row[] = node.rows ?? (node.lines ?? []).map((text) => ({ kind: 'label', text }));
+  const rows = labelRows(node);
   const sections: string[][] = [[]];
   for (const row of rows) {
     if (row.kind === 'divider') sections.push([]);
