@@ -24,7 +24,8 @@ describe('moveAction — innermost layout drop between containers on two layers'
     const upper = scene.add({ kind: 'group', layer: 'high', data: {}, pose: { x: 100, y: 100, width: 200, height: 200 } });
     const lower = scene.add({ kind: 'group', layer: 'low', data: {}, pose: { x: 100, y: 100, width: 200, height: 200 } });
     const a = scene.add({ kind: 'mark', layer: 'high', data: {}, pose: { x: 0, y: 0, width: 10, height: 10 } });
-    expect(scene.renderOrder().indexOf(upper)).toBeGreaterThan(scene.renderOrder().indexOf(lower));
+    const order = [...scene.renderOrder()];
+    expect(order.indexOf(upper)).toBeGreaterThan(order.indexOf(lower));
 
     const invoker = moveAction.invoker;
     if (!invoker || invoker.timing !== 'ongoing') throw new Error('expected ongoing');

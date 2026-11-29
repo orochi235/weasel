@@ -210,7 +210,7 @@ describe('moveAction with swapOnDrop: dwell, a target that goes or sits on anoth
     const h = start(DWELL);
     h.onMove!(at(55, 5));
     vi.advanceTimersByTime(1000);
-    const [outline] = h.overlay?.() as { points: { x: number }[] }[];
+    const [outline] = h.overlay?.() as unknown as { points: { x: number }[] }[];
     const xs = outline!.points.map((p) => p.x);
     expect([Math.min(...xs), Math.max(...xs)]).toEqual([100, 110]);
   });
