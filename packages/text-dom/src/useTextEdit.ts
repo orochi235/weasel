@@ -61,14 +61,14 @@ export function useTextEdit(
   }, [setEditingId, takeCarry]);
 
   const commit = useCallback(() => {
-    const id = editingId;
+    const id = liveIdRef.current;
     const open = openEdit(overlayRef.current, draftRef.current, nodeStyleRef.current, takeCarry(id, true));
     draftRef.current = null;
     if (id == null || !open) return void setEditingId(null);
     const edit = open.draft.finished(open.overlay, open.held);
     if (edit) { holdNodeStyle(null); writeEdit(optsRef.current, id, edit); }
     setEditingId(null);
-  }, [editingId, optsRef, holdNodeStyle, setEditingId, nodeStyleRef, takeCarry]);
+  }, [liveIdRef, optsRef, holdNodeStyle, setEditingId, nodeStyleRef, takeCarry]);
 
   const startEdit = useCallback((id: string, opts?: StartEditOptions) => {
     initialCaretRef.current = opts?.caret ?? 'all';
