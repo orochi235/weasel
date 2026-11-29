@@ -46,9 +46,15 @@ const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0'
  */
 export function decodeEntities(text) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (ref, body) => {
-    if (body[0] === '#') return String.fromCodePoint(body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1)));
-    if (Object.hasOwn(NAMED, body)) return NAMED[body];
-    throw new Error(`gen-brand-colors: no decoding for ${ref} in ${JSON.stringify(text)}`);
+    const fail = () => new Error(`gen-brand-colors: no decoding for ${ref} in ${JSON.stringify(text)}`);
+    if (body[0] === '#') {
+      const cp = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1));
+      if (cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) throw fail();
+      return String.fromCodePoint(cp);
+    }
+    const name = body.toLowerCase();
+    if (Object.hasOwn(NAMED, name)) return NAMED[name];
+    throw fail();
   });
 }
 

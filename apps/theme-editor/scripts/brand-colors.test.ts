@@ -25,6 +25,16 @@ describe('decodeEntities', () => {
     expect(() => decodeEntities('Caf&eacute;')).toThrow(/&eacute;/);
   });
 
+  it('decodes a named reference written in capitals, as HTML allows', () => {
+    expect(decodeEntities('Sand &AMP; Blue &QUOT;x&QUOT; &LT;&GT;')).toBe('Sand & Blue "x" <>');
+  });
+
+  it('throws its own error on a numeric reference that names no character', () => {
+    for (const ref of ['&#x110000;', '&#99999999;', '&#0;', '&#xD800;']) {
+      expect(() => decodeEntities(`Blue ${ref}`)).toThrow(/gen-brand-colors: no decoding for &#/);
+    }
+  });
+
   it('decodes a LEGO name before deduping and sorting it', () => {
     const html = legoBlock('Sand &amp; Blue', '90,113,132') + legoBlock('Sand & Blue', '90,113,132');
     expect(parseLego(html)).toEqual([{ name: 'Sand & Blue', hex: '#5a7184' }]);
