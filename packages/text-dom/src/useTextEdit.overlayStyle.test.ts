@@ -148,6 +148,21 @@ describe('useTextEdit — letter-spacing on the overlay', () => {
     expect(getOverlay(h.container)!.style.letterSpacing).toBe('6px');
   });
 
+  it('keeps a node-level { px } letterSpacing in screen pixels at any zoom', () => {
+    const h = makeTrackingHarness([{ text: 'abc' }], { fontSize: 16, letterSpacing: { px: 2 } }, 48);
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    expect(getOverlay(h.container)!.style.letterSpacing).toBe('2px');
+  });
+
+  it('divides a node-level { px } letterSpacing by the zoom the overlay is scaled by', () => {
+    const h = makeTrackingHarness([{ text: 'abc' }], { fontSize: 16, letterSpacing: { px: 3 } });
+    const opts = { ...h.opts, getScreenPose: () => ({ x: 0, y: 0, width: 200, height: 40, fontSize: 16, zoom: 3 }) };
+    const { result } = renderHook(() => useTextEdit(opts));
+    act(() => result.current.startEdit('a'));
+    expect(getOverlay(h.container)!.style.letterSpacing).toBe('1px');
+  });
+
   it('applies zero tracking when the style omits letterSpacing', () => {
     const h = makeTrackingHarness([{ text: 'abc' }], { fontSize: 16 }, 32);
     const { result } = renderHook(() => useTextEdit(h.opts));

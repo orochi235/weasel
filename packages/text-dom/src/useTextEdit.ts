@@ -94,7 +94,7 @@ export function useTextEdit(
     const style = resolveTextStyle(carried?.held ?? getStyle(editingId), getPaint?.(editingId));
     baseRef.current = style;
     const node = { text: getText(editingId), runs: optsRef.current.getRuns?.(editingId), style, carried: carried ?? undefined };
-    const frame = editedFrame(optsRef, editingId, baseRef);
+    const frame = editedFrame(optsRef, editingId, baseRef, styleOf);
     const holdFor = optsRef.current.fontHold ?? TEXT_EDIT_FONT_HOLD;
     const opened = openEditOverlay(container, node, frame, holdFor, carried?.selection ?? initialCaretRef.current);
     const { overlay, boxes, draft, place } = opened;
@@ -141,7 +141,7 @@ export function useTextEdit(
     };
   }, [editingId, session, opts.container, optsRef, takeCarry, stashCarry, commit, cancelEdit, syncSelection, clearSelection,
       follow, toggleStyle, dropPending, armPending, publishRange, holdNodeStyle, sendDraft, restyleNode, pendingRef,
-      selectionRef, baseRef, nodeStyleRef, placeRef, focusRef]);
+      selectionRef, baseRef, nodeStyleRef, placeRef, focusRef, styleOf]);
 
   return {
     editingId, startEdit, cancelEdit, commitEdit: commit, isEditing, nodeStyle,
@@ -167,11 +167,13 @@ function editedFrame(
   optsRef: { readonly current: Pick<UseTextEditOptions, 'getScreenPose' | 'getClipRect'> },
   id: string,
   baseRef: { readonly current: ResolvedTextStyle },
+  styleOf: (id: string) => TextStyle | undefined,
 ): EditedFrame {
   return {
     pose: () => optsRef.current.getScreenPose(id),
     clip: () => optsRef.current.getClipRect?.() ?? null,
     style: () => baseRef.current,
+    tracking: () => styleOf(id)?.letterSpacing,
   };
 }
 

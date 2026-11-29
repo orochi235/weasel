@@ -1,5 +1,6 @@
 /** The overlay one edit opens: built, seeded with the node's text, mounted, placed over the node, and focused. */
 import type { ResolvedTextStyle, StyledRun } from '@weasel-js/text';
+import type { ScreenLength } from '@weasel-js/paint';
 import { timerScheduler } from '@weasel-js/ui-input';
 import { domToRuns } from './domRuns';
 import { seedDraft, type EditDraft } from './overlayDraft';
@@ -25,6 +26,8 @@ export interface EditedFrame {
   pose(): TextEditScreenPose | null;
   clip(): TextEditClipRect | null;
   style(): ResolvedTextStyle;
+  /** The node's `letterSpacing` as written, whose `{ px }` resolving the style loses. */
+  tracking?(): ScreenLength | undefined;
 }
 
 export interface EditOverlay {
@@ -63,7 +66,7 @@ export function openEditOverlay(
   const boxes = mountOverlayBoxes(container, overlay);
 
   const place = () => {
-    placeOverlay(overlay, boxes, frame.pose(), frame.clip(), frame.style());
+    placeOverlay(overlay, boxes, frame.pose(), frame.clip(), frame.style(), frame.tracking?.());
   };
   place();
   // Measured again on release: the first `place` ran in the fallback face.
