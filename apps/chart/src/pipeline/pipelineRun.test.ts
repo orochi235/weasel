@@ -80,4 +80,15 @@ describe('useSourceImage', () => {
     idle();
     await waitFor(() => expect(photo.close).toHaveBeenCalled());
   });
+
+  it('closes an image handed over after unmount and gives it to no runner', () => {
+    const runner = { setSources: vi.fn(), idle: vi.fn(() => Promise.resolve()) };
+    const { result, unmount } = renderHook(() => useSourceImage());
+    const { replace } = result.current;
+    unmount();
+    const late = image();
+    replace(late, runner);
+    expect(late.close).toHaveBeenCalled();
+    expect(runner.setSources).not.toHaveBeenCalled();
+  });
 });

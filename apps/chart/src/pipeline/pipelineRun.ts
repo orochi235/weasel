@@ -99,19 +99,29 @@ type SourceRunner = Pick<EffectRunner, 'setSources' | 'idle'>;
  *  once the runner has finished every run that could read it. */
 export function useSourceImage(): {
   sources: { image: ImageBitmap } | undefined;
-  /** Hands `runner` `image` as its source now, and lets go of the one before. */
+  /** Hands `runner` `image` as its source now, and lets go of the one before; after unmount, closes `image`. */
   replace(image: ImageBitmap, runner: SourceRunner): void;
 } {
   const [sources, setSources] = useState<{ image: ImageBitmap } | undefined>(undefined);
   const held = useRef<{ image: ImageBitmap; runner: SourceRunner } | null>(null);
+  // An image decoded after unmount would be held past the cleanup that closes the last one.
+  const mounted = useRef(false);
   const release = (was: { image: ImageBitmap; runner: SourceRunner } | null) => {
     if (was !== null) void was.runner.idle().then(() => was.image.close());
   };
-  useEffect(() => () => {
-    release(held.current);
-    held.current = null;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      release(held.current);
+      held.current = null;
+    };
   }, []);
   const replace = (image: ImageBitmap, runner: SourceRunner) => {
+    if (!mounted.current) {
+      image.close();
+      return;
+    }
     const was = held.current;
     if (was?.image === image) return;
     const next = { image };
