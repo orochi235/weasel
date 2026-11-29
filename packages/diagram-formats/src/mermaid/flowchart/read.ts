@@ -65,7 +65,7 @@ class MermaidReader {
   constructor(readonly subgraphIds: ReadonlySet<string>, readonly edgeIds: ReadonlySet<string>) {}
 
   mention(ref: MermaidNodeRef, cluster: string | null): void {
-    if (this.edgeIds.has(ref.id) && ref.shape === undefined) {
+    if (this.edgeIds.has(ref.id) && ref.shape === undefined && ref.meta !== undefined) {
       this.warnings.add('Mermaid edge metadata was dropped.');
       return;
     }
