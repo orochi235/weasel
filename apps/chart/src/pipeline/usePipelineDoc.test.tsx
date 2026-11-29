@@ -78,6 +78,22 @@ describe('usePipelineDoc', () => {
     expect(result.current.doc).toBe(b);
   });
 
+  it('records no step for a change to the doc already there, keeping the redo stack', () => {
+    const { result } = renderHook(() => usePipelineDoc());
+    const empty = result.current.doc;
+    act(() => result.current.change(emptyPipeline(), 'New pipeline'));
+    expect(result.current.canUndo).toBe(false);
+
+    const a = addStage(empty, stageFromType(blur, 'blur'));
+    act(() => result.current.change(a, 'Add stage'));
+    act(() => result.current.undo());
+    act(() => result.current.preview({ ...empty }));
+    act(() => result.current.change(empty, 'New pipeline'));
+    expect(result.current.doc).toBe(empty);
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(true);
+  });
+
   it('keeps no more than PIPELINE_HISTORY_LIMIT undo steps, dropping the oldest', () => {
     const { result } = renderHook(() => usePipelineDoc());
     const docs = [result.current.doc];

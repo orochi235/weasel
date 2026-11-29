@@ -31,7 +31,8 @@ export const pipelineFromJson = (text: string): EffectDoc => pipelineFromSaved(J
 
 export interface PipelineDoc {
   doc: EffectDoc;
-  /** Records `next` as one undo step named `label`, from the doc as it was before any preview. */
+  /** Records `next` as one undo step named `label`, from the doc as it was before any preview; no step when `next`
+   *  is that doc. */
   change: (next: EffectDoc, label: string) => void;
   /** Shows `next` while an edit runs, with no undo step. */
   preview: (next: EffectDoc) => void;
@@ -63,6 +64,10 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
   const change = useCallback((next: EffectDoc, label: string) => {
     const before = base.current ?? current.current;
     base.current = null;
+    if (next === before) {
+      if (current.current !== before) emit(before);
+      return;
+    }
     history.apply(createSwapOp({ name: 'pipeline.set', label, before, after: next, emit }), label);
   }, [history, emit]);
   const preview = useCallback((next: EffectDoc) => {
