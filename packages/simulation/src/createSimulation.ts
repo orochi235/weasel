@@ -84,7 +84,7 @@ export function createSimulation<TNode extends SimulationNode>(
   opts: SimulationOptions<TNode>,
 ): Simulation<TNode> {
   let nodes = opts.nodes;
-  let forces = opts.forces ?? [];
+  let forces = [...(opts.forces ?? [])];
   let alpha = finite('alpha', opts.alpha ?? 1);
   let alphaMin = finite('alphaMin', opts.alphaMin ?? DEFAULT_ALPHA_MIN);
   let alphaDecay = finite('alphaDecay', opts.alphaDecay ?? DEFAULT_ALPHA_DECAY);
@@ -137,11 +137,12 @@ export function createSimulation<TNode extends SimulationNode>(
       return core;
     },
     setForces(next: SimulationForce<TNode>[]) {
-      const old = forces;
-      forces = next;
-      for (const f of next) {
-        if (!old.includes(f)) f.initialize?.(nodes, random, dimensions);
+      // A copy, so a caller's array edited in place still differs from the installed list.
+      const list = [...next];
+      for (const f of list) {
+        if (!forces.includes(f)) f.initialize?.(nodes, random, dimensions);
       }
+      forces = list;
       return core;
     },
     alpha(value?: number) {
