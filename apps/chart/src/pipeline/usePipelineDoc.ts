@@ -31,6 +31,8 @@ export const pipelineFromJson = (text: string): EffectDoc => pipelineFromSaved(J
 
 export interface PipelineDoc {
   doc: EffectDoc;
+  /** The doc without the preview on screen, if one is: what autosave and Save write. */
+  committed: EffectDoc;
   /** Records `next` as one undo step named `label`, from the doc as it was before any preview; no step when `next`
    *  is that doc. */
   change: (next: EffectDoc, label: string) => void;
@@ -48,6 +50,7 @@ export interface PipelineDoc {
  *  Held above the mode switch, so the history survives a visit to chart mode. */
 export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): PipelineDoc {
   const [doc, setDoc] = useState(() => readStored(storageKey, pipelineFromSaved, emptyPipeline));
+  const [committed, setCommitted] = useState(doc);
   const current = useRef(doc);
   // The doc as it was before the preview on screen, while one is.
   const base = useRef<EffectDoc | null>(null);
@@ -55,11 +58,15 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useEffect(() => history.subscribe(rerender), [history]);
 
-  const emit = useCallback((next: EffectDoc) => {
+  const show = useCallback((next: EffectDoc) => {
     current.current = next;
     setDoc(next);
   }, []);
-  useAutosave(() => ({ primary: [storageKey, encodeSnapshot(doc)] }), { revision: doc, onSaved: reportPipelineSave });
+  const emit = useCallback((next: EffectDoc) => {
+    show(next);
+    setCommitted(next);
+  }, [show]);
+  useAutosave(() => ({ primary: [storageKey, encodeSnapshot(committed)] }), { revision: committed, onSaved: reportPipelineSave });
 
   const change = useCallback((next: EffectDoc, label: string) => {
     const before = base.current ?? current.current;
@@ -72,8 +79,8 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
   }, [history, emit]);
   const preview = useCallback((next: EffectDoc) => {
     base.current ??= current.current;
-    emit(next);
-  }, [emit]);
+    show(next);
+  }, [show]);
   const cancel = useCallback(() => {
     const was = base.current;
     base.current = null;
@@ -82,6 +89,7 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
 
   return {
     doc,
+    committed,
     change,
     preview,
     cancel,

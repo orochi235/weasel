@@ -13,7 +13,7 @@ const enabled = (a: Action | undefined) => (a?.enabled === undefined ? true : a.
 describe('pipeline page commands', () => {
   const doc = { ...emptyPipeline(), pages: [{ id: 'page-1', width: 100, height: 100 }] };
   const pipeline: PipelineDoc = {
-    doc, change: () => {}, preview: () => {}, cancel: () => {}, undo: () => {}, redo: () => {}, canUndo: false, canRedo: false,
+    doc, committed: doc, change: () => {}, preview: () => {}, cancel: () => {}, undo: () => {}, redo: () => {}, canUndo: false, canRedo: false,
   };
 
   it('offers Add Page and Delete Page only under the node graph, the one look that draws pages', () => {

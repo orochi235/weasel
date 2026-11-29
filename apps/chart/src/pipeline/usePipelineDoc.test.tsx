@@ -119,6 +119,17 @@ describe('usePipelineDoc', () => {
     expect(second.result.current.canUndo).toBe(false);
   });
 
+  it('saves the committed doc, not a preview on screen', () => {
+    const first = renderHook(() => usePipelineDoc());
+    const a = addStage(first.result.current.doc, stageFromType(source, 'source'));
+    act(() => first.result.current.change(a, 'Add stage'));
+    act(() => first.result.current.preview(addStage(a, stageFromType(blur, 'blur'))));
+    expect(first.result.current.committed).toBe(a);
+    first.unmount();
+
+    expect(JSON.parse(localStorage.getItem(PIPELINE_STORAGE_KEY)!)).toEqual(a);
+  });
+
   /** A blur stage whose radius has no upper bound. */
   const unbounded = (): EffectDoc => {
     const doc = addStage(emptyPipeline(), stageFromType(blur, 'blur'));
