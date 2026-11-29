@@ -37,7 +37,8 @@ export function useTrialClockHandle(trialId?: string | null): TrialClockHandle |
   const trial = useContext(TrialClockContext);
   const own = typeof trial === 'symbol' ? null : trial;
   const lab = useLabCommandsOptional();
-  useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, () => (registry ? resolve() : own));
+  const snapshot = () => (registry ? resolve() : own);
+  useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, snapshot, snapshot);
   function resolve() {
     if (trialId === null) return null;
     if (trialId !== undefined) return registry?.get(trialId) ?? null;

@@ -19,7 +19,8 @@ export function useTransportControl(trialId?: string | null): TransportControl |
   useEffect(() => handle?.onFrame(frame), [handle]);
 
   const hold = clock ? transportHoldOf(clock) : null;
-  const held = useSyncExternalStore(hold?.subscribe ?? NO_SUBSCRIBE, () => hold?.get() ?? NO_HOLD);
+  const heldNow = () => hold?.get() ?? NO_HOLD;
+  const held = useSyncExternalStore(hold?.subscribe ?? NO_SUBSCRIBE, heldNow, heldNow);
   if (!clock || !hold) return null;
   const control = transportControl(clock, held, hold.set, hold.touch, handle?.reset);
   const touching =

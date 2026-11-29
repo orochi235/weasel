@@ -79,7 +79,7 @@ function useSeededClock(
   remake: (held: Held) => Held | null,
 ): Held | null {
   const [slot] = useState(createSlot);
-  const held = useSyncExternalStore(slot.subscribe, slot.get);
+  const held = useSyncExternalStore(slot.subscribe, slot.get, slot.get);
   /** The seed as the last clock was dropped; null before the mount's first. */
   const dropped = useRef<{ seed: ClockPosition | undefined } | null>(null);
   const openedFor = useRef<string | null>(null);
