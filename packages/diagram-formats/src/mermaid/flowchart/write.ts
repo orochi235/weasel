@@ -3,7 +3,7 @@ import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { DataEdge, DataNode, LayoutDirection, Outline } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../../graphWrite';
-import { dropEndLabels, dropPorts, styleProps } from '../common/styles';
+import { dashed, dropEndLabels, dropPorts, styleProps } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { withEdgeIds } from '../../graphRead';
 import { REST_KEYWORDS } from './lex';
@@ -91,7 +91,7 @@ class MermaidWriter {
       this.out.warnings.add('Mermaid draws a link\'s two heads alike; some ends were changed.');
       start = '';
     }
-    const body = dash !== undefined ? '-.-' : (width ?? 0) >= 3 ? '==' : '--';
+    const body = dashed(dash) ? '-.-' : (width ?? 0) >= 3 ? '==' : '--';
     const tail = end === '' ? (body === '--' ? '-' : body === '==' ? '=' : '') : end;
     return `${start === '>' ? '<' : start}${body}${tail}`;
   }

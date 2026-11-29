@@ -5,7 +5,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, readsAsStatement, titleLines } from '../common/lines';
-import { dropEdgeColors, dropEndLabels, dropPorts, styleProps, warnDash } from '../common/styles';
+import { dashed, dropEdgeColors, dropEndLabels, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
 import { labelRows } from '../../rowLines';
 import { ATTRIBUTE } from './parse';
@@ -66,7 +66,7 @@ export function writeErDiagram(doc: DiagramDocument, opts?: WriteOptions): Expor
     }
     dropPorts(e, (m) => out.warnings.add(m));
     const style = edgeStyleIn(out, e);
-    const body = style.dash !== undefined ? '..' : '--';
+    const body = dashed(style.dash) ? '..' : '--';
     warnDash(style.dash, 'ER diagram', (m) => out.warnings.add(m));
     lines.push(`  ${ids.get(e.from)} ${end(out, style.markerStart, 0)}${body}${end(out, style.markerEnd, 1)} ${ids.get(e.to)} : "${mermaidEscaped([e.label ?? ''])}"`);
   }

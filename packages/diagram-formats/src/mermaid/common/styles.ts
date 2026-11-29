@@ -110,9 +110,12 @@ export function dropEdgeColors(
 /** The dash a Mermaid dotted or dashed line reads back as. */
 export const MERMAID_DASH: readonly number[] = [4, 4];
 
-/** Warns, naming `kind`, where `dash` is not the one its dashed line reads back as. */
+/** Whether `dash` draws a dashed line: an empty one is solid. */
+export const dashed = (dash: readonly number[] | undefined): dash is readonly number[] => dash !== undefined && dash.length > 0;
+
+/** Warns, naming `kind`, where `dash` is dashed but not the one its dashed line reads back as. */
 export function warnDash(dash: readonly number[] | undefined, kind: string, warn: (message: string) => void): void {
-  if (dash !== undefined && (dash.length !== MERMAID_DASH.length || dash.some((d, i) => d !== MERMAID_DASH[i]))) {
+  if (dashed(dash) && (dash.length !== MERMAID_DASH.length || dash.some((d, i) => d !== MERMAID_DASH[i]))) {
     warn(`Mermaid ${kind} lines draw one dash; other dashes were written as it.`);
   }
 }

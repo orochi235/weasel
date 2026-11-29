@@ -5,7 +5,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { readsAsStatement, titleLines } from '../common/lines';
-import { dropEdgeColors, dropPorts, styleProps, warnDash } from '../common/styles';
+import { dashed, dropEdgeColors, dropPorts, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
 import { labelRows } from '../../rowLines';
 
@@ -121,7 +121,7 @@ class ClassWriter {
   relation(e: DataEdge): string {
     const style = edgeStyleIn(this.out, e);
     const card = (text: string | undefined) => (text !== undefined ? ` "${spelled(text)}"` : '');
-    const line = style.dash !== undefined ? '..' : '--';
+    const line = dashed(style.dash) ? '..' : '--';
     warnDash(style.dash, 'class diagram', (m) => this.out.warnings.add(m));
     const drawn = line === '..' ? 'arrow-open' : 'arrow';
     if ([style.markerStart, style.markerEnd].some((m) => (m === 'arrow' || m === 'arrow-open') && m !== drawn)) {
