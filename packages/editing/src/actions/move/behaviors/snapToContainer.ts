@@ -5,6 +5,7 @@ import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/
 import { holderOf, outermost } from '@weasel-js/select';
 import { after } from '@weasel-js/registry';
 import * as coreOps from '@weasel-js/core/ops';
+import { landingOps } from '../commit/reparent';
 
 interface SnapState<TPose> {
   pendingTarget: SnapTarget<TPose> | null;
@@ -182,16 +183,15 @@ function plantOps<TPose>(
 ): Op[] | null {
   const ops: Op[] = [];
   const landed = new Map<string, string | null>();
+  const layerOf = (id: string): string | undefined => (ctx.adapter.getNode(id) as { layer?: string } | undefined)?.layer;
   const reparent = (id: string): void => {
     const oldParent = ctx.adapter.getParent(id);
     if (oldParent !== snap.parentId) {
       landed.set(id, snap.parentId);
-      ops.push(coreOps.reparent({
-        id,
-        fromParentId: oldParent,
-        toParentId: snap.parentId,
-        label: reparentLabel,
-      }));
+      // Onto the container's layer when it is on another, as any move into a container lands.
+      const from = layerOf(id) ?? '';
+      const to = layerOf(id) === undefined ? from : layerOf(snap.parentId) ?? from;
+      ops.push(...landingOps(id, oldParent, from, snap.parentId, undefined, to, reparentLabel));
     }
   };
   for (const [id, slot] of slots) {

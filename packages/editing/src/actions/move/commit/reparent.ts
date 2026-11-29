@@ -133,6 +133,30 @@ export function landedCascadeOps(
   ];
 }
 
+/** The ops that move `id`, under `from` on `fromLayer`, into `to` at `toIndex`, onto `layer` first when it
+ *  is on another. */
+export function landingOps(
+  id: string,
+  from: string | null,
+  fromLayer: string,
+  to: string | null,
+  toIndex: number | undefined,
+  layer: string,
+  label: string,
+): Op[] {
+  const ops: Op[] = [];
+  if (fromLayer !== layer) {
+    // The scene refuses a layer change on a node whose parent is on another layer.
+    if (from !== null) {
+      ops.push(coreOps.reparent({ id, fromParentId: from, toParentId: null, label, coalesceKey: `reparent:${id}:orphan` }));
+      from = null;
+    }
+    ops.push(coreOps.setLayer({ id, from: fromLayer, to: layer, label }));
+  }
+  ops.push(coreOps.reparent({ id, fromParentId: from, toParentId: to, toIndex, label }));
+  return ops;
+}
+
 /** The ops that move root `id` into `to` at `toIndex`, onto `layer` first when it is on another. */
 export function landOps(
   session: MoveSession,
@@ -142,21 +166,7 @@ export function landOps(
   layer: string,
 ): Op[] {
   const node = session.scene.get(id)!;
-  const label = session.lifecycle.label;
-  const ops: Op[] = [];
-  let from = node.parent as string | null;
-  if (node.layer !== layer) {
-    // The scene refuses a layer change on a node whose parent is on another layer.
-    if (from !== null) {
-      ops.push(coreOps.reparent({
-        id: id as string, fromParentId: from, toParentId: null, label, coalesceKey: `reparent:${id}:orphan`,
-      }));
-      from = null;
-    }
-    ops.push(coreOps.setLayer({ id: id as string, from: node.layer, to: layer, label }));
-  }
-  ops.push(coreOps.reparent({ id: id as string, fromParentId: from, toParentId: to as string | null, toIndex, label }));
-  return ops;
+  return landingOps(id as string, node.parent as string | null, node.layer, to as string | null, toIndex, layer, session.lifecycle.label);
 }
 
 /** Reparent and reposition each moved root as ops, keeping the world pose the

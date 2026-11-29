@@ -18,7 +18,7 @@ function makeCtx(): GestureContext<Pose> {
     pointer: { worldX: 5, worldY: 5, clientX: 100, clientY: 100 },
     view: null,
     offset: (from, to) => ({ dx: to.x - from.x, dy: to.y - from.y }),
-    adapter: { getParent: (id: string) => (id === 'oldParent' ? null : 'oldParent'), getPose: () => ({ x: 0, y: 0 }) } as any,
+    adapter: { getParent: (id: string) => (id === 'oldParent' ? null : 'oldParent'), getPose: () => ({ x: 0, y: 0 }), getNode: () => undefined } as any,
     scratch: {},
   };
 }
@@ -179,7 +179,7 @@ describe('snapToContainer', () => {
     const parents: Record<string, string | null> = { p1: 'oldParent', inner: 'box', box: 'p1', oldParent: null };
     const target: SnapTarget<Pose> = { parentId, slotPose: { x: 2, y: 3 } };
     const b = snapToContainer<Pose>({ dwellMs: 0, findTarget: () => target, isInstant: () => true });
-    const ctx = { ...makeCtx(), adapter: { getParent: (id: string) => parents[id] ?? null } as any };
+    const ctx = { ...makeCtx(), adapter: { getParent: (id: string) => parents[id] ?? null, getNode: () => undefined } as any };
     expect(b.onMove!(ctx, tt(1, 1))).toBeUndefined();
     expect(b.onEnd!({ ...ctx, snap: target }, moveEnd())).toBeUndefined();
   });
