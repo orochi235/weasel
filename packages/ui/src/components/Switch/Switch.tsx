@@ -35,6 +35,9 @@ export type SwitchProps = Omit<RACSwitchProps, 'children' | 'className' | 'isDis
  * error from a `Field` around it.
  *
  * `ref` forwards to the `<input>`; `rootRef` to the `<label>`.
+ *
+ * Bound to a setting of how a view looks, it should outlive a reload: declare a boolean pref and spread
+ * `usePrefToggle(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
  */
 export const Switch = forwardRef(function Switch(
   props: SwitchProps,

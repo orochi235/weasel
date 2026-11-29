@@ -165,6 +165,9 @@ function behaviorOf<V extends string | number>(
  * or, when that already holds, every one on.
  * A `'momentary'` bar is a toolbar of plain buttons; for buttons driven by the kit's actions registry, use
  * `ActionBar`.
+ *
+ * Bound to a setting of how a view looks, a `'single'` bar should outlive a reload: declare an enum pref and spread
+ * `usePrefChoice(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
  */
 export function SegmentedBar<V extends string | number = string>(props: SegmentedBarProps<V>): ReactElement {
   const { className, height, size, variant, orientation } = props;
