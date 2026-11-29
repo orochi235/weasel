@@ -15,13 +15,13 @@ const BLOCK_WORDS = ['block', 'space', 'columns', ...ACC_WORDS];
 
 type Item = { node: DataNode } | { cluster: Cluster };
 
-/** A grid count as Mermaid reads one, a whole number from 1: rounded, with a warning, where it is a number that is
- *  not one, and dropped where it rounds below 1. */
-function gridCount(n: number | undefined, what: string, warn: (m: string) => void): number | undefined {
+/** A grid count as Mermaid reads one, a whole number from `from`: rounded, with a warning, where it is a number that is
+ *  not one, and dropped where it rounds below `from`. */
+function gridCount(n: number | undefined, what: string, warn: (m: string) => void, from = 1): number | undefined {
   if (n === undefined) return undefined;
   const whole = Math.round(n);
-  if (!Number.isFinite(whole) || whole < 1) {
-    warn(`Mermaid block ${what} are whole numbers from 1; others were dropped.`);
+  if (!Number.isFinite(whole) || whole < from) {
+    warn(`Mermaid block ${what} are whole numbers from ${from}; others were dropped.`);
     return undefined;
   }
   if (whole !== n) warn(`Mermaid block ${what} are whole numbers; others were rounded.`);
@@ -66,15 +66,15 @@ class BlockWriter {
     items.sort((a, b) => this.first(a) - this.first(b));
     for (const item of items) {
       const id = 'node' in item ? item.node.id : item.cluster.id;
-      const skip = this.count(this.grid.skips && getOwn(this.grid.skips, id), 'spaces') ?? 0;
+      const skip = this.count(this.grid.skips && getOwn(this.grid.skips, id), 'spaces', 0) ?? 0;
       if (skip > 0) this.lines.push(`${indent}${skip === 1 ? 'space' : `space:${skip}`}`);
       if ('node' in item) this.lines.push(`${indent}${this.block(item.node)}${this.span(id)}`);
       else this.group(item.cluster, indent);
     }
   }
 
-  count(n: number | undefined, what: string): number | undefined {
-    return gridCount(n, what, (m) => this.out.warnings.add(m));
+  count(n: number | undefined, what: string, from = 1): number | undefined {
+    return gridCount(n, what, (m) => this.out.warnings.add(m), from);
   }
 
   block(node: DataNode): string {

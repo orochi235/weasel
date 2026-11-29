@@ -139,7 +139,7 @@ describe('writing a Mermaid block diagram', () => {
     expect(text).toContain('block-beta\n  columns 3\n  block:g\n    columns 2\n    a\n  end\n  space\n  b:3\n');
     expect(page(text).layout).toMatchObject({ options: { grid: { columns: 3, clusterColumns: { g: 2 }, spans: { b: 3 }, skips: { b: 1 } } } });
     expect(warnings).toContain('Mermaid block column counts are whole numbers; others were rounded.');
-    expect(warnings).toContain('Mermaid block spaces are whole numbers from 1; others were dropped.');
+    expect(warnings).toContain('Mermaid block spaces are whole numbers; others were rounded.');
   });
 
   it('writes columns, spans, spaces, groups, and links', () => {
@@ -238,5 +238,14 @@ describe('writing a dash its dashed line does not draw', () => {
     const message = 'Mermaid block diagram lines draw one dash; other dashes were written as it.';
     expect(writeBlockDiagram(doc([10, 2])).warnings).toContain(message);
     expect(writeBlockDiagram(doc([4, 4])).warnings).not.toContain(message);
+  });
+});
+
+describe('writing a grid skip of 0', () => {
+  it('writes no space and warns of no space dropped', () => {
+    const { text, warnings } = writeBlockDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100,
+      notation: 'block', layout: { name: 'grid', options: { nodeGap: 24, rankGap: 40, grid: { skips: { b: 0 } } } }, data: { nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }], edges: [] } }] });
+    expect(text).toBe('block-beta\n  a\n  b\n');
+    expect(warnings.filter((m) => m.startsWith('Mermaid block spaces'))).toEqual([]);
   });
 });
