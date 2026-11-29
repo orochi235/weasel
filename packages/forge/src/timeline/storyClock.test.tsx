@@ -90,6 +90,16 @@ describe('a story clock', () => {
     expect(hook.result.current.rate).toBe(2);
   });
 
+  it('seeks within the pass the clock stands in, as the transport does', () => {
+    const { handle, hook } = timeline({ start: -200, duration: 1000 });
+    act(() => handle.clock.seek(4500));
+    act(() => hook.result.current.seek(100));
+    expect(handle.clock).toMatchObject({ pass: 4, elapsed: 4300 });
+    act(() => hook.result.current.seek(5000));
+    expect(handle.clock).toMatchObject({ pass: 4, elapsed: 5000 });
+    expect(hook.result.current.time).toBe(800);
+  });
+
   it('reads a pass count as the loop, and keeps it when the loop read is written back', () => {
     const { handle, hook } = timeline({ duration: 1000, loop: 3 });
     expect(hook.result.current.loop).toBe(3);

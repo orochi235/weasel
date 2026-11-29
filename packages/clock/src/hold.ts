@@ -9,6 +9,21 @@ export function shownInPass(clock: Pick<Clock, 'origin' | 'elapsed' | 'duration'
   return clock.origin + clock.elapsed - clock.pass * clock.duration;
 }
 
+/** Moves `clock` to shown time `ms` within the pass it stands in, clamped to that pass: the inverse of `shownInPass`.
+ *  The pass's end stands as its end, not the next pass's start, and NaN as its start. */
+export function seekInPass(clock: Clock, ms: number): void {
+  const within = Number.isNaN(ms) ? 0 : Math.max(ms - clock.origin, 0);
+  if (!Number.isFinite(clock.duration)) {
+    clock.seek(within);
+    return;
+  }
+  const passStart = clock.pass * clock.duration;
+  // A fractional loop count makes the last pass the shorter rest of the run.
+  const length = Math.min(clock.duration, clock.duration * passesOf(clock.loop) - passStart);
+  if (within >= length) clock.seek(passStart + length, 'end');
+  else clock.seek(passStart + within);
+}
+
 /** A clock held at a time its span may not reach yet. */
 export interface PlayheadHold {
   /** The time the hold waits for while the clock stands elsewhere, else null:

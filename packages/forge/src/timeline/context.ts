@@ -1,10 +1,10 @@
-import type { ClockHandle } from '@weasel-js/clock';
+import { type ClockHandle, seekInPass } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { useHeldClock, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { spanOverrideOf } from './clockSpec';
 import { ownMoves, type PlayMoves, setLoop, subscribeSpeed } from './moves';
-import { seekShown, shownTime } from './shown';
+import { shownTime } from './shown';
 import type { TimelineSpan, SpanOverride } from './types';
 
 /** The clock of the story rendering below it; null where the story declares no timeline. */
@@ -21,6 +21,7 @@ export interface StoryTimeline {
   span: TimelineSpan;
   play(): void;
   pause(): void;
+  /** Moves the playhead to `time` within the pass it stands in, clamped to `span`, as the transport's scrub bar does. */
   seek(time: number): void;
   setLoop(loop: boolean | number): void;
   setRate(rate: number): void;
@@ -100,7 +101,7 @@ export function useTimeline(): StoryTimeline {
     () => ({
       play: () => latest.current.moves.play(),
       pause: () => latest.current.moves.pause(),
-      seek: (t: number) => seekShown(handle.clock, t),
+      seek: (t: number) => seekInPass(handle.clock, t),
       setLoop: (next: boolean | number) => setLoop(handle.clock, next),
       setRate: (next: number) => {
         if (validRate(next)) latest.current.moves.setSpeed(next);
