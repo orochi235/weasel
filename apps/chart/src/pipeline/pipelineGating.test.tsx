@@ -4,6 +4,7 @@ import type { EditorLook } from '@weasel-js/diagram/effect';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { PIPELINE_PAGE_ACTIONS, usePipelinePageCommands } from './pipelinePages';
+import { RUN_ACTIONS, usePipelineRun } from './pipelineRun';
 import { emptyPipeline, type PipelineDoc } from './usePipelineDoc';
 
 const wrapper = ({ children }: { children: ReactNode }) => <ActionsProvider>{children}</ActionsProvider>;
@@ -28,5 +29,19 @@ describe('pipeline page commands', () => {
       expect(enabled(find(PIPELINE_PAGE_ACTIONS.add)), look).not.toBe(true);
       expect(enabled(find(PIPELINE_PAGE_ACTIONS.remove)), look).not.toBe(true);
     }
+  });
+});
+
+describe('pipeline run commands', () => {
+  it('holds Run and Step off for a pipeline with only audio stages, which plays rather than runs', () => {
+    const audioOnly = { stages: [{ id: 'gain', title: 'Gain', type: 'audio.gain' }], wires: [] };
+    const { result } = renderHook(() => {
+      usePipelineRun(audioOnly);
+      return useActionsRegistry()!;
+    }, { wrapper });
+    const find = (id: string) => result.current.list().find((a) => a.id === id);
+    expect(enabled(find(RUN_ACTIONS.run))).not.toBe(true);
+    expect(enabled(find(RUN_ACTIONS.step))).not.toBe(true);
+    expect(enabled(find(RUN_ACTIONS.play))).toBe(true);
   });
 });

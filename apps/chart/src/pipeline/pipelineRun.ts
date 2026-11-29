@@ -60,14 +60,16 @@ export function usePipelineRun(pipeline: EffectPipeline): PipelineRun {
   const audio = usePipelineAudio(split.audio, showPreviews ? (showSpectrum ? 'spectrum' : 'scope') : 'off');
   const r = runner.runner;
   const hasAudio = split.audio.stages.length > 0;
+  // A live audio graph plays; it has no pass to run once or step through.
+  const runs = () => can(split.image.stages.length > 0 || !hasAudio);
   const playing = () => r.state.playing || audio.runner?.state.playing === true;
   // The test card is drawn on the first run, not on mount, so the mode costs nothing until it runs.
   const prime = () => {
     if (sources === undefined) replace(testCard(CARD_SIZE), r);
   };
 
-  useCommand(RUN_ACTIONS.run, 'Run', () => { prime(); void r.run(); });
-  useCommand(RUN_ACTIONS.step, 'Step', () => { prime(); void r.step(); });
+  useCommand(RUN_ACTIONS.run, 'Run', () => { prime(); void r.run(); }, { enabled: runs });
+  useCommand(RUN_ACTIONS.step, 'Step', () => { prime(); void r.step(); }, { enabled: runs });
   useCommand(RUN_ACTIONS.play, 'Play', () => {
     // An audio-only pipeline leaves the image runner idle; one with no audio makes no engine.
     if (split.image.stages.length > 0 || !hasAudio) { prime(); r.play(); }
