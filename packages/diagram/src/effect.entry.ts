@@ -32,7 +32,7 @@ export {
   wireStyle,
   LOOK_THEME,
 } from './effect/draw';
-export type { DrawableWire, EffectLook, EffectLookResult, LookOrder, LookThemeOptions, RunRowOptions, TypeColor } from './effect/draw';
+export type { DrawableWire, EffectLook, EffectLookResult, LookOrder, LookThemeOptions, PreviewSize, RunRowOptions, TypeColor } from './effect/draw';
 export { EFFECT_MIN_SCALE, EffectChart } from './effect/EffectChart';
 export type { EffectChartProps } from './effect/EffectChart';
 export { EffectEditor } from './effect/EffectEditor';

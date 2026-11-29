@@ -182,3 +182,42 @@ describe('moveRunInChain', () => {
     expect(moveRunInChain(DOC, 'a', 'a', 4)).toEqual(moveInChain(DOC, 'a', 4));
   });
 });
+
+describe('moveInChain at the ends of the chain', () => {
+  it('wires the moved head stage on its open input of the type its new neighbor sends, past a control input', () => {
+    const doc: EffectDoc = {
+      pipeline: {
+        stages: [
+          img('h', { inputs: [{ id: 'amount', type: 'number' }, { id: 'in', type: 'image' }] }),
+          img('a'),
+          img('b'),
+        ],
+        wires: [wire('w1', 'h', 'out', 'a', 'image'), wire('w2', 'a', 'out', 'b', 'image')],
+        types: { number: { control: true } },
+      },
+      places: {},
+    };
+    const next = moveInChain(doc, 'h', 2)!;
+    expect(next).not.toBeNull();
+    expect(mainChain(next.pipeline)).toEqual(['a', 'h', 'b']);
+    expect(next.pipeline.wires.find((w) => w.to.stage === 'h')!.to.port).toBe('in');
+  });
+
+  it('wires the moved tail stage from its output of the type its new neighbor takes', () => {
+    const doc: EffectDoc = {
+      pipeline: {
+        stages: [
+          { id: 'src', title: 'src', kind: 'source', outputs: [{ id: 'out', type: 'image' }] },
+          img('a'),
+          img('t', { outputs: [{ id: 'level', type: 'number' }, { id: 'out', type: 'image' }] }),
+        ],
+        wires: [wire('w1', 'src', 'out', 'a', 'image'), wire('w2', 'a', 'out', 't', 'image')],
+        types: { number: { control: true } },
+      },
+      places: {},
+    };
+    const next = moveInChain(doc, 't', 1)!;
+    expect(next).not.toBeNull();
+    expect(mainChain(next.pipeline)).toEqual(['src', 't', 'a']);
+  });
+});

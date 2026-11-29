@@ -4490,3 +4490,9 @@ Calls the lanes made without a ruling:
   reparent-on-drop. One that a swap, a delete, a layout slot, a page drop, `snapToContainer`, or any binding
   behavior's own ops answered calls `forgetTransform`, so "transform again" has nothing to repeat. Leaving the
   earlier transform in place, or letting a behavior declare that it kept the delta, were the alternatives.
+
+## Audit scour fix forty-six (2026-11-29): the live audio runner
+
+- 2026-11-29 (the fixer's call): when the graph refuses a live audio edit's structural batch, the param writes to nodes
+  that batch would not add, remove or replace still go, and the runner keeps their new levels; only the structure
+  stays as it was. Holding every write until the structure lands, as before, was the alternative.

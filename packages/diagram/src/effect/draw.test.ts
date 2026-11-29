@@ -16,4 +16,12 @@ describe('typeColors', () => {
     expect(color('audio')).toBe(color(undefined));
     expect(typeof color('audio')).toBe('string');
   });
+
+  it('starts the series at its first color for the first type given none', () => {
+    const pipeline: EffectPipeline = {
+      stages: [{ id: 'a', title: 'a', inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'out', type: 'number' }] }], wires: [],
+    };
+    const color = typeColors(pipeline, { image: '#ffffff' }, ['#111111', '#222222']);
+    expect([color('image'), color('number')]).toEqual(['#ffffff', '#111111']);
+  });
 });

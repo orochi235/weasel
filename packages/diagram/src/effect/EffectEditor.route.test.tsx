@@ -32,7 +32,7 @@ const DOC: EffectDoc = {
 };
 const BEND = [{ x: 90, y: 200 }];
 
-function mount(doc: EffectDoc, look: 'rack' | 'lanes') {
+function mount(doc: EffectDoc, look: 'rack' | 'lanes' | 'nodeGraph') {
   const onChange = vi.fn();
   render(<EffectEditor doc={doc} onChange={onChange} look={look} width={600} height={400} />);
   return { onChange, view: () => seen[seen.length - 1]! };
@@ -62,5 +62,18 @@ describe.each(['rack', 'lanes'] as const)('EffectEditor route edits under %s', (
     const [next, label] = routed.onChange.mock.calls[0]! as [EffectDoc, string];
     expect(label).toBe('Edit route');
     expect(next.lookRoutes).toBeUndefined();
+  });
+});
+
+describe('EffectEditor route edits under nodeGraph', () => {
+  it('reports nothing for a reset of a wire with no route, and clears one it has', () => {
+    const { onChange, view } = mount(DOC, 'nodeGraph');
+    view().onEditRoute!({ edge: 'w2', waypoints: [] });
+    expect(onChange).not.toHaveBeenCalled();
+    const routed = mount({ ...DOC, routes: { w2: BEND } }, 'nodeGraph');
+    routed.view().onEditRoute!({ edge: 'w2', waypoints: [] });
+    const [next, label] = routed.onChange.mock.calls[0]! as [EffectDoc, string];
+    expect(label).toBe('Edit route');
+    expect(next.routes).toBeUndefined();
   });
 });

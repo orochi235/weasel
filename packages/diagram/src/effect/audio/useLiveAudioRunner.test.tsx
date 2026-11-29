@@ -205,7 +205,7 @@ describe('useFollowAudioRunner', () => {
   it('hands the runner no sources once they go back to undefined', () => {
     const runner = {
       state: { run: undefined, playing: false },
-      setPipeline: vi.fn(), setSources: vi.fn(), setPreviews: vi.fn(), frame: vi.fn(), drawn: vi.fn(),
+      setPipeline: vi.fn(), setSources: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), frame: vi.fn(), drawn: vi.fn(),
       subscribe: () => () => {},
     } as never as LiveAudioRunner;
     const audio = createFakeAudioContext().createBuffer(1, 8, 8000) as never as AudioBuffer;

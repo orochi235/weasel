@@ -1,6 +1,6 @@
 import type { Action, InvocationCtx } from '@weasel-js/core';
 import { describe, expect, it, vi } from 'vitest';
-import { createEditorReorderContributions, type ReorderSource } from './editorReorder';
+import { createEditorReorderContributions, laneMove, type ReorderSource } from './editorReorder';
 import { mainChain } from './mainChain';
 import type { EffectDoc, EffectStage } from './types';
 
@@ -46,5 +46,19 @@ describe('createEditorReorderContributions', () => {
     drag(stages!.actions![0]!, { x: 450, y: 25 }, { x: 160, y: 25 });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(mainChain(onChange.mock.calls[0]![0].pipeline)).toEqual(['src', 'b', 'a']);
+  });
+});
+
+describe('laneMove', () => {
+  const lanes = { axis: 'y' as const, items: [{ id: '~lane:image' }, { id: '~lane:number' }] };
+
+  it('keeps the lane order entries whose type has no lane drawn where they were', () => {
+    const doc: EffectDoc = { ...DOC, laneOrder: ['mask', 'image', 'number'] };
+    expect(laneMove(doc, lanes, { id: '~lane:number', from: 1, to: 0, order: [] }).laneOrder).toEqual(['mask', 'number', 'image']);
+  });
+
+  it('starts from the order it is given, putting drawn lanes it lacks after it', () => {
+    expect(laneMove(DOC, lanes, { id: '~lane:number', from: 1, to: 0, order: [] }, ['mask', 'number']).laneOrder)
+      .toEqual(['mask', 'number', 'image']);
   });
 });

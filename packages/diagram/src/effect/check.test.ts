@@ -76,10 +76,38 @@ describe('checkPipeline', () => {
     expect(nested.map((x) => [x.kind, x.cluster, x.stage])).toEqual([['duplicate-member', 'k', undefined]]);
   });
 
+  it('names a cluster that names one member twice', () => {
+    const twice = checkPipeline({ ...OK, clusters: [{ id: 'g', members: ['blur', 'blur'] }] });
+    expect(twice.map((x) => [x.kind, x.cluster, x.stage, x.message]))
+      .toEqual([['duplicate-member', 'g', 'blur', 'Group "g" names "blur" twice.']]);
+  });
+
+  it('names a wire whose id a stage or group has', () => {
+    const [w] = OK.wires;
+    expect(checkPipeline({ ...OK, wires: [{ ...w!, id: 'blur' }] }).map((x) => [x.kind, x.wire, x.message]))
+      .toEqual([['duplicate-wire', 0, 'Wire 0 has the id "blur" of a stage.']]);
+    expect(checkPipeline({ ...OK, wires: [{ ...w!, id: 'g' }] }).map((x) => [x.kind, x.wire, x.message]))
+      .toEqual([['duplicate-wire', 0, 'Wire 0 has the id "g" of a group.']]);
+  });
+
+  it('names a wire that repeats an earlier wire into the same input, but not two outputs feeding one', () => {
+    const two: EffectPipeline = {
+      ...OK,
+      stages: [...OK.stages, { id: 'src2', title: 'Source', kind: 'source', outputs: [{ id: 'out', type: 'image' }] }],
+      wires: [...OK.wires, wire(['src2', 'out'], ['blur', 'image'])],
+    };
+    expect(checkPipeline(two)).toEqual([]);
+    expect(checkPipeline({ ...OK, wires: [...OK.wires, ...OK.wires] }).map((x) => [x.kind, x.wire, x.stage, x.port, x.message]))
+      .toEqual([['crowded-input', 1, 'blur', 'image', 'Wire 1 joins "src.out" to "blur.image", as an earlier wire does.']]);
+    const many = { ...OK, stages: OK.stages.map((s) => (s.id === 'blur' ? { ...s, inputs: [{ id: 'image', type: 'image', many: true }] } : s)) };
+    expect(checkPipeline({ ...many, wires: [...OK.wires, ...OK.wires] }).map((x) => [x.kind, x.wire]))
+      .toEqual([['crowded-input', 1]]);
+  });
+
   it('names a wire whose id an earlier wire has', () => {
     const w = { ...OK.wires[0]!, id: 'w1' };
     expect(checkPipeline({ ...OK, wires: [w, { ...w }] }).map(({ message: _m, ...rest }) => rest))
-      .toEqual([{ kind: 'duplicate-wire', wire: 1 }]);
+      .toEqual([{ kind: 'duplicate-wire', wire: 1 }, { kind: 'crowded-input', wire: 1, stage: 'blur', port: 'image' }]);
   });
 
   it('names a cut that is not a finite number', () => {

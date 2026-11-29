@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
+import { previewBoxFor, type PreviewSize } from '../draw';
 import type { EffectPipeline } from '../types';
 import type { LiveAudioRunner, LiveAudioRunnerState } from './liveRunner';
 import { errorsRun } from './livePreviews';
@@ -12,6 +13,8 @@ export interface FollowAudioRunnerOptions extends Pick<VisibleRafOptions, 'targe
   pipeline: EffectPipeline;
   sources?: AudioSources;
   previews: AudioPreview;
+  /** The size previews are drawn at: `RunRowOptions.previewSize`. Default `PREVIEW_SIZE`. */
+  previewSize?: PreviewSize;
   /** The nodes the plan is read with while there is no runner. */
   nodes?: AudioStageNodes;
 }
@@ -24,10 +27,12 @@ const noSubscribe = () => () => {};
  * the run holds the plan's errors, so a stage that cannot play says why before any engine exists.
  */
 export function useFollowAudioRunner(runner: LiveAudioRunner | null, opts: FollowAudioRunnerOptions): LiveAudioRunnerState {
-  const { pipeline, sources, previews, nodes, target, requestFrame, cancelFrame } = opts;
+  const { pipeline, sources, previews, previewSize, nodes, target, requestFrame, cancelFrame } = opts;
+  const { width, height } = previewBoxFor(previewSize);
   useEffect(() => { runner?.setPipeline(pipeline); }, [runner, pipeline]);
   useEffect(() => { runner?.setSources(sources ?? {}); }, [runner, sources]);
   useEffect(() => { runner?.setPreviews(previews); }, [runner, previews]);
+  useEffect(() => { runner?.setPreviewSize({ width, height }); }, [runner, width, height]);
   const live = useSyncExternalStore(runner?.subscribe ?? noSubscribe, () => runner?.state ?? null);
   const planned = useMemo(
     () => (runner !== null ? undefined : errorsRun(livePlan(pipeline, nodes ?? audioStageNodes, sources ?? {}).errors)),
