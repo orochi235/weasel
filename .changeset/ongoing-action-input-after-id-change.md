@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-`useOngoingAction` opens the new action for input sent in the same render that changed its id, and commits the old action's open edit instead of handing it the new params.
+`useOngoingAction` opens the new action for input sent in the render that changed its id. The old action's open edit is committed rather than handed the new params.
 
 <!-- entry: fix -->
