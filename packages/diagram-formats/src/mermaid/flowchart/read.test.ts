@@ -169,3 +169,10 @@ describe('a node whose id is also a link\'s', () => {
     expect(warnings).not.toContain('Mermaid edge metadata was dropped.');
   });
 });
+
+describe('node metadata other than a shape and a label', () => {
+  it('is dropped with a warning naming each key', () => {
+    const { warnings } = readFlowchart('flowchart TD\n  A@{ shape: rect, icon: "fa:user", w: 80, img: "x.png" }');
+    expect(warnings.find((m) => m.startsWith('Mermaid node metadata'))).toMatch(/icon.*w.*img|icon, w, img/);
+  });
+});

@@ -89,6 +89,7 @@ class MermaidReader {
       warnMirrored(ref.meta.shape, this.warnings);
     }
     if (ref.meta?.label !== undefined) draft.lines = textLines(ref.meta.label);
+    for (const key of Object.keys(ref.meta ?? {})) if (key !== 'shape' && key !== 'label') this.warnings.list('Mermaid node metadata a diagram does not hold was dropped', key);
     for (const c of ref.classes) this.addClass(ref.id, c);
   }
 
