@@ -15,9 +15,9 @@ For the session picking this up: what is in flight and what has no other home. O
   detached `audit-saturate-*` worktrees; it asks Mike before pushing. Check `git branch --list 'batch/*'` before
   starting anything that overlaps.
 - **The numeric face's dollar sign is mid-iteration with Mike** (`packages/theme/scripts/oswald_dollar.py`, rebuilt by
-  `scripts/oswald-tabular.py`; see `fonts/README.md` for the venv, which must be Python 3.13). Current: stroke as
-  thick as the S's top arc, through the S up to weight 400, thick stubs from 500 (`BAR_FULL`, `BAR_GONE`,
-  `STUB_STROKE`). He has been judging it from size sheets on the wall (zone `weasel`); expect further tweaks.
+  `scripts/oswald-tabular.py`; see `fonts/README.md` for the venv, which must be Python 3.13). Current: a full bar
+  twice Oswald's stub width up to weight 400, stubs as thick as the S's stroke from 500 (`BAR_STUBS`, `BAR_FULL`,
+  `BAR_GONE`, `STUB_STROKE`); he also tried the bar as thick as the S's stroke (`BAR_STUBS = None`). He has been judging it from size sheets on the wall (zone `weasel`); expect further tweaks.
 
 ## Decisions taken in conversation and not visible in the code
 
