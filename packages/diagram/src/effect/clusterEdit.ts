@@ -4,6 +4,7 @@ import { freshId, getOwn } from '@weasel-js/registry';
 import type { EffectDoc, EffectCluster, EffectPipeline } from './types';
 import type { Rect } from '@weasel-js/geom';
 import { claimClusters } from '../clusterTree';
+import { sceneIdsOf } from './check';
 
 const clustersOf = (doc: EffectDoc): readonly EffectCluster[] => doc.pipeline.clusters ?? [];
 
@@ -63,10 +64,9 @@ export function clusterDepth(parents: ReadonlyMap<string, string>, id: string): 
 const outermost = (clusters: readonly EffectCluster[], ids: readonly string[]): string[] =>
   [...new Set(ids)].filter((id, _i, all) => !all.some((o) => o !== id && within(clusters, id, o)));
 
-/** `cluster` if no stage or cluster has it, else `cluster-2`, `cluster-3`, … */
+/** `cluster` if no stage, cluster, or wire has it, else `cluster-2`, `cluster-3`, … */
 export function nextClusterId(p: EffectPipeline): string {
-  const used = new Set([...p.stages.map((s) => s.id), ...(p.clusters ?? []).map((g) => g.id)]);
-  return freshId('cluster', used, { bare: true, from: 2 });
+  return freshId('cluster', sceneIdsOf(p), { bare: true, from: 2 });
 }
 
 /**

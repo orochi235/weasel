@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkPipeline } from './check';
+import { nextClusterId } from './clusterEdit';
 import {
   addStage, addWire, canWire, ensureWireIds, moveStages, nextStageId, nextWireId,
   reconnectWire, removeStages, removeWires, setLaneOrder, setParam, setWireRoute,
@@ -75,6 +76,22 @@ describe('edit', () => {
     expect(nextStageId(d.pipeline, 'blur')).toBe('blur');
     expect(nextStageId(addStage(d, stageFromType(blur, 'blur')).pipeline, 'blur')).toBe('blur-2');
     expect(nextWireId(d.pipeline)).toBe('w3');
+  });
+
+  it('mints stage and wire ids no stage, group, or wire has, since they share one scene', () => {
+    const d = built();
+    const p = { ...d.pipeline, clusters: [{ id: 'blur', members: ['b'] }], wires: [...d.pipeline.wires, { ...d.pipeline.wires[0]!, id: 'blur-2' }] };
+    expect(nextStageId(p, 'blur')).toBe('blur-3');
+    const named = { ...d.pipeline, stages: [...d.pipeline.stages, stageFromType(blur, 'w3')], clusters: [{ id: 'w4', members: ['b'] }] };
+    expect(nextWireId(named)).toBe('w5');
+    expect(nextClusterId({ ...d.pipeline, wires: [{ ...d.pipeline.wires[0]!, id: 'cluster' }] })).toBe('cluster-2');
+  });
+
+  it('ensureWireIds gives a wire named for a stage or group an id of its own', () => {
+    const d = built();
+    const [first, second] = d.pipeline.wires;
+    const p = { ...d.pipeline, wires: [{ ...first!, id: 'a' }, { ...second!, id: 'g' }], clusters: [{ id: 'g', members: ['c'] }] };
+    expect(ensureWireIds({ ...d, pipeline: p }).pipeline.wires.map((w) => w.id)).toEqual(['w1', 'w2']);
   });
 
   it('canWire', () => {

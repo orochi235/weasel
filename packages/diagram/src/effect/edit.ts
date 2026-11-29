@@ -1,6 +1,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 import type { DiagramLabel } from '../labelTrait';
+import { sceneIdsOf } from './check';
 import { pruneClusters } from './clusterEdit';
 import { pruneLookRoutes } from './lookRoutes';
 import { formatParam } from './stageTypes';
@@ -11,14 +12,14 @@ const withPipeline = (doc: EffectDoc, pipeline: Partial<EffectPipeline>): Effect
   pipeline: { ...doc.pipeline, ...pipeline },
 });
 
-/** `base` if no stage has it, else `base-2`, `base-3`, … */
+/** `base` if no stage, group, or wire has it, else `base-2`, `base-3`, … */
 export function nextStageId(p: EffectPipeline, base: string): string {
-  return freshId(base, new Set(p.stages.map((s) => s.id)), { bare: true, from: 2 });
+  return freshId(base, sceneIdsOf(p), { bare: true, from: 2 });
 }
 
-/** The first of `w1`, `w2`, … no wire has. */
+/** The first of `w1`, `w2`, … no stage, group, or wire has. */
 export function nextWireId(p: EffectPipeline): string {
-  return freshId('w', new Set(p.wires.map((w) => w.id)), { sep: '' });
+  return freshId('w', sceneIdsOf(p), { sep: '' });
 }
 
 /** Appends the stage, pinning it at `at` when given. */
@@ -129,17 +130,17 @@ export function setLaneOrder(doc: EffectDoc, order: readonly string[]): EffectDo
   return { ...doc, laneOrder: [...order] };
 }
 
-/** Mints ids for id-less wires and for each wire repeating an earlier wire's id, so an edit through one
- *  id touches one wire; returns `doc` itself when every wire has an id of its own. */
+/** Mints ids for id-less wires, for each wire repeating an earlier wire's id, and for each named for a
+ *  stage or group, so an edit through one id touches one wire; returns `doc` itself when every wire has an id of its own. */
 export function ensureWireIds(doc: EffectDoc): EffectDoc {
-  const seen = new Set<string>();
+  const seen = new Set([...doc.pipeline.stages.map((s) => s.id), ...(doc.pipeline.clusters ?? []).map((g) => g.id)]);
   const minted = doc.pipeline.wires.map((w) => {
     const own = w.id !== undefined && !seen.has(w.id);
     if (own) seen.add(w.id!);
     return !own;
   });
   if (!minted.includes(true)) return doc;
-  const used = new Set(doc.pipeline.wires.map((w) => w.id));
+  const used = sceneIdsOf(doc.pipeline);
   const wires = doc.pipeline.wires.map((w, k) => {
     if (!minted[k]) return w;
     const id = freshId('w', used, { sep: '' });

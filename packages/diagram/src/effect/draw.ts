@@ -138,12 +138,12 @@ export interface DrawableWire {
 
 /** The wires a look can draw: each one whose two stages and two ports exist,
  *  in the pipeline's order. A wire `checkPipeline` reported and that still has
- *  both ends is kept, with `problem` set; one whose id an earlier wire has is
- *  kept without it, since `diagramScene` throws on an edge id naming two edges. */
+ *  both ends is kept, with `problem` set; one whose id a stage, a group, or an earlier wire has is
+ *  kept without it, since `diagramScene` throws on a scene id naming two things. */
 export function drawableWires(pipeline: EffectPipeline): DrawableWire[] {
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const flagged = new Set(checkPipeline(pipeline).flatMap((p) => (p.wire === undefined ? [] : [p.wire])));
-  const ids = new Set<string>();
+  const ids = new Set([...stages.keys(), ...(pipeline.clusters ?? []).map((g) => g.id)]);
   return pipeline.wires.flatMap((given, index) => {
     const repeat = given.id !== undefined && ids.has(given.id);
     if (given.id !== undefined) ids.add(given.id);

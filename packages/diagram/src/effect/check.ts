@@ -50,6 +50,15 @@ export function assertNoReservedIds(pipeline: EffectPipeline, look: string): voi
   throw new Error(`the ${look} look can't draw ${what}: ids starting with "${RESERVED_ID_PREFIX}" are kept for the ones looks make`);
 }
 
+/** Every stage, group, and wire id in `pipeline`: a drawing gives each one scene id, so a minted id avoids them all. */
+export function sceneIdsOf(pipeline: EffectPipeline): Set<string> {
+  return new Set([
+    ...pipeline.stages.map((s) => s.id),
+    ...(pipeline.clusters ?? []).map((g) => g.id),
+    ...pipeline.wires.flatMap((w) => (w.id === undefined ? [] : [w.id])),
+  ]);
+}
+
 /** Everything wrong with `pipeline`. Never throws. */
 export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   const out: EffectProblem[] = [];
@@ -78,9 +87,11 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   }
 
   const wireIds = new Set<string>();
+  const clusterNames = new Set((pipeline.clusters ?? []).map((g) => g.id));
   pipeline.wires.forEach((wire, index) => {
     if (wire.id !== undefined) {
-      if (wireIds.has(wire.id)) out.push({ kind: 'duplicate-wire', wire: index, message: `Wire ${index} has the id "${wire.id}" of an earlier wire.` });
+      const owner = wireIds.has(wire.id) ? 'an earlier wire' : stages.has(wire.id) ? 'a stage' : clusterNames.has(wire.id) ? 'a group' : undefined;
+      if (owner !== undefined) out.push({ kind: 'duplicate-wire', wire: index, message: `Wire ${index} has the id "${wire.id}" of ${owner}.` });
       wireIds.add(wire.id);
     }
     const ends = ([['from', 'outputs', 'inputs'], ['to', 'inputs', 'outputs']] as const).map(([end, own, other]) => {

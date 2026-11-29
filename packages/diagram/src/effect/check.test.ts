@@ -82,6 +82,14 @@ describe('checkPipeline', () => {
       .toEqual([['duplicate-member', 'g', 'blur', 'Group "g" names "blur" twice.']]);
   });
 
+  it('names a wire whose id a stage or group has', () => {
+    const [w] = OK.wires;
+    expect(checkPipeline({ ...OK, wires: [{ ...w!, id: 'blur' }] }).map((x) => [x.kind, x.wire, x.message]))
+      .toEqual([['duplicate-wire', 0, 'Wire 0 has the id "blur" of a stage.']]);
+    expect(checkPipeline({ ...OK, wires: [{ ...w!, id: 'g' }] }).map((x) => [x.kind, x.wire, x.message]))
+      .toEqual([['duplicate-wire', 0, 'Wire 0 has the id "g" of a group.']]);
+  });
+
   it('names a wire whose id an earlier wire has', () => {
     const w = { ...OK.wires[0]!, id: 'w1' };
     expect(checkPipeline({ ...OK, wires: [w, { ...w }] }).map(({ message: _m, ...rest }) => rest))
