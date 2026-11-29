@@ -1,6 +1,6 @@
 import { pathContainsPoint, rectContainsPointHalfOpen, type Rect } from '@weasel-js/geom';
 import type { NodeId, Scene, StrategyView } from '@weasel-js/core';
-import { poseDescriptorForNode, toPlane, type PlaneMap, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy } from '@weasel-js/core/engine';
 import { planeOf } from '@weasel-js/core';
 import type { MoveSession } from '../session';
@@ -10,7 +10,7 @@ import { containerView, contentBoxOf, draggedInView } from './view';
 type Layout = LayoutStrategy<unknown>;
 export interface Candidate {
   id: NodeId;
-  /** The container's body in world: what the pointer is tested against. */
+  /** The container's body in the edited plane, where a refusal of it is drawn. */
   bounds: Rect;
   /** Its content's frame, `bounds` moved by its scroll offset, in `view`'s
    *  space: the `LayoutContainer.bounds` its strategy is handed, so the slots
@@ -118,7 +118,7 @@ export function pickContainer(
     }
     candidates.push({
       id,
-      bounds: worldAabb,
+      bounds: plane ? rectFromPlane(plane, worldAabb) : worldAabb,
       content,
       view,
       layout,
