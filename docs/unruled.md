@@ -4465,3 +4465,10 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable runs a time past a run that ends to
   its end, and throws a `RangeError` for `Infinity` on an endless run, as `seek` does there. Running it as far as some
   cap of frames was the alternative.
+
+## Audit scour fix forty-four (2026-11-29): editing's move action
+
+- 2026-11-29 (the fixer's call): a move repeats as a translate only when its commit was the default translate or a
+  reparent-on-drop. One that a swap, a delete, a layout slot, a page drop, `snapToContainer`, or any binding
+  behavior's own ops answered calls `forgetTransform`, so "transform again" has nothing to repeat. Leaving the
+  earlier transform in place, or letting a behavior declare that it kept the delta, were the alternatives.

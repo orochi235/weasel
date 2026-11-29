@@ -45,6 +45,8 @@ export interface MoveSession extends DragSnap {
    *  when the `layout` dep is present, a page drop in a paged scene, and
    *  reparent-on-drop. */
   readonly behaviors: readonly MoveBehavior<unknown>[];
+  /** The one of {@link behaviors} whose commit still moves the dragged roots by the drag: reparent-on-drop. */
+  readonly translatingDrop: MoveBehavior<unknown>;
   /** Reused across the drag; behaviors mutate its `scratch`. */
   readonly gestureCtx: GestureContext<unknown>;
   readonly adapter: MoveGestureAdapter<unknown>;
@@ -146,12 +148,13 @@ export function beginMove(
   const layoutBehavior = layout ? layoutDrop(gesture) : null;
   const layoutClaims = () => layoutBehavior?.claimsDrop() ?? false;
   const pageBehavior = isPaged(scene) ? pageDrop(gesture, layoutClaims) : null;
+  const reparent = reparentOnDrop(gesture, () => layoutClaims() || (pageBehavior?.claimsDrop() ?? false));
   const behaviors: MoveBehavior<unknown>[] = [
     ...((opts?.behaviors ?? []) as MoveBehavior<unknown>[]),
     swapBehavior({}, (s) => s.swapOnDrop() === 'dwell'),
     ...(layoutBehavior ? [layoutBehavior] : []),
     ...(pageBehavior ? [pageBehavior] : []),
-    reparentOnDrop(gesture, () => layoutClaims() || (pageBehavior?.claimsDrop() ?? false)),
+    reparent,
   ];
   const lifecycle = readRunLifecycle(params, 'Move', behaviors);
   // A behavior that commits after the gesture has ended, a coast coming to
@@ -179,6 +182,7 @@ export function beginMove(
     projection,
     descriptorOf: nodeDescriptors(scene, projection),
     behaviors,
+    translatingDrop: reparent,
     gestureCtx,
     adapter,
     layout,

@@ -1,7 +1,7 @@
 import { defineAction, type Action } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPlane, selectionLayer, recordTransform } from '@weasel-js/core';
+import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
 import { beginMove, type MoveFrame, type MoveSession } from './session';
 import type { ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
@@ -86,8 +86,11 @@ export const moveAction: Action = inPlane(defineAction({
                 lastMove = endCtx;
                 show(endCtx);
               }
-              committed = commitMove({ session, delta: frame.delta, at: engaged, told: () => { told = true; } });
-              if (committed) recordTransform(session.scene, { kind: 'translate', ...frame.delta }, subject);
+              const commit = commitMove({ session, delta: frame.delta, at: engaged, told: () => { told = true; } });
+              committed = commit.committed;
+              // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
+              if (commit.translated) recordTransform(session.scene, { kind: 'translate', ...frame.delta }, subject);
+              else if (committed) forgetTransform(session.scene);
             } else {
               told = true;
               runBehaviorCancel(session.behaviors, session.gestureCtx);
