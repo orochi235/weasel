@@ -2,6 +2,8 @@
 '@weasel-js/text-dom': patch
 ---
 
-Without `setStyle` or `onChange`, turning off an underline, strikethrough, overline or script the node itself sets leaves the runs as they were, with no draft and no undo step, rather than stripping the runs' own copy of it.
+Without `setStyle` or `onChange`, turning off a style the node itself sets leaves the runs untouched.
+
+That covers underline, strikethrough, overline and script: no draft goes out and no undo step is recorded.
 
 <!-- entry: fix -->
