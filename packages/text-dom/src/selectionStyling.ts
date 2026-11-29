@@ -137,11 +137,12 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     sendDraft(overlay);
   }, [publishRange, armPending, editingIdRef, optsRef, styleOf, restyleNode, sendDraft, pendingRef, selectionRef, baseRef, overlayRef]);
 
-  /** `applyStyle`, as one step of the edit's undo. */
+  /** `applyStyle`, as one step of the edit's undo; one that only armed a style still ends the typing step before it. */
   const applyStyleToSelection = useCallback((patch: RunStylePatch) => {
     historyRef.current?.before('other');
     applyStyle(patch);
     historyRef.current?.after();
+    historyRef.current?.seal();
   }, [applyStyle, historyRef]);
 
   const toggleStyle = useCallback((toggle: StyleToggle) => {
