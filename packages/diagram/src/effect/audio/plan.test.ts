@@ -91,6 +91,21 @@ describe('livePlan', () => {
     expect(p.edges).toEqual([]);
   });
 
+  it('carries an edge across a bypassed stage whose ports are typed other than audio', () => {
+    const sig = [{ id: 'in', type: 'signal' }];
+    const nodes = { ...audioStageNodes, thru: audioStageNodes['audio.gain']! };
+    const p = livePlan({
+      stages: [
+        stage('osc', 'audio.oscillator'),
+        { id: 'mid', title: 'mid', type: 'thru', inputs: sig, outputs: [{ id: 'out', type: 'signal' }], bypassed: true },
+        stage('gain', 'audio.gain'),
+        stage('out', 'audio.output'),
+      ],
+      wires: [wire('osc', 'mid'), wire('mid', 'gain'), wire('gain', 'out')],
+    }, nodes, {});
+    expect(p.edges).toContainEqual({ from: 'osc', to: { node: 'gain', port: 'in' } });
+  });
+
   it('carries an edge across a bypassed stage', () => {
     const p = plan(
       [stage('osc', 'audio.oscillator'), stage('filter', 'audio.filter', { bypassed: true }), stage('out', 'audio.output')],
