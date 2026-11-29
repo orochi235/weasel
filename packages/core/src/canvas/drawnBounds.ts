@@ -119,7 +119,8 @@ function paintedMembers(scene: DrawnBoundsScene, ids: readonly NodeId[], hiddenL
 }
 
 /** The box of a node drawn along `path`: the path's own, grown by the stroke
- *  its painter reports and turned by the frame painting draws the path in. */
+ *  its painter reports and turned by the frame painting draws the path in,
+ *  then grown by the members it paints, as a pose-boxed node's is. */
 function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, path: Path, opts: DrawnBoundsOptions): Bounds {
   const { x, y, width, height } = boundsOfPath(path);
   const own = { x, y, width, height };
@@ -128,7 +129,9 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   if (opts.includeStroke === false || !node) return turnedBy(own, frame);
   const ctx = { ...withInherited(scene, node, inkCtx(opts.scale, { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
   const drawn = findShapeDrawnBounds(node, pose, ctx);
-  return turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
+  const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
+  const members = node.consumesChildren === true ? [] : paintedMembers(scene, scene.childrenOf?.(id) ?? [], hiddenLayerIds(scene));
+  return members.length > 0 ? outsetBox(box, membersExtents(scene, members, box, opts)) : box;
 }
 
 /** `box`, an unturned box in `frame`'s parent, as `frame`'s turn about its own center

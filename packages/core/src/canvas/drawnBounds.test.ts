@@ -178,6 +178,12 @@ describe('drawnBoundsOf a node showing a derived path', () => {
     expect(drawnBoundsOf(drawnBoundsScene(scene), edge, world)).toEqual({ x: 300, y: 200, width: 200, height: 60 });
   });
 
+  it('reaches as far as the children it paints', () => {
+    const { scene, edge } = edgeScene({});
+    scene.add({ kind: 'mark', layer: 'main', data: { shape: 'rect' }, pose: { x: 300, y: 400, width: 10, height: 10 }, parent: edge } as never);
+    expect(drawnBoundsOf(drawnBoundsScene(scene), edge, scene.get(edge)!.pose)).toEqual({ x: 300, y: 200, width: 200, height: 210 });
+  });
+
   it('falls back to the pose box for a scene that reads no derived paths', () => {
     const { scene, edge } = edgeScene({});
     expect(drawnBoundsOf(scene, edge, scene.get(edge)!.pose)).toEqual({ x: 0, y: 0, width: 0, height: 0 });
