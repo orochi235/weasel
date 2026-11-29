@@ -333,6 +333,16 @@ describe('the last operation', () => {
     expect(Object.keys(store.get()!.schema.children)).toEqual(['by']);
   });
 
+  it('stores no session params for an action a tuning keeps them for, so none surface once it is gone', () => {
+    const { registry, store } = setup();
+    let release = () => {};
+    act(() => { release = registry.tune('widen', { keep: () => {} }); });
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });
+    act(() => { store.adjust({ by: 5 }); });
+    act(() => { release(); });
+    expect(registry.paramsOf('widen')).toEqual({});
+  });
+
   it('keeps a run of an action that declares no params once a tuning gives it a form', () => {
     const { doc, history, registry, store } = setup();
     const { params: _none, ...bare } = widen(doc, history);

@@ -133,7 +133,15 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
         if (a?.invoker?.timing !== 'immediate' || !this.opHost?.admits(id, params)) return false;
         return a.invoker.run(depsFor(a, this.deps()), params) !== 'pass';
       },
-      keep: (id, params) => { for (const t of this.tuningsOf(id)) t.keep?.(params); },
+      keep: (id, params) => {
+        let kept = false;
+        for (const t of this.tuningsOf(id)) {
+          if (!t.keep) continue;
+          t.keep(params);
+          kept = true;
+        }
+        return kept;
+      },
     };
   }
 
