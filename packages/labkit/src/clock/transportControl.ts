@@ -43,8 +43,8 @@ export function playedOut(clock: TrialClock, backward: boolean): boolean {
 }
 
 /** The control over `clock`, given the speed and direction it last ran at
- *  and where to keep a change to either. `reset` returns a clock that is not seekable to its start, so a play
- *  after its end starts it over. */
+ *  and where to keep a change to either. `reset` returns the clock to where it opens, so a play after its end starts it
+ *  over there. */
 export function transportControl(
   clock: TrialClock,
   held: { speed: number; backward: boolean; touched?: boolean },
@@ -74,7 +74,11 @@ export function transportControl(
         if (!clock.seekable) reset?.();
         // An endless run starts over from the end of its first pass.
         else if (held.backward) clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
-        else clock.seek(0);
+        else {
+          reset?.();
+          // A run that opens at its end starts over from its start instead.
+          if (clock.ended || !reset) clock.seek(0);
+        }
       }
       clock.rate = signed(held.speed, held.backward);
     },

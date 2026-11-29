@@ -67,4 +67,11 @@ describe('transportControl starting a played-out run over', () => {
     expect(clock.rate).toBe(-1);
   });
 
+  it('replays a seekable run from where it opens, as a reset does', () => {
+    const handle = createTrialClock({ duration: 2000, start: 500 });
+    handle.clock.seek(2000);
+    transportControl(handle.clock, held, () => {}, () => {}, handle.reset).play();
+    expect(handle.clock.elapsed).toBe(500);
+    expect(handle.clock.rate).toBe(1);
+  });
 });
