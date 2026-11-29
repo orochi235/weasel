@@ -6,6 +6,7 @@ import { useLatest } from '@weasel-js/react';
 import { useDeviceProfile } from 'core/device/useDeviceProfile';
 import type { DepRegistry, SelectionApi } from '@weasel-js/routing';
 import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget, layerAffordance } from './affordanceAt';
+import { useChromeAffordances } from './SceneCanvas/useChromeAffordances';
 import { pathFromPlane } from './planeClips';
 import type { SurfaceViewInputs } from './viewInputs';
 import type { ViewRect } from './canvasViewProps';
@@ -40,13 +41,17 @@ export function useViewPicking({
 
   const { targetScale } = useDeviceProfile();
 
+  // Sized as the surface's chrome is, by the device scale on the `targets` kit settings.
+  const affordances = useChromeAffordances({
+    targetScale, rotationBadge, getAnchorState,
+    handleHitRadius: inputs?.resizeHandles?.hitRadiusPx, edgeHandles: inputs?.resizeHandles?.edges, selectionChrome: inputs?.selectionChrome,
+  });
+
   const affordanceAt = useMemo(() => {
     const inner = buildAffordanceAt({
       getChromeState: () => helpersRef.current.getChromeState(),
       getView: camera,
-      targetScale,
-      rotationBadge, handleHitRadius: inputs?.resizeHandles?.hitRadiusPx, edgeHandles: inputs?.resizeHandles?.edges, selectionChrome: inputs?.selectionChrome,
-      getAnchorState,
+      affordances,
       getIsVisible: () => helpersRef.current.getIsVisible(),
     });
     return (world: { x: number; y: number }) => {
@@ -58,7 +63,7 @@ export function useViewPicking({
       );
       return extra ? layerAffordance(extra.layerId, extra.hit) : registry?.markerAt(id, world) ?? inner(world);
     };
-  }, [id, getAnchorState, rectNow, registry, targetScale, camera, drawnLayers, rotationBadge, inputs?.resizeHandles, inputs?.selectionChrome, helpersRef]);
+  }, [id, affordances, rectNow, registry, camera, drawnLayers, helpersRef]);
 
   const classifyTarget = useMemo(() => buildClassifyTarget(
     () => selectionNow().get(),
