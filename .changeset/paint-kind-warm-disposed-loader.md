@@ -2,6 +2,6 @@
 '@weasel-js/renderer': patch
 ---
 
-`warmPaintKinds` rejects for a kind whose loader was disposed while it loaded and that nothing else registers, rather than resolving with the kind missing.
+`warmPaintKinds` rejects when a kind's loader is disposed mid-load and nothing else registers the kind. It used to resolve with the kind missing.
 
 <!-- entry: fix -->
