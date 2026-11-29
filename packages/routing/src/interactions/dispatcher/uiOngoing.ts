@@ -10,7 +10,7 @@ import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures'
 import { uiInvocationCtx } from './invocationCtx';
 
 export interface UiOngoing {
-  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>): UiOngoingControl | null;
+  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action): UiOngoingControl | null;
   /** Forget which action each handle belongs to, once every handle has been taken out of flight. */
   clear(): void;
 }
@@ -72,12 +72,12 @@ export function createUiOngoing(
   }
 
   return {
-    begin(actionId, deps, params) {
-      if (!getAction) {
+    begin(actionId, deps, params, given) {
+      if (!given && !getAction) {
         console.warn('weasel dispatcher: beginUiOngoing called but no getAction was provided to createDispatcher');
         return null;
       }
-      const action = getAction(actionId);
+      const action = given ?? getAction?.(actionId);
       if (!action || !action.invoker || action.invoker.timing !== 'ongoing') {
         return null;
       }
@@ -89,7 +89,8 @@ export function createUiOngoing(
       try {
         // Params go through both `ctx.params` (the UI-driven channel) and
         // `BindingOptions.params` (the gesture-driven channel).
-        handle = action.invoker.start(uiInvocationCtx(deps, params), { params });
+        // `ctx.params` is set even when empty: it is what marks the start as UI-driven.
+        handle = action.invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
         return null;

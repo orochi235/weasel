@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
-import { StrictMode, useEffect, type ReactNode } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { ActionsProvider, useAction, useActionsRegistry, useOngoingAction } from '@weasel-js/routing/react';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { createDispatcher, dynamicActionId } from '@weasel-js/routing';
@@ -165,6 +165,28 @@ describe('useOngoingAction', () => {
     expect(calls.fill.end).toEqual(['commit']);
     act(() => { hook.result.current.edit.input({ color: '#0f0' }); });
     expect(calls.stroke.start).toEqual([{ color: '#0f0' }]);
+  });
+
+  it('opens the new action for input sent in a layout effect of the render that changed the id', () => {
+    const calls: Record<string, Calls> = { fill: { start: [], move: [], end: [] }, stroke: { start: [], move: [], end: [] } };
+    const hook = renderHook(
+      ({ id, color }: { id: string; color?: string }) => {
+        const edit = useOngoingAction(dynamicActionId(id));
+        useLayoutEffect(() => { if (color) edit.input({ color }); }, [edit, color]);
+        return { reg: useActionsRegistry(), edit };
+      },
+      { wrapper: wrap, initialProps: { id: 'fill' } as { id: string; color?: string } },
+    );
+    const reg = hook.result.current.reg as ActionsRegistry;
+    act(() => { for (const id of ['fill', 'stroke']) reg.register(recording(id, calls[id])); });
+    const d = createDispatcher({ getAction: (id) => reg.list().find((a) => a.id === id) });
+    act(() => { reg.setDispatcher(d); });
+    act(() => { hook.result.current.edit.input({ color: '#f00' }); });
+    hook.rerender({ id: 'stroke', color: '#0f0' });
+    expect(calls.fill.move).toEqual([]);
+    expect(calls.fill.end).toEqual(['commit']);
+    expect(calls.stroke.start).toEqual([{ color: '#0f0' }]);
+    expect(calls.stroke.end).toEqual([]);
   });
 
   it('keeps the same object across renders', () => {

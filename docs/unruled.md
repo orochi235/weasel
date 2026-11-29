@@ -218,6 +218,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   An infinite or zero dolly factor still reaches the distance limits, as before.
 - 2026-11-27 (my call, canvas scour fix 12): a tool whose static cursor spec `resolveCursor` rejects is logged once,
   as a `cursor()` that throws is, and shows no cursor of its own; the canvas renders on rather than throwing.
+- 2026-11-29 (my call, scour fix 47): `heldKeySpec` (and so `buildToolOffhandBindings`) throws on a key list mixing
+  modifier and other keys (`['Shift', 'k']`). One spec has one modifier rule, and the modifier key's any-mods rule let
+  Cmd or Ctrl with the letter engage the binding and block the browser's chord; each kind needs its own spec.
 
 ## Snapping
 
@@ -4496,3 +4499,13 @@ Calls the lanes made without a ruling:
 - 2026-11-29 (the fixer's call): when the graph refuses a live audio edit's structural batch, the param writes to nodes
   that batch would not add, remove or replace still go, and the runner keeps their new levels; only the structure
   stays as it was. Holding every write until the structure lands, as before, was the alternative.
+## Audit scour fix forty-seven (2026-11-29): routing's actions
+
+- 2026-11-29 (the fixer's call): tuning, session and binding params layer a plain object by its leaves, so
+  `{ fill: { color } }` given over `{ fill: { color, opacity } }` keeps `opacity`, matching the nested shape the
+  last-operation panel stores. Arrays and class instances still replace. A param whose value is a whole object
+  meant to replace another (a discriminated union, say) now merges with it; replacing groups whole, or merging only
+  along the action's `params` form, were the alternatives.
+- 2026-11-29 (the fixer's call): a menu row whose key is both an action's id and another action's variant key
+  (`align:left` beside `align` with variant `left`) resolves to the action of that id, and warns once in dev. Throwing
+  at registration, or picking the variant, were the alternatives.

@@ -9,6 +9,17 @@ const base = { id: 'a', label: 'A' } as const;
 const of = (defaultBinding: unknown) => actionShortcuts({ ...base, defaultBinding } as Action);
 
 describe('actionShortcuts', () => {
+  it('never asks the params of a binding that has no shortcut to show', () => {
+    const action = {
+      ...base,
+      defaultBinding: [
+        { spec: { kind: 'key', key: 'l' }, opts: { params: { side: 'left' } } },
+        { spec: { kind: 'drag' }, opts: { params: () => { throw new Error('needs a pointer'); } } },
+      ],
+    } as unknown as Action;
+    expect(actionShortcuts(action, { side: 'left' })).toEqual([{ key: 'l', mod: false, alt: false, shift: false }]);
+  });
+
   it('reads a bare single spec', () => {
     expect(of({ kind: 'key', key: 'd', mods: { mod: true } }))
       .toEqual([{ key: 'd', mod: true, alt: false, shift: false }]);

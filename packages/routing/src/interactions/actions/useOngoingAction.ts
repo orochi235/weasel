@@ -42,30 +42,41 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
   const reg = useActionsRegistry();
   const regRef = useLatest<ActionsRegistry | null>(reg);
   const idRef = useLatest(actionId);
-  const ctrlRef = useRef<UiOngoingControl<InvokeParams<Id>> | null>(null);
+  const ctrlRef = useRef<{ id: string; ctrl: UiOngoingControl<InvokeParams<Id>> } | null>(null);
 
-  const edit = useMemo<OngoingAction<InvokeParams<Id>>>(() => {
-    const end = (reason: 'commit' | 'cancel'): void => {
-      const ctrl = ctrlRef.current;
+  const { edit, endFor } = useMemo(() => {
+    /** End the open edit, if it was opened on `id` (on any action when `id` is omitted). */
+    const endFor = (reason: 'commit' | 'cancel', id?: string): void => {
+      const open = ctrlRef.current;
+      if (!open || (id !== undefined && open.id !== id)) return;
       ctrlRef.current = null;
-      ctrl?.end(reason);
+      open.ctrl.end(reason);
     };
     /** Move the open edit to `params`, or open one there: the dispatcher may
-     *  have ended the one this control held. */
+     *  have ended the one this control held, and one opened on an earlier id
+     *  is committed rather than handed the new action's params. */
     const drive = (params: InvokeParams<Id>): void => {
-      if (ctrlRef.current?.active) ctrlRef.current.update(params);
-      else ctrlRef.current = regRef.current?.begin(idRef.current, params) ?? null;
+      const id = idRef.current;
+      const open = ctrlRef.current;
+      if (open?.ctrl.active && open.id === id) {
+        open.ctrl.update(params);
+        return;
+      }
+      if (open?.ctrl.active) endFor('commit');
+      const ctrl = regRef.current?.begin(id, params) ?? null;
+      ctrlRef.current = ctrl ? { id, ctrl } : null;
     };
-    return {
+    const edit: OngoingAction<InvokeParams<Id>> = {
       input: drive,
       commit(params) {
         if (params !== undefined) drive(params);
-        end('commit');
+        endFor('commit');
       },
       cancel() {
-        end('cancel');
+        endFor('cancel');
       },
     };
+    return { edit, endFor };
   }, [regRef, idRef]);
 
   // The commit waits a microtask so that StrictMode's rehearsal unmount, which
@@ -74,16 +85,16 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
   useEffect(() => {
     const left = leaving.current;
     leaving.current = null;
-    if (left !== null && left !== actionId) edit.commit();
+    if (left !== null && left !== actionId) endFor('commit', left);
     return () => {
       leaving.current = actionId;
       queueMicrotask(() => {
         if (leaving.current !== actionId) return;
         leaving.current = null;
-        edit.commit();
+        endFor('commit');
       });
     };
-  }, [edit, actionId]);
+  }, [endFor, actionId]);
 
   return edit;
 }
