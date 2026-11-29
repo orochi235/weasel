@@ -1,0 +1,179 @@
+{
+ "run": 52,
+ "area": "apps.chart.src.pipeline",
+ "commit": "570d41c0dfae4f0d50cf21d37def20dd75535fc4",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-11-29T10:56:42.191Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "570d41c0dfae4f0d50cf21d37def20dd75535fc4",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/pipelineRun.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/pipelineRun.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/pipelineRun.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/ParamPanel.tsx",
+      "packages/diagram/src/effect/edit.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/pipelinePages.ts",
+      "apps/chart/src/pipeline/PipelineWorkspace.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/pipelineAudio.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Run and Step on an audio-only graph never start the audio (scour): fixed b089f0995c. Run and Step are now disabled when every stage is audio, and Play is what starts the graph. This was my call, recorded in `docs/unruled.md`.",
+     "sha": "b089f0995c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] An overtaken source-image pick still reports its decode failure (scour): fixed 4b8b0989c8",
+     "sha": "4b8b0989c8"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] A source-image pick that resolves after unmount leaks its bitmap (scour): fixed f74005d414. `useSourceImage.replace` now closes an image handed over after unmount. The ticket stays after the picker, because moving it before would let a later, canceled picker overtake a running decode.",
+     "sha": "f74005d414"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Same-label params with no id collide in ParamPanel (scour): fixed 3b4b307121. `setParam` now also takes an index, which is new API in `@weasel-js/diagram` and comes with a changeset.",
+     "sha": "3b4b307121"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Add Page and Delete Page stay enabled under Rack and Lanes (scour): fixed 83d0f574b1",
+     "sha": "83d0f574b1"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Editing an audio stage or a group resets the image runner's stepped pass (scour): fixed 9a03188f9a. Each half keeps its identity until an edit reaches its own stages, wires, or types. The halves no longer carry clusters, which neither runner reads; this is recorded in `docs/unruled.md`.",
+     "sha": "9a03188f9a"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour52-apps.chart.src.pipeline-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 82,
+     "total": 82
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.7873871999999997,
+   "minutes": 13.405783333333334
+  },
+  {
+   "n": 2,
+   "on": "235df29b64882851d99f10b30409a4e8a506a043",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/usePipelineDoc.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/usePipelineDoc.ts",
+      "apps/chart/src/pipeline/pipelineCommands.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/usePipelineDoc.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] unbounded pipeline undo history (scour): fixed 8c41ff67b4",
+     "sha": "8c41ff67b4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] autosave and Save write the uncommitted slider preview (scour): fixed 86f607b13a",
+     "sha": "86f607b13a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] no-op change records an undo step (scour): fixed 8852c601eb. The guard covers the identity case, File › New on the empty pipeline. Renaming a group to its current name still records a step, because `renameCluster` in `@weasel-js/diagram` builds a new, equal doc, which an identity check can't catch; that function is outside this area.",
+     "sha": "8852c601eb"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour52-apps.chart.src.pipeline-b2",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 26,
+     "total": 26
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6550897999999999,
+   "minutes": 7.963733333333334
+  }
+ ]
+}
