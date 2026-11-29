@@ -120,6 +120,14 @@ class BlockReader {
       else this.warnings.list('Mermaid statements a diagram does not hold were dropped', s.keyword);
     }
     if (skip > 0) this.warnings.add('Mermaid spaces after the last block in a row of blocks were dropped.');
+    if (members.some((id, i) => !this.holdsBlock(id) && members.slice(i + 1).some((m) => this.holdsBlock(m)))) {
+      this.warnings.add('Mermaid block groups holding no blocks stand after the blocks beside them; they were moved there.');
+    }
+  }
+
+  /** Whether `id` is a block, or a group with one inside at any depth. */
+  holdsBlock(id: string): boolean {
+    return this.nodes.has(id) || (this.groups.get(id)?.some((m) => this.holdsBlock(m)) ?? false);
   }
 
   /** The page layout's grid, with only what was given. */

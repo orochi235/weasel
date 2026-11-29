@@ -270,3 +270,13 @@ describe('reading a column count or span of 0', () => {
     }
   });
 });
+
+describe('reading a group holding no blocks before a block beside it', () => {
+  it('warns that it moved after them, as the grid places it, and not when it is last', () => {
+    const message = 'Mermaid block groups holding no blocks stand after the blocks beside them; they were moved there.';
+    expect(readBlockDiagram('block-beta\n  columns 3\n  a\n  block:g\n  end\n  b').warnings).toContain(message);
+    expect(readBlockDiagram('block-beta\n  block:o\n    block:g\n    end\n    a\n  end').warnings).toContain(message);
+    expect(readBlockDiagram('block-beta\n  a\n  b\n  block:g\n  end').warnings).not.toContain(message);
+    expect(readBlockDiagram('block-beta\n  block:o\n    block:g\n      x\n    end\n  end\n  a').warnings).not.toContain(message);
+  });
+});
