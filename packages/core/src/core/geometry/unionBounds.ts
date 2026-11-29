@@ -21,12 +21,6 @@ function finiteCorners(x: number, y: number, x2: number, y2: number): boolean {
   return fin(x) && fin(y) && fin(x2) && fin(y2);
 }
 
-/** The box from `(x, y)` to `(x2, y2)`, finite edges in. An extent past the
- *  double range is held at the largest double, so the box stays finite. */
-function spanBox(x: number, y: number, x2: number, y2: number): RectPose {
-  return { x, y, width: Math.min(x2 - x, Number.MAX_VALUE), height: Math.min(y2 - y, Number.MAX_VALUE) };
-}
-
 /** Compute the AABB envelope of a set of rect-shaped poses, ignoring any
  *  rotation they carry, and skipping one with a corner that is not finite. See the module docstring before reaching for this
  *  over {@link unionAabb}. */
@@ -51,7 +45,7 @@ export function unionBounds<TPose extends RectPose>(poses: Iterable<TPose>): Rec
     if (y2 > maxY) maxY = y2;
   }
   if (!any) return null;
-  return spanBox(minX, minY, maxX, maxY);
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
 /** `b` with its extents made positive and its origin moved to match. A resize
@@ -100,7 +94,7 @@ export function axisAlignedBounds<TPose extends RectPose>(b: TPose): RectPose {
     if (ry < minY) minY = ry;
     if (ry > maxY) maxY = ry;
   }
-  return spanBox(minX, minY, maxX, maxY);
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
 /**
@@ -132,5 +126,5 @@ export function unionAabb<TPose extends RectPose>(
     if (bottom > maxY) maxY = bottom;
   }
   if (!any) return null;
-  return spanBox(minX, minY, maxX, maxY);
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }

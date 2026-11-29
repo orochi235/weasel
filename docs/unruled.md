@@ -515,9 +515,6 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   not finite (a `NaN` or infinite field, or an edge past the double range), as `unionAabb` skips a hole, and a union of
   only such boxes is `null`. Before, a `NaN` width counted the box's `x` and not its far edge, and a union of such
   boxes alone came back with a width of `-Infinity`.
-- 2026-11-28 (my call, scour fix 40): a union (`unionBounds`, `unionAabb`) or a drawn box (`axisAlignedBounds`) whose
-  edges are finite but whose extent passes the double range holds its width or height at `Number.MAX_VALUE`, keeping
-  its near edge exact and its far edge short. Before, the extent came out `Infinity`, which a later union skipped.
 - 2026-11-11 (my call, core second property pass): `createMoveToIndexOp` holds its index as the finite integer that
   places alike: `Infinity` as `Number.MAX_SAFE_INTEGER` (the top), `NaN` as 0 (the bottom, where `moveToIndex` already
   put it), a fraction truncated. JSON wrote `Infinity` as `null`, which a reloaded history read as 0.
