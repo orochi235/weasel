@@ -38,9 +38,10 @@ export function adapterPickSource<TPose>(
     (typeof adapter.getWorldPose === 'function' ? adapter.getWorldPose(id) : adapter.getPose(id));
 
   const derived = adapterDerivedPathOf(adapter);
-  const nodeOf = (id: string): PickCandidate<TPose> => {
-    const raw = adapter.getNode(id) as Partial<PickCandidate<TPose>>;
-    return { ...raw, id, pose: worldPose(id) } as PickCandidate<TPose>;
+  /** `id` as a candidate, or null for an id the adapter has no node for, which painting skips with its subtree. */
+  const nodeOf = (id: string): PickCandidate<TPose> | null => {
+    const raw = adapter.getNode(id) as Partial<PickCandidate<TPose>> | null | undefined;
+    return raw == null ? null : { ...raw, id, pose: worldPose(id) } as PickCandidate<TPose>;
   };
 
   return {
@@ -50,8 +51,8 @@ export function adapterPickSource<TPose>(
       const nextLocked = new Set<string>();
       const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, lockedAbove: boolean): void => {
         for (const childId of adapter.getChildren(parentId)) {
-          const node = nodeOf(childId) as PickCandidate<TPose> & { hidden?: boolean; locked?: boolean; consumesChildren?: boolean };
-          if (hidesSubtree(node)) continue;
+          const node = nodeOf(childId) as (PickCandidate<TPose> & { hidden?: boolean; locked?: boolean; consumesChildren?: boolean }) | null;
+          if (node === null || hidesSubtree(node)) continue;
           if (parent) next.set(childId, parent);
           const isLocked = lockedAbove || node.locked === true;
           if (isLocked) nextLocked.add(childId);
