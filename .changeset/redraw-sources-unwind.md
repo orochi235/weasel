@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-`subscribeToSources` undoes the subscriptions it already made when a later source throws on subscribe, and unsubscribes every source even when one throws on unsubscribe.
+`subscribeToSources` cleans up every source when one throws. A throw on subscribe undoes the sources subscribed before it, and a throw on unsubscribe still lets the rest unsubscribe.
 
 <!-- entry: fix -->
