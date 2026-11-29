@@ -4,7 +4,7 @@ import { isFollower, keepOnPage, pasteboardOn, placedPage, rehomedFollowers, fol
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import type { MoveSession } from '../session';
 import { rootTranslateOps, translateOps } from '../translate';
-import { landAbove, landedCascadeOps, landedLocalPose, landOps, resolveDrop } from './reparent';
+import { createAboveStack, landedCascadeOps, landedLocalPose, landOps, resolveDrop } from './reparent';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** What a release does with one dragged root: add `shift` to the drag and, when `into` is given, move it into
@@ -130,6 +130,7 @@ export function pageDropOps(
   const label = session.lifecycle.label;
   const ops: Op[] = [];
   const dragged = new Set(session.ids);
+  const land = createAboveStack();
   const children = new Map<NodeId | null, NodeId[]>();
   const childrenOf = (parent: NodeId | null) => {
     if (!children.has(parent)) children.set(parent, [...(parent === null ? scene.roots : scene.childrenOf(parent))]);
@@ -153,7 +154,7 @@ export function pageDropOps(
     }
     const node = scene.get(id)!;
     const layer = drop.layer ?? node.layer;
-    const toIndex = landAbove(childrenOf(drop.into), id, drop.above ?? null);
+    const toIndex = land(childrenOf(drop.into), id, drop.above ?? null);
     const to = landedLocalPose(session, id, drop.into, layer, d);
     const cascade = landedCascadeOps(session, below.get(id) ?? [], drop.into, d, layer);
     if (to === null || cascade === null) return null;

@@ -70,6 +70,18 @@ export function landAbove(siblings: NodeId[], id: NodeId, above: NodeId | null):
   return toIndex;
 }
 
+/** A {@link landAbove} for several roots in turn: a root sent above a sibling an earlier one already landed
+ *  just above goes above that earlier one, so they stack in the order they land, as appended roots do. */
+export function createAboveStack(): (siblings: NodeId[], id: NodeId, above: NodeId | null) => number | undefined {
+  const tops = new Map<NodeId, NodeId>();
+  return (siblings, id, above) => {
+    const at = above === null ? null : tops.get(above) ?? above;
+    const toIndex = landAbove(siblings, id, at);
+    if (above !== null && at !== null && at !== id && siblings.indexOf(id) === siblings.indexOf(at) + 1) tops.set(above, id);
+    return toIndex;
+  };
+}
+
 /** Root `id`'s pose stored under `newParent` on `newLayer`, keeping the world pose the drag `delta` shows.
  *  `null` when `newParent`'s frame is singular and no stored pose keeps it. */
 export function landedLocalPose(
@@ -164,6 +176,7 @@ export function reparentOps(
   // The destination's children as each op will find them: an earlier root's
   // landing shifts where a later one goes.
   const siblings = [...(target.newParent === null ? scene.roots : scene.childrenOf(target.newParent))];
+  const land = createAboveStack();
   const roots = new Set(outer);
   for (const id of roots) {
     const node = scene.get(id);
@@ -171,7 +184,7 @@ export function reparentOps(
     if (!session.startPoses.has(id) || node === undefined) continue;
     const to = landedLocalPose(session, id, target.newParent, target.newLayer, delta);
     if (to === null) return null;
-    const toIndex = landAbove(siblings, id, mode === 'above' ? target.hitSibling : null);
+    const toIndex = land(siblings, id, mode === 'above' ? target.hitSibling : null);
     ops.push(...landOps(session, id, target.newParent, toIndex, target.newLayer));
     ops.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label }));
   }
