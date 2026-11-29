@@ -53,7 +53,7 @@ function spaceMode(el: HTMLElement, inherited: SpaceMode): SpaceMode {
 
 /** Whether `el`'s own markup takes it out of the layout. */
 function isUndisplayed(el: HTMLElement): boolean {
-  return el.hidden || el.style.getPropertyValue('display').trim().toLowerCase() === 'none';
+  return el.hasAttribute('hidden') || el.style.getPropertyValue('display').trim().toLowerCase() === 'none';
 }
 
 /** Whether `el`'s text is drawn, given whether its parent's is. */
