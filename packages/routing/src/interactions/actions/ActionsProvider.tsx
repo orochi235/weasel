@@ -302,6 +302,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
         if (a.invoker.run(deps, params) === 'pass') return false;
       } catch (err) {
         console.error(`weasel ActionsRegistry: action "${id}" threw`, err);
+        return false;
       }
       return true;
     },
