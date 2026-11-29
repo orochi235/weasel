@@ -28,7 +28,11 @@ export type BackendChoice =
 type DeviceState =
   | { status: 'pending'; ready: Promise<unknown> }
   | { status: 'ready'; device: GPUDevice }
-  | { status: 'none' };
+  /** No device, as of `at`: asked again once {@link NONE_RETRY_MS} have passed. */
+  | { status: 'none'; at: number };
+
+/** How long an answer of no device stands. No adapter is also the answer while a lost GPU restarts. */
+const NONE_RETRY_MS = 1000;
 
 let deviceState: DeviceState | null = null;
 
@@ -39,16 +43,16 @@ const deviceLosses = createEmitter();
 export const subscribeDeviceLost = deviceLosses.subscribe;
 
 function rendererDevice(): DeviceState {
-  if (deviceState) return deviceState;
+  if (deviceState && !(deviceState.status === 'none' && performance.now() - deviceState.at >= NONE_RETRY_MS)) return deviceState;
   const ready = requestRendererDevice().then(
     (device) => {
-      deviceState = device ? { status: 'ready', device } : { status: 'none' };
+      deviceState = device ? { status: 'ready', device } : { status: 'none', at: performance.now() };
       void device?.lost.then(() => {
         if (deviceState?.status === 'ready' && deviceState.device === device) deviceState = null;
         deviceLosses.emit();
       });
     },
-    () => { deviceState = { status: 'none' }; },
+    () => { deviceState = { status: 'none', at: performance.now() }; },
   );
   const pending: DeviceState = { status: 'pending', ready };
   deviceState = pending;
