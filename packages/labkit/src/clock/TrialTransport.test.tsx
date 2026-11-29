@@ -23,6 +23,9 @@ function timed(spec: ClockCapability | undefined, props: TrialTransportProps = {
           <TrialTransport {...props} />
           <input aria-label="field" />
           <canvas aria-label="stage" tabIndex={0} />
+          <div role="tablist">
+            <div role="tab" aria-label="tab" tabIndex={0} />
+          </div>
         </>
       );
     },
@@ -285,6 +288,23 @@ describe('<TrialTransport>', () => {
       key(' ', screen.getByRole('textbox', { name: 'field' }));
       key(' ', screen.getByRole('button', { name: 'Play' }));
       expect(c().rate).toBe(0);
+    });
+
+    it('answers every key but Space on a focused button', async ({ mount }) => {
+      await mount({ duration: 1000 }, { keys: true });
+      const play = screen.getByRole('button', { name: 'Play' });
+      key('ArrowRight', play);
+      expect(c().elapsed).toBe(50);
+      key('End', play);
+      expect(c().elapsed).toBe(1000);
+    });
+
+    it('leaves the arrows, Home and End to a focused tab', async ({ mount }) => {
+      await mount({ duration: 1000 }, { keys: true });
+      const tab = screen.getByRole('tab', { name: 'tab' });
+      key('ArrowRight', tab);
+      key('End', tab);
+      expect(c().elapsed).toBe(0);
     });
 
     it("leaves a key pressed on the trial's canvas to the canvas", async ({ mount }) => {

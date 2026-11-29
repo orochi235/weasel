@@ -10,10 +10,22 @@ import { useLabCommandsOptional } from '../lab/LabContext';
 import { owningTrial, useOwnsTrial } from '../lab/owningTrial';
 import type { TransportControl } from './transportControl';
 
-/** A press on one of these is its own: Space clicks a button, the arrows move
- *  a slider, and a canvas has bindings of its own on all of them. */
-const OWNS_KEYS =
-  'input, textarea, select, button, canvas, [role="slider"], [contenteditable=""], [contenteditable="true"]';
+/** A canvas has bindings of its own on every transport key. A field, and Space on a control it activates, the
+ *  dispatcher already leaves to them. */
+const OWNS_EVERY_KEY = 'canvas';
+
+/** Widgets that move their own value or selection with the arrows, Home and End. */
+const NAVIGATES = [
+  'slider', 'spinbutton', 'scrollbar', 'tablist', 'listbox', 'grid', 'treegrid', 'tree',
+  'radiogroup', 'menu', 'menubar', 'toolbar',
+].map((role) => `[role="${role}"]`).join(', ');
+const NAVIGATION_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
+
+/** Whether the element focus is on answers `key` itself, so the transport leaves it. */
+function focusOwnsKey(at: Element | null, key: string): boolean {
+  if (!at) return false;
+  return at.closest(OWNS_EVERY_KEY) !== null || (NAVIGATION_KEYS.has(key) && at.closest(NAVIGATES) !== null);
+}
 
 /** The share of a pass an arrow key moves the playhead. */
 const ARROW_STEP = 0.05;
@@ -58,8 +70,7 @@ export function useTransportKeyActions(
     if (!keyed) return;
     const act = (key: string): (() => void) | null => {
       const at = document.activeElement;
-      if (at instanceof HTMLElement && at.isContentEditable) return null;
-      if (at?.closest(OWNS_KEYS)) return null;
+      if (focusOwnsKey(at, key)) return null;
       for (const t of keys.all) {
         const c = t.control();
         if (!c || !answersFor(t.anchor(), at, focused.current, owns.current)) continue;
@@ -87,7 +98,7 @@ export function useTransportKeyActions(
  * Space plays and pauses, the arrows step the playhead, Home and End jump to
  * the pass's ends, R flips the direction and `<` / `>` step the speed — the
  * lab's `lab.transport.*` actions, while `enabled` and while focus is outside a
- * field, a control and a canvas. A transport inside a trial answers keys from that
+ * field, a canvas, and a control or widget that answers the key itself. A transport inside a trial answers keys from that
  * trial, and from outside every trial while its trial is the lab's focused one,
  * as the trial's own chords do. Outside a `<Lab>` it answers none.
  */
