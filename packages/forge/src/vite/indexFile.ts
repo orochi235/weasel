@@ -53,7 +53,11 @@ export interface ForeignCallee {
  * them may be forge's `meta` or `story` re-exported through another module, which only resolving it can tell.
  */
 export function foreignCallees(code: string, file: string): ForeignCallee[] {
-  return foreignCalleesOf(parseFile(code, file));
+  try {
+    return foreignCalleesOf(parseFile(code, file));
+  } catch (err) {
+    throw new Error(`${file}: ${messageOf(err)}`, { cause: err });
+  }
 }
 
 /** `foreignCallees`, of a program already parsed. */

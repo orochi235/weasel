@@ -671,4 +671,8 @@ export const Plain = {};
   it('leaves out calls to forge itself', () => {
     expect(foreignCallees(`import { meta } from '@weasel-js/forge';\nexport default meta({ title: 'ui/X' });\n`, FILE)).toEqual([]);
   });
+
+  it('names the file when foreignCallees meets a syntax error', () => {
+    expect(() => foreignCallees('export const = ;', FILE)).toThrow(`${FILE}: `);
+  });
 });
