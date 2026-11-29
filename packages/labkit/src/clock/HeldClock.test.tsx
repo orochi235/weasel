@@ -104,7 +104,11 @@ describe('HeldClock', () => {
   it('warns once for a clock that is not seekable held before the time it opens', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(
-      <ClockFrames spec={{ duration: 1000, seekable: false, step: 50, start: 500 }} every={100}>
+      <ClockFrames
+        aria-label="Run"
+        spec={{ duration: 1000, seekable: false, step: 50, start: 500 }}
+        every={100}
+      >
         <Readout />
       </ClockFrames>,
     );
@@ -137,7 +141,7 @@ describe('HeldClock', () => {
   it('warns once per declaration, however many frames hold it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const frames = () => (
-      <ClockFrames spec={{ duration: 1000, seekable: false }} every={100}>
+      <ClockFrames aria-label="Run" spec={{ duration: 1000, seekable: false }} every={100}>
         <Readout />
       </ClockFrames>
     );

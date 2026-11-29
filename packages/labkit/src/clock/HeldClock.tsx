@@ -1,5 +1,6 @@
 import { declaredSpeed } from '@weasel-js/clock';
 import { isDev } from '@weasel-js/react';
+import { createPart } from '@weasel-js/registry';
 import {
   type FrameOptions,
   framesSweep,
@@ -20,13 +21,13 @@ export interface HeldClockProps {
   children: ReactNode;
 }
 
-const warned = new WeakMap<ClockCapability, Set<string>>();
+/** The kinds of warning already given for a declaration. */
+const warnedOf = createPart((_spec: ClockCapability) => new Set<string>());
 
 /** Logs `message` in development once for `spec` and `kind`, however many held clocks open from it. */
 function warnOnce(spec: ClockCapability, kind: string, message: string): void {
   if (!isDev()) return;
-  const kinds = warned.get(spec) ?? new Set<string>();
-  warned.set(spec, kinds);
+  const kinds = warnedOf(spec);
   if (kinds.has(kind)) return;
   kinds.add(kind);
   console.warn(message);
