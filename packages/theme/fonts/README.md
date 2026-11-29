@@ -63,9 +63,9 @@ at each `wght` master, its outline shifted by half the difference so it stays
 centered, and `HVAR` is rebuilt from the patched `gvar`. The minus is rebuilt
 from the plus's crossbar first: Oswald draws it shorter than that arm, which a
 column of signed figures would show. The dollar sign gets two half bars over
-Oswald's S (`scripts/oswald_dollar.py`): each as thick as the S's stroke, up to weight 400 they meet as one stroke through
-the S, where Oswald draws only a thin stub above and below; between 400 and 500 each draws back into its stub, since a
-heavier S's counters are too small to take a bar. U+2212 rather than the hyphen, so a hyphen
+Oswald's S (`scripts/oswald_dollar.py`): twice as wide as Oswald's stubs, up to weight 400 they meet as one stroke through
+the S, where Oswald draws only a thin stub above and below; between 400 and 500 each draws back into its stub and widens
+to the S's stroke, since a heavier S's counters are too small to take a bar. U+2212 rather than the hyphen, so a hyphen
 in a date stays a hyphen; `@weasel-js/quantity` writes negatives with U+2212. A blank U+2007 of the same width is added, because
 Oswald has none and `Jog` and `DetailList` pad numbers with it. Oswald ships no `tnum` feature, so this is the
 only way its figures line up in a column. The widest digit is `0` at every

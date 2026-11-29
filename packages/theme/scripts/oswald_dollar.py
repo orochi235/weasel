@@ -1,17 +1,19 @@
 """Oswald Tabular's dollar sign, for oswald-tabular.py.
 
 Oswald draws the dollar as one contour: an S with a narrow stub above and below.
-This adds two bars over it, each as thick as the S's stroke. Up to BAR_FULL they
+This adds two bars over it, BAR_STUBS times as wide as Oswald's stubs. Up to BAR_FULL they
 meet in the middle as one stroke running the S's full height; from BAR_GONE each
-has drawn back into its stub, reaching STUB_DEPTH into the S so the join stays
+has drawn back into its stub, widened to STUB_STROKE times the S's stroke, reaching STUB_DEPTH into the S so the join stays
 under ink. A heavier S's counters are too small to take a bar.
 """
 
 from fontTools.ttLib import TTFont
 
 BAR_FULL, BAR_GONE = 400, 500
-# A bar's or stub's width, as a share of the S's top arc measured through the top stub.
+# A heavy stub's width, as a share of the S's top arc measured through the top stub.
 STUB_STROKE = 1.0
+# The full bar's width, as a multiple of Oswald's top stub; None makes it as thick as a heavy stub's rule above.
+BAR_STUBS = 2.0
 STUB_DEPTH = 40
 # How far each half bar runs past the middle, so the two overlap rather than meet.
 OVERLAP = 0.05
@@ -41,8 +43,8 @@ def _top_arc(font: TTFont, name: str, weight: float) -> float:
 
 def dollar_through(font: TTFont) -> None:
     """Add the two half bars, each running from its stub's center line to just past
-    the middle of the line joining the stubs, as wide as the S's stroke at the
-    lightest and the default weight; past the default the stroke is left to
+    the middle of the line joining the stubs, BAR_STUBS times the top stub's width
+    (or the S's stroke) at the lightest and the default weight; past the default the stroke is left to
     `dollar_heavy`. Corners take the stubs' interpolated deltas, so the bar follows
     both stubs at every weight."""
     from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
@@ -53,12 +55,17 @@ def dollar_through(font: TTFont) -> None:
     if glyph.numberOfContours != 1:
         raise SystemExit("dollar is no longer one contour")
     axis = next(a for a in font["fvar"].axes if a.axisTag == "wght")
-    stroke = _top_arc(font, name, axis.defaultValue)
     light = next(t for t in gvar[name] if t.axes["wght"][1] == -1.0)
-    widths = {None: stroke, id(light): _top_arc(font, name, axis.minValue) - stroke}
     pts = list(glyph.coordinates)
     n = len(pts)
     up, down = _stubs(pts, n)
+    if BAR_STUBS is None:
+        stroke = _top_arc(font, name, axis.defaultValue)
+        widths = {None: stroke, id(light): _top_arc(font, name, axis.minValue) - stroke}
+    else:
+        stub = lambda xy: BAR_STUBS * (xy[up[1]][0] - xy[up[0]][0])
+        stroke = stub(pts)
+        widths = {None: stroke, id(light): stub(light.coordinates)}
     lerp = lambda a, b, f: (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
     # Each corner as (left or right side, share of the way from top stub to bottom).
     corners = [(0, 0.5 + OVERLAP), (0, 0.0), (1, 0.0), (1, 0.5 + OVERLAP),
