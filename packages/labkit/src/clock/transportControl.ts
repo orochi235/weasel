@@ -82,7 +82,8 @@ export function transportControl(
       if (playedOut(clock, kept.backward)) {
         if (!clock.seekable) reset?.();
         // An endless run starts over from the end of its first pass.
-        else if (kept.backward) clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
+        else if (kept.backward)
+          clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
         else {
           reset?.();
           // A run that opens at its end starts over from its start instead.

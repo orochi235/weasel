@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-Play on a seekable trial clock that has played to its end starts it over where it opens, its declared `start`, as it already did for a clock that is not seekable.
+Play on a seekable trial clock played to its end starts it over at its declared `start`. One that is not seekable already did.
 
 <!-- entry: fix -->
