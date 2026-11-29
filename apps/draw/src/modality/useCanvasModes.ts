@@ -76,7 +76,7 @@ export function useModeTargetLabel(machine: ModeMachine, scene: DrawScene): stri
     const targetId = machine.getActiveTargetId();
     if (!targetId) return null;
     const data = scene.get(asNodeId(targetId))?.data;
-    return data ? data.label ?? data.text ?? targetId : targetId;
+    return data?.label || data?.text || targetId;
   }, [machine, scene]);
   return useSyncExternalStore(subscribe, read, read);
 }
