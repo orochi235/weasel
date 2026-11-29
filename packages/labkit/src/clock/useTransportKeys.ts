@@ -55,8 +55,8 @@ export const TransportKeysProvider = TransportKeysContext.Provider;
 
 /**
  * Registers the transport's key actions on the lab's `registry` and returns what keyed transports claim them
- * through. A key goes to the first transport that answers it, read as the key lands; `focusedTrialId` is the lab's
- * focused trial then.
+ * through. A key goes to the first transport of the trial it comes from that answers it, else, from outside every
+ * trial, of the lab's focused one (`focusedTrialId`, read as the key lands), and then to one outside every trial.
  */
 export function useTransportKeyActions(
   registry: ActionsRegistry,
@@ -71,10 +71,10 @@ export function useTransportKeyActions(
     const act = (key: string): (() => void) | null => {
       const at = document.activeElement;
       if (focusOwnsKey(at, key)) return null;
-      for (const t of keys.all) {
+      const owner = owningTrial(at, owns.current) ?? focused.current;
+      for (const t of ranked([...keys.all], owner, owns.current)) {
         const c = t.control();
-        if (!c || !answersFor(t.anchor(), at, focused.current, owns.current)) continue;
-        const run = keyAction(key, c);
+        const run = c && keyAction(key, c);
         if (run) return run;
       }
       return null;
@@ -98,9 +98,9 @@ export function useTransportKeyActions(
  * Space plays and pauses, the arrows step the playhead, Home and End jump to
  * the pass's ends, R flips the direction and `<` / `>` step the speed — the
  * lab's `lab.transport.*` actions, while `enabled` and while focus is outside a
- * field, a canvas, and a control or widget that answers the key itself. A transport inside a trial answers keys from that
- * trial, and from outside every trial while its trial is the lab's focused one,
- * as the trial's own chords do. Outside a `<Lab>` it answers none.
+ * field, a canvas, and a control or widget that answers the key itself. A transport inside a trial answers keys from
+ * that trial, and from outside every trial while its trial is the lab's focused one, as the trial's own chords do;
+ * one outside every trial answers the keys none of those take. Outside a `<Lab>` it answers none.
  */
 export function useTransportKeys(
   anchor: RefObject<HTMLElement | null>,
@@ -120,17 +120,15 @@ export function useLabTransportKeys(registry: ActionsRegistry): TransportKeys {
   return useTransportKeyActions(registry, useLabCommandsOptional()?.focusedTrialId ?? null);
 }
 
-/** Whether a transport at `anchor` answers a key at `target`: one outside every trial answers all. */
-function answersFor(
-  anchor: Element | null,
-  target: Element | null,
-  focused: string | null,
+/** The transports that may answer a key belonging to trial `owner`: that trial's, then those outside every trial. */
+function ranked(
+  all: readonly KeyedTransport[],
+  owner: string | null,
   owns: (id: string) => boolean,
-): boolean {
-  const own = owningTrial(anchor, owns);
-  if (own === null) return true;
-  const from = owningTrial(target, owns);
-  return from === null ? focused === null || focused === own : from === own;
+): KeyedTransport[] {
+  const trials = all.map((t) => owningTrial(t.anchor(), owns));
+  const of = (trial: string | null) => all.filter((_, i) => trials[i] === trial);
+  return owner === null ? of(null) : [...of(owner), ...of(null)];
 }
 
 function keyAction(key: string, c: TransportControl): (() => void) | null {

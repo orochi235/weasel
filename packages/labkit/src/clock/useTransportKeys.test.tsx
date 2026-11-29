@@ -1,0 +1,75 @@
+import { act, renderHook } from '@testing-library/react';
+import type { Action, ActionsRegistry } from '@weasel-js/core';
+import { afterEach, describe, expect, it } from 'vitest';
+import { TRIAL_ATTR } from '../lab/owningTrial';
+import type { TransportControl } from './transportControl';
+import { useTransportKeyActions } from './useTransportKeys';
+
+const registered = new Map<string, Action>();
+const registry = {
+  register: (a: Action) => {
+    registered.set(a.id, a);
+    return () => registered.delete(a.id);
+  },
+} as unknown as ActionsRegistry;
+
+function trial(id: string | null): HTMLElement {
+  const box = document.createElement('div');
+  if (id !== null) box.setAttribute(TRIAL_ATTR, id);
+  const anchor = document.createElement('div');
+  const body = document.createElement('div');
+  body.tabIndex = -1;
+  box.append(anchor, body);
+  document.body.append(box);
+  return box;
+}
+
+const control = (toggled: string[], name: string): TransportControl =>
+  ({ toggle: () => toggled.push(name), scrubs: true, speedStep: () => undefined }) as unknown as TransportControl;
+
+const toggle = () => {
+  const a = registered.get('lab.transport.toggle');
+  return {
+    enabled: () => (a?.enabled as (() => unknown) | undefined)?.(),
+    run: () => (a?.invoker as { run: () => void } | undefined)?.run(),
+  };
+};
+
+afterEach(() => {
+  document.body.replaceChildren();
+  registered.clear();
+});
+
+describe('useTransportKeyActions', () => {
+  it('gives a key from inside a trial to that trial’s transport ahead of one outside every trial', () => {
+    const toggled: string[] = [];
+    const { result } = renderHook(() => useTransportKeyActions(registry, 'a'));
+    const lab = trial(null);
+    const a = trial('a');
+    act(() => {
+      result.current.claim({ anchor: () => lab.firstElementChild, control: () => control(toggled, 'lab') });
+      result.current.claim({ anchor: () => a.firstElementChild, control: () => control(toggled, 'a') });
+    });
+    (a.lastElementChild as HTMLElement).focus();
+    toggle().run();
+    expect(toggled).toEqual(['a']);
+  });
+
+  it('answers from outside every trial only with a transport outside every trial when no trial is focused', () => {
+    const toggled: string[] = [];
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const a = trial('a');
+    const b = trial('b');
+    act(() => {
+      result.current.claim({ anchor: () => a.firstElementChild, control: () => control(toggled, 'a') });
+      result.current.claim({ anchor: () => b.firstElementChild, control: () => control(toggled, 'b') });
+    });
+    expect(toggle().enabled()).not.toBe(true);
+    const lab = trial(null);
+    act(() => {
+      result.current.claim({ anchor: () => lab.firstElementChild, control: () => control(toggled, 'lab') });
+    });
+    toggle().run();
+    expect(toggled).toEqual(['lab']);
+  });
+});
