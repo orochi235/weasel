@@ -53,6 +53,10 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
    *  of each of them the mode undid, so Discard can apply them again once a new edit has dropped them. */
   let entryIds: readonly number[] = [];
   const undoneBeforeEntry = new Map<number, { label: string; ops: readonly Op[] }>();
+  /** In a soft mode with no journal: the entry on top at entry, and, once an edit in the mode has coalesced
+   *  into it (as a text edit joining its insert does on purpose), its forward ops and what the mode added. */
+  let topAtEntryId: number | undefined;
+  let coalesced: { label: string; ops: readonly Op[]; added: Op[] } | null = null;
   let stopObserving: (() => void) | null = null;
 
   function enterMode(id: string, args: EnterModeArgs): void {
@@ -65,11 +69,17 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     const def = registry.byId(id);
     const tid = args.targetId ?? null;
     if (def.kind === 'soft' && opts.journalSoftModes?.() === false) {
-      // Sealed so the mode's first edit cannot fold into an entry from before it.
-      history.seal();
       firstEntryId = history.nextEntryId();
       entryIds = history.entries().undo.map((e) => e.id);
+      topAtEntryId = entryIds[entryIds.length - 1];
       stopObserving = history.observe((step) => {
+        if (step.kind === 'coalesce') {
+          for (const e of step.entries) {
+            if (e.id !== topAtEntryId) continue;
+            coalesced = { label: e.label, ops: e.ops, added: [...(coalesced?.added ?? []), ...e.applied] };
+          }
+          return;
+        }
         if (step.kind !== 'undo' && step.kind !== 'goto') return;
         for (const e of step.entries) {
           if (e.id < firstEntryId) undoneBeforeEntry.set(e.id, { label: e.label, ops: e.ops });
@@ -88,6 +98,8 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     stopObserving = null;
     undoneBeforeEntry.clear();
     entryIds = [];
+    topAtEntryId = undefined;
+    coalesced = null;
     active = false;
     activeJournal = null;
     activeTargetId = null;
@@ -113,6 +125,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     }
     const next = topId(history.entries().redo);
     if (next !== undefined && next >= firstEntryId) history.dropRedo();
+    restoreTopAtEntry();
     const top = topId(history.entries().undo);
     const start = top === undefined ? 0 : entryIds.indexOf(top) + 1;
     if (start === 0 && top !== undefined) return;
@@ -126,6 +139,16 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
       if (!lost) break;
       history.applyOps([...lost.ops], lost.label);
     }
+  }
+
+  /** Take out what the mode coalesced into the entry on top at entry, leaving one entry in its place
+   *  whose undo returns to where that entry's did. */
+  function restoreTopAtEntry(): void {
+    if (!coalesced || topId(history.entries().undo) !== topAtEntryId) return;
+    const { label, ops, added } = coalesced;
+    history.undo();
+    history.dropRedo();
+    history.applyOps([...ops, ...added.map((op) => op.invert()).reverse()], label);
   }
 
   if (opts.initial !== undefined) enterMode(opts.initial, { targetId: opts.initialTargetId ?? null });
