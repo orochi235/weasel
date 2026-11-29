@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ViteDevServer } from 'vite';
 import type { ComponentGraph } from '../story/types';
 
@@ -22,6 +22,10 @@ const graph = (source: string): ComponentGraph => ({ A: { source } }) as unknown
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
 describe('createDepsFeed', () => {
+  beforeEach(() => {
+    builds.length = 0;
+  });
+
   it('drops a rebuild that was running when reset, and rebuilds nothing more until a page asks again', async () => {
     const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
     const send = vi.fn();
@@ -65,5 +69,22 @@ describe('createDepsFeed', () => {
     builds.shift()!(graph('after.tsx'));
     await settle();
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ event: 'forge:deps', data: graph('after.tsx') }));
+  });
+
+  it('runs no rebuild queued before reset, since no page has asked for the new root', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const send = vi.fn();
+    const server = { ws: { send } } as unknown as ViteDevServer;
+    const served = feed.module(async () => null);
+    builds.shift()!(graph('old.tsx'));
+    await served;
+
+    feed.redeps(server);
+    feed.redeps(server);
+    feed.reset();
+    builds.shift()!(graph('older.tsx'));
+    await settle();
+    expect(builds).toHaveLength(0);
+    expect(send).not.toHaveBeenCalled();
   });
 });
