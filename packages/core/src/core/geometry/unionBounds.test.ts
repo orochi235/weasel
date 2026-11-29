@@ -142,3 +142,22 @@ describe('unionAabb vs unionBounds', () => {
     expect(unionBounds(poses)!.y).toBe(0);
   });
 });
+
+describe('a union spanning past the double range', () => {
+  const far = [
+    { x: -1.5e308, y: -1.5e308, width: 1, height: 1 },
+    { x: 1.5e308, y: 1.5e308, width: 1, height: 1 },
+  ];
+
+  it('holds its extent at the largest double rather than overflowing', () => {
+    for (const u of [unionBounds(far), unionAabb(far)]) {
+      expect(u).toEqual({ x: -1.5e308, y: -1.5e308, width: Number.MAX_VALUE, height: Number.MAX_VALUE });
+    }
+  });
+
+  it('holds a stretched box\'s drawn extent there too', () => {
+    const b = axisAlignedBounds({ x: -0.8e308, y: 0, width: 1.6e308, height: 1, transform: [1.2, 0, 0, 1] });
+    expect(b.width).toBe(Number.MAX_VALUE);
+    expect(unionAabb([b])).toEqual(b);
+  });
+});
