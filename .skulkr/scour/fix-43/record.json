@@ -1,0 +1,490 @@
+{
+ "run": 43,
+ "area": "forge.vite.part1",
+ "commit": "3bc4f35b576f9f74aa359bfeb19f6bc7a15dc7e4",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-29T06:42:42.452Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3bc4f35b576f9f74aa359bfeb19f6bc7a15dc7e4",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/ast.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/ast.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/componentOf.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/componentOf.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/componentOf.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/componentOf.ts",
+      "packages/forge/src/vite/ast.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/depsFeed.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/forge/src/vite/depsFeed.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/apiTable.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/autoTitle.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/bindings.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] scour: a nested `var` or a `for (var … of …)` head isn't counted as reassigning a top-level var: fixed 1a354a1af3",
+     "sha": "1a354a1af3"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] scour: an assignment through a cast or non-null assertion (`(base as any) = …`, `base! = …`) isn't seen as one: fixed eaccf458a3",
+     "sha": "eaccf458a3"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour: componentOf doesn't see through a cast to an identifier, or into a spread of a cast or a call: fixed 1b8ed3ce39",
+     "sha": "1b8ed3ce39"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: componentOf's meta reader stops at an identifier argument (`meta(config)`): fixed 1b8ed3ce39",
+     "sha": "1b8ed3ce39"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: the forge-wrapper check rejects a namespace import of a re-exporting helper and an `export *` from forge: fixed 1b8ed3ce39",
+     "sha": "1b8ed3ce39"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: componentOf reads `component` through a spread of an imported object, which the indexer reads as setting nothing: fixed 1b8ed3ce39",
+     "sha": "1b8ed3ce39"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] scour: a rebuild queued before `reset()` runs against the new root and marks the graph sent: fixed 88d226a6bb",
+     "sha": "88d226a6bb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: an edit landing while a later deps.js is served can leave the page and `depsSent` holding the graph from before the edit: fixed 2880927a72",
+     "sha": "2880927a72"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: a component whose props are a union lists only the props every member shares: fixed e81370c28a",
+     "sha": "e81370c28a"
+    },
+    {
+     "id": "D21",
+     "verdict": "not a defect",
+     "line": "[D21] scour: the auto-title port drops an `Index` file name where Storybook keeps it: not a defect (no longer applies). Storybook's own `sanitize` (v8.6.0 `autoTitle.ts`, fetched) tests `/^index$/i` with the `i` flag, as forge does.",
+     "sha": null
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] scour: a failed import resolution is cached as null and never retried: fixed d8d0683b13",
+     "sha": "d8d0683b13"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour43-forge.vite.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6355,
+     "total": 6356
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/core-inventory.test.ts"
+    ],
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.1774262450000004,
+   "minutes": 28.559833333333334
+  },
+  {
+   "n": 2,
+   "on": "b470fe222a593e5778dc4a451bdacf80f478490b",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/issues/endpoint.ts",
+      "packages/forge/src/vite/capture/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/issues/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/issues/endpoint.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] cache key sorted payload keys, though the renderer uses their original order (scour): fixed a70b4c3e5a",
+     "sha": "a70b4c3e5a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] `ownHost` refused hosts vite's own host check accepts: `server.origin`, the HMR host, and `preview.host` (scour): fixed d6e8208ba4",
+     "sha": "d6e8208ba4"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] cache key left out `allowOrigins` (scour): fixed a70b4c3e5a",
+     "sha": "a70b4c3e5a"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] `repoOf` took the SSH alias `github-work` for an Enterprise host (scour): fixed c733d451de. The call that a bare single-label `github` or `github-<word>` host means github.com is recorded in `docs/unruled.md` (c2cc… the last commit, \"record the call that a bare github-<word> host is a github.com alias\").",
+     "sha": "c733d451de"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] issues endpoint parsed `req.url` as a URL, so a path starting `//host/` matched (scour): fixed d08d9ab52f. Both endpoints now match their path through one shared `requestPath`.",
+     "sha": "d08d9ab52f"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour43-forge.vite.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 10,
+     "total": 10
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.0617915999999998,
+   "minutes": 9.622783333333333
+  },
+  {
+   "n": 3,
+   "on": "cf2c502cff1bd09b37e301c935f786b5f067aa3b",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "question",
+     "line": "[D16] a redirected allowlisted request is served at its pre-redirect URL, scour: question (how should a redirect be honored?) I ran headless Chromium here and found that when the route fulfills a 302, Playwright never sends the next request back through the route handler. Chromium fetched it directly and failed with `ERR_NAME_NOT_RESOLVED`. So handing the redirect to the browser would get around the allowlist and the Node certificate check, and `route.fulfill` cannot set the URL the response came from. Getting the right base URL needs a proxy path on the dev server's own origin to redirect to, which is a design call bigger than this pass. I made no change and recorded nothing in `docs/unruled.md`.",
+     "sha": null
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] redirect hop bodies never canceled, scour: fixed 04916789db",
+     "sha": "04916789db"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] repeated `Set-Cookie` headers collapsed to the last one, scour: fixed 56faf4af08",
+     "sha": "56faf4af08"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] cached browser contexts carry storage between captures, scour: fixed 9512751877",
+     "sha": "9512751877"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour43-forge.vite.part1-b3",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 11,
+     "total": 11
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.03595,
+   "minutes": 11.88515
+  },
+  {
+   "n": 4,
+   "on": "0bb96fd7667723790a02b393659badd97d807490",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/indexFile.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/indexFile.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/indexFile.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/indexFile.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] stories ignore `__namedExportsOrder`, scour: fixed 89fefd41f3. Stories listed in it come first, in its order, and any it leaves out follow in source order. Storybook drops unlisted stories instead; I kept them so the index lists every story the runtime loads, and recorded that call in `docs/unruled.md`.",
+     "sha": "89fefd41f3"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] `isolate: undefined` drops the whole file, scour: fixed e3443839e9. `undefined`, `void 0` and a const bound to either now count as not set, so the meta's reason applies.",
+     "sha": "e3443839e9"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] spreads in `tags` are dropped, scour: fixed d215a55e2e. The same fix covers `includeStories` and `excludeStories` written with a spread, which before turned the filter off without a word.",
+     "sha": "d215a55e2e"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] a syntax error from `foreignCallees` doesn't name the file, scour: fixed 7924a8b8e9.",
+     "sha": "7924a8b8e9"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour43-forge.vite.part1-b4",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6356,
+     "total": 6357
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/core-inventory.test.ts"
+    ],
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.1445132000000002,
+   "minutes": 16.19695
+  },
+  {
+   "n": 5,
+   "on": "956848aa23702ea5fcaa6c502cebaa3563f3bb80",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/history.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/history.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/history.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] An unscoped package's tag pattern matched a scoped package's tag (`foo@[0-9]*` took `@scope/foo@2.0.0`), from scour: fixed 6e511be08e. I ran git 2.54 on a scratch repo and confirmed that `name-rev --refs` tries the pattern on every tail of the ref after a `/`. The patterns are now anchored to `refs/tags/`.",
+     "sha": "6e511be08e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] The unscoped `[0-9]*` and `v[0-9]*` patterns matched scoped tags such as `@scope/3d@1.0.0` and `@scope/v2-utils@4.0.0`, from scour: fixed 6e511be08e. Same cause and the same commit as D9. A real-git test covers both, and it failed before the fix.",
+     "sha": "6e511be08e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] The history cache key left out tag names, so a lightweight tag renamed on the same commit kept stale version labels, from scour: fixed 7345fc85ef. The key now comes from `show-ref --head --tags`, which lists each tag's name next to what it points at. The new test failed when the key held targets only.",
+     "sha": "7345fc85ef"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour43-forge.vite.part1-b5",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 12,
+     "total": 12
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8050799999999999,
+   "minutes": 5.582883333333333
+  }
+ ]
+}
