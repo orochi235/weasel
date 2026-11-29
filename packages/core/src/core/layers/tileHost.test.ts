@@ -94,6 +94,19 @@ describe('a tiled layer', () => {
     }
   });
 
+  it('draws an edit through its stale tile in place of that tile, so what moved does not show twice', () => {
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+    let pending: 'all' | [number, number, number, number][] = [];
+    const layer = tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 2000, 2000], damage: { since: () => { const d = pending; pending = []; return d; } } }, []);
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    for (let f = 0; f < 5; f++) frame(layer, host, view);
+    const tilesBefore = kinds(frame(layer, host, view)).filter((k) => k === '"kind":"tile"').length;
+    pending = [[10, 10, 20, 20]];
+    const out = frame(layer, host, view);
+    expect(host.stats().liveDraws).toBe(1);
+    expect(kinds(out).filter((k) => k === '"kind":"tile"').length).toBe(tilesBefore - 1);
+  });
+
   it('stales every tile when its deps move, and bakes them again', () => {
     const baker = fakeBaker();
     const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);

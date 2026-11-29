@@ -133,14 +133,20 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
         stats.liveDraws++;
         return draw(view, dims);
       }
-      const out: DrawCommand[] = frame.draws.map((d) => quadOf(d, scheme, tilePx));
-      for (const d of frame.draws) if (d.tile.id !== scheme.idOf(d.at)) stats.standIns++;
-      // An edit in progress draws through its stale tiles live, while they cover little of the screen;
-      // they rebake once it has held still for a frame.
+      // An edit in progress draws through its stale tiles live, while they cover little of the screen,
+      // in place of their quads, which still show what the edit moved; they rebake once it holds still.
       const editing = frame.stale.filter((k) => (pyramid.cache.get(scheme.idOf(k))?.dirtiedAt ?? -1) >= pyramid.frame - 1);
       const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { ring?: boolean }[] })
         .wanted({ box, pxPerUnit }, frame.level).filter((w) => !w.ring).length;
-      if (editing.length > 0 && editing.length <= Math.max(1, onScreen * DRAW_THROUGH_SHARE)) {
+      const through = editing.length > 0 && editing.length <= Math.max(1, onScreen * DRAW_THROUGH_SHARE);
+      const skip = new Set(through ? editing.map((k) => scheme.idOf(k)) : []);
+      const out: DrawCommand[] = [];
+      for (const d of frame.draws) {
+        if (skip.has(d.tile.id)) continue;
+        out.push(quadOf(d, scheme, tilePx));
+        if (d.tile.id !== scheme.idOf(d.at)) stats.standIns++;
+      }
+      if (through) {
         stats.liveDraws++;
         out.push({ kind: 'group', clip: unionOf(editing.map((k) => scheme.boundsOf(k))), children: draw(view, dims) });
         owes = true;
