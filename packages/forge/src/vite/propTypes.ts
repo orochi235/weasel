@@ -5,6 +5,7 @@ import { setOwn } from './ownKeys.ts';
 import type { ArgShape, ArgType } from '../csf/argsToSchema.ts';
 import { apiTable, type ReadApi } from './apiTable.ts';
 import { componentOf, metaComponentOf } from './componentOf.ts';
+import { propsOf } from './componentProps.ts';
 
 /** What a story file's component takes, as argTypes, and the files its props are declared in. */
 export interface PropTable {
@@ -144,7 +145,7 @@ function propTable(
 ): PropTable {
   const argTypes: Record<string, ArgType> = {};
   const reading: Reading = { tsm, checker, at, skipped, sources: new Set() };
-  for (const prop of checker.getPropertiesOfType(checker.getApparentType(props))) {
+  for (const { symbol: prop } of propsOf(checker, props)) {
     const files = declaredIn(prop);
     if (files.length > 0 && files.every(skipped)) continue;
     const argType = controlFor(reading, checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, at)), () =>

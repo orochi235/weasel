@@ -129,6 +129,11 @@ export const Input = (_props: InputProps) => null;
     writeFileSync(at('node_modules/@weasel-js/forge/index.d.ts'), `export declare function meta<T>(m: T): T;\nexport declare function story<T>(s: T): T;\n`);
     writeFileSync(at('star.ts'), `export * from '@weasel-js/forge';\n`);
     story('starHelper', `import { meta } from './star';\nimport { Chart } from './Chart';\nexport default meta({ component: Chart });\n`);
+    writeFileSync(
+      at('Switch.ts'),
+      `export type SwitchProps = { kind: 'link'; href: string } | { kind: 'button'; onPress: () => void; href?: string };\nexport const Switch = (_props: SwitchProps) => null;\n`,
+    );
+    story('switch', `import { Switch } from './Switch';\nexport default { component: Switch };\n`);
     story('computed', `import { Chart, Box } from './Chart';\nconst component = 'title';\nexport default { component: Chart, [component]: Box };\n`);
     story('clash', `import { Clash } from './Chart';\nexport default { component: Clash };\n`);
     story('none', `export default { title: 'x' };\nexport const A = {};\n`);
@@ -177,7 +182,7 @@ export const Input = (_props: InputProps) => null;
     );
     story('swatch', `import { Swatch } from './Swatch';\nexport default { component: Swatch };\n`);
     story('knob', `import Knob from './Knob';\nexport default { component: Knob };\n`);
-    const stories = ['chart', 'memo', 'box', 'pane', 'wrapped', 'list', 'bare', 'native', 'wrapper', 'annotated', 'annotatedWrapper', 'typedTitle', 'input', 'plain', 'field', 'quoted', 'asserted', 'spread', 'spreadTyped', 'clash', 'none', 'badge', 'twin', 'tag', 'chip', 'outer', 'knob', 'dependency', 'helper', 'forged', 'forgedNs', 'reexported', 'computed', 'swatch', 'config', 'satisfiesId', 'spreadCast', 'spreadImported', 'nsHelper', 'starHelper'].map((n) => at(`${n}.stories.ts`));
+    const stories = ['chart', 'memo', 'box', 'pane', 'wrapped', 'list', 'bare', 'native', 'wrapper', 'annotated', 'annotatedWrapper', 'typedTitle', 'input', 'plain', 'field', 'quoted', 'asserted', 'spread', 'spreadTyped', 'clash', 'none', 'badge', 'twin', 'tag', 'chip', 'outer', 'knob', 'dependency', 'helper', 'forged', 'forgedNs', 'reexported', 'computed', 'swatch', 'config', 'satisfiesId', 'spreadCast', 'spreadImported', 'nsHelper', 'starHelper', 'switch'].map((n) => at(`${n}.stories.ts`));
     const made = await createPropReader(root, () => stories, { skip: (file) => file.includes('/pkgs/') });
     if (!made) throw new Error('typescript did not load');
     reader = made;
@@ -313,6 +318,14 @@ export const Input = (_props: InputProps) => null;
   it('reads a component a spread after the property assigns, as the object holds it', () => {
     expect(api('spread')?.component?.name).toBe('Chart');
     expect(api('spreadTyped')?.ref?.type).toBe('ChartHandle');
+  });
+
+  it("lists every member's props for a union of prop types, required only where every member requires it", () => {
+    expect(api('switch')?.props.map(({ name, type, required }) => ({ name, type, required }))).toEqual([
+      { name: 'kind', type: '"link" | "button"', required: true },
+      { name: 'href', type: 'string', required: false },
+      { name: 'onPress', type: '() => void', required: false },
+    ]);
   });
 
   it('reads a meta through an identifier, as the story indexer does', () => {

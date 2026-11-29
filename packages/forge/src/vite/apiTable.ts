@@ -1,5 +1,6 @@
 import type ts from 'typescript';
 import type { ApiInherited, ApiMember, ApiProp, ApiRef, ApiTable } from '../story/api.ts';
+import { propsOf } from './componentProps.ts';
 import { packageNameOf } from './packageName.ts';
 import { addTypeDef, addTypeDefs, createTypeDefs } from './typeDefs.ts';
 
@@ -39,7 +40,7 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
   const defs = createTypeDefs();
   const define = (symbol: ts.Symbol, text: string) =>
     addTypeDefs(reading, symbol.getDeclarations()?.[0] ?? reading.at, text, defs);
-  for (const prop of props ? checker.getPropertiesOfType(checker.getApparentType(props)) : []) {
+  for (const { symbol: prop, shared } of props ? propsOf(checker, props) : []) {
     const name = prop.getName();
     if (name === 'ref') ref = refOf(reading, prop, record, define, (symbol) => addTypeDef(reading, symbol, defs));
     if (RESERVED.has(name)) continue;
@@ -53,6 +54,7 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
       continue;
     }
     const entry = propEntry(reading, prop, defaults.get(name));
+    if (!shared) entry.required = false;
     listed.push(entry);
     define(prop, entry.type);
     record(prop);
