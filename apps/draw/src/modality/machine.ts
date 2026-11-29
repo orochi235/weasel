@@ -5,7 +5,10 @@ import type { History, Journal } from '@weasel-js/history';
 export interface CreateModeMachineOptions {
   modes: readonly ModeDefinition[];
   history: History;
+  /** The mode the machine opens in, entered as `enterMode` would enter it. Defaults to normal. */
   initial?: string;
+  /** The target `initial` is entered on. */
+  initialTargetId?: string | null;
   /** Whether a soft mode keeps its edits in a journal of its own, which undo steps while the mode
    *  is open and which lands on `history` as one entry when it closes. Read on entry. Without
    *  one, each edit is an entry on `history`. Defaults to true. */
@@ -38,7 +41,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   const { history } = opts;
   const registry = createModeRegistry({
     modes: opts.modes,
-    initial: opts.initial ?? 'normal',
+    initial: 'normal',
   });
 
   let active = false;
@@ -89,6 +92,8 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
       depth = after;
     }
   }
+
+  if (opts.initial !== undefined) enterMode(opts.initial, { targetId: opts.initialTargetId ?? null });
 
   const isSoft = (): boolean => active && registry.current().kind === 'soft';
 

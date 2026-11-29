@@ -133,6 +133,18 @@ describe('createModeMachine', () => {
     expect(() => m.enterMode('free-transform', { targetId: 'b' })).toThrow();
   });
 
+  it('an initial mode other than normal opens its session, so leaving it closes one', () => {
+    const state = { n: 0 };
+    const history = createHistory(state);
+    const m = createModeMachine({ modes: DEFAULT_MODES, history, initial: 'free-transform', initialTargetId: 'sel' });
+    expect(m.registry.current().id).toBe('free-transform');
+    expect(m.getActiveTargetId()).toBe('sel');
+    m.getActiveJournal()!.applyOps([{ apply: () => { state.n += 1; }, invert: () => ({ apply: () => { state.n -= 1; }, invert: () => { throw new Error(); } }) }], 'bump');
+    m.cancelMode();
+    expect(m.registry.current().id).toBe('normal');
+    expect(state.n).toBe(0);
+  });
+
   it('enterMode("normal") is a no-op', () => {
     const { m } = counter();
     m.enterMode('normal', {});
@@ -174,4 +186,5 @@ describe('soft modes with journalSoftModes off', () => {
     m.enterMode('free-transform', { targetId: 'sel' });
     expect(m.getActiveJournal()).not.toBe(null);
   });
+
 });
