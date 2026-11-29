@@ -187,4 +187,18 @@ describe('soft modes with journalSoftModes off', () => {
     expect(m.getActiveJournal()).not.toBe(null);
   });
 
+  it('discardMode takes back an edit that would coalesce into the entry made before the mode', () => {
+    const { state, history, m } = counter(() => false);
+    const add = (by: number): Op => ({ apply: () => { state.n += by; }, invert: () => add(-by) });
+    const nudge = (by: number): void => {
+      state.n += by;
+      history.recordEntry([add(by)], 'nudge', { coalesceKey: 'nudge' });
+    };
+    nudge(1);
+    m.enterMode('path-edit', { targetId: 'p' });
+    nudge(10);
+    m.discardMode();
+    expect(state.n).toBe(1);
+  });
+
 });

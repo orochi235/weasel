@@ -60,6 +60,8 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     const def = registry.byId(id);
     const tid = args.targetId ?? null;
     if (def.kind === 'soft' && opts.journalSoftModes?.() === false) {
+      // Sealed so the mode's first edit cannot fold into an entry from before it.
+      history.seal();
       firstEntryId = history.nextEntryId();
     } else {
       activeJournal = history.beginJournal({ targetId: tid ?? undefined, label: def.id });
