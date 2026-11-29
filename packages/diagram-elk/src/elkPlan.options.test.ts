@@ -35,3 +35,27 @@ describe('elkPlanner', () => {
     expect(b.x).toBeGreaterThan(a.x);
   });
 });
+
+describe('elkPlan margins', () => {
+  const margin = { top: 20, right: 20, bottom: 20, left: 20 };
+  const fanned = () =>
+    graphOf([node('a'), node('b', { margin }), node('c', { margin })], [
+      { id: 'ab', from: 'a', to: 'b' },
+      { id: 'ac', from: 'a', to: 'c' },
+    ]);
+
+  it('keeps neighbors the node gap clear of each other\'s margins', async () => {
+    const graph = fanned();
+    const plan = await elkPlan(graph, { nodeGap: 10 });
+    const [b, c] = [plan.moves.get('b')!, plan.moves.get('c')!];
+    expect(b.y).toBe(c.y);
+    const [left, right] = b.x < c.x ? [b, c] : [c, b];
+    expect(right.x - (left.x + 80)).toBeGreaterThanOrEqual(10 + 2 * 20 - 1e-6);
+  });
+
+  it('ends each route on the node\'s own box, not its margin', async () => {
+    const plan = await elkPlan(fanned());
+    const b = plan.moves.get('b')!;
+    expect(plan.routes.get('ab')!.at(-1)!.y).toBeCloseTo(b.y);
+  });
+});
