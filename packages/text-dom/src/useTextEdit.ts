@@ -14,9 +14,10 @@ import { armedOver, usePendingStyle } from './armedStyle';
 import { openEditOverlay, type EditedFrame } from './editOverlay';
 import { useEditingId } from './editSession';
 import { useHeldNodeStyle } from './heldNodeStyle';
-import { writeEdit, type EditDraft } from './overlayDraft';
+import type { EditDraft } from './overlayDraft';
+import { useEditEnd } from './editEnd';
 import { createOverlayEdits } from './overlayEdits';
-import { useEditCarry, type CarriedEdit } from './overlayCarry';
+import { useEditCarry } from './overlayCarry';
 import { overlayTop } from './overlayFrame';
 import { useOverlayFollow } from './overlayFollow';
 import type { OverlayHistory } from './overlayHistory';
@@ -52,23 +53,9 @@ export function useTextEdit(
     editingIdRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef,
   });
 
-  // Each way out drops the draft and any carried edit first: a blur `onEnd` causes reaches `commit` while the overlay
-  // is still mounted, and the same node reopened before a render would take the carry up again.
-  const cancelEdit = useCallback(() => {
-    draftRef.current = null;
-    takeCarry(null, true);
-    setEditingId(null);
-  }, [setEditingId, takeCarry]);
-
-  const commit = useCallback(() => {
-    const id = liveIdRef.current;
-    const open = openEdit(overlayRef.current, draftRef.current, nodeStyleRef.current, takeCarry(id, true));
-    draftRef.current = null;
-    if (id == null || !open) return void setEditingId(null);
-    const edit = open.draft.finished(open.overlay, open.held);
-    if (edit) { holdNodeStyle(null); writeEdit(optsRef.current, id, edit); }
-    setEditingId(null);
-  }, [liveIdRef, optsRef, holdNodeStyle, setEditingId, nodeStyleRef, takeCarry]);
+  const { commit, cancelEdit } = useEditEnd({
+    liveIdRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, holdNodeStyle, setEditingId,
+  });
 
   const startEdit = useCallback((id: string, opts?: StartEditOptions) => {
     initialCaretRef.current = opts?.caret ?? 'all';
@@ -154,18 +141,6 @@ export function useTextEdit(
     selection, rangeStyle, pendingStyle, applyStyleToSelection, toggleStyle,
     effectiveStyle: shownStyle(opts, editingId, nodeStyle, rangeStyle, pendingStyle),
   };
-}
-
-/** The open edit's overlay, draft and held style; or, while it has no container, the carried one's, in an overlay
- *  detached from the page that commits as one would. */
-function openEdit(
-  overlay: HTMLElement | null, draft: EditDraft | null, held: TextStyle | null, carried: CarriedEdit | null,
-): { overlay: HTMLElement; draft: EditDraft; held: TextStyle | null } | null {
-  if (overlay && draft) return { overlay, draft, held };
-  if (!carried) return null;
-  const detached = document.createElement('div');
-  detached.append(carried.content.cloneNode(true));
-  return { overlay: detached, draft: carried.draft, held: carried.held };
 }
 
 /** Where the node `id` is on screen now, and the style the edit holds it in, read through the latest options. */
