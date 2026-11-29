@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefCondition } from '@weasel-js/prefs';
-import { groupCondition, groupOf, nestedQuantifier, rootCondition, rootGroup, rowCondition, testRowOf } from './conditionGroups';
+import { type ConditionGroup, groupCondition, groupOf, nestedQuantifier, rootCondition, rootGroup, rowCondition, testRowOf } from './conditionGroups';
 
 const on = { path: 'on' };
 const off: PrefCondition = { not: on };
@@ -60,5 +60,12 @@ describe('a whole condition as its root group', () => {
     expect(rootCondition({ quantifier: 'any', parts: [on] })).toEqual({ any: [on] });
     expect(rootCondition({ quantifier: 'none', parts: [on] })).toEqual({ not: { any: [on] } });
     expect(rootCondition({ quantifier: 'all', parts: [on, on] })).toEqual({ all: [on, on] });
+  });
+
+  it('keeps one group under all nested, so it reads back as that group and not as the root', () => {
+    expect(rootCondition({ quantifier: 'all', parts: [{ any: [] }] })).toEqual({ all: [{ any: [] }] });
+    expect(rootCondition({ quantifier: 'all', parts: [off] })).toBe(off);
+    const nested: ConditionGroup = { quantifier: 'all', parts: [{ not: { all: [on, off] } }] };
+    expect(rootGroup(rootCondition(nested))).toEqual(nested);
   });
 });

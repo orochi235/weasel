@@ -230,6 +230,13 @@ describe('PrefConditionEditor groups', () => {
     expect(screen.getByRole('group', { name: 'Condition 3.1' })).toHaveTextContent('No rows, which always holds.');
   });
 
+  it('adds a group to an empty editor as a group, not as the root', () => {
+    const seen = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Add any of rows' }));
+    expect(seen.value).toEqual({ all: [{ any: [] }] });
+    expect(row(1)).toHaveTextContent('No rows, which never holds.');
+  });
+
   it('draws the not of the whole condition as its quantifier, and a not no comparison says as none of one row', () => {
     const seen = open({ not: { all: [{ path: 'view.grid' }, { not: { path: 'view.units', is: 'mm' } }] } });
     expect(quantifier()).toHaveTextContent('Not all of');
