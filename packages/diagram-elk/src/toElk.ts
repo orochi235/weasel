@@ -184,17 +184,21 @@ function labelRoom(room: EdgeLabelRoom, across: 'width' | 'height'): Pick<ElkLab
 
 /** The box dimension running across the ranks, under the direction `options` lay them out in. */
 function crossAxis(options: Readonly<Record<string, string>>): 'width' | 'height' {
-  const direction = options['elk.direction'] ?? options['org.eclipse.elk.direction'];
+  const direction = enumOption(options, 'direction');
   return direction === 'RIGHT' || direction === 'LEFT' ? 'height' : 'width';
+}
+
+/** An enum option's value in `options`, upper-cased, as ELK reads it whatever its case. */
+function enumOption(options: Readonly<Record<string, string>>, key: string): string | undefined {
+  return (options[`elk.${key}`] ?? options[`org.eclipse.elk.${key}`])?.toUpperCase();
 }
 
 /** Whether elkjs 0.12 reads a compound node's minimum size with its axes
  *  swapped, as it does laying out every level at once with ranks running
  *  up or down. */
 export function minimumTransposed(options: Readonly<Record<string, string>>): boolean {
-  const read = (key: string) => options[`elk.${key}`] ?? options[`org.eclipse.elk.${key}`];
-  const direction = read('direction');
-  return read('hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
+  const direction = enumOption(options, 'direction');
+  return enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
 }
 
 function portId(nodeElkId: string, port: string): string {

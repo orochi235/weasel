@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { elkRootOptions } from './elkPlan';
+import { graphOf, INSET, node } from './elkGraph.fixture';
+import { toElk } from './toElk';
+
+/** a cluster G at least 300 wide, holding a. */
+const wide = () => graphOf([node('a', { cluster: 'G' })], [], [{ id: 'G', members: ['a'], inset: INSET, minWidth: 300 }]);
+
+describe('toElk reading the root options', () => {
+  it('reads a direction in any case, as ELK does', () => {
+    const labeled = graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b', label: { width: 40, height: 16, offset: 30 } }]);
+    const label = toElk(labeled, elkRootOptions({ elkOptions: { 'elk.direction': 'right' } })).root.edges![0]!.labels![0]!;
+    expect(label.height).toBe(2 * (30 + 16));
+    const cluster = toElk(wide(), elkRootOptions({ elkOptions: { 'elk.direction': 'down' } })).root.children![0]!;
+    expect(cluster.layoutOptions!['elk.nodeSize.minimum']).toBe('(0, 300)');
+  });
+});
