@@ -1,4 +1,4 @@
-import { followerOpsFor, carryPose, planeOf, translateNodeOps } from '@weasel-js/core';
+import { followerOpsFor, carryPose, planeOf } from '@weasel-js/core';
 import { isPageStructure, pageIdOf, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter, refusalOf } from '@weasel-js/core/engine';
 import type { Op, NodeId, ReparentOnDrop } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
@@ -103,8 +103,9 @@ export function landedLocalPose(
 }
 
 /** The ops for `ids`, descendants of a root moved into `newParent`: each one stored in the frame it is
- *  moved into, on `newLayer` when given, at the world place the drag `delta` gives. One a moving frame
- *  carries keeps only what it caught mid-glide, as in a translate. `null` when one cannot keep its place. */
+ *  moved into, on `newLayer` when given, at the world pose the drag `delta` gives, turn included. One a
+ *  moving frame carries keeps only what it caught mid-glide, as in a translate. `null` when one cannot keep
+ *  its place. */
 export function landedCascadeOps(
   session: MoveSession,
   ids: readonly NodeId[],
@@ -112,25 +113,15 @@ export function landedCascadeOps(
   delta: { dx: number; dy: number },
   newLayer?: string,
 ): Op[] | null {
-  const own = new Map<NodeId, { dx: number; dy: number }>();
+  const ops: Op[] = [];
   for (const id of ids) {
-    const start = session.startPoses.get(id);
-    if (start === undefined || session.carried.has(id) || !session.scene.get(id)) continue;
-    const d = session.descriptorOf(id);
-    const landed = landedLocalPose(session, id, newParent, newLayer ?? session.scene.get(id)!.layer, delta);
-    if (landed === null) return null;
-    const from = d.getBounds(start);
-    const to = d.getBounds(landed);
-    const c = session.caught.get(id) ?? { dx: 0, dy: 0 };
-    own.set(id, { dx: to.x - from.x + c.dx, dy: to.y - from.y + c.dy });
+    const node = session.scene.get(id);
+    if (!session.startPoses.has(id) || session.carried.has(id) || !node) continue;
+    const to = landedLocalPose(session, id, newParent, newLayer ?? node.layer, delta);
+    if (to === null) return null;
+    ops.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label: session.lifecycle.label }));
   }
-  return [
-    ...translateOps(session, ids.filter((id) => session.carried.has(id)), delta),
-    ...translateNodeOps(
-      session.scene, own.keys(), (id) => own.get(id) ?? null, session.descriptorOf, session.geometryProjection,
-      session.lifecycle.label,
-    ),
-  ];
+  return [...translateOps(session, ids.filter((id) => session.carried.has(id)), delta), ...ops];
 }
 
 /** The ops that move `id`, under `from` on `fromLayer`, into `to` at `toIndex`, onto `layer` first when it
