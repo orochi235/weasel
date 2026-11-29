@@ -115,12 +115,21 @@ export class ScopeNode<N extends ScopeNode<N>> {
  */
 export function pushOwner<T>(stack: T[], value: T | null): () => void {
   if (value === null) return () => {};
+  let slots = SLOTS.get(stack);
+  if (!slots) SLOTS.set(stack, (slots = []));
+  const slot = {};
   stack.push(value);
+  slots.push(slot);
   let released = false;
   return () => {
     if (released) return;
     released = true;
-    const i = stack.lastIndexOf(value);
-    if (i !== -1) stack.splice(i, 1);
+    const i = slots.indexOf(slot);
+    if (i === -1) return;
+    stack.splice(i, 1);
+    slots.splice(i, 1);
   };
 }
+
+/** One token per entry of each owner stack, beside it, so a release finds its own push when a value is pushed twice. */
+const SLOTS = new WeakMap<unknown[], object[]>();
