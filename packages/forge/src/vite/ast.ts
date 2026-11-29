@@ -280,6 +280,20 @@ export function docOf(node: t.Node): string | undefined {
   return text || undefined;
 }
 
+/** The node `program`'s default export is, through `export { x as default }`; undefined when it re-exports one. */
+export function defaultExportOf(program: t.Program, bindings: Bindings): t.Node | undefined {
+  let found: t.Node | undefined;
+  for (const stmt of program.body) {
+    if (stmt.type === 'ExportDefaultDeclaration') found = stmt.declaration;
+    if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
+    for (const spec of stmt.specifiers) {
+      if (spec.type !== 'ExportSpecifier' || spec.exportKind === 'type' || exportedName(spec.exported) !== 'default') continue;
+      found = stmt.source ? undefined : bindings.get(exportedName(spec.local));
+    }
+  }
+  return found;
+}
+
 export function exportedName(node: t.Identifier | t.StringLiteral): string {
   return node.type === 'Identifier' ? node.name : node.value;
 }

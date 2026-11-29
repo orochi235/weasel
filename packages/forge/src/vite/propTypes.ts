@@ -95,22 +95,27 @@ export async function createPropReader(
   const sourceOf = (file: string) => {
     const program = service.getProgram();
     const source = program?.getSourceFile(file);
-    return program && source ? { checker: program.getTypeChecker(), source } : null;
+    if (!program || !source) return null;
+    const checker = program.getTypeChecker();
+    // The module forge's own `meta` and `story` are read from, so a callee re-exporting them can be matched to them.
+    const forgeFile = tsm.resolveModuleName('@weasel-js/forge', file, options, sys).resolvedModule?.resolvedFileName;
+    const forgeSource = forgeFile ? program.getSourceFile(forgeFile) : undefined;
+    return { checker, source, forge: forgeSource && checker.getSymbolAtLocation(forgeSource) };
   };
 
   return {
     read(file) {
       const found = sourceOf(file);
       if (!found) return null;
-      const { checker, source } = found;
-      const props = metaComponentOf(tsm, checker, source)?.props;
+      const { checker, source, forge } = found;
+      const props = metaComponentOf(tsm, checker, source, forge)?.props;
       return props ? propTable(tsm, checker, props, source, skipped) : null;
     },
     api(file, fallback) {
       const found = sourceOf(file);
       if (!found) return null;
-      const { checker, source } = found;
-      const component = componentOf(tsm, checker, source, fallback);
+      const { checker, source, forge } = found;
+      const component = componentOf(tsm, checker, source, fallback, forge);
       if (!component) return null;
       return apiTable({ tsm, checker, at: source, skipped, platform }, component.declaration, component.props);
     },

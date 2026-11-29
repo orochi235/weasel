@@ -7,6 +7,7 @@ import {
   type Bindings,
   bindingsOf,
   calleeOf,
+  defaultExportOf,
   dottedName,
   docOf,
   exportedName,
@@ -52,7 +53,11 @@ export interface ForeignCallee {
  * them may be forge's `meta` or `story` re-exported through another module, which only resolving it can tell.
  */
 export function foreignCallees(code: string, file: string): ForeignCallee[] {
-  const program = parseFile(code, file);
+  return foreignCalleesOf(parseFile(code, file));
+}
+
+/** `foreignCallees`, of a program already parsed. */
+export function foreignCalleesOf(program: t.Program): ForeignCallee[] {
   const { bindings } = scan(program, new Map());
   const imported = new Map<string, ForeignCallee>();
   const namespaces = new Map<string, string>();
@@ -106,15 +111,12 @@ export function scan(program: t.Program, extra: Wrappers): { bindings: Bindings;
 export function indexProgram(program: t.Program, file: string, autoTitle: string, extra: Wrappers, foreign?: Foreign): IndexEntry[] {
   const { bindings, wrappers, imports } = scan(program, extra);
 
-  let metaNode: t.Node | undefined;
+  const metaNode = defaultExportOf(program, bindings);
   let metaDoc: string | undefined;
   // `local`: the binding exported, which CSF2 assignments name. `from`: re-exported from another module, so there is no node to read here.
   const exported: { name: string; local: string; node: t.Node | undefined; doc: string | undefined; from?: boolean }[] = [];
   for (const stmt of program.body) {
-    if (stmt.type === 'ExportDefaultDeclaration') {
-      metaNode = stmt.declaration;
-      metaDoc = docOf(stmt);
-    }
+    if (stmt.type === 'ExportDefaultDeclaration') metaDoc = docOf(stmt);
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
     const doc = docOf(stmt);
     const decl = stmt.declaration;
@@ -130,10 +132,8 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
       const name = exportedName(spec.exported);
       const local = exportedName(spec.local);
       const node = stmt.source ? undefined : bindings.get(local);
-      if (name === 'default') {
-        metaNode = node;
-        metaDoc ??= doc;
-      } else if (stmt.source) exported.push({ name, local, node, doc, from: true });
+      if (name === 'default') metaDoc ??= doc;
+      else if (stmt.source) exported.push({ name, local, node, doc, from: true });
       // An import exported as it stands is read as the identifier it is, which is what `foreign` is asked about.
       else exported.push({ name, local, node: node ?? (spec.local.type === 'Identifier' ? spec.local : undefined), doc });
     }

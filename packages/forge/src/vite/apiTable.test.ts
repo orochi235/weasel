@@ -118,6 +118,17 @@ export const Input = (_props: InputProps) => null;
     story('forged', `import { meta } from '@weasel-js/forge';\nimport { Chart } from './Chart';\nexport default meta({ component: Chart });\n`);
     story('forgedNs', `import * as forge from '@weasel-js/forge';\nimport { Chart } from './Chart';\nexport default forge.meta({ component: Chart });\n`);
     story('reexported', `import { defineMeta } from './helpers';\nimport { Chart } from './Chart';\nexport default defineMeta({ component: Chart });\n`);
+    story('config', `import { meta } from '@weasel-js/forge';\nimport { Chart } from './Chart';\nconst config = { title: 'ui/Card', component: Chart };\nexport default meta(config);\n`);
+    story('satisfiesId', `import type { Meta } from './meta';\nimport { Chart } from './Chart';\nconst m = { component: Chart };\nexport default m satisfies Meta;\n`);
+    story('spreadCast', `import type { Meta } from './meta';\nimport { Chart } from './Chart';\nconst base = { component: Chart };\nexport default { ...(base as Meta) };\n`);
+    writeFileSync(at('shared.ts'), `import { Chart } from './Chart';\nexport const base = { component: Chart };\n`);
+    story('spreadImported', `import { base } from './shared';\nexport default { ...base, title: 'ui/Card' };\n`);
+    story('nsHelper', `import * as h from './helpers';\nimport { Chart } from './Chart';\nexport default h.defineMeta({ component: Chart });\n`);
+    mkdirSync(at('node_modules/@weasel-js/forge'), { recursive: true });
+    writeFileSync(at('node_modules/@weasel-js/forge/package.json'), JSON.stringify({ name: '@weasel-js/forge', types: 'index.d.ts' }));
+    writeFileSync(at('node_modules/@weasel-js/forge/index.d.ts'), `export declare function meta<T>(m: T): T;\nexport declare function story<T>(s: T): T;\n`);
+    writeFileSync(at('star.ts'), `export * from '@weasel-js/forge';\n`);
+    story('starHelper', `import { meta } from './star';\nimport { Chart } from './Chart';\nexport default meta({ component: Chart });\n`);
     story('computed', `import { Chart, Box } from './Chart';\nconst component = 'title';\nexport default { component: Chart, [component]: Box };\n`);
     story('clash', `import { Clash } from './Chart';\nexport default { component: Clash };\n`);
     story('none', `export default { title: 'x' };\nexport const A = {};\n`);
@@ -166,7 +177,7 @@ export const Input = (_props: InputProps) => null;
     );
     story('swatch', `import { Swatch } from './Swatch';\nexport default { component: Swatch };\n`);
     story('knob', `import Knob from './Knob';\nexport default { component: Knob };\n`);
-    const stories = ['chart', 'memo', 'box', 'pane', 'wrapped', 'list', 'bare', 'native', 'wrapper', 'annotated', 'annotatedWrapper', 'typedTitle', 'input', 'plain', 'field', 'quoted', 'asserted', 'spread', 'spreadTyped', 'clash', 'none', 'badge', 'twin', 'tag', 'chip', 'outer', 'knob', 'dependency', 'helper', 'forged', 'forgedNs', 'reexported', 'computed', 'swatch'].map((n) => at(`${n}.stories.ts`));
+    const stories = ['chart', 'memo', 'box', 'pane', 'wrapped', 'list', 'bare', 'native', 'wrapper', 'annotated', 'annotatedWrapper', 'typedTitle', 'input', 'plain', 'field', 'quoted', 'asserted', 'spread', 'spreadTyped', 'clash', 'none', 'badge', 'twin', 'tag', 'chip', 'outer', 'knob', 'dependency', 'helper', 'forged', 'forgedNs', 'reexported', 'computed', 'swatch', 'config', 'satisfiesId', 'spreadCast', 'spreadImported', 'nsHelper', 'starHelper'].map((n) => at(`${n}.stories.ts`));
     const made = await createPropReader(root, () => stories, { skip: (file) => file.includes('/pkgs/') });
     if (!made) throw new Error('typescript did not load');
     reader = made;
@@ -302,6 +313,21 @@ export const Input = (_props: InputProps) => null;
   it('reads a component a spread after the property assigns, as the object holds it', () => {
     expect(api('spread')?.component?.name).toBe('Chart');
     expect(api('spreadTyped')?.ref?.type).toBe('ChartHandle');
+  });
+
+  it('reads a meta through an identifier, as the story indexer does', () => {
+    expect(api('config')?.component?.name).toBe('Chart');
+    expect(api('satisfiesId')?.component?.name).toBe('Chart');
+    expect(api('spreadCast')?.component?.name).toBe('Chart');
+  });
+
+  it('reads no component through a spread of an imported object, as the story indexer reads none', () => {
+    expect(api('spreadImported')).toBeNull();
+  });
+
+  it("reads forge's meta off a namespace import of a re-exporting module, or through `export *`", () => {
+    expect(api('nsHelper')?.component?.name).toBe('Chart');
+    expect(api('starHelper')?.component?.name).toBe('Chart');
   });
 
   it("reads the title's import, not a wrapper the story file declares itself", () => {
