@@ -81,5 +81,6 @@ describe('AssetsPage', () => {
     renderWithIcons(<AssetsPage />);
     fireEvent.click(within(tree()).getByText('view'));
     expect(description()).toHaveValue('Grid and guides.');
-  });
+    // Two full renders: 1.4 s here, past 5 s on a loaded fleet node.
+  }, 15_000);
 });
