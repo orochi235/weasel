@@ -488,6 +488,17 @@ export const A = { viewport: { width: 320, height: 200 } };
   describe('isolate', () => {
     const isolates = (code: string) => indexFile(code, FILE, 'ui/Auto').map((e) => e.isolate);
 
+    it('reads isolate: undefined, or void 0, as not set, so the meta reason holds', () => {
+      const code = `
+const NONE = undefined;
+export default { title: 'ui/Button', parameters: { forge: { isolate: 'meta reason' } } };
+export const A = { parameters: { forge: { isolate: undefined } } };
+export const B = { parameters: { forge: { isolate: void 0 } } };
+export const C = { parameters: { forge: { isolate: NONE } } };
+`;
+      expect(isolates(code)).toEqual(['meta reason', 'meta reason', 'meta reason']);
+    });
+
     it('reads it off a native story', () => {
       const code = `
 import { meta, story } from '@weasel-js/forge';

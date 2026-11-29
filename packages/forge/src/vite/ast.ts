@@ -121,6 +121,27 @@ export function valueOf(node: t.Node | undefined, bindings: Bindings, depth = 0)
   }
 }
 
+/** Whether `node` is written as `undefined` or `void 0`, through casts and top-level `const`s. */
+export function isUndefined(node: t.Node | undefined, bindings: Bindings, depth = 0): boolean {
+  if (!node || depth > 16) return false;
+  switch (node.type) {
+    case 'TSSatisfiesExpression':
+    case 'TSAsExpression':
+    case 'TSTypeAssertion':
+    case 'TSNonNullExpression':
+    case 'ParenthesizedExpression':
+      return isUndefined(node.expression, bindings, depth + 1);
+    case 'Identifier': {
+      const bound = bindings.get(node.name);
+      return bound ? isUndefined(bound, bindings, depth + 1) : node.name === 'undefined';
+    }
+    case 'UnaryExpression':
+      return node.operator === 'void' && LITERALS.has(node.argument.type);
+    default:
+      return false;
+  }
+}
+
 /** The string `node` is written as: a literal, through casts and top-level `const`s. */
 export function stringOf(node: t.Node | undefined, bindings: Bindings): string | undefined {
   const value = valueOf(node, bindings);

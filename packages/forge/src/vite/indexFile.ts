@@ -11,6 +11,7 @@ import {
   docOf,
   exportedName,
   isDefaultExport,
+  isUndefined,
   objectOf,
   parseFile,
   prop,
@@ -209,13 +210,14 @@ function withAssigned(spec: t.ObjectExpression | null, props: readonly t.ObjectP
 
 /**
  * The reason `obj` isolates its story: `isolate` on a native meta or story, `parameters.forge.isolate` in CSF.
+ * `undefined` there sets none.
  * It must be a string literal, inline or in a top-level `const`, because the shell reads it without importing the module.
  */
 function isolateOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers, exportName: string): string | undefined {
   const parameters = objectOf(prop(obj, 'parameters', bindings, wrappers), bindings, wrappers);
   const forge = objectOf(prop(parameters, 'forge', bindings, wrappers), bindings, wrappers);
   const value = prop(obj, 'isolate', bindings, wrappers) ?? prop(forge, 'isolate', bindings, wrappers);
-  if (value === undefined) return undefined;
+  if (value === undefined || isUndefined(value, bindings)) return undefined;
   const literal = stringOf(value, bindings);
   if (literal === undefined) throw new Error(`${exportName}: isolate must be a string literal`);
   return literal;
