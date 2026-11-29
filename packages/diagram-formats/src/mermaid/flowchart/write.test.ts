@@ -79,6 +79,13 @@ describe('writing Mermaid', () => {
     expect(topology(p.data)).toEqual([['end_', 'two_words_2', undefined], ['two_words_2', 'x_y', undefined]]);
   });
 
+  it('keeps ids that differ from a keyword only in case, which a flowchart reads as ids', () => {
+    const data: DiagramData = { nodes: [{ id: 'Start' }, { id: 'End' }, { id: 'GRAPH' }, { id: 'Style' }], edges: [{ from: 'Start', to: 'End' }] };
+    const p = back(pageOf(data));
+    expect(p.data.nodes.map((n) => n.id)).toEqual(['Start', 'End', 'GRAPH', 'Style']);
+    expect(topology(p.data)).toEqual([['Start', 'End', undefined]]);
+  });
+
   it('keeps ids in other scripts, which a flowchart reads', () => {
     const data: DiagramData = { nodes: [{ id: 'café' }, { id: '日本' }, { id: 'Ωmega_2' }], edges: [{ from: 'café', to: '日本' }] };
     const p = back(pageOf(data));

@@ -36,7 +36,7 @@ class MermaidWriter {
   constructor(readonly out: GraphOut) {
     const items = [...out.page.data.nodes.map((n) => n.id), ...out.clusterIds];
     const edgeIds = out.edges.flatMap((e) => (e.id !== undefined ? [e.id] : []));
-    this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS], id: FLOW_ID });
+    this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS], id: FLOW_ID, anyCase: false });
     this.named = this.namedEdges(items.map((id) => this.id(id)));
   }
 
