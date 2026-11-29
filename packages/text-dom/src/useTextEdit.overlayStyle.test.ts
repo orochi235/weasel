@@ -257,8 +257,9 @@ describe('useTextEdit — alignment on the overlay', () => {
     const { result } = renderHook(() => useTextEdit(h.opts));
     act(() => result.current.startEdit('a'));
     const overlay = getOverlay(h.container)!;
-    expect(overlay.style.direction).toBe('');
     expect(overlay.style.getPropertyValue('unicode-bidi')).toBe('plaintext');
+    // A paragraph with no strong character falls back to LTR, as the canvas's, not to the page's direction.
+    expect(overlay.style.direction).toBe('ltr');
   });
 
   it('leaves a reading-order alignment to the browser when the direction is the text\'s', () => {
