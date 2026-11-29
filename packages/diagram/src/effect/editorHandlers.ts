@@ -98,7 +98,10 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
       const id = b.wireOf(c.edge);
       const { look, specs } = now();
       if (id === undefined) return null;
-      if (look === 'nodeGraph') return setWireRoute(d, id, c.waypoints);
+      if (look === 'nodeGraph') {
+        const next = setWireRoute(d, id, c.waypoints);
+        return next === d ? null : next;
+      }
       if (c.waypoints.length === 0) {
         const routes = d.lookRoutes?.[look];
         const was = routes && getOwn(routes, id);

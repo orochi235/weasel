@@ -1,5 +1,5 @@
 import type { Vec2 } from '@weasel-js/core/math';
-import { freshId, setOwn } from '@weasel-js/registry';
+import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 import type { DiagramLabel } from '../labelTrait';
 import { pruneClusters } from './clusterEdit';
 import { pruneLookRoutes } from './lookRoutes';
@@ -76,10 +76,13 @@ export function setWireLabel(doc: EffectDoc, wire: string, placement: DiagramLab
   return Object.keys(labels).length > 0 ? { ...rest, labels } : rest;
 }
 
-/** Routes wire `wire` through `points`; none clears its route. */
+/** Routes wire `wire` through `points`; none clears its route, and returns `doc` itself when it has none. */
 export function setWireRoute(doc: EffectDoc, wire: string, points: readonly Vec2[]): EffectDoc {
+  if (points.length === 0 && (doc.routes === undefined || getOwn(doc.routes, wire) === undefined)) return doc;
   const { [wire]: _was, ...rest } = doc.routes ?? {};
-  return { ...doc, routes: points.length > 0 ? { ...rest, [wire]: points.map((p) => ({ x: p.x, y: p.y })) } : rest };
+  const routes = points.length > 0 ? { ...rest, [wire]: points.map((p) => ({ x: p.x, y: p.y })) } : rest;
+  const { routes: _all, ...others } = doc;
+  return Object.keys(routes).length > 0 ? { ...others, routes } : others;
 }
 
 /** Mints an id when the wire has none. */
