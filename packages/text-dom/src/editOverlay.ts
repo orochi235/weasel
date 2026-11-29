@@ -5,6 +5,7 @@ import { timerScheduler } from '@weasel-js/ui-input';
 import { domToRuns } from './domRuns';
 import { seedDraft, type EditDraft } from './overlayDraft';
 import { holdForFaces, installSelectionStyle, openingRange } from './overlayOpen';
+import { selectOffsets } from './overlaySelection';
 import { mountOverlayBoxes, placeOverlay, type OverlayBoxes } from './overlayPlace';
 import { applyOverlayStyle } from './overlayStyle';
 import type { TextEditClipRect, TextEditScreenPose, TextEditSelection } from './textEditTypes';
@@ -86,8 +87,8 @@ export function openEditOverlay(
   // moves the selection (jsdom collapses to the start; browsers vary).
   boxes.scroller.focus();
   const sel = window.getSelection();
-  sel?.removeAllRanges();
-  sel?.addRange(range);
+  if (typeof caret === 'object' && caret.backward) selectOffsets(overlay, caret);
+  else { sel?.removeAllRanges(); sel?.addRange(range); }
 
   return {
     overlay, boxes, draft, place,

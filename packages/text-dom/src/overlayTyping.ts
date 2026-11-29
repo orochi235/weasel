@@ -27,7 +27,7 @@ import { changeKind, historyInput, type OverlayHistory } from './overlayHistory'
 function resplitSmallCaps(overlay: HTMLElement, base: OverlayRunBase, e?: Event): void {
   if (e instanceof InputEvent && e.isComposing) return;
   const at = readSelectionOffsets(overlay);
-  if (normalizeSmallCaps(overlay, base) && at) selectOffsets(overlay, at.start, at.end);
+  if (normalizeSmallCaps(overlay, base) && at) selectOffsets(overlay, at);
 }
 
 /** Whether `ie` names a range of its own to replace, apart from a collapsed caret. */
@@ -112,8 +112,9 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const runs = domToRuns(overlay);
     const next = replaceRunRange(runs, at.start, at.end, styledForRange(pasted, runs, at, armedFor(host, at)));
     const after = at.start + runsToPlainText(pasted).length;
-    writeRunsPreservingSelection(overlay, next, after, after, host.base());
-    host.onWritten({ start: after, end: after });
+    const caret = { start: after, end: after };
+    writeRunsPreservingSelection(overlay, next, caret, host.base());
+    host.onWritten(caret);
     host.onEdited();
   };
 
@@ -163,8 +164,9 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const runs = domToRuns(overlay);
     const next = replaceRunRange(runs, at.start, at.end, styledForRange([{ text }], runs, at, pending));
     const after = at.start + text.length;
-    writeRunsPreservingSelection(overlay, next, after, after, host.base());
-    host.onWritten({ start: after, end: after });
+    const caret = { start: after, end: after };
+    writeRunsPreservingSelection(overlay, next, caret, host.base());
+    host.onWritten(caret);
     host.onEdited();
   };
 
@@ -190,7 +192,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const typed = runsToPlainText(domToRuns(overlay)).slice(armed.start, end);
     const runs = replaceRunRange(domToRuns(overlay), armed.start, end, []);
     const next = replaceRunRange(runs, armed.start, armed.start, styledForRange([{ text: typed }], runs, at, armed.pending));
-    writeRunsPreservingSelection(overlay, next, end, end, host.base());
+    writeRunsPreservingSelection(overlay, next, { start: end, end }, host.base());
     host.onWritten({ start: end, end });
     host.onEdited();
   };

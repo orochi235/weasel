@@ -20,6 +20,9 @@ export type StyleToggle = FlagKey | 'super' | 'sub';
 export interface TextEditSelection {
   start: number;
   end: number;
+  /** `true` when the selection was made toward `start`, so its focus (the end Shift+arrow moves) is there. Absent on
+   *  a caret or a selection made forward. */
+  backward?: boolean;
 }
 
 /** Screen-space pose passed to `useTextEdit` so the overlay can be placed and sized in CSS pixels. */

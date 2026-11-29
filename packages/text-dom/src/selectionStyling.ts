@@ -108,7 +108,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
         ? setFlagOverRange(runs, styleOf(id) ?? {}, range.start, range.end, key, false)
         : clearScriptOverRange(runs, styleOf(id) ?? {}, range.start, range.end);
       const resolved = restyleNode(overlay, id, r.style);
-      writeRunsPreservingSelection(overlay, r.runs, range.start, range.end, resolved);
+      writeRunsPreservingSelection(overlay, r.runs, range, resolved);
       publishRange(overlay, range);
       // The rewrite raised the key on every existing run, so a caret sitting
       // at the end of one is now *inside* that span and the next character
@@ -135,7 +135,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     }
 
     const next = applyStyleToRange(runs, range.start, range.end, patch);
-    writeRunsPreservingSelection(overlay, next, range.start, range.end, baseRef.current);
+    writeRunsPreservingSelection(overlay, next, range, baseRef.current);
     restoreOverlayFocus(overlay, range, focusRef.current);
     // Republish from the range we just styled, not from the DOM selection:
     // when the patch came from chrome the selection is in that control.

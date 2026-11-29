@@ -55,7 +55,7 @@ export function createOverlayEdits(
     },
     write: ({ runs, selection: at, style: held }) => {
       const base = host.restyle(held);
-      writeRunsPreservingSelection(overlay, runs, at.start, at.end, base);
+      writeRunsPreservingSelection(overlay, runs, at, base);
       holder.reseed(runs);
       written(at);
       edited();
