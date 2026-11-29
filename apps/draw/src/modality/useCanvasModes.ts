@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/core';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { DrawScene } from '../drawDocument';
-import { enterModeOn } from './enterModeOn';
+import { canEnterModeOn, enterModeOn } from './enterModeOn';
 import type { ModeMachine } from './machine';
 import { modalityShortcuts } from './shortcuts';
 
@@ -51,7 +51,8 @@ export function useCanvasModes(
   }), [machine, entry]);
 
   const triggers = useMemo(() => createModeTriggersContribution(machine.registry, {
-    canEnter: (id, target) => !(id === 'path-edit' && hasEditablePath(scene.get(asNodeId(target)))),
+    canEnter: (id, target) => canEnterModeOn(machine, id, target)
+      && !(id === 'path-edit' && hasEditablePath(scene.get(asNodeId(target)))),
     enter: (id, target) => enterModeOn(machine, id, target),
   }), [machine, scene]);
 
