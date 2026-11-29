@@ -226,15 +226,16 @@ export function buildSceneTree<
     const bucket = forLayer === undefined || node.layer === forLayer
       ? buckets.get(node.layer) : undefined;
     const v = planeViews?.get(node.layer) ?? view;
-    const drawn = bucket && drawnPose ? drawnPose(node, pose) : pose;
-    const pick = lod?.pick(node, pose, v) ?? null;
+    // One pose for everything the node draws: its rung, its cull, its paint and its clip.
+    const drawn = drawnPose ? drawnPose(node, pose) : pose;
+    const pick = lod?.pick(node, drawn, v) ?? null;
     if (pick?.rung === 'none') return;
     const { under: self, over } = splitOverChildren(
       bucket && (copied || !culled?.(node, drawn, v)) ? drawOne(node, drawn, v, pick?.rung) : [],
     );
 
     let ownClip: ChainEntry | null = null;
-    const clip = ownClipOf(node as ClipBearing<TPose>, pose, () => derivedPathOf?.(node, pose), shapes, meanScale(v.scale));
+    const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));
     if (clip) {
       ownClip = { path: clip, layer: node.layer };
     }

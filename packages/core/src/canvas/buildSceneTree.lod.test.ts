@@ -1,0 +1,80 @@
+/** How the scene walk's level of detail, output grid and copies agree on what one node draws. */
+import { describe, expect, it } from 'vitest';
+import { translate, type Affine } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from 'core/viewport/view';
+import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
+import type { LodWalk } from './lod/lodWalk';
+
+type Pose = { x: number; y: number; width: number; height: number };
+type TNode = {
+  id: string; layer: string; kind: string; parent: string | null; pose: Pose;
+  clipFromPose?: (p: Pose) => { kind: 'rect'; x: number; y: number; width: number; height: number };
+  copiesFromPose?: () => readonly Affine[];
+};
+
+const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
+function adapterOf(nodes: TNode[], layers: { id: string; visible: boolean }[]): HierarchicalAdapter<TNode, Pose> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  return {
+    getLayers: () => layers,
+    getNode: (id) => byId.get(id),
+    getChildren: (parent) => nodes.filter((n) => n.parent === parent).map((n) => n.id),
+    getPose: (id) => byId.get(id)!.pose,
+  };
+}
+
+/** A walk that shows `rung` for `id`, skipping its children for anything but `full`, and records each pose asked. */
+function lodFor(id: string, rung: string): LodWalk<TNode, Pose> & { asked: Pose[] } {
+  const asked: Pose[] = [];
+  return {
+    asked,
+    pick: (node, pose) => {
+      if (node.id !== id) return null;
+      asked.push(pose);
+      return { rung, skip: rung !== 'full' };
+    },
+    end: () => {},
+  };
+}
+
+/** Every painted label with the translation and clips above it. */
+function painted(cmds: readonly DrawCommand[]): Array<{ label: string; dx: number; clip?: unknown }> {
+  const out: Array<{ label: string; dx: number; clip?: unknown }> = [];
+  const walk = (c: DrawCommand, dx: number, clip: unknown): void => {
+    if (c.kind === 'group') {
+      for (const child of c.children) walk(child, dx + (c.transform ? c.transform[6]! : 0), c.clip ?? clip);
+    } else if (c.kind === 'path') {
+      out.push({ label: (c.fill?.paint as { color: string }).color, dx, ...(clip ? { clip } : {}) });
+    }
+  };
+  for (const c of cmds) walk(c, 0, undefined);
+  return out;
+}
+
+const drawOne = (node: TNode, pose: Pose, _v: View, rung?: string): DrawCommand[] => [
+  { kind: 'path', path: { kind: 'rect', ...pose }, fill: { paint: { kind: 'solid', color: rung ? `${node.id}:${rung}` : node.id } } },
+];
+
+const box: Pose = { x: 0, y: 0, width: 10, height: 10 };
+const snap = (_n: TNode, p: Pose): Pose => ({ ...p, x: Math.round(p.x / 4) * 4 });
+
+describe('the pose a node draws at', () => {
+  it('builds its clip from where it is drawn, not from its unsnapped pose', () => {
+    const nodes: TNode[] = [
+      { id: 'frame', layer: 'a', kind: 'group', parent: null, pose: { ...box, x: 1.5 }, clipFromPose: (p) => ({ kind: 'rect', ...p }) },
+      { id: 'leaf', layer: 'a', kind: 'mark', parent: 'frame', pose: box },
+    ];
+    const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, undefined, undefined, undefined, snap);
+    expect(painted(out).find((p) => p.label === 'leaf')?.clip).toEqual({ kind: 'rect', ...box, x: 0 });
+  });
+
+  it('picks its rung at the pose it is drawn at', () => {
+    const nodes: TNode[] = [{ id: 'n', layer: 'a', kind: 'mark', parent: null, pose: { ...box, x: 1.5 } }];
+    const lod = lodFor('n', 'full');
+    buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, undefined, undefined, undefined, snap,
+      VIEW, undefined, undefined, lod);
+    expect(lod.asked).toEqual([{ ...box, x: 0 }]);
+  });
+});
