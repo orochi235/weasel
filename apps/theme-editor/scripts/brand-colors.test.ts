@@ -80,6 +80,14 @@ describe('parseCopic', () => {
     expect(() => parseCopic([{ ...marker, name: undefined }])).toThrow(/B00 has no name/);
   });
 
+  it('keeps a marker whose number is 0', () => {
+    expect(parseCopic([{ ...marker, number: 0 }])).toEqual([{ name: 'Frost Blue', code: '0', hex: '#c4fafe' }]);
+  });
+
+  it('throws on a code that two markers share', () => {
+    expect(() => parseCopic([marker, { ...marker, name: 'Other' }])).toThrow(/Copic B00 appears twice/);
+  });
+
   it('throws on a sampled colour that is not a 6-digit hex', () => {
     expect(() => parseCopic([{ ...marker, extractedColor: 'rgb(1,2,3)' }])).toThrow(/B00.*not a #rrggbb hex/);
     expect(() => parseCopic([{ ...marker, extractedColor: '#fff' }])).toThrow(/not a #rrggbb hex/);

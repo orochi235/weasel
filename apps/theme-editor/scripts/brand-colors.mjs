@@ -100,10 +100,13 @@ export function copicCodeOrder(a, b) {
 
 /** meodai/copic-colors' `colors.json` to the marker rows, in code order. */
 export function parseCopic(all) {
+  const seen = new Set();
   return all
-    .filter((c) => c.extractedColor && c.number)
+    .filter((c) => c.extractedColor && c.number != null && c.number !== '')
     .map((c) => {
       const code = String(c.number);
+      if (seen.has(code)) throw new Error(`gen-brand-colors: Copic ${code} appears twice`);
+      seen.add(code);
       // A row the generated file's types reject is an upstream change to look at, not one to write.
       if (typeof c.name !== 'string' || !c.name) throw new Error(`gen-brand-colors: Copic ${code} has no name`);
       const hex = String(c.extractedColor).toLowerCase();
