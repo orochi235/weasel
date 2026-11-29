@@ -1,0 +1,432 @@
+{
+ "run": 38,
+ "area": "labkit.clock",
+ "commit": "302c763bd8e69466d37da74fdc7a583589a50081",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-11-29T00:39:45.641Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "302c763bd8e69466d37da74fdc7a583589a50081",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx",
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/contexts.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useLabClocks.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportControl.ts",
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/runTo.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] HeldClock at its opening time never draws a frame (scour): fixed cf669828b2",
+     "sha": "cf669828b2"
+    },
+    {
+     "id": "D18",
+     "verdict": "not a defect",
+     "line": "[D18] HeldClock at a pass boundary of a loop shows the next pass's start (scour): not a defect (no longer applies). `Sequence` never calls `sweep.at`, so ClockFrames only holds walked frames. On a loop, `framesSweep` places a pass boundary at the next pass's start, and so does the clock's own `seek` default, so `at={k*duration}` reading phase 0 of pass k+1 matches both.",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] A clock that is neither seekable nor stepped warns once per frame and per re-render (scour): fixed cf669828b2",
+     "sha": "cf669828b2"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] HeldClock opens a new clock and mix on every `at` (scour): fixed cf669828b2",
+     "sha": "cf669828b2"
+    },
+    {
+     "id": "D17",
+     "verdict": "not a defect",
+     "line": "[D17] ClockFrames with passes=\"all\" on an endless loop never stops (scour): not a defect (no longer applies). `Sequence` walks a sweep through `stepsOf(sweep, cap)`, which stops at `cap` (default `SWEEP_CAP`, 256), so the render ends.",
+     "sha": null
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] A clockless trial resolves the focused trial's clock or the lab's (scour): fixed b56ba86490",
+     "sha": "b56ba86490"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] A non-seekable clock held before its `start` stays at the start without a warning (scour): fixed cf669828b2. Strict call: it warns once per declaration and shows where it opens. Recorded in `docs/unruled.md`.",
+     "sha": "cf669828b2"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] A reopened lab clock stays clamped when its span later grows (scour): fixed 0c248767c7",
+     "sha": "0c248767c7"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] A transport key that changes nothing marks the clock touched and stops replay (scour): fixed 5413517ac7",
+     "sha": "5413517ac7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] `Infinity` on a looping non-seekable clock makes runTo loop forever (scour): fixed 98e33f01a5. Strict call: it runs to the end of a run that ends and throws a `RangeError` for an endless one, as `seek` does. Recorded in `docs/unruled.md`. I could not reproduce the hang as a failing test, because a synchronous infinite loop can't be timed out, so the new test only checks the fixed behavior.",
+     "sha": "98e33f01a5"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour38-labkit.clock-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 481,
+     "total": 481
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.792900999999999,
+   "minutes": 23.525766666666666
+  },
+  {
+   "n": 2,
+   "on": "f72b3ad94d6afd56d9edcb0787761bfa7c05870f",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts",
+      "packages/labkit/src/clock/useTransportControl.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/HeldClock.tsx",
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/useLabClocks.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/hooks.ts",
+      "packages/labkit/src/clock/useTransportControl.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/useLabClocks.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] Transport keys fire on a focused tab, listbox, grid, menu, or toolbar (scour): fixed 8d673ccb84",
+     "sha": "8d673ccb84"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] A focused button blocks every transport key, not just Space and Enter (scour): fixed 8d673ccb84",
+     "sha": "8d673ccb84"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] Which transport answers depends on mount order, not on the key's trial (scour): fixed 9d320ffe60",
+     "sha": "9d320ffe60"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] With no trial focused, in-trial transports answer keys from outside every trial (scour): fixed 9d320ffe60",
+     "sha": "9d320ffe60"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] `<` and `>` are swallowed at the ends of the speed list (scour): fixed f1c96336fb. The key now stays free for other bindings. The finding's other half, that this marked the clock as worked and canceled replay, did not happen: `touching` only marks the clock when something changed.",
+     "sha": "f1c96336fb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] A live trial clock ignores new `seekable`, `step`, `speeds`, or `start` (scour): fixed 0817db5085. I followed it with 1b0c3d5e2b-style lint commit, \"keep a trial clock's last declaration in a ref rather than on the hook's value\", because the gate's react-hooks/immutability rule refused the first version.",
+     "sha": "0817db5085"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] A stored position the declaration refuses throws while opening the clock (scour): fixed 415c86ef4a",
+     "sha": "415c86ef4a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] The clock hooks call useSyncExternalStore without a server snapshot (scour): fixed cbf311b2ae. The fix also covers `keyClaims.ts`'s `useClaimed`, which the transport keys depend on.",
+     "sha": "cbf311b2ae"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] A playing clock reopens where Play was pressed, not where it had reached (scour): fixed 66f31a0ad2",
+     "sha": "66f31a0ad2"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour38-labkit.clock-b2",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 482,
+     "total": 482
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.1658762,
+   "minutes": 31.134416666666667
+  },
+  {
+   "n": 3,
+   "on": "e9a41aac8e960510c1118c677bb09cf58de26a5c",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/clock/transportHold.ts",
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "not a defect",
+     "line": "[D24] Play on a reversed run with `loop` below 1 seeks to the wrong end (scour): not a defect (no longer applies). `spanOf` in `trialClock.ts` now clamps to at least one pass with `Math.max(1, loop)`, and the existing test \"plays a run played out backward again from the end of its one pass\" covers it.",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Play does nothing on an endless loop played backward to its start (scour): fixed 48956acc12",
+     "sha": "48956acc12"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] Scrub bar and End run past the shorter last pass of a fractional loop (scour): fixed c8db320a48",
+     "sha": "c8db320a48"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] Playhead computed as `phase * duration` instead of the clock's shown time (scour): fixed 5b648514c8. The playhead now reads `shownInPass`, so the shown time has one definition. I couldn't get the two formulas to disagree on random values or pass-boundary seeks, so the new test pins the shared definition rather than failing before the fix, and no changeset was written.",
+     "sha": "5b648514c8"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] Played-out seekable clock replays from 0 instead of its declared start (scour): fixed fa49bff343 and 7a9de37de9. It now replays through `reset`, and a clock that opens at its `'end'` falls back to 0. The 2026-11-20 entry in `docs/unruled.md` is amended to match.",
+     "sha": "fa49bff343"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `toggle` and the other actions use values captured when the control was made (scour): fixed b31583f4e9. It's the general fix: every action reads the live rate, and `setSpeed`, `setBackward`, `play` and `speedStep` build on one held copy, so a direction set after a speed no longer puts the old speed back.",
+     "sha": "b31583f4e9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Transport shows the held speed instead of the rate a playing clock runs at (scour): fixed e16bb7c875. This needed a behavior call nobody had made, so I made the strict one and recorded it in `docs/unruled.md` (2026-11-28). The hold takes the speed and direction of any rate a playing clock is given, a direct `clock.rate` write included. A declared speed the hold follows is applied to a playing clock at once.",
+     "sha": "e16bb7c875"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour38-labkit.clock-b3",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 475,
+     "total": 475
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.5436656000000002,
+   "minutes": 16.775183333333334
+  }
+ ]
+}
