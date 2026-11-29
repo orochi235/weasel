@@ -31,6 +31,9 @@ export function pruneClusters(
   }
 }
 
+/** Whether cluster `id` has a box of its own, which keeps it when an edit empties it. */
+const boxed = (doc: EffectDoc, id: string): boolean => doc.clusterBoxes !== undefined && getOwn(doc.clusterBoxes, id) !== undefined;
+
 /** The cluster holding `id` directly, if any. */
 const parentOf = (clusters: readonly EffectCluster[], id: string) => clusters.find((g) => g.members.includes(id));
 
@@ -75,7 +78,7 @@ export function clusterStages(doc: EffectDoc, given: readonly string[], label?: 
   const shared = parents.size === 1 ? [...parents][0] : undefined;
   const taken = new Set(ids);
   const made: EffectCluster = { id, ...(label ? { label } : {}), members: [...ids] };
-  const rest = shared === undefined ? pruneClusters(clusters, taken) : clusters.map((g) => {
+  const rest = shared === undefined ? pruneClusters(clusters, taken, (g) => boxed(doc, g)) : clusters.map((g) => {
     if (g.id !== shared) return g;
     const at = g.members.findIndex((m) => taken.has(m));
     const members = g.members.filter((m) => !taken.has(m));
@@ -123,8 +126,7 @@ export function moveToCluster(doc: EffectDoc, given: readonly string[], cluster:
   if (cluster !== null && (!clusters.some((g) => g.id === cluster) || given.some((id) => within(clusters, cluster, id)))) return doc;
   const ids = outermost(clusters, given);
   const moving = new Set(ids);
-  const boxed = (id: string) => id === cluster || (doc.clusterBoxes !== undefined && getOwn(doc.clusterBoxes, id) !== undefined);
-  const left = pruneClusters(clusters, moving, boxed);
+  const left = pruneClusters(clusters, moving, (id) => id === cluster || boxed(doc, id));
   const placed = cluster === null ? left : left.map((g) => (g.id === cluster ? { ...g, members: [...g.members, ...ids] } : g));
   return withClusters(doc, placed);
 }

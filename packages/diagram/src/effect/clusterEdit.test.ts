@@ -41,6 +41,17 @@ describe('clusterStages', () => {
     expect(cluster(next, 'outer')!.members).toEqual(['inner']);
   });
 
+  it('keeps a boxed cluster it empties, as a move out of it does', () => {
+    const doc: EffectDoc = {
+      ...DOC,
+      pipeline: { ...DOC.pipeline, clusters: [{ id: 'P', members: ['a'] }] },
+      clusterBoxes: { P: { x: 0, y: 0, width: 50, height: 50 } },
+    };
+    const next = clusterStages(doc, ['a', 'b']);
+    expect(cluster(next, 'P')!.members).toEqual([]);
+    expect(next.clusterBoxes?.P).toEqual(doc.clusterBoxes!.P);
+  });
+
   it('mints an id no stage or cluster has', () => {
     const taken: EffectDoc = { ...DOC, pipeline: { ...DOC.pipeline, stages: [...DOC.pipeline.stages, stage('cluster')] } };
     expect(nextClusterId(taken.pipeline)).toBe('cluster-2');
