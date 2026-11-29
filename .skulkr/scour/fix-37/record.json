@@ -1,0 +1,155 @@
+{
+ "run": 37,
+ "area": "core.core.layers",
+ "commit": "302c763bd8e69466d37da74fdc7a583589a50081",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-11-29T00:38:10.919Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "302c763bd8e69466d37da74fdc7a583589a50081",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileSplit.ts",
+      "packages/tiles/src/pyramid.ts",
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileSplit.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileSplit.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/gateLayer.ts",
+      "packages/core/src/core/layers/render.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/render.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/redrawSource.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] tile pyramid keeps its first frame's maxLevel, fadeMs, and bounds (scour): fixed b6b6b3ef93",
+     "sha": "b6b6b3ef93"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] each extra tiled layer bakes one more tile past the shared budget (scour): fixed b2565921f4",
+     "sha": "b2565921f4"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] the edit drawn live over a stale tile leaves the old content showing (scour): fixed d6186605f0",
+     "sha": "d6186605f0"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] a part-baked tile is canceled by the next tile asked for in the same frame (scour): fixed 96fd97db57",
+     "sha": "96fd97db57"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] a draw that throws during a part bake leaves a hole in the finished tile (scour): fixed b9b86022d8",
+     "sha": "b9b86022d8"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] damage that meets only a tile's gutter doesn't cancel its part bake (scour): fixed 51187e1655",
+     "sha": "51187e1655"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a hidden gated tiled layer still paints its held tiles (scour): fixed 7db98a4cd9",
+     "sha": "7db98a4cd9"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] a screen-space tiled layer reports an error every frame with a host and draws live without one (scour): fixed 0b578859d0",
+     "sha": "0b578859d0"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] subscribeToSources leaks listeners when a subscribe throws, and skips the rest when an unsubscribe throws (scour): fixed efb6b8bc7f",
+     "sha": "efb6b8bc7f"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour37-core.core.layers-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2600,
+     "total": 2600
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.373275000000001,
+   "minutes": 27.70815
+  }
+ ]
+}
