@@ -21,3 +21,20 @@ describe('ActionsRegistry.begin', () => {
     expect(outer).not.toHaveBeenCalled();
   });
 });
+
+describe('ActionsRegistry.begin under a tuning', () => {
+  it('hands the tuning’s params to a start and an update that carry none', () => {
+    const node = new ActionsNode(null, true, () => null);
+    node.registry.setDispatcher(createDispatcher({ getAction: (id) => node.registry.list().find((a) => a.id === id) }));
+    const seen: unknown[] = [];
+    node.registry.register({
+      id: 'test.opacity', label: 'Opacity',
+      invoker: { timing: 'ongoing', start: (ctx) => { seen.push(ctx.params); return { onMove: (m) => { seen.push(m.params); }, onEnd: () => {} }; } },
+    });
+    node.registry.tune(dynamicActionId('test.opacity'), { params: { step: 0.1 } });
+    const control = node.registry.begin(dynamicActionId('test.opacity'))!;
+    control.update();
+    control.update({ value: 2 });
+    expect(seen).toEqual([{ step: 0.1 }, { step: 0.1 }, { step: 0.1, value: 2 }]);
+  });
+});

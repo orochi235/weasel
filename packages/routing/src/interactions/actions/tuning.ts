@@ -76,11 +76,13 @@ function wrapInvoker(invoker: Invoker, params: ActionParams): Invoker {
     : {
         ...invoker,
         start: (ctx, opts) => {
-          const handle = invoker.start(ctx.params ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(params, opts?.params) });
+          // Only a UI-driven start carries `ctx.params`, and then each of its updates takes the tuning too.
+          const driven = ctx.params !== undefined;
+          const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(params, opts?.params) });
           const { onMove } = handle;
-          if (!onMove) return handle;
+          if (!onMove || !driven) return handle;
           return handleWith(handle, {
-            onMove: (moveCtx) => onMove.call(handle, moveCtx.params ? { ...moveCtx, params: base(moveCtx.params) } : moveCtx),
+            onMove: (moveCtx) => onMove.call(handle, { ...moveCtx, params: base(moveCtx.params) }),
           });
         },
       };

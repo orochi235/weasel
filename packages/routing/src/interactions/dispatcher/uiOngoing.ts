@@ -89,7 +89,8 @@ export function createUiOngoing(
       try {
         // Params go through both `ctx.params` (the UI-driven channel) and
         // `BindingOptions.params` (the gesture-driven channel).
-        handle = action.invoker.start(uiInvocationCtx(deps, params), { params });
+        // `ctx.params` is set even when empty: it is what marks the start as UI-driven.
+        handle = action.invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
         return null;

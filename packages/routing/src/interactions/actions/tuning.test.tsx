@@ -55,7 +55,7 @@ describe('tuneAction', () => {
     const handle = tuned.invoker.start({ ...ctx, params: { color: '#f00' } }, { params: { color: '#f00' } });
     handle.onMove?.({ ...ctx, params: { color: '#0f0' } });
     handle.onMove?.(ctx);
-    expect(moves).toEqual([{ alpha: 0.5, color: '#0f0' }, undefined]);
+    expect(moves).toEqual([{ alpha: 0.5, color: '#0f0' }, { alpha: 0.5 }]);
   });
 
   it("hands an ongoing action a thunk that stays live through the gesture", () => {
