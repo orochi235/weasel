@@ -2,6 +2,7 @@ import type { Op } from '@weasel-js/core';
 import { commitRunOps, reduceBehaviorEnd } from '@weasel-js/core';
 import { draggedStoredPose } from '../delta';
 import { landedDescendantOps } from '../landedDescendants';
+import { landingDataOps } from './geometryData';
 import type { MoveSession } from '../session';
 import { rootTranslateOps, translateOps } from '../translate';
 
@@ -47,7 +48,8 @@ export function commitMove(input: CommitInput): boolean {
       },
       ops,
     );
-    return commitRunOps(session, session.lifecycle, [...ops, ...followers]);
+    const moved = [...ops, ...followers];
+    return commitRunOps(session, session.lifecycle, [...moved, ...landingDataOps(session, moved, session.lifecycle.label)]);
   };
 
   // Behavior pipeline owns the commit if any behavior returns non-undefined.

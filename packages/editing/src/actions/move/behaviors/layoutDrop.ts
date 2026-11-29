@@ -70,9 +70,6 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       // Layout drop commit — takes precedence over reparent-on-drop when a
       // layout container accepted the drag this gesture. One placement per
       // dragged child, replayed in the order the preview resolved them.
-      // TODO: geometryProjection for drop-reflow — left pose-only because the
-      // reflow distributes per-child poses with no single global delta; not
-      // exercised by the geometry contract gate.
       if (drop?.pass) return orAbort(layoutDropOps(session, drop.pass));
       const release = layoutReleaseOps(session, delta, drop?.dropCenter ?? null, end.pointer);
       return release === undefined ? undefined : orAbort(release);
