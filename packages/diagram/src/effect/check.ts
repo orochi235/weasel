@@ -123,14 +123,23 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   });
   const holder = new Map<string, string>();
   for (const cluster of clusters) {
+    const named = new Set<string>();
     for (const member of cluster.members) {
+      if (named.has(member)) {
+        out.push({
+          kind: 'duplicate-member', cluster: cluster.id, ...(stages.has(member) ? { stage: member } : {}),
+          message: `Group "${cluster.id}" names "${member}" twice.`,
+        });
+        continue;
+      }
+      named.add(member);
       if (!stages.has(member) && !clusterIds.has(member)) {
         out.push({ kind: 'missing-member', cluster: cluster.id, message: `Group "${cluster.id}" names "${member}", which is neither a stage nor a group.` });
         continue;
       }
       const first = holder.get(member);
       if (first === undefined) holder.set(member, cluster.id);
-      else if (first !== cluster.id) {
+      else {
         out.push({
           kind: 'duplicate-member', cluster: cluster.id, ...(stages.has(member) ? { stage: member } : {}),
           message: `Group "${cluster.id}" names "${member}", which group "${first}" already holds.`,

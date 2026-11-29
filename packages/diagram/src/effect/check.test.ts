@@ -76,6 +76,12 @@ describe('checkPipeline', () => {
     expect(nested.map((x) => [x.kind, x.cluster, x.stage])).toEqual([['duplicate-member', 'k', undefined]]);
   });
 
+  it('names a cluster that names one member twice', () => {
+    const twice = checkPipeline({ ...OK, clusters: [{ id: 'g', members: ['blur', 'blur'] }] });
+    expect(twice.map((x) => [x.kind, x.cluster, x.stage, x.message]))
+      .toEqual([['duplicate-member', 'g', 'blur', 'Group "g" names "blur" twice.']]);
+  });
+
   it('names a wire whose id an earlier wire has', () => {
     const w = { ...OK.wires[0]!, id: 'w1' };
     expect(checkPipeline({ ...OK, wires: [w, { ...w }] }).map(({ message: _m, ...rest }) => rest))
