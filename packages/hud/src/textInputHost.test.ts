@@ -167,6 +167,17 @@ describe('the hidden text input', () => {
     expect(e.composed).toEqual([]);
   });
 
+  it('moves the input with the canvas when the page scrolls mid-edit', () => {
+    const e = editor();
+    hud.add(e.w);
+    hud.focus(e.w);
+    e.setEditing(true);
+    expect(input().style.top).toBe('40px');
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -100, 0, 0));
+    document.dispatchEvent(new Event('scroll'));
+    expect(input().style.top).toBe('-60px');
+  });
+
   it('does not pull focus in when the canvas does not hold it', () => {
     const e = editor();
     hud.add(e.w);

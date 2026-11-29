@@ -36,7 +36,22 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   let source: { widget: Widget; text: HudTextInput; off(): void } | null = null;
   const target = () => source?.text;
 
+  let rect: { x: number; y: number; width: number; height: number } | null = null;
+  // The input is the page's, fixed in client px; the widget's rect is the canvas's CSS px.
+  const place = () => {
+    if (!rect) return;
+    const { left, top, scale } = layoutBoxOf(element);
+    Object.assign(input.style, {
+      left: `${left + rect.x * scale.x}px`, top: `${top + rect.y * scale.y}px`,
+      width: `${rect.width * scale.x}px`, height: `${rect.height * scale.y}px`,
+    });
+  };
+  // The canvas moving on the page leaves the caret's canvas rect as it was, so its moves are heard apart.
+  const layout = watchLayout(element, place);
+
   const release = () => {
+    rect = null;
+    layout.stop();
     input.value = '';
     if (doc.activeElement === input) element.focus({ preventScroll: true });
   };
@@ -45,12 +60,9 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     const w = hud.focused;
     const state = w && source?.widget === w && isFocusable(w) ? source.text.read() : null;
     if (!state) { release(); return; }
-    // The input is the page's, fixed in client px; the widget's rect is the canvas's CSS px.
-    const { left, top, scale } = layoutBoxOf(element);
-    Object.assign(input.style, {
-      left: `${left + state.rect.x * scale.x}px`, top: `${top + state.rect.y * scale.y}px`,
-      width: `${state.rect.width * scale.x}px`, height: `${state.rect.height * scale.y}px`,
-    });
+    rect = state.rect;
+    layout.start();
+    place();
     if (state.label) input.setAttribute('aria-label', state.label);
     else input.removeAttribute('aria-label');
     // Only focus the canvas held is handed on: a widget focused from code while the page's focus is elsewhere
@@ -110,6 +122,33 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
       element.removeEventListener('focus', onElementFocus);
       release();
       input.remove();
+    },
+  };
+}
+
+/** Calls `place` while started whenever `element` may have moved in the viewport: a scroll, a resize, or its own resize. */
+function watchLayout(element: HTMLElement, place: () => void): { start(): void; stop(): void } {
+  const win = element.ownerDocument.defaultView;
+  let observer: ResizeObserver | null = null;
+  let on = false;
+  return {
+    start() {
+      if (on || !win) return;
+      on = true;
+      win.addEventListener('scroll', place, { capture: true, passive: true });
+      win.addEventListener('resize', place);
+      if (typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(place);
+        observer.observe(element);
+      }
+    },
+    stop() {
+      if (!on || !win) return;
+      on = false;
+      win.removeEventListener('scroll', place, { capture: true });
+      win.removeEventListener('resize', place);
+      observer?.disconnect();
+      observer = null;
     },
   };
 }
