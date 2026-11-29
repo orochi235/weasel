@@ -51,6 +51,16 @@ describe('useHud', () => {
     expect(api.registerLayer).toHaveBeenCalledTimes(1);
   });
 
+  it('moves to the canvas a different ref holds', () => {
+    const a = makeApi();
+    const b = makeApi();
+    const refA = { current: a };
+    const refB = { current: b };
+    const { rerender } = renderHook(({ ref }) => useHud(ref), { initialProps: { ref: refA } });
+    rerender({ ref: refB });
+    expect(b.registerLayer).toHaveBeenCalledTimes(1);
+  });
+
   it('detaches on unmount', () => {
     const api = makeApi();
     function useHarness() {
