@@ -30,7 +30,7 @@ interface Held {
   handle: TrialClockHandle;
   /** Where a reopened clock stood, when its first run could not reach it. */
   reopenAt: ClockPosition | null;
-  /** The declaration the clock last took up. */
+  /** The declaration the clock opened from. */
   declared: ClockCapability;
 }
 
@@ -43,9 +43,10 @@ function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
   };
 }
 
-/** `held`'s clock opened again from `spec`, where it stands; paused, if it ran backward and `spec` cannot. */
-function reopen(held: Held, spec: ClockCapability): Held {
-  const { duration, origin } = held.declared;
+/** `held`'s clock, last declared `from`, opened again from `spec` where it stands; paused, if it ran backward and
+ *  `spec` cannot. */
+function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
+  const { duration, origin } = from;
   const at = clockPosition(held.handle.clock, duration, origin);
   return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
 }
@@ -136,6 +137,12 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     );
 
   const declaredSpec = useLatest(spec);
+  /** The declaration the clock last took up, by the handle it went to. */
+  const lastDeclared = useRef<{
+    handle: TrialClockHandle;
+    shape: string;
+    spec: ClockCapability;
+  } | null>(null);
   const held = useSeededClock(
     spec ? openingShape(spec) : null,
     record.clock,
@@ -145,23 +152,20 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     },
     (was) => {
       const declared = declaredSpec.current;
-      return declared ? reopen(was, declared) : null;
+      const last = lastDeclared.current;
+      const from = last?.handle === was.handle ? last.spec : was.declared;
+      return declared ? reopen(was, from, declared) : null;
     },
   );
   const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);
 
   const shape = spec ? declaredShape(spec) : null;
-  const lastDeclared = useRef<{
-    handle: TrialClockHandle;
-    shape: string;
-  } | null>(null);
   useLayoutEffect(() => {
     if (!held || !spec || shape === null) return;
     const last = lastDeclared.current;
-    lastDeclared.current = { handle: held.handle, shape };
+    lastDeclared.current = { handle: held.handle, shape, spec };
     if (last?.handle !== held.handle || last.shape === shape) return;
     held.handle.declare(spec);
-    held.declared = spec;
   }, [held, shape, spec]);
 
   useEffect(() => {
