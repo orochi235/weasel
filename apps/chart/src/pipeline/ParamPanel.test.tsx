@@ -31,6 +31,16 @@ describe('ParamPanel', () => {
     expect(radius.control).toMatchObject({ kind: 'number', value: 12, min: 0, max: 50 });
   });
 
+  it('edits only the param it shows, when two share a label and neither has an id', () => {
+    const gain = (value: number) => ({ label: 'gain', value: String(value), control: { kind: 'number' as const, value } });
+    const doc = addStage(EMPTY, { id: 'twin', title: 'Twin', params: [gain(1), gain(2)] });
+    const change = vi.fn();
+    render(<ParamPanel doc={doc} selected="twin" change={change} preview={() => {}} cancel={() => {}} />);
+    fireEvent.change(screen.getAllByRole('slider', { name: 'gain' })[1]!, { target: { value: '7' } });
+    const params = (change.mock.calls[0]![0] as EffectDoc).pipeline.stages[0]!.params!;
+    expect(params.map((p) => p.control)).toMatchObject([{ value: 1 }, { value: 7 }]);
+  });
+
   it('shows a param without a control read-only', () => {
     const doc = addStage(EMPTY, { id: 'odd', title: 'Odd', params: [{ label: 'size', value: '3 px' }] });
     render(<ParamPanel doc={doc} selected="odd" change={() => {}} preview={() => {}} cancel={() => {}} />);

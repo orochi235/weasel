@@ -79,14 +79,14 @@ export function ParamPanel({ doc, selected, cluster, change, preview, cancel }: 
       <PropertyList>
         {stage === undefined && <PropertyNote>Select a stage to edit its params.</PropertyNote>}
         {stage !== undefined && params.length === 0 && <PropertyNote>This stage has no params.</PropertyNote>}
-        {stage !== undefined && params.map((p) => {
-          const key = p.id ?? p.label;
+        {stage !== undefined && params.map((p, i) => {
+          // By position: two params without ids may share a label.
           const edit: ParamEdit = {
-            set: (control) => change(setParam(doc, stage.id, key, control), `Set ${p.label}`),
-            show: (control) => preview(setParam(doc, stage.id, key, control)),
+            set: (control) => change(setParam(doc, stage.id, i, control), `Set ${p.label}`),
+            show: (control) => preview(setParam(doc, stage.id, i, control)),
             cancel,
           };
-          return <ParamField key={key} param={p} edit={edit} />;
+          return <ParamField key={`${stage.id}:${i}`} param={p} edit={edit} />;
         })}
       </PropertyList>
     </PropertyPanel>

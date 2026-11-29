@@ -56,7 +56,7 @@ export function usePipelineCommands(pipeline: PipelineDoc, onReplaced: () => voi
     openPipeline(pipeline, onReplaced).catch(reportFailure('Could not open the file'));
   });
   useSaveCommand(PIPELINE_ACTIONS.save, 'Save', () => {
-    downloadBlob(new Blob([pipelineToJson(pipeline.doc)], { type: 'application/json' }), `pipeline${PIPELINE_FILE_EXTENSION}`);
+    downloadBlob(new Blob([pipelineToJson(pipeline.committed)], { type: 'application/json' }), `pipeline${PIPELINE_FILE_EXTENSION}`);
   });
   useCommand(PIPELINE_ACTIONS.undo, 'Undo', () => pipeline.undo(), {
     enabled: () => can(pipeline.canUndo),

@@ -105,15 +105,16 @@ export function reconnectWire(doc: EffectDoc, id: string, end: 'from' | 'to', to
   }), [id]);
 }
 
-const addressed = (p: EffectParam, key: string) => (p.id ?? p.label) === key;
+const addressed = (p: EffectParam, i: number, key: string | number) => (typeof key === 'number' ? i === key : (p.id ?? p.label) === key);
 
-/** Replaces a param's control and re-formats its display value. */
-export function setParam(doc: EffectDoc, stage: string, param: string, control: EffectParamControl): EffectDoc {
+/** Replaces a param's control and re-formats its display value. `param` is the param's id (its label when it has
+ *  none), which reaches every param answering to it, or its index in the stage's params, which reaches that one. */
+export function setParam(doc: EffectDoc, stage: string, param: string | number, control: EffectParamControl): EffectDoc {
   return withPipeline(doc, {
     stages: doc.pipeline.stages.map((s) =>
       s.id !== stage || !s.params
         ? s
-        : { ...s, params: s.params.map((p) => (addressed(p, param) ? { ...p, control, value: formatParam(control) } : p)) },
+        : { ...s, params: s.params.map((p, i) => (addressed(p, i, param) ? { ...p, control, value: formatParam(control) } : p)) },
     ),
   });
 }

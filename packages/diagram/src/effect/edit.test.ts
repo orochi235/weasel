@@ -112,6 +112,12 @@ describe('edit', () => {
     expect(setParam(d, 'b', 'radius', { kind: 'number', value: 1 }).pipeline.stages[1]!.params![0]!.value).toBe('6.5 px');
   });
 
+  it('setParam by position changes that param alone, though another shares its label', () => {
+    const twins = addStage(empty, { id: 'x', title: 'X', params: [{ label: 'gain', value: '1.0' }, { label: 'gain', value: '2.0' }] });
+    const params = setParam(twins, 'x', 1, { kind: 'number', value: 3 }).pipeline.stages[0]!.params!;
+    expect(params.map((p) => p.value)).toEqual(['1.0', '3.0']);
+  });
+
   it('moveStages sets places', () => {
     expect(moveStages(built(), [{ id: 'b', x: 1, y: 2 }]).places.b).toEqual({ x: 1, y: 2 });
     const places = moveStages(built(), [{ id: '__proto__', x: 3, y: 4 }]).places;

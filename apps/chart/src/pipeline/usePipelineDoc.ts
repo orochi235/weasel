@@ -8,6 +8,9 @@ import { reportPipelineSave } from '../reportFailure';
 export const PIPELINE_STORAGE_KEY = 'weaselchart:pipeline-v1';
 export const PIPELINE_FILE_EXTENSION = '.weaselpipeline.json';
 
+/** How many undo steps the pipeline keeps; each holds two whole docs. */
+export const PIPELINE_HISTORY_LIMIT = 200;
+
 const EMPTY: EffectDoc = { pipeline: { stages: [], wires: [], types: { number: { control: true } } }, places: {} };
 
 /** An empty pipeline, as New makes. */
@@ -28,7 +31,10 @@ export const pipelineFromJson = (text: string): EffectDoc => pipelineFromSaved(J
 
 export interface PipelineDoc {
   doc: EffectDoc;
-  /** Records `next` as one undo step named `label`, from the doc as it was before any preview. */
+  /** The doc without the preview on screen, if one is: what autosave and Save write. */
+  committed: EffectDoc;
+  /** Records `next` as one undo step named `label`, from the doc as it was before any preview; no step when `next`
+   *  is that doc. */
   change: (next: EffectDoc, label: string) => void;
   /** Shows `next` while an edit runs, with no undo step. */
   preview: (next: EffectDoc) => void;
@@ -44,28 +50,37 @@ export interface PipelineDoc {
  *  Held above the mode switch, so the history survives a visit to chart mode. */
 export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): PipelineDoc {
   const [doc, setDoc] = useState(() => readStored(storageKey, pipelineFromSaved, emptyPipeline));
+  const [committed, setCommitted] = useState(doc);
   const current = useRef(doc);
   // The doc as it was before the preview on screen, while one is.
   const base = useRef<EffectDoc | null>(null);
-  const history = useMemo(() => createHistory(null), []);
+  const history = useMemo(() => createHistory(null, { historyLimit: PIPELINE_HISTORY_LIMIT }), []);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useEffect(() => history.subscribe(rerender), [history]);
 
-  const emit = useCallback((next: EffectDoc) => {
+  const show = useCallback((next: EffectDoc) => {
     current.current = next;
     setDoc(next);
   }, []);
-  useAutosave(() => ({ primary: [storageKey, encodeSnapshot(doc)] }), { revision: doc, onSaved: reportPipelineSave });
+  const emit = useCallback((next: EffectDoc) => {
+    show(next);
+    setCommitted(next);
+  }, [show]);
+  useAutosave(() => ({ primary: [storageKey, encodeSnapshot(committed)] }), { revision: committed, onSaved: reportPipelineSave });
 
   const change = useCallback((next: EffectDoc, label: string) => {
     const before = base.current ?? current.current;
     base.current = null;
+    if (next === before) {
+      if (current.current !== before) emit(before);
+      return;
+    }
     history.apply(createSwapOp({ name: 'pipeline.set', label, before, after: next, emit }), label);
   }, [history, emit]);
   const preview = useCallback((next: EffectDoc) => {
     base.current ??= current.current;
-    emit(next);
-  }, [emit]);
+    show(next);
+  }, [show]);
   const cancel = useCallback(() => {
     const was = base.current;
     base.current = null;
@@ -74,6 +89,7 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
 
   return {
     doc,
+    committed,
     change,
     preview,
     cancel,

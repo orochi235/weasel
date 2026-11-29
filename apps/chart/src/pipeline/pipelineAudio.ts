@@ -5,19 +5,35 @@ import {
   type AudioPreview, type AudioSources, type LiveAudioRunner,
 } from '@weasel-js/diagram/effect-audio';
 import { pickFile } from '@weasel-js/editor';
-import { useLatest, useLatestOnly } from '@weasel-js/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLatest, useLatestOnly, useStableByContent } from '@weasel-js/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const AUDIO_TYPES = new Set(AUDIO_STAGE_TYPES.map((t) => t.type));
 
-/** `pipeline` as its image stages and its audio stages, each with the wires between its own stages. */
+/** `pipeline` as its image stages and its audio stages, each with the wires between its own stages and
+ *  the pipeline's types. Clusters stay out: no runner reads them. */
 export function splitDomains(pipeline: EffectPipeline): { image: EffectPipeline; audio: EffectPipeline } {
   const half = (audio: boolean): EffectPipeline => {
     const stages = pipeline.stages.filter((s) => (s.type !== undefined && AUDIO_TYPES.has(s.type)) === audio);
     const ids = new Set(stages.map((s) => s.id));
-    return { ...pipeline, stages, wires: pipeline.wires.filter((w) => ids.has(w.from.stage) && ids.has(w.to.stage)) };
+    const wires = pipeline.wires.filter((w) => ids.has(w.from.stage) && ids.has(w.to.stage));
+    return { stages, wires, ...(pipeline.types !== undefined ? { types: pipeline.types } : {}) };
   };
   return { image: half(false), audio: half(true) };
+}
+
+const sameItems = <T>(a: readonly T[], b: readonly T[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Whether two halves hold the same stages, wires and types, each by identity. */
+export const sameHalf = (a: EffectPipeline, b: EffectPipeline): boolean =>
+  a.types === b.types && sameItems(a.stages, b.stages) && sameItems(a.wires, b.wires);
+
+/** `splitDomains(pipeline)`, each half keeping its identity across renders until an edit reaches it. */
+export function useDomains(pipeline: EffectPipeline): { image: EffectPipeline; audio: EffectPipeline } {
+  const split = useMemo(() => splitDomains(pipeline), [pipeline]);
+  const image = useStableByContent(split.image, sameHalf);
+  const audio = useStableByContent(split.audio, sameHalf);
+  return useMemo(() => ({ image, audio }), [image, audio]);
 }
 
 const hasStages = (run: EffectRun | undefined): run is EffectRun => run !== undefined && Object.keys(run.stages).length > 0;

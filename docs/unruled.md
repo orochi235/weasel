@@ -4509,3 +4509,10 @@ Calls the lanes made without a ruling:
 - 2026-11-29 (the fixer's call): a menu row whose key is both an action's id and another action's variant key
   (`align:left` beside `align` with variant `left`) resolves to the action of that id, and warns once in dev. Throwing
   at registration, or picking the variant, were the alternatives.
+## Audit scour fix fifty-two (2026-11-29): WeaselChart's pipeline mode
+
+- 2026-11-29 (the fixer's call): Run › Run and Run › Step are disabled for a pipeline whose stages are all audio, since
+  a live audio graph has no pass to run once or step through; Play starts it. Having Run play the audio, and Step do
+  nothing, was the alternative.
+- 2026-11-29 (the fixer's call): the image and audio halves pipeline mode hands its runners carry stages, wires and
+  types but not clusters, which neither runner reads, so renaming or regrouping leaves a stepped pass where it was.

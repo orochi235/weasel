@@ -10,7 +10,7 @@ import { pref } from '@weasel-js/prefs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { can } from '../menuBar';
 import { useChartPref } from '../prefs';
-import { mergeRuns, splitDomains, usePipelineAudio } from './pipelineAudio';
+import { mergeRuns, useDomains, usePipelineAudio } from './pipelineAudio';
 import { reportFailure } from '../reportFailure';
 
 export const RUN_ACTIONS = {
@@ -52,7 +52,7 @@ export function usePipelineRun(pipeline: EffectPipeline): PipelineRun {
   const [showPreviews, setShowPreviews] = useChartPref('pipeline.showPreviews');
   const [showSpectrum, setShowSpectrum] = useChartPref('pipeline.showSpectrum');
   const picks = useLatestOnly();
-  const split = useMemo(() => splitDomains(pipeline), [pipeline]);
+  const split = useDomains(pipeline);
   const runner = useEffectRunner({
     pipeline: split.image, evaluators: imageEvaluators, kinds: imageValueKinds, previews: showPreviews,
     ...(sources !== undefined ? { sources } : {}),
@@ -60,14 +60,16 @@ export function usePipelineRun(pipeline: EffectPipeline): PipelineRun {
   const audio = usePipelineAudio(split.audio, showPreviews ? (showSpectrum ? 'spectrum' : 'scope') : 'off');
   const r = runner.runner;
   const hasAudio = split.audio.stages.length > 0;
+  // A live audio graph plays; it has no pass to run once or step through.
+  const runs = () => can(split.image.stages.length > 0 || !hasAudio);
   const playing = () => r.state.playing || audio.runner?.state.playing === true;
   // The test card is drawn on the first run, not on mount, so the mode costs nothing until it runs.
   const prime = () => {
     if (sources === undefined) replace(testCard(CARD_SIZE), r);
   };
 
-  useCommand(RUN_ACTIONS.run, 'Run', () => { prime(); void r.run(); });
-  useCommand(RUN_ACTIONS.step, 'Step', () => { prime(); void r.step(); });
+  useCommand(RUN_ACTIONS.run, 'Run', () => { prime(); void r.run(); }, { enabled: runs });
+  useCommand(RUN_ACTIONS.step, 'Step', () => { prime(); void r.step(); }, { enabled: runs });
   useCommand(RUN_ACTIONS.play, 'Play', () => {
     // An audio-only pipeline leaves the image runner idle; one with no audio makes no engine.
     if (split.image.stages.length > 0 || !hasAudio) { prime(); r.play(); }
@@ -99,19 +101,29 @@ type SourceRunner = Pick<EffectRunner, 'setSources' | 'idle'>;
  *  once the runner has finished every run that could read it. */
 export function useSourceImage(): {
   sources: { image: ImageBitmap } | undefined;
-  /** Hands `runner` `image` as its source now, and lets go of the one before. */
+  /** Hands `runner` `image` as its source now, and lets go of the one before; after unmount, closes `image`. */
   replace(image: ImageBitmap, runner: SourceRunner): void;
 } {
   const [sources, setSources] = useState<{ image: ImageBitmap } | undefined>(undefined);
   const held = useRef<{ image: ImageBitmap; runner: SourceRunner } | null>(null);
+  // An image decoded after unmount would be held past the cleanup that closes the last one.
+  const mounted = useRef(false);
   const release = (was: { image: ImageBitmap; runner: SourceRunner } | null) => {
     if (was !== null) void was.runner.idle().then(() => was.image.close());
   };
-  useEffect(() => () => {
-    release(held.current);
-    held.current = null;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      release(held.current);
+      held.current = null;
+    };
   }, []);
   const replace = (image: ImageBitmap, runner: SourceRunner) => {
+    if (!mounted.current) {
+      image.close();
+      return;
+    }
     const was = held.current;
     if (was?.image === image) return;
     const next = { image };
@@ -123,12 +135,19 @@ export function useSourceImage(): {
   return { sources, replace };
 }
 
-/** The image picked, or null for none or for one a later pick of `picks` has overtaken while it decoded. */
+/** The image picked, or null for none or for one a later pick of `picks` has overtaken while it decoded,
+ *  whose decode failure is no one's either. */
 export async function chooseImage(picks: Latest): Promise<ImageBitmap | null> {
   const file = await pickFile('image/*');
   if (file === null) return null;
   const mine = picks.take();
-  const image = await createImageBitmap(file);
+  let image: ImageBitmap;
+  try {
+    image = await createImageBitmap(file);
+  } catch (err) {
+    if (!mine()) return null;
+    throw err;
+  }
   if (mine()) return image;
   image.close();
   return null;
