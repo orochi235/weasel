@@ -5,7 +5,8 @@ import { resolveScreenLength } from '@weasel-js/paint';
 import type { TextStyle } from '@weasel-js/text';
 
 export function makeHarness(initial: Record<string, string>) {
-  const texts = { ...initial };
+  // No prototype, so an id such as `__proto__` or `constructor` is an entry like any other.
+  const texts: Record<string, string> = Object.assign(Object.create(null), initial);
   const container = document.createElement('div');
   document.body.appendChild(container);
   const commits: Array<{ id: string; text: string }> = [];
