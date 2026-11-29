@@ -57,7 +57,9 @@ function holding(action: Action): Pick<Action, 'label' | 'requires' | 'enabled' 
     invoker: {
       timing: 'ongoing',
       start: (ctx, opts): OngoingHandle => {
-        const hide = showPreview(action, () => ctx.deps, resolveParams(opts?.params), ctx.world);
+        // A key carries no point: its `ctx.world` is a stand-in, which the dispatcher's own gate never asks at.
+        const at = ctx.key ? undefined : ctx.world;
+        const hide = showPreview(action, () => ctx.deps, resolveParams(opts?.params), at, ctx.viewId);
         return {
           // An end's ctx carries no deps, so the run takes the press's.
           onEnd: (_end, reason) => {
@@ -67,7 +69,7 @@ function holding(action: Action): Pick<Action, 'label' | 'requires' | 'enabled' 
             // the key was held.
             const now = resolveParams(opts?.params);
             if (action.eligible && !eligibleNow(action, ctx.deps.ruleCtx)) return;
-            if (checkEnabled(action, ctx.deps, ctx.world, now).enabled) invoker.run(ctx.deps, now);
+            if (checkEnabled(action, ctx.deps, at, now, ctx.viewId).enabled) invoker.run(ctx.deps, now);
           },
         };
       },
