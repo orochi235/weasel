@@ -110,6 +110,7 @@ export function writeC4(doc: DiagramDocument, opts?: WriteOptions): ExportResult
   const out = graphOut(doc, opts, 'Mermaid');
   if (out === null) return { text: 'C4Context\n', warnings: [] };
   if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
+  if (out.page.direction !== undefined && out.page.direction !== 'down') out.warnings.add('Mermaid C4 diagrams have no direction; they read back running down.');
   const header = C4_HEADERS.find((h) => C4_NOTATIONS[h] === out.page.notation) ?? 'C4Context';
   const w = new C4Writer(out, header === 'C4Deployment');
   w.lines.push(header);

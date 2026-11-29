@@ -186,3 +186,11 @@ describe('an edge whose routed sides are not a service\'s n, s, e or w', () => {
     expect(warnings).toContain('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
   });
 });
+
+describe('a page running other than right', () => {
+  it('warns that its direction was dropped, and writes none for one running right', () => {
+    const doc = (direction: 'down' | 'right') => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, direction, data: { nodes: [{ id: 'a' }], edges: [] } }] });
+    expect(writeArchitecture(doc('down')).warnings).toContain('Mermaid architecture diagrams have no direction; they read back running right.');
+    expect(writeArchitecture(doc('right')).warnings).toEqual([]);
+  });
+});

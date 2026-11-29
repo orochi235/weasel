@@ -243,3 +243,11 @@ describe('writing connector parts Mermaid C4 diagrams hold no place for', () => 
     expect(writeC4({ pages: [{ ...p, data: { ...p.data, edges } }] }).warnings).toContain('Mermaid C4 diagram connectors hold no dashes; they were dropped.');
   });
 });
+
+describe('a page running other than down', () => {
+  it('warns that its direction was dropped, and writes none for one running down', () => {
+    const doc = (direction: 'left' | 'down') => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, direction, data: { nodes: [{ id: 'a' }], edges: [] } }] });
+    expect(writeC4(doc('left')).warnings).toContain('Mermaid C4 diagrams have no direction; they read back running down.');
+    expect(writeC4(doc('down')).warnings).toEqual([]);
+  });
+});

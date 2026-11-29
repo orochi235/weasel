@@ -100,6 +100,7 @@ export function writeArchitecture(doc: DiagramDocument, opts?: WriteOptions): Ex
   const out = graphOut(doc, opts, 'Mermaid');
   if (out === null) return { text: 'architecture-beta\n', warnings: [] };
   if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
+  if (out.page.direction !== undefined && out.page.direction !== 'right') out.warnings.add('Mermaid architecture diagrams have no direction; they read back running right.');
   const w = new ArchWriter(out);
   w.lines.push(...titleLines(out.page.name), 'architecture-beta');
   for (const c of out.clusters) w.group(c);
