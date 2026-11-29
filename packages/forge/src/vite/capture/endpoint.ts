@@ -84,15 +84,30 @@ export function ownOrigin(origin: string, req: IncomingMessage, protocol: string
   return printed.some((u) => new URL(u).origin === url.origin);
 }
 
+/** The hosts vite adds to `allowedHosts` for its host check: `server.host`, the HMR socket's host, `preview.host`, and
+ *  `server.origin`'s hostname. */
+const configuredHosts = ({ server, preview }: Pick<ViteDevServer['config'], 'server' | 'preview'>): string[] => {
+  const socket = typeof server.ws === 'object' ? server.ws : typeof server.hmr === 'object' ? server.hmr : undefined;
+  const hosts = [server.host, socket?.host, preview.host].filter((h): h is string => typeof h === 'string' && h !== '');
+  if (server.origin) {
+    try {
+      hosts.push(new URL(server.origin).hostname);
+    } catch {
+      // vite skips an origin it cannot parse, too.
+    }
+  }
+  return hosts.map((h) => h.toLowerCase());
+};
+
 /**
  * Whether a request's `Host` could name this server, as vite's own host check asks before its middlewares answer: an
- * IP address, `localhost` or a name under it, `server.host`, an `allowedHosts` entry, or a host vite printed. A name
- * rebound to this machine fails it. Over HTTPS any host passes, as in vite, since a rebound name cannot present this
- * server's certificate.
+ * IP address, `localhost` or a name under it, a host vite adds from its config (`server.host`, the HMR host,
+ * `preview.host`, `server.origin`), an `allowedHosts` entry, or a host vite printed. A name rebound to this machine
+ * fails it. Over HTTPS any host passes, as in vite, since a rebound name cannot present this server's certificate.
  */
 export function ownHost(req: IncomingMessage, protocol: string, server: Pick<ViteDevServer, 'config' | 'resolvedUrls'>): boolean {
   const host = req.headers.host;
-  const { allowedHosts, host: listening } = server.config.server;
+  const { allowedHosts } = server.config.server;
   if (host === undefined || protocol === 'https' || allowedHosts === true) return true;
   let name: string;
   try {
@@ -101,7 +116,7 @@ export function ownHost(req: IncomingMessage, protocol: string, server: Pick<Vit
     return false;
   }
   if (name.startsWith('[') || /^\d+\.\d+\.\d+\.\d+$/.test(name) || name === 'localhost' || name.endsWith('.localhost')) return true;
-  if (typeof listening === 'string' && name === listening.toLowerCase()) return true;
+  if (configuredHosts(server.config).includes(name)) return true;
   if (allowedHosts?.some((entry) => (entry.startsWith('.') ? name === entry.slice(1) || name.endsWith(entry) : name === entry))) return true;
   const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? [])];
   return printed.some((u) => new URL(u).hostname === name);
