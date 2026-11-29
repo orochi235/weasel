@@ -1,6 +1,6 @@
 import { createModeRegistry, modeLabel, type ModeRegistry } from '@weasel-js/modes';
 import type { ModeDefinition } from '@weasel-js/modes';
-import type { History, Journal } from '@weasel-js/history';
+import type { History, Journal, Op } from '@weasel-js/history';
 
 export interface CreateModeMachineOptions {
   modes: readonly ModeDefinition[];
@@ -49,6 +49,11 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   let activeTargetId: string | null = null;
   /** In a soft mode with no journal: the id its first entry on `history` gets. */
   let firstEntryId = 0;
+  /** In a soft mode with no journal: the undo stack's ids at entry, oldest first, and the forward ops
+   *  of each of them the mode undid, so Discard can apply them again once a new edit has dropped them. */
+  let entryIds: readonly number[] = [];
+  const undoneBeforeEntry = new Map<number, { label: string; ops: readonly Op[] }>();
+  let stopObserving: (() => void) | null = null;
 
   function enterMode(id: string, args: EnterModeArgs): void {
     if (id === 'normal') return;
@@ -63,6 +68,13 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
       // Sealed so the mode's first edit cannot fold into an entry from before it.
       history.seal();
       firstEntryId = history.nextEntryId();
+      entryIds = history.entries().undo.map((e) => e.id);
+      stopObserving = history.observe((step) => {
+        if (step.kind !== 'undo' && step.kind !== 'goto') return;
+        for (const e of step.entries) {
+          if (e.id < firstEntryId) undoneBeforeEntry.set(e.id, { label: e.label, ops: e.ops });
+        }
+      });
     } else {
       activeJournal = history.beginJournal({ targetId: tid ?? undefined, label: def.id });
     }
@@ -72,6 +84,10 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   }
 
   function reset(): void {
+    stopObserving?.();
+    stopObserving = null;
+    undoneBeforeEntry.clear();
+    entryIds = [];
     active = false;
     activeJournal = null;
     activeTargetId = null;
@@ -84,14 +100,31 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     reset();
   }
 
-  /** Undo every entry pushed on `history` since the mode began. */
-  function undoSinceEntry(): void {
-    let depth = history.undoDepth();
-    while (depth > 0 && history.entries().undo[depth - 1]!.id >= firstEntryId) {
+  const topId = (stack: readonly { id: number }[]): number | undefined => stack[stack.length - 1]?.id;
+
+  /** Return `history` to where it stood at entry: undo every entry pushed since, leaving none of them to
+   *  redo, then bring back each entry from before the mode that the mode undid. */
+  function discardSinceEntry(): void {
+    for (let top = topId(history.entries().undo); top !== undefined && top >= firstEntryId;) {
       history.undo();
-      const after = history.undoDepth();
-      if (after >= depth) break;
-      depth = after;
+      const after = topId(history.entries().undo);
+      if (after === top) break;
+      top = after;
+    }
+    const next = topId(history.entries().redo);
+    if (next !== undefined && next >= firstEntryId) history.dropRedo();
+    const top = topId(history.entries().undo);
+    const start = top === undefined ? 0 : entryIds.indexOf(top) + 1;
+    if (start === 0 && top !== undefined) return;
+    for (let k = start; k < entryIds.length; k++) {
+      const id = entryIds[k]!;
+      if (topId(history.entries().redo) === id) {
+        history.redo();
+        continue;
+      }
+      const lost = undoneBeforeEntry.get(id);
+      if (!lost) break;
+      history.applyOps([...lost.ops], lost.label);
     }
   }
 
@@ -121,7 +154,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     discardMode() {
       if (!isSoft()) return;
       if (activeJournal) activeJournal.cancel();
-      else undoSinceEntry();
+      else discardSinceEntry();
       reset();
     },
   };
