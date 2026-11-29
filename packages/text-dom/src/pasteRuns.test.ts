@@ -63,6 +63,16 @@ describe('htmlToRuns', () => {
     expect(htmlToRuns('<table><tr>\n  <td>\n    a\n  </td>\n  <td>\n    b\n  </td>\n</tr></table>')).toEqual([{ text: 'a\tb' }]);
   });
 
+  it('draws no line for a break that ends its block', () => {
+    expect(htmlToRuns('<p>a<br></p>')).toEqual([{ text: 'a' }]);
+    expect(htmlToRuns('<div>a<br></div>')).toEqual([{ text: 'a' }]);
+    expect(htmlToRuns('<div>a<br><br></div><div>b</div>')).toEqual([{ text: 'a\n\nb' }]);
+    expect(htmlToRuns('<div>a<br><br>b</div>')).toEqual([{ text: 'a\n\nb' }]);
+    expect(htmlToRuns('<table><tr><td>a<br></td><td>b</td></tr></table>')).toEqual([{ text: 'a\tb' }]);
+    expect(htmlToRuns('a<br>')).toEqual([{ text: 'a' }]);
+  });
+
+
   it('keeps a column for each empty cell before a cell with text', () => {
     expect(htmlToRuns('<table><tr><td>a</td><td></td><td>b</td></tr></table>')).toEqual([{ text: 'a\t\tb' }]);
     expect(htmlToRuns('<table><tr><td></td><td> </td><td>c</td></tr></table>')).toEqual([{ text: '\t\tc' }]);
@@ -95,6 +105,8 @@ describe('htmlToRuns', () => {
       '<meta charset="utf-8"><style>p { color: red }</style><!--StartFragment--><script>x()</script><p>a</p><!--EndFragment-->',
     )).toEqual([{ text: 'a' }]);
   });
+
+
 });
 
 describe('clipboardRuns', () => {

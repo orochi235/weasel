@@ -77,8 +77,12 @@ export function htmlToRuns(html: string): StyledRun[] {
   /** Whether the current table row has written text, and the cell opened since text was last written. */
   let rowWritten = false;
   let freshCell: HTMLElement | null = null;
+  /** A break that ended a line of text, held because one that ends its block draws nothing. */
+  let held: StyleState | null = null;
 
   const write = (text: string, style: StyleState): void => {
+    if (held !== null) runs.push(emphasis('\n', held));
+    held = null;
     const lead = (gap.line && runs.length > 0 ? '\n' : '') + '\t'.repeat(gap.tabs);
     runs.push(emphasis(lead + text, style));
     gap = { line: false, tabs: 0 };
@@ -93,17 +97,25 @@ export function htmlToRuns(html: string): StyledRun[] {
     if (spaced && last) last.text = last.text.slice(0, -1);
     spaced = false;
   };
+  /** The block ends here, so a held break ends a line that has text on it, and draws nothing of its own. */
+  const dropHeld = (): void => {
+    if (held !== null) onLine = true;
+    held = null;
+  };
   const boundary = (node: HTMLElement): void => {
     trimSpace();
+    dropHeld();
     // A block opening a cell starts no line: the cell's tab already set it apart.
     if (freshCell !== null && freshCell.contains(node)) return;
     gap = { line: gap.line || onLine, tabs: 0 };
     onLine = false;
   };
 
+  /** A break after text ends that line; one on an empty line is a line of its own. */
   const lineBreak = (style: StyleState): void => {
     trimSpace();
-    write('\n', style);
+    if (onLine) held = style;
+    else write('\n', style);
     onLine = false;
   };
   const collapsed = (data: string, style: StyleState): void => {
@@ -120,6 +132,7 @@ export function htmlToRuns(html: string): StyledRun[] {
   const openCell = (cell: HTMLElement): void => {
     if (cell.previousElementSibling === null) { rowWritten = false; return; }
     trimSpace();
+    dropHeld();
     if (rowWritten) { gap.line = false; onLine = true; }
     gap.tabs += 1;
     freshCell = cell;
@@ -156,6 +169,7 @@ export function htmlToRuns(html: string): StyledRun[] {
   };
   visit(body, EMPTY_STYLE, 'collapse');
   trimSpace();
+  held = null;
 
   // Neighbors alike in what was kept, which differed only in what was not.
   const kept = (run: StyledRun): string => JSON.stringify({ ...run, text: '' });
