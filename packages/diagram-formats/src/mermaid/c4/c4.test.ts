@@ -251,3 +251,18 @@ describe('a page running other than down', () => {
     expect(writeC4(doc('down')).warnings).toEqual([]);
   });
 });
+
+describe('reading a relationship macro Mermaid has no such form of', () => {
+  it('drops a two-way or indexed relationship given a way, with a warning, and reads the forms Mermaid has', () => {
+    const decl = 'C4Context\n  Person(a, "A")\n  Person(b, "B")\n';
+    for (const macro of ['BiRel_U', 'BiRel_Back', 'RelIndex_Back']) {
+      const { document, warnings } = readC4(`${decl}  ${macro}(${macro.startsWith('RelIndex') ? '1, ' : ''}a, b, "x")`);
+      expect(onlyPage(document).data.edges).toEqual([]);
+      expect(warnings.join('\n')).toContain(macro);
+    }
+    for (const macro of ['Rel', 'Rel_U', 'Rel_Back', 'BiRel']) {
+      expect(onlyPage(readC4(`${decl}  ${macro}(a, b, "x")`).document).data.edges).toHaveLength(1);
+    }
+    expect(onlyPage(readC4(`${decl}  RelIndex(1, a, b, "x")`).document).data.edges).toHaveLength(1);
+  });
+});
