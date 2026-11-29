@@ -21,13 +21,13 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | nu
   // commitDrop answers in the strategy's space (`opInWorld` takes it to world).
   // Rebase each transform op to local: a dragged id lands under the
   // destination container; any other id keeps its current parent.
-  // `from` rebases under the node's PRE-commit parent.
   const rebaseOpToLocal = (op: Op): Op | null => {
     const id = (op.args as { id?: string } | undefined)?.id;
     if (id === undefined) return op;
-    const curParent = session.scene.get(asNodeId(id))?.parent ?? null;
+    const node = session.scene.get(asNodeId(id));
+    const curParent = node?.parent ?? null;
     const toParent = draggedIds.has(id) ? destId : curParent;
-    return rebaseTransformOp(opInWorld(lp.view, op), commitAdapter, pc, curParent, toParent);
+    return rebaseTransformOp(opInWorld(lp.view, op), commitAdapter, pc, node?.pose, toParent);
   };
   // Cross-container drop: reparent each dragged node under the
   // destination container, then pose it in that container's frame.
@@ -57,11 +57,7 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | nu
   const reflowOps: Op[] = [];
   for (const [cid, worldPose] of lp.sourceReflow) {
     const parent = session.scene.get(asNodeId(cid))?.parent ?? null;
-    // Source-reflow siblings keep their parent, so `from` is already
-    // the live local pose (no rebase); only `to` (a world pose stored
-    // in `lp.sourceReflow`) is rebased to local. This is the
-    // intentional counterpart to the dropOps rebaser above, where
-    // `from` comes from a world `commitDrop` op and so does rebase.
+    // Source-reflow siblings keep their parent; only `to`, a world pose, is rebased to local.
     const to = rebaseLocalPose(commitAdapter, worldPose, parent, pc.compose, pc.decompose);
     if (to === null) return null;
     reflowOps.push(coreOps.setPose<unknown>({

@@ -31,13 +31,12 @@ function releaseFrom(
   const srcWorld = composeWorldPose(commitAdapter, srcId, pc.compose);
   const view = containerView(pc, g, srcWorld);
   if (view === null) return { ops: releasedOps, released };
-  // Released children keep their parent, so both ends of a transform
-  // rebase under the same frame.
+  // Released children keep their parent.
   const rebaseReleased = (op: Op): Op | null => {
     const id = (op.args as { id?: string } | undefined)?.id;
     if (id === undefined) return op;
-    const parent = session.scene.get(asNodeId(id))?.parent ?? null;
-    return rebaseTransformOp(opInWorld(view, op), commitAdapter, pc, parent, parent);
+    const node = session.scene.get(asNodeId(id));
+    return rebaseTransformOp(opInWorld(view, op), commitAdapter, pc, node?.pose, node?.parent ?? null);
   };
   const srcContainer: LayoutContainer = {
     id: srcId,
