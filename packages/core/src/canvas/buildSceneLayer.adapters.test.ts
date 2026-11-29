@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildSceneLayer } from './buildSceneLayer';
 import type { HierarchicalAdapter } from './buildSceneTree';
+import { createScene } from 'core/scene/scene';
+import { linePath } from '@weasel-js/geom';
+import { sceneToAdapter } from './sceneAdapter';
+import { wireSceneSlotToScene } from './sceneSlotWiring';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 100, height: 100, dpr: 1 };
@@ -73,5 +77,34 @@ describe('buildSceneLayer resolving a derived path off a bare adapter', () => {
     const bare = derivedFor(adapter);
     expect(bare).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
     expect(bare).toEqual(derivedFor(adapter, (n) => adapter.getPose(n.id)));
+  });
+});
+
+describe('buildSceneLayer under a rotated container', () => {
+  it('hands a derived child the path the scene-wired slot does', () => {
+    type P = { x: number; y: number; width: number; height: number; rotation?: number };
+    const scene = createScene<object, 'main', P>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: { x: 100, y: 0, width: 10, height: 10 }, data: {} });
+    const box = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 200, height: 200, rotation: Math.PI / 2 }, data: {} });
+    const edge = scene.add({
+      kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {}, parent: box,
+      dependsOn: [a, b],
+      derivePath: (_n: unknown, deps: readonly ({ pose: P } | undefined)[]) =>
+        linePath({ x: deps[0]!.pose.x, y: deps[0]!.pose.y }, { x: deps[1]!.pose.x, y: deps[1]!.pose.y }),
+    });
+    const pathVia = (wire: boolean) => {
+      let path: unknown;
+      const drawOne = (n: { id: string }, _p: P, _v: unknown, ctx?: { derivedPath?: unknown }) => {
+        if (n.id === edge) path = ctx?.derivedPath;
+        return [];
+      };
+      const cfg = wire ? wireSceneSlotToScene({ drawOne: drawOne as never }, scene) : { drawOne: drawOne as never };
+      buildSceneLayer(cfg as never, sceneToAdapter(scene) as never, undefined, () => null).draw(null, VIEW, DIMS);
+      return path;
+    };
+    const wired = pathVia(true);
+    expect(wired).toBeDefined();
+    expect(pathVia(false)).toEqual(wired);
   });
 });

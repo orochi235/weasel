@@ -9,6 +9,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath';
+import { withoutInheritedFrame } from './derivedPath';
 import { composeWorldPose, type PoseAdapter } from 'core/scene/composeFrame';
 import { definesFrame } from 'core/scene/effectivePose';
 import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
@@ -126,11 +127,18 @@ function withAdapterDerivedPaths<TNode extends { id: string }, TPose>(
   const answersWorld = typeof (adapter as Partial<DerivingAdapter<TPose>>).getWorldPose === 'function';
   const asIs = cfg.toPose === undefined && (adapter.composePose === undefined || answersWorld);
   const pathOf = adapterDerivedPathOf<TPose>(asIs ? adapter : toPoseReads(adapter, toPose));
+  // The pose wrap turns a node by its containers as well as itself, as the scene-wired slot undoes.
+  const paintedPathOf = adapter.composePose === undefined
+    ? (obj: TNode) => pathOf(obj.id)
+    : (obj: TNode, pose: TPose) => {
+        const path = pathOf(obj.id);
+        return path === null ? null : withoutInheritedFrame(path, pose, toPose(obj));
+      };
   return {
     derivedPathOf: (obj) => pathOf(obj.id),
     drawOne: (obj, pose, view, ctx) => ((obj as { dependsOn?: unknown }).dependsOn === undefined
       ? drawOne(obj, pose, view, ctx)
-      : drawOne(obj, pose, view, { ...ctx, derivedPath: pathOf(obj.id) })),
+      : drawOne(obj, pose, view, { ...ctx, derivedPath: paintedPathOf(obj, pose) })),
   };
 }
 
