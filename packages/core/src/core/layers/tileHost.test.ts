@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { drawLayers, type RenderLayer } from './render';
@@ -133,11 +133,19 @@ describe('a tiled layer', () => {
     expect(baker.held.size).toBe(0);
   });
 
-  it('refuses a screen-space layer', () => {
+  it('draws a screen-space layer live, warning once and reporting no error, with a tile host or without', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const errors: string[] = [];
-    const layer: RenderLayer<null> = { ...tiledLayer({}, []), space: 'screen' };
-    drawLayers([layer], null, {}, undefined, undefined, DIMS, undefined, (f) => errors.push(f.layerId), undefined, undefined, false,
-      createTileHost(fakeBaker()));
-    expect(errors).toEqual(['bg']);
+    const draws: string[] = [];
+    const layer: RenderLayer<null> = { ...tiledLayer({}, draws), id: 'screen-tiled', space: 'screen' };
+    const host = createTileHost(fakeBaker());
+    for (const h of [host, host, undefined]) {
+      const out = drawLayers([layer], null, {}, undefined, undefined, DIMS, undefined, (f) => errors.push(f.layerId), undefined, undefined, false, h);
+      expect(kinds(out)).toEqual(['"kind":"path"']);
+    }
+    expect(errors).toEqual([]);
+    expect(draws).toEqual(['live', 'live', 'live']);
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes('screen-tiled'))).toHaveLength(1);
+    warn.mockRestore();
   });
 });

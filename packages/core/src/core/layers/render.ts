@@ -124,8 +124,8 @@ export interface RenderLayer<TData> {
   /**
    * Keep this world-space layer as a tile pyramid: its pixels baked into tiles at power-of-two
    * scales, so a zoom draws from tiles and bakes only what is missing, under the canvas's frame
-   * budget. See {@link TileOptions}. A screen-space layer cannot be tiled; one with `effects` draws
-   * live. `deps` must not read the view: their moving stales every tile.
+   * budget. See {@link TileOptions}. A screen-space layer cannot be tiled, and draws live with a
+   * warning; one with `effects` draws live. `deps` must not read the view: their moving stales every tile.
    */
   tiles?: TileOptions;
   /**
@@ -237,7 +237,7 @@ export function drawLayers<TData>(
 
   for (const layer of paintedLayers(layers, visibility, order)) {
     const t0 = spans ? clockMs() : 0;
-    const cmds = layer.tiles && tiles ? drawTiledLayer(layer, data, v, dims, tiles, onLayerError) : drawLayerOnce(layer, data, v, dims, cache, onLayerError, retain);
+    const cmds = tiledHere(layer) && tiles ? drawTiledLayer(layer, data, v, dims, tiles, onLayerError) : drawLayerOnce(layer, data, v, dims, cache, onLayerError, retain);
     const buildMs = spans ? clockMs() - t0 : 0;
     // A layer that painted nothing neither joins a run nor breaks one.
     if (cmds.length === 0) {
@@ -273,13 +273,20 @@ export function drawLayers<TData>(
   return out;
 }
 
+/** Whether `layer` asks to be tiled and can be: a screen-space one draws live, warned once, with a tile host or without. */
+function tiledHere<TData>(layer: RenderLayer<TData>): boolean {
+  if (!layer.tiles) return false;
+  if ((layer.space ?? 'world') !== 'screen') return true;
+  warnLayersOnce(`[weasel] layer "${layer.id}" sets \`tiles\` but is screen-space, whose pixels do not stay put in the world; it draws live.`);
+  return false;
+}
+
 /** A tiled layer's frame, from its tiles, wrapped in the view as any world-space layer is. */
 function drawTiledLayer<TData>(
   layer: RenderLayer<TData>, data: TData, view: View, dims: LayerDims, tiles: TileHost,
   onLayerError: (failure: LayerDrawFailure) => void,
 ): DrawCommand[] {
   try {
-    if ((layer.space ?? 'world') === 'screen') throw new Error(`a screen-space layer cannot be tiled: its pixels do not stay put in the world`);
     if (layer.effects && layer.effects.length > 0) return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false);
     const cmds = tiles.layerFrame(layer.id, layer.tiles!, view, dims, (v, d) => layer.draw(data, v, d), layer.deps?.(data, view, dims));
     return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(view), children: cmds }];
