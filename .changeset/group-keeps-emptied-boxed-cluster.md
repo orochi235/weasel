@@ -2,6 +2,6 @@
 "@weasel-js/diagram": patch
 ---
 
-Grouping stages that come from different groups keeps a group they leave empty when it has a box of its own, as dragging them out of it does.
+Grouping stages taken from different groups keeps a group they leave empty when it has a box, as dragging them out does.
 
 <!-- entry: fix -->
