@@ -112,6 +112,12 @@ describe('htmlToRuns', () => {
     )).toEqual([{ text: 'a' }]);
   });
 
+  it('reads no text hidden by an inline style or the hidden attribute', () => {
+    expect(htmlToRuns('a<span style="display:none">x</span>b')).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns('a<span style="visibility: hidden">x<span style="visibility: visible">y</span></span>b'))
+      .toEqual([{ text: 'ayb' }]);
+    expect(htmlToRuns('<p>a</p><p hidden>x</p><p>b</p>')).toEqual([{ text: 'a\nb' }]);
+  });
 
   it('reads a no-break space as the space a plain-text paste of it gives', () => {
     expect(htmlToRuns('<p>a&nbsp; b&nbsp;</p>')).toEqual([{ text: 'a  b ' }]);

@@ -14,7 +14,7 @@ import { getOwn } from '@weasel-js/registry';
 import { isBoldWeight, type StyledRun } from '@weasel-js/text';
 import { EMPTY_STYLE, styleStateFromElement, toRun, type StyleState } from './runStyle';
 
-/** Elements whose contents are not text a reader sees. */
+/** Elements whose contents are not text a reader sees, whatever their style. */
 const UNSEEN: ReadonlySet<string> = new Set([
   'HEAD', 'IFRAME', 'NOSCRIPT', 'OBJECT', 'SCRIPT', 'STYLE', 'TEMPLATE', 'TITLE',
 ]);
@@ -49,6 +49,18 @@ function spaceMode(el: HTMLElement, inherited: SpaceMode): SpaceMode {
     if (mode !== undefined) return mode;
   }
   return inherited;
+}
+
+/** Whether `el`'s own markup takes it out of the layout. */
+function isUndisplayed(el: HTMLElement): boolean {
+  return el.hidden || el.style.getPropertyValue('display').trim().toLowerCase() === 'none';
+}
+
+/** Whether `el`'s text is drawn, given whether its parent's is. */
+function isVisible(el: HTMLElement, inherited: boolean): boolean {
+  const visibility = el.style.getPropertyValue('visibility').trim().toLowerCase();
+  if (visibility === 'hidden' || visibility === 'collapse') return false;
+  return visibility === 'visible' || inherited;
 }
 
 /** The run fields a paste keeps. Bold is read off the weight that renders: a run's own weight wins over its flag. */
@@ -139,8 +151,9 @@ export function htmlToRuns(html: string): StyledRun[] {
     freshCell = cell;
   };
 
-  const visit = (node: Node, style: StyleState, mode: SpaceMode): void => {
+  const visit = (node: Node, style: StyleState, mode: SpaceMode, visible: boolean): void => {
     if (node.nodeType === Node.TEXT_NODE) {
+      if (!visible) return;
       const data = toLineFeeds((node as Text).data);
       if (mode === 'spaces') {
         if (data.length > 0) write(data.replace(/\n/g, ' '), style);
@@ -157,7 +170,7 @@ export function htmlToRuns(html: string): StyledRun[] {
       } else collapsed(data, style);
       return;
     }
-    if (!(node instanceof HTMLElement) || UNSEEN.has(node.tagName)) return;
+    if (!(node instanceof HTMLElement) || UNSEEN.has(node.tagName) || isUndisplayed(node)) return;
     if (node.tagName === 'BR') {
       // Chrome ends a copied fragment with one that stands for no text.
       if (node.classList.contains('Apple-interchange-newline')) return;
@@ -169,21 +182,24 @@ export function htmlToRuns(html: string): StyledRun[] {
     if (CELLS.has(node.tagName)) openCell(node);
     const next = styleStateFromElement(node, style);
     const childMode = spaceMode(node, mode);
-    for (const child of node.childNodes) visit(child, next, childMode);
+    const childVisible = isVisible(node, visible);
+    for (const child of node.childNodes) visit(child, next, childMode, childVisible);
     if (block) boundary(node);
   };
-  visit(body, EMPTY_STYLE, 'collapse');
+  visit(body, EMPTY_STYLE, 'collapse', true);
   trimSpace();
-  held = null;
+  return mergedRuns(runs);
+}
 
-  // Neighbors alike in what was kept, which differed only in what was not.
+/** `runs` with neighbors alike in what was kept joined, since they differed only in what was not. */
+function mergedRuns(runs: readonly StyledRun[]): StyledRun[] {
   const kept = (run: StyledRun): string => JSON.stringify({ ...run, text: '' });
   const merged: StyledRun[] = [];
   for (const run of runs) {
     const last = merged[merged.length - 1];
     if (run.text.length === 0) continue;
     if (last && kept(last) === kept(run)) last.text += run.text;
-    else merged.push(run);
+    else merged.push({ ...run });
   }
   return merged;
 }
