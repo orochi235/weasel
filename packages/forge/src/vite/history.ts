@@ -130,7 +130,9 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
     }
     const history: Record<string, ComponentHistory> = {};
     for (const [name, paths] of byPackage) {
-      const refs = ['v[0-9]*', '[0-9]*', ...(name === null ? [] : [`${name}@[0-9]*`])].map((ref) => `--refs=${ref}`);
+      // Anchored: name-rev also tries a pattern on every tail after a `/`, so `foo@[0-9]*` would take `@scope/foo@2.0.0`.
+      const tags = ['v[0-9]*', '[0-9]*', ...(name === null ? [] : [`${name}@[0-9]*`])];
+      const refs = tags.map((tag) => `--refs=refs/tags/${tag}`);
       const commits = [...new Set(paths.flatMap((path) => [dates.get(path)!.createdBy, dates.get(path)!.modifiedBy]))];
       const named = new Map<string, string>();
       for (let at = 0; at < commits.length; at += NAME_REV_BATCH) {
