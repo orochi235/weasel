@@ -96,6 +96,20 @@ describe('resolveSchemaMenu: action leaves', () => {
     run(es[1]);
     expect(src.trigger).toHaveBeenCalledWith('flip', { axis: 'y' });
   });
+  it('picks a variant of an action whose id holds a colon', () => {
+    const scoped: Action = { id: 'doc:align', label: 'Align', invoker: immediate, variants: [{ key: 'l', label: 'Left', params: { edge: 'left' } }] };
+    const src = sources({ actions: () => [...actions, scoped] });
+    const es = resolveSchemaMenu(menu({ a: act('doc:align:l') }), src);
+    expect(labels(es)).toEqual(['Left']);
+  });
+  it('warns when a row names both an action and another action’s variant', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const clash: Action = { id: 'align:l', label: 'Align left, alone', invoker: immediate };
+    const src = sources({ actions: () => [...actions, clash] });
+    expect(labels(resolveSchemaMenu(menu({ a: act('align:l') }), src))).toEqual(['Align left, alone']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('names both an action and a variant of "align"'));
+    warn.mockRestore();
+  });
   it('asks enabled and active once per variant, with its params', () => {
     const order: Action = {
       id: 'order', label: 'Order', invoker: immediate,

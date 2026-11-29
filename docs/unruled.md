@@ -4498,3 +4498,6 @@ Calls the lanes made without a ruling:
   last-operation panel stores. Arrays and class instances still replace. A param whose value is a whole object
   meant to replace another (a discriminated union, say) now merges with it; replacing groups whole, or merging only
   along the action's `params` form, were the alternatives.
+- 2026-11-29 (the fixer's call): a menu row whose key is both an action's id and another action's variant key
+  (`align:left` beside `align` with variant `left`) resolves to the action of that id, and warns once in dev. Throwing
+  at registration, or picking the variant, were the alternatives.
