@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TilePatternSpec } from '@weasel-js/paint';
-import { tileGeometry, type TileShape } from './tileGeometry';
+import { MAX_TILE_SIZE } from './rasterizeTile';
+import { tileGeometry, tileSize, type TileShape } from './tileGeometry';
 
 /** Whether `shape`, drawn as `drawTileShapes` draws it (a line butt-capped), covers `(x, y)`. */
 function covers(shape: TileShape, x: number, y: number): boolean {
@@ -84,6 +85,11 @@ describe('tileGeometry on sizes that draw nothing', () => {
     const geometry = tileGeometry({ kind: 'hatch', color: 'red', size: 5.5 });
     expect(geometry.size).toBe(6);
     expect(geometry).toEqual(tileGeometry({ kind: 'hatch', color: 'red', size: 6 }));
+  });
+
+  it('holds a tile to the largest the raster tile draws', () => {
+    expect(tileSize({ kind: 'chunks', color: '#000', size: 100000 })).toBe(MAX_TILE_SIZE);
+    expect(tileGeometry({ kind: 'hatch', color: '#000', size: 100000 }).size).toBe(MAX_TILE_SIZE);
   });
 
   it('scatters no more chunks than the tile has pixels, however small or dense they are asked to be', () => {

@@ -8,6 +8,7 @@
  */
 
 import type { TilePatternSpec } from '@weasel-js/paint';
+import { MAX_TILE_SIZE } from './rasterizeTile';
 
 /** One primitive within a pattern tile, in tile-local coordinates. */
 export type TileShape =
@@ -23,9 +24,10 @@ export interface TileGeometry {
 }
 
 /** Defaults per tile kind, matching each factory's signature. A given `size` rounds to whole pixels, since
- *  the raster tile can only hold whole ones and the vector tile has to repeat at the same period. */
+ *  the raster tile can only hold whole ones and the vector tile has to repeat at the same period, and is held
+ *  to the raster tile's largest. */
 export function tileSize(spec: TilePatternSpec): number {
-  if (spec.size !== undefined) return Math.round(spec.size);
+  if (spec.size !== undefined) return Math.min(Math.round(spec.size), MAX_TILE_SIZE);
   switch (spec.kind) {
     case 'hatch': return 5;
     case 'crosshatch': return 6;
