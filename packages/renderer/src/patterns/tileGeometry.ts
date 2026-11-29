@@ -37,6 +37,9 @@ export function tileSize(spec: TilePatternSpec): number {
   }
 }
 
+/** The most chunks one tile scatters, whatever its size and density. */
+export const MAX_CHUNKS = 1 << 18;
+
 /** Seeded PRNG (mulberry32) — `chunks` places its scatter with this, so the
  *  same `seed` yields the same tile in both the raster and vector paths. */
 function mulberry32(seed: number): () => number {
@@ -83,8 +86,9 @@ export function tileGeometry(spec: TilePatternSpec): TileGeometry {
       const chunkSize = spec.chunkSize ?? 3;
       const rand = mulberry32(spec.seed ?? 42);
       const wanted = Math.round((s * s * density) / (chunkSize * chunkSize));
-      // No more chunks than the tile has pixels: past that a scatter covers nothing more, and only hangs.
-      const count = chunkSize > 0 && Number.isFinite(wanted) ? Math.min(wanted, s * s) : 0;
+      // No more chunks than the tile has pixels, nor than MAX_CHUNKS: past that a scatter covers nothing more,
+      // and only hangs.
+      const count = chunkSize > 0 && Number.isFinite(wanted) ? Math.min(wanted, s * s, MAX_CHUNKS) : 0;
       const shapes: TileShape[] = [];
       if (spec.bg !== undefined) {
         shapes.push({ kind: 'rect', x: 0, y: 0, width: s, height: s, color: spec.bg });
