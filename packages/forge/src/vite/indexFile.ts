@@ -5,7 +5,6 @@ import type { IndexEntry } from '../story/types.ts';
 import { messageOf } from '../messageOf.ts';
 import {
   type Bindings,
-  bindingsOf,
   calleeOf,
   defaultExportOf,
   dottedName,
@@ -19,6 +18,7 @@ import {
   valueOf,
   type Wrappers,
 } from './ast.ts';
+import { bindingsOf } from './topLevel.ts';
 import { type Foreign, mayBeStory } from './nativeExports.ts';
 
 /**

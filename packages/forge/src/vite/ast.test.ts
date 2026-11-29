@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bindingsOf, parseFile } from './ast.ts';
+import { parseFile } from './ast.ts';
+import { bindingsOf } from './topLevel.ts';
 
 describe('bindingsOf', () => {
   it("reads a top-level `let` a function reassigns as reassigned, past a nested static block's own `var`", () => {
