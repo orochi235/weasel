@@ -1,5 +1,5 @@
-"""Build Oswald Tabular: Oswald's ten digits, its plus and minus signs, each
-centered in one shared advance at every weight, plus a figure space that wide,
+"""Build Oswald Tabular: Oswald's ten digits, its plus and minus signs and its
+dollar sign, each centered in one shared advance at every weight, plus a figure space that wide,
 renamed so it can sit in front of Oswald in a font stack.
 
     python packages/theme/scripts/oswald-tabular.py
@@ -21,6 +21,7 @@ DIGITS = "0123456789"
 # U+2212, never the hyphen: a hyphen in a date or an id stays a hyphen, and
 # @weasel-js/quantity writes negatives with U+2212.
 SIGNS = "+\u2212"
+CURRENCY = "$"
 
 
 def subset_digits(font: TTFont) -> None:
@@ -30,7 +31,7 @@ def subset_digits(font: TTFont) -> None:
     opts.name_IDs = ["*"]
     opts.notdef_outline = True
     s = subset.Subsetter(opts)
-    s.populate(unicodes=[ord(c) for c in DIGITS + SIGNS])
+    s.populate(unicodes=[ord(c) for c in DIGITS + SIGNS + CURRENCY])
     s.subset(font)
 
 
@@ -80,12 +81,45 @@ def minus_from_plus(font: TTFont) -> None:
     ]
 
 
+def dollar_through(font: TTFont) -> None:
+    """Run the dollar's stroke through the S. Oswald draws only a stub above and
+    below it, as part of the S's one contour; a second contour from the top stub's
+    corners to the bottom stub's fills the gap, the two overlapping as a union. The
+    stubs sit 24 units apart in x, so the bar leans to meet both. Its corners take
+    the stubs' corners' deltas, so it follows them at every weight."""
+    from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
+
+    name = font.getBestCmap()[ord("$")]
+    glyf, gvar = font["glyf"], font["gvar"].variations
+    glyph = glyf[name]
+    if glyph.numberOfContours != 1:
+        raise SystemExit("dollar is no longer one contour")
+    pts = list(glyph.coordinates)
+    n = len(pts)
+    top, bottom = max(y for _, y in pts), min(y for _, y in pts)
+    ends = lambda y: sorted((i for i, (_, py) in enumerate(pts) if py == y), key=lambda i: pts[i][0])
+    up, down = ends(top), ends(bottom)
+    if len(up) != 2 or len(down) != 2:
+        raise SystemExit("dollar no longer ends in a two-point stub at top and bottom")
+    # Clockwise, as the S runs: up the left side, across the top, down the right.
+    order = [down[0], up[0], up[1], down[1]]
+    glyph.coordinates = GlyphCoordinates(pts + [pts[i] for i in order])
+    glyph.endPtsOfContours = [n - 1, n + 3]
+    glyph.numberOfContours = 2
+    glyph.flags = bytearray(glyph.flags) + bytearray([1, 1, 1, 1])
+    glyph.recalcBounds(glyf)
+    gvar[name] = [
+        type(t)(dict(t.axes), t.coordinates[:n] + [t.coordinates[i] for i in order] + t.coordinates[n:])
+        for t in gvar[name]
+    ]
+
+
 def tabulate(font: TTFont) -> None:
     """Give every digit and sign the widest digit's advance, at the default weight
     and at each master, shifting each outline by half the difference so it stays centered."""
     cmap = font.getBestCmap()
     digits = [cmap[ord(c)] for c in DIGITS]
-    names = digits + [cmap[ord(c)] for c in SIGNS]
+    names = digits + [cmap[ord(c)] for c in SIGNS + CURRENCY]
     glyf, hmtx, gvar = font["glyf"], font["hmtx"], font["gvar"].variations
 
     target = max(hmtx[g][0] for g in digits)
@@ -159,8 +193,9 @@ def main() -> None:
     font = TTFont(SOURCE)
     subset_digits(font)
     cmap = font.getBestCmap()
-    infer_deltas(font, [cmap[ord(c)] for c in DIGITS + SIGNS])
+    infer_deltas(font, [cmap[ord(c)] for c in DIGITS + SIGNS + CURRENCY])
     minus_from_plus(font)
+    dollar_through(font)
     tabulate(font)
     if "HVAR" in font:
         del font["HVAR"]
