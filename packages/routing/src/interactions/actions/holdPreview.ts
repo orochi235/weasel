@@ -31,7 +31,7 @@ type Hold = Action & { [HOLDS]?: string };
  * a mute, which mutes the hold too.
  */
 export function holdPreview(action: Action): Action {
-  const hold: Hold = { id: holdPreviewId(action.id), label: action.label, ...holding(action), [HOLDS]: action.id };
+  const hold: Hold = { id: holdPreviewId(action.id), ...holding(action), [HOLDS]: action.id };
   return hold;
 }
 
@@ -42,14 +42,15 @@ export function heldActionId(a: Action): string | undefined {
 
 /** @internal `hold` holding `action`, the live descriptor for its id, in place of the one it was made from. */
 export function holdingLive(hold: Action, action: Action): Action {
-  const { requires: _r, enabled: _e, eligible: _g, invoker: _i, ...rest } = hold;
+  const { label: _l, requires: _r, enabled: _e, eligible: _g, invoker: _i, ...rest } = hold;
   return { ...rest, ...holding(action) };
 }
 
-/** What a hold of `action` takes from it: its gates, and an invoker running it. */
-function holding(action: Action): Pick<Action, 'requires' | 'enabled' | 'eligible' | 'invoker'> {
+/** What a hold of `action` takes from it: its label, its gates, and an invoker running it. */
+function holding(action: Action): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker'> {
   const { invoker } = action;
   return {
+    label: action.label,
     ...(action.eligible ? { requires: [...(action.requires ?? []), 'ruleCtx'] } : action.requires ? { requires: action.requires } : {}),
     ...(action.enabled ? { enabled: action.enabled } : {}),
     ...(action.eligible ? { eligible: action.eligible } : {}),

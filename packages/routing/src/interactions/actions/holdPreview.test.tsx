@@ -13,7 +13,7 @@ import { createDispatcher } from '../dispatcher/dispatcher';
 import { useGestureDispatcher } from '../dispatcher/useGestureDispatcher';
 import { createKeymapContribution } from '../../keymaps/createKeymapContribution';
 import type { KeymapStack } from '../../keymaps/keymapStack';
-import { holdPreview, holdPreviewId } from './holdPreview';
+import { holdingLive, holdPreview, holdPreviewId } from './holdPreview';
 import type { ActionsRegistry } from './registry';
 
 function rig(opts: { enabled?: Action['enabled']; throws?: boolean; params?: () => Record<string, unknown> } = {}) {
@@ -194,5 +194,33 @@ describe('holdPreview', () => {
     r.send('keyup', 'u');
     expect(r.run).not.toHaveBeenCalled();
     expect(replaced).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a hold, on its own', () => {
+  it('takes the label of the live action it follows', () => {
+    const base: Action = { id: 'unite', label: 'Unite', invoker: { timing: 'immediate', run: () => {} } };
+    const live = holdingLive(holdPreview(base), { ...base, label: 'Merge' });
+    expect(live.label).toBe('Merge');
+  });
+
+  it('asks enabled in the view the key landed in, with no point', () => {
+    const seen: unknown[] = [];
+    const run = vi.fn();
+    const action: Action = {
+      id: 'zoom', label: 'Zoom',
+      enabled: (_deps, at, _carried, _params, viewId) => {
+        seen.push({ at, viewId });
+        return viewId === 'detail' ? true : ActionDisabledReason.NotApplicable;
+      },
+      preview: () => () => {},
+      invoker: { timing: 'immediate', run },
+    };
+    const hold = holdPreview(action);
+    if (hold.invoker?.timing !== 'ongoing') throw new Error('timing');
+    const ctx = { world: { x: 0, y: 0 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps: {}, viewId: 'detail', key: { key: 'z', repeat: false } };
+    hold.invoker.start(ctx, {}).onEnd?.(ctx, 'commit');
+    expect(seen).toEqual([{ at: undefined, viewId: 'detail' }, { at: undefined, viewId: 'detail' }]);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });
