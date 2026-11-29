@@ -17,8 +17,6 @@ export const IDLE_CLOSE_MS = 120_000;
 /** How long one capture may take, page load included, before it fails and frees the queue. */
 export const SHOT_DEADLINE_MS = 20_000;
 export const QUEUE_CAP = 8;
-/** How many browser contexts stay open, the least recently used closed past it. */
-export const CONTEXT_CAP = 4;
 export const QUEUE_FULL = 'capture queue is full';
 export const CAPTURE_CLOSED = 'capture browser is closed';
 export const INSTALL_PLAYWRIGHT = 'install playwright';
@@ -132,40 +130,6 @@ async function guard(page: Page, url: string, allow: readonly string[], hmr: str
 }
 
 /**
- * One context per device pixel ratio, since a context's scale factor is fixed when it is made, and per whether the
- * dev server is served over https: only then are certificate errors ignored, for its self-signed certificate. The
- * least recently used closes past `CONTEXT_CAP`.
- */
-function contextCache(browser: () => Promise<Browser>) {
-  const contexts = new Map<string, Promise<BrowserContext>>();
-  const contextFor = (dpr: number, secure: boolean): Promise<BrowserContext> => {
-    const key = `${dpr}:${secure}`;
-    let context = contexts.get(key);
-    if (context) {
-      contexts.delete(key);
-      contexts.set(key, context);
-    } else {
-      // Captures run one at a time, so no page is open in a context evicted here.
-      const oldest = contexts.size >= CONTEXT_CAP ? contexts.keys().next().value : undefined;
-      if (oldest !== undefined) {
-        void contexts.get(oldest)!.then((c) => c.close()).catch(() => {});
-        contexts.delete(oldest);
-      }
-      const making = browser().then((b) =>
-        b.newContext({ deviceScaleFactor: dpr, ignoreHTTPSErrors: secure, serviceWorkers: 'block' }),
-      );
-      context = making;
-      contexts.set(key, making);
-      making.catch(() => {
-        if (contexts.get(key) === making) contexts.delete(key);
-      });
-    }
-    return context;
-  };
-  return { contextFor, clear: () => contexts.clear() };
-}
-
-/**
  * Loads Playwright and starts Chromium, or says why it cannot. Chromium closes after `IDLE_CLOSE_MS` with nothing
  * to capture and starts again for the next capture, so there is never more than one.
  */
@@ -196,7 +160,6 @@ export async function launchCaptureBrowser(
     clearTimeout(idle);
     const closing = chromium;
     chromium = null;
-    contexts.clear();
     await closing?.then((b) => b.close(), () => {});
   };
   const arm = () => {
@@ -210,7 +173,6 @@ export async function launchCaptureBrowser(
     const drop = () => {
       if (chromium !== launching) return;
       chromium = null;
-      contexts.clear();
     };
     launching.then((b) => b.on('disconnected', drop), drop);
     return launching;
@@ -219,7 +181,6 @@ export async function launchCaptureBrowser(
     if (closed) return Promise.reject(new Error(CAPTURE_CLOSED));
     return chromium ?? adopt(playwright.chromium.launch({ headless: true }));
   };
-  const contexts = contextCache(browser);
   const render = async (page: Page, payload: CapturePayload, url: string, allow: readonly string[], hmr: string | undefined): Promise<Buffer> => {
     await guard(page, url, allow, hmr, fetchImpl);
     await page.setViewportSize({ width: Math.ceil(payload.box.width), height: Math.ceil(payload.box.height) });
@@ -229,29 +190,35 @@ export async function launchCaptureBrowser(
     await page.evaluate((p) => (window as CaptureWindow).__forgeCapture!.render(p), payload);
     return page.locator('[data-fg-capture]').screenshot({ type: 'png' });
   };
-  /** One capture, failed and its page closed once `SHOT_DEADLINE_MS` passes, so a render that never settles cannot
-   *  hold the queue. */
+  /** One capture in a context of its own, so it starts from clean storage, failed and its context closed once
+   *  `SHOT_DEADLINE_MS` passes, so a render that never settles cannot hold the queue. A context's scale factor is
+   *  fixed when it is made, and certificate errors are ignored only for an https dev server's self-signed one. */
   const shoot = async (url: string, payload: CapturePayload, allow: readonly string[], hmr: string | undefined): Promise<Buffer> => {
-    let page: Page | null = null;
+    let context: BrowserContext | null = null;
     let late = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`capture took longer than ${SHOT_DEADLINE_MS / 1000} s`)), SHOT_DEADLINE_MS);
     });
+    const close = () => (context as BrowserContext | null)?.close().catch(() => {});
     const work = (async () => {
-      const opened = await (await contexts.contextFor(payload.dpr, url.startsWith('https:'))).newPage();
-      page = opened;
+      const made = await (await browser()).newContext({
+        deviceScaleFactor: payload.dpr,
+        ignoreHTTPSErrors: url.startsWith('https:'),
+        serviceWorkers: 'block',
+      });
+      context = made;
       if (late) throw new Error('capture timed out');
-      return render(opened, payload, url, allow, hmr);
+      return render(await made.newPage(), payload, url, allow, hmr);
     })();
     try {
       return await Promise.race([work, deadline]);
     } finally {
       late = true;
       clearTimeout(timer);
-      // Closing the page rejects whatever of the capture is still waiting on it.
-      await (page as Page | null)?.close().catch(() => {});
-      void work.catch(() => (page as Page | null)?.close().catch(() => {}));
+      // Closing the context rejects whatever of the capture is still waiting on its page.
+      await close();
+      void work.catch(close);
     }
   };
 
