@@ -4,15 +4,13 @@
  *
  * Anchors to the canvas's top-right corner like `CursorCoordsHud`, offset
  * downward so it sits just below that HUD. Updates on `document`
- * pointermove. Refreshes its position on scroll / resize so it tracks the
- * canvas through layout changes.
+ * pointermove, and when the view moves under a still pointer. Refreshes its
+ * position on scroll / resize so it tracks the canvas through layout changes.
  */
-import { useEffect, useState } from 'react';
-import { useLatest } from '@weasel-js/react';
+import { useState } from 'react';
 import type { View } from 'core/viewport/view';
 import type { WorldPoint } from '@weasel-js/routing';
-import { layoutBoxOf } from '@weasel-js/routing';
-import { clientToWorld } from 'core/viewport/clientToWorld';
+import { useHudPointer } from './useHudPointer';
 import { useHostAnchor } from './useHostAnchor';
 import s from './hud.module.css';
 
@@ -47,7 +45,6 @@ interface HudState {
 /** Debug overlay listing every node under the pointer, with the one a click
  *  would actually select shown in bold. */
 export function PickHud({ canvasRef, anchorRef, viewRef, toWorld, pickEvery, pickBest, offset }: PickHudProps) {
-  const toWorldRef = useLatest(toWorld);
   const [state, setState] = useState<HudState>({
     ids: [], best: null, inCanvas: false,
   });
@@ -59,44 +56,23 @@ export function PickHud({ canvasRef, anchorRef, viewRef, toWorld, pickEvery, pic
     },
   );
 
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      const canvas = canvasRef.current;
-      const view = viewRef.current;
-      if (!canvas || !view) {
-        setState({ ids: [], best: null, inCanvas: false });
-        return;
-      }
-      const rect = canvas.getBoundingClientRect();
-      const inCanvas =
-        e.clientX >= rect.left && e.clientX <= rect.right &&
-        e.clientY >= rect.top  && e.clientY <= rect.bottom;
-      if (!inCanvas) {
-        setState({ ids: [], best: null, inCanvas: false });
-        return;
-      }
-      const [x, y] = toWorldRef.current?.(e.clientX, e.clientY)
-        ?? clientToWorld(e.clientX, e.clientY, layoutBoxOf(canvas), view);
-      const world = { x, y };
-      let ids: readonly string[] = [];
-      try {
-        ids = pickEvery(world);
-      } catch {
-        ids = [];
-      }
-      let best: string | null = null;
-      if (pickBest) {
-        try { best = pickBest(world); } catch { best = null; }
-      }
-      setState({ ids, best, inCanvas: true });
-    };
-
-    document.addEventListener('pointermove', onMove);
-
-    return () => {
-      document.removeEventListener('pointermove', onMove);
-    };
-  }, [canvasRef, viewRef, pickEvery, pickBest, toWorldRef]);
+  useHudPointer(canvasRef, viewRef, toWorld, ({ world, inCanvas }) => {
+    if (!world || !inCanvas) {
+      setState({ ids: [], best: null, inCanvas: false });
+      return;
+    }
+    let ids: readonly string[] = [];
+    try {
+      ids = pickEvery(world);
+    } catch {
+      ids = [];
+    }
+    let best: string | null = null;
+    if (pickBest) {
+      try { best = pickBest(world); } catch { best = null; }
+    }
+    setState({ ids, best, inCanvas: true });
+  });
 
   if (!style) return null;
 
