@@ -230,6 +230,13 @@ describe('PrefConditionEditor groups', () => {
     expect(screen.getByRole('group', { name: 'Condition 3.1' })).toHaveTextContent('No rows, which always holds.');
   });
 
+  it('keeps a row\'s unfinished number with its condition when a row before it is removed', () => {
+    open({ all: [{ path: 'view.step', above: 1 }, { path: 'view.step', above: 2 }] });
+    fireEvent.change(within(row(2)).getByRole('spinbutton'), { target: { value: '7' } });
+    fireEvent.click(within(row(1)).getByRole('button', { name: 'Remove condition 1' }));
+    expect(within(row(1)).getByRole('spinbutton')).toHaveValue('7');
+  });
+
   it('adds a group to an empty editor as a group, not as the root', () => {
     const seen = open();
     fireEvent.click(screen.getByRole('button', { name: 'Add any of rows' }));
