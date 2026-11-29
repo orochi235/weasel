@@ -44,7 +44,7 @@ export const SHAPES: readonly (readonly [string, readonly (readonly [string, Mer
 ];
 
 const WORD = /[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*/uy;
-const LINK = /([<ox])?(-{2,}|={2,}|-\.+-?|~{3,})(>|[ox](?![\p{L}\p{N}_]))?/uy;
+const LINK = /([<ox])?(-{2,}|={2,}|-\.+-?|~{3,})([>ox])?/uy;
 const CLOSERS: Readonly<Record<'-' | '=' | '.', RegExp>> = { '-': /\s*(--+[>ox]|---+)/y, '=': /\s*(==+[>ox]|===+)/y, '.': /\s*(\.-+[>ox]?)/y };
 
 const fail = (line: number, message: string) => lineError('Mermaid', line, message);

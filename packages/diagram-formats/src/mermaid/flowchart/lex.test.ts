@@ -63,6 +63,12 @@ describe('lexFlowchart', () => {
     ]);
   });
 
+  it('reads a circle or cross head right before an id as the head, as Mermaid does', () => {
+    expect(lex('A--oB C---xD E==oF')).toEqual([
+      'word:A', 'link:normalo', 'word:B', 'word:C', 'link:normalx', 'word:D', 'word:E', 'link:thicko', 'word:F',
+    ]);
+  });
+
   it('reads an arrow inside a link\'s quoted inline text as text', () => {
     expect(lex('A -- "a --> b" --> B == "x ==> y" ==> C')).toEqual([
       'word:A', 'link:normal>:a --> b', 'word:B', 'link:thick>:x ==> y', 'word:C',
