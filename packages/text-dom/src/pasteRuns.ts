@@ -89,12 +89,16 @@ export function htmlToRuns(html: string): StyledRun[] {
   /** Whether the current table row has written text, and the cell opened since text was last written. */
   let rowWritten = false;
   let freshCell: HTMLElement | null = null;
-  /** A break that ended a line of text, held because one that ends its block draws nothing. */
-  let held: StyleState | null = null;
+  /** A break that ended a line of text, held until what follows says whether it ends its block. A `<br>` that
+   *  does draws nothing; a line feed the markup kept is the text's own and stays, standing for the block's end. */
+  let held: { style: StyleState, feed: boolean } | null = null;
+  const flushHeld = (): void => {
+    if (held !== null) runs.push(emphasis('\n', held.style));
+    held = null;
+  };
 
   const write = (text: string, style: StyleState): void => {
-    if (held !== null) runs.push(emphasis('\n', held));
-    held = null;
+    flushHeld();
     const lead = (gap.line && runs.length > 0 ? '\n' : '') + '\t'.repeat(gap.tabs);
     // Markup carries a no-break space where its source held a run of spaces; the plain text holds spaces.
     runs.push(emphasis(lead + text.replace(/\u00a0/g, ' '), style));
@@ -110,14 +114,15 @@ export function htmlToRuns(html: string): StyledRun[] {
     if (spaced && last) last.text = last.text.slice(0, -1);
     spaced = false;
   };
-  /** The block ends here, so a held break ends a line that has text on it, and draws nothing of its own. */
-  const dropHeld = (): void => {
-    if (held !== null) onLine = true;
+  const endHeld = (): void => {
+    if (held === null) return;
+    if (held.feed) { flushHeld(); return; }
     held = null;
+    onLine = true;
   };
   const boundary = (node: HTMLElement): void => {
     trimSpace();
-    dropHeld();
+    endHeld();
     // A block opening a cell starts no line: the cell's tab already set it apart.
     if (freshCell !== null && freshCell.contains(node)) return;
     gap = { line: gap.line || onLine, tabs: 0 };
@@ -125,9 +130,9 @@ export function htmlToRuns(html: string): StyledRun[] {
   };
 
   /** A break after text ends that line; one on an empty line is a line of its own. */
-  const lineBreak = (style: StyleState): void => {
+  const lineBreak = (style: StyleState, feed: boolean): void => {
     trimSpace();
-    if (onLine) held = style;
+    if (onLine) held = { style, feed };
     else write('\n', style);
     onLine = false;
   };
@@ -145,7 +150,7 @@ export function htmlToRuns(html: string): StyledRun[] {
   const openCell = (cell: HTMLElement): void => {
     if (cell.previousElementSibling === null) { rowWritten = false; return; }
     trimSpace();
-    dropHeld();
+    endHeld();
     if (rowWritten) { gap.line = false; onLine = true; }
     gap.tabs += 1;
     freshCell = cell;
@@ -159,12 +164,12 @@ export function htmlToRuns(html: string): StyledRun[] {
         if (data.length > 0) write(data.replace(/\n/g, ' '), style);
       } else if (mode === 'keep') {
         data.split('\n').forEach((line, i) => {
-          if (i > 0) lineBreak(style);
+          if (i > 0) lineBreak(style, true);
           if (line.length > 0) write(line, style);
         });
       } else if (mode === 'breaks') {
         data.split('\n').forEach((line, i) => {
-          if (i > 0) lineBreak(style);
+          if (i > 0) lineBreak(style, true);
           collapsed(line, style);
         });
       } else collapsed(data, style);
@@ -174,7 +179,7 @@ export function htmlToRuns(html: string): StyledRun[] {
     if (node.tagName === 'BR') {
       // Chrome ends a copied fragment with one that stands for no text.
       if (node.classList.contains('Apple-interchange-newline')) return;
-      lineBreak(style);
+      lineBreak(style, false);
       return;
     }
     const block = BLOCKS.has(node.tagName);
@@ -188,6 +193,8 @@ export function htmlToRuns(html: string): StyledRun[] {
   };
   visit(body, EMPTY_STYLE, 'collapse', true);
   trimSpace();
+  // A fragment can end mid-paragraph, so its end closes no block.
+  flushHeld();
   return mergedRuns(runs);
 }
 

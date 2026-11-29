@@ -1935,6 +1935,10 @@ Calls the round made:
   direction read from computed CSS at the key press, through ui-input's `arrowDir`. `ResizeHandle` stays physical.
 - A `Tree` drop with a zero, negative or NaN indent keeps the row's depth.
 - A pasted table keeps a tab per empty cell before one with text; a trailing empty cell still pastes nothing.
+- 2026-11-29 (my call, scour fix 42): a pasted `<br>` that ends its block or cell is dropped, but a line feed the
+  markup kept (`pre`, `pre-wrap`, `pre-line`) that ends its block stays in the text, standing for that block's break,
+  since the overlay copies a node's own trailing break that way. A break at the very end of a fragment stays too: a
+  copy can stop mid-paragraph.
 - A chunks or dots tile with a size that isn't positive draws nothing.
 - `version-packages` and the site's Releases view read changesets through `@changesets/parse`, which arrives through
   `@changesets/cli` and is not declared at the root. `import { type A }` counts as a run-time import in
