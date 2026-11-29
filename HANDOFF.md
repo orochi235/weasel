@@ -10,10 +10,6 @@ For the session picking this up: what is in flight and what has no other home. O
   `test-ledger-39`, which stopped at a usage limit; a fresh session picks it up). What is left is in that branch's `HANDOFF.md`, "test-ledger
   branch". It touches build tooling, so its batch gets a full run. The daily run's launchd install needs Mike's go.
 
-- **Landing pass in another session (2026-11-29).** A session opened in its own iTerm tab is folding the
-  never-landed `batch/2026-11-28-scour32` (core.animation) and `-scour33` (export) into one batch, then sweeping the
-  detached `audit-saturate-*` worktrees; it asks Mike before pushing. Check `git branch --list 'batch/*'` before
-  starting anything that overlaps.
 - **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
   in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
   stubs as thick as the S's stroke from 500; a comma or period after `1`, `4` or `7` shifted left by half that digit's
