@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { RecordCache } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { valueRecord } from '../state/labRecords';
 import type { ClockCapability } from './trialClock';
 import { useLabClocks } from './useLabClocks';
@@ -38,5 +38,16 @@ describe('useLabClocks', () => {
       clock.duration = 10_000;
     });
     expect(clock.elapsed).toBe(6000);
+  });
+
+  it('opens fresh from a stored position its declaration refuses', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const records = memoryRecords();
+    records.values.set(valueRecord(null, 'lk-lab-clock'), { elapsed: 500, rate: -1 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000, seekable: false }, records));
+    expect(result.current.shared?.clock.elapsed).toBe(0);
+    expect(result.current.shared?.clock.rate).toBe(0);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

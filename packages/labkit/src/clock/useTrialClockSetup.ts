@@ -18,8 +18,8 @@ import {
   type ClockCapability,
   type ClockPosition,
   clockPosition,
-  createTrialClock,
   declaredClock,
+  reopenTrialClock,
   type TrialClockHandle,
 } from './trialClock';
 
@@ -33,7 +33,7 @@ const shape = (s: ClockCapability): string =>
   `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}`;
 
 function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
-  const handle = createTrialClock(spec, at);
+  const handle = reopenTrialClock(spec, at);
   return {
     handle,
     reopenAt: at && handle.clock.elapsed !== at.elapsed ? at : null,

@@ -7,7 +7,7 @@ import {
   type ClockCapability,
   type ClockPosition,
   clockPosition,
-  createTrialClock,
+  reopenTrialClock,
 } from './trialClock';
 
 const LAB_CLOCK_RECORD = valueRecord(null, 'lk-lab-clock');
@@ -22,7 +22,7 @@ export function useLabClocks(
 ): ClockRegistry {
   const [{ clocks, opened, reopenAt }] = useState(() => {
     const at = records.get(LAB_CLOCK_RECORD) as ClockPosition | undefined;
-    const lab = spec ? createTrialClock(spec, at) : null;
+    const lab = spec ? reopenTrialClock(spec, at) : null;
     return {
       clocks: createClockRegistry(lab),
       opened: spec,

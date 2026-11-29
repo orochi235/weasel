@@ -1,4 +1,11 @@
-import { type Clock, type ClockHandle, type ClockSpec, createClock } from '@weasel-js/clock';
+import {
+  type Clock,
+  type ClockHandle,
+  type ClockPosition,
+  type ClockSpec,
+  createClock,
+} from '@weasel-js/clock';
+import { isDev } from '@weasel-js/react';
 import type { Instrument } from '../instrument/types';
 
 export { type ClockedMix, type ClockPosition, clockPosition } from '@weasel-js/clock';
@@ -11,6 +18,22 @@ export type TrialClock = Clock;
 export type TrialClockHandle = ClockHandle;
 /** A trial's clock, opened from its declaration. */
 export const createTrialClock = createClock;
+
+/** A trial's clock reopened at `at`, a stored position, or opened fresh where the declaration refuses it: a stored
+ *  backward rate on a clock now declared not seekable, or a record edited by hand. */
+export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined): ClockHandle {
+  if (!at) return createClock(spec);
+  try {
+    return createClock(spec, at);
+  } catch (error) {
+    const fresh = createClock(spec);
+    if (isDev())
+      console.warn(
+        `[labkit] a stored clock position its declaration refuses opens fresh: ${error}`,
+      );
+    return fresh;
+  }
+}
 
 /** How long `clock`'s whole run lasts, every pass of it; a run makes at least one pass. */
 export const spanOf = (clock: Pick<TrialClock, 'duration' | 'loop'>): number =>
