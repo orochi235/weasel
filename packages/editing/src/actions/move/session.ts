@@ -144,12 +144,14 @@ export function beginMove(
   // `swapOnDrop` param turns on comes ahead of the drops, which it preempts.
   const gesture: MoveGesture = { session: () => session, frame };
   const layoutBehavior = layout ? layoutDrop(gesture) : null;
+  const layoutClaims = () => layoutBehavior?.claimsDrop() ?? false;
+  const pageBehavior = isPaged(scene) ? pageDrop(gesture, layoutClaims) : null;
   const behaviors: MoveBehavior<unknown>[] = [
     ...((opts?.behaviors ?? []) as MoveBehavior<unknown>[]),
     swapBehavior({}, (s) => s.swapOnDrop() === 'dwell'),
     ...(layoutBehavior ? [layoutBehavior] : []),
-    ...(isPaged(scene) ? [pageDrop(gesture)] : []),
-    reparentOnDrop(gesture, () => layoutBehavior?.claimsDrop() ?? false),
+    ...(pageBehavior ? [pageBehavior] : []),
+    reparentOnDrop(gesture, () => layoutClaims() || (pageBehavior?.claimsDrop() ?? false)),
   ];
   const lifecycle = readRunLifecycle(params, 'Move', behaviors);
   // A behavior that commits after the gesture has ended, a coast coming to

@@ -87,7 +87,7 @@ function plainRootOps(
   if (roots.length === 0) return undefined;
   if (isPaged(session.scene)) {
     const drops = pageDrops(session, at, delta, roots);
-    if (drops === 'refused') return null;
+    if (drops !== null && 'refused' in drops) return null;
     if (drops !== null) return pageDropOps(session, drops, delta, roots);
   }
   const mode = session.reparentOnDrop();

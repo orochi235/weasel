@@ -6,6 +6,7 @@ import type { MoveSession } from '../session';
 import { rootTranslateOps, translateOps } from '../translate';
 import { createAboveStack, landedCascadeOps, landedLocalPose, landOps, resolveDrop } from './reparent';
 import * as coreOps from '@weasel-js/core/ops';
+import { worldBoundsOf, type MoveRefusal } from '../refusal';
 
 /** What a release does with one dragged root: add `shift` to the drag and, when `into` is given, move it into
  *  that container (a page, a group on one, or `null` for the top of the tree), just above `above` and onto
@@ -21,17 +22,17 @@ const STAY: RootDrop = { shift: { dx: 0, dy: 0 } };
 
 /** The node a release over `under` drops into on that page when the binding reparents on drop: a group on
  *  it under the pointer (`resolveDrop`), on the layer that drop gives, else `under` itself; and, when the
- *  binding lands above the node hit, that node. `'refused'` when that drop is refused. */
+ *  binding lands above the node hit, that node. The refusal when that drop is refused. */
 function containerOn(
   session: MoveSession,
   under: PlacedPage,
   at: { x: number; y: number },
-): { into: NodeId; above: NodeId | null; layer?: string } | 'refused' {
+): { into: NodeId; above: NodeId | null; layer?: string } | { refused: MoveRefusal } {
   const page = pageNodeOf(session.scene, under.id)!;
   const mode = session.reparentOnDrop();
   if (mode === 'off') return { into: page, above: null };
   const drop = resolveDrop(session, at);
-  if (drop !== null && 'refused' in drop) return 'refused';
+  if (drop !== null && 'refused' in drop) return drop;
   const inner = drop?.newParent ?? null;
   const above = mode === 'above' ? drop?.hitSibling ?? null : null;
   return inner !== null && pageIdOf(session.scene, inner) === under.id
@@ -48,7 +49,7 @@ function containerOn(
  * tree with the pasteboard on, and otherwise stays in its page. With the
  * pasteboard off, each root ending on a page is shifted so part of it is on
  * it. A page that refuses the roots silently is not landed on; a refusal with
- * a reason refuses the move (`'refused'`). `null` when no root is either kind,
+ * a reason refuses the move (`{ refused }`). `null` when no root is either kind,
  * or none changes parent or shifts.
  */
 export function pageDrops(
@@ -56,7 +57,7 @@ export function pageDrops(
   at: { x: number; y: number },
   delta: { dx: number; dy: number },
   roots: readonly NodeId[] = session.ids,
-): Map<NodeId, RootDrop> | 'refused' | null {
+): Map<NodeId, RootDrop> | { refused: MoveRefusal } | null {
   const { scene } = session;
   const pasteboard = pasteboardOn(scene);
   const isPage = (id: NodeId | null) => id !== null && scene.get(id)?.page !== undefined;
@@ -70,12 +71,14 @@ export function pageDrops(
   const placed = placedPagesOf(scene);
   let under = pageAt(placed, at);
   if (under !== null) {
-    const verdict = session.verdict(pageNodeOf(scene, under.id)!);
-    if (refusalOf(verdict) !== null) return 'refused';
+    const pageNode = pageNodeOf(scene, under.id)!;
+    const verdict = session.verdict(pageNode);
+    const reason = refusalOf(verdict);
+    if (reason !== null) return { refused: { id: pageNode, bounds: worldBoundsOf(session, pageNode), reason } };
     if (verdict !== true) under = null;
   }
   const site = under === null ? null : containerOn(session, under, at);
-  if (site === 'refused') return 'refused';
+  if (site !== null && 'refused' in site) return site;
 
   const adapter = grabbedPoseAdapter(session, sceneViewPoseAdapter(scene));
   const drops = new Map<NodeId, RootDrop>();
