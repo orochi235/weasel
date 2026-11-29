@@ -729,18 +729,18 @@ describe('hard line breaks in the overlay', () => {
 
   it('stands a newline in for each break the browser would not break at', () => {
     runsToDom([{ text: TEXT }], parent);
-    // LF breaks as it is, and so does a CRLF, whose CR draws nothing.
-    expect(parent.textContent).toBe('a\nb\nc\nd\r\ne\nf\ng\nh\ni');
+    // LF breaks as it is, and so does a CRLF, whose CR stands in as a character that draws nothing.
+    expect(parent.textContent).toBe('a\nb\nc\nd\u200b\ne\nf\ng\nh\ni');
     expect([...parent.querySelectorAll('[data-break]')].map((el) => el.getAttribute('data-break')))
-      .toEqual(['2028', '2029', 'd', 'b', 'c', '85']);
+      .toEqual(['2028', '2029', 'd', 'd', 'b', 'c', '85']);
     expect(domToRuns(parent)).toEqual([{ text: TEXT }]);
   });
 
   it('breaks once at a CRLF split across two runs', () => {
     const runs = [{ text: 'a\r', bold: true }, { text: '\nb' }];
     runsToDom(runs, parent);
-    expect(parent.querySelectorAll('[data-break]')).toHaveLength(0);
-    expect(parent.textContent).toBe('a\r\nb');
+    expect(parent.querySelectorAll('[data-break]')).toHaveLength(1);
+    expect(parent.textContent).toBe('a\u200b\nb');
     expect(domToRuns(parent)).toEqual(runs);
   });
 
@@ -827,7 +827,8 @@ describe('domRuns — small caps', () => {
       parent.appendChild(run);
     }
     expect(normalizeSmallCaps(parent)).toBe(true);
-    expect(parent.querySelectorAll('[data-break]')).toHaveLength(0);
+    expect([...parent.querySelectorAll('[data-break]')].map((el) => el.textContent)).toEqual(['\u200b']);
+    expect(domToRuns(parent).map((r) => r.text).join('')).toBe('a\r\nb');
   });
 
   it('counts overlay text outside a run span in the word a run continues', () => {
