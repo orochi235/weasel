@@ -166,7 +166,19 @@ describe('writing a Mermaid gantt', () => {
     ] }] };
     const { text, warnings } = writeMermaidGantt(pageOf(data));
     expect(ganttOf(text).sections[0]!.tasks).toMatchObject([{ id: 'a_b' }, { id: 'c_d' }, { start: { kind: 'after', ids: ['a_b', 'c_d'] } }]);
-    expect(warnings).toContain('Mermaid task ids hold no commas or spaces; those ids were renamed.');
+    expect(warnings).toContain('Mermaid task ids hold no commas, spaces, `#`, or `;`; those ids were renamed.');
+  });
+
+  it('spells a `;` in a title, a section, or a task name, and renames a task id holding a `#` or a `;`', () => {
+    const data: GanttData = { kind: 'gantt', title: 'Plan; v2', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'Build; ship', tasks: [
+      { name: 'Build; test', id: 'a#1', start: { kind: 'date', date: '2024-01-01' }, end: { kind: 'duration', amount: 3, unit: 'd' } },
+      { name: 'B', id: 'b;c', start: { kind: 'after', ids: ['a#1'] }, end: { kind: 'duration', amount: 1, unit: 'd' } },
+    ] }] };
+    const { text, warnings } = writeMermaidGantt(pageOf(data));
+    expect(text).toBe('gantt\n  title Plan#59; v2\n  dateFormat YYYY-MM-DD\n  section Build#59; ship\n'
+      + '    Build#59; test :a_1, 2024-01-01, 3d\n    B :b_c, after a_1, 1d\n');
+    expect(ganttOf(text)).toMatchObject({ title: 'Plan; v2', sections: [{ name: 'Build; ship', tasks: [{ name: 'Build; test' }, {}] }] });
+    expect(warnings).toContain('Mermaid task ids hold no commas, spaces, `#`, or `;`; those ids were renamed.');
   });
 });
 

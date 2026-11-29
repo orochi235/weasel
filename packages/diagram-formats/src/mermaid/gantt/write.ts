@@ -47,21 +47,21 @@ function taskItems(task: GanttTask, before: GanttTask | undefined, ids: Readonly
 }
 
 /** Each task id the reader would not read back as itself, as the first free `id_n`: one that is a tag word, and one
- *  holding a comma or a space, each run of those written as `_`. `warnings` hears when there is one. */
+ *  holding a comma, a space, a `#` or a `;`, each run of those written as `_`. `warnings` hears when there is one. */
 function taskIds(data: GanttData, warnings: Warnings): Map<string, string> {
   const ids = new Set(data.sections.flatMap((s) => s.tasks.flatMap((t) => (t.id !== undefined ? [t.id] : []))));
-  const plain = (id: string) => id !== '' && !/[\s,]/.test(id) && !TAGS.has(id);
+  const plain = (id: string) => id !== '' && !/[\s,#;]/.test(id) && !TAGS.has(id);
   const taken = new Set([...ids].filter(plain));
   const out = new Map<string, string>();
   for (const id of ids) {
     if (plain(id)) continue;
-    const base = id.replace(/[\s,]+/g, '_') || 'task';
+    const base = id.replace(/[\s,#;]+/g, '_') || 'task';
     const pick = !TAGS.has(base) && !taken.has(base) ? base : freshId(base, taken, { sep: '_' });
     taken.add(pick);
     out.set(id, pick);
     warnings.add(TAGS.has(id)
       ? 'Mermaid reads a task id that is a tag word as a tag; those ids were renamed.'
-      : 'Mermaid task ids hold no commas or spaces; those ids were renamed.');
+      : 'Mermaid task ids hold no commas, spaces, `#`, or `;`; those ids were renamed.');
   }
   return out;
 }
