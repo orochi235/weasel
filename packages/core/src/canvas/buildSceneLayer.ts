@@ -320,7 +320,7 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       const source = cfg.tileSourceFor?.(id);
       layer.tiles = {
         ...opts,
-        ...(opts.bounds ?? source ? { bounds: opts.bounds ?? source!.bounds } : {}),
+        ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
         ...(opts.damage ?? source ? { damage: opts.damage ?? source!.damage } : {}),
       };
     }

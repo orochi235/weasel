@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSceneLayer } from './buildSceneLayer';
+import { buildSceneLayer, buildSceneLayers } from './buildSceneLayer';
 import type { HierarchicalAdapter } from './buildSceneTree';
 import { createScene } from 'core/scene/scene';
 import { linePath } from '@weasel-js/geom';
@@ -157,5 +157,26 @@ describe('buildSceneLayer painting a node', () => {
     ).draw({ getDebug: () => sink }, VIEW, DIMS);
     expect(bounds).toEqual(['a']);
     expect(origins).toEqual({ a: { x: 1, y: 0 } });
+  });
+});
+
+describe('buildSceneLayers with a tiled layer', () => {
+  it('asks a class-based tile source for its bounds as itself', () => {
+    class Source {
+      private readonly box = { x: 0, y: 0, width: 64, height: 64 } as never;
+      readonly damage = { subscribe: () => () => {} } as never;
+      bounds() { return this.box; }
+    }
+    const adapter: HierarchicalAdapter<N, Pose> = {
+      getLayers: () => [{ id: 'main', visible: true }],
+      getNode: () => undefined,
+      getChildren: () => [],
+      getPose: () => ({ x: 0, y: 0, width: 0, height: 0 }),
+    };
+    const [{ layer }] = buildSceneLayers<N, Pose>(
+      { drawOne: () => [], tiles: { main: {} }, tileSourceFor: () => new Source() } as never,
+      adapter, undefined, () => null,
+    );
+    expect(layer.tiles?.bounds?.()).toEqual({ x: 0, y: 0, width: 64, height: 64 });
   });
 });
