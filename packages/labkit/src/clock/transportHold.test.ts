@@ -33,4 +33,23 @@ describe('transportHoldOf', () => {
     handle.declare({ duration: 1000, speed: 2 });
     expect(hold.get()).toMatchObject({ speed: 2, backward: true });
   });
+
+  it('plays a playing clock at a speed a declaration gives it', () => {
+    const handle = createTrialClock({ duration: 1000, rate: 1 });
+    const hold = transportHoldOf(handle.clock);
+    handle.declare({ duration: 1000, rate: 1, speed: 2 });
+    expect(handle.clock.rate).toBe(2);
+    expect(hold.get().speed).toBe(2);
+  });
+
+  it('takes the rate written to a playing clock', () => {
+    const { clock } = createTrialClock({ duration: 1000, rate: 1 });
+    const hold = transportHoldOf(clock);
+    clock.rate = 3;
+    expect(hold.get()).toMatchObject({ speed: 3, backward: false });
+    clock.rate = -0.5;
+    expect(hold.get()).toMatchObject({ speed: 0.5, backward: true });
+    clock.rate = 0;
+    expect(hold.get()).toMatchObject({ speed: 0.5, backward: true });
+  });
 });

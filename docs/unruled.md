@@ -3428,6 +3428,10 @@ Calls the lanes made without a ruling:
 - 2026-11-20 (the fixer's call): a clock's transport hold takes each speed a redeclaration gives the clock until a
   transport sets a speed of its own; working the clock otherwise (a pause, a loop toggle, a seek) does not stop it
   following. Following only while the hold is untouched was the alternative.
+- 2026-11-28 (the fixer's call): a clock's transport hold takes the speed and direction of each rate a playing clock
+  is given, a direct `clock.rate` write included, without counting it as a speed a transport set; and a declared
+  speed the hold follows is applied to a playing clock's rate at once. Showing the held speed beside a clock running
+  at another until the next pause and play was the alternative.
 ## Audit round fifty (2026-11-20): labkit's config
 
 - 2026-11-20 (the fixer's call): a field of `f.object`, the item of `f.list` or `f.map`, or a variant of `f.union`
