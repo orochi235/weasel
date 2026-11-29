@@ -48,6 +48,17 @@ describe('ConditionClipboard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Copied.');
   });
 
+  it('copies nothing for a condition holding a number JSON cannot write, and says so', async () => {
+    const held = slowClipboard();
+    held.text = 'before';
+    const seen = { value: { path: 'view.step', above: Infinity } as PrefCondition };
+    function Fixed() { return <PrefConditionEditor aria-label="Shown if" schema={SCHEMA} value={seen.value} onChange={() => {}} />; }
+    renderWithIcons(<Fixed />);
+    press('Copy condition');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The condition holds a number JSON cannot write.'));
+    expect(held.text).toBe('before');
+  });
+
   it('drops a paste that reads after the condition was edited', async () => {
     const held = slowClipboard();
     const seen: { value?: PrefCondition } = {};

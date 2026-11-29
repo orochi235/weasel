@@ -6,6 +6,17 @@ import s from './PrefConditionEditor.module.css';
 
 const NOTHING = 'The clipboard holds no condition.';
 const UNREAD = 'The clipboard could not be read.';
+const UNWRITABLE = 'The condition holds a number JSON cannot write.';
+
+/** `value` as the JSON Copy writes, or `undefined` where it holds a number JSON would write as `null`. */
+function conditionJson(value: PrefCondition): string | undefined {
+  let writable = true;
+  const text = JSON.stringify(value, (_, held: unknown) => {
+    if (typeof held === 'number' && !Number.isFinite(held)) writable = false;
+    return held;
+  }, 2);
+  return writable ? text : undefined;
+}
 
 /** What a status is said against: the condition as it reads, so an equal one built afresh keeps it. */
 const keyOf = (value: PrefCondition | undefined): string => (value === undefined ? '' : JSON.stringify(value, (_, held: unknown) => (typeof held === 'number' && !Number.isFinite(held) ? String(held) : held)));
@@ -23,7 +34,9 @@ export function ConditionClipboard({ clipboard, value, onPaste }: { clipboard: C
   useEffect(() => { latest.current = key; }, [key]);
   const copy = (): void => {
     if (value === undefined) return;
-    void copyText(JSON.stringify(value, null, 2)).then((took) => setSaid({ text: took ? 'Copied.' : 'The clipboard took nothing.', of: key }));
+    const text = conditionJson(value);
+    if (text === undefined) return setSaid({ text: UNWRITABLE, of: key });
+    void copyText(text).then((took) => setSaid({ text: took ? 'Copied.' : 'The clipboard took nothing.', of: key }));
   };
   const paste = async (): Promise<void> => {
     const from = key;
