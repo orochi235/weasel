@@ -60,7 +60,10 @@ export function wireFocus(
 
   // Keys and DOM focus on the hidden input a widget's text edit types through count as the canvas's.
   const text = wireTextInput(element, hud, { keydown: onKeyDown, keyup: onKeyUp, blur: () => { hud.focus(null); } });
-  const onBlur = (e: FocusEvent) => { if (e.relatedTarget !== text.input) hud.focus(null); };
+  // A window switch blurs the canvas but leaves it the document's active element, and the browser refocuses it on return.
+  const onBlur = (e: FocusEvent) => {
+    if (e.relatedTarget !== text.input && element.ownerDocument.activeElement !== element) hud.focus(null);
+  };
 
   const region = createLiveRegion(element.ownerDocument);
   const announce = () => {

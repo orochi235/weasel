@@ -31,10 +31,7 @@ export function useHud(
     const detach = attachHud(api, hud, attachOptions);
     api.requestRedraw();
     return detach;
-    // canvasRef.current changing during component lifetime is unusual for
-    // canvas refs; treat as effectively-stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hud, attachOptions]);
+  }, [hud, canvasRef, attachOptions]);
 
   return hud;
 }

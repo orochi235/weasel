@@ -2,13 +2,13 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import {
   DEG_TO_RAD, identity, mat3, multiply, pathFromD, rotateAboutPoint, scale, translate, type Affine, type Path,
 } from '@weasel-js/geom';
-import { ICON_FRAME, iconParts, layerMarkup, markLayers, type IconGlyph, type IconRegistry, type IconSpec } from '@weasel-js/icons';
+import { ICON_FRAME, ICON_STROKE, iconParts, layerMarkup, markLayers, type IconGlyph, type IconRegistry, type IconSpec } from '@weasel-js/icons';
 import { setOwn } from '@weasel-js/registry';
 import { solidFill } from '@weasel-js/paint';
 
 /** The attributes a glyph's elements inherit, as `<Icon>`'s root `<svg>` sets them. */
 const ROOT: Readonly<Record<string, string>> = {
-  fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5',
+  fill: 'none', stroke: 'currentColor', 'stroke-width': String(ICON_STROKE),
   'stroke-linecap': 'round', 'stroke-linejoin': 'round',
 };
 
@@ -21,7 +21,7 @@ const INHERITED = new Set([
 export interface GlyphPlacement {
   x: number;
   y: number;
-  /** Width and height; the glyph's 20×20 viewBox scales to it. */
+  /** Width and height; the glyph's `ICON_FRAME`-square viewBox scales to it. */
   size: number;
   color: string;
 }
@@ -29,9 +29,10 @@ export interface GlyphPlacement {
 interface Tag { close: boolean; name: string; attrs: Record<string, string>; selfClosing: boolean }
 
 function* tags(body: string): Generator<Tag> {
-  for (const m of body.matchAll(/<(\/?)([a-zA-Z]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g)) {
+  // Any tag the close half matches the open half matches too, so a `</g>` never pops a frame its `<g>` did not push.
+  for (const m of body.matchAll(/<(\/?)([a-zA-Z]+)((?:[^>"'/]|"[^"]*"|'[^']*'|\/(?!>))*)(\/?)>/g)) {
     const attrs: Record<string, string> = {};
-    for (const a of m[3]!.matchAll(/([\w:-]+)="([^"]*)"/g)) setOwn(attrs, a[1]!, a[2]!);
+    for (const a of m[3]!.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) setOwn(attrs, a[1]!, a[2] ?? a[3]!);
     yield { close: m[1] === '/', name: m[2]!, attrs, selfClosing: m[4] === '/' };
   }
 }
@@ -145,7 +146,7 @@ function frameFor(t: Tag, parent: Readonly<Record<string, string>>): Frame {
  * pointing into them does not clip.
  */
 export function glyphCommands(glyph: Pick<IconGlyph, 'body'>, at: GlyphPlacement): DrawCommand[] {
-  const k = at.size / 20;
+  const k = at.size / ICON_FRAME;
   const root: Frame = {
     attrs: ROOT, children: [],
     group: { kind: 'group', transform: mat3.fromAffine([k, 0, 0, k, at.x, at.y]), children: [] },

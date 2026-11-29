@@ -184,3 +184,16 @@ describe('attachHud: widget command cache', () => {
     expect(draw).toHaveBeenCalledTimes(5);
   });
 });
+
+describe('attachHud: layer deps', () => {
+  it('reads a widget\'s deps with the focus ring\'s visibility, as its draw does', () => {
+    const { hud, layerDeps } = attached();
+    let state = 0;
+    const w = plain({ focusable: true, deps: (ctx) => (ctx.focusVisible ? [state] : []) });
+    hud.add(w);
+    hud.focus(w, { visible: true });
+    const a = layerDeps();
+    state = 1;
+    expect(layerDeps()).not.toBe(a);
+  });
+});
