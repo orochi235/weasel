@@ -28,29 +28,47 @@ export interface GestureReasonProps {
   /** The canvas whose paints re-place the tag, so it follows a camera that moves with no gesture
    *  publishing: the surface's or a `<CanvasView>`'s. */
   canvasApi?: Pick<CanvasExtensionApi, 'subscribeFrame'> | null;
+  /** Place the surface's reason beside the pointer's own client point rather than through `viewRef`: for a
+   *  canvas that converts client points through a `clientToWorld` of its own, which has no inverse. */
+  atPointer?: boolean;
 }
 
 /** The pointer's client point, and what to say there. */
 interface Shown { x: number; y: number; text: string }
 
-/** Where one dispatcher's gestures are, on the canvas: a world point in the canvas's CSS px. */
-interface Source { dispatcher: Dispatcher; toCanvas: (x: number, y: number) => { x: number; y: number } }
+/** Where one dispatcher's gestures are shown: a world point as a client point, or null where it cannot be placed. */
+interface Source { dispatcher: Dispatcher; toClient: (canvas: HTMLElement, x: number, y: number) => readonly [number, number] | null }
+
+/** `toCanvas`, a world point in the canvas's CSS px, carried on to client coords. */
+const throughCanvas = (toCanvas: (x: number, y: number) => { x: number; y: number }): Source['toClient'] =>
+  (canvas, x, y) => {
+    const at = toCanvas(x, y);
+    return canvasToClient(canvas, at.x, at.y);
+  };
 
 /** The first `reason` overlay of the in-flight gestures, shown beside the pointer: the surface's, then each
  *  `<CanvasView>`'s, each placed through the camera of the view it runs in. */
-export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi }: GestureReasonProps) {
+export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPointer = false }: GestureReasonProps) {
   const [shown, setShown] = useState<Shown | null>(null);
+  const pointerRef = useRef<readonly [number, number] | null>(null);
+  useEffect(() => {
+    if (!atPointer) return;
+    // Capture, so the point is current before the canvas's own handler moves the gesture.
+    const onMove = (e: PointerEvent) => { pointerRef.current = [e.clientX, e.clientY]; };
+    document.addEventListener('pointermove', onMove, true);
+    return () => document.removeEventListener('pointermove', onMove, true);
+  }, [atPointer]);
   const registry = useOptionalViewRegistry();
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);
   useEffect(() => {
     const sources: Source[] = [];
     if (dispatcher) {
-      sources.push({ dispatcher, toCanvas: (x, y) => {
+      sources.push({ dispatcher, toClient: atPointer ? () => pointerRef.current : throughCanvas((x, y) => {
         const [sx, sy] = worldToScreen(x, y, viewToTransform(viewRef.current));
         return { x: sx, y: sy };
-      } });
+      }) });
     }
-    for (const r of registry?.list() ?? []) sources.push({ dispatcher: r.target.dispatcher, toCanvas: r.worldToCanvas });
+    for (const r of registry?.list() ?? []) sources.push({ dispatcher: r.target.dispatcher, toClient: throughCanvas(r.worldToCanvas) });
     if (sources.length === 0) return;
     const read = () => {
       const canvas = canvasRef.current;
@@ -62,8 +80,9 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi }: Ges
         const all = [...source.dispatcher.inFlight().values()].flatMap((h) => [...overlaysOf(h)]);
         const reason = resolveOverlays(all).find((o) => o.kind === 'reason');
         if (reason?.kind !== 'reason') continue;
-        const at = source.toCanvas(reason.at.x, reason.at.y);
-        const [x, y] = canvasToClient(canvas, at.x, at.y);
+        const at = source.toClient(canvas, reason.at.x, reason.at.y);
+        if (at === null) continue;
+        const [x, y] = at;
         setShown((was) => (was?.x === x && was.y === y && was.text === reason.text ? was : { x, y, text: reason.text }));
         return;
       }
@@ -76,7 +95,7 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi }: Ges
       for (const off of offs) off();
       setShown(null);
     };
-  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi]);
+  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi, atPointer]);
   const tagRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (tagRef.current && shown) placeFixedAt(tagRef.current, shown.x, shown.y);

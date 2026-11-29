@@ -89,3 +89,17 @@ describe('GestureReason', () => {
     expect(tag.style.top).toBe(`${50 + 120 + 14}px`);
   });
 });
+
+describe('GestureReason over a canvas with its own clientToWorld', () => {
+  it('sits beside the pointer, which a world point cannot be carried back to', () => {
+    const canvas = document.createElement('canvas');
+    canvas.getBoundingClientRect = () => ({ left: 100, top: 50, right: 500, bottom: 350, width: 400, height: 300, x: 100, y: 50, toJSON: () => ({}) });
+    const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
+    const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 20, y: 30 }, text: 'No' }]);
+    const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
+    act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 300, clientY: 200 })); });
+    act(pump);
+    expect(queryByRole('status')!.style.left).toBe(`${300 + 14}px`);
+    expect(queryByRole('status')!.style.top).toBe(`${200 + 14}px`);
+  });
+});
