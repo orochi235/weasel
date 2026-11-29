@@ -26,12 +26,17 @@ export interface SpriteSheet {
  * returns a rect below the sheet, which draws as an edge smear. Wrapping is
  * the animation's business (`frameRect(sheet, tick % count)`) — a sheet does
  * not know how many of its cells are filled.
+ *
+ * Throws a `RangeError` for a `columns` that is not a positive whole number, or
+ * an `index` that is not a whole number from 0, either of which lands on no cell.
  */
 export function frameRect(
   sheet: SpriteSheet,
   index: number,
 ): Rect {
   const { frameWidth, frameHeight, columns } = sheet;
+  if (!(Number.isInteger(columns) && columns > 0)) throw new RangeError(`frameRect: columns must be a positive whole number, got ${columns}`);
+  if (!(Number.isInteger(index) && index >= 0)) throw new RangeError(`frameRect: index must be a whole number from 0, got ${index}`);
   const margin = sheet.margin ?? 0;
   const spacing = sheet.spacing ?? 0;
   const col = index % columns;

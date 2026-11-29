@@ -4481,3 +4481,6 @@ Calls the lanes made without a ruling:
 - 2026-11-29 (the fixer's call): a tile pattern's `size` is held to 2048, the texture side every WebGL2 context
   supports, in both `createTilePattern` and the built-in specs, so a larger one draws and exports a 2048-pixel tile
   repeating at that period. Declining the paint, so the fill draws nothing, was the alternative.
+- 2026-11-29 (the fixer's call): `frameRect` throws a `RangeError` for a `columns` that is not a positive whole
+  number, and for an `index` that is negative or not whole, rather than give a NaN rect or one straddling two cells.
+  Flooring a fractional index was the alternative; an index past the last cell still runs below the sheet.
