@@ -1,0 +1,303 @@
+{
+ "run": 55,
+ "area": "labkit.clock",
+ "commit": "8c63856d4391d8bab1391a6a6d0b9ad14cb1ad9f",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-11-29T11:44:21.088Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8c63856d4391d8bab1391a6a6d0b9ad14cb1ad9f",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportControl.ts",
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTransportKeys.ts",
+      "packages/labkit/src/clock/useTransportControl.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "not a defect",
+     "line": "[D25] Unchanging transport key marks the clock touched (scour): not a defect (no longer applies). In `useTransportControl.ts:26-33`, `touching` now calls `hold.touch()` only when the clock's rate, elapsed time, pass, or hold changed. Commit 69a5fd95fa landed this.",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "not a defect",
+     "line": "[D13] Transport keys fire under a focused ARIA widget (scour): not a defect (no longer applies). `NAVIGATES` in `useTransportKeys.ts:18-33` now leaves the arrows, Home, and End to tablist, listbox, grid, treegrid, tree, radiogroup, menu, menubar, toolbar, slider, spinbutton, and scrollbar. The dispatcher's keyboard channel (`routing/.../keyboard.ts:74`, `focusedControlOwnsKey`) already leaves Space to role button, tab, option, menuitem, switch, and checkbox. Commit a8a2922041 landed this.",
+     "sha": null
+    },
+    {
+     "id": "D22",
+     "verdict": "not a defect",
+     "line": "[D22] Focused button blocks every transport key (scour): not a defect (no longer applies). The `button` selector is gone, and only a canvas still owns every key. Space and Enter on a button are left to the dispatcher's `focusedControlOwnsKey`. Commit a8a2922041 landed this.",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "not a defect",
+     "line": "[D12] Mount order decides which transport answers (scour): not a defect (no longer applies). `ranked` (`useTransportKeys.ts:139-147`) puts the owning trial's transports ahead of those outside every trial, whatever order they claimed in. Commit 2f197beeb2 landed this, with a test at `useTransportKeys.test.tsx:50`.",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "not a defect",
+     "line": "[D11] Transport keys answer from outside every trial with no trial focused (scour): not a defect (no longer applies). With no owning or focused trial, `ranked` returns only the transports outside every trial, which matches `labChords`' `ownerNow`. A test at `useTransportKeys.test.tsx:70` covers it.",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "not a defect",
+     "line": "[D15] `<` and `>` swallowed at the ends of the speed list (scour): not a defect (no longer applies). `keyAction` returns null when `c.speedStep(±1)` is undefined, so the action reports NotApplicable. Commit ef7a1fb009 landed this, with a test at `useTransportKeys.test.tsx:97`.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.35215939999999996,
+   "minutes": 1.4784166666666667
+  },
+  {
+   "n": 2,
+   "on": "8c63856d4391d8bab1391a6a6d0b9ad14cb1ad9f",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/contexts.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useLabClocks.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/useLabClocks.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/useTrialClockSetup.ts",
+      "packages/labkit/src/clock/useLabClocks.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "not a defect",
+     "line": "[D26] trial without a clock resolves to another trial's clock (scour): not a defect (no longer applies). Already fixed by 80b87ed7b2: the `NO_CLOCK` sentinel in `contexts.ts`, which `useTrialClockSetup` supplies and `useTrialClockHandle` resolves to null. `noTrialClock.test.tsx` covers it.",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "not a defect",
+     "line": "[D20] lab clock reopened past a shorter span stays clamped (scour): not a defect (no longer applies). Already fixed by df0ba90132: `useLabClocks` keeps `reopenAt` and calls `holdPosition` on it. `useLabClocks.test.tsx` covers it (\"comes back where its record stood once a shorter span grows to reach it\").",
+     "sha": null
+    },
+    {
+     "id": "D28",
+     "verdict": "not a defect",
+     "line": "[D28] a refused persisted clock position throws on open (scour): not a defect (no longer applies). Already fixed by a498a3f5db: `reopenTrialClock` in `trialClock.ts` catches the refusal and opens a fresh clock, and both the trial path and the lab path go through it. `useLabClocks.test.tsx` covers it (\"opens fresh from a stored position its declaration refuses\").",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "not a defect",
+     "line": "[D21] a playing clock's position is stored only on notifications (scour): not a defect (no longer applies). Already fixed by e7404ccb0f: an `onLeave` capture writes the live position of a playing clock in both `useTrialClockSetup` and `useLabClocks`. `configClock.test.tsx` and `useLabClocks.test.tsx` cover it (\"records where a playing clock stands as the page goes\").",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.3274438,
+   "minutes": 1.7389666666666668
+  },
+  {
+   "n": 3,
+   "on": "8c63856d4391d8bab1391a6a6d0b9ad14cb1ad9f",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/transportControl.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "not a defect",
+     "line": "[D24] Backward Play on a loop under 1 seeks to the wrong end (scour): not a defect (no longer applies). `spanOf` in `packages/labkit/src/clock/trialClock.ts:48` now clamps to `Math.max(1, loop)`, the same as `passesOf`. So `loop: 0` and `loop: 0.5` both span one pass and Play seeks to 1000. The test \"plays a run played out backward again from the end of its one pass\" covers it.",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "not a defect",
+     "line": "[D14] Scrub bar and End reach past the shorter last pass (scour): not a defect (no longer applies). `length` is now `Math.min(duration, spanOf(clock) - passStart)`, and `seek` goes through the clock package's `seekInPass`, which clamps to the same length. Commit 3155362c41 made the change, and the test \"ends the bar at the end of the run and seeks within it\" covers it.",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "not a defect",
+     "line": "[D19] Playhead computed as `phase * duration` (scour): not a defect (no longer applies). `playhead` now reads `shownInPass(clock)` from `@weasel-js/clock`, so the shown time has one definition again. Commit 9bcba8dddc made the change, and the test \"transportControl reading its playhead\" covers it.",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "not a defect",
+     "line": "[D16] Played-out seekable Play restarts at 0 instead of the declared start (scour): not a defect (no longer applies). `play()` now calls `reset()`, which reopens at `hub.opening()`. It seeks to 0 only when there is no reset or the run opens at its end. Commit c6cd8e012b made the change, and the test \"replays a seekable run from where it opens, as a reset does\" covers it.",
+     "sha": null
+    }
+   ],
+   "commits": 0,
+   "branch": null,
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0.34972420000000004,
+   "minutes": 0.9837
+  },
+  {
+   "n": 4,
+   "on": "8c63856d4391d8bab1391a6a6d0b9ad14cb1ad9f",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/clock/HeldClock.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] looping HeldClock held at a pass boundary shows the next pass's start (scour): fixed 4737b16ea6",
+     "sha": "4737b16ea6"
+    },
+    {
+     "id": "D10",
+     "verdict": "not a defect",
+     "line": "[D10] HeldClock opens a new clock and mix for every `at` (scour): not a defect (no longer applies). `createHeldKeeper` now keeps one handle while the declaration stays the same and the new `at` is reachable, and it seeks or runs that clock on from where it stands.",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "not a defect",
+     "line": "[D17] ClockFrames with passes=\"all\" on a `loop: true` spec walks forever (scour): not a defect. `Sequence` reads the sweep through `stepsOf`, which stops at `SWEEP_CAP` (256) and shows \"Showing the first 256 steps.\" The render ends. A regression test for this, which passed both before and after the fix, went in with commit 4737b16ea6.",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour55-labkit.clock-b4",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 389,
+     "total": 389
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.4757512,
+   "minutes": 7.585716666666666
+  }
+ ]
+}
