@@ -20,19 +20,64 @@ export interface HeldClockProps {
   children: ReactNode;
 }
 
-function holdAt(spec: ClockCapability, at: number): TrialClockHandle {
-  const handle = createTrialClock({
-    ...spec,
-    rate: 0,
-    speed: declaredSpeed(spec),
-  });
-  if (handle.clock.seekable) handle.clock.seek(at);
-  else if (runs(handle)) runTo(handle.clock, at, handle.step);
-  else if (isDev())
-    console.warn(
+const warned = new WeakMap<ClockCapability, Set<string>>();
+
+/** Logs `message` in development once for `spec` and `kind`, however many held clocks open from it. */
+function warnOnce(spec: ClockCapability, kind: string, message: string): void {
+  if (!isDev()) return;
+  const kinds = warned.get(spec) ?? new Set<string>();
+  warned.set(spec, kinds);
+  if (kinds.has(kind)) return;
+  kinds.add(kind);
+  console.warn(message);
+}
+
+const openHeld = (spec: ClockCapability): TrialClockHandle =>
+  createTrialClock({ ...spec, rate: 0, speed: declaredSpeed(spec) });
+
+/** Whether `handle`'s clock can be moved to `at` where it stands, rather than opened again: a clock that runs there
+ *  goes only forward. */
+const reaches = (handle: TrialClockHandle, at: number): boolean =>
+  !runs(handle) || at >= handle.clock.elapsed;
+
+/** Moves `handle`'s paused clock to `at`, as far as it can go. */
+function place(spec: ClockCapability, handle: TrialClockHandle, at: number): void {
+  const { clock } = handle;
+  if (clock.seekable) clock.seek(at);
+  else if (!runs(handle))
+    warnOnce(
+      spec,
+      'stays',
       `[labkit] a clock held at ${at}ms that is not seekable stays where it opens; a \`step\` in its declaration runs it there`,
     );
-  return handle;
+  else if (at < clock.elapsed)
+    warnOnce(
+      spec,
+      'before',
+      `[labkit] a clock that is not seekable opens at ${clock.elapsed}ms and cannot run back to ${at}ms; a time held before it shows where it opens`,
+    );
+  else runTo(clock, at, handle.step);
+}
+
+/** Has a paused clock's next sync report a frame, which it reports only for a change, and placing it may make none. */
+function markMoved(handle: TrialClockHandle): void {
+  handle.clock.rate = 1;
+  handle.clock.rate = 0;
+}
+
+/** One `<HeldClock>`'s clock across renders: kept while its declaration stays and it can reach each new `at`. */
+function createHeldKeeper() {
+  let held: { spec: ClockCapability; handle: TrialClockHandle } | null = null;
+  return {
+    hold(spec: ClockCapability, at: number): TrialClockHandle {
+      const reused = held && held.spec === spec && reaches(held.handle, at) ? held.handle : null;
+      const handle = reused ?? openHeld(spec);
+      place(spec, handle, at);
+      if (!reused) markMoved(handle);
+      held = { spec, handle };
+      return handle;
+    },
+  };
 }
 
 /** Whether two declarations open the same held clock; `mix` aside, which is made anew with each. A held clock is
@@ -61,14 +106,16 @@ function useDeclared(spec: ClockCapability): ClockCapability {
 /**
  * A clock of its own for what renders inside, opened from `spec` and paused at
  * `at`: `useTrialClock` and `useClockFrame` there read it in place of the
- * trial's. A clock that is not seekable is run there from its start, `step` ms
- * a frame. It joins no registry, so the lab's transport and a still leave it be.
+ * trial's. A new `at` moves the same clock. A clock that is not seekable is run
+ * there, `step` ms a frame, from where it stands or, for an earlier `at`, from
+ * its start again. It joins no registry, so the lab's transport and a still leave it be.
  */
 export function HeldClock({ spec, at, children }: HeldClockProps): ReactElement {
   const declared = useDeclared(spec);
-  const handle = useMemo(() => holdAt(declared, at), [declared, at]);
+  const [keeper] = useState(createHeldKeeper);
+  const handle = useMemo(() => keeper.hold(declared, at), [keeper, declared, at]);
   // Children's effects run first, so their frame listeners hear this one sync.
-  useEffect(() => handle.clock.sync(performance.now()), [handle]);
+  useEffect(() => handle.clock.sync(performance.now()), [handle, at]);
   return (
     <HeldClockContext.Provider value={handle}>
       <TrialClockContext.Provider value={handle}>{children}</TrialClockContext.Provider>

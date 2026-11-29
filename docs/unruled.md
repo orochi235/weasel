@@ -4447,3 +4447,12 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): `describePresets` files a preset under the package whose list holds it, even when a
   preset of an earlier package includes it; only a preset no package lists takes its includer's package. Filing it
   under the first package to reach it, as a test pinned, was the alternative.
+
+## Audit scour fix thirty-eight (2026-11-28): labkit's clock
+
+- 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable, held before the time the clock
+  opens at, warns once per declaration and shows where it opens. Throwing, or sweeping `<ClockFrames>` from the
+  clock's start rather than from 0, were the alternatives.
+- 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable runs a time past a run that ends to
+  its end, and throws a `RangeError` for `Infinity` on an endless run, as `seek` does there. Running it as far as some
+  cap of frames was the alternative.

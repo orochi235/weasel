@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ClockFrames, HeldClock } from './HeldClock';
-import { useClockFrame, useTrialClock } from './hooks';
+import { useClockFrame, useTrialClock, useTrialClockHandle } from './hooks';
+import type { TrialClockHandle } from './trialClock';
 
 function Readout() {
   const clock = useTrialClock();
@@ -54,6 +55,64 @@ describe('HeldClock', () => {
     expect(screen.getByLabelText('drawn')).toHaveTextContent('250');
   });
 
+  it('draws a frame held at the time its clock opens', () => {
+    render(
+      <HeldClock spec={{ duration: 1000, start: 200 }} at={200}>
+        <Drawn />
+      </HeldClock>,
+    );
+    expect(screen.getByLabelText('drawn')).toHaveTextContent('200');
+  });
+
+  it('moves the clock it holds to a new `at` rather than opening another', () => {
+    const handles = new Set<TrialClockHandle | null>();
+    function Handle() {
+      handles.add(useTrialClockHandle());
+      return null;
+    }
+    const held = (at: number) => (
+      <HeldClock spec={{ duration: 1000 }} at={at}>
+        <Handle />
+        <Readout />
+        <Drawn />
+      </HeldClock>
+    );
+    const { rerender } = render(held(100));
+    rerender(held(600));
+    expect(handles.size).toBe(1);
+    expect(screen.getByLabelText('elapsed')).toHaveTextContent('600');
+    expect(screen.getByLabelText('drawn')).toHaveTextContent('600');
+  });
+
+  it('runs a clock that is not seekable on to a later `at`, and opens it again for an earlier one', () => {
+    const spec = { duration: 1000, seekable: false, step: 100 };
+    const held = (at: number) => (
+      <HeldClock spec={spec} at={at}>
+        <Readout />
+        <Drawn />
+      </HeldClock>
+    );
+    const { rerender } = render(held(300));
+    rerender(held(700));
+    expect(screen.getByLabelText('elapsed')).toHaveTextContent('700');
+    expect(screen.getByLabelText('drawn')).toHaveTextContent('700');
+    rerender(held(200));
+    expect(screen.getByLabelText('elapsed')).toHaveTextContent('200');
+    expect(screen.getByLabelText('drawn')).toHaveTextContent('200');
+  });
+
+  it('warns once for a clock that is not seekable held before the time it opens', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <ClockFrames spec={{ duration: 1000, seekable: false, step: 50, start: 500 }} every={100}>
+        <Readout />
+      </ClockFrames>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('opens at 500ms'));
+    warn.mockRestore();
+  });
+
   it('runs a clock that is not seekable there from its start, `step` ms a frame', () => {
     render(
       <HeldClock spec={{ duration: 1000, seekable: false, step: 100 }} at={300}>
@@ -74,6 +133,19 @@ describe('HeldClock', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('not seekable'));
     warn.mockRestore();
   });
+
+  it('warns once per declaration, however many frames hold it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const frames = () => (
+      <ClockFrames spec={{ duration: 1000, seekable: false }} every={100}>
+        <Readout />
+      </ClockFrames>
+    );
+    const { rerender } = render(frames());
+    rerender(frames());
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
 });
 
 describe('ClockFrames', () => {
@@ -92,5 +164,18 @@ describe('ClockFrames', () => {
     expect(screen.getAllByRole('figure').at(2)?.querySelector('figcaption')).toHaveTextContent(
       '200 ms',
     );
+  });
+
+  it('draws its first frame through a frame listener', () => {
+    render(
+      <ClockFrames aria-label="Spin" spec={{ duration: 400 }} every={200}>
+        <Drawn />
+      </ClockFrames>,
+    );
+    expect(screen.getAllByLabelText('drawn').map((o) => o.textContent)).toEqual([
+      '0',
+      '200',
+      '400',
+    ]);
   });
 });
