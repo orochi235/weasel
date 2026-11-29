@@ -60,17 +60,11 @@ const sameErrors = (a: Readonly<Record<string, string>>, b: Readonly<Record<stri
 
 type SetPatch = Extract<GraphPatch, { kind: 'set' }>;
 
-/** Applies the param writes together; when that throws, one by one, so the rest land and each failing stage is named.
+/** Applies the param writes one at a time, so each failing stage is named and every other write lands once:
+ *  a graph's `apply` runs the rest of a batch past a failed write, so a retry would send them twice.
  *  Returns the writes that failed. */
 function applySets(graph: AudioGraph, sets: readonly SetPatch[], failures: Record<string, string>): SetPatch[] {
-  if (sets.length === 0) return [];
-  try {
-    graph.apply(sets);
-    return [];
-  } catch (err) {
-    console.warn(`@weasel-js/diagram: audio graph edit failed: ${messageOf(err)}`);
-  }
-  return sets.filter((p) => {
+  const failed = sets.filter((p) => {
     try {
       graph.apply([p]);
       return false;
@@ -79,6 +73,8 @@ function applySets(graph: AudioGraph, sets: readonly SetPatch[], failures: Recor
       return true;
     }
   });
+  if (failed.length > 0) console.warn(`@weasel-js/diagram: audio graph edit failed: ${getOwn(failures, failed[0]!.id)}`);
+  return failed;
 }
 
 /** `next` with each failed write's level put back to what `from` holds, so the next diff sends it again. */

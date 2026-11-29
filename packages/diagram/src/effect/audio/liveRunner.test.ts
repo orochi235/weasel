@@ -197,7 +197,7 @@ describe('createLiveAudioRunner', () => {
     graph.failWhen = (ps) => (ps.every((p) => p.kind === 'set') ? new RangeError(delayMsg) : undefined);
     runner.setPipeline(withGain(220));
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(graph.applies).toHaveLength(4);
+    expect(graph.applies).toHaveLength(3);
     expect(graph.applies[1]!.some((p) => p.kind === 'add' && p.id === 'gain')).toBe(true);
     expect(runner.state.run?.stages.osc?.error).toBe(delayMsg);
     graph.failWhen = undefined;
@@ -219,6 +219,18 @@ describe('createLiveAudioRunner', () => {
     expect(runner.state.run?.stages.gain?.error).toMatch(/no param/);
     expect(runner.state.run?.stages.osc?.error).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies each write that lands once when another write fails', () => {
+    const { runner, graph } = setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    runner.setPipeline(withGain(440));
+    graph.failWhen = (ps) => (ps.some((p) => p.kind === 'set' && p.id === 'gain') ? new Error('@weasel-js/audio: node "gain" has no param "gain"') : undefined);
+    const base = withGain(220);
+    const before = graph.applies.length;
+    runner.setPipeline({ ...base, stages: base.stages.map((s) => (s.id === 'gain' ? stage('gain', 'audio.gain', { gain: 0.5 }) : s)) });
+    const sent = graph.applies.slice(before).flat().filter((p) => p.kind === 'set' && p.id === 'osc');
+    expect(sent).toHaveLength(1);
   });
 
   it('sends a failed write again on the next edit, and blames its stage until one lands', () => {
