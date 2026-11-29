@@ -2,6 +2,6 @@
 '@weasel-js/diagram-formats': patch
 ---
 
-Writing a Mermaid architecture diagram warns when an edge's routed sides are not a service's n, s, e, or w side and were written as its right and left.
+A Mermaid architecture edge whose routed sides are not n, s, e, or w is written with a warning that they became its right and left.
 
 <!-- entry: fix -->

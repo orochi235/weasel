@@ -2,6 +2,6 @@
 '@weasel-js/diagram-formats': patch
 ---
 
-Writing a page that runs another way as a Mermaid architecture or C4 diagram warns that its direction was dropped, since those diagrams read back running right and down.
+Writing a Mermaid architecture or C4 diagram warns when the page's direction is dropped. Those diagrams read back running right and down.
 
 <!-- entry: fix -->

@@ -2,6 +2,6 @@
 '@weasel-js/diagram-formats': patch
 ---
 
-A Mermaid gitGraph written with a branch name or commit id holding a double quote reads back: each name is spelled the same way in every statement and in the front matter, and one that would then match another is numbered apart from it.
+A Mermaid gitGraph whose branch names or commit ids hold a double quote now reads back. Each is spelled one way throughout, numbered apart where it would match another.
 
 <!-- entry: fix data -->
