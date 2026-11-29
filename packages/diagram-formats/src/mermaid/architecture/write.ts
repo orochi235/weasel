@@ -76,11 +76,12 @@ class ArchWriter {
 
   edge(e: DataEdge): void {
     const style = edgeStyleIn(this.out, e);
-    if ([e.fromPort, e.toPort].some((p) => p !== undefined && !PORT_SIDES.has(p))) {
+    const ports = [e.fromPort ?? e.routedPorts?.from, e.toPort ?? e.routedPorts?.to] as const;
+    if (ports.some((p) => p !== undefined && !PORT_SIDES.has(p))) {
       this.out.warnings.add('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
     }
-    const from = this.end(e.from, e.fromPort ?? e.routedPorts?.from, 'R');
-    const to = this.end(e.to, e.toPort ?? e.routedPorts?.to, 'L');
+    const from = this.end(e.from, ports[0], 'R');
+    const to = this.end(e.to, ports[1], 'L');
     if (from === null || to === null) {
       this.out.warnings.add('Mermaid architecture edges meet a group through a service in it; edges to groups holding no service of their own were dropped.');
       return;

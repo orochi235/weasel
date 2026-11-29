@@ -176,3 +176,13 @@ describe('writing connector parts Mermaid architecture diagrams hold no place fo
     expect(writeArchitecture({ pages: [{ ...p, data: { ...p.data, edges } }] }).warnings).toContain('Mermaid architecture diagrams have no styles; colors were dropped.');
   });
 });
+
+describe('an edge whose routed sides are not a service\'s n, s, e or w', () => {
+  it('warns that they were written as its right and left', () => {
+    const { text, warnings } = writeArchitecture({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', routedPorts: { from: 'ne', to: 'sw' } }],
+    } }] });
+    expect(text).toContain('a:R --> L:b');
+    expect(warnings).toContain('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
+  });
+});
