@@ -231,9 +231,10 @@ export function buildSceneTree<
     // A node on a hidden layer draws no rung, so it stands in for nothing below it.
     const pick = buckets.has(node.layer) ? lod?.pick(node, drawn, v) ?? null : null;
     if (pick?.rung === 'none') return;
-    const { under: self, over } = splitOverChildren(
-      bucket && (copied || !culled?.(node, drawn, v)) ? drawOne(node, drawn, v, pick?.rung) : [],
-    );
+    // The cull bounds the full paint, not a coarser rung's.
+    const cullable = !copied && (pick === null || pick.rung === 'full');
+    const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? drawOne(node, drawn, v, pick?.rung) : null;
+    const { under: self, over } = splitOverChildren(painted ?? []);
 
     let ownClip: ChainEntry | null = null;
     const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));

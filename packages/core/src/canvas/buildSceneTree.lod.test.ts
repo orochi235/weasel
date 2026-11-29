@@ -91,4 +91,14 @@ describe('a rung that skips children', () => {
       expect(painted(out).map((p) => p.label)).toEqual(['leaf']);
     }
   });
+
+  it('is not culled by the bounds of the full paint it replaces', () => {
+    const nodes: TNode[] = [{ id: 'g', layer: 'a', kind: 'group', parent: null, pose: box }];
+    const culled = () => true;
+    const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW,
+      undefined, undefined, culled, undefined, VIEW, undefined, undefined, lodFor('g', 'box'));
+    expect(painted(out).map((p) => p.label)).toEqual(['g:box']);
+    const full = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, undefined, undefined, culled);
+    expect(painted(full)).toEqual([]);
+  });
 });
