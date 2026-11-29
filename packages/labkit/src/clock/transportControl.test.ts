@@ -58,3 +58,13 @@ describe('transportControl stepping its speed', () => {
     ).toBeUndefined();
   });
 });
+
+describe('transportControl starting a played-out run over', () => {
+  it('plays an endless loop played backward to its start again from the end of its first pass', () => {
+    const { clock } = createTrialClock({ duration: 1000, loop: true });
+    transportControl(clock, { speed: 1, backward: true }, () => {}).play();
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.rate).toBe(-1);
+  });
+
+});

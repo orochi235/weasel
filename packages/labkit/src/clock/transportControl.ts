@@ -35,11 +35,10 @@ export interface TransportControl {
   seek(ms: number): void;
 }
 
-/** The whole run in ms: `Infinity` for one that never ends. */
 /** Whether `clock` has played out in the direction it plays, so play starts it over: a forward run at its end, a
  *  backward one at its start. */
 export function playedOut(clock: TrialClock, backward: boolean): boolean {
-  if (backward && clock.seekable) return clock.elapsed <= 0 && Number.isFinite(spanOf(clock));
+  if (backward && clock.seekable) return clock.elapsed <= 0 && Number.isFinite(clock.duration);
   return clock.ended;
 }
 
@@ -73,7 +72,8 @@ export function transportControl(
       // A run played out starts over, the way a player's play does.
       if (playedOut(clock, held.backward)) {
         if (!clock.seekable) reset?.();
-        else if (held.backward) clock.seek(spanOf(clock), 'end');
+        // An endless run starts over from the end of its first pass.
+        else if (held.backward) clock.seek(Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration, 'end');
         else clock.seek(0);
       }
       clock.rate = signed(held.speed, held.backward);
