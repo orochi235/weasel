@@ -251,3 +251,26 @@ describe('writing a box whose name is its header row', () => {
     expect(classParts(node)).toMatchObject({ name: 'Order', attributes: ['id: int'] });
   });
 });
+
+describe('a class name written as <<…>>', () => {
+  it('reads back as the name, with no annotation added', () => {
+    const back = page(writeClassDiagram(readClassDiagram('classDiagram\n  class A["<<x>>"]').document).text);
+    expect(classParts(back.data.nodes[0]!)).toMatchObject({ name: '<<x>>', annotations: [] });
+  });
+
+  it('is the name after a class\'s annotations', () => {
+    const n: DataNode = { id: 'A', rows: [{ kind: 'label', text: '<<interface>>' }, { kind: 'label', text: '<<Service>>' }] };
+    expect(classParts(n)).toMatchObject({ name: '<<Service>>', annotations: ['interface'] });
+  });
+});
+
+describe('a class box\'s name lines past the first', () => {
+  it('are kept as members whether or not the box has two dividers', () => {
+    const rows = (dividers: number): DataNode['rows'] => [
+      { kind: 'label', text: 'A' }, { kind: 'label', text: 'B' }, { kind: 'divider' }, { kind: 'label', text: 'x' },
+      ...(dividers > 1 ? [{ kind: 'divider' } as const] : []), { kind: 'label', text: 'm()' },
+    ];
+    expect(classParts({ id: 'A', rows: rows(2) })).toMatchObject({ attributes: ['B', 'x'], methods: ['m()'] });
+    expect(classParts({ id: 'A', rows: rows(1) })).toMatchObject({ attributes: ['B', 'x'], methods: ['m()'] });
+  });
+});

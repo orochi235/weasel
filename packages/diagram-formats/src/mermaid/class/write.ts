@@ -24,12 +24,15 @@ export function classParts(node: DataNode): { annotations: string[]; name: strin
     else if (row.kind === 'field') sections.at(-1)!.push(`${row.label} ${row.value}`);
   }
   const [head = [], ...rest] = sections;
-  const annotations = head.filter((t) => /^<<.*>>$/.test(t)).map((t) => t.slice(2, -2));
-  const names = head.filter((t) => !/^<<.*>>$/.test(t));
-  const members = rest.flat();
-  const attributes = rest.length > 1 ? rest[0]! : [...names.slice(1), ...members].filter((m) => !m.includes('('));
-  const methods = rest.length > 1 ? rest.slice(1).flat() : [...names.slice(1), ...members].filter((m) => m.includes('('));
-  return { annotations, name: names[0] ?? node.id, attributes, methods };
+  const shaped = (t: string) => /^<<.*>>$/.test(t);
+  // The reader puts a class's name after its annotations, so a head that is all `<<…>>` ends with the name.
+  const at = head.some((t) => !shaped(t)) ? head.findIndex((t) => !shaped(t)) : head.length - 1;
+  const annotations = head.filter((t, i) => i !== at && shaped(t)).map((t) => t.slice(2, -2));
+  const extra = head.filter((t, i) => i > at && !shaped(t));
+  const [attributes, methods] = rest.length > 1
+    ? [[...extra.filter((m) => !m.includes('(')), ...rest[0]!], [...extra.filter((m) => m.includes('(')), ...rest.slice(1).flat()]]
+    : [[...extra, ...rest.flat()].filter((m) => !m.includes('(')), [...extra, ...rest.flat()].filter((m) => m.includes('('))];
+  return { annotations, name: head[at] ?? node.id, attributes, methods };
 }
 
 /** Whether every `<` in `text` closes, in order, and nothing else does, and every tilde written for one reads back as
