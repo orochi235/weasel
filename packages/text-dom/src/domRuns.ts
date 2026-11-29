@@ -260,7 +260,7 @@ function setLength(
 
 /** `el`'s text as `domToRuns` reads it: each break stand-in restored, a `<br>` as a line feed, and a
  *  block after any text, `before` included, opening with one. */
-function sourceText(el: Element, before = ''): string {
+export function sourceText(el: Element, before = ''): string {
   let out = '';
   for (const n of el.childNodes) {
     if (n.nodeType === Node.TEXT_NODE) out += (n as Text).data;

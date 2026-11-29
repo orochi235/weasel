@@ -3,6 +3,7 @@
  * browser resolves them the way `layoutRuns` does for the canvas.
  */
 import { paragraphDirection, resolveAlign, type ResolvedTextStyle } from '@weasel-js/text';
+import { sourceText } from './domRuns';
 
 /**
  * A stated direction goes on the overlay as CSS `direction`. `auto` becomes
@@ -28,7 +29,7 @@ export function applyOverlayDirection(el: HTMLElement, style: ResolvedTextStyle)
   if (justify) el.style.setProperty('text-align-last', edge);
 }
 
-/** The absolute edge the overlay's text is set from, by its first paragraph. */
+/** The absolute edge the overlay's text is set from, by the first paragraph of the text it stands for. */
 export function overlayAlignEdge(el: HTMLElement, style: ResolvedTextStyle): 'left' | 'center' | 'right' {
-  return resolveAlign(style.align, paragraphDirection(el.textContent ?? '', style.direction));
+  return resolveAlign(style.align, paragraphDirection(sourceText(el), style.direction));
 }
