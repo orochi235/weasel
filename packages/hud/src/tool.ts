@@ -220,9 +220,9 @@ export function createHudContribution(hud?: Hud, options?: AttachHudOptions): Su
   return {
     id: 'weasel-hud',
     attach: (api: CanvasExtensionApi) => {
+      const detach = hud ? attachHud(api, hud, options) : null;
       const key = surfaceKey(api);
       surfaces.add(key);
-      const detach = hud ? attachHud(api, hud, options) : null;
       const win = api.element?.ownerDocument.defaultView ?? (typeof window === 'undefined' ? null : window);
       const unwatch = win ? presses.watch(win) : null;
       if (hud) api.requestRedraw();
