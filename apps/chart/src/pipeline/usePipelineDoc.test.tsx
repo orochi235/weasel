@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { IMAGE_STAGE_TYPES, addStage, stageFromType, type EffectDoc } from '@weasel-js/diagram/effect';
-import { PIPELINE_STORAGE_KEY, emptyPipeline, pipelineFromJson, pipelineToJson, usePipelineDoc } from './usePipelineDoc';
+import { PIPELINE_HISTORY_LIMIT, PIPELINE_STORAGE_KEY, emptyPipeline, pipelineFromJson, pipelineToJson, usePipelineDoc } from './usePipelineDoc';
 
 const blur = IMAGE_STAGE_TYPES.find((t) => t.type === 'blur')!;
 const source = IMAGE_STAGE_TYPES.find((t) => t.type === 'source')!;
@@ -76,6 +76,19 @@ describe('usePipelineDoc', () => {
     act(() => result.current.change({ ...a }, 'Set radius'));
     act(() => result.current.undo());
     expect(result.current.doc).toBe(b);
+  });
+
+  it('keeps no more than PIPELINE_HISTORY_LIMIT undo steps, dropping the oldest', () => {
+    const { result } = renderHook(() => usePipelineDoc());
+    const docs = [result.current.doc];
+    for (let i = 0; i < PIPELINE_HISTORY_LIMIT + 5; i++) {
+      const next = { ...docs[docs.length - 1]! };
+      docs.push(next);
+      act(() => result.current.change(next, 'Edit'));
+    }
+    for (let i = 0; i < PIPELINE_HISTORY_LIMIT; i++) act(() => result.current.undo());
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.doc).toBe(docs[5]);
   });
 
   it('saves each change and loads it in a fresh hook', () => {

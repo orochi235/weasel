@@ -8,6 +8,9 @@ import { reportPipelineSave } from '../reportFailure';
 export const PIPELINE_STORAGE_KEY = 'weaselchart:pipeline-v1';
 export const PIPELINE_FILE_EXTENSION = '.weaselpipeline.json';
 
+/** How many undo steps the pipeline keeps; each holds two whole docs. */
+export const PIPELINE_HISTORY_LIMIT = 200;
+
 const EMPTY: EffectDoc = { pipeline: { stages: [], wires: [], types: { number: { control: true } } }, places: {} };
 
 /** An empty pipeline, as New makes. */
@@ -47,7 +50,7 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
   const current = useRef(doc);
   // The doc as it was before the preview on screen, while one is.
   const base = useRef<EffectDoc | null>(null);
-  const history = useMemo(() => createHistory(null), []);
+  const history = useMemo(() => createHistory(null, { historyLimit: PIPELINE_HISTORY_LIMIT }), []);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useEffect(() => history.subscribe(rerender), [history]);
 
