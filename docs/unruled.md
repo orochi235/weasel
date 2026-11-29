@@ -4490,3 +4490,11 @@ Calls the lanes made without a ruling:
   reparent-on-drop. One that a swap, a delete, a layout slot, a page drop, `snapToContainer`, or any binding
   behavior's own ops answered calls `forgetTransform`, so "transform again" has nothing to repeat. Leaving the
   earlier transform in place, or letting a behavior declare that it kept the delta, were the alternatives.
+
+## Audit scour fix forty-seven (2026-11-29): routing's actions
+
+- 2026-11-29 (the fixer's call): tuning, session and binding params layer a plain object by its leaves, so
+  `{ fill: { color } }` given over `{ fill: { color, opacity } }` keeps `opacity`, matching the nested shape the
+  last-operation panel stores. Arrays and class instances still replace. A param whose value is a whole object
+  meant to replace another (a discriminated union, say) now merges with it; replacing groups whole, or merging only
+  along the action's `params` form, were the alternatives.
