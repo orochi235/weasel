@@ -3,8 +3,8 @@ import { useLatest } from '@weasel-js/core';
 import { useHeldClock, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { spanOverrideOf } from './clockSpec';
-import { ownMoves, type PlayMoves, setLoop, subscribeSpeed } from './moves';
-import { seekShown, shownTime } from './shown';
+import { ownMoves, type PlayMoves, subscribeSpeed } from './moves';
+import { shownTime } from './shown';
 import type { TimelineSpan, SpanOverride } from './types';
 
 /** The clock of the story rendering below it; null where the story declares no timeline. */
@@ -15,13 +15,15 @@ export interface StoryTimeline {
   /** The playhead, in ms, always inside `span`. */
   time: number;
   playing: boolean;
-  loop: boolean;
+  /** True loops without end, false plays one pass, and a number is how many passes play. */
+  loop: boolean | number;
   rate: number;
   span: TimelineSpan;
   play(): void;
   pause(): void;
+  /** Moves the playhead to `time` within the pass it stands in, clamped to `span`, as the transport's scrub bar does. */
   seek(time: number): void;
-  setLoop(loop: boolean): void;
+  setLoop(loop: boolean | number): void;
   setRate(rate: number): void;
   /** Replaces the declared span, for one the story only learns once it runs; null goes back to the declared one. */
   setSpan(span: SpanOverride | null): void;
@@ -67,14 +69,29 @@ export function usePlayhead(): number {
 
 const validRate = (rate: number): boolean => Number.isFinite(rate) && rate > 0;
 
-/** Play, pause and speed through the trial's transport, so the story and the transport share one speed, or on the
- *  clock itself where no transport works it. A transport over another clock goes unread, so its frames re-render
+/** The moves through the trial's transport, so the story and the transport share one speed and a story's move counts
+ *  as working the clock by hand, or on the clock itself where no transport works it. A transport over another clock goes unread, so its frames re-render
  *  nothing here. */
 function usePlayMoves(handle: ClockHandle): PlayMoves {
   const resolved = useTrialClockHandle();
   const control = useTransportControl(resolved === handle ? undefined : null);
-  if (control === null) return ownMoves(handle.clock);
-  return { speed: () => control.speed, play: control.play, pause: control.pause, setSpeed: control.setSpeed };
+  const own = ownMoves(handle.clock);
+  if (control === null) return own;
+  const touching =
+    <A extends unknown[]>(move: (...args: A) => void) =>
+    (...args: A): void => {
+      control.touch();
+      move(...args);
+    };
+  return {
+    speed: () => control.speed,
+    play: control.play,
+    pause: control.pause,
+    setSpeed: control.setSpeed,
+    // Not the transport's seek, which refuses a clock it does not scrub.
+    seek: touching(own.seek),
+    setLoop: touching(own.setLoop),
+  };
 }
 
 /** The story's whole clock: playhead, span, play state, loop and rate, and the moves on them. Throws outside a story
@@ -91,7 +108,7 @@ export function useTimeline(): StoryTimeline {
   );
   const time = shownTime(clock);
   const playing = clock.rate !== 0;
-  const loop = clock.loop !== false;
+  const { loop } = clock;
   const rate = moves.speed();
   const { origin, duration } = clock;
 
@@ -99,8 +116,8 @@ export function useTimeline(): StoryTimeline {
     () => ({
       play: () => latest.current.moves.play(),
       pause: () => latest.current.moves.pause(),
-      seek: (t: number) => seekShown(handle.clock, t),
-      setLoop: (next: boolean) => setLoop(handle.clock, next),
+      seek: (t: number) => latest.current.moves.seek(t),
+      setLoop: (next: boolean | number) => latest.current.moves.setLoop(next),
       setRate: (next: number) => {
         if (validRate(next)) latest.current.moves.setSpeed(next);
       },

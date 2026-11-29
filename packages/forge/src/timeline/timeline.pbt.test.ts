@@ -3,14 +3,14 @@
  * made, seeking lands on the shown time clamped to the span, and play, pause and speed on a clock no transport works
  * follow a model through any sequence.
  */
-import { type ClockHandle, createClock } from '@weasel-js/clock';
+import { type ClockHandle, createClock, seekInPass } from '@weasel-js/clock';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { anyFinite, runs, tally, timeoutFor } from '../pbt.fixture';
 import { clockSpecOf, spanOverrideOf } from './clockSpec';
 import { ownMoves, type PlayMoves } from './moves';
 import { formatSeconds, parseSeconds } from './playheadUrl';
-import { seekShown, shownTime } from './shown';
+import { shownTime } from './shown';
 
 const RUNS = 300;
 
@@ -77,14 +77,14 @@ const span = fc.record({
   loop: fc.boolean(),
 });
 
-describe('seekShown', () => {
+describe("a story's seek", () => {
   it('stands the playhead at the time asked for, clamped to the span', () => {
     const seen = tally();
     fc.assert(
       fc.property(span, fc.array(anyNumber, { minLength: 1, maxLength: 4 }), ({ duration, start, loop }, times) => {
         const { clock } = createClock(clockSpecOf({ duration, start, loop }));
         for (const t of times) {
-          seekShown(clock, t);
+          seekInPass(clock, t);
           const want = Number.isNaN(t) ? clock.origin : Math.min(Math.max(t, clock.origin), clock.origin + clock.duration);
           const shown = shownTime(clock);
           expect(Number.isFinite(shown)).toBe(true);
