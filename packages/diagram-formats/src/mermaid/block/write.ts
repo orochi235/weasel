@@ -1,6 +1,6 @@
 /** One graph page as a Mermaid block diagram: its grid layout's columns, spans, and spaces, and containers as groups. */
 import type { DataEdge, DataNode, GridOptions } from '@weasel-js/diagram';
-import { getOwn } from '@weasel-js/registry';
+import { freshId, getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, PageLayout, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, titleLines } from '../common/lines';
@@ -10,6 +10,9 @@ import { BRACKETS } from '../flowchart/write';
 import { BLOCK_GAPS } from './read';
 
 const ANONYMOUS = /^block-\d+$/;
+
+/** An id the reader takes for a block and a group alike, its hyphens kept, less those it reads as a statement. */
+const BLOCK_ID = /^(?!(?:click|direction)-)[\p{L}_](?:[\p{L}\p{N}_]|-(?=[\p{L}\p{N}_]))*$/u;
 
 /** Words a block diagram reads as a keyword where a block's id would stand. */
 const BLOCK_WORDS = ['block', 'space', 'columns', ...ACC_WORDS];
@@ -43,13 +46,30 @@ class BlockWriter {
   readonly order: ReadonlyMap<string, number>;
   /** Groups an edge or a style line names, which must be written with their id even where the reader would mint it. */
   readonly named: ReadonlySet<string>;
+  /** Ids the reader will not mint for a group written with none: every id written so far, and every one to come. */
+  readonly taken: Set<string>;
 
   constructor(readonly out: GraphOut) {
-    this.ids = mermaidIds([...out.page.data.nodes.map((n) => n.id), ...out.clusterIds], { unicode: true, reserved: BLOCK_WORDS });
+    this.ids = mermaidIds([...out.page.data.nodes.map((n) => n.id), ...out.clusterIds], { unicode: true, reserved: BLOCK_WORDS, id: BLOCK_ID });
     this.grid = out.page.layout?.name === 'grid' ? out.page.layout.options?.grid ?? {} : {};
     this.order = new Map(out.page.data.nodes.map((n, i) => [n.id, i]));
     const styled = (out.page.data.containers ?? []).filter((c) => c.colors !== undefined && styleProps(c.colors) !== '').map((c) => c.id);
     this.named = new Set([...out.edges.flatMap((e) => [e.from, e.to]), ...styled]);
+    const written = [...out.page.data.nodes.map((n) => n.id), ...[...out.clusterIds].filter((id) => !this.mayOmit(id))];
+    this.taken = new Set(written.map((id) => this.id(id)));
+  }
+
+  /** Whether group `id` may be written with no id, which the reader then mints: one of the `block-N` it mints, with
+   *  nothing naming it. */
+  mayOmit(id: string): boolean {
+    return ANONYMOUS.test(id) && this.span(id) === '' && !this.named.has(id);
+  }
+
+  /** Takes group `id`'s id as written, and says whether it is written with none: where the reader mints it as it is. */
+  claimId(id: string): boolean {
+    const omitted = this.mayOmit(id) && freshId('block', this.taken) === id;
+    this.taken.add(this.id(id));
+    return omitted;
   }
 
   id(id: string): string {
@@ -97,7 +117,7 @@ class BlockWriter {
   }
 
   group(c: Cluster, indent: string): void {
-    const named = !ANONYMOUS.test(c.id) || this.span(c.id) !== '' || this.named.has(c.id);
+    const named = !this.claimId(c.id);
     this.lines.push(`${indent}block${named ? `:${this.id(c.id)}${this.span(c.id)}` : ''}`);
     const columns = this.count(this.grid.clusterColumns && getOwn(this.grid.clusterColumns, c.id), 'column counts');
     if (columns !== undefined) this.lines.push(`${indent}  columns ${columns}`);

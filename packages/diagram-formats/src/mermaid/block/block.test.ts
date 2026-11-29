@@ -280,3 +280,26 @@ describe('reading a group holding no blocks before a block beside it', () => {
     expect(readBlockDiagram('block-beta\n  block:o\n    block:g\n      x\n    end\n  end\n  a').warnings).not.toContain(message);
   });
 });
+
+describe('writing a group whose id reads as one the reader mints', () => {
+  it('writes the id where the reader would mint another, so every group reads back as itself', () => {
+    const doc = (ids: string[]) => ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, notation: 'block', data: {
+      nodes: ids.map((g) => ({ id: `${g}x`, lines: ['x'] })), edges: [],
+      containers: ids.map((g) => ({ id: g, role: 'container' as const, members: [`${g}x`] })),
+    } }] });
+    for (const ids of [['block-2'], ['block-2', 'block-1'], ['block-1', 'block-3'], ['block-1', 'block-2']]) {
+      const back = page(writeBlockDiagram(doc(ids)).text);
+      expect((back.data.containers ?? []).map((c) => c.id).sort()).toEqual([...ids].sort());
+    }
+    expect(writeBlockDiagram(doc(['block-1', 'block-2'])).text).not.toContain('block:');
+  });
+});
+
+describe('writing a block id holding a hyphen', () => {
+  it('keeps it, unless the line would read as a statement', () => {
+    const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, notation: 'block', data: {
+      nodes: ['web-1', 'click-a', 'direction-b'].map((id) => ({ id, lines: ['x'] })), edges: [],
+    } }] };
+    expect(page(writeBlockDiagram(doc).text).data.nodes.map((n) => n.id)).toEqual(['web-1', 'click_a', 'direction_b']);
+  });
+});
