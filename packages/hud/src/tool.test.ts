@@ -3,6 +3,7 @@ import type { Action, ClaimableGesture, InvocationCtx, View } from '@weasel-js/c
 import { createHudContribution, HUD_AFFORDANCE_KIND } from './tool';
 import { scopeBindings } from '@weasel-js/core';
 import type { HudPointerEvent, Widget } from './widget';
+import type { Hud } from './hud';
 
 function stubWidget(seen: HudPointerEvent[]): Widget {
   return {
@@ -65,6 +66,38 @@ describe('hud.drag', () => {
       { type: 'move', x: 200, y: 100, native: null },
       { type: 'up', x: 300, y: 150, native: null },
     ]);
+  });
+});
+
+describe('hud.drag on a widget taken away mid-drag', () => {
+  type Handle = { onMove?(c: InvocationCtx): void; onEnd?(c: InvocationCtx, reason: 'commit' | 'cancel'): void };
+  const begin = (widget: Widget, hud?: Hud): Handle =>
+    (actionById('hud.drag').invoker as { start(c: InvocationCtx): Handle }).start(ctx({
+      deps: { view: { get: () => VIEW } },
+      drag: {
+        start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, delta: { x: 0, y: 0 },
+        affordance: { kind: HUD_AFFORDANCE_KIND, payload: { widget, hud } },
+      },
+    } as Partial<InvocationCtx>));
+
+  it('a disposed widget hears no later move or end', () => {
+    const seen: HudPointerEvent[] = [];
+    const widget = stubWidget(seen);
+    const handle = begin(widget);
+    (widget as { disposed?: boolean }).disposed = true;
+    handle.onMove?.(ctx({}));
+    handle.onEnd?.(ctx({}), 'commit');
+    expect(seen).toEqual([]);
+  });
+
+  it('a widget removed from its HUD hears no later move or end', () => {
+    const seen: HudPointerEvent[] = [];
+    const widget = stubWidget(seen);
+    const hud = { widgets: () => [] as Widget[] } as unknown as Hud;
+    const handle = begin(widget, hud);
+    handle.onMove?.(ctx({}));
+    handle.onEnd?.(ctx({}), 'cancel');
+    expect(seen).toEqual([]);
   });
 });
 
