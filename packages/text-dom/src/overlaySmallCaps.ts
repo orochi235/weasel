@@ -5,7 +5,7 @@
  */
 
 import {
-  DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
+  DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
   type FontVariantCaps, type ResolvedTextStyle, type TextTransform,
 } from '@weasel-js/text';
 import { BLOCK_TAGS } from './domOffsets';
@@ -70,23 +70,24 @@ function flatNode(n: ChildNode): string | null {
   return isSmallCapsPiece(n) ? n.textContent ?? '' : null;
 }
 
-/** Whether `nodes` are the pieces `want` names. */
-function piecesMatch(nodes: readonly ChildNode[], want: ReadonlyArray<{ text: string; small: boolean }>): boolean {
-  const have: Array<{ text: string; small: boolean }> = [];
+/** What `nodes` show, piece by piece: plain text run together, and each small-caps piece and break stand-in as
+ *  written, so a stand-in that should be another, or holds what an edit typed, reads apart from the one wanted. */
+function shapeOf(nodes: Iterable<ChildNode>): string[] {
+  const out: string[] = [];
+  let plain = '';
   for (const n of nodes) {
-    const text = flatNode(n) ?? '';
-    const small = n instanceof HTMLElement && isSmallCapsPiece(n);
-    if (text.length === 0) continue;
-    const last = have[have.length - 1];
-    if (last && last.small === small) last.text += text;
-    else have.push({ text, small });
+    const el = n instanceof HTMLElement && n.tagName !== 'BR' ? n : null;
+    if (!el) { plain += flatNode(n) ?? ''; continue; }
+    if (plain) out.push(`t${plain}`);
+    plain = '';
+    out.push(el.hasAttribute(BREAK_ATTR) ? `b${el.getAttribute(BREAK_ATTR)}:${el.innerHTML}` : `s${el.innerHTML}`);
   }
-  return want.length === have.length
-    && want.every((p, i) => p.text === have[i].text && p.small === have[i].small);
+  if (plain) out.push(`t${plain}`);
+  return out;
 }
 
 /**
- * Put every run span's small-caps pieces back where its text now needs them.
+ * Put every run span's small-caps pieces and break stand-ins back where its text now needs them.
  * Returns whether anything was rewritten, which moves the DOM selection: the
  * caller restores it by character offset. `base` is the node's style, whose
  * face a run naming none of its own is set in.
@@ -95,20 +96,28 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
   let changed = false;
   let before = '';
   const all = sourceText(parent);
-  /** Rewrite `nodes`, a stretch of `run`'s text-only children, as the pieces its face and caps need. */
+  /** Rewrite `nodes`, a stretch of text-only children, as the pieces its face and caps need: in a run span of its
+   *  own when they sit outside one, which is where a piece's scale is set. */
   const normalizeText = (
     nodes: readonly ChildNode[], v: FontVariantCaps, t: TextTransform, lang: string | undefined,
-    own: StyleState,
+    own: StyleState, inRun = true,
   ): void => {
     const text = nodes.map((n) => flatNode(n) ?? '').join('');
     const face = resolveRunFace(toRun(text, own), base);
     const synth = v === 'small-caps' && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
-    const want = synth ? smallCapsPieces(text, t, lang, before) : text.length > 0 ? [{ text, small: false }] : [];
-    if (!piecesMatch(nodes, want)) {
-      const next = all.charCodeAt(before.length + text.length);
-      const scratch = document.createElement('span');
-      if (synth) writeSmallCaps(scratch, text, t, lang, before, next);
-      else appendOverlayText(scratch, text, next);
+    const next = all.charCodeAt(before.length + text.length);
+    let scratch = document.createElement('span');
+    if (synth) writeSmallCaps(scratch, text, t, lang, before, next);
+    else appendOverlayText(scratch, text, next);
+    if (synth && !inRun) {
+      const run = document.createElement('span');
+      run.setAttribute('data-run', '');
+      run.style.setProperty(SMALL_CAPS_SCALE_PROPERTY, String(smallCapsScaleFor(face.fontFamily, face.fontWeight, face.fontStyle)));
+      run.append(...scratch.childNodes);
+      scratch = document.createElement('span');
+      scratch.append(run);
+    }
+    if (shapeOf(nodes).join('\0') !== shapeOf(scratch.childNodes).join('\0')) {
       nodes[0].before(...scratch.childNodes);
       for (const n of nodes) n.remove();
       changed = true;
@@ -150,16 +159,18 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
       normalizeRun(el, v, t, lang, own);
       return;
     }
-    // Text outside any run span is still text the next run's word may continue.
-    for (const n of el.childNodes) {
-      if (n.nodeType === Node.TEXT_NODE) before += (n as Text).data;
-      else if (n instanceof HTMLElement && n.tagName === 'BR') before += '\n';
-      else if (n instanceof HTMLElement && n.hasAttribute(BREAK_ATTR)) before += restoreBreak(n);
-      else if (n instanceof HTMLElement) {
+    // Text a browser left outside any run span, set as the node's own style sets it.
+    let flat: ChildNode[] = [];
+    for (const n of Array.from(el.childNodes)) {
+      if (flatNode(n) !== null) { flat.push(n); continue; }
+      if (flat.length > 0) normalizeText(flat, v, t, lang, own, false);
+      flat = [];
+      if (n instanceof HTMLElement) {
         if (BLOCK_TAGS.has(n.tagName) && before.length > 0) before += '\n';
         visit(n, v, t, lang, own);
       }
     }
+    if (flat.length > 0) normalizeText(flat, v, t, lang, own, false);
   };
   visit(parent, 'normal', 'none', undefined, EMPTY_STYLE);
   return changed;

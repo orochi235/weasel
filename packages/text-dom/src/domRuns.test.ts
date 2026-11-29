@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   runsToDom, domToRuns, charOffsetToDomPosition, domPositionToCharOffset, normalizeSmallCaps,
-  SMALL_CAPS_SCALE_PROPERTY,
+  SMALL_CAPS_SCALE_PROPERTY, appendOverlayText,
 } from './domRuns';
 import { DEFAULT_TEXT_STYLE, scriptMetricsFor, SMALL_CAPS_SCALE, type StyledRun } from '@weasel-js/text';
 
@@ -736,6 +736,15 @@ describe('hard line breaks in the overlay', () => {
     expect(domToRuns(parent)).toEqual([{ text: TEXT }]);
   });
 
+  it('makes a CR a breaking stand-in once an edit takes the LF after it away', () => {
+    runsToDom([{ text: 'a\r\nb' }], parent);
+    const run = parent.firstElementChild!;
+    (run.lastChild as Text).data = 'b';
+    expect(normalizeSmallCaps(parent)).toBe(true);
+    expect([...parent.querySelectorAll('[data-break]')].map((el) => el.textContent)).toEqual(['\n']);
+    expect(domToRuns(parent)).toEqual([{ text: 'a\rb' }]);
+  });
+
   it('breaks once at a CRLF split across two runs', () => {
     const runs = [{ text: 'a\r', bold: true }, { text: '\nb' }];
     runsToDom(runs, parent);
@@ -838,8 +847,28 @@ describe('domRuns — small caps', () => {
     first.replaceWith('He');
     parent.style.fontVariant = 'small-caps';
     parent.style.textTransform = 'capitalize';
-    expect(normalizeSmallCaps(parent)).toBe(false);
+    expect(normalizeSmallCaps(parent)).toBe(true);
     expect(pieces(second)).toEqual([['llo', true]]);
+  });
+
+  it('splits small caps a browser typed outside any run span into pieces at the face\'s scale', () => {
+    const base = { ...DEFAULT_TEXT_STYLE, fontVariantCaps: 'small-caps' as const };
+    parent.style.fontVariant = 'small-caps';
+    parent.textContent = 'Ab';
+    expect(normalizeSmallCaps(parent, base)).toBe(true);
+    const run = parent.querySelector<HTMLElement>('span[data-run]')!;
+    expect(pieces(run)).toEqual([['A', false], ['b', true]]);
+    expect(run.style.getPropertyValue(SMALL_CAPS_SCALE_PROPERTY)).not.toBe('');
+    expect(domToRuns(parent)).toEqual([{ text: 'Ab' }]);
+    expect(normalizeSmallCaps(parent, base)).toBe(false);
+  });
+
+  it('makes a CR outside any run span a breaking stand-in once the LF after it is gone', () => {
+    appendOverlayText(parent, 'a\r\nb');
+    (parent.lastChild as Text).data = 'b';
+    expect(normalizeSmallCaps(parent)).toBe(true);
+    expect([...parent.querySelectorAll('[data-break]')].map((el) => el.textContent)).toEqual(['\n']);
+    expect(domToRuns(parent)).toEqual([{ text: 'a\rb' }]);
   });
 
   it('reads CSS small caps on pasted markup as the run variant', () => {
