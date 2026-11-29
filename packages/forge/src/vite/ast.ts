@@ -107,11 +107,15 @@ function scopeNames(n: t.Node): string[] {
 }
 
 /**
- * Every top-level name `program` assigns to, `=`, `+=`, `++` or a `for…in`/`for…of` head, at any depth, leaving out
- * an assignment to an inner scope's own variable of that name.
+ * Every top-level name `program` assigns to, `=`, `+=`, `++`, a `for…in`/`for…of` head or a `var` declared again with
+ * a value below the top level, at any depth, leaving out an assignment to an inner scope's own variable of that name.
  */
 function assignedNames(program: t.Program): Set<string> {
   const out = new Set<string>();
+  const top = new Set(program.body.flatMap((stmt) => {
+    const decl = stmt.type === 'ExportNamedDeclaration' ? stmt.declaration : stmt;
+    return decl?.type === 'VariableDeclaration' ? decl.declarations : [];
+  }));
   const visit = (value: unknown, hidden: ReadonlySet<string>): void => {
     if (Array.isArray(value)) return value.forEach((v) => visit(v, hidden));
     if (!isNode(value)) return;
@@ -121,8 +125,10 @@ function assignedNames(program: t.Program): Set<string> {
     const add = (names: string[]) => names.forEach((name) => scope.has(name) || out.add(name));
     if (n.type === 'AssignmentExpression') add(patternNames(n.left as t.LVal));
     else if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') add([n.argument.name]);
-    else if ((n.type === 'ForInStatement' || n.type === 'ForOfStatement') && n.left.type !== 'VariableDeclaration') {
-      add(patternNames(n.left));
+    else if (n.type === 'ForInStatement' || n.type === 'ForOfStatement') {
+      add(n.left.type !== 'VariableDeclaration' ? patternNames(n.left) : n.left.kind === 'var' ? n.left.declarations.flatMap((d) => patternNames(d.id)) : []);
+    } else if (n.type === 'VariableDeclaration' && n.kind === 'var') {
+      add(n.declarations.filter((d) => d.init && !top.has(d)).flatMap((d) => patternNames(d.id)));
     }
     for (const child of childrenOf(n)) visit(child, scope);
   };
@@ -134,6 +140,7 @@ export function patternNames(node: t.LVal | t.ObjectProperty['value'] | null | u
   switch (node?.type) {
     case 'Identifier':
       return [node.name];
+
     case 'ObjectPattern':
       return node.properties.flatMap((p) => patternNames(p.type === 'RestElement' ? p.argument : p.value));
     case 'ArrayPattern':

@@ -6,4 +6,16 @@ describe('bindingsOf', () => {
     const program = parseFile('let x = 1;\nfunction f() { class C { static { var x; } } x = 2; }\n', 'x.ts');
     expect(bindingsOf(program).get('x')?.type).toBe('VariableDeclarator');
   });
+
+  it.each([
+    ['a nested `var` with a value', "var meta = { title: 'A' };\nif (flag) { var meta = { title: 'B' }; }\n"],
+    ['a `for…of` head declaring it again', "var meta = { title: 'A' };\nfor (var meta of list) {}\n"],
+  ])('reads a top-level binding as reassigned by %s', (_, code) => {
+    expect(bindingsOf(parseFile(code, 'x.ts')).get('meta')?.type).toBe('VariableDeclarator');
+  });
+
+  it('reads a top-level `var` declared again without a value, or inside a function, as its first value', () => {
+    const program = parseFile("var meta = { title: 'A' };\nif (flag) { var meta; }\nfunction f() { var meta = 1; }\n", 'x.ts');
+    expect(bindingsOf(program).get('meta')?.type).toBe('ObjectExpression');
+  });
 });
