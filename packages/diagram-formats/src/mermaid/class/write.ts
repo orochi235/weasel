@@ -11,8 +11,10 @@ import { labelRows } from '../../rowLines';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
-/** Text as a class diagram's strings hold it: a `#`, a double quote, and line ends spelled as the entities its reader reads. */
-const spelled = (text: string): string => spelledBreaks(text.replace(/#/g, '#35;').replace(/"/g, '#quot;'));
+/** Text as a class diagram's strings hold it: a `#`, a double quote, line ends, and what `also` matches spelled as the
+ *  entities its reader reads. */
+const spelled = (text: string, also?: RegExp): string => spelledBreaks(text.replace(/#/g, '#35;').replace(/"/g, '#quot;')
+  .replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`));
 
 /** A class box's parts, from its rows: what is above the first divider, then between, then below the second. */
 export function classParts(node: DataNode): { annotations: string[]; name: string; attributes: string[]; methods: string[] } {
@@ -132,7 +134,7 @@ class ClassWriter {
 
   noteLines(): void {
     for (const [id, target] of this.notes) {
-      const text = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid').map((l) => spelled(l).replace(/\\/g, '#92;')).join('\\n');
+      const text = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid').map((l) => spelled(l, /\\/g)).join('\\n');
       this.lines.push(target === null ? `  note "${text}"` : `  note for ${this.id(target.to)} "${text}"`);
     }
   }

@@ -274,3 +274,10 @@ describe('a class box\'s name lines past the first', () => {
     expect(classParts({ id: 'A', rows: rows(1) })).toMatchObject({ attributes: ['B', 'x'], methods: ['m()'] });
   });
 });
+
+describe('a class note holding an ampersand before a backslash', () => {
+  it('reads back as written', () => {
+    const doc = { pages: [{ kind: 'graph' as const, data: { nodes: [{ id: 'n', outline: 'note' as const, lines: ['R&\\D'] }], edges: [] } }] };
+    expect(page(writeClassDiagram(doc).text).data.nodes[0]!.lines).toEqual(['R&\\D']);
+  });
+});
