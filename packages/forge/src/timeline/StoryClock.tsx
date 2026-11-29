@@ -7,8 +7,11 @@ import { clockSpecOf } from './clockSpec';
 import { ClockContext } from './context';
 import type { TimelineSpec } from './types';
 
-const keyOf = (spec: TimelineSpec | null): string | null =>
-  spec ? `${spec.start ?? 0}|${spec.duration}|${spec.loop ?? true}|${spec.rate ?? 1}` : null;
+const keyOf = (spec: TimelineSpec | null): string | null => {
+  if (!spec) return null;
+  const { origin, duration, loop, speed } = clockSpecOf(spec);
+  return `${origin}|${duration}|${loop}|${speed}`;
+};
 
 /**
  * A clock of the story's own, where no lab makes one: made when `spec` appears, dropped when it goes, and redeclared

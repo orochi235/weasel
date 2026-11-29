@@ -59,6 +59,15 @@ describe('a story clock', () => {
     }
   });
 
+  it('loops without end for a loop that is neither a boolean nor a positive pass count', () => {
+    for (const loop of ['once', 0, -2, Number.NaN, null]) {
+      const spec = clockSpecOf({ duration: 1000, loop } as unknown as TimelineSpec);
+      expect(spec.loop).toBe(true);
+      expect(shownTime(ran({ duration: 1000, loop } as unknown as TimelineSpec, 2500))).toBe(500);
+    }
+    expect(clockSpecOf({ duration: 1000, loop: 3 } as unknown as TimelineSpec).loop).toBe(3);
+  });
+
   it('plays at speed 1 for a rate that is not positive and finite, and starts at 0 for a start that is not finite', () => {
     for (const rate of [0, -2, Number.NaN]) expect(clockSpecOf({ duration: 100, rate }).speed).toBe(1);
     expect(clockSpecOf({ duration: 100, start: Number.NaN }).origin).toBe(0);
