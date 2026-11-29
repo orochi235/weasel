@@ -76,6 +76,27 @@ function wrapperFor(
   };
 }
 
+/** The transforms of the copies `node` draws of its children at `pose`. */
+function copiesOf<TPose>(node: unknown, pose: TPose): readonly Affine[] | null {
+  const container = node as { copiesFromPose?: (pose: TPose, node: unknown) => readonly Affine[] | null };
+  return typeof container.copiesFromPose === 'function' ? container.copiesFromPose(pose, node) : null;
+}
+
+/** Push the paint `standIn` draws in place of a subtree under each of `copies`, as the subtree is drawn. */
+function pushUnderCopies(
+  bucket: DrawCommand[],
+  copies: readonly Affine[] | null,
+  standIn: () => DrawCommand[],
+  pickId: number | undefined,
+  ancestorClips: readonly ChainEntry[],
+  layer: string,
+  carry: Carriers,
+): void {
+  if (copies === null || copies.length === 0) return;
+  const cmds = standIn();
+  for (const copy of copies) bucket.push(wrapperFor(pickId, [...ancestorClips, { copy, layer }], layer, carry)(cmds));
+}
+
 /** `view` as it reaches a plane `m` maps the camera's world into: the view that puts a point of
  *  the plane's world under the pixel its camera-world point lands on. */
 function viewInPlane(view: View, m: PlaneMap): View {
@@ -182,12 +203,6 @@ export function buildSceneTree<
   const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
   const carry: Carriers = { clip: clipCarrier(planes), copy: copyCarrier(planes) };
 
-  /** The transforms of the copies `node` draws of its children at `pose`. */
-  function copiesOf(node: TNode, pose: TPose): readonly Affine[] | null {
-    const container = node as { copiesFromPose?: (pose: TPose, node: unknown) => readonly Affine[] | null };
-    return typeof container.copiesFromPose === 'function' ? container.copiesFromPose(pose, node) : null;
-  }
-
   /** The children of `node`, as authored and under each copy it draws. */
   function visitBelow(
     id: string,
@@ -240,26 +255,18 @@ export function buildSceneTree<
     const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? drawOne(node, drawn, v, pick?.rung) : null;
     const { under: self, over } = splitOverChildren(painted ?? []);
 
-    let ownClip: ChainEntry | null = null;
     const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));
-    if (clip) {
-      ownClip = { path: clip, layer: node.layer };
-    }
+    const ownClip: ChainEntry | null = clip ? { path: clip, layer: node.layer } : null;
 
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree
     // shape stable. A node's own clip is its children's, so its own paint, over
     // its children or under them, takes only the clips above it.
-    const wrap = wrapperFor(adapter.pickIdOf?.(id), ancestorClips, node.layer, carry);
+    const pickId = adapter.pickIdOf?.(id);
+    const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
     // A rung that skips children draws in their place, under each copy too.
     if (pick?.skip !== true) visitBelow(id, node, pose, ancestorClips, ownClip, parentFrame, copied);
-    else if (bucket) {
-      const copies = copiesOf(node, pose) ?? [];
-      const standIn = copies.length > 0 ? painted ?? drawOne(node, drawn, v, pick.rung) : [];
-      for (const copy of copies) {
-        bucket.push(wrapperFor(adapter.pickIdOf?.(id), [...ancestorClips, { copy, layer: node.layer }], node.layer, carry)(standIn));
-      }
-    }
+    else if (bucket) pushUnderCopies(bucket, copiesOf(node, pose), () => painted ?? drawOne(node, drawn, v, pick.rung), pickId, ancestorClips, node.layer, carry);
 
     if (bucket && over.length > 0) bucket.push(wrap(over));
   }
