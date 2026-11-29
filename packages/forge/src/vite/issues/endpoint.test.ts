@@ -92,6 +92,9 @@ describe('repoOf', () => {
       ghRepo: 'acme/widgets',
     });
     expect(repoOf('git@github.com_work:acme/widgets.git')?.ghRepo).toBe('acme/widgets');
+    expect(repoOf('git@github-work:acme/widgets.git')?.ghRepo).toBe('acme/widgets');
+    expect(repoOf('git@github:acme/widgets.git')?.url).toBe('https://github.com/acme/widgets');
+    expect(repoOf('git@github-enterprise.acme.test:acme/widgets.git')?.ghRepo).toBe('github-enterprise.acme.test/acme/widgets');
     expect(repoOf('git@github.community.test:acme/widgets.git')?.ghRepo).toBe('github.community.test/acme/widgets');
   });
 
