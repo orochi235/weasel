@@ -123,7 +123,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const ms = Math.max(0, share.ms - (t0 - frameStart));
       // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
       const spent = stats.baked > 0 && (stats.baked >= share.tiles || ms <= 0);
-      const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, (key) => l.bakes.bake(key, draw, t0 + ms), {
+      const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, (key) => l.bakes.bake(key, draw, t0 + ms, pyramid.frame), {
         ms, tiles: spent ? 0 : Math.max(1, share.tiles - stats.baked), clock,
       });
       stats.baked += frame.baked;

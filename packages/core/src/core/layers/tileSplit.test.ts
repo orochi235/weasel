@@ -44,7 +44,7 @@ describe('tile bakes under a frame budget', () => {
     let frames = 0;
     while (!tile && frames < 20) {
       const t0 = r.at();
-      tile = r.bakes.bake(key, r.draw, t0 + 10);
+      tile = r.bakes.bake(key, r.draw, t0 + 10, frames);
       expect(r.at() - t0).toBeLessThan(10 + 40 / 4);
       if (!tile) expect(r.bakes.inFlight).toBe(true);
       frames++;
@@ -59,15 +59,15 @@ describe('tile bakes under a frame budget', () => {
 
   it('bake a tile whole once its level is known to fit', () => {
     const r = rig(1 / (SIZE * SIZE));
-    expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10)).not.toBeNull();
-    expect(r.bakes.bake({ z: 0, x: 1, y: 0 }, r.draw, r.at() + 10)).not.toBeNull();
+    expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10, 0)).not.toBeNull();
+    expect(r.bakes.bake({ z: 0, x: 1, y: 0 }, r.draw, r.at() + 10, 1)).not.toBeNull();
     expect(r.whole).toEqual([SIZE]);
   });
 
   it('throw a part-baked tile away when damage falls on it, and start it over', () => {
     const r = rig(40 / (SIZE * SIZE));
     const key = { z: 0, x: 0, y: 0 };
-    expect(r.bakes.bake(key, r.draw, 10)).toBeNull();
+    expect(r.bakes.bake(key, r.draw, 10, 0)).toBeNull();
     r.bakes.damaged([[1000, 1000, 1010, 1010]]);
     expect(r.cancels()).toBe(0);
     r.bakes.damaged([[10, 10, 20, 20]]);
@@ -78,9 +78,9 @@ describe('tile bakes under a frame budget', () => {
   it('throw a part-baked tile away when its draw throws, so it never finishes with a square missing', () => {
     const r = rig(40 / (SIZE * SIZE));
     const key = { z: 0, x: 0, y: 0 };
-    expect(r.bakes.bake(key, r.draw, 10)).toBeNull();
+    expect(r.bakes.bake(key, r.draw, 10, 0)).toBeNull();
     const boom = () => { throw new Error('boom'); };
-    expect(() => r.bakes.bake(key, boom, r.at() + 10)).toThrow('boom');
+    expect(() => r.bakes.bake(key, boom, r.at() + 10, 1)).toThrow('boom');
     expect(r.cancels()).toBe(1);
     expect(r.bakes.inFlight).toBe(false);
   });
@@ -88,29 +88,43 @@ describe('tile bakes under a frame budget', () => {
   it('throw a part-baked tile away when damage falls only on its gutter', () => {
     const r = rig(40 / (SIZE * SIZE));
     const key = { z: 0, x: 0, y: 0 };
-    expect(r.bakes.bake(key, r.draw, 10)).toBeNull();
+    expect(r.bakes.bake(key, r.draw, 10, 0)).toBeNull();
     // Ends exactly at the tile's left edge, inside the texel of gutter past it.
     r.bakes.damaged([[-5, 10, 0, 20]]);
     expect(r.cancels()).toBe(1);
   });
 
-  it('give up a part-baked tile for another', () => {
+  it('give up a part-baked tile for another asked first in a later frame', () => {
     const r = rig(40 / (SIZE * SIZE));
-    expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10)).toBeNull();
+    expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10, 0)).toBeNull();
     r.step(1);
-    expect(r.bakes.bake({ z: 0, x: 1, y: 0 }, r.draw, r.at() + 10)).toBeNull();
+    expect(r.bakes.bake({ z: 0, x: 1, y: 0 }, r.draw, r.at() + 10, 1)).toBeNull();
     expect(r.cancels()).toBe(1);
+  });
+
+  it('keep a part-baked tile when another is asked for after it in the same frame, and finish it', () => {
+    // Each tile takes 40 ms against 20 a frame; the first stops with a part's worth of time left.
+    const r = rig(40 / (SIZE * SIZE));
+    const a = { z: 0, x: 0, y: 0 }, b = { z: 0, x: 1, y: 0 };
+    let tile: TileTexture | null = null;
+    for (let f = 0; f < 20 && !tile; f++) {
+      const deadline = r.at() + 20;
+      tile = r.bakes.bake(a, r.draw, deadline, f);
+      if (!tile) expect(r.bakes.bake(b, r.draw, deadline, f)).toBeNull();
+    }
+    expect(tile).not.toBeNull();
+    expect(r.cancels()).toBe(0);
   });
 
   it('guess a level it has not baked from the nearest one it has, four times the cost a level coarser', () => {
     // 40 ms a tile at level 1 is 160 at level 0: a level-0 tile goes in parts from its first call.
     const r = rig(40 / (SIZE * SIZE));
     let t: TileTexture | null = null;
-    for (let f = 0; f < 20 && !t; f++) t = r.bakes.bake({ z: 1, x: 0, y: 0 }, r.draw, r.at() + 50);
+    for (let f = 0; f < 20 && !t; f++) t = r.bakes.bake({ z: 1, x: 0, y: 0 }, r.draw, r.at() + 50, f);
     expect(t).not.toBeNull();
     r.parts.length = 0;
     const t0 = r.at();
-    expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, t0 + 10)).toBeNull();
+    expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, t0 + 10, 20)).toBeNull();
     expect(r.parts.length).toBeGreaterThan(0);
   });
 });
