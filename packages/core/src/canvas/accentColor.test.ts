@@ -94,4 +94,45 @@ describe('watchThemeOf', () => {
     stop();
     document.head.querySelectorAll('meta').forEach((m) => m.remove());
   });
+
+  it('hears a theme change above a shadow root the element sits in', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const el = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(el);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    host.setAttribute('data-wzl-mode', 'dark');
+    document.documentElement.setAttribute('data-wzl-theme', 'x');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    stop();
+    document.documentElement.removeAttribute('data-wzl-theme');
+    host.remove();
+  });
+
+  it('watches the element once it mounts, when it had none yet', async () => {
+    const ref: { current: Element | null } = { current: null };
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => ref.current, fn);
+    const outer = document.createElement('div');
+    const el = document.createElement('div');
+    outer.append(el);
+    document.body.append(outer);
+    ref.current = el;
+    outer.setAttribute('data-wzl-mode', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    outer.setAttribute('data-wzl-mode', 'light');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(2);
+    const aside = document.createElement('div');
+    document.body.append(aside);
+    aside.setAttribute('data-wzl-mode', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(2);
+    stop();
+    outer.remove();
+    aside.remove();
+  });
 });

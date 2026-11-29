@@ -1,0 +1,40 @@
+import { describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { CursorCoordsHud } from './CursorCoordsHud';
+import { PickHud } from './PickHud';
+import type { View } from 'core/viewport/view';
+
+const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+function setup() {
+  const host = document.createElement('div');
+  const canvas = document.createElement('canvas');
+  host.append(canvas);
+  document.body.append(host);
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, x: 0, y: 0, toJSON: () => ({}) });
+  const canvasRef = { current: canvas };
+  const viewRef: { current: View } = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } };
+  return { host, canvasRef, viewRef };
+}
+
+describe('dev HUDs under a still pointer', () => {
+  it('re-read the world point when the view moves', async () => {
+    const { host, canvasRef, viewRef } = setup();
+    const pickEvery = vi.fn(() => [] as string[]);
+    let container!: HTMLElement;
+    await act(async () => {
+      ({ container } = render(<>
+        <CursorCoordsHud canvasRef={canvasRef} viewRef={viewRef} />
+        <PickHud canvasRef={canvasRef} viewRef={viewRef} pickEvery={pickEvery} />
+      </>));
+    });
+    await act(async () => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 20 })); });
+    expect(container.textContent).toContain('(10.0, 20.0)');
+    expect(pickEvery).toHaveBeenLastCalledWith({ x: 10, y: 20 });
+    viewRef.current = { x: 0, y: 0, scale: { x: 2, y: 2 } };
+    await act(async () => { await frame(); await frame(); });
+    expect(container.textContent).toContain('(5.0, 10.0)');
+    expect(pickEvery).toHaveBeenLastCalledWith({ x: 5, y: 10 });
+    host.remove();
+  });
+});

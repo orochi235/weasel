@@ -3,7 +3,8 @@
  * Fixed-position dev HUD that shows the cursor's current viewport
  * (client) coords next to the equivalent canvas (world) coords. Pins to the
  * top-right corner of the canvas's host; listens to `document` pointermove so it
- * reads the cursor even when it leaves the canvas.
+ * reads the cursor even when it leaves the canvas, and re-reads the world point
+ * when the view moves under a still cursor.
  *
  * Mount inside a `<SceneCanvas>` subtree (or anywhere with access to a
  * canvas + view ref) for quick coord-reconciliation during gesture
@@ -11,12 +12,11 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { decimal, qty } from '@weasel-js/quantity';
-import { useLatest, useVisibleRaf } from '@weasel-js/react';
+import { useVisibleRaf } from '@weasel-js/react';
 import s from './hud.module.css';
 import { useHostAnchor } from './useHostAnchor';
 import type { View } from 'core/viewport/view';
-import { layoutBoxOf } from '@weasel-js/routing';
-import { clientToWorld } from 'core/viewport/clientToWorld';
+import { useHudPointer, type HudPointer } from './useHudPointer';
 
 /** Props for `<CursorCoordsHud>`. */
 export interface CursorCoordsHudProps {
@@ -34,17 +34,11 @@ export interface CursorCoordsHudProps {
   offset?: { top?: number; right?: number };
 }
 
-interface HudState {
-  client: { x: number; y: number };
-  world: { x: number; y: number } | null;
-  inCanvas: boolean;
-}
 
 /** Debug overlay showing the pointer's client and world coordinates and the
  *  current frame rate, pinned to the canvas's top-right corner. */
 export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset }: CursorCoordsHudProps) {
-  const toWorldRef = useLatest(toWorld);
-  const [state, setState] = useState<HudState>({
+  const [state, setState] = useState<HudPointer>({
     client: { x: 0, y: 0 }, world: null, inCanvas: false,
   });
   const [fps, setFps] = useState<number>(0);
@@ -87,31 +81,7 @@ export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset
     return () => fpsLoop.cancel();
   }, [fpsLoop]);
 
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      const canvas = canvasRef.current;
-      const view = viewRef.current;
-      const client = { x: e.clientX, y: e.clientY };
-      if (!canvas || !view) {
-        setState({ client, world: null, inCanvas: false });
-        return;
-      }
-      const rect = canvas.getBoundingClientRect();
-      const inCanvas =
-        e.clientX >= rect.left && e.clientX <= rect.right &&
-        e.clientY >= rect.top  && e.clientY <= rect.bottom;
-      const [wx, wy] = toWorldRef.current?.(e.clientX, e.clientY)
-        ?? clientToWorld(e.clientX, e.clientY, layoutBoxOf(canvas), view);
-      const world = { x: wx, y: wy };
-      setState({ client, world, inCanvas });
-    };
-
-    document.addEventListener('pointermove', onMove);
-
-    return () => {
-      document.removeEventListener('pointermove', onMove);
-    };
-  }, [canvasRef, viewRef, toWorldRef]);
+  useHudPointer(canvasRef, viewRef, toWorld, setState);
 
   if (!anchorStyle) return null;
 

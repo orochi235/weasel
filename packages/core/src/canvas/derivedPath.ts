@@ -264,7 +264,7 @@ export function withOverridePathBounds<TData, TLayer extends string, TPose>(
  * containers' turns as well as its own. Carried back through what the containers add, the
  * wrap turns it by its own frame alone, as it does a root's.
  */
-function withoutInheritedFrame(path: Path, painted: unknown, own: unknown): Path {
+export function withoutInheritedFrame(path: Path, painted: unknown, own: unknown): Path {
   const undo = poseFrameInverseOf(painted);
   if (undo === null) return path;
   const redo = poseFrameOf(derivedFramePose(painted, own));

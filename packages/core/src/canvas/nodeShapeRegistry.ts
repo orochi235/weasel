@@ -15,7 +15,7 @@ import type { NodeShapeEntry } from './nodeShapeTypes';
 export interface RegisterNodeShapeOptions {
   /** `'high'` puts the painter ahead of all normally-registered ones (so
    *  it can win over a kit built-in). `'normal'`, the default, appends after
-   *  the built-ins that claim a node by its data, ahead of the rect fallback. */
+   *  the built-ins that claim a node by its data, ahead of the path-pose and rect fallbacks. */
   priority?: 'high' | 'normal';
   /** Take the place of a different painter this registry holds under the same `id`, instead of
    *  throwing, as on hot reload. The displaced painter's disposer then does nothing. */

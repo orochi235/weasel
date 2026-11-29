@@ -264,8 +264,9 @@ function trimmedOutlineOf<TData, TPose>(
   return held.outline;
 }
 
-/** The painters `shapes` resolves, in evaluation order — `'high'` tier first, then `'normal'`,
- *  then the rect fallback. Default `defaultNodeShapes`. */
+/** The painters `shapes` resolves, in evaluation order: `'high'` painters (nearest registry
+ *  first), the kit built-ins, `'normal'` painters (nearest first), then the path-pose and rect
+ *  fallbacks. Default `defaultNodeShapes`. */
 export function nodeShapeEntries(shapes: NodeShapes = defaultNodeShapes): readonly NodeShapeEntry[] {
   return shapes.entries();
 }
