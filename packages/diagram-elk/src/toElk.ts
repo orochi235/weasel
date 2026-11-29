@@ -194,11 +194,13 @@ function enumOption(options: Readonly<Record<string, string>>, key: string): str
 }
 
 /** Whether elkjs 0.12 reads a compound node's minimum size with its axes
- *  swapped, as it does laying out every level at once with ranks running
- *  up or down. */
+ *  swapped, as layered does laying out every level at once with ranks
+ *  running up or down. */
 export function minimumTransposed(options: Readonly<Record<string, string>>): boolean {
   const direction = enumOption(options, 'direction');
-  return enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
+  // ELK takes an algorithm by any dotted suffix of its id, and runs layered when none is named.
+  const layered = /(^|\.)LAYERED$/.test(enumOption(options, 'algorithm') ?? 'LAYERED');
+  return layered && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
 }
 
 function portId(nodeElkId: string, port: string): string {

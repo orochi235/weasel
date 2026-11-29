@@ -1,3 +1,4 @@
+import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, it } from 'vitest';
 import { elkRootOptions } from './elkPlan';
 import { graphOf, INSET, node } from './elkGraph.fixture';
@@ -14,4 +15,14 @@ describe('toElk reading the root options', () => {
     const cluster = toElk(wide(), elkRootOptions({ elkOptions: { 'elk.direction': 'down' } })).root.children![0]!;
     expect(cluster.layoutOptions!['elk.nodeSize.minimum']).toBe('(0, 300)');
   });
+});
+
+describe('toElk cluster minimums', () => {
+  for (const algorithm of ['layered', 'org.eclipse.elk.layered', 'mrtree', 'rectpacking']) {
+    it(`holds a cluster to its minWidth across x under ${algorithm}`, async () => {
+      const { root } = toElk(wide(), elkRootOptions({ elkOptions: { 'elk.algorithm': algorithm } }));
+      const laid = await new ELK().layout(root);
+      expect(laid.children![0]!.width).toBeGreaterThanOrEqual(300);
+    });
+  }
 });
