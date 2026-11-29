@@ -10,6 +10,9 @@ describe('bindingsOf', () => {
   it.each([
     ['a nested `var` with a value', "var meta = { title: 'A' };\nif (flag) { var meta = { title: 'B' }; }\n"],
     ['a `for…of` head declaring it again', "var meta = { title: 'A' };\nfor (var meta of list) {}\n"],
+    ['an assignment through a cast', "let meta = { title: 'A' };\n(meta as any) = { title: 'B' };\n"],
+    ['an assignment through a non-null assertion', "let meta = { title: 'A' };\nmeta! = { title: 'B' };\n"],
+    ['a destructuring assignment through a non-null assertion', "let meta = { title: 'A' };\n[meta!] = list;\n"],
   ])('reads a top-level binding as reassigned by %s', (_, code) => {
     expect(bindingsOf(parseFile(code, 'x.ts')).get('meta')?.type).toBe('VariableDeclarator');
   });

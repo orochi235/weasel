@@ -140,7 +140,12 @@ export function patternNames(node: t.LVal | t.ObjectProperty['value'] | null | u
   switch (node?.type) {
     case 'Identifier':
       return [node.name];
-
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSTypeAssertion':
+    case 'TSNonNullExpression':
+    case 'ParenthesizedExpression':
+      return patternNames(node.expression as t.LVal);
     case 'ObjectPattern':
       return node.properties.flatMap((p) => patternNames(p.type === 'RestElement' ? p.argument : p.value));
     case 'ArrayPattern':
