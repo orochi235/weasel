@@ -72,6 +72,7 @@ export function parseLego(html) {
     // and one flat hex says nothing useful about it.
     const solid = /\/colours\/type-Solid'/.test(block);
     if (!name || !rgb || !solid) continue;
+    if (rgb.slice(1).some((c) => Number(c) > 255)) throw new Error(`gen-brand-colors: LEGO ${name}'s colour ${rgb[0].slice(17)} has a channel past 255`);
     const hex = `#${hex2(rgb[1])}${hex2(rgb[2])}${hex2(rgb[3])}`;
     if (isNeutral(hex)) continue;
     if (rows.some((r) => r.name === name)) continue;

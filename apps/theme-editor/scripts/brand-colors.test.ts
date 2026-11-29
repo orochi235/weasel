@@ -41,6 +41,12 @@ describe('decodeEntities', () => {
   });
 });
 
+describe('parseLego channels', () => {
+  it('throws on an RGB channel past 255 rather than writing a 7-digit hex', () => {
+    expect(() => parseLego(legoBlock('Coral', '256,128,102'))).toThrow(/Coral.*rgb\(256,128,102\)/);
+  });
+});
+
 describe('rendering', () => {
   it('refuses to write an empty LEGO table over the committed one', () => {
     expect(parseLego('<html>Just a moment…</html>')).toEqual([]);
