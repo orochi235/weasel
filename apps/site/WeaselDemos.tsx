@@ -154,7 +154,7 @@ function useSourceText(tab: DemoSourceTab | undefined, enabled: boolean): string
     );
     return () => { live = false; };
   }, [tab, enabled]);
-  return state?.tab === tab ? state.text : null;
+  return state && state.tab === tab ? state.text : null;
 }
 
 /** Shows the source unhighlighted when the highlighter fails, so the demo above keeps running. */
