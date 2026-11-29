@@ -113,6 +113,10 @@ describe('htmlToRuns', () => {
   });
 
 
+  it('reads a no-break space as the space a plain-text paste of it gives', () => {
+    expect(htmlToRuns('<p>a&nbsp; b&nbsp;</p>')).toEqual([{ text: 'a  b ' }]);
+    expect(htmlToRuns('<pre>a\u00a0b</pre>')).toEqual([{ text: 'a b' }]);
+  });
 });
 
 describe('clipboardRuns', () => {

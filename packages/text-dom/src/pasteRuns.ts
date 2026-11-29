@@ -84,7 +84,8 @@ export function htmlToRuns(html: string): StyledRun[] {
     if (held !== null) runs.push(emphasis('\n', held));
     held = null;
     const lead = (gap.line && runs.length > 0 ? '\n' : '') + '\t'.repeat(gap.tabs);
-    runs.push(emphasis(lead + text, style));
+    // Markup carries a no-break space where its source held a run of spaces; the plain text holds spaces.
+    runs.push(emphasis(lead + text.replace(/\u00a0/g, ' '), style));
     gap = { line: false, tabs: 0 };
     onLine = true;
     spaced = false;
