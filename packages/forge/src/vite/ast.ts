@@ -142,6 +142,18 @@ export function isUndefined(node: t.Node | undefined, bindings: Bindings, depth 
   }
 }
 
+/**
+ * The strings an array literal holds, its spreads of top-level `const` arrays expanded, `undefined` for an element
+ * that is not one; `undefined` for a node that is not an array literal.
+ */
+export function stringsOf(node: t.Node | undefined, bindings: Bindings, depth = 0): (string | undefined)[] | undefined {
+  if (node?.type !== 'ArrayExpression' || depth > 16) return undefined;
+  return node.elements.flatMap((e) => {
+    if (e?.type !== 'SpreadElement') return [e ? stringOf(e, bindings) : undefined];
+    return stringsOf(valueOf(e.argument, bindings), bindings, depth + 1) ?? [undefined];
+  });
+}
+
 /** The string `node` is written as: a literal, through casts and top-level `const`s. */
 export function stringOf(node: t.Node | undefined, bindings: Bindings): string | undefined {
   const value = valueOf(node, bindings);

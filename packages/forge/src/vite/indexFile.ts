@@ -16,6 +16,7 @@ import {
   parseFile,
   prop,
   stringOf,
+  stringsOf,
   valueOf,
   type Wrappers,
 } from './ast.ts';
@@ -235,9 +236,7 @@ function viewportOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers
 
 /** `obj`'s `tags`: the string literals of an array literal. */
 function tagsOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): string[] | undefined {
-  const value = valueOf(prop(obj, 'tags', bindings, wrappers), bindings);
-  if (value?.type !== 'ArrayExpression') return undefined;
-  return value.elements.flatMap((e) => (e ? (stringOf(e, bindings) ?? []) : []));
+  return stringsOf(valueOf(prop(obj, 'tags', bindings, wrappers), bindings), bindings)?.flatMap((tag) => tag ?? []);
 }
 
 /** A story's tags as Storybook combines them: the meta's, then its own, where `!tag` at either level removes `tag`. */
@@ -258,8 +257,8 @@ function storyFilter(obj: t.ObjectExpression | null, key: string, bindings: Bind
     const re = new RegExp(value.pattern, value.flags.replace(/[gy]/g, ''));
     return (name) => re.test(name);
   }
-  const names = value?.type === 'ArrayExpression' ? value.elements.map((e) => (e ? stringOf(e, bindings) : undefined)) : [];
-  if (value?.type === 'ArrayExpression' && names.every((n) => n !== undefined)) {
+  const names = stringsOf(value, bindings);
+  if (names?.every((n) => n !== undefined)) {
     const set = new Set(names);
     return (name) => set.has(name);
   }

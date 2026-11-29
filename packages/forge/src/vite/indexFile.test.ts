@@ -355,6 +355,17 @@ export const __namedExportsOrder = ['One'];
     expect(ids(code)).toEqual([['ui-tag--one', 'One']]);
   });
 
+  it('honors includeStories written with a spread', () => {
+    const code = `
+const SHOWN = ['Shown'];
+export default { title: 'ui/Tag', includeStories: [...SHOWN, 'Also'] };
+export const helper = () => null;
+export const Shown = {};
+export const Also = {};
+`;
+    expect(ids(code).map(([, name]) => name)).toEqual(['Shown', 'Also']);
+  });
+
   it('honors excludeStories', () => {
     const code = `
 export default { title: 'ui/Tag', excludeStories: ['helper'] };
@@ -587,6 +598,11 @@ export const Basic = {};
 
   describe('tags', () => {
     const tags = (code: string) => indexFile(code, FILE, 'ui/Auto').map((e) => e.tags);
+
+    it('expands a spread of a top-level const array', () => {
+      const code = `const SHARED = ['autodocs'];\nexport default { title: 'ui/S', tags: [...SHARED, 'meta'] };\nexport const A = { tags: [...SHARED, 'beta'] };\n`;
+      expect(tags(code)).toEqual([['autodocs', 'meta', 'beta']]);
+    });
 
     it('gives every story the meta’s tags, from a CSF meta or a native one', () => {
       expect(tags(`export default { title: 'ui/All', tags: ['gallery', 'autodocs'] };\nexport const A = {};\nexport const B = {};\n`)).toEqual([
