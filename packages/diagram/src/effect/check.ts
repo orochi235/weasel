@@ -119,9 +119,8 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
       const input = `${wire.to.stage}.${wire.to.port}`;
       const source = `${wire.from.stage}.${wire.from.port}`;
       const earlier = feeds.get(input) ?? [];
-      if (to.many !== true && earlier.length > 0) {
-        out.push({ kind: 'crowded-input', wire: index, stage: wire.to.stage, port: wire.to.port, message: `Wire ${index} feeds "${input}", which takes one wire and an earlier wire feeds.` });
-      } else if (earlier.includes(source)) {
+      // A one-wire input may have several feeds when a decision's branches rejoin; the runner takes the first reached.
+      if (earlier.includes(source)) {
         out.push({ kind: 'crowded-input', wire: index, stage: wire.to.stage, port: wire.to.port, message: `Wire ${index} joins "${source}" to "${input}", as an earlier wire does.` });
       }
       feeds.set(input, [...earlier, source]);

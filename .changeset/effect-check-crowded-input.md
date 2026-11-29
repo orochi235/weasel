@@ -2,6 +2,6 @@
 '@weasel-js/diagram': minor
 ---
 
-`checkPipeline` reports a second wire into an input that takes one as the new `crowded-input` problem. The looks draw that wire in the warning color, as they do a repeat of a wire into an input that takes many.
+`checkPipeline` reports a wire repeating an earlier one into the same input as `crowded-input`, drawn in the warning color.
 
 <!-- entry: fix api -->

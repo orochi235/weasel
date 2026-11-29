@@ -90,18 +90,18 @@ describe('checkPipeline', () => {
       .toEqual([['duplicate-wire', 0, 'Wire 0 has the id "g" of a group.']]);
   });
 
-  it('names a wire into an input an earlier wire feeds, unless it takes many from different outputs', () => {
+  it('names a wire that repeats an earlier wire into the same input, but not two outputs feeding one', () => {
     const two: EffectPipeline = {
       ...OK,
       stages: [...OK.stages, { id: 'src2', title: 'Source', kind: 'source', outputs: [{ id: 'out', type: 'image' }] }],
       wires: [...OK.wires, wire(['src2', 'out'], ['blur', 'image'])],
     };
-    expect(checkPipeline(two).map((x) => [x.kind, x.wire, x.stage, x.port, x.message]))
-      .toEqual([['crowded-input', 1, 'blur', 'image', 'Wire 1 feeds "blur.image", which takes one wire and an earlier wire feeds.']]);
-    const many = { ...two, stages: two.stages.map((s) => (s.id === 'blur' ? { ...s, inputs: [{ id: 'image', type: 'image', many: true }] } : s)) };
-    expect(checkPipeline(many)).toEqual([]);
-    expect(checkPipeline({ ...many, wires: [...OK.wires, ...OK.wires] }).map((x) => [x.kind, x.wire, x.message]))
-      .toEqual([['crowded-input', 1, 'Wire 1 joins "src.out" to "blur.image", as an earlier wire does.']]);
+    expect(checkPipeline(two)).toEqual([]);
+    expect(checkPipeline({ ...OK, wires: [...OK.wires, ...OK.wires] }).map((x) => [x.kind, x.wire, x.stage, x.port, x.message]))
+      .toEqual([['crowded-input', 1, 'blur', 'image', 'Wire 1 joins "src.out" to "blur.image", as an earlier wire does.']]);
+    const many = { ...OK, stages: OK.stages.map((s) => (s.id === 'blur' ? { ...s, inputs: [{ id: 'image', type: 'image', many: true }] } : s)) };
+    expect(checkPipeline({ ...many, wires: [...OK.wires, ...OK.wires] }).map((x) => [x.kind, x.wire]))
+      .toEqual([['crowded-input', 1]]);
   });
 
   it('names a wire whose id an earlier wire has', () => {
