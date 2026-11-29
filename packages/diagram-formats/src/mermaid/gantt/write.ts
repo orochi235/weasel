@@ -68,7 +68,7 @@ function taskIds(data: GanttData, warnings: Warnings): Map<string, string> {
 
 function settingLines(data: GanttData, text: (s: string) => string): string[] {
   const lines: string[] = [];
-  if (data.title !== undefined) lines.push(`  title ${text(data.title)}`);
+  if (data.title !== undefined && data.title.trim() !== '') lines.push(`  title ${text(data.title)}`);
   if (data.dateFormat !== undefined) lines.push(`  dateFormat ${data.dateFormat}`);
   if (data.axisFormat !== undefined) lines.push(`  axisFormat ${data.axisFormat}`);
   if (data.excludes !== undefined && data.excludes.length > 0) lines.push(`  excludes ${data.excludes.join(', ')}`);
@@ -88,7 +88,7 @@ export function writeMermaidGantt(page: PlotPage): ExportResult {
   let before: GanttTask | undefined;
   let named = false;
   data.sections.forEach((section, i) => {
-    if (section.name !== undefined) {
+    if (section.name !== undefined && section.name.trim() !== '') {
       lines.push(`  section ${text(section.name)}`);
       named = true;
     } else if (i > 0) {
