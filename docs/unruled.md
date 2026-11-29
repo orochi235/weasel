@@ -4484,3 +4484,9 @@ Calls the lanes made without a ruling:
 - 2026-11-29 (the fixer's call): `frameRect` throws a `RangeError` for a `columns` that is not a positive whole
   number, and for an `index` that is negative or not whole, rather than give a NaN rect or one straddling two cells.
   Flooring a fractional index was the alternative; an index past the last cell still runs below the sheet.
+## Audit scour fix forty-four (2026-11-29): editing's move action
+
+- 2026-11-29 (the fixer's call): a move repeats as a translate only when its commit was the default translate or a
+  reparent-on-drop. One that a swap, a delete, a layout slot, a page drop, `snapToContainer`, or any binding
+  behavior's own ops answered calls `forgetTransform`, so "transform again" has nothing to repeat. Leaving the
+  earlier transform in place, or letting a behavior declare that it kept the delta, were the alternatives.

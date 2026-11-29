@@ -2,24 +2,23 @@ import { rebaseLocalPose, type PoseAdapter, type PoseComposition } from '@weasel
 import type { Op } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 
-/** A world-posed transform op as one in its node's stored frame: `from` under
- *  `fromParent`, `to` under `toParent`. Any other op is returned as it is.
- *  `null` when either frame is singular and the op cannot keep its poses. */
+/** A world-posed transform op as one in its node's stored frame: `to` under `toParent`, and `from` the
+ *  node's stored pose `stored`, which an undo puts back. Any other op is returned as it is. `null` when
+ *  `toParent`'s frame is singular and the op cannot keep its pose. */
 export function rebaseTransformOp(
   op: Op,
   adapter: PoseAdapter<unknown>,
   pc: PoseComposition<unknown>,
-  fromParent: string | null,
+  stored: unknown,
   toParent: string | null,
 ): Op | null {
   if (op.name !== 'transform') return op;
   const a = op.args as { id: string; from: unknown; to: unknown; label?: string; coalesceKey?: string };
-  const from = rebaseLocalPose(adapter, a.from, fromParent, pc.compose, pc.decompose);
   const to = rebaseLocalPose(adapter, a.to, toParent, pc.compose, pc.decompose);
-  if (from === null || to === null) return null;
+  if (to === null) return null;
   return ops.setPose<unknown>({
     id: a.id,
-    from,
+    from: stored,
     to,
     label: a.label,
     coalesceKey: a.coalesceKey,

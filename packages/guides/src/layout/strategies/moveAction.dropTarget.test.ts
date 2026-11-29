@@ -40,8 +40,9 @@ describe("moveAction's layoutDropTarget param", () => {
       { P: ['D'], D: [], S: [] },
       ['P', 'S', 'x'],
     );
-    (scene as unknown as { renderOrder(): NodeId[] }).renderOrder =
-      () => ['P', 'D', 'S', 'x'] as NodeId[];
+    const paintOrder = ['P', 'D', 'S', 'x'].map((id) => ({ id: id as NodeId }));
+    (scene as unknown as { renderOrderNodes(): readonly { id: NodeId }[] }).renderOrderNodes =
+      () => paintOrder;
     const reflowedInto: string[] = [];
     const strategy = (id: 'P' | 'D' | 'S'): Strategy => {
       const grid = tileGrid<P>({ cols: 2, rows: 1 });

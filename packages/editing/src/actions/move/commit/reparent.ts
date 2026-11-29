@@ -1,4 +1,4 @@
-import { followerOpsFor, carryPose, planeOf, translateNodeOps } from '@weasel-js/core';
+import { followerOpsFor, carryPose, planeOf } from '@weasel-js/core';
 import { isPageStructure, pageIdOf, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter, refusalOf } from '@weasel-js/core/engine';
 import type { Op, NodeId, ReparentOnDrop } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
@@ -70,6 +70,18 @@ export function landAbove(siblings: NodeId[], id: NodeId, above: NodeId | null):
   return toIndex;
 }
 
+/** A {@link landAbove} for several roots in turn: a root sent above a sibling an earlier one already landed
+ *  just above goes above that earlier one, so they stack in the order they land, as appended roots do. */
+export function createAboveStack(): (siblings: NodeId[], id: NodeId, above: NodeId | null) => number | undefined {
+  const tops = new Map<NodeId, NodeId>();
+  return (siblings, id, above) => {
+    const at = above === null ? null : tops.get(above) ?? above;
+    const toIndex = landAbove(siblings, id, at);
+    if (above !== null && at !== null && at !== id && siblings.indexOf(id) === siblings.indexOf(at) + 1) tops.set(above, id);
+    return toIndex;
+  };
+}
+
 /** Root `id`'s pose stored under `newParent` on `newLayer`, keeping the world pose the drag `delta` shows.
  *  `null` when `newParent`'s frame is singular and no stored pose keeps it. */
 export function landedLocalPose(
@@ -91,8 +103,9 @@ export function landedLocalPose(
 }
 
 /** The ops for `ids`, descendants of a root moved into `newParent`: each one stored in the frame it is
- *  moved into, on `newLayer` when given, at the world place the drag `delta` gives. One a moving frame
- *  carries keeps only what it caught mid-glide, as in a translate. `null` when one cannot keep its place. */
+ *  moved into, on `newLayer` when given, at the world pose the drag `delta` gives, turn included. One a
+ *  moving frame carries keeps only what it caught mid-glide, as in a translate. `null` when one cannot keep
+ *  its place. */
 export function landedCascadeOps(
   session: MoveSession,
   ids: readonly NodeId[],
@@ -100,25 +113,39 @@ export function landedCascadeOps(
   delta: { dx: number; dy: number },
   newLayer?: string,
 ): Op[] | null {
-  const own = new Map<NodeId, { dx: number; dy: number }>();
+  const ops: Op[] = [];
   for (const id of ids) {
-    const start = session.startPoses.get(id);
-    if (start === undefined || session.carried.has(id) || !session.scene.get(id)) continue;
-    const d = session.descriptorOf(id);
-    const landed = landedLocalPose(session, id, newParent, newLayer ?? session.scene.get(id)!.layer, delta);
-    if (landed === null) return null;
-    const from = d.getBounds(start);
-    const to = d.getBounds(landed);
-    const c = session.caught.get(id) ?? { dx: 0, dy: 0 };
-    own.set(id, { dx: to.x - from.x + c.dx, dy: to.y - from.y + c.dy });
+    const node = session.scene.get(id);
+    if (!session.startPoses.has(id) || session.carried.has(id) || !node) continue;
+    const to = landedLocalPose(session, id, newParent, newLayer ?? node.layer, delta);
+    if (to === null) return null;
+    ops.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label: session.lifecycle.label }));
   }
-  return [
-    ...translateOps(session, ids.filter((id) => session.carried.has(id)), delta),
-    ...translateNodeOps(
-      session.scene, own.keys(), (id) => own.get(id) ?? null, session.descriptorOf, session.geometryProjection,
-      session.lifecycle.label,
-    ),
-  ];
+  return [...translateOps(session, ids.filter((id) => session.carried.has(id)), delta), ...ops];
+}
+
+/** The ops that move `id`, under `from` on `fromLayer`, into `to` at `toIndex`, onto `layer` first when it
+ *  is on another. */
+export function landingOps(
+  id: string,
+  from: string | null,
+  fromLayer: string,
+  to: string | null,
+  toIndex: number | undefined,
+  layer: string,
+  label: string,
+): Op[] {
+  const ops: Op[] = [];
+  if (fromLayer !== layer) {
+    // The scene refuses a layer change on a node whose parent is on another layer.
+    if (from !== null) {
+      ops.push(coreOps.reparent({ id, fromParentId: from, toParentId: null, label, coalesceKey: `reparent:${id}:orphan` }));
+      from = null;
+    }
+    ops.push(coreOps.setLayer({ id, from: fromLayer, to: layer, label }));
+  }
+  ops.push(coreOps.reparent({ id, fromParentId: from, toParentId: to, toIndex, label }));
+  return ops;
 }
 
 /** The ops that move root `id` into `to` at `toIndex`, onto `layer` first when it is on another. */
@@ -130,21 +157,7 @@ export function landOps(
   layer: string,
 ): Op[] {
   const node = session.scene.get(id)!;
-  const label = session.lifecycle.label;
-  const ops: Op[] = [];
-  let from = node.parent as string | null;
-  if (node.layer !== layer) {
-    // The scene refuses a layer change on a node whose parent is on another layer.
-    if (from !== null) {
-      ops.push(coreOps.reparent({
-        id: id as string, fromParentId: from, toParentId: null, label, coalesceKey: `reparent:${id}:orphan`,
-      }));
-      from = null;
-    }
-    ops.push(coreOps.setLayer({ id: id as string, from: node.layer, to: layer, label }));
-  }
-  ops.push(coreOps.reparent({ id: id as string, fromParentId: from, toParentId: to as string | null, toIndex, label }));
-  return ops;
+  return landingOps(id as string, node.parent as string | null, node.layer, to as string | null, toIndex, layer, session.lifecycle.label);
 }
 
 /** Reparent and reposition each moved root as ops, keeping the world pose the
@@ -164,6 +177,7 @@ export function reparentOps(
   // The destination's children as each op will find them: an earlier root's
   // landing shifts where a later one goes.
   const siblings = [...(target.newParent === null ? scene.roots : scene.childrenOf(target.newParent))];
+  const land = createAboveStack();
   const roots = new Set(outer);
   for (const id of roots) {
     const node = scene.get(id);
@@ -171,7 +185,7 @@ export function reparentOps(
     if (!session.startPoses.has(id) || node === undefined) continue;
     const to = landedLocalPose(session, id, target.newParent, target.newLayer, delta);
     if (to === null) return null;
-    const toIndex = landAbove(siblings, id, mode === 'above' ? target.hitSibling : null);
+    const toIndex = land(siblings, id, mode === 'above' ? target.hitSibling : null);
     ops.push(...landOps(session, id, target.newParent, toIndex, target.newLayer));
     ops.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label }));
   }

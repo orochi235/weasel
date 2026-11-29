@@ -62,4 +62,24 @@ describe('moveAction — a layout child let go outside its container in a paged 
     expect(plain.parent).toBe(PAGE_A);
     expect((plain.pose as RectPose).x).toBeLessThan(400);
   });
+
+  it('keeps its place among the page\'s children when the page itself has a layout and it lands back on it', () => {
+    const { scene } = pagedScene({ pasteboard: false });
+    scene.add({ id: P, kind: 'mark', layer: 'ink', parent: PAGE_A, pose: { x: 5, y: 30, width: 10, height: 10 }, data: {} });
+    const before = [...scene.childrenOf(PAGE_A)];
+    const first = before[0]!;
+    const from = { x: 95, y: 15 };
+    const deps = { operands: { get: () => [first] }, scene, layout: { getLayout: (id: string) => (id === PAGE_A ? stack : null) } };
+    const base = { world: from, modifiers: MODS, deps };
+    const invoker = moveAction.invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+    const handle = invoker.start(base as unknown as InvocationCtx, { params: {} } as BindingOptions);
+    const to = { x: from.x + 400, y: from.y };
+    const at = { ...base, world: to, drag: { start: from, current: to, delta: { x: 400, y: 0 } } } as unknown as InvocationCtx;
+    handle.onMove!(at);
+    handle.onEnd!(at, 'commit');
+    expect(scene.get(first)!.parent).toBe(PAGE_A);
+    expect((scene.get(first)!.pose as RectPose).x).toBe(99);
+    expect(scene.childrenOf(PAGE_A)).toEqual(before);
+  });
 });

@@ -42,3 +42,15 @@ describe('copyOps and a derived node', () => {
     expect(copies.get('edge')!.dependsOn).toEqual([a, b]);
   });
 });
+
+describe('copyOps under a container on another layer', () => {
+  it('puts the copy, and what of its subtree shared its layer, on the container\'s layer', () => {
+    const scene = createScene<{ label: string }, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const box = scene.add({ kind: 'group', layer: 'top', pose: POSE, data: { label: 'box' } });
+    const g = scene.add({ kind: 'group', layer: 'main', pose: POSE, data: { label: 'g' } });
+    scene.add({ kind: 'mark', layer: 'main', parent: g, pose: POSE, data: { label: 'child' } });
+    const { ops } = copyOps(scene as never, [g], (_id, node) => node.pose, 'Copy', box);
+    const layers = ops.map((o) => (o.args as { node: { layer: string } }).node.layer);
+    expect(layers).toEqual(['top', 'top']);
+  });
+});

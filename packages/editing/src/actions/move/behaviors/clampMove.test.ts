@@ -70,4 +70,11 @@ describe('clampMove with turned boxes', () => {
     const flat = { ...BOX, transform: [1, 0, 0, 0] as const };
     expect(run(flat, { x: 10, y: 10, width: 5, height: 5 }, 5, 5)!.transform).toEqual({ kind: 'translate', dx: 0, dy: 0 });
   });
+
+  it('clamps an Alt-drag clone, whose origin is in world, by the same bounds', () => {
+    const b = clampMove<Pose>({ bounds: BOX });
+    const c = ctx({ a: { x: 10, y: 10, width: 10, height: 10 } });
+    c.frames = { toWorld: (_id: string, p: Pose) => ({ ...p, x: p.x + 1000 }) } as never;
+    expect(b.clone!.onMove!(c, t(500, 0))).toEqual({ transform: t(80, 0) });
+  });
 });

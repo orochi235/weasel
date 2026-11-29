@@ -1,7 +1,7 @@
 import type { InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
 import { pointerStateOf, quantizedPreview } from '@weasel-js/core';
 import type { NodeId, GestureReaders } from '@weasel-js/core';
-import type { BehaviorResult, GroupTransform } from '@weasel-js/core/engine';
+import { translatePoseViaDescriptor, type BehaviorResult, type GroupTransform } from '@weasel-js/core/engine';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { draggedStoredPose } from './delta';
 import { snappedDelta } from './dragSnap';
@@ -46,6 +46,22 @@ function foldBehaviors(
   return { dx: transform.dx, dy: transform.dy, posed, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };
 }
 
+/** `dragged`, the pose the delta gives `id`, moved on with its nearest moved ancestor a behavior posed
+ *  elsewhere, as far as that ancestor was moved off its own dragged pose. An id no frame carries shares that
+ *  ancestor's stored frame, so the commit lands it the same way (`landedDescendantOps`). */
+function alongPosed(
+  session: MoveSession, posed: ReadonlyMap<NodeId, unknown>, id: NodeId, dragged: unknown, dx: number, dy: number,
+): unknown {
+  let at = session.scene.get(id)?.parent ?? null;
+  while (at !== null && !(posed.has(at) && session.startPoses.has(at))) at = session.scene.get(at)?.parent ?? null;
+  if (at === null) return dragged;
+  const d = session.descriptorOf(at);
+  const a = d.getBounds(draggedStoredPose(session, at, session.startPoses.get(at), dx, dy));
+  const b = d.getBounds(posed.get(at));
+  if (a.x === b.x && a.y === b.y) return dragged;
+  return translatePoseViaDescriptor(dragged, b.x - a.x, b.y - a.y, session.descriptorOf(id));
+}
+
 /** One move's delta and previews: the pointer's delta as the behaviors shaped
  *  it, every displaced id's stored pose under it, and whatever else the
  *  behaviors posed. */
@@ -60,7 +76,8 @@ export function nextFrame(session: MoveSession, readers: GestureReaders, moveCtx
   const previews = new Map<NodeId, unknown>();
   for (const [id, ori] of session.startPoses) {
     const dragged = draggedStoredPose(session, id, ori, dx, dy);
-    previews.set(id, quantizedPreview(session.scene, id, session.carried.has(id) ? dragged : posed.get(id) ?? dragged));
+    const shown = session.carried.has(id) ? dragged : posed.get(id) ?? alongPosed(session, posed, id, dragged, dx, dy);
+    previews.set(id, quantizedPreview(session.scene, id, shown));
   }
   for (const [id, pose] of posed) if (!session.startPoses.has(id)) previews.set(id, quantizedPreview(session.scene, id, pose));
   return { delta, previews, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };

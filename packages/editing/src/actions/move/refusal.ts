@@ -1,5 +1,6 @@
 import type { OngoingOverlay } from '@weasel-js/routing';
-import { poseDescriptorForNode, composeWorldPose, sceneViewPoseAdapter } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, composeWorldPose, rectFromPlane, sceneViewPoseAdapter } from '@weasel-js/core/engine';
+import { planeOf } from '@weasel-js/core';
 import type { NodeId } from '@weasel-js/core';
 import type { MoveSession } from './session';
 import type { Rect } from '@weasel-js/geom';
@@ -22,9 +23,11 @@ export function refusalOverlays(refusal: MoveRefusal, pointer: { x: number; y: n
   ];
 }
 
-/** `id`'s world bounds, as the move measures them. */
+/** `id`'s world bounds, as the move measures them, carried into the edited plane. */
 export function worldBoundsOf(session: MoveSession, id: NodeId): Rect {
   const node = session.scene.get(id)!;
   const pose = composeWorldPose(sceneViewPoseAdapter(session.scene), id as string, session.pc.compose);
-  return poseDescriptorForNode(session.projection, node).getBounds(pose);
+  const bounds = poseDescriptorForNode(session.projection, node).getBounds(pose);
+  const plane = planeOf(session.view, node.layer);
+  return plane ? rectFromPlane(plane, bounds) : bounds;
 }
