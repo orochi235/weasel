@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import type { RecordCache } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
-import type { ClockCapability } from './trialClock';
 import { valueRecord } from '../state/labRecords';
+import type { ClockCapability } from './trialClock';
 import { useLabClocks } from './useLabClocks';
 
 function memoryRecords(): RecordCache & { values: Map<string, unknown> } {

@@ -9,7 +9,8 @@ export const runs = (handle: ClockHandle): handle is ClockHandle & { step: numbe
  *  end; one an endless run never reaches throws, as a seek there does. */
 export function runTo(clock: Clock, target: number, step: number): void {
   const at = Math.min(target, spanOf(clock));
-  if (!Number.isFinite(at)) throw new RangeError(`a clock runs to a time in its run, not ${target}`);
+  if (!Number.isFinite(at))
+    throw new RangeError(`a clock runs to a time in its run, not ${target}`);
   let now = 0;
   clock.rebase();
   clock.rate = 1;

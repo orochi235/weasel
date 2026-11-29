@@ -113,9 +113,11 @@ function useDeclared(spec: ClockCapability): ClockCapability {
 export function HeldClock({ spec, at, children }: HeldClockProps): ReactElement {
   const declared = useDeclared(spec);
   const [keeper] = useState(createHeldKeeper);
-  const handle = useMemo(() => keeper.hold(declared, at), [keeper, declared, at]);
+  // A new object for each `at`, though the handle is kept, so each held time syncs once.
+  const held = useMemo(() => ({ handle: keeper.hold(declared, at) }), [keeper, declared, at]);
+  const { handle } = held;
   // Children's effects run first, so their frame listeners hear this one sync.
-  useEffect(() => handle.clock.sync(performance.now()), [handle, at]);
+  useEffect(() => held.handle.clock.sync(performance.now()), [held]);
   return (
     <HeldClockContext.Provider value={handle}>
       <TrialClockContext.Provider value={handle}>{children}</TrialClockContext.Provider>

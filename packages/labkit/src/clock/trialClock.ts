@@ -15,7 +15,11 @@ export const createTrialClock = createClock;
 /** How long `clock`'s whole run lasts, every pass of it; a run makes at least one pass. */
 export const spanOf = (clock: Pick<TrialClock, 'duration' | 'loop'>): number =>
   clock.duration *
-  (clock.loop === true ? Number.POSITIVE_INFINITY : clock.loop === false ? 1 : Math.max(1, clock.loop));
+  (clock.loop === true
+    ? Number.POSITIVE_INFINITY
+    : clock.loop === false
+      ? 1
+      : Math.max(1, clock.loop));
 
 /** The clock `instrument` declares for `config`: null for none, and for one
  *  playing on the lab's clock. */
