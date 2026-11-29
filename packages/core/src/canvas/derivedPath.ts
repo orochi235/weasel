@@ -306,7 +306,14 @@ export function derivedFramePose<TPose>(painted: TPose, own: unknown): TPose {
 const drawnScenes = createPart((scene: Scene<unknown, string, unknown>): DrawnBoundsScene => {
   const pathOf = sceneDerivedPathOf(scene);
   const shown = shownLookup(scene);
+  const ownPoseOf = shownLocalPoseOf(scene);
   return {
+    derivedFrameOf: (id, pose) => {
+      const node = scene.get(id);
+      // A root's painted turn is its own, which a pose handed in for a preview carries and the stored one does not.
+      if (node?.parent == null || !composesFrames(scene.composition)) return pose;
+      return derivedFramePose(pose, ownPoseOf(node));
+    },
     get: (id) => shown.get(id) as never,
     childrenOf: (id) => scene.childrenOf(id),
     get layers() { return scene.layers; },

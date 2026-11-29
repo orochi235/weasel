@@ -12,7 +12,7 @@ import {
   outsetBox,
   type InkExtents,
 } from 'core/geometry/inkExtents';
-import { targetCorners, targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
+import { localToWorld, targetCorners, targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { axisAlignedBounds, unionBounds } from 'core/geometry/unionBounds';
 import type { Node, NodeId } from 'core/scene/types';
 import { hiddenLayerIds, hidesSubtree, type GatedLayer } from 'core/scene/nodeGates';
@@ -32,6 +32,9 @@ export interface DrawnBoundsScene {
   readonly layers?: readonly GatedLayer[];
   /** The path a node shows in place of its pose's, or `null` for one that shows its own. */
   derivedPathOf?(id: NodeId): Path | null;
+  /** The pose whose turn a derived path is painted in, for a node drawn at `pose`. Absent, `pose`:
+   *  where frames compose, `drawnBoundsScene` answers one with the node's own turn alone. */
+  derivedFrameOf?(id: NodeId, pose: unknown): unknown;
   /** The painters its nodes are drawn with. Absent, `defaultNodeShapes`. */
   shapes?: NodeShapes;
   /** Its nodes in paint order, bottom first, as `Scene.renderOrderNodes` answers. */
@@ -116,15 +119,28 @@ function paintedMembers(scene: DrawnBoundsScene, ids: readonly NodeId[], hiddenL
 }
 
 /** The box of a node drawn along `path`: the path's own, grown by the stroke
- *  its painter reports. */
+ *  its painter reports and turned by the frame painting draws the path in. */
 function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, path: Path, opts: DrawnBoundsOptions): Bounds {
   const { x, y, width, height } = boundsOfPath(path);
   const own = { x, y, width, height };
   const node = scene.get(id);
-  if (opts.includeStroke === false || !node) return own;
+  const frame = framedBounds(scene.derivedFrameOf?.(id, pose) ?? pose, descriptorFor(scene, id, opts));
+  if (opts.includeStroke === false || !node) return turnedBy(own, frame);
   const ctx = { ...withInherited(scene, node, inkCtx(opts.scale, { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
   const drawn = findShapeDrawnBounds(node, pose, ctx);
-  return drawn === null ? own : unionBounds([own, drawn]) ?? own;
+  return turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
+}
+
+/** `box`, an unturned box in `frame`'s parent, as `frame`'s turn about its own center
+ *  carries it: the same size, its center moved, and the turn carried along. */
+function turnedBy(box: Bounds, frame: Bounds): Bounds {
+  const xf = targetTransformOf(frame);
+  if (xf.identity) return box;
+  const c = localToWorld(xf, box.x + box.width / 2, box.y + box.height / 2);
+  const turned: Bounds = { x: c.x - box.width / 2, y: c.y - box.height / 2, width: box.width, height: box.height };
+  if (frame.rotation) turned.rotation = frame.rotation;
+  if (frame.transform) turned.transform = frame.transform;
+  return turned;
 }
 
 /** A parent's member extents: its members' drawn boxes, taken into its own frame,
