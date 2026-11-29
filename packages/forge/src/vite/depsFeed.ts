@@ -103,8 +103,9 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
       }
     },
     redeps(server) {
-      if (depsSent !== null) rebuild({ server, started: generation });
-      else if (serving) editedWhileServing = server;
+      // While deps.js is served, a rebuild finishing first would be overwritten by the older graph it serves.
+      if (serving) editedWhileServing = server;
+      else if (depsSent !== null) rebuild({ server, started: generation });
     },
     reset() {
       generation++;

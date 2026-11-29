@@ -87,4 +87,26 @@ describe('createDepsFeed', () => {
     expect(builds).toHaveLength(0);
     expect(send).not.toHaveBeenCalled();
   });
+
+  it('pushes an edit landing while a later deps.js is served after the graph it serves', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const events: string[] = [];
+    const send = vi.fn((message: { data: ComponentGraph }) => events.push(`pushed ${message.data.A?.source}`));
+    const server = { ws: { send } } as unknown as ViteDevServer;
+    const first = feed.module(async () => null);
+    builds.shift()!(graph('first.tsx'));
+    await first;
+
+    const served = feed.module(async () => null);
+    feed.redeps(server);
+    for (const done of builds.splice(1)) done(graph('new.tsx'));
+    await settle();
+    builds.shift()!(graph('old.tsx'));
+    await served;
+    events.push('served');
+    await settle();
+    for (const done of builds.splice(0)) done(graph('new.tsx'));
+    await settle();
+    expect(events).toEqual(['served', 'pushed new.tsx']);
+  });
 });
