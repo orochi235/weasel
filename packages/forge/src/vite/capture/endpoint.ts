@@ -18,14 +18,10 @@ const MAX_BODY = 16 * 1024 * 1024;
 
 type Launched = CaptureBrowser | { unavailable: string };
 
-/** JSON with object keys sorted. Not @weasel-js/core's stableStringify: configs load these plugin files before any
- *  workspace package is built, and a payload is parsed JSON, which needs none of what that one handles. */
-const sortedJson = (value: unknown): string =>
-  JSON.stringify(value, (_key, v: unknown) =>
-    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
-  );
-
-const keyOf = (payload: CapturePayload) => createHash('sha1').update(sortedJson(payload)).digest('hex');
+/** Every render input of a capture, as the cache keys it: a payload's key order is the order its config and state
+ *  render in, so it is kept, and the origins a capture may load decide what it shows. */
+const keyOf = (payload: CapturePayload, allowed: readonly string[]) =>
+  createHash('sha1').update(JSON.stringify([payload, [...allowed].sort()])).digest('hex');
 
 /**
  * A socket address as a URL's host: IPv6 bracketed, IPv4-mapped unwrapped. An address with a zone id, which no WHATWG
@@ -187,7 +183,8 @@ export function serveCapture(
     const payload = parsePayload(parsed);
     if ('error' in payload) return json(res, 400, payload);
 
-    const key = keyOf(payload);
+    const allowed = allowOrigins();
+    const key = keyOf(payload, allowed);
     let png = cache.get(key);
     if (!png) {
       const result = await browser();
@@ -195,7 +192,7 @@ export function serveCapture(
       const page = `${socketOrigin(req, protocol)}${base}${payload.isolate ? CAPTURE_PAGES.frame : CAPTURE_PAGES.shell}`;
       const at = revision;
       try {
-        png = await result.capture(page, payload, allowOrigins(), hmrSocketOf(new URL(page), server.config.server));
+        png = await result.capture(page, payload, allowed, hmrSocketOf(new URL(page), server.config.server));
       } catch (err) {
         const message = messageOf(err);
         if (message === QUEUE_FULL) {

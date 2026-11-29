@@ -8,7 +8,7 @@ import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forge } from '../plugin';
 import type { CaptureBrowser } from './browser';
-import { hmrSocketOf, ownOrigin, urlHost } from './endpoint';
+import { hmrSocketOf, ownOrigin, serveCapture, urlHost } from './endpoint';
 import type { CapturePayload } from './payload';
 
 const launch = vi.hoisted(() => vi.fn());
@@ -294,6 +294,51 @@ describe('capture endpoint', () => {
 
     const entry = (await server.environments.client.transformRequest('virtual:forge/capture-entry.js'))?.code ?? '';
     expect(entry).toContain('mountCapture');
+  });
+});
+
+describe('capture cache', () => {
+  let http: Server | null = null;
+  afterEach(() => void http?.close());
+
+  /** Serves the endpoint alone, with `allowed` as its origins, and answers a POST of a payload by the PNG's last byte. */
+  const serve = async (allowed: () => readonly string[]) => {
+    let handler: ((req: IncomingMessage, res: unknown, next: () => void) => void) | null = null;
+    const vite = { middlewares: { use: (fn: typeof handler) => (handler = fn) }, config: { server: {} }, resolvedUrls: null };
+    serveCapture(vite as never, '/', allowed);
+    http = createHttpServer((req, res) => handler!(req, res, () => ((res.statusCode = 404), res.end())));
+    await new Promise<void>((done) => http!.listen(0, '127.0.0.1', done));
+    const { port } = http.address() as AddressInfo;
+    return async (body: unknown) => {
+      const res = await fetch(`http://127.0.0.1:${port}/__forge/capture`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return new Uint8Array(await res.arrayBuffer()).at(-1);
+    };
+  };
+
+  beforeEach(() => {
+    let n = 0;
+    launch.mockReset();
+    launch.mockResolvedValue(fakeBrowser(vi.fn(async () => pngNumbered((n += 1)))));
+  });
+
+  it('captures a payload whose config holds the same keys in another order apart, since it renders in that order', async () => {
+    const post = await serve(() => []);
+    expect(await post({ ...payload, config: { a: 1, b: 2 } })).toBe(1);
+    expect(await post({ ...payload, config: { b: 2, a: 1 } })).toBe(2);
+    expect(await post({ ...payload, config: { a: 1, b: 2 } })).toBe(1);
+  });
+
+  it('captures a payload again once the origins it may load change', async () => {
+    let allowed = ['https://fonts.example.test'];
+    const post = await serve(() => allowed);
+    expect(await post(payload)).toBe(1);
+    expect(await post(payload)).toBe(1);
+    allowed = [];
+    expect(await post(payload)).toBe(2);
   });
 });
 
