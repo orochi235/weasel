@@ -35,6 +35,49 @@ describe('createSimulation', () => {
     expect(sim.nodes.every((n) => Number.isFinite(n.y))).toBe(true);
   });
 
+  it('primes a NaN position or velocity the way it primes a missing one', () => {
+    let seen: number[] = [];
+    const a: TestNode = { id: 'a', x: NaN, y: 5, vx: 0, vy: NaN };
+    const sim = createSimulation<TestNode>({
+      nodes: [a],
+      forces: [() => { seen = [a.x, a.y, a.vx!, a.vy!]; }],
+    });
+    sim.tick();
+    expect(seen).toEqual([0, 5, 0, 0]);
+  });
+
+  it('initializes a force pushed into the array it was created with, when that array is handed back', () => {
+    const forces: SimulationForce<TestNode>[] = [inert];
+    const sim = createSimulation<TestNode>({ nodes: [node('a')], forces });
+    let initialized = 0;
+    const added: SimulationForce<TestNode> = Object.assign(() => {}, { initialize: () => { initialized++; } });
+    forces.push(added);
+    sim.setForces(forces);
+    expect(initialized).toBe(1);
+  });
+
+  it('keeps the previous forces when a replacement fails to initialize, and initializes it on a retry', () => {
+    let oldRan = 0;
+    let newRan = 0;
+    let fail = true;
+    const old: SimulationForce<TestNode> = () => { oldRan++; };
+    const ok: SimulationForce<TestNode> = Object.assign(() => { newRan++; }, { initialize: () => {} });
+    let initialized = 0;
+    const bad: SimulationForce<TestNode> = Object.assign(() => {}, {
+      initialize: () => {
+        if (fail) throw new Error('no');
+        initialized++;
+      },
+    });
+    const sim = createSimulation<TestNode>({ nodes: [node('a')], forces: [old] });
+    expect(() => sim.setForces([ok, bad])).toThrow('no');
+    sim.tick();
+    expect([oldRan, newRan]).toEqual([1, 0]);
+    fail = false;
+    sim.setForces([ok, bad]);
+    expect(initialized).toBe(1);
+  });
+
   it('settles under an alphaTarget below alphaMin, where alpha can never climb back over it', () => {
     const sim = createSimulation<TestNode>({ nodes: [node('a')], forces: [inert], alphaTarget: DEFAULT_ALPHA_MIN / 2 });
     sim.tick(1000);

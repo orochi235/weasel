@@ -372,6 +372,18 @@ describe('useSimulation lifecycle', () => {
     expect(result.current.alpha()).toBe(a);
   });
 
+  it('stop() from onTick ends the frame loop', () => {
+    const clock = makeClock();
+    const onTick = vi.fn(() => sim.stop());
+    const { result } = renderHook(() =>
+      useSimulation({ nodes: [node('a')], onTick, requestFrame: clock.requestFrame, cancelFrame: clock.cancelFrame }),
+    );
+    const sim = result.current;
+    act(() => clock.frames(3));
+    expect(onTick).toHaveBeenCalledTimes(1);
+    expect(clock.pendingCount()).toBe(0);
+  });
+
   it('restart() after stop resumes ticking', () => {
     const clock = makeClock();
     const onTick = vi.fn();

@@ -24,4 +24,13 @@ describe('createClockSteps', () => {
     const total = times.reduce((sum, t) => sum + sliced.owed(t, stepMs), 0);
     expect(total).toBe(createClockSteps().owed(times.at(-1)!, stepMs));
   });
+
+  it('owes a whole step for time a hair short of one by float error', () => {
+    expect(createClockSteps().owed(50, 1000 / 60)).toBe(3);
+    const steps = createClockSteps();
+    let elapsed = 0;
+    const owed: number[] = [];
+    for (let i = 0; i < 120; i++) owed.push(steps.owed(elapsed += 1000 / 60, 1000 / 60));
+    expect(owed.every((n) => n === 1)).toBe(true);
+  });
 });

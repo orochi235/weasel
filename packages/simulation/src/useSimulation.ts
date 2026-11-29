@@ -45,6 +45,7 @@ export function useSimulation<TNode extends SimulationNode>(
 
     core.tick();
     optsRef.current.onTick?.(core.nodes);
+    if (!runningRef.current) return false;
 
     if (core.alpha() < core.alphaMin()) {
       runningRef.current = false;

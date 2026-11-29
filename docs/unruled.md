@@ -1116,8 +1116,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-28: A simulation on a clock takes one integrator step per `handle.step` ms (else
   1000/60), so `ClockSpec.step` is also the integrator's period; `onTick` fires per step. Its clock
   is meant to be `seekable: false`: time going back owes no steps and the nodes stay put, rather than
-  replaying from the start. Time stopped or settled owes none either, and changing `clock` restarts
-  a `stop()`ped simulation like a remount.
+  replaying from the start. Time stopped or settled owes none either. Changing `clock` carries a
+  running simulation over to the new clock and leaves a `stop()`ped or settled one still, as a
+  remount does (2026-11-08).
 
 ## ui, prefs, and theme
 
