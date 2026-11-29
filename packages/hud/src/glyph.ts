@@ -2,13 +2,13 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import {
   DEG_TO_RAD, identity, mat3, multiply, pathFromD, rotateAboutPoint, scale, translate, type Affine, type Path,
 } from '@weasel-js/geom';
-import { ICON_FRAME, iconParts, layerMarkup, markLayers, type IconGlyph, type IconRegistry, type IconSpec } from '@weasel-js/icons';
+import { ICON_FRAME, ICON_STROKE, iconParts, layerMarkup, markLayers, type IconGlyph, type IconRegistry, type IconSpec } from '@weasel-js/icons';
 import { setOwn } from '@weasel-js/registry';
 import { solidFill } from '@weasel-js/paint';
 
 /** The attributes a glyph's elements inherit, as `<Icon>`'s root `<svg>` sets them. */
 const ROOT: Readonly<Record<string, string>> = {
-  fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5',
+  fill: 'none', stroke: 'currentColor', 'stroke-width': String(ICON_STROKE),
   'stroke-linecap': 'round', 'stroke-linejoin': 'round',
 };
 
@@ -21,7 +21,7 @@ const INHERITED = new Set([
 export interface GlyphPlacement {
   x: number;
   y: number;
-  /** Width and height; the glyph's 20×20 viewBox scales to it. */
+  /** Width and height; the glyph's `ICON_FRAME`-square viewBox scales to it. */
   size: number;
   color: string;
 }
@@ -145,7 +145,7 @@ function frameFor(t: Tag, parent: Readonly<Record<string, string>>): Frame {
  * pointing into them does not clip.
  */
 export function glyphCommands(glyph: Pick<IconGlyph, 'body'>, at: GlyphPlacement): DrawCommand[] {
-  const k = at.size / 20;
+  const k = at.size / ICON_FRAME;
   const root: Frame = {
     attrs: ROOT, children: [],
     group: { kind: 'group', transform: mat3.fromAffine([k, 0, 0, k, at.x, at.y]), children: [] },
