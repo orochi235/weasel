@@ -1,13 +1,13 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { type Clock, type ClockHandle, createClock } from '@weasel-js/clock';
-import { HeldClock, type Instrument, Lab } from '@weasel-js/labkit';
+import { HeldClock, type Instrument, Lab, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { type ReactNode, useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { installResizeObserver } from '../shell/labHarness';
 import { clockSpecOf } from './clockSpec';
-import { ClockContext, usePlayhead, useTimeline } from './context';
+import { ClockContext, type StoryTimeline, usePlayhead, useTimeline } from './context';
 import { shownTime } from './shown';
 import { useOwnClock, WithStoryClock } from './StoryClock';
 import type { LoadedStory } from '../story/types';
@@ -178,6 +178,41 @@ describe('a story clock inside a lab', () => {
     for (let t = 0; t <= 160; t += 16) act(() => clock.sync(t));
     expect(clock.elapsed).toBeGreaterThan(0);
     expect(renders).toBe(before);
+  });
+});
+
+describe("a story's moves inside a lab", () => {
+  installResizeObserver();
+
+  it('marks the trial clock as worked by hand on a seek or a loop change, as the transport does', async () => {
+    let story: StoryTimeline | null = null;
+    let touched = (): boolean => false;
+    function Story() {
+      story = useTimeline();
+      const control = useTransportControl();
+      touched = () => control?.touched ?? false;
+      return null;
+    }
+    const timed: Instrument = {
+      name: 'Timed',
+      initialState: () => ({}),
+      clock: { duration: 1000 },
+      render: () => <Trial />,
+    };
+    function Trial() {
+      return (
+        <ClockContext.Provider value={useTrialClockHandle()}>
+          <Story />
+        </ClockContext.Provider>
+      );
+    }
+    for (const move of [(t: StoryTimeline) => t.seek(400), (t: StoryTimeline) => t.setLoop(false)]) {
+      const view = await renderSettled(<Lab instruments={[timed]} />, { wrapper: withIcons });
+      expect(touched()).toBe(false);
+      act(() => move(story!));
+      expect(touched()).toBe(true);
+      view.unmount();
+    }
   });
 });
 

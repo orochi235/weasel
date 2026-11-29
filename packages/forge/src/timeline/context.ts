@@ -1,9 +1,9 @@
-import { type ClockHandle, seekInPass } from '@weasel-js/clock';
+import type { ClockHandle } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { useHeldClock, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { spanOverrideOf } from './clockSpec';
-import { ownMoves, type PlayMoves, setLoop, subscribeSpeed } from './moves';
+import { ownMoves, type PlayMoves, subscribeSpeed } from './moves';
 import { shownTime } from './shown';
 import type { TimelineSpan, SpanOverride } from './types';
 
@@ -69,14 +69,29 @@ export function usePlayhead(): number {
 
 const validRate = (rate: number): boolean => Number.isFinite(rate) && rate > 0;
 
-/** Play, pause and speed through the trial's transport, so the story and the transport share one speed, or on the
- *  clock itself where no transport works it. A transport over another clock goes unread, so its frames re-render
+/** The moves through the trial's transport, so the story and the transport share one speed and a story's move counts
+ *  as working the clock by hand, or on the clock itself where no transport works it. A transport over another clock goes unread, so its frames re-render
  *  nothing here. */
 function usePlayMoves(handle: ClockHandle): PlayMoves {
   const resolved = useTrialClockHandle();
   const control = useTransportControl(resolved === handle ? undefined : null);
-  if (control === null) return ownMoves(handle.clock);
-  return { speed: () => control.speed, play: control.play, pause: control.pause, setSpeed: control.setSpeed };
+  const own = ownMoves(handle.clock);
+  if (control === null) return own;
+  const touching =
+    <A extends unknown[]>(move: (...args: A) => void) =>
+    (...args: A): void => {
+      control.touch();
+      move(...args);
+    };
+  return {
+    speed: () => control.speed,
+    play: control.play,
+    pause: control.pause,
+    setSpeed: control.setSpeed,
+    // Not the transport's seek, which refuses a clock it does not scrub.
+    seek: touching(own.seek),
+    setLoop: touching(own.setLoop),
+  };
 }
 
 /** The story's whole clock: playhead, span, play state, loop and rate, and the moves on them. Throws outside a story
@@ -101,8 +116,8 @@ export function useTimeline(): StoryTimeline {
     () => ({
       play: () => latest.current.moves.play(),
       pause: () => latest.current.moves.pause(),
-      seek: (t: number) => seekInPass(handle.clock, t),
-      setLoop: (next: boolean | number) => setLoop(handle.clock, next),
+      seek: (t: number) => latest.current.moves.seek(t),
+      setLoop: (next: boolean | number) => latest.current.moves.setLoop(next),
       setRate: (next: number) => {
         if (validRate(next)) latest.current.moves.setSpeed(next);
       },

@@ -1,18 +1,17 @@
-import type { Clock } from '@weasel-js/clock';
+import { type Clock, seekInPass } from '@weasel-js/clock';
 import { createEmitter } from '@weasel-js/registry';
 
-/** Loops the clock without end, plays it once, or plays it `loop` passes. */
-export function setLoop(clock: Clock, loop: boolean | number): void {
-  clock.loop = loop;
-}
-
-/** Play, pause and speed, as `useTimeline` asks for them. */
+/** Play, pause, speed, seek and loop, as `useTimeline` asks for them. */
 export interface PlayMoves {
   /** Unsigned: what a pause comes back to. */
   speed(): number;
   play(): void;
   pause(): void;
   setSpeed(speed: number): void;
+  /** To shown time `time`, within the pass the clock stands in. */
+  seek(time: number): void;
+  /** Loops the clock without end, plays it once, or plays it `loop` passes. */
+  setLoop(loop: boolean | number): void;
 }
 
 const speeds = new WeakMap<Clock, number>();
@@ -43,6 +42,10 @@ export function ownMoves(clock: Clock): PlayMoves {
       speeds.set(clock, next);
       if (clock.rate !== 0) clock.rate = next;
       else speedChanged.emit(clock);
+    },
+    seek: (time) => seekInPass(clock, time),
+    setLoop(loop) {
+      clock.loop = loop;
     },
   };
 }
