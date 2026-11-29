@@ -12,6 +12,7 @@
 
 import { runsToPlainText, supersededKey, type RunStylePatch, type StyledRun } from '@weasel-js/text';
 import { domPositionToCharOffset, domToRuns, normalizeSmallCaps, type OverlayRunBase } from './domRuns';
+import { inBreakStandIn } from './overlayBreaks';
 import { readSelectionOffsets, selectOffsets, writeRunsPreservingSelection } from './overlaySelection';
 import { withArmed } from './armedStyle';
 import { clipboardRuns } from './pasteRuns';
@@ -63,6 +64,7 @@ function styledForRange(
 }
 
 const PASTES: ReadonlySet<string> = new Set(['insertFromPaste', 'insertFromDrop']);
+const LINE_BREAKS: ReadonlySet<string> = new Set(['insertLineBreak', 'insertParagraph']);
 
 /** What the typing handlers read from, and report to, the edit that owns the overlay. */
 export interface TypingHost {
@@ -116,9 +118,15 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     }
     host.history.before(changeKind(ie.inputType));
     if (PASTES.has(ie.inputType)) { onPaste(ie); return; }
-    if (ie.inputType !== 'insertText' || !ie.data) return;
     const sel = window.getSelection();
     const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    // In a break stand-in a typed line feed could not be told from the one standing in, so it goes through the runs.
+    if (LINE_BREAKS.has(ie.inputType) && caret?.collapsed && inBreakStandIn(overlay, caret.startContainer)) {
+      const at = readSelectionOffsets(overlay);
+      if (at && at.start === at.end) { ie.preventDefault(); typeThrough(at, '\n', host.pending()); }
+      return;
+    }
+    if (ie.inputType !== 'insertText' || !ie.data) return;
     if (caret && namesItsRange(ie, caret)) return;
 
     // A browser types into the text node holding the caret, which is the run `runStyleAt` names unless the caret
@@ -134,9 +142,14 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const at = readSelectionOffsets(overlay) ?? host.lastRange();
     if (!at || at.start !== at.end || (inText && at.start === 0)) return;
     ie.preventDefault();
+    typeThrough(at, ie.data, pending);
+  };
+
+  /** Insert `text` at the caret `at` by rewriting the runs, styled for where it lands. */
+  const typeThrough = (at: TextEditSelection, text: string, pending: RunStylePatch): void => {
     const runs = domToRuns(overlay);
-    const next = replaceRunRange(runs, at.start, at.start, styledForRange([{ text: ie.data }], runs, at, pending));
-    const after = at.start + ie.data.length;
+    const next = replaceRunRange(runs, at.start, at.start, styledForRange([{ text }], runs, at, pending));
+    const after = at.start + text.length;
     writeRunsPreservingSelection(overlay, next, after, after, host.base());
     host.onWritten({ start: after, end: after });
     host.onEdited();

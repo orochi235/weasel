@@ -32,6 +32,16 @@ function caretAt(node: Node, offset: number): void {
 describe('typingHandlers', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
 
+  it('writes a line break typed at the start of a break stand-in before it, through the runs', () => {
+    const { overlay, onBeforeInput } = mount();
+    runsToDom([{ text: 'a\u2028b' }], overlay);
+    caretAt(overlay.querySelector('[data-break]')!.firstChild!, 0);
+    const ev = new InputEvent('beforeinput', { inputType: 'insertLineBreak', cancelable: true });
+    onBeforeInput(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(domToRuns(overlay)).toEqual([{ text: 'a\n\u2028b' }]);
+  });
+
   it('leaves a character typed inside a text node to the browser', () => {
     const { overlay, host, onBeforeInput } = mount();
     runsToDom([{ text: 'ab', bold: true }], overlay);

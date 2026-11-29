@@ -28,6 +28,13 @@ export function restoreBreak(el: Element, before = ''): string {
   return out;
 }
 
+/** Whether `node`, in `overlay`, is in a break stand-in or is one. */
+export function inBreakStandIn(overlay: Element, node: Node): boolean {
+  const el = node instanceof Element ? node : node.parentElement;
+  const stand = el?.closest(`[${BREAK_ATTR}]`);
+  return stand != null && overlay.contains(stand);
+}
+
 /** What a CR that opens a CRLF stands in as: the LF breaks, and a CR would draw as a space. */
 const ZERO_WIDTH = '\u200b';
 
