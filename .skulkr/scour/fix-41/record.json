@@ -1,0 +1,537 @@
+{
+ "run": 41,
+ "area": "diagram-formats.mermaid.part1",
+ "commit": "5a7f06694ec6524f294256512399e537b96f5c97",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-29T05:09:57.891Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5a7f06694ec6524f294256512399e537b96f5c97",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/architecture/write.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/architecture/write.ts",
+      "packages/diagram-formats/src/mermaid/c4/write.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/block/write.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/block/write.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/block/write.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/class/write.ts",
+      "packages/diagram-formats/src/mermaid/er/write.ts",
+      "packages/diagram-formats/src/mermaid/block/write.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/c4/read.ts",
+      "packages/diagram-formats/src/mermaid/c4/write.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/c4/write.ts",
+      "packages/diagram-formats/src/mermaid/c4/read.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/class/write.ts",
+      "packages/diagram-formats/src/mermaid/er/write.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/block/parse.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/block/parse.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/read.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/read.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/gitgraph/write.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/gitgraph/write.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/block/read.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Architecture edge's routed non-compass sides rewritten without a warning (scour): fixed a314d799e0",
+     "sha": "a314d799e0"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] Architecture and C4 writers drop the page direction without a warning (scour): fixed e81b532732. It warns only when the page sets a direction other than the one that reads back (right for architecture, down for C4). A page with no direction stays quiet, so existing writes that expect no warnings are unchanged.",
+     "sha": "e81b532732"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Block group holding no blocks moves to the end of its row (scour): fixed 484018511c. The grid layout already places a cluster by its first member, so the page as read draws the empty group last, and the writer keeps that order. The silent part was the read: it now warns that the group was moved.",
+     "sha": "484018511c"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] Block writer warns that a grid skip of 0 was dropped (scour): fixed 276b566878",
+     "sha": "276b566878"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] Block writer leaves off a `block-N` id that the reader then mints differently (scour): fixed 24bd5c2184. It also keeps hyphens in block and group ids, which the reader accepts. Without that, a group written with its id would still come back renamed (`block_2`).",
+     "sha": "24bd5c2184"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] Block writer turns any dash into dotted without a warning (scour): fixed e8a856a7c7. The same fix went into the class and ER writers, which had the same gap.",
+     "sha": "e8a856a7c7"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] C4 reader accepts `BiRel_U`, `BiRel_Back` and `RelIndex_Back`, and reads `BiRel_Back` as one-way (scour): fixed d0d7e1550a",
+     "sha": "d0d7e1550a"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] C4 technology with an empty label comes back as the label (scour): fixed b5e2eab55c",
+     "sha": "b5e2eab55c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Class and ER writers drop a box's header row, losing the name (scour): fixed 93c9559cbc",
+     "sha": "93c9559cbc"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] Block parser reads two links in a row as a chain (scour): fixed c9bc34fd4f",
+     "sha": "c9bc34fd4f"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Block parser accepts a trailing link (`A B -->`) (scour): fixed c9bc34fd4f (same commit as D19)",
+     "sha": "c9bc34fd4f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] Flowchart reader drops a plain mention of a node whose id is also a link's (scour): fixed 0dc2e548f4",
+     "sha": "0dc2e548f4"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Flowchart node metadata keys other than shape and label dropped without a warning (scour): fixed 7d085825ee",
+     "sha": "7d085825ee"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] gitGraph writer turns `\"` into `'` in branch names, so distinct names collide (scour): fixed 2e244eb75a. Commit ids had the same collision and are fixed in the same commit.",
+     "sha": "2e244eb75a"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] gitGraph main branch name spelled differently in front matter and in commands (scour): fixed 2e244eb75a (same commit as D1)",
+     "sha": "2e244eb75a"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] Block reader takes `columns 0` and a span of 0 without a warning (scour): fixed c33f990ce8",
+     "sha": "c33f990ce8"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour41-diagram-formats.mermaid.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 117,
+     "total": 117
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 4.8392396,
+   "minutes": 33.39861666666667
+  },
+  {
+   "n": 2,
+   "on": "67068ed20c8ab31f119fca1b1576b45b5f476ef8",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/class/write.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/class/write.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/class/write.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/class/write.ts",
+      "packages/diagram-formats/src/mermaid/er/write.ts",
+      "packages/diagram-formats/src/mermaid/block/write.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/write.ts",
+      "packages/diagram-formats/src/mermaid/block/write.ts",
+      "packages/diagram-formats/src/mermaid/architecture/write.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/write.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/write.ts",
+      "packages/diagram-formats/src/mermaid/block/write.ts",
+      "packages/diagram-formats/src/mermaid/class/write.ts",
+      "packages/diagram-formats/src/mermaid/er/write.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/write.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/gitgraph/read.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/journey/write.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] class name written as `<<…>>` turned into an annotation (scour): fixed 990176d652",
+     "sha": "990176d652"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] extra name lines dropped from a class box with two dividers (scour): fixed 990176d652",
+     "sha": "990176d652"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] class note lost an `&` before a backslash (scour): fixed f22a09a935",
+     "sha": "f22a09a935"
+    },
+    {
+     "id": "D27",
+     "verdict": "not a defect",
+     "line": "[D27] class and ER writers dropped a custom dash with no warning (scour): not a defect (no longer applies). The class, ER, and block writers all call `warnDash` now, which warns for any dash other than `[4, 4]`. `class.test.ts` already covers that.",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] flowchart, block, and architecture writers renamed ids their readers take (scour): fixed f3fc652e9f. A block group still takes no dots, because the reader's `block:` id has none. Edge ids that can now be written as-is get an `@` id where the reader would mint a different one. Two flowchart tests and the flowchart property test had pinned the old renaming, so I updated them; the property test now uses the writer's exported `FLOW_ID`.",
+     "sha": "f3fc652e9f"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] flowchart wrote a path-outlined node as a rectangle without warning (scour): fixed 9ead97aca5",
+     "sha": "9ead97aca5"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] an empty dash `[]` was written as a dotted line (scour): fixed da02732f1a. This adds a shared `dashed()` helper. All four writers and `warnDash` use it.",
+     "sha": "da02732f1a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] flowchart style grouping was quadratic (scour): fixed 5a56a17318. I measured it locally, one run each: 30,000 nodes sharing one fill took 2,206 ms before and 111 ms after. There is no regression test, because a timing test would be flaky.",
+     "sha": "5a56a17318"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] a gitGraph directive was warned as dropped when the branch name held an apostrophe (scour): fixed 46094e609b",
+     "sha": "46094e609b"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] a journey title or section name that is empty after stripping was still written (scour): fixed 86c409b297",
+     "sha": "86c409b297"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour41-diagram-formats.mermaid.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 97,
+     "total": 97
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.123525000000001,
+   "minutes": 27.466233333333335
+  },
+  {
+   "n": 3,
+   "on": "45031eba60f75303cf2f5d3f108bacad404778ea",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/common/text.ts",
+      "packages/diagram-formats/src/mermaid/gantt/write.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/common/text.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/gantt/write.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] gantt writer leaves `;` unescaped in text, and `#`/`;` raw in task ids (scour): fixed e13ff59774. `spelledLine` now writes `#`, `:` and `;` as `#n;`. The gantt and the timeline both use it, so timeline text gets the same fix. Task ids holding `#` or `;` are now renamed with a warning, like ids holding a space or a comma.",
+     "sha": "e13ff59774"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] `mermaidIds` matches flowchart keywords in any case, so `End` is renamed `End_` (scour): fixed 4f1c2f9be3. A new `anyCase` option, on by default, controls this, and the flowchart writer passes `anyCase: false`. Other kinds keep matching keywords in any case, because their Mermaid grammars read keywords that way (sequence, state, class, ER). The default keyword set now spells `classDef` and `linkStyle` in their real case.",
+     "sha": "4f1c2f9be3"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] gantt writer emits a bare `section` or `title` line for an empty name (scour): fixed 37dee66c19. A title, or a section name, that is empty or only spaces is now left out. That section's tasks join the section before it, with the existing warning.",
+     "sha": "37dee66c19"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour41-diagram-formats.mermaid.part1-b3",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 99,
+     "total": 99
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8408232,
+   "minutes": 9.084366666666666
+  },
+  {
+   "n": 4,
+   "on": "0096b6098bb3c9a47ca4dae36051655cb0a3e5bc",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/lex.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/lex.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-formats/src/mermaid/flowchart/lex.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] A--oB lexed as an open line to a node `oB` (scour): fixed 7388796f6d",
+     "sha": "7388796f6d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] Circle- or cross-ended link with inline text (`A o-- text --o B`) refused (scour): fixed 6e21c4eaac",
+     "sha": "6e21c4eaac"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] `A--text-->B` split into three nodes instead of one labeled link (scour): fixed 6e21c4eaac",
+     "sha": "6e21c4eaac"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour41-diagram-formats.mermaid.part1-b4",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 88,
+     "total": 88
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6489794,
+   "minutes": 9.227016666666668
+  }
+ ]
+}
