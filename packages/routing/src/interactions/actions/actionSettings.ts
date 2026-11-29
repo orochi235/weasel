@@ -2,7 +2,7 @@
  * A settings form an action carries: what a surface draws in place of a bare
  * trigger for an action whose job is to change settings on the selection.
  */
-import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
 import type { Action } from './action';
 import type { ActionDeps } from './invoker';
 import { warnThrew } from './actionEnabled';
@@ -27,7 +27,8 @@ export interface ActionSettings {
    *  `enabled`'s contract: pure, fast, and it must not throw. */
   read(deps: ActionDeps): ActionSettingsState;
   /** The params one field's change triggers the action with, or `null` for
-   *  none. Default: `{ [path]: value }`. */
+   *  none. Default: `value` at `path`, nested as the schema's groups nest (`stroke.width` gives
+   *  `{ stroke: { width } }`), the shape `read` gives values in. */
   params?(path: string, value: unknown): Record<string, unknown> | null;
 }
 
@@ -53,5 +54,5 @@ export function actionSettingsParams(
   path: string,
   value: unknown,
 ): Record<string, unknown> | null {
-  return settings.params ? settings.params(path, value) : { [path]: value };
+  return settings.params ? settings.params(path, value) : nestPrefValues({ [path]: value });
 }
