@@ -116,7 +116,10 @@ class MermaidWriter {
     const byProps = new Map<string, string[]>();
     for (const n of out.page.data.nodes) {
       const props = styleProps(changed(nodeStyleIn(out, n), base));
-      if (props !== '') byProps.set(props, [...(byProps.get(props) ?? []), this.id(n.id)]);
+      if (props === '') continue;
+      const ids = byProps.get(props);
+      if (ids !== undefined) ids.push(this.id(n.id));
+      else byProps.set(props, [this.id(n.id)]);
     }
     [...byProps].forEach(([props, ids], i) => lines.push(`  classDef s${i + 1} ${props}`, `  class ${ids.join(',')} s${i + 1}`));
     const visit = (c: Cluster) => {
