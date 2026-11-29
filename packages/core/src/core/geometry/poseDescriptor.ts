@@ -282,8 +282,11 @@ export function framedBounds<TPose>(pose: TPose, geometry: PoseDescriptor<TPose>
   const b = geometry.getBounds(pose);
   const rotation = geometry.getRotation?.(pose) ?? b.rotation ?? 0;
   const transform = poseLinearOf(pose) ?? poseLinearOf(b);
-  if (!rotation && !transform) return b;
-  return { ...b, ...(rotation ? { rotation } : {}), ...(transform ? { transform } : {}) };
+  if (!rotation && !transform && !b.rotation) return b;
+  const framed: Bounds = { ...b, rotation };
+  if (!rotation) delete framed.rotation;
+  if (transform) framed.transform = transform;
+  return framed;
 }
 
 /** Translate through `geometry.translate`, or via `remapBounds` onto a shifted

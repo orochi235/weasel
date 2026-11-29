@@ -11,7 +11,7 @@ import { createTarget } from '@weasel-js/animator';
 import { polygonFromPoints } from '@weasel-js/geom';
 import { viewAxes } from '../viewport/useViewAnimation';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, type PoseDescriptor } from './poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';
 
 const DESCRIPTORS: Array<[string, PoseDescriptor<never>]> = [
   ['RECT_POSE_DESCRIPTOR', RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<never>],
@@ -87,5 +87,19 @@ describe('axis names', () => {
     let view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     const target = createTarget({ axes: viewAxes, get: () => view, set: (v) => { view = v; } });
     expect(target.axisIndexes(['y', 'scale'])).toEqual([1, 2, 3]);
+  });
+});
+
+describe('framedBounds', () => {
+  const box = { x: 0, y: 0, width: 10, height: 20, rotation: Math.PI / 2 };
+  const unturned: PoseDescriptor<typeof box> = { ...RECT_POSE_DESCRIPTOR, getRotation: () => 0 } as never;
+
+  it('answers the descriptor\'s rotation over one its bounds carry', () => {
+    expect(framedBounds(box, unturned)).not.toHaveProperty('rotation');
+    expect(visualBoundsViaDescriptor(box, unturned)).toEqual({ x: 0, y: 0, width: 10, height: 20 });
+    const sheared = { ...box, transform: [1, 0, 0.5, 1] as const };
+    expect(framedBounds(sheared, unturned as never)).not.toHaveProperty('rotation');
+    const turned = { ...RECT_POSE_DESCRIPTOR, getRotation: () => 1 } as never;
+    expect(framedBounds(box, turned).rotation).toBe(1);
   });
 });
