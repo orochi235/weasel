@@ -6,7 +6,7 @@ third-party host at runtime.
 | file | token | role |
 |---|---|---|
 | `oswald-latin-variable.woff2` | `--wzl-font-ui`, `--wzl-font-display` | condensed UI/display face, variable `wght 200–700` |
-| `oswald-tabular-digits.woff2` | `--wzl-font-numeric` | Oswald's digits 0–9, plus (U+002B), minus (U+2212) and dollar sign (U+0024), each centered in the widest digit's advance at every weight, and a figure space (U+2007) that wide, as family `Oswald Tabular` |
+| `oswald-tabular-digits.woff2` | `--wzl-font-numeric` | Oswald's digits 0–9, plus (U+002B), minus (U+2212) and dollar sign (U+0024), each centered in the widest digit's advance at every weight, a figure space (U+2007) that wide, and Oswald's comma and period, drawn closer after a narrow digit, as family `Oswald Tabular` |
 | `inter-latin.woff2` | `--wzl-font-body` | body/prose face, weight 400 |
 
 Loading them is opt-in: `import '@weasel-js/theme/fonts.css'`, or
@@ -57,17 +57,19 @@ family name.
 ## Provenance — Oswald Tabular
 
 Built from `oswald-latin-variable.woff2` by `scripts/oswald-tabular.py` (same
-venv): subset to U+0030–0039, U+002B, U+2212 and U+0024 with no layout features, then
+venv): subset to U+0030–0039, U+002B, U+2212, U+0024, U+002C and U+002E with no layout features, then
 every digit and sign gets the widest digit's advance at the default weight and
 at each `wght` master, its outline shifted by half the difference so it stays
 centered, and `HVAR` is rebuilt from the patched `gvar`. The minus is rebuilt
 from the plus's crossbar first: Oswald draws it shorter than that arm, which a
 column of signed figures would show. The dollar sign gets two half bars over
-Oswald's S (`scripts/oswald_dollar.py`): up to weight 500 they meet as one stroke through the S, where Oswald draws only
-a stub above and below; between 500 and 600 each draws back into its stub and widens to the thickness of the arc it joins,
-since a heavier S's counters are too small to take a bar. U+2212 rather than the hyphen, so a hyphen
+Oswald's S (`scripts/oswald_dollar.py`): twice as wide as Oswald's stubs, up to weight 400 they meet as one stroke through
+the S, where Oswald draws only a thin stub above and below; between 400 and 500 each draws back into its stub and widens
+to the S's stroke, since a heavier S's counters are too small to take a bar. U+2212 rather than the hyphen, so a hyphen
 in a date stays a hyphen; `@weasel-js/quantity` writes negatives with U+2212. A blank U+2007 of the same width is added, because
-Oswald has none and `Jog` and `DetailList` pad numbers with it. Oswald ships no `tnum` feature, so this is the
+Oswald has none and `Jog` and `DetailList` pad numbers with it. The comma and period keep Oswald's widths;
+a `kern` feature (`scripts/oswald_punct.py`) draws each further left after a `1`, `4` or `7` by half the space that
+digit leaves at the baseline beyond a `0`'s (`TUCK`), centering the mark in the gap, moving the mark without changing any width, so a column stays aligned. Oswald ships no `tnum` feature, so this is the
 only way its figures line up in a column. The widest digit is `0` at every
 weight, so no digit is padded past Oswald's own widest.
 
@@ -77,7 +79,7 @@ weight, so no digit is padded past Oswald's own widest.
 
 It is a separate family rather than a patched Oswald so that only text asking
 for `--wzl-font-numeric` gets tabular digits; running text keeps Oswald's
-proportional ones. The face covers digits, the two signs and the figure space alone, so the browser takes every
+proportional ones. The face covers digits, the signs, the dollar, the comma, the period and the figure space alone, so the browser takes every
 other character from the next family in the stack.
 
 ## Provenance — Inter
