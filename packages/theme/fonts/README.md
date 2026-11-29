@@ -25,7 +25,7 @@ These commands need `fontTools` **with the Brotli extension** — without it,
 `fonttools` formula does not include it, so use a throwaway venv:
 
 ```sh
-python3 -m venv /tmp/fontvenv
+python3.13 -m venv /tmp/fontvenv   # pip hung installing these on Python 3.15 (2026-11-28)
 /tmp/fontvenv/bin/pip install fonttools brotli
 ```
 
