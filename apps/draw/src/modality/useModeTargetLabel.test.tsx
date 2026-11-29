@@ -39,4 +39,11 @@ describe('useModeTargetLabel', () => {
     act(() => { scene.update(asNodeId('t'), { data: { label: 'Greeting' } as never }); });
     expect(hook.result.current).toBe('Greeting');
   });
+
+  it('names the target by its text when its label is empty', () => {
+    const { scene, machine, hook } = setup();
+    act(() => { scene.update(asNodeId('t'), { data: { label: '', text: 'Hello' } as never }); });
+    act(() => machine.enterMode('text-edit', { targetId: 't' }));
+    expect(hook.result.current).toBe('Hello');
+  });
 });

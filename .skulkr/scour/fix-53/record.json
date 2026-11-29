@@ -1,0 +1,177 @@
+{
+ "run": 53,
+ "area": "apps.draw.src.modality",
+ "commit": "30ec6f9037bf4806249f0c4aa868244d3534fdbb",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-11-29T11:10:17.778Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "30ec6f9037bf4806249f0c4aa868244d3534fdbb",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/machine.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/machine.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/machine.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/machine.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/chrome/ModeBreadcrumb.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] initial non-normal mode starts with no session (scour): fixed 5ba6def280",
+     "sha": "5ba6def280"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] soft-mode entry doesn't seal the coalescing group (scour): fixed 8bf12cb6f5",
+     "sha": "8bf12cb6f5"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] discard leaves pre-mode entries that were undone during the mode still undone (scour): fixed c2e75bef47",
+     "sha": "c2e75bef47"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] discard can be redone when there is no journal (scour): fixed c2e75bef47 (same commit as D9, since both change `discardSinceEntry`)",
+     "sha": "c2e75bef47"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] breadcrumb hard-codes ⎋ and ⏎ instead of the mode's own shortcuts (scour): fixed 258b33d894",
+     "sha": "258b33d894"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour53-apps.draw.src.modality-b1",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 21,
+     "total": 21
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 2.0913232,
+   "minutes": 10.302666666666667
+  },
+  {
+   "n": 2,
+   "on": "6d2c9394fcf1fe3ea94d994766902cdbb193d6ca",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/useCanvasModes.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/useCanvasModes.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/useCanvasModes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/modality/useCanvasModes.ts",
+      "apps/draw/src/modality/enteredGroup.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] double-click swallowed while a strict mode is open (scour): fixed ca4b385795. The trigger's `canEnter` now asks the same question `enterModeOn` does: it says no while a strict mode is open, and no when the mode is already on the node double-clicked.",
+     "sha": "ca4b385795"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] a path with anchors doesn't enter path-edit from a soft mode other than normal (scour): fixed 3e2fcd9d01. A path with anchors is left to `enterPathEdit` only in normal mode; from any other soft mode the trigger takes it.",
+     "sha": "3e2fcd9d01"
+    },
+    {
+     "id": "D4",
+     "verdict": "not a defect",
+     "line": "[D4] double-click opens path edit on a locked path (scour): not a defect (no longer applies). The canvas never hits a locked path, so a double-click on one reaches neither the trigger nor `enterPathEdit`; the press also clears the selection, so `enterPathEdit`'s fallback to the selected path never reaches it either. I added a test that double-clicks a locked, selected path with anchors and a locked one without, and both stay in normal mode. It passed before any fix.",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] breadcrumb shows a blank name for an empty label (scour): fixed 4ae2c2a6a3. `useModeTargetLabel` and `useEnteredGroupLabel` now treat an empty label as missing (`||`).",
+     "sha": "4ae2c2a6a3"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour53-apps.draw.src.modality-b2",
+   "verify": {
+    "ok": true,
+    "files": 7,
+    "testFiles": {
+     "failed": 0,
+     "passed": 18,
+     "total": 18
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.9338088,
+   "minutes": 9.809366666666667
+  }
+ ]
+}

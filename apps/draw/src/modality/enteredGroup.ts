@@ -39,7 +39,7 @@ export function useEnteredGroupLabel(group: DrawEnteredGroup, scene: DrawScene):
   }, [entered, scene]);
   const read = useCallback(() => {
     const id = entered.get();
-    return id === null ? null : scene.get(asNodeId(id))?.data.label ?? id;
+    return id === null ? null : scene.get(asNodeId(id))?.data.label || id;
   }, [entered, scene]);
   return useSyncExternalStore(subscribe, read);
 }

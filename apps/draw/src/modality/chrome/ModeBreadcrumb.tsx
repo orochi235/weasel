@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { modeLabel, type ModeDefinition } from '@weasel-js/modes';
+import { modeLabel, shortcutOn, type ModeDefinition, type ModeShortcut } from '@weasel-js/modes';
+import { isApplePlatform } from '@weasel-js/gestures';
 import { Button } from '@weasel-js/ui/components/Button';
-import { KeyCap } from '@weasel-js/ui/components/Keycaps';
+import { KeySequence, keyLegendsFromChord } from '@weasel-js/ui/components/Keycaps';
 import styles from './ModeBreadcrumb.module.css';
 
 export interface ModeBreadcrumbProps {
@@ -12,6 +13,12 @@ export interface ModeBreadcrumbProps {
   onExit: () => void;
   onCommit: () => void;
   onCancel: () => void;
+}
+
+/** The keys a mode binds `shortcut` to on this platform, as the mode's shortcuts contribution binds them. */
+function shortcutKeys(shortcut: ModeShortcut | undefined) {
+  const chord = shortcutOn(shortcut, isApplePlatform());
+  return chord ? <KeySequence keys={keyLegendsFromChord(chord)} /> : undefined;
 }
 
 export const ModeBreadcrumb = memo(function ModeBreadcrumb(props: ModeBreadcrumbProps) {
@@ -43,10 +50,10 @@ export const ModeBreadcrumb = memo(function ModeBreadcrumb(props: ModeBreadcrumb
         <Button size="sm" onClick={props.onExit}>Exit</Button>
       ) : (
         <>
-          <Button size="sm" onClick={props.onCancel} trailingIcon={<KeyCap label="⎋" />}>
+          <Button size="sm" onClick={props.onCancel} trailingIcon={shortcutKeys(props.mode.cancel?.shortcut)}>
             Cancel
           </Button>
-          <Button size="sm" stance="confirm" onClick={props.onCommit} trailingIcon={<KeyCap label="⏎" />}>
+          <Button size="sm" stance="confirm" onClick={props.onCommit} trailingIcon={shortcutKeys(props.mode.commit?.shortcut)}>
             Commit
           </Button>
         </>
