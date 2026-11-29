@@ -193,3 +193,23 @@ describe('animateOnSetPose under prefers-reduced-motion', () => {
     expect(initial.get('a')!.x).toBe(100);
   });
 });
+
+describe('animateOnSetPose over a class-based adapter', () => {
+  it('keeps the methods the adapter has on its prototype, called on the adapter', () => {
+    const clock = makeClock();
+    const { result } = renderHook(() => useAnimator(clock));
+    class Store {
+      #poses = new Map<string, RectPose>([['a', { x: 0, y: 0, width: 10, height: 10 }]]);
+      getPose(id: string): RectPose { return this.#poses.get(id)!; }
+      setPose(id: string, pose: RectPose): void { this.#poses.set(id, pose); }
+      size(): number { return this.#poses.size; }
+    }
+    const store = new Store();
+    const wrapped = animateOnSetPose<RectPose, Store>(store, result.current, { ms: 100 });
+    expect(wrapped.size()).toBe(1);
+    act(() => { wrapped.setPose('a', { x: 100, y: 0, width: 10, height: 10 }); });
+    act(() => clock.advance(0));
+    act(() => clock.advance(100));
+    expect(store.getPose('a').x).toBeCloseTo(100, 1);
+  });
+});

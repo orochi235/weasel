@@ -176,4 +176,10 @@ describe('bindRig', () => {
     const node = scene.add({ id: 'toString' as NodeId, kind: 'mark', layer: 'main', pose: { x: 100, y: 95, width: 50, height: 10 }, data: {} });
     expect(() => bindRig({ scene, skeleton: ARM, bindings: { upper: node }, skins: {} })).not.toThrow();
   });
+
+  it('refuses a node bound twice, to one joint or to two', () => {
+    const { scene, upper } = armScene();
+    expect(() => bindRig({ scene, skeleton: ARM, bindings: { upper: [upper, upper] } })).toThrow(/bound to joints "upper" and "upper"/);
+    expect(() => bindRig({ scene, skeleton: ARM, bindings: { upper, lower: upper } })).toThrow(/bound to joints "upper" and "lower"/);
+  });
 });

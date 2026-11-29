@@ -1,4 +1,6 @@
-import { pathLengthTable, pointAtLength, type LengthTable, type Path } from '@weasel-js/geom';
+import {
+  pathLengthTable, pointAtLength, poseFrameOf, transformPoint, type LengthTable, type Path,
+} from '@weasel-js/geom';
 import type { Bounds } from '../core/viewport/fitViewToBounds';
 import {
   RECT_POSE_DESCRIPTOR, translatePoseViaDescriptor, type PoseDescriptor,
@@ -9,7 +11,7 @@ export interface PathMotionOptions<TPose> {
   /** Reads and writes the pose. Default `RECT_POSE_DESCRIPTOR`. */
   descriptor?: PoseDescriptor<TPose>;
   /** The point of the pose that rides the path, as fractions of its unrotated bounds: `{ x: 0, y: 0 }`
-   *  is the top-left corner. It turns with the pose. Default the center, `{ x: 0.5, y: 0.5 }`. */
+   *  is the top-left corner. It turns with the pose, and a box pose's `transform` skews or stretches it. Default the center, `{ x: 0.5, y: 0.5 }`. */
   anchor?: { x: number; y: number };
   /** Whether the pose turns with the path, its rotation set to the tangent's angle. Needs a descriptor
    *  with `withRotation`. Default false: the rotation is the moving pose's own. */
@@ -70,12 +72,18 @@ export function pathMotion<TPose = Bounds>(path: Path | LengthTable, opts: PathM
       placed = withRotation(pose, rotation);
     }
     const b = base.getBounds(placed);
-    const dx = (ax - 0.5) * b.width;
-    const dy = (ay - 0.5) * b.height;
-    const cos = Math.cos(rotation);
-    const sin = Math.sin(rotation);
-    const anchorX = b.x + b.width / 2 + cos * dx - sin * dy;
-    const anchorY = b.y + b.height / 2 + sin * dx + cos * dy;
+    // A box pose draws through its whole frame, skew and stretch included; any other turns by its rotation.
+    const frame = poseFrameOf(placed);
+    let anchorX: number, anchorY: number;
+    if (frame) [anchorX, anchorY] = transformPoint(frame, b.x + ax * b.width, b.y + ay * b.height);
+    else {
+      const dx = (ax - 0.5) * b.width;
+      const dy = (ay - 0.5) * b.height;
+      const cos = Math.cos(rotation);
+      const sin = Math.sin(rotation);
+      anchorX = b.x + b.width / 2 + cos * dx - sin * dy;
+      anchorY = b.y + b.height / 2 + sin * dx + cos * dy;
+    }
     return translatePoseViaDescriptor(placed, point[0] + ox - anchorX, point[1] + oy - anchorY, base);
   };
 

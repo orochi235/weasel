@@ -3,7 +3,7 @@ import type { PoseOverride } from '../core/scene/types';
 import { defaultMotionMs } from './motionMs';
 import { liveAxes } from './poseTarget';
 import { createTarget, type Target } from '@weasel-js/animator';
-import type { Animator } from '@weasel-js/animator';
+import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import type { ReflowTransitionOptions } from './reflow';
 
 /** One node's glide: the override it shows and the slot it is heading for. */
@@ -14,6 +14,8 @@ export interface Glide<TPose> {
   settling: boolean;
   /** Null for a pose with no axes, which glides by `lerp`. */
   target: Target<TPose> | null;
+  /** The latest animation carrying it. */
+  handle: AnimationHandle | null;
 }
 
 
@@ -24,7 +26,7 @@ export function createGlide<TPose>(
   descriptor: PoseDescriptor<TPose>,
   shown: () => void,
 ): Glide<TPose> {
-  const g: Glide<TPose> = { entry: { pose }, slot: pose, settling: false, target: null };
+  const g: Glide<TPose> = { entry: { pose }, slot: pose, settling: false, target: null, handle: null };
   const axes = liveAxes(descriptor, () => g.slot);
   if (axes) {
     g.target = createTarget<TPose>({
@@ -40,7 +42,7 @@ export function createGlide<TPose>(
   return g;
 }
 
-/** Start the animation carrying `g` from `from` to `to` under `cancelKey`. */
+/** Start the animation carrying `g` from `from` to `to` under `cancelKey`, and answer it. */
 export function animateGlide<TPose>(
   animator: Animator,
   g: Glide<TPose>,
@@ -50,19 +52,16 @@ export function animateGlide<TPose>(
   cancelKey: string,
   onDone: () => void,
   shown: () => void,
-): void {
+): AnimationHandle {
   const lerp = o.geometry?.lerp;
   const label = o.label ?? 'reflow';
   if (g.target) {
     // A spring interrupts what is moving the node and takes its velocity; a timed glide adds to it.
-    if (o.spring) animator.spring<TPose>({ target: g.target, to, ...o.spring, cancelKey, label, onDone });
-    else {
-      animator.tween<TPose>({
-        target: g.target, to, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, interrupt: false, label, onDone,
-        interpolate: lerp && ((a, b, t) => lerp(a, b, t)),
-      });
-    }
-    return;
+    if (o.spring) return animator.spring<TPose>({ target: g.target, to, ...o.spring, cancelKey, label, onDone });
+    return animator.tween<TPose>({
+      target: g.target, to, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, interrupt: false, label, onDone,
+      interpolate: lerp && ((a, b, t) => lerp(a, b, t)),
+    });
   }
   if (!lerp) throw new Error('useAnimatedReflow: this pose has no axes; supply geometry: { ..., lerp }');
   g.slot = to;
@@ -71,6 +70,6 @@ export function animateGlide<TPose>(
     shown();
   };
   // The shared key is what retargets: the new animation interrupts the old.
-  if (o.spring) animator.spring<number>({ from: 0, to: 1, ...o.spring, cancelKey, label, onTick, onDone });
-  else animator.tween<number>({ from: 0, to: 1, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, label, onTick, onDone });
+  if (o.spring) return animator.spring<number>({ from: 0, to: 1, ...o.spring, cancelKey, label, onTick, onDone });
+  return animator.tween<number>({ from: 0, to: 1, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, label, onTick, onDone });
 }

@@ -4,7 +4,7 @@ import { linear } from '@weasel-js/geom';
 import { IDENTITY_POSE_COMPOSITION } from '../core/scene/composeFrame';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
-import { RECT_POSE_DESCRIPTOR } from '../core/geometry/poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import type { NodeId, RectPose } from '../core/scene/types';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createPoseTarget, poseAxes, scenePoseTarget } from './poseTarget';
@@ -103,6 +103,18 @@ describe('scenePoseTarget', () => {
   it('hands back one target per node', () => {
     const { scene, a } = setup();
     expect(scenePoseTarget(scene, a)).toBe(scenePoseTarget(scene, a));
+  });
+
+  it('hands back the target a node already has, whatever descriptor a later call names', () => {
+    const { scene, a } = setup();
+    const corner: PoseDescriptor<Pose> = {
+      ...RECT_POSE_DESCRIPTOR,
+      axes: () => ({ count: 2, to: (p) => [p.x, p.y], from: (v) => ({ x: v[0]!, y: v[1]!, width: 10, height: 10 }) }),
+    };
+    const made = scenePoseTarget(scene, a, corner);
+    expect(made?.axisCount).toBe(2);
+    expect(scenePoseTarget(scene, a)).toBe(made);
+    expect(scenePoseTarget(scene, a, RECT_POSE_DESCRIPTOR)).toBe(made);
   });
 
   it('commits to the document without recording, and the node rests there', () => {

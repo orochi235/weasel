@@ -65,6 +65,8 @@ interface Ghost<TPose, TNode> {
   removal: PoseRemoval<TPose, TNode>;
   /** Where its glide ends: the exit pose, unseen. */
   home: Faded<TPose>;
+  /** The transition carrying it, which stays until its last ghost has left. */
+  over: AnimatedReflow<Faded<TPose>>;
 }
 
 /** An empty set of ghosts, for `bindPoseTransition` to fill and a layer to
@@ -81,17 +83,37 @@ export function createDepartures<TPose, TNode>(): Departures<TPose, TNode> {
     childrenOf: () => [],
   };
   let carrier: { from: ReflowTransition<TPose>; over: AnimatedReflow<Faded<TPose>> | null } | null = null;
+  /** Transitions replaced while ghosts still rode them. */
+  const retired = new Set<AnimatedReflow<Faded<TPose>>>();
+  const carries = (over: AnimatedReflow<Faded<TPose>>): boolean => {
+    for (const g of ghosts.values()) if (g.over === over) return true;
+    return false;
+  };
+  const prune = (): void => {
+    for (const over of retired) {
+      if (carries(over)) continue;
+      retired.delete(over);
+      over.dispose();
+    }
+  };
   const carrierOf = (t: ReflowTransition<TPose>): AnimatedReflow<Faded<TPose>> | null => {
     if (carrier?.from !== t) {
-      carrier?.over?.dispose();
+      if (carrier?.over) retired.add(carrier.over);
       const over = (t as Partial<AnimatedReflow<TPose>>).over?.(scene, fadedDescriptor) ?? null;
       carrier = { from: t, over };
+      prune();
     }
     return carrier.over;
   };
   // A ghost whose glide has let go of it has left.
   overrides.subscribe(() => {
-    for (const id of [...ghosts.keys()]) if (!overrides.has(id as NodeId)) ghosts.delete(id);
+    let left = false;
+    for (const id of [...ghosts.keys()]) {
+      if (overrides.has(id as NodeId)) continue;
+      ghosts.delete(id);
+      left = true;
+    }
+    if (left) prune();
   });
 
   return {
@@ -99,16 +121,20 @@ export function createDepartures<TPose, TNode>(): Departures<TPose, TNode> {
       const over = carrierOf(transition);
       if (!over) return;
       const id = removal.id as string;
+      ghosts.get(id)?.over.stop(id);
       over.stop(id);
-      ghosts.set(id, { removal, home: { pose: exit(removal.pose), alpha: 0 } });
+      ghosts.set(id, { removal, home: { pose: exit(removal.pose), alpha: 0 }, over });
       over.settle(id, { from: { pose: removal.pose, alpha: 1 } });
       if (!overrides.has(removal.id)) ghosts.delete(id);
+      prune();
     },
     recall(id) {
       if (!ghosts.has(id)) return undefined;
-      const shown = overrides.read(id as NodeId)?.pose ?? ghosts.get(id)!.home;
+      const g = ghosts.get(id)!;
+      const shown = overrides.read(id as NodeId)?.pose ?? g.home;
       ghosts.delete(id);
-      carrier?.over?.stop(id);
+      g.over.stop(id);
+      prune();
       return shown.pose;
     },
     shown() {
@@ -122,6 +148,8 @@ export function createDepartures<TPose, TNode>(): Departures<TPose, TNode> {
       ghosts.clear();
       carrier?.over?.dispose();
       carrier = null;
+      for (const over of retired) over.dispose();
+      retired.clear();
       overrides.clearAll();
     },
   };

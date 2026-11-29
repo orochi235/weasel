@@ -38,7 +38,7 @@ export interface BindRigOptions<TPose> {
   scene: RigScene<TPose>;
   skeleton: Skeleton;
   /** Joint name → the node or nodes that ride it. Each node keeps the offset
-   *  from its joint that it has at the bind pose. */
+   *  from its joint that it has at the bind pose, and rides one joint: naming it twice throws. */
   bindings?: Readonly<Record<string, NodeId | readonly NodeId[]>>;
   /** Node id → the weights its path bends by. Where a bound node moves whole with one joint,
    *  a skinned node's points each follow their own joints, and the rig shows the bent path
@@ -163,6 +163,7 @@ export function bindRigOn<TPose>(
   skins.joints.forEach(requireRestInverse);
 
   const bound: Bound<TPose>[] = [];
+  const jointOf = new Map<NodeId, string>();
   for (const [joint, ids] of Object.entries(options.bindings ?? {})) {
     requireRestInverse(joint);
     const restWorld = restWorlds.get(joint)!;
@@ -170,13 +171,23 @@ export function bindRigOn<TPose>(
       if (options.skins && Object.hasOwn(options.skins, node)) {
         throw new Error(`bindRig: node "${node}" is both bound to joint "${joint}" and skinned.`);
       }
+      const had = jointOf.get(node);
+      if (had !== undefined) throw new Error(`bindRig: node "${node}" is bound to joints "${had}" and "${joint}".`);
+      jointOf.set(node, joint);
       const n = scene.get(node);
       if (!n) throw new Error(`bindRig: joint "${joint}" is bound to node "${node}", which the scene lacks.`);
       bound.push({ node, joint, rest: n.pose, restWorld, entry: { pose: n.pose } });
     }
   }
 
-  let world: ReadonlyMap<string, GlMat3> = restWorlds;
+  const placed = (pose: SkeletonPose): Map<string, GlMat3> => {
+    const local = resolveSkeleton(skeleton, pose);
+    const { root } = seat;
+    if (root) for (const [name, m] of local) local.set(name, mat3.multiply(root, m));
+    return local;
+  };
+  // Until this binding shows a pose, the seat's own: a rig bound again may come to a posed, placed seat.
+  let world: ReadonlyMap<string, GlMat3> | null = null;
   let installed = false;
 
   const drop = () => {
@@ -185,15 +196,15 @@ export function bindRigOn<TPose>(
     for (const b of bound) scene.overrides.clear(b.node, b.entry);
     skins.release();
   };
+  // A rig bound again on its seat acts through the binding the seat has now, never one dropped.
   const release = () => {
     seat.shown = false;
     drop();
+    if (seat.binding !== binding) seat.binding?.drop();
   };
 
   const show = (pose: SkeletonPose): void => {
-    const local = resolveSkeleton(skeleton, pose);
-    const { root } = seat;
-    if (root) for (const [name, m] of local) local.set(name, mat3.multiply(root, m));
+    const local = placed(pose);
     world = local;
     const fromRest = new Map<string, GlMat3>();
     const motionOf = (joint: string): GlMat3 => {
@@ -219,6 +230,7 @@ export function bindRigOn<TPose>(
     scene.overrides.commit();
   };
 
+  const binding: RigBinding = { show, drop };
   const { target } = seat;
   const rig: Rig = {
     skeleton,
@@ -227,13 +239,13 @@ export function bindRigOn<TPose>(
       if (at) seat.root = at;
       target.commit(pose);
       // A commit at rest shows itself; under a run, the new pose shows beneath it now, not next frame.
-      if (target.active) show(target.read());
+      if (target.active) seat.binding?.show(target.read());
     },
     place(at) {
       seat.root = at;
-      show(target.read());
+      seat.binding?.show(target.read());
     },
-    world: () => world,
+    world: () => (world ??= placed(target.read())),
     bake(label = 'Bake rig pose') {
       if (!installed) return;
       scene.batch(label, () => {
@@ -244,5 +256,5 @@ export function bindRigOn<TPose>(
     },
     release,
   };
-  return { rig, binding: { show, drop } };
+  return { rig, binding };
 }

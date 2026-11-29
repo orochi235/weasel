@@ -4,7 +4,7 @@ import type { Op } from 'core/ops/types';
 import type {
   AnimationHandle, Animator, KeyEasing, SpringPresetName, StaggerDelay, StaggerOptions,
 } from '@weasel-js/animator';
-import type { Target } from '@weasel-js/animator';
+import { checkTargetSpring, checkTargetTween, type Target } from '@weasel-js/animator';
 import { lerp as lerpNumber } from '@weasel-js/geom';
 import { rewindingSpring, rewindingTween } from './rewind';
 
@@ -107,25 +107,27 @@ export function tweenPose<TPose>(
   const target = adapter.poseTarget?.(opts.id, opts.geometry);
   if (target) {
     const committed = target.committed();
-    if (recordOp) recordTransformOp(adapter, opts.id, committed, opts.to, label);
     const lerp = opts.geometry?.lerp;
-    if (opts.rewind) {
-      return rewindingTween(animator, target, {
+    // The op goes ahead of the move, whose commit it must not find in place, so a move the
+    // animator would refuse is refused before anything is written.
+    checkTargetTween(target, { to: opts.to, from: opts.from, ms: opts.ms });
+    if (recordOp) recordTransformOp(adapter, opts.id, committed, opts.to, label);
+    return opts.rewind
+      ? rewindingTween(animator, target, {
         start: committed, from: opts.from ?? committed, to: opts.to, ms: opts.ms, easing: opts.easing,
         cancelKey, interpolate: lerp && ((a, b, t) => lerp(a, b, t)), onDone: opts.onDone,
+      })
+      : animator.tween<TPose>({
+        target,
+        from: opts.from ?? committed,
+        to: opts.to,
+        ms: opts.ms,
+        easing: opts.easing,
+        cancelKey,
+        interrupt: false,
+        interpolate: lerp && ((a, b, t) => lerp(a, b, t)),
+        onDone: opts.onDone,
       });
-    }
-    return animator.tween<TPose>({
-      target,
-      from: opts.from ?? committed,
-      to: opts.to,
-      ms: opts.ms,
-      easing: opts.easing,
-      cancelKey,
-      interrupt: false,
-      interpolate: lerp && ((a, b, t) => lerp(a, b, t)),
-      onDone: opts.onDone,
-    });
   }
   const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
   if (!geometry.lerp) {
@@ -133,8 +135,7 @@ export function tweenPose<TPose>(
   }
   const lerp = geometry.lerp;
   const from = adapter.getPose(opts.id);
-  if (recordOp) recordTransformOp(adapter, opts.id, from, opts.to, label);
-  return animator.tween<TPose>({
+  const handle = animator.tween<TPose>({
     from: opts.from ?? from,
     to: opts.to,
     ms: opts.ms,
@@ -144,6 +145,8 @@ export function tweenPose<TPose>(
     onTick: (value) => adapter.setPose(opts.id, value),
     onDone: opts.onDone,
   });
+  if (recordOp) recordTransformOp(adapter, opts.id, from, opts.to, label);
+  return handle;
 }
 
 /**
@@ -166,24 +169,26 @@ export function springPose<TPose>(
     // and the interrupted moves leave the committed one.
     const shown = target.read();
     const committed = target.committed();
+    checkTargetSpring(target, {
+      to: opts.to, preset: opts.preset, stiffness: opts.stiffness, damping: opts.damping, mass: opts.mass,
+    });
     if (recordOp) recordTransformOp(adapter, opts.id, committed, opts.to, label);
-    if (opts.rewind) {
-      return rewindingSpring(animator, target, {
+    return opts.rewind
+      ? rewindingSpring(animator, target, {
         start: committed, from: shown, to: opts.to, cancelKey, onDone: opts.onDone,
         tuning: { preset: opts.preset, stiffness: opts.stiffness, damping: opts.damping, mass: opts.mass },
+      })
+      : animator.spring<TPose>({
+        target,
+        from: shown,
+        to: opts.to,
+        preset: opts.preset,
+        stiffness: opts.stiffness,
+        damping: opts.damping,
+        mass: opts.mass,
+        cancelKey,
+        onDone: opts.onDone,
       });
-    }
-    return animator.spring<TPose>({
-      target,
-      from: shown,
-      to: opts.to,
-      preset: opts.preset,
-      stiffness: opts.stiffness,
-      damping: opts.damping,
-      mass: opts.mass,
-      cancelKey,
-      onDone: opts.onDone,
-    });
   }
   const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
   if (!geometry.lerp) {
@@ -191,9 +196,8 @@ export function springPose<TPose>(
   }
   const lerp = geometry.lerp;
   const from = adapter.getPose(opts.id);
-  if (recordOp) recordTransformOp(adapter, opts.id, from, opts.to, label);
   // The spring integrates progress from 0 to 1, and lerp makes the pose from it.
-  return animator.spring<number>({
+  const handle = animator.spring<number>({
     from: 0,
     to: 1,
     preset: opts.preset,
@@ -205,6 +209,8 @@ export function springPose<TPose>(
     onTick: (progress) => adapter.setPose(opts.id, lerp(from, opts.to, progress)),
     onDone: opts.onDone,
   });
+  if (recordOp) recordTransformOp(adapter, opts.id, from, opts.to, label);
+  return handle;
 }
 
 /** Options for `staggerSpringPose`: the items and their delays, each item's destination, and

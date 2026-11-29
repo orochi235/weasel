@@ -2,9 +2,10 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
 import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Target, TargetAxes } from '@weasel-js/animator';
-import type { AnimationHandle } from '@weasel-js/animator';
+import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import { poseKey } from '../poseHelpers';
-import { clampCorner, coastKey, sameBounds, type Coast, type CoastArgs } from './coast';
+import { samePoseValue } from 'core/scene/poseSnapshot';
+import { clampCorner, type Coast, type CoastArgs } from './coast';
 
 interface Rider<TPose> {
   id: string;
@@ -41,6 +42,30 @@ function endOwn<TPose>(r: Rider<TPose>): void {
   h?.cancel();
 }
 
+/** Springs `r`'s node from `own` to `left`, joining the moves on it, at the speed its coast had left. */
+function springRest<TPose>(
+  animator: Animator,
+  d: PoseDescriptor<TPose>,
+  drag: number,
+  r: Rider<TPose>,
+  own: TPose,
+  left: TPose,
+): void {
+  const moved = d.getBounds(left);
+  const was = d.getBounds(r.seen);
+  const corner = d.getBounds(own);
+  const vx = r.vx - drag * (corner.x - (moved.x - was.x) - r.startX);
+  const vy = r.vy - drag * (corner.y - (moved.y - was.y) - r.startY);
+  animator.spring<TPose>({
+    target: r.target,
+    from: own,
+    to: left,
+    velocity: poseVelocity(r.target.axes, d, own, vx, vy),
+    cancelKey: poseKey(r.id),
+    interrupt: false,
+  });
+}
+
 /** The flick's one transform per node still the coast's, each node's document put back where the drag began. */
 function flickOps<TPose>(
   riders: Iterable<Rider<TPose>>,
@@ -70,11 +95,10 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
   // Speed lost per unit traveled: an exponential coast's velocity is its first less this times
   // how far it has gone, which is how a node stopped at an edge knows what speed it has left.
   const drag = -Math.log(a.friction);
-  const cancelKey = coastKey();
   const riders = new Map<string, Rider<TPose>>();
 
   const ours = (r: Rider<TPose>): boolean =>
-    adapter.getNode(r.id) !== undefined && sameBounds(d.getBounds(r.target.committed()), d.getBounds(r.seen));
+    adapter.getNode(r.id) !== undefined && samePoseValue(r.seen, r.target.committed());
 
   const launch = (r: Rider<TPose>, from: TPose | undefined, vx: number, vy: number): void => {
     const at = from ?? r.target.committed();
@@ -89,7 +113,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
       from,
       velocity,
       friction: a.friction,
-      cancelKey,
+      cancelKey: poseKey(r.id),
       interrupt: false,
       onTick: (own) => tick(r, own),
       onDone: () => halted(r),
@@ -103,6 +127,12 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
     commitFlick();
   };
 
+  /** Hands `r` to the move that interrupted its decay: that move owns the node and its record now. */
+  const yielded = (r: Rider<TPose>): void => {
+    riders.delete(r.id);
+    halted(r);
+  };
+
   /**
    * Takes `r` out of the coast where another writer left its node. Where that writer is another
    * animation on the node, the node is still short of `left` by what the coast had traveled, at
@@ -113,21 +143,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
     riders.delete(r.id);
     endOwn(r);
     r.target.commit(left);
-    if (r.target.active && adapter.getNode(r.id) !== undefined) {
-      const moved = d.getBounds(left);
-      const was = d.getBounds(r.seen);
-      const corner = d.getBounds(own);
-      const vx = r.vx - drag * (corner.x - (moved.x - was.x) - r.startX);
-      const vy = r.vy - drag * (corner.y - (moved.y - was.y) - r.startY);
-      animator.spring<TPose>({
-        target: r.target,
-        from: own,
-        to: left,
-        velocity: poseVelocity(r.target.axes, d, own, vx, vy),
-        cancelKey: poseKey(r.id),
-        interrupt: false,
-      });
-    }
+    if (r.target.active && adapter.getNode(r.id) !== undefined) springRest(animator, d, drag, r, own, left);
     halted(r);
   };
 
@@ -147,10 +163,10 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
   }
 
   const coast: Coast = {
-    ids: ctx.draggedIds.slice(),
+    carries: (id) => riders.has(id),
     stop: (): void => {
       // Canceled from outside (cancelAll, unmount), it stopped long ago and somewhere else.
-      if (!animator.isActive(cancelKey)) {
+      if (![...riders.values()].some((r) => r.handle)) {
         coasts.delete(coast);
         unwatch();
         return;
@@ -163,11 +179,16 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
     },
   };
   coasts.add(coast);
-  // A decay canceled from outside (cancelAll, an unmount) has committed the pose it reached to the
-  // document, so the node halts there and the flick is recorded as for any other stop.
+  // A decay canceled from outside (cancelAll, an unmount, its `pose:<id>` key) has committed the
+  // pose it reached to the document, so the node halts there and the flick is recorded as for any
+  // other stop. One interrupted by a move claiming the key leaves the node to that move.
   const unwatch = animator.watch((event) => {
     if (event.type !== 'cancel' && event.type !== 'interrupt') return;
-    for (const r of riders.values()) if (r.handle?.id === event.animation.id) halted(r);
+    for (const r of riders.values()) {
+      if (r.handle?.id !== event.animation.id) continue;
+      if (event.type === 'interrupt') yielded(r);
+      else halted(r);
+    }
   });
 
   function commitFlick(): void {

@@ -5,6 +5,7 @@ import { momentum } from './momentum';
 import type { GestureContext } from 'interactions/gestures/types';
 import { moveEnd } from 'interactions/actions/testUtils';
 import type { Op } from 'core/ops/types';
+import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
 
 interface RectPose { x: number; y: number; width: number; height: number }
@@ -262,5 +263,21 @@ describe('momentum — non-rect poses', () => {
     expect(written.length).toBeGreaterThan(0);
     expect(Object.keys(written[0]!).sort()).toEqual(['cx', 'cy', 'r']);
     expect(written[written.length - 1]!.cx).toBeGreaterThan(0);
+  });
+
+  it('asks for pose targets through the descriptor it coasts with', () => {
+    const clock = makeClock();
+    const { result } = renderHook(() => useAnimator(clock));
+    const beh = momentum<RectPose>({ animator: result.current, threshold: 0, now: clock.now });
+    const ctx = makeCtx({ x: 0, y: 0, width: 10, height: 10 }, () => {});
+    const poseTarget = vi.fn(() => undefined);
+    ctx.adapter = { ...ctx.adapter, poseTarget };
+    beh.onStart?.(ctx);
+    clock.advance(16);
+    ctx.pointer = { worldX: 20, worldY: 0, clientX: 20, clientY: 0 };
+    beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
+    beh.onEnd?.(ctx, moveEnd());
+    expect(poseTarget).toHaveBeenCalledWith('a', AUTO_POSE_DESCRIPTOR);
+    result.current.cancelAll();
   });
 });

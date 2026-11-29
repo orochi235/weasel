@@ -4461,3 +4461,10 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable runs a time past a run that ends to
   its end, and throws a `RangeError` for `Infinity` on an endless run, as `seek` does there. Running it as far as some
   cap of frames was the alternative.
+## Audit scour fix thirty-two (2026-11-28): core's animation
+
+- 2026-11-28 (the fixer's call): while `useRigNode`'s node is deleted, or its data holds no `skeleton`, the hook keeps
+  the last rig it bound, silently, and reads the node again when it comes back. Mounting it on such a node still
+  throws. Throwing during render, which unmounted the tree on a delete an undo could reverse, was the behavior before.
+- 2026-11-28 (the fixer's call): `useRigNode` leaves out a node under the rig with a `skin` and no path for it to bend,
+  with a warning, as it leaves out a node naming a missing joint. `bindRig` and `rigFromNode` still throw on one.

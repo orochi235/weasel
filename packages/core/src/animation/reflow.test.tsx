@@ -6,7 +6,8 @@ import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
 import type { NodeId, RectPose } from '../core/scene/types';
 import { useAnimator } from '@weasel-js/animator/react';
-import { createReflowTransition, useAnimatedReflow, type ReflowTransitionOptions } from './reflow';
+import { createPoseOverrides } from '../core/scene/poseOverrides';
+import { createReflowTransition, useAnimatedReflow, type ReflowScene, type ReflowTransitionOptions } from './reflow';
 import type { Animator, AnimatorEvent } from '@weasel-js/animator';
 
 /** Manual frame pump over the animator's injected clock. */
@@ -31,7 +32,35 @@ function setup() {
 const TWEEN: ReflowTransitionOptions<RectPose> = { ms: 100, easing: linear };
 const at = (x: number, y = 0): RectPose => ({ x, y, width: 10, height: 10 });
 
+/** A scene of one node `id` at `pose`, holding nothing but what a reflow reads. */
+function sceneOf(id: string, pose: RectPose): ReflowScene<RectPose> {
+  return {
+    overrides: createPoseOverrides<RectPose>(() => undefined),
+    get: (n) => (n === id ? { id: n, pose } : undefined),
+    childrenOf: () => [],
+  };
+}
+
 describe('createReflowTransition', () => {
+  it('leaves another reflow\'s glide of the same id running when it is disposed or stopped', () => {
+    const { animator, frame, a } = setup();
+    const one = sceneOf(a, at(0));
+    const two = sceneOf(a, at(0));
+    const first = createReflowTransition(one, animator(), TWEEN);
+    const second = createReflowTransition(two, animator(), TWEEN);
+    act(() => { first.glide(a, at(100)); second.glide(a, at(100)); });
+    frame(0);
+    frame(50);
+    act(() => { first.dispose(); });
+    expect(one.overrides.has(a)).toBe(false);
+    frame(100);
+    expect(second.poseOf(a)?.x).toBe(100);
+    act(() => { second.settle(a); });
+    frame(150);
+    frame(250);
+    expect(two.overrides.has(a)).toBe(false);
+  });
+
   it('glides from where the node is shown to the target, then holds it there', () => {
     const { animator, frame, scene, a, where } = setup();
     const reflow = createReflowTransition(scene, animator(), TWEEN);
