@@ -268,25 +268,31 @@ class MermaidLexer {
     const m = this.sticky(LINK);
     if (m === null) return false;
     const [whole, lead, body, tail] = m as unknown as [string, LinkHead | undefined, string, LinkHead | undefined];
-    if ((lead === 'o' || lead === 'x') && tail !== lead) return false;
     const stroke = strokeOf(body);
-    const opens = tail === undefined && (body === '--' || body === '==' || /^-\.+$/.test(body))
-      && /\s/.test(this.text[this.i + whole.length] ?? '');
-    this.i += whole.length;
-    if (!opens) {
+    const circleOrCross = lead === 'o' || lead === 'x';
+    if (tail !== undefined || !(body === '--' || body === '==' || /^-\.+$/.test(body))) {
+      if (circleOrCross && tail !== lead) return false;
+      this.i += whole.length;
       this.push({ kind: 'link', stroke, ...(lead ? { start: lead } : {}), ...(tail ? { end: tail } : {}), line: this.line });
       return true;
     }
-    const { label, end } = this.linkText(body);
+    const closed = this.linkText(body, this.i + whole.length);
+    if (circleOrCross && closed?.end !== lead) return false;
+    if (closed === undefined) throw fail(this.line, `a link's text after "${body}" is never closed`);
+    this.i = closed.next;
+    const { label, end } = closed;
     this.push({ kind: 'link', stroke, ...(lead ? { start: lead } : {}), ...(end ? { end } : {}), text: label, line: this.line });
     return true;
   }
 
-  /** The text of a link opened with `body` and a space, and the head its closing arrow ends in. */
-  linkText(body: string): { label: string; end: LinkHead | undefined } {
+  /**
+   * The text of a link opened with `body` whose text starts at `from`, the head its closing arrow ends in, and
+   * where that arrow ends; undefined when nothing closes it on this line.
+   */
+  linkText(body: string, from: number): { label: string; end: LinkHead | undefined; next: number } | undefined {
     const { text } = this;
     const closer = CLOSERS[body.includes('.') ? '.' : body[0] as '-' | '='];
-    let k = this.i;
+    let k = from;
     while (text[k] === ' ' || text[k] === '\t') k++;
     if (text[k] === '"') {
       const quote = text.indexOf('"', k + 1);
@@ -296,13 +302,16 @@ class MermaidLexer {
       closer.lastIndex = k;
       if (closer.test(text)) break;
     }
-    if (k >= text.length || text[k] === '\n') throw fail(this.line, `a link's text after "${body}" is never closed`);
-    const label = text.slice(this.i, k).trim();
+    if (k >= text.length || text[k] === '\n') return undefined;
+    const label = text.slice(from, k).trim();
     closer.lastIndex = k;
     const close = closer.exec(text)!;
-    this.i = k + close[0].length;
     const head = close[1]!.slice(-1);
-    return { label: /^".*"$/.test(label) ? label.slice(1, -1) : label, end: '>ox'.includes(head) ? head as LinkHead : undefined };
+    return {
+      label: /^".*"$/.test(label) ? label.slice(1, -1) : label,
+      end: '>ox'.includes(head) ? head as LinkHead : undefined,
+      next: k + close[0].length,
+    };
   }
 }
 

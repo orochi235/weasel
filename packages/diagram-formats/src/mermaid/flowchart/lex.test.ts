@@ -69,6 +69,18 @@ describe('lexFlowchart', () => {
     ]);
   });
 
+  it('reads inline link text with no space after the opening dashes', () => {
+    expect(lex('A--text-->B C==big==>D E-.maybe.->F')).toEqual([
+      'word:A', 'link:normal>:text', 'word:B', 'word:C', 'link:thick>:big', 'word:D', 'word:E', 'link:dotted>:maybe', 'word:F',
+    ]);
+  });
+
+  it('reads inline text between a circle or cross link\'s ends', () => {
+    expect(lex('A o-- text --o B x-- more --x C')).toEqual([
+      'word:A', 'link:onormalo:text', 'word:B', 'link:xnormalx:more', 'word:C',
+    ]);
+  });
+
   it('reads an arrow inside a link\'s quoted inline text as text', () => {
     expect(lex('A -- "a --> b" --> B == "x ==> y" ==> C')).toEqual([
       'word:A', 'link:normal>:a --> b', 'word:B', 'link:thick>:x ==> y', 'word:C',
