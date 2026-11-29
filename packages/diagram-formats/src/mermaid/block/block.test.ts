@@ -259,3 +259,14 @@ describe('writing a page laid out as a block diagram\'s grid', () => {
     expect(writeBlockDiagram({ pages: [{ ...p, layout: { name: 'force' } }] }).warnings).toContain(message);
   });
 });
+
+describe('reading a column count or span of 0', () => {
+  it('drops it, with a warning', () => {
+    const message = 'Mermaid block column counts and spans are whole numbers from 1; those of 0 were dropped.';
+    for (const text of ['block-beta\n  columns 0\n  a b', 'block-beta\n  block:g:0\n    columns 0\n    a\n  end', 'block-beta\n  a:0 b']) {
+      const { document, warnings } = readBlockDiagram(text);
+      expect(onlyPage(document).layout).toEqual({ name: 'grid', options: { nodeGap: 24, rankGap: 40, grid: {} } });
+      expect(warnings).toContain(message);
+    }
+  });
+});

@@ -48,7 +48,13 @@ class BlockReader {
       node.outline = SHAPE_OUTLINES[item.shape] ?? this.unknownShape(item.shape);
       warnMirrored(item.shape, this.warnings);
     }
-    if (item.span !== undefined && item.span > 1) setOwn(this.grid.spans, item.id, item.span);
+    if (this.checkCount(item.span) > 1) setOwn(this.grid.spans, item.id, item.span!);
+  }
+
+  /** `n`, or 0 for none, with a warning for a 0 given, which no grid count may be. */
+  checkCount(n: number | undefined): number {
+    if (n === 0) this.warnings.add('Mermaid block column counts and spans are whole numbers from 1; those of 0 were dropped.');
+    return n ?? 0;
   }
 
   unknownShape(name: string): Outline {
@@ -104,11 +110,12 @@ class BlockReader {
         members.push(id);
         if (skip > 0) setOwn(this.grid.skips, id, skip);
         skip = 0;
-        if (s.span !== undefined && s.span > 1) setOwn(this.grid.spans, id, s.span);
+        if (this.checkCount(s.span) > 1) setOwn(this.grid.spans, id, s.span!);
         this.walk(s.stmts, id, inner);
       } else if (s.kind === 'columns') {
-        if (level === null) this.top = s.n;
-        else if (s.n !== undefined) setOwn(this.grid.columns, level, s.n);
+        const n = this.checkCount(s.n) > 0 ? s.n : undefined;
+        if (level === null) this.top = n;
+        else if (n !== undefined) setOwn(this.grid.columns, level, n);
       } else if (s.kind === 'style') this.styles.statement(s.text);
       else this.warnings.list('Mermaid statements a diagram does not hold were dropped', s.keyword);
     }
