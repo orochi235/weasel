@@ -1,7 +1,7 @@
 import { PACKAGES_ID, packageRoute, parsePackageRoute } from '@shared/packageRoutes';
 import { PACKAGES_BY_NAME } from './Packages/catalog';
 import { CATEGORIES, DEMOS, type DemoEntry } from './registry';
-import { FEATURES_ID, GET_STARTED_ID, RELEASES_ID, WHATS_NEW_ID } from './routes';
+import { FEATURES_ID, GET_STARTED_ID, isReleasesPage, RELEASES_ID, WHATS_NEW_ID } from './routes';
 
 /** The site's own pages, listed ahead of the demos. */
 const PAGES = [
@@ -62,11 +62,15 @@ export function SiteNav({ activeId, onPick }: NavProps) {
   );
 }
 
+/** Whether the link to `id` marks page `activeId` as its own: the Releases link owns the older releases too. */
+const ownsPage = (id: string, activeId: string): boolean =>
+  id === activeId || (isReleasesPage(id) && isReleasesPage(activeId));
+
 function NavLink({ id, activeId, onPick, children }: NavProps & { id: string; children: string }) {
   return (
     <a
       href={`#${id}`}
-      className={id === activeId ? 'active' : ''}
+      className={ownsPage(id, activeId) ? 'active' : ''}
       onClick={(e) => { e.preventDefault(); onPick(id); }}
     >{children}</a>
   );
