@@ -4,8 +4,8 @@ import { rasterizeTile } from './rasterizeTile';
 import { resolvePatternSpec } from './resolveSpec';
 
 describe('rasterizeTile on a size with no pixels', () => {
-  it('gives no bitmap for a zero, fractional, negative, NaN or infinite size', () => {
-    for (const size of [0, 0.5, -3, NaN, Infinity]) {
+  it('gives no bitmap for a zero, sub-half-pixel, negative, NaN or infinite size', () => {
+    for (const size of [0, 0.4, -3, NaN, Infinity]) {
       expect(rasterizeTile({ size, draw: () => {} }), String(size)).toBeNull();
     }
   });
