@@ -111,21 +111,25 @@ class LineReader {
   read(): BlockStmt {
     const items: (BlockItem | { kind: 'space'; n: number })[] = [];
     const links: BlockLink[] = [];
+    /** Whether each item and link read was a link, in order. */
+    const order: boolean[] = [];
     for (;;) {
       this.sticky(/\s*/y);
       if (this.i >= this.text.length) break;
       const space = this.sticky(/space(?![\p{L}\p{N}_-])/uy);
       if (space !== null) {
         items.push({ kind: 'space', n: this.span() ?? 1 });
+        order.push(false);
         continue;
       }
       const link = items.length > 0 ? this.link() : null;
       if (link !== null) links.push(link);
       else items.push(this.block());
+      order.push(link !== null);
     }
     if (links.length === 0) return { kind: 'items', items, line: this.line };
     const ends = items.filter((i): i is BlockItem => i.kind === 'block');
-    if (ends.length !== links.length + 1 || ends.length !== items.length) {
+    if (ends.length !== items.length || order.length % 2 === 0 || order.some((isLink, k) => isLink !== (k % 2 === 1))) {
       throw lineError('Mermaid', this.line, `cannot read "${this.text}" as blocks joined by links`);
     }
     return { kind: 'links', ends, links, line: this.line };

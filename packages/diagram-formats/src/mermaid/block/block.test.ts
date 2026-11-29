@@ -303,3 +303,12 @@ describe('writing a block id holding a hyphen', () => {
     expect(page(writeBlockDiagram(doc).text).data.nodes.map((n) => n.id)).toEqual(['web-1', 'click_a', 'direction_b']);
   });
 });
+
+describe('reading a line whose blocks and links do not take turns', () => {
+  it('names the line, for two links in a row, two blocks in a row, or a link at the end', () => {
+    for (const line of ['a --> --> b c', 'a b --> --> c', 'a b -->', 'a --> b c', 'a b --> c']) {
+      expect(() => parseBlockDiagram(`block-beta\n  ${line}`)).toThrow(`Mermaid, line 2: cannot read "${line}" as blocks joined by links`);
+    }
+    expect(parseBlockDiagram('block-beta\n  a --> b --> c').stmts[0]).toMatchObject({ kind: 'links', ends: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] });
+  });
+});
