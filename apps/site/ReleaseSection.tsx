@@ -61,6 +61,7 @@ export function ReleaseSection({
   release,
   lead,
   target,
+  held = false,
   filter,
   onTogglePackage,
   onToggleTag,
@@ -70,6 +71,9 @@ export function ReleaseSection({
   lead: boolean;
   /** Named by the URL: opened and scrolled to on mount. */
   target: boolean;
+  /** A deep link names a release below this one: wait to be asked for entries, so nothing above
+   *  the target grows after it is scrolled to (WebKit does not anchor the scroll). */
+  held?: boolean;
   filter: Filter;
   onTogglePackage: (name: string) => void;
   onToggleTag: (tag: Tag) => void;
@@ -79,7 +83,10 @@ export function ReleaseSection({
   // asked: a major release's are megabytes. A deep link, a filter or a reader's own click wants them.
   const [asked, setAsked] = useState(!lead || target || release.shape.length <= DEFER_OVER);
   const filtered = filter.packages.length > 0 || filter.tags.length > 0;
-  const full = asked || filtered || loaded.has(release);
+  // Held until the reader asks or changes the filter.
+  const [heldUnder, setHeldUnder] = useState(held ? filter : null);
+  const holding = heldUnder === filter;
+  const full = loaded.has(release) || (!holding && (asked || filtered));
   const ref = useRef<HTMLDetailsElement>(null);
   const entries = useEntries(release, open && full);
 
@@ -132,7 +139,10 @@ export function ReleaseSection({
             </div>
           ) : null}
           {!full ? (
-            <Button className="ckd-release-show-all" onClick={() => setAsked(true)}>
+            <Button className="ckd-release-show-all" onClick={() => {
+              setAsked(true);
+              setHeldUnder(null);
+            }}>
               Show all {countOf(counts)} {countOf(counts) === 1 ? 'change' : 'changes'}
             </Button>
           ) : entries ? (

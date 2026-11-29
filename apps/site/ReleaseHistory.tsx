@@ -183,6 +183,8 @@ export function ReleaseHistory({
     },
     [],
   );
+  const following = linked !== null && shown.some((r) => r.version === linked);
+
   if (releases.length === 0) {
     return (
       <article className="ckd-demo ckd-releases">
@@ -231,6 +233,7 @@ export function ReleaseHistory({
             release={release}
             lead={i === 0}
             target={release.version === linked}
+            held={following && i === 0 && release.version !== linked}
             filter={filter}
             onTogglePackage={togglePackage}
             onToggleTag={toggleTag}
