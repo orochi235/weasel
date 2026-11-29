@@ -218,6 +218,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   An infinite or zero dolly factor still reaches the distance limits, as before.
 - 2026-11-27 (my call, canvas scour fix 12): a tool whose static cursor spec `resolveCursor` rejects is logged once,
   as a `cursor()` that throws is, and shows no cursor of its own; the canvas renders on rather than throwing.
+- 2026-11-29 (my call, scour fix 47): `heldKeySpec` (and so `buildToolOffhandBindings`) throws on a key list mixing
+  modifier and other keys (`['Shift', 'k']`). One spec has one modifier rule, and the modifier key's any-mods rule let
+  Cmd or Ctrl with the letter engage the binding and block the browser's chord; each kind needs its own spec.
 
 ## Snapping
 

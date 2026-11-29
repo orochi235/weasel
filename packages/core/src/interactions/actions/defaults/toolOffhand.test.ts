@@ -125,7 +125,12 @@ describe('heldKeySpec', () => {
 
   it('leaves every modifier optional for a modifier key', () => {
     expect(heldKeySpec('Shift')).toEqual({ kind: 'keyHeld', key: 'Shift', mods: ANY });
-    expect(heldKeySpec(['z', 'Alt'])).toEqual({ kind: 'keyHeld', key: ['z', 'Alt'], mods: ANY });
+    expect(heldKeySpec(['Alt', 'Meta'])).toEqual({ kind: 'keyHeld', key: ['Alt', 'Meta'], mods: ANY });
+  });
+
+  it('refuses a key list mixing modifier and other keys, which would let Cmd or Ctrl engage the letter', () => {
+    expect(() => heldKeySpec(['z', 'Alt'])).toThrow(/mixes modifier and other keys/);
+    expect(() => buildToolOffhandBindings([{ toolId: 'hand', key: ['Shift', 'k'] }])).toThrow(/mixes/);
   });
 
   it('lets any other key engage with Shift or Alt held, and not with Cmd or Ctrl', () => {
