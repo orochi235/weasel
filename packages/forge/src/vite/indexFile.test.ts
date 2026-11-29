@@ -366,6 +366,17 @@ export const Also = {};
     expect(ids(code).map(([, name]) => name)).toEqual(['Shown', 'Also']);
   });
 
+  it('orders the stories by __namedExportsOrder, then any it leaves out in source order', () => {
+    const code = `
+export default { title: 'ui/Tag' };
+export const A = {};
+export const B = {};
+export const C = {};
+export const __namedExportsOrder = ['C', 'A'];
+`;
+    expect(ids(code).map(([, name]) => name)).toEqual(['C', 'A', 'B']);
+  });
+
   it('honors excludeStories', () => {
     const code = `
 export default { title: 'ui/Tag', excludeStories: ['helper'] };

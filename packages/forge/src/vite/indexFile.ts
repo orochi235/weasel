@@ -158,8 +158,7 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
   const metaTags = tagsOf(meta, bindings, wrappers);
   const native = wrappers.has(calleeOf(metaNode, bindings) ?? '');
 
-  return exported
-    .filter(({ name }) => name !== '__namedExportsOrder')
+  return inNamedExportsOrder(exported, bindings)
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
     .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
@@ -186,6 +185,22 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
         ...(tags === undefined ? {} : { tags }),
       };
     });
+}
+
+/**
+ * `exported` without `__namedExportsOrder`, sorted by it as Storybook sorts a file's stories when it is an array of
+ * strings. A name it leaves out keeps its source order after those it lists.
+ */
+function inNamedExportsOrder<E extends { name: string; node: t.Node | undefined }>(exported: readonly E[], bindings: Bindings): E[] {
+  const order = exported.find((e) => e.name === '__namedExportsOrder');
+  const rest = exported.filter((e) => e !== order);
+  const names = stringsOf(valueOf(order?.node, bindings), bindings);
+  if (!names || names.some((n) => n === undefined)) return rest;
+  const rank = new Map(names.map((n, i) => [n, i]));
+  return rest
+    .map((e, i) => ({ e, key: rank.get(e.name) ?? names.length + i }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ e }) => e);
 }
 
 /** The CSF2 annotations set after a story is declared, `Primary.storyName = '…'`, by the binding they are set on. */

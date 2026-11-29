@@ -4468,3 +4468,6 @@ Calls the lanes made without a ruling:
   `github-<word>` (`git@github-work:owner/repo.git`) for an SSH alias of github.com, so an Enterprise host reached by
   such a bare name is misread. Taking it for an Enterprise host, which made gh fail on the common alias, was the
   alternative.
+- 2026-11-29 (the fixer's call): forge's story index orders a file's stories by its `__namedExportsOrder` and keeps a
+  story the list leaves out, after those it names, in source order. Dropping an unlisted story, as Storybook's
+  `sortExports` does, was the alternative; the runtime loader still loads every export.
