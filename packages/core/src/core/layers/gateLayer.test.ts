@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { gateLayer } from './gateLayer';
-import type { RenderLayer } from './render';
+import { drawLayers, type RenderLayer } from './render';
+import { createTileHost } from './tileHost';
 import type { DrawCommand } from '@weasel-js/renderer';
 
 const stubView = { x: 0, y: 0, scale: { x: 1, y: 1 } };
@@ -93,5 +94,27 @@ describe('gateLayer', () => {
     const hidden = gated.deps!(undefined, stubView, stubDims);
     expect(shown).toHaveLength(hidden.length);
     expect(shown.every((d, i) => Object.is(d, hidden[i]))).toBe(false);
+  });
+
+  it('paints none of a tiled layer\'s held tiles while hidden', () => {
+    let visible = true;
+    const rect: DrawCommand = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 50, height: 50 } };
+    const inner: RenderLayer<undefined> = { id: 'tiled', label: 'Tiled', tiles: { tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 100, 100] }, draw: () => [rect] };
+    const gated = gateLayer({ layer: inner, visible: () => visible });
+    const texture = (size: number) => ({ kind: 'tile-texture' as const, size });
+    const baker = {
+      generation: 0, bytes: 0, idle: () => {}, release: () => {},
+      bake: (_c: readonly DrawCommand[], size: number) => texture(size),
+      begin: (size: number) => ({ size, draw: () => true, finish: () => texture(size), cancel: () => {} }),
+    };
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+    const paint = () => JSON.stringify(drawLayers([gated], undefined, {}, undefined, stubView, stubDims, undefined, undefined, undefined, undefined, false, host));
+    paint();
+    expect(paint()).toContain('"kind":"tile"');
+    visible = false;
+    expect(paint()).not.toContain('"kind":"tile"');
+    visible = true;
+    paint();
+    expect(paint()).toContain('"kind":"tile"');
   });
 });
