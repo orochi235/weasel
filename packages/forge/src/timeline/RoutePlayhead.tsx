@@ -77,6 +77,10 @@ export function RoutePlayhead() {
   const lab = useLabContext();
   const [route] = useRoute();
   const applied = useRef<string | null>(null);
+  // Runs after the sync's own effect: a route no clock took leaves the next visit to the last one free to apply its `t`.
+  useEffect(() => {
+    if (applied.current !== route) applied.current = null;
+  }, [route]);
   const trial = route === null ? undefined : routedTrial(lab.trials, lab.focusedTrialId, route);
   if (!trial || route === null) return null;
   return <PlayheadSync key={compositeKey([trial.id, route])} trialId={trial.id} route={route} appliedRef={applied} />;

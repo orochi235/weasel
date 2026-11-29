@@ -46,6 +46,25 @@ describe('RoutePlayhead', () => {
     expect(location.hash).toBe('#/a?t=1.5');
   });
 
+  it('applies a time named on coming back to a story through one with no clock', () => {
+    history.replaceState(null, '', '#/a?t=1');
+    render(<RoutePlayhead />);
+    expect(a.clock.elapsed).toBe(1000);
+    go('#/b');
+    go('#/a?t=2');
+    expect(a.clock.elapsed).toBe(2000);
+    expect(location.hash).toBe('#/a?t=2');
+  });
+
+  it('applies a time named on coming back to a story through one no trial shows', () => {
+    lab.trials = [{ id: 'ta', instrumentName: 'a' }];
+    history.replaceState(null, '', '#/a?t=1');
+    render(<RoutePlayhead />);
+    go('#/c');
+    go('#/a?t=2');
+    expect(a.clock.elapsed).toBe(2000);
+  });
+
   it('never writes its playhead into another story’s hash', () => {
     history.replaceState(null, '', '#/a');
     render(<RoutePlayhead />);
