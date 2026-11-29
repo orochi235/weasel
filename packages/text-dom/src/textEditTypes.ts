@@ -20,6 +20,9 @@ export type StyleToggle = FlagKey | 'super' | 'sub';
 export interface TextEditSelection {
   start: number;
   end: number;
+  /** `true` when the selection was made toward `start`, so its focus (the end Shift+arrow moves) is there. Absent on
+   *  a caret or a selection made forward. */
+  backward?: boolean;
 }
 
 /** Screen-space pose passed to `useTextEdit` so the overlay can be placed and sized in CSS pixels. */
@@ -117,11 +120,12 @@ export interface UseTextEditOptions {
   getPaint?: (id: string) => TextPaint | undefined;
   /**
    * Write style back for `id`. Optional; needed only to turn underline,
-   * strikethrough or overline **off** inside a node whose own `TextStyle` sets
-   * it. Those run flags are additive, so that edit is expressed by lowering the
-   * node flag and raising it on the runs outside the selection — which needs
-   * somewhere to put the new node style. Without this or `onChange`, such a
-   * toggle is declined and nothing changes. Bold and italic need neither: a run
+   * strikethrough or overline **off**, or take a `script` off, inside a node
+   * whose own `TextStyle` sets it. A run cannot say "not underlined" or "no
+   * script", so that edit is expressed by lowering the node's value and raising
+   * it on the runs outside the selection — which needs somewhere to put the new
+   * node style. Without this or `onChange`, such a toggle is declined and
+   * nothing changes. Bold and italic need neither: a run
    * says "regular" or "upright" itself. See `flagRange` in `@weasel-js/text`.
    *
    * Called when the edit commits, never during it: the session holds the
@@ -288,9 +292,10 @@ export interface UseTextEditReturn {
    * caret it merges into `pendingStyle` instead, so the styling lands on
    * what gets typed next rather than on text the user didn't select.
    *
-   * Lowering a flag the *node* sets is neither of those — a run cannot say
-   * "not underlined" — so it rewrites instead: the node flag is cleared and raised
-   * on every run outside the range. Bold and italic are spared that: a run's own
+   * Lowering a flag the *node* sets, or taking off a `script` it sets, is
+   * neither of those — a run cannot say "not underlined" or "no script" — so it
+   * rewrites instead: the node's value is cleared and raised on every run outside
+   * the range. That needs `setStyle` or `onChange`; without either it is declined. Bold and italic are spared that: a run's own
    * `fontWeight` can say "regular" and its `italic: false` "upright", so each is
    * written over the range.
    *

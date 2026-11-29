@@ -67,4 +67,19 @@ describe('useTextEdit: text that ends in a line break', () => {
       expect(h.texts).toEqual([kept]);
     });
   }
+
+  it('keeps the node\'s own trailing break when an edit removes it and a later one puts it back', () => {
+    const h = makeHarness('a\n');
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    const overlay = h.container.querySelector<HTMLElement>('[contenteditable]')!;
+    for (const typed of ['a\nx', 'a\n']) {
+      act(() => {
+        overlay.textContent = typed;
+        overlay.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+      });
+    }
+    act(() => result.current.commitEdit());
+    expect(h.texts).toEqual([]);
+  });
 });

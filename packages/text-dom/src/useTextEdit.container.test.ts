@@ -127,4 +127,21 @@ describe('useTextEdit — a container that changes mid-edit', () => {
     act(() => result.current.startEdit('a'));
     expect(getOverlay(h.container)!.textContent).toBe('hello');
   });
+  it('opens an edit of the same node committed and reopened in one handler from the node, not the carried edit', () => {
+    const h = makeRichHarness({ a: { text: 'hello', runs: [{ text: 'hello' }] } });
+    const { result, rerender } = renderHook(
+      ({ container }: { container: HTMLElement | null }) => useTextEdit({ ...h.opts, container }),
+      { initialProps: { container: h.container as HTMLElement | null } },
+    );
+    act(() => result.current.startEdit('a'));
+    appendChar(getOverlay(h.container)!, '!');
+    rerender({ container: null });
+    act(() => { result.current.commitEdit(); result.current.startEdit('a'); });
+    expect(h.runCommits).toHaveLength(1);
+    h.data.a = { text: 'fresh', runs: [{ text: 'fresh' }] };
+    rerender({ container: h.container });
+    expect(getOverlay(h.container)!.textContent).toBe('fresh');
+    act(() => result.current.commitEdit());
+    expect(h.runCommits).toHaveLength(1);
+  });
 });

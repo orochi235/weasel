@@ -16,19 +16,25 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
   if (!overlay.contains(range.startContainer) || !overlay.contains(range.endContainer)) {
     return null;
   }
-  // `Range` boundary points are already in document order, so this is the
-  // normalization for a backwards drag — anchor/focus are not consulted.
-  const start = domPositionToCharOffset(overlay, range.startContainer, range.startOffset);
-  const end = domPositionToCharOffset(overlay, range.endContainer, range.endOffset);
-  return start <= end ? { start, end } : { start: end, end: start };
+  // `Range` boundary points are already in document order; which of them the focus sits on gives the direction.
+  const a = domPositionToCharOffset(overlay, range.startContainer, range.startOffset);
+  const b = domPositionToCharOffset(overlay, range.endContainer, range.endOffset);
+  const start = Math.min(a, b);
+  const end = Math.max(a, b);
+  const backward = start < end && sel.focusNode === range.startContainer && sel.focusOffset === range.startOffset;
+  return backward ? { start, end, backward } : { start, end };
 }
 
-/** Put the DOM selection on the characters `[start, end)` of `overlay`. */
-export function selectOffsets(overlay: HTMLElement, start: number, end: number): void {
+/** Put the DOM selection on the characters `[start, end)` of `overlay`, its focus at `start` when `backward`. */
+export function selectOffsets(overlay: HTMLElement, { start, end, backward }: TextEditSelection): void {
   const a = charOffsetToDomPosition(overlay, start);
   const b = charOffsetToDomPosition(overlay, end);
   const sel = window.getSelection();
   if (!a || !b || !sel) return;
+  if (backward && start < end) {
+    sel.setBaseAndExtent(b.node, b.offset, a.node, a.offset);
+    return;
+  }
   const range = document.createRange();
   range.setStart(a.node, a.offset);
   range.setEnd(b.node, b.offset);
@@ -38,7 +44,7 @@ export function selectOffsets(overlay: HTMLElement, start: number, end: number):
 
 /**
  * Replace the overlay's contents with `runs` and put the selection back on
- * `[start, end)`, which rewriting the DOM destroys.
+ * `range`, which rewriting the DOM destroys.
  *
  * The selection is **not** restored while focus sits in a text-entry control.
  * Browsers route editing commands by selection rather than by focus, so with
@@ -50,14 +56,13 @@ export function selectOffsets(overlay: HTMLElement, start: number, end: number):
 export function writeRunsPreservingSelection(
   overlay: HTMLElement,
   runs: readonly StyledRun[],
-  start: number,
-  end: number,
+  range: TextEditSelection,
   base: OverlayRunBase,
 ): void {
   const active = document.activeElement;
   const inTextEntry = active !== overlay && !overlay.contains(active) && isEditableTarget(active);
   runsToDom(runs, overlay, base);
-  if (!inTextEntry) selectOffsets(overlay, start, end);
+  if (!inTextEntry) selectOffsets(overlay, range);
 }
 
 /**
@@ -78,11 +83,11 @@ export function restoreOverlayFocus(
   if (isEditableTarget(active) || (active instanceof Element && active.closest('[role="dialog"]') !== null)) return;
   if (focus) focus();
   else overlay.focus({ preventScroll: true });
-  selectOffsets(overlay, range.start, range.end);
+  selectOffsets(overlay, range);
 }
 
 /** Whether two published ranges are the same, either being none. */
 export function sameSelection(a: TextEditSelection | null, b: TextEditSelection | null): boolean {
   if (a === null || b === null) return a === b;
-  return a.start === b.start && a.end === b.end;
+  return a.start === b.start && a.end === b.end && !a.backward === !b.backward;
 }

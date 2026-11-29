@@ -1,0 +1,58 @@
+/** The two ways out of an edit: a commit that writes what it changed, and a cancel that writes nothing. */
+import { useCallback } from 'react';
+import type { TextStyle } from '@weasel-js/text';
+import type { CarriedEdit } from './overlayCarry';
+import { writeEdit, type EditDraft } from './overlayDraft';
+import type { UseTextEditOptions } from './textEditTypes';
+
+/** What ending an edit reads, takes and reports, as `useTextEdit` holds it. */
+export interface EditEndHost {
+  /** The id being edited as of the last call, ahead of the render. */
+  readonly liveIdRef: { readonly current: string | null };
+  readonly overlayRef: { readonly current: HTMLElement | null };
+  readonly draftRef: { current: EditDraft | null };
+  readonly nodeStyleRef: { readonly current: TextStyle | null };
+  readonly optsRef: { readonly current: UseTextEditOptions };
+  readonly takeCarry: (id: string | null, hasContainer: boolean) => CarriedEdit | null;
+  readonly holdNodeStyle: (style: TextStyle | null) => void;
+  readonly setEditingId: (id: string | null) => void;
+}
+
+/**
+ * `commit` and `cancelEdit` for the edit `host` holds. Each drops the draft and any carried edit first: a blur `onEnd`
+ * causes reaches `commit` while the overlay is still mounted, and the node reopened before a render would take the
+ * carry up again.
+ */
+export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit: () => void } {
+  const { liveIdRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, holdNodeStyle, setEditingId } = host;
+
+  const cancelEdit = useCallback(() => {
+    draftRef.current = null;
+    takeCarry(null, true);
+    setEditingId(null);
+  }, [draftRef, setEditingId, takeCarry]);
+
+  const commit = useCallback(() => {
+    const id = liveIdRef.current;
+    const open = openEdit(overlayRef.current, draftRef.current, nodeStyleRef.current, takeCarry(id, true));
+    draftRef.current = null;
+    if (id == null || !open) return void setEditingId(null);
+    const edit = open.draft.finished(open.overlay, open.held);
+    if (edit) { holdNodeStyle(null); writeEdit(optsRef.current, id, edit); }
+    setEditingId(null);
+  }, [liveIdRef, overlayRef, draftRef, nodeStyleRef, optsRef, holdNodeStyle, setEditingId, takeCarry]);
+
+  return { commit, cancelEdit };
+}
+
+/** The open edit's overlay, draft and held style; or, while it has no container, the carried one's, in an overlay
+ *  detached from the page that commits as one would. */
+function openEdit(
+  overlay: HTMLElement | null, draft: EditDraft | null, held: TextStyle | null, carried: CarriedEdit | null,
+): { overlay: HTMLElement; draft: EditDraft; held: TextStyle | null } | null {
+  if (overlay && draft) return { overlay, draft, held };
+  if (!carried) return null;
+  const detached = document.createElement('div');
+  detached.append(carried.content.cloneNode(true));
+  return { overlay: detached, draft: carried.draft, held: carried.held };
+}

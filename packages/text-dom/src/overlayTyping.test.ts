@@ -4,12 +4,13 @@ import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
 import { domToRuns, runsToDom } from './domRuns';
 import { typingHandlers, type TypingHost } from './overlayTyping';
 
-function mount(pending: RunStylePatch = {}) {
+/** Typing handlers over a fresh overlay, with `pending` armed at the caret `armedAt`. */
+function mount(pending: RunStylePatch = {}, armedAt = 2) {
   const overlay = document.createElement('div');
   overlay.setAttribute('contenteditable', 'true');
   document.body.appendChild(overlay);
   const host: TypingHost = {
-    pending: () => pending,
+    pending: (at) => (at === armedAt ? pending : {}),
     base: () => DEFAULT_TEXT_STYLE,
     lastRange: () => null,
     onWritten: vi.fn(),
@@ -31,6 +32,16 @@ function caretAt(node: Node, offset: number): void {
 
 describe('typingHandlers', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
+
+  it('writes a line break typed at the start of a break stand-in before it, through the runs', () => {
+    const { overlay, onBeforeInput } = mount();
+    runsToDom([{ text: 'a\u2028b' }], overlay);
+    caretAt(overlay.querySelector('[data-break]')!.firstChild!, 0);
+    const ev = new InputEvent('beforeinput', { inputType: 'insertLineBreak', cancelable: true });
+    onBeforeInput(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(domToRuns(overlay)).toEqual([{ text: 'a\n\u2028b' }]);
+  });
 
   it('leaves a character typed inside a text node to the browser', () => {
     const { overlay, host, onBeforeInput } = mount();
@@ -76,6 +87,23 @@ describe('typingHandlers', () => {
     expect(domToRuns(overlay)).toEqual([{ text: 'Xa', italic: true }, { text: 'b' }]);
   });
 
+  it('gives a character typed over a selection the style of its first character, as a paste over it takes', () => {
+    for (const inputType of ['insertText', 'insertFromPaste']) {
+      const { overlay, onBeforeInput } = mount();
+      runsToDom([{ text: 'ab' }, { text: 'cd', bold: true }], overlay);
+      const range = document.createRange();
+      range.setStart(overlay.firstChild!.firstChild!, 2);
+      range.setEnd(overlay.lastChild!.firstChild!, 2);
+      window.getSelection()!.removeAllRanges();
+      window.getSelection()!.addRange(range);
+      const ev = inputType === 'insertText' ? insertText('x') : paste(inputType, { 'text/plain': 'x' });
+      onBeforeInput(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(domToRuns(overlay)).toEqual([{ text: 'ab' }, { text: 'x', bold: true }]);
+      overlay.remove();
+    }
+  });
+
   it('writes an armed style into a run of its own', () => {
     const { overlay, host, onBeforeInput } = mount({ bold: true });
     runsToDom([{ text: 'ab' }], overlay);
@@ -86,6 +114,24 @@ describe('typingHandlers', () => {
     expect(domToRuns(overlay)).toEqual([{ text: 'ab' }, { text: 'X', bold: true }]);
     expect(host.onWritten).toHaveBeenCalledWith({ start: 3, end: 3 });
     expect(host.onEdited).toHaveBeenCalledTimes(1);
+  });
+
+  it('types plainly at a caret other than the one a style was armed at', () => {
+    const { overlay, onBeforeInput } = mount({ bold: true }, 2);
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 0);
+    const ev = insertText('X');
+    onBeforeInput(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(domToRuns(overlay)).toEqual([{ text: 'ab' }]);
+  });
+
+  it('pastes plainly at a caret other than the one a style was armed at', () => {
+    const { overlay, onBeforeInput } = mount({ bold: true }, 2);
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 0);
+    onBeforeInput(paste('insertFromPaste', { 'text/plain': 'X' }));
+    expect(domToRuns(overlay)).toEqual([{ text: 'Xab' }]);
   });
 
   it('keeps the styling of the run an armed style types into', () => {

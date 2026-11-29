@@ -63,6 +63,23 @@ describe('htmlToRuns', () => {
     expect(htmlToRuns('<table><tr>\n  <td>\n    a\n  </td>\n  <td>\n    b\n  </td>\n</tr></table>')).toEqual([{ text: 'a\tb' }]);
   });
 
+  it('draws no line for a break that ends its block', () => {
+    expect(htmlToRuns('<p>a<br></p>')).toEqual([{ text: 'a' }]);
+    expect(htmlToRuns('<div>a<br></div>')).toEqual([{ text: 'a' }]);
+    expect(htmlToRuns('<div>a<br><br></div><div>b</div>')).toEqual([{ text: 'a\n\nb' }]);
+    expect(htmlToRuns('<div>a<br><br>b</div>')).toEqual([{ text: 'a\n\nb' }]);
+    expect(htmlToRuns('<table><tr><td>a<br></td><td>b</td></tr></table>')).toEqual([{ text: 'a\tb' }]);
+    expect(htmlToRuns('a<br>')).toEqual([{ text: 'a\n' }]);
+  });
+
+  it('keeps a line feed that ends its block as that block\'s own break', () => {
+    expect(htmlToRuns('<pre>a\n</pre><p>b</p>')).toEqual([{ text: 'a\nb' }]);
+    expect(htmlToRuns('<pre>a\n</pre>')).toEqual([{ text: 'a\n' }]);
+    expect(htmlToRuns('<div style="white-space: pre-line">a\n</div><p>b</p>')).toEqual([{ text: 'a\nb' }]);
+    expect(htmlToRuns('<pre>a\n\n</pre><p>b</p>')).toEqual([{ text: 'a\n\nb' }]);
+    expect(htmlToRuns('<pre>a\n<b>b</b>\n</pre>')).toEqual([{ text: 'a\n' }, { text: 'b', bold: true }, { text: '\n' }]);
+  });
+
   it('keeps a column for each empty cell before a cell with text', () => {
     expect(htmlToRuns('<table><tr><td>a</td><td></td><td>b</td></tr></table>')).toEqual([{ text: 'a\t\tb' }]);
     expect(htmlToRuns('<table><tr><td></td><td> </td><td>c</td></tr></table>')).toEqual([{ text: '\t\tc' }]);
@@ -94,6 +111,18 @@ describe('htmlToRuns', () => {
     expect(htmlToRuns(
       '<meta charset="utf-8"><style>p { color: red }</style><!--StartFragment--><script>x()</script><p>a</p><!--EndFragment-->',
     )).toEqual([{ text: 'a' }]);
+  });
+
+  it('reads no text hidden by an inline style or the hidden attribute', () => {
+    expect(htmlToRuns('a<span style="display:none">x</span>b')).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns('a<span style="visibility: hidden">x<span style="visibility: visible">y</span></span>b'))
+      .toEqual([{ text: 'ayb' }]);
+    expect(htmlToRuns('<p>a</p><p hidden>x</p><p>b</p>')).toEqual([{ text: 'a\nb' }]);
+  });
+
+  it('reads a no-break space as the space a plain-text paste of it gives', () => {
+    expect(htmlToRuns('<p>a&nbsp; b&nbsp;</p>')).toEqual([{ text: 'a  b ' }]);
+    expect(htmlToRuns('<pre>a\u00a0b</pre>')).toEqual([{ text: 'a b' }]);
   });
 });
 

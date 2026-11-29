@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   runsToDom, domToRuns, charOffsetToDomPosition, domPositionToCharOffset, normalizeSmallCaps,
-  SMALL_CAPS_SCALE_PROPERTY,
+  SMALL_CAPS_SCALE_PROPERTY, appendOverlayText,
 } from './domRuns';
-import { DEFAULT_TEXT_STYLE, SMALL_CAPS_SCALE, type StyledRun } from '@weasel-js/text';
+import { DEFAULT_TEXT_STYLE, scriptMetricsFor, SMALL_CAPS_SCALE, type StyledRun } from '@weasel-js/text';
 
 describe('runsToDom', () => {
   let parent: HTMLDivElement;
@@ -512,6 +512,28 @@ describe('domRuns round-trip — decoration and tracking', () => {
     ]);
   });
 
+  it('sets a script run at its preset size and rise, as the canvas does', () => {
+    runsToDom([{ text: 'E' }, { text: '2', script: 'super' }, { text: 'x', script: 'sub', fontScale: 0.5 }], parent);
+    const [, sup, sub] = Array.from(parent.children) as HTMLElement[];
+    const preset = scriptMetricsFor(DEFAULT_TEXT_STYLE.fontFamily, 400, 'normal');
+    const em = (v: string) => parseFloat(v.replace(/em$/, ''));
+    expect(em(sup.style.fontSize)).toBeCloseTo(preset.super.size, 5);
+    expect(em(sup.style.verticalAlign)).toBeCloseTo(preset.super.shift / preset.super.size, 5);
+    expect(sub.style.fontSize).toBe('50%');
+    expect(em(sub.style.verticalAlign)).toBeCloseTo(preset.sub.shift / 0.5, 5);
+    expect(domToRuns(parent)).toEqual([
+      { text: 'E' }, { text: '2', script: 'super' }, { text: 'x', script: 'sub', fontScale: 0.5 },
+    ]);
+  });
+
+  it('raises a run by its baseline shift, a fraction of the inherited size', () => {
+    runsToDom([{ text: 'a', baselineShift: 0.25 }, { text: 'b', baselineShift: -0.5, fontScale: 0.5 }], parent);
+    const [a, b] = Array.from(parent.children) as HTMLElement[];
+    expect(a.style.verticalAlign).toBe('0.25em');
+    expect(b.style.verticalAlign).toBe('-1em');
+    expect(domToRuns(parent)).toEqual([{ text: 'a', baselineShift: 0.25 }, { text: 'b', baselineShift: -0.5, fontScale: 0.5 }]);
+  });
+
   it('does not coalesce two runs that differ only in their baseline', () => {
     runsToDom([{ text: 'a' }, { text: 'b', script: 'super' }], parent);
     expect(domToRuns(parent)).toHaveLength(2);
@@ -690,6 +712,13 @@ describe('caret offsets across the breaks a browser or a paste inserts', () => {
   });
 });
 
+it('reads a <br> an edit left inside a break stand-in as the line feed it counts for', () => {
+  const parent = document.createElement('div');
+  parent.innerHTML = '<span data-run="">a<span data-break="2028">\n<br></span>b</span>';
+  expect(domToRuns(parent)).toEqual([{ text: 'a\u2028\nb' }]);
+  expect(domPositionToCharOffset(parent, parent, 1)).toBe(4);
+});
+
 describe('hard line breaks in the overlay', () => {
   const TEXT = 'a\u2028b\u2029c\rd\r\ne\u000bf\u000cg\u0085h\ni';
   let parent: HTMLDivElement;
@@ -700,18 +729,27 @@ describe('hard line breaks in the overlay', () => {
 
   it('stands a newline in for each break the browser would not break at', () => {
     runsToDom([{ text: TEXT }], parent);
-    // LF breaks as it is, and so does a CRLF, whose CR draws nothing.
-    expect(parent.textContent).toBe('a\nb\nc\nd\r\ne\nf\ng\nh\ni');
+    // LF breaks as it is, and so does a CRLF, whose CR stands in as a character that draws nothing.
+    expect(parent.textContent).toBe('a\nb\nc\nd\u200b\ne\nf\ng\nh\ni');
     expect([...parent.querySelectorAll('[data-break]')].map((el) => el.getAttribute('data-break')))
-      .toEqual(['2028', '2029', 'd', 'b', 'c', '85']);
+      .toEqual(['2028', '2029', 'd', 'd', 'b', 'c', '85']);
     expect(domToRuns(parent)).toEqual([{ text: TEXT }]);
+  });
+
+  it('makes a CR a breaking stand-in once an edit takes the LF after it away', () => {
+    runsToDom([{ text: 'a\r\nb' }], parent);
+    const run = parent.firstElementChild!;
+    (run.lastChild as Text).data = 'b';
+    expect(normalizeSmallCaps(parent)).toBe(true);
+    expect([...parent.querySelectorAll('[data-break]')].map((el) => el.textContent)).toEqual(['\n']);
+    expect(domToRuns(parent)).toEqual([{ text: 'a\rb' }]);
   });
 
   it('breaks once at a CRLF split across two runs', () => {
     const runs = [{ text: 'a\r', bold: true }, { text: '\nb' }];
     runsToDom(runs, parent);
-    expect(parent.querySelectorAll('[data-break]')).toHaveLength(0);
-    expect(parent.textContent).toBe('a\r\nb');
+    expect(parent.querySelectorAll('[data-break]')).toHaveLength(1);
+    expect(parent.textContent).toBe('a\u200b\nb');
     expect(domToRuns(parent)).toEqual(runs);
   });
 
@@ -798,7 +836,8 @@ describe('domRuns — small caps', () => {
       parent.appendChild(run);
     }
     expect(normalizeSmallCaps(parent)).toBe(true);
-    expect(parent.querySelectorAll('[data-break]')).toHaveLength(0);
+    expect([...parent.querySelectorAll('[data-break]')].map((el) => el.textContent)).toEqual(['\u200b']);
+    expect(domToRuns(parent).map((r) => r.text).join('')).toBe('a\r\nb');
   });
 
   it('counts overlay text outside a run span in the word a run continues', () => {
@@ -808,8 +847,28 @@ describe('domRuns — small caps', () => {
     first.replaceWith('He');
     parent.style.fontVariant = 'small-caps';
     parent.style.textTransform = 'capitalize';
-    expect(normalizeSmallCaps(parent)).toBe(false);
+    expect(normalizeSmallCaps(parent)).toBe(true);
     expect(pieces(second)).toEqual([['llo', true]]);
+  });
+
+  it('splits small caps a browser typed outside any run span into pieces at the face\'s scale', () => {
+    const base = { ...DEFAULT_TEXT_STYLE, fontVariantCaps: 'small-caps' as const };
+    parent.style.fontVariant = 'small-caps';
+    parent.textContent = 'Ab';
+    expect(normalizeSmallCaps(parent, base)).toBe(true);
+    const run = parent.querySelector<HTMLElement>('span[data-run]')!;
+    expect(pieces(run)).toEqual([['A', false], ['b', true]]);
+    expect(run.style.getPropertyValue(SMALL_CAPS_SCALE_PROPERTY)).not.toBe('');
+    expect(domToRuns(parent)).toEqual([{ text: 'Ab' }]);
+    expect(normalizeSmallCaps(parent, base)).toBe(false);
+  });
+
+  it('makes a CR outside any run span a breaking stand-in once the LF after it is gone', () => {
+    appendOverlayText(parent, 'a\r\nb');
+    (parent.lastChild as Text).data = 'b';
+    expect(normalizeSmallCaps(parent)).toBe(true);
+    expect([...parent.querySelectorAll('[data-break]')].map((el) => el.textContent)).toEqual(['\n']);
+    expect(domToRuns(parent)).toEqual([{ text: 'a\rb' }]);
   });
 
   it('reads CSS small caps on pasted markup as the run variant', () => {

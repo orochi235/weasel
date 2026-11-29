@@ -35,7 +35,7 @@ describe('useTextEdit — range styling surface', () => {
     expect(result.current.selection).toEqual({ start: 0, end: 7 });
   });
 
-  it('reports a normalized range when the selection runs backwards', async () => {
+  it('reports a selection that runs backwards in order, marked backward', async () => {
     const h = makeRichHarness({ a: { text: 'abcdefg', runs: [{ text: 'abcdefg' }] } });
     const { result } = renderHook(() => useTextEdit(h.opts));
     act(() => result.current.startEdit('a'));
@@ -52,7 +52,7 @@ describe('useTextEdit — range styling surface', () => {
       sel.setBaseAndExtent(text, 6, text, 2);
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(result.current.selection).toEqual({ start: 2, end: 6 });
+    expect(result.current.selection).toEqual({ start: 2, end: 6, backward: true });
   });
 
   it('reports rangeStyle for the selection', async () => {

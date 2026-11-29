@@ -45,3 +45,32 @@ describe('useTextEdit — a script the node sets', () => {
     expect(h.runCommits[0].runs).toEqual([{ text: 'one two', script: 'super' }, { text: 'X' }]);
   });
 });
+
+describe('useTextEdit — taking off a node-level style with nowhere to write it', () => {
+  it('declines Cmd+U over runs that also carry the node underline, leaving them as they were', () => {
+    const h = makeRichHarness({ a: { text: 'one two', runs: [{ text: 'one two', underline: true }] } });
+    h.opts.getStyle = () => ({ fontSize: 16, underline: true });
+    const drafts: unknown[] = [];
+    h.opts.onInput = (_id, draft) => { drafts.push(draft); };
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    const overlay = getOverlay(h.container)!;
+    selectChars(overlay, 4, 7);
+    act(() => pressKey(overlay, 'u', { meta: true }));
+    expect(drafts).toEqual([]);
+    act(() => result.current.commitEdit());
+    expect(h.runCommits).toEqual([]);
+  });
+
+  it('declines taking a node-level script off runs that also carry it', () => {
+    const h = makeRichHarness({ a: { text: 'one two', runs: [{ text: 'one two', script: 'super' }] } });
+    h.opts.getStyle = () => ({ fontSize: 16, script: 'super' });
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    const overlay = getOverlay(h.container)!;
+    selectChars(overlay, 4, 7);
+    act(() => pressKey(overlay, '=', { meta: true, shift: true }));
+    act(() => result.current.commitEdit());
+    expect(h.runCommits).toEqual([]);
+  });
+});

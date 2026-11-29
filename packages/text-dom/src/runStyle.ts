@@ -4,7 +4,7 @@
  */
 
 import { isPaint, type Fill, type ScreenLength, type Stroke } from '@weasel-js/paint';
-import type { FontVariantCaps, StyledRun, TextTransform } from '@weasel-js/text';
+import { scriptMetricsFor, type resolveRunFace, type FontVariantCaps, type StyledRun, type TextTransform } from '@weasel-js/text';
 
 /** Holds, as JSON, a run fill its span's CSS color cannot say: a gradient, a
  *  pattern, or `null` for no fill. */
@@ -25,6 +25,26 @@ export const LETTER_SPACING_ATTR = 'data-letter-spacing';
 
 /** A run's `bold` beside its own `fontWeight`, which wins the CSS `font-weight` but must not lose the flag. */
 export const BOLD_ATTR = 'data-bold';
+
+/** A run's `script`, whose CSS is its preset's size and rise rather than a `vertical-align` keyword. */
+export const SCRIPT_ATTR = 'data-script';
+
+/**
+ * A run's script and baseline shift as the canvas sets them: a script at its face's preset size, unless the run sizes
+ * itself, and the rise, the shift or else the preset's, as a fraction of the inherited size. Beside an absolute
+ * `fontSize` the rise has no CSS, so a script's keyword stands in.
+ */
+export function writeRise(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>): void {
+  const { script } = run;
+  const preset = script == null ? undefined : scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[script];
+  if (script != null) span.setAttribute(SCRIPT_ATTR, script);
+  if (preset && run.fontSize == null && run.fontScale == null) span.style.fontSize = `${preset.size}em`;
+  const shift = run.baselineShift ?? preset?.shift;
+  if (shift === undefined) return;
+  const scale = run.fontSize != null ? undefined : run.fontScale ?? preset?.size ?? 1;
+  if (scale !== undefined && scale > 0) span.style.verticalAlign = `${shift / scale}em`;
+  else if (script != null) span.style.verticalAlign = script;
+}
 
 /** A run's `fontScale` kept whole: beside an absolute `fontSize` it has no CSS, and a percentage keeps fewer digits. */
 export const FONT_SCALE_ATTR = 'data-font-scale';
@@ -182,7 +202,7 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
     const pxSize = pxAttr(el, FONT_SIZE_PX_ATTR) ?? numberAttr(el, FONT_SIZE_ATTR);
     if (pxSize !== undefined) {
       next.fontSize = pxSize;
-    } else if (el.style.fontSize) {
+    } else if (el.style.fontSize && !el.hasAttribute(SCRIPT_ATTR)) {
       const size = parseFloat(el.style.fontSize);
       if (Number.isFinite(size)) {
         if (el.style.fontSize.trim().endsWith('%')) next.fontScale = settle(size / 100);
@@ -194,6 +214,8 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
     const va = el.style.verticalAlign;
     if (va === 'super' || va === 'sub') next.script = va === 'super' ? 'super' : 'sub';
     if (va === 'baseline') next.script = undefined;
+    const held = el.getAttribute(SCRIPT_ATTR);
+    if (held === 'super' || held === 'sub') next.script = held;
     const rawShift = el.getAttribute('data-baseline-shift');
     if (rawShift != null) {
       const shift = parseFloat(rawShift);

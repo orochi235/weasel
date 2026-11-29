@@ -27,6 +27,18 @@ describe('useTextEdit — Cmd-B/I with collapsed caret (pending style)', () => {
     ]);
   });
 
+  it('types plainly at another caret reached before selectionchange reports it', () => {
+    const h = makeRichHarness({ a: { text: 'ab', runs: [{ text: 'ab' }] } });
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    const overlay = getOverlay(h.container)!;
+    placeCaretAtChar(overlay, 2);
+    act(() => pressKey(overlay, 'b', { meta: true }));
+    act(() => { placeCaretAtChar(overlay, 0); dispatchBeforeInput(overlay, 'X'); });
+    act(() => result.current.commitEdit());
+    expect(h.runCommits[0].runs).toEqual([{ text: 'Xab' }]);
+  });
+
   it('pending style stacks bold + italic', () => {
     const h = makeRichHarness({ a: { text: 'a', runs: [{ text: 'a' }] } });
     const { result } = renderHook(() => useTextEdit(h.opts));

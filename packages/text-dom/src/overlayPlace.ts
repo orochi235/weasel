@@ -4,6 +4,7 @@
  * gets a box of its own that scrolls the overlay inside it.
  */
 import { numericWeight, scriptMetricsFor, verticalAlignOffset, type ResolvedTextStyle } from '@weasel-js/text';
+import type { ScreenLength } from '@weasel-js/paint';
 import { ZOOM_PROPERTY } from './domRuns';
 import { baselineDrop } from './overlayBaseline';
 import { overlayAlignEdge } from './overlayDirection';
@@ -64,6 +65,7 @@ export function placeOverlay(
   pose: TextEditScreenPose | null,
   clip: TextEditClipRect | null,
   style: ResolvedTextStyle,
+  tracking?: ScreenLength,
 ): void {
   if (!pose) {
     // Clipped away rather than `display: none`, which would take focus and the caret from the edit.
@@ -80,14 +82,14 @@ export function placeOverlay(
   c.top = `${clip?.y ?? 0}px`;
   c.width = `${clip?.width ?? 0}px`;
   c.height = `${clip?.height ?? 0}px`;
-  const type = typeset(el, style, pose);
+  const type = typeset(el, style, pose, tracking);
   const origin = { x: clip?.x ?? 0, y: clip?.y ?? 0 };
   if (pose.clip) placeScrolled(el, boxes.scroll, pose, pose.clip, origin, style, type, boxes.scroller);
   else placeLoose(el, boxes.scroll, pose, origin, style, type, boxes.scroller);
 }
 
 /** Set the overlay's font size, line height, and letter spacing for `pose`. */
-function typeset(el: HTMLDivElement, style: ResolvedTextStyle, pose: TextEditScreenPose): Type {
+function typeset(el: HTMLDivElement, style: ResolvedTextStyle, pose: TextEditScreenPose, tracking?: ScreenLength): Type {
   // A node-level script draws the glyphs smaller and raised on the line the
   // plain text would hold, so the line height is pinned in pixels of the
   // unscripted size rather than left to scale with the font.
@@ -102,9 +104,13 @@ function typeset(el: HTMLDivElement, style: ResolvedTextStyle, pose: TextEditScr
   // `style.fontSize * zoom`, so their ratio is the world→screen factor; run
   // overrides, which `runsToDom` writes in world units, then stay unscaled,
   // so that path is only correct at zoom 1.
+  // A `{ px }` tracking is screen pixels as the canvas draws it, so it comes out of the transform's scale instead.
+  const px = typeof tracking === 'object' ? tracking.px : undefined;
   const scale =
     pose.zoom !== undefined ? 1 : style.fontSize > 0 ? pose.fontSize / style.fontSize : 1;
-  el.style.letterSpacing = `${style.letterSpacing * scale}px`;
+  el.style.letterSpacing = px === undefined
+    ? `${style.letterSpacing * scale}px`
+    : `${pose.zoom !== undefined ? px / (pose.pxScale ?? pose.zoom) : px}px`;
   return { lineHeight, shift: (script?.shift ?? 0) * pose.fontSize };
 }
 
