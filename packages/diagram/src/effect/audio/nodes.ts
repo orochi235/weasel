@@ -64,6 +64,20 @@ const node = (
   build: (ctx, settings, levels) => make(ctx, { ...settings, ...levels } as never),
 });
 
+const delayNode = node('audio.delay', {}, ['time', 'feedback', 'mix'], createDelayNode);
+const delayTime = AUDIO_STAGE_TYPES.find((t) => t.type === 'audio.delay')?.params?.find((p) => p.id === 'time')?.control;
+const DELAY_LONGEST = delayTime?.kind === 'number' ? delayTime.max ?? 0 : 0;
+
+/** A delay whose longest time covers its stage type's range, and its `time` past that: a time edited past
+ *  the longest a built node takes changes the setting, so the node is rebuilt rather than set. */
+const audioDelay: AudioStageNode = {
+  ...delayNode,
+  settings: (params, sources) => {
+    const time = givenNumber('time', getOwn(params, 'time')) ?? delayNode.levelDefaults!.time ?? 0;
+    return { ...delayNode.settings(params, sources), maxTime: Math.max(DELAY_LONGEST, time) };
+  },
+};
+
 /** The graph node each stage type builds; `audio.output` has none. */
 export const audioStageNodes: AudioStageNodes = {
   'audio.file': {
@@ -79,7 +93,7 @@ export const audioStageNodes: AudioStageNodes = {
   'audio.gain': node('audio.gain', {}, ['gain'], createGainNode),
   'audio.pan': node('audio.pan', {}, ['pan'], createPanNode),
   'audio.filter': node('audio.filter', { type: checkFilterType }, ['frequency', 'Q'], createFilterNode),
-  'audio.delay': node('audio.delay', {}, ['time', 'feedback', 'mix'], createDelayNode),
+  'audio.delay': audioDelay,
   'audio.reverb': node('audio.reverb', { seconds: 'number' }, ['mix'], createReverbNode),
   'audio.compressor': node('audio.compressor', {}, ['threshold', 'ratio'], createCompressorNode),
   'audio.mix': {
