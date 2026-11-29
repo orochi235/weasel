@@ -1,0 +1,282 @@
+{
+ "run": 58,
+ "area": "core.canvas.part1_1",
+ "commit": "4645815d5e2349b993b5716a0063223555cd7c3d",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-29T22:42:30.697Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4645815d5e2349b993b5716a0063223555cd7c3d",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/accentColor.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/accentColor.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/PickHud.tsx",
+      "packages/core/src/canvas/CursorCoordsHud.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/PickHud.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/affordanceAt.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/DrawCanvas.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/GestureReason.tsx",
+      "packages/core/src/canvas/SceneCanvas.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] adapter-resolved derived path turned twice under a rotated container, scour: fixed e8f8fb9f39",
+     "sha": "e8f8fb9f39"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] bare adapter with `composePose` and no `getWorldPose` derives from local poses, scour: fixed 5604ab7678",
+     "sha": "5604ab7678"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] slot `shapes` never reach the painter's ctx, scour: fixed 31460c504d",
+     "sha": "31460c504d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] the `toPose` shim's spread drops a class adapter's prototype methods, scour: fixed e8ca4dc15c",
+     "sha": "e8ca4dc15c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] objects path boxes culled nodes and records origins at the stored pose, scour: fixed 31460c504d",
+     "sha": "31460c504d"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] `cfg.objects` slot never applies level of detail, scour: fixed 31460c504d",
+     "sha": "31460c504d"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] tile source `bounds` passed unbound, scour: fixed 7776f5fb5a",
+     "sha": "7776f5fb5a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `watchThemeOf` stops at a shadow root, scour: fixed f74091ab30",
+     "sha": "f74091ab30"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] theme watch made before mount watches only `<html>`, scour: fixed 01c2bb2df1",
+     "sha": "01c2bb2df1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] adapter pick walk picks an id with no node, scour: fixed cd2510bc62",
+     "sha": "cd2510bc62"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] adapter pick walk picks nodes on a `visible: false` layer, scour: fixed 6ec81fa3cf (its changeset was raised to `minor` in a later commit, since it adds the optional `PickAdapter.getLayers`)",
+     "sha": "6ec81fa3cf"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] dev HUDs go stale when the view moves under a still pointer, scour: fixed 59e9430309",
+     "sha": "59e9430309"
+    },
+    {
+     "id": "D13",
+     "verdict": "not a defect",
+     "line": "[D13] HUD in-canvas test uses the bounding rect while world comes from the layout box, scour: not a defect (`layoutBoxOf` takes `left`/`top` from the bounding rect and its width is `rect.width / scale`, so `0 ≤ (cx − left) / scale ≤ width / scale` is the same test as the rect bounds; for scale, border, or no transform the two always agree, and a rotated canvas breaks the default conversion itself, not just this test)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] `<CanvasView>` chrome hit radii ignore the `targets.*Px` kit settings, scour: fixed 802b7c7851",
+     "sha": "802b7c7851"
+    },
+    {
+     "id": "D15",
+     "verdict": "not a defect",
+     "line": "[D15] `DrawCanvas` resolves a `units: 'world'` background gradient through the view, scour: not a defect (`PaintUnits` defines `'world'` as scene coordinates that follow pan and zoom; \"screen space\" in the `background` doc is the rect it fills, and SceneCanvas's screen-space background fill layer resolves the same paint the same way)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] refusal tag ignores the canvas's `clientToWorld` override, scour: fixed 2ab223d500 (the override has no inverse, so on such a canvas the surface's tag now sits at the pointer's own client point)",
+     "sha": "2ab223d500"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour58-core.canvas.part1_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2655,
+     "total": 2655
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 6.146418200000004,
+   "minutes": 35.52235
+  },
+  {
+   "n": 2,
+   "on": "f49393cda00fab5e188e710ccfff41f1ac6b9153",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/NodeShape.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] nodeShapeEntries' doc misstates the evaluation order (scour): fixed 22848c0e05. The doc now gives the order the code actually uses: high painters, then the kit built-ins, then normal painters, then the path-pose and rect fallbacks. I made the same correction to the `'normal'` priority doc in `nodeShapeRegistry.ts`, which named only the rect fallback. There is no failing test first, because only the doc text changes. The real order is already pinned in `NodeShape.test.ts` and `NodeShape.builtins.test.ts`. The commit carries a patch changeset.",
+     "sha": "22848c0e05"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour58-core.canvas.part1_1-b2",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2720,
+     "total": 2720
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.3748848,
+   "minutes": 7.6309
+  }
+ ]
+}
