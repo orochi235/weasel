@@ -180,14 +180,13 @@ function clusterOptions(g: GraphCluster, transposed: boolean): Record<string, st
   return options;
 }
 
-/** The ELK label for a label's room. ELK has no way to be told a label sits a distance off its wire on one side, so a
- *  label with an `offset` gets a room centered on its wire, wide enough across the ranks for the label that far off on
- *  either side; the diagram then draws it in the half its `offset` names. */
+/** The ELK label for a label's room, centered on its wire, where the diagram draws a label with no `offset`. ELK has
+ *  no way to be told a label sits a distance off its wire on one side, so a label with one gets a room wide enough
+ *  across the ranks for the label that far off on either side; the diagram then draws it in the half `offset` names. */
 function labelRoom(room: EdgeLabelRoom, across: 'width' | 'height'): Pick<ElkLabel, 'width' | 'height' | 'layoutOptions'> {
   const offset = Math.abs(room.offset ?? 0);
-  if (offset === 0) return { width: room.width, height: room.height };
   const size = { width: room.width, height: room.height };
-  size[across] = 2 * (offset + size[across]);
+  if (offset !== 0) size[across] = 2 * (offset + size[across]);
   return { ...size, layoutOptions: { 'elk.edgeLabels.inline': 'true' } };
 }
 
