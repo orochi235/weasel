@@ -23,7 +23,7 @@ import type { CopiesFromPoseFn } from 'core/scene/types';
 import { ownClipOf, type ClipBearing } from './ownClip';
 import { inheritedPaintOf, inheritsPaint, type InheritedPaint } from 'core/scene/inheritedPaint';
 import { rectToPlane, type PlaneMap } from 'core/viewport/parallax';
-import { clipCarrier } from './planeClips';
+import { clipCarrier, copyCarrier } from './planeClips';
 import type { NodeShapes } from './nodeShapeRegistry';
 import { reaches } from './pickReach';
 import type { LodState } from './lod/lodState';
@@ -235,7 +235,7 @@ export function pickWalk<TPose>(
     return at.path ??= pathIntersect(...clips);
   };
 
-  const lookups = { clipOf, copiesOf, carry, common };
+  const lookups = { clipOf, copiesOf, carry, carryCopy: copyCarrier(src.planeOf ?? null), common };
   const parentsOf = (node: PickCandidate<TPose>) => src.parentsOf(node);
   const order = src.order();
   const copying = order.some((n) => typeof n.copiesFromPose === 'function');

@@ -110,3 +110,29 @@ describe('buildSceneTree — a container and its child on different planes', () 
     expect(clipsOf(main.children[0])).toEqual([{ kind: 'rect', x: 0, y: 0, width: 50, height: 50 }]);
   });
 });
+
+describe('buildSceneTree — a copy made on a parallax plane', () => {
+  it('moves a child on another plane by the same move seen from that plane', async () => {
+    const { createLayerPlaneLookup } = await import('./pickWalk');
+    const { planeMatrix, planeToPlane } = await import('core/viewport/parallax');
+    const { multiply, translate } = await import('@weasel-js/geom');
+    const scene = createScene<unknown, 'sky' | 'main', Pose>({
+      systemLayers: [{ id: 'sky', parallax: SKY }, { id: 'main' }],
+    });
+    const shift = translate(100, 0);
+    const group = scene.add({ kind: 'group', layer: 'sky', pose: POSE, data: {}, copiesFromPose: () => [shift] });
+    scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: {}, parent: group });
+    const out = buildSceneTree(sceneToAdapter(scene) as never, (() => []) as never, CAMERA);
+    const transforms: GlMat3[] = [];
+    const walk = (c: DrawCommand): void => {
+      if (c.kind !== 'group') return;
+      if (c.transform) transforms.push(c.transform);
+      c.children.forEach(walk);
+    };
+    walk(out[1]!);
+    const sky = createLayerPlaneLookup(scene.layers as never, CAMERA)('sky');
+    const expected = multiply(multiply(planeMatrix(planeToPlane(sky, null)!), shift), planeMatrix(planeToPlane(null, sky)!));
+    expect(transforms).toHaveLength(1);
+    close(transforms[0]!, mat3.fromAffine(expected));
+  });
+});

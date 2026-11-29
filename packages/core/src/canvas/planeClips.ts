@@ -1,4 +1,4 @@
-import { type Path, transformPath, mat3, type GlMat3 } from '@weasel-js/geom';
+import { type Affine, type Path, multiply, transformPath, mat3, type GlMat3 } from '@weasel-js/geom';
 import { planeMatrix, planeToPlane, type PlaneMap } from 'core/viewport/parallax';
 
 /**
@@ -29,6 +29,22 @@ export function clipCarrier(
     let out = byTarget.get(to);
     if (out === undefined) byTarget.set(to, out = transformPath(clip, planeMatrix(m)));
     return out;
+  };
+}
+
+/** Carries the transform of a copy a container draws, made in the container's plane, into the plane a
+ *  descendant is drawn or picked in: the same move, seen from there. Null `planeOf` passes every copy through. */
+export function copyCarrier(
+  planeOf: ((layer: string) => PlaneMap | null) | null,
+): (copy: Affine, fromLayer: string | undefined, toLayer: string | undefined) => Affine {
+  if (planeOf === null) return (copy) => copy;
+  const mapOf = (layer: string | undefined) => (layer === undefined ? null : planeOf(layer));
+  return (copy, fromLayer, toLayer) => {
+    const from = mapOf(fromLayer);
+    const to = mapOf(toLayer);
+    const there = planeToPlane(from, to);
+    if (there === null) return copy;
+    return multiply(multiply(planeMatrix(there), copy), planeMatrix(planeToPlane(to, from)!));
   };
 }
 
