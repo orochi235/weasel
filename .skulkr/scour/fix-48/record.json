@@ -1,0 +1,180 @@
+{
+ "run": 48,
+ "area": "hud",
+ "commit": "f0d0c53e76d444ede35903f254b73bc71545f272",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-11-29T09:56:59.408Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f0d0c53e76d444ede35903f254b73bc71545f272",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/hud/src/openPresses.ts",
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/openPresses.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/domFocus.ts",
+      "packages/hud/src/textInputHost.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/textInputHost.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/glyph.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/glyph.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/accessibleMirror.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/attach.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/react/useHud.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour) A pointer released or canceled anywhere closed every open HUD press: fixed eef662d0be. Each press now remembers which window and pointer opened it, and a release closes only that pointer's presses. A window blur still closes them all.",
+     "sha": "eef662d0be"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour) A release's queued cleanup still ran after the canvas detached: fixed eef662d0be. Unwatching now clears that queued cleanup. Same commit as D1, trailer `Defect: D1, D7`.",
+     "sha": "eef662d0be"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour) A drag kept calling a widget removed or disposed mid-drag: fixed 4bd7c8a. Each move and the end first check that the widget is still on its HUD and not disposed.",
+     "sha": "4bd7c8a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour) A failed attach left its surface key in the contribution's set: fixed 613e3eae8b. The key is now added only after `attachHud` returns. The finding's stated harm, the loupe treating that canvas as live, can't happen today: `loupeAimActions` reads the set only for a contribution built without a HUD, and `attachHud` runs only with one. What actually happened is that the set kept holding the key, which can be the canvas element. That isn't observable from a test, so this fix has no failing test and no changeset.",
+     "sha": "613e3eae8b"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour) Switching apps or windows dropped HUD focus and ended a text edit: fixed (commit \"keep HUD focus and a text edit through a window switch\"). Both blur handlers now ignore a blur that leaves their element as the document's active element.",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour) The hidden IME input stayed put when the canvas moved on the page: fixed c382e0c89c. While an edit runs, a scroll, a window resize, or the canvas's own resize places it again.",
+     "sha": "c382e0c89c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour) A closing tag whose opening tag the regex missed popped the parent group: fixed a33e94a3e4. Opening tags now match whatever their attributes look like, and attributes may use either quote and have spaces around `=`.",
+     "sha": "a33e94a3e4"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour) `glyphCommands` hard-coded the icon frame and stroke width: fixed 5f4c4d835a. It now uses `ICON_FRAME` and `ICON_STROKE` from `@weasel-js/icons`. The values are the same today, so there is no failing test and no changeset.",
+     "sha": "5f4c4d835a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour) The accessibility mirror erased the canvas's own `aria-owns` and `aria-activedescendant`: fixed (commit \"keep the canvas's own aria-owns and aria-activedescendant under the HUD mirror\"). It keeps them, adds its tree after the canvas's own `aria-owns`, and puts them back when it clears or detaches.",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour) The layer cache called widget deps without `focusVisible`: fixed (commit \"pass focusVisible to widget deps in the HUD layer's own deps\").",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour) `useHud` ignored a new ref object: fixed (commit \"reattach useHud when it is handed a different canvas ref\"). `canvasRef` is now in the effect's dependencies.",
+     "sha": null
+    }
+   ],
+   "commits": 11,
+   "branch": "scour48-hud-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 88,
+     "total": 88
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.090995,
+   "minutes": 17.5392
+  }
+ ]
+}
