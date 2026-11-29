@@ -18,7 +18,7 @@ export function PipelineWorkspace({ pipeline, look, setLook }: {
   setLook: (look: EditorLook) => void;
 }): ReactElement {
   const direction = useLookCommands(look, setLook);
-  usePipelinePageCommands(pipeline);
+  usePipelinePageCommands(pipeline, look);
   const { doc, change } = pipeline;
   const { run, rows } = usePipelineRun(doc.pipeline);
   const options = useMemo(() => ({ ...rows, direction }), [rows, direction]);
