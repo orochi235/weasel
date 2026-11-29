@@ -2,6 +2,6 @@
 '@weasel-js/hud': patch
 ---
 
-A HUD on a canvas that sets its own `aria-owns` or `aria-activedescendant` keeps those values, adding its own while a widget with an accessible tree is focused.
+A HUD keeps a canvas's own `aria-owns` and `aria-activedescendant`, adding its own while a widget with an accessible tree is focused.
 
 <!-- entry: fix -->
