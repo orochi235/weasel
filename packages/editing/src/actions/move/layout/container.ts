@@ -2,7 +2,7 @@ import { pathContainsPoint, rectContainsPointHalfOpen, type Rect } from '@weasel
 import type { NodeId, Scene, StrategyView } from '@weasel-js/core';
 import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy } from '@weasel-js/core/engine';
-import { planeOf } from '@weasel-js/core';
+import { planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
 import { carryDragged, type DraggedChild } from './dragged';
 import { containerView, contentBoxOf, draggedInView } from './view';
@@ -19,7 +19,6 @@ export interface Candidate {
   /** The container as its strategy sees it: upright, in its own frame. */
   view: StrategyView<unknown>;
   layout: LayoutStrategy<unknown>;
-  zPath: number[];
   depth: number;
   /** The edited plane into this container's. */
   plane: PlaneMap | null;
@@ -45,25 +44,16 @@ function chooseContainer(
   mode: LayoutDropTargetMode,
   candidates: readonly Candidate[],
 ): Candidate | null {
+  // Painted last wins ties, in the scene's own render order — which crosses
+  // subtrees and layers, where a sibling-index path cannot.
+  const z = renderOrderCompare(scene);
+  const above = (c: Candidate, d: Candidate) => z(c.id, d.id) > 0;
   let dest: Candidate | null = null;
-  if (mode === 'topmost') {
-    // Painted last wins, in the scene's own render order — which crosses
-    // subtrees and layers, where a sibling-index path cannot.
-    const byId = new Map<NodeId, Candidate>(candidates.map((c) => [c.id, c]));
-    for (const id of scene.renderOrder()) dest = byId.get(id) ?? dest;
-  } else {
-    // Deepest wins; sibling-index path breaks ties (higher z = later index).
-    for (const c of candidates) {
-      if (dest === null) { dest = c; continue; }
-      if (c.depth > dest.depth) { dest = c; continue; }
-      if (c.depth < dest.depth) continue;
-      let cAfter = false;
-      for (let i = 0; i < c.zPath.length; i++) {
-        if (c.zPath[i] > dest.zPath[i]) { cAfter = true; break; }
-        if (c.zPath[i] < dest.zPath[i]) { cAfter = false; break; }
-      }
-      if (cAfter) dest = c;
-    }
+  for (const c of candidates) {
+    if (dest === null) { dest = c; continue; }
+    // Innermost: deepest wins, then the one painted over the other.
+    if (mode !== 'topmost' && c.depth !== dest.depth) { if (c.depth > dest.depth) dest = c; continue; }
+    if (above(c, dest)) dest = c;
   }
   return dest;
 }
@@ -122,7 +112,6 @@ export function pickContainer(
       content,
       view,
       layout,
-      zPath,
       depth: zPath.length,
       plane,
       ...(refused !== null ? { refused } : {}),
