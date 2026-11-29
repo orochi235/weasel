@@ -138,6 +138,7 @@ export function useTextEdit(
       stopFollowing();
       stopListening();
       placeRef.current = () => {};
+      focusRef.current = null;
       opened.remove();
       overlayRef.current = null;
       historyRef.current = null;
