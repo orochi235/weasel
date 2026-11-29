@@ -299,10 +299,14 @@ export interface Dispatcher {
    *
    * If a UI-driven handle for the same `actionId` is already in flight,
    * it is committed (`end('commit')`) before the new one starts.
+   *
+   * `action` is the descriptor to start, when the caller has already
+   * resolved and admitted one; otherwise `getAction` looks `actionId` up.
    */
   beginUiOngoing(
     actionId: string,
     deps: ActionDeps,
     params?: Record<string, unknown>,
+    action?: Action,
   ): UiOngoingControl | null;
 }

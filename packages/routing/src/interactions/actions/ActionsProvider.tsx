@@ -322,7 +322,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const given = params as Record<string, unknown> | undefined;
       const deps = leaf.depsOf(a);
       if (!checkEnabled(a, deps, pointOf(given), given).enabled) return null;
-      return disp.beginUiOngoing(id, deps, given) as UiOngoingControl<InvokeParams<Id>> | null;
+      return disp.beginUiOngoing(id, deps, given, a) as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
     isActive: () => this.isActive(),
