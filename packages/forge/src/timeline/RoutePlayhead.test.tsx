@@ -1,0 +1,48 @@
+import { type ClockHandle, createClock } from '@weasel-js/clock';
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const lab = vi.hoisted(() => ({
+  trials: [] as { id: string; instrumentName: string }[],
+  focusedTrialId: null as string | null,
+  handles: new Map<string, unknown>(),
+}));
+
+vi.mock('@weasel-js/labkit', () => ({
+  useLabContext: () => lab,
+  useTrialClockHandle: (id: string) => lab.handles.get(id) ?? null,
+}));
+
+const { RoutePlayhead } = await import('./RoutePlayhead');
+
+/** Moves the hash to `hash` and tells the page, as following a link does. */
+function go(hash: string): void {
+  act(() => {
+    history.replaceState(null, '', hash);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
+describe('RoutePlayhead', () => {
+  let a: ClockHandle;
+  beforeEach(() => {
+    a = createClock({ duration: 5000 });
+    lab.trials = [
+      { id: 'ta', instrumentName: 'a' },
+      { id: 'tb', instrumentName: 'b' },
+    ];
+    lab.handles = new Map([['ta', a]]);
+    history.replaceState(null, '', '#/');
+  });
+  afterEach(cleanup);
+
+  it('pauses a playing clock at a URL time it already shows', () => {
+    a.clock.seek(1500);
+    a.clock.rate = 1;
+    history.replaceState(null, '', '#/a?t=1.5');
+    render(<RoutePlayhead />);
+    expect(a.clock.rate).toBe(0);
+    expect(a.clock.elapsed).toBe(1500);
+    expect(location.hash).toBe('#/a?t=1.5');
+  });
+});

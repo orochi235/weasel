@@ -29,7 +29,7 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
       const t = readPlayheadParam();
       hold?.release();
       hold = null;
-      if (t === null || t === shownTime(clock)) return;
+      if (t === null || (clock.rate === 0 && t === shownTime(clock))) return;
       off?.();
       hold = holdAt(handle, t);
       if (off) off = clock.subscribe(toUrl);
