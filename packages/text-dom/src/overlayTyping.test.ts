@@ -4,12 +4,13 @@ import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
 import { domToRuns, runsToDom } from './domRuns';
 import { typingHandlers, type TypingHost } from './overlayTyping';
 
-function mount(pending: RunStylePatch = {}) {
+/** Typing handlers over a fresh overlay, with `pending` armed at the caret `armedAt`. */
+function mount(pending: RunStylePatch = {}, armedAt = 2) {
   const overlay = document.createElement('div');
   overlay.setAttribute('contenteditable', 'true');
   document.body.appendChild(overlay);
   const host: TypingHost = {
-    pending: () => pending,
+    pending: (at) => (at === armedAt ? pending : {}),
     base: () => DEFAULT_TEXT_STYLE,
     lastRange: () => null,
     onWritten: vi.fn(),
@@ -96,6 +97,24 @@ describe('typingHandlers', () => {
     expect(domToRuns(overlay)).toEqual([{ text: 'ab' }, { text: 'X', bold: true }]);
     expect(host.onWritten).toHaveBeenCalledWith({ start: 3, end: 3 });
     expect(host.onEdited).toHaveBeenCalledTimes(1);
+  });
+
+  it('types plainly at a caret other than the one a style was armed at', () => {
+    const { overlay, onBeforeInput } = mount({ bold: true }, 2);
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 0);
+    const ev = insertText('X');
+    onBeforeInput(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(domToRuns(overlay)).toEqual([{ text: 'ab' }]);
+  });
+
+  it('pastes plainly at a caret other than the one a style was armed at', () => {
+    const { overlay, onBeforeInput } = mount({ bold: true }, 2);
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 0);
+    onBeforeInput(paste('insertFromPaste', { 'text/plain': 'X' }));
+    expect(domToRuns(overlay)).toEqual([{ text: 'Xab' }]);
   });
 
   it('keeps the styling of the run an armed style types into', () => {

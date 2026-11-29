@@ -76,5 +76,9 @@ export function usePendingStyle() {
     pendingAtRef.current = null;
     setPendingStyle(NO_PENDING);
   }, []);
-  return { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending };
+  /** The style armed for the next character at the caret `at`: none when it was armed at another caret. */
+  const pendingAt = useCallback((at: number): RunStylePatch => (
+    at === pendingAtRef.current ? pendingRef.current : NO_PENDING
+  ), []);
+  return { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt };
 }

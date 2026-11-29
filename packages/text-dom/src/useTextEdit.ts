@@ -44,7 +44,7 @@ export function useTextEdit(
   const follow = useOverlayFollow();
   const initialCaretRef = useRef<number | 'all' | 'end'>('all');
   const draftRef = useRef<EditDraft | null>(null);
-  const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending } = usePendingStyle();
+  const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle();
   const historyRef = useRef<OverlayHistory | null>(null);
   const { selection, rangeStyle, selectionRef, publishRange, syncSelection, clearSelection } =
     usePublishedRange(overlayRef, pendingAtRef, dropPending, editingIdRef, inheritedOf);
@@ -100,7 +100,7 @@ export function useTextEdit(
 
     const { history, typing } = createOverlayEdits(overlay, {
       holder: draft.holder,
-      pending: () => pendingRef.current,
+      pending: pendingAt,
       base: () => baseRef.current,
       lastRange: () => selectionRef.current,
       nodeStyle: () => nodeStyleRef.current,
@@ -133,7 +133,7 @@ export function useTextEdit(
       clearSelection();
     };
   }, [editingId, session, opts.container, optsRef, takeCarry, stashCarry, commit, cancelEdit, syncSelection, clearSelection,
-      follow, toggleStyle, dropPending, armPending, publishRange, holdNodeStyle, sendDraft, restyleNode, pendingRef,
+      follow, toggleStyle, dropPending, armPending, publishRange, holdNodeStyle, sendDraft, restyleNode, pendingAt,
       selectionRef, baseRef, nodeStyleRef, placeRef, focusRef, styleOf]);
 
   return {
