@@ -83,14 +83,17 @@ export function exportRegions(
 /** The keys every format reads, {@link ExportOptions}'s. */
 const SHARED_OPTIONS: readonly (keyof ExportOptions)[] = ['background', 'onDiagnostic', 'strict'];
 
-const warnedOptions = new Set<string>();
+// Keyed by the format object, so an override registered under the same id warns for itself.
+let warnedOptions = new WeakMap<ExportFormat, Set<string>>();
 
 function warnUnreadOptions(format: ExportFormat, opts: Readonly<Record<string, unknown>>): void {
   if (!format.options || !isDev()) return;
   const reads = new Set<string>([...SHARED_OPTIONS, ...format.options]);
+  let warned = warnedOptions.get(format);
+  if (warned === undefined) warnedOptions.set(format, warned = new Set());
   for (const key of Object.keys(opts)) {
-    if (opts[key] === undefined || reads.has(key) || warnedOptions.has(`${format.id}\0${key}`)) continue;
-    warnedOptions.add(`${format.id}\0${key}`);
+    if (opts[key] === undefined || reads.has(key) || warned.has(key)) continue;
+    warned.add(key);
     console.warn(
       `exportRegions: the "${format.id}" format does not read the option "${key}", so it is ignored ` +
       `(it reads: ${[...reads].join(', ')}). Check the spelling, or whether another format takes it.`,
@@ -122,5 +125,5 @@ export function _resetExportFormatsForTests(): void {
   FORMATS.clear();
   builtInsRegistered = false;
   listed = null;
-  warnedOptions.clear();
+  warnedOptions = new WeakMap();
 }

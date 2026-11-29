@@ -82,6 +82,16 @@ describe('raster export diagnostics', () => {
     for (const d of heard) expect(d.message).toContain(d.subject);
   });
 
+  it('names what the plan it writes draws without, though the plan it warmed lacked it', async () => {
+    const { scene, page } = lossyScene();
+    let paints = 0;
+    lossyPainter((pose) => paints++ === 0 ? [] : [
+      { kind: 'path', path: { kind: 'rect', x: pose.x, y: pose.y, width: 5, height: 5 }, fill: { paint: { kind: 'test:late' } as never } },
+    ]);
+    const heard = await heardIn(scene, page);
+    expect(heard.map((d) => [d.kind, d.subject])).toEqual([['paint-kind', 'test:late']]);
+  });
+
   it('reports nothing for a complete export', async () => {
     const { scene, pages } = plainScene();
     const heard: RenderDiagnostic[] = [];
