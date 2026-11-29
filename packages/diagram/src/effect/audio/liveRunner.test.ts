@@ -324,6 +324,19 @@ describe('createLiveAudioRunner', () => {
     expect(graph.applies.flat().filter((p) => p.kind === 'remove')).toHaveLength(1);
   });
 
+  it('plays, and blames the stage, when one source fails to start and the rest start', async () => {
+    const { runner, graph } = setup();
+    const fail = new Error('@weasel-js/audio: node "osc" failed to start');
+    graph.start = () => { throw fail; };
+    await expect(runner.play()).rejects.toBe(fail);
+    expect(runner.state.playing).toBe(true);
+    expect(runner.state.run?.stages.osc?.error).toBe(fail.message);
+    runner.pause();
+    graph.start = () => {};
+    await runner.play();
+    expect(runner.state.run?.stages.osc?.error).toBeUndefined();
+  });
+
   it('starts nothing when a pause or reset comes while play waits on the unlock', async () => {
     const { runner, engine, graphs } = setup();
     let unlocked = () => {};
