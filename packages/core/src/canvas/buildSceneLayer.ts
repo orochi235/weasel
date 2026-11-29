@@ -211,7 +211,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   });
   /** One node's paint, wrapped, with its box and origin recorded where a debug sink asks. */
   const paintOne = (obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null): DrawCommand[] => {
-    const cmds = drawOne!(obj, pose, v, ctxIn(v, dims.dpr, rung));
+    const cmds = drawOne(obj, pose, v, ctxIn(v, dims.dpr, rung));
     if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
     return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
   };
@@ -222,7 +222,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const debugSink = debugSinkFrom(data);
       const hidden = hideIds();
       const a = adapter;
-      if (a && cfg.objects === undefined && drawOne) {
+      if (a && cfg.objects === undefined) {
         const filteredDrawOne = (obj: TNode, pose: TPose, v: View, rung?: string): DrawCommand[] =>
           (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink));
         // Honor cfg.toPose on the hierarchical path by shimming getPose on the adapter,
@@ -247,24 +247,24 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           view,
           cfg.shapes,
           prunedIn(dims),
-          lodFor(dims) as Parameters<typeof buildSceneTree>[10],
+          lodFor(dims) as unknown as Parameters<typeof buildSceneTree>[10],
         );
         return finish(postProcess ? postProcess(tree, view, dims) : tree, view, dims);
       }
       // `cfg.objects`: the caller's own list, which has no scene layers to split by.
       const children: DrawCommand[] = [];
       const culled = culledIn(view, dims);
-      const lod = drawOne ? lodFor(dims) : undefined;
+      const lod = lodFor(dims);
       for (const obj of cfg.objects ?? []) {
-        if (!drawOne || (hidden && hidden.has(obj.id))) continue;
+        if (hidden && hidden.has(obj.id)) continue;
         const pose: TPose = toPose(obj);
-        const pick = lod?.pick(obj as TNode & LadderNode, pose, view) ?? null;
+        const pick = lod.pick(obj as TNode & LadderNode, pose, view) ?? null;
         if (pick?.rung === 'none') continue;
         const at = drawnAt(obj, pose);
         if (culled?.(obj, at)) continue;
         for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink)) children.push(cmd);
       }
-      lod?.end();
+      lod.end();
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
       return finish(postProcess ? postProcess(children, view, dims) : children, view, dims);
     },
