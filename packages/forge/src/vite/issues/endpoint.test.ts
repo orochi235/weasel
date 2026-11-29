@@ -241,4 +241,9 @@ describe('serveIssues for a page that is not this server', () => {
     expect((await at({ server: { origin: 'http://other.example.test' } })).status).toBe(403);
   });
 
+  it('matches only its own path, not one a leading // turns into a host', async () => {
+    const gh = answering({ stdout: '[]' });
+    expect((await get('//anything/__forge/issues?component=Button', gh)).status).toBe(404);
+    expect((await get('/__forge/issues?component=Button', gh)).status).toBe(200);
+  });
 });

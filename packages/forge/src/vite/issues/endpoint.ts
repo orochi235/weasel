@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import type { ServerResponse } from 'node:http';
 import type { ViteDevServer } from 'vite';
-import { ownHost, ownOrigin, protocolOf } from '../capture/endpoint.ts';
+import { ownHost, ownOrigin, protocolOf, requestPath } from '../capture/endpoint.ts';
 import { type Git, runGit } from '../history.ts';
 import { type ForgeIssue, ISSUE_LIMIT, ISSUES_PATH, type IssueRepo, type IssuesAnswer, issueLabel } from './answer.ts';
 
@@ -155,15 +155,15 @@ export function serveIssues(
   };
 
   server.middlewares.use((req, res, next) => {
-    const url = new URL(req.url ?? '/', 'http://forge.invalid');
-    if (url.pathname !== `${base}${ISSUES_PATH}`) return next();
+    if (requestPath(req.url) !== `${base}${ISSUES_PATH}`) return next();
     if (req.method !== 'GET') return next();
     const protocol = protocolOf(req);
     const origin = req.headers.origin;
     if (!ownHost(req, protocol, server) || (origin !== undefined && !ownOrigin(origin, req, protocol, server))) {
       return json(res, 403, { error: 'issues are only listed for this server’s own pages' });
     }
-    const component = url.searchParams.get('component')?.trim();
+    const query = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '';
+    const component = new URLSearchParams(query).get('component')?.trim();
     if (!component) return json(res, 400, { error: 'name a component: ?component=<name>' });
     // gh reads `--label` as comma-separated values, and the search link quotes the label.
     if (/[,"\p{Cc}]/u.test(component)) return json(res, 400, { error: 'a component name holds no comma, quote, or control character' });

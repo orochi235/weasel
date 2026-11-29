@@ -122,6 +122,10 @@ export function ownHost(req: IncomingMessage, protocol: string, server: Pick<Vit
   return printed.some((u) => new URL(u).hostname === name);
 }
 
+/** A request URL's path, without its query: what an endpoint matches its own path against. Never parsed as a URL,
+ *  which reads a path starting `//` as a host. */
+export const requestPath = (url: string | undefined): string => (url ?? '/').split('?')[0] ?? '/';
+
 const json = (res: ServerResponse, status: number, body: unknown) => {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
@@ -230,7 +234,7 @@ export function serveCapture(
   };
 
   server.middlewares.use((req, res, next) => {
-    if (req.url?.split('?')[0] !== `${base}${CAPTURE_PATH}`) return next();
+    if (requestPath(req.url) !== `${base}${CAPTURE_PATH}`) return next();
     if (req.method === 'GET') return void status(res).catch(next);
     if (req.method === 'POST') return void capture(req, res).catch(next);
     next();
