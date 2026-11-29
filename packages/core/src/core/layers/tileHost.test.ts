@@ -81,6 +81,19 @@ describe('a tiled layer', () => {
     expect(asked).toBeGreaterThan(0);
   });
 
+  it('shares one tile budget across its layers, so a later layer bakes nothing once it is spent', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 4 }, () => 0);
+    const layers = Array.from({ length: 6 }, (_, i) => ({ ...tiledLayer({ tilePx: 64, bounds: () => [0, 0, 2000, 2000] }, []), id: `l${i}` }));
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    for (let f = 0; f < 3; f++) {
+      const before = baker.baked;
+      drawLayers(layers, null, {}, undefined, view, DIMS, undefined, undefined, undefined, undefined, false, host);
+      expect(baker.baked - before).toBeLessThanOrEqual(4);
+      expect(host.stats().baked).toBeLessThanOrEqual(4);
+    }
+  });
+
   it('stales every tile when its deps move, and bakes them again', () => {
     const baker = fakeBaker();
     const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);

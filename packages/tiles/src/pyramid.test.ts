@@ -61,6 +61,15 @@ describe('TilePyramid', () => {
     }
   });
 
+  it('bakes nothing at a budget of no tiles, and still owes them', () => {
+    const { pyramid } = setup();
+    let asked = 0;
+    const frame = pyramid.run(view(0, 0, 1, 400, 300), 0, () => (asked++, null), { ...budget, tiles: 0 });
+    expect(asked).toBe(0);
+    expect(frame.baked).toBe(0);
+    expect(frame.pending).toBeGreaterThan(0);
+  });
+
   it('frees every payload it drops, and nothing it still holds', () => {
     const { pyramid, made, bake } = setup(20 * TILE_BYTES);
     for (let f = 0; f < 300; f++) pyramid.run(view(f * 37, f * 11, 1 + (f % 7)), f, bake, budget);

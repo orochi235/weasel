@@ -32,11 +32,11 @@ export interface TileFrame<K, P> {
   readonly stale: readonly K[];
 }
 
-/** How much a frame may bake: at least one tile whenever any is wanted. */
+/** How much a frame may bake: at least one tile whenever any is wanted, however short `ms` is, unless `tiles` is 0. */
 export interface TileBudget {
   /** Milliseconds of `clock` to spend. */
   readonly ms: number;
-  /** The most tiles, which caps the GPU work the clock cannot see. */
+  /** The most tiles, which caps the GPU work the clock cannot see. At 0 the frame bakes nothing. */
   readonly tiles: number;
   readonly clock: () => number;
 }
@@ -125,7 +125,7 @@ export class TilePyramid<K, V, P> {
     let baked = 0, unfinished = 0;
     const start = budget.clock();
     for (const key of order) {
-      if (baked > 0 && (baked >= budget.tiles || budget.clock() - start >= budget.ms)) break;
+      if (baked >= budget.tiles || (baked > 0 && budget.clock() - start >= budget.ms)) break;
       const payload = bake(key);
       baked++;
       if (payload === null) {
