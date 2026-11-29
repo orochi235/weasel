@@ -11,6 +11,8 @@ export interface CommitInput {
   delta: { dx: number; dy: number };
   /** Where the pointer was let go, or the last move's point when the end carried none. */
   at: { x: number; y: number };
+  /** Called once the behaviors are about to hear `onEnd`. */
+  told?: () => void;
 }
 
 /** What the behaviors answer for the commit: ops, `null` to abort, or
@@ -19,12 +21,14 @@ function endBehaviors(
   session: MoveSession,
   delta: { dx: number; dy: number },
   at: { x: number; y: number },
+  told: (() => void) | undefined,
 ): Op[] | null | undefined {
   const { dx, dy } = delta;
   const gctx = session.gestureCtx;
   for (const [id, ori] of session.startPoses) {
     gctx.current.set(id as string, draggedStoredPose(session, id, ori, dx, dy));
   }
+  told?.();
   return reduceBehaviorEnd(session.behaviors, gctx, {
     translateOps: (ids) => rootTranslateOps(session, ids, delta),
     pointer: at,
@@ -53,7 +57,7 @@ export function commitMove(input: CommitInput): boolean {
   };
 
   // Behavior pipeline owns the commit if any behavior returns non-undefined.
-  const answer = endBehaviors(session, { dx, dy }, at);
+  const answer = endBehaviors(session, { dx, dy }, at, input.told);
   if (answer === null) return false;           // abort (e.g. snap-back)
   if (answer !== undefined) return commitOps(answer);
 

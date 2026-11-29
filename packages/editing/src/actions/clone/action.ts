@@ -269,6 +269,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
               else if (committed) forgetTransform(scene);
             } else runBehaviorCancel(behaviors.list, behaviors.gctx);
           } finally {
+            behaviors.gctx.refresh = undefined;
             snap.snap?.end();
             scratch.previews.clear();
             runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
