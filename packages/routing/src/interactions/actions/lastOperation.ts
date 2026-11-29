@@ -272,7 +272,7 @@ export class LastOperationKeeper implements LastOperationStore {
       if (entry !== null && out !== 'pass') {
         const op = { id: action.id, label: schema.name || action.label, schema, values };
         const keep = (v: Readonly<Record<string, unknown>>) => host.keep(action.id, v);
-        const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(given, v));
+        const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(resolved, v));
         this.hold({ op, gesture: false, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
       }
       return out;
