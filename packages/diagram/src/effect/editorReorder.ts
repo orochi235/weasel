@@ -26,6 +26,8 @@ export interface ReorderSource {
   laneOrder: LookOrder | undefined;
   /** A scene node's box as drawn. */
   boxOf: (id: string) => Rect | undefined;
+  /** The lane types the look draws first: the doc's `laneOrder`, or the `lanes` look's options' `lanes`. */
+  lanesFirst?: readonly string[];
   onChange: (next: EffectDoc, label: string) => void;
 }
 
@@ -103,10 +105,14 @@ export function clusterMove(doc: EffectDoc, order: LookOrder, units: readonly st
   return dropInGap(doc, chain, drawn, to, (t) => moveRunInChain(wired, chain[i]!, chain[j]!, t));
 }
 
-/** The doc with the lane order the drag leaves. */
-export function laneMove(doc: EffectDoc, order: LookOrder, move: ReorderMove): EffectDoc {
-  const types = order.items.flatMap((i) => laneTypeOf(i.id) ?? []);
-  return setLaneOrder(doc, moveItems(types, [move.from], move.to));
+/** The doc with the lane order the drag leaves. The drawn lanes take the places they held
+ *  in `first`, the order the look started from, and its types with no lane drawn keep theirs. */
+export function laneMove(doc: EffectDoc, order: LookOrder, move: ReorderMove, first: readonly string[] = doc.laneOrder ?? []): EffectDoc {
+  const moved = moveItems(order.items.flatMap((i) => laneTypeOf(i.id) ?? []), [move.from], move.to);
+  const drawn = new Set(moved);
+  let k = 0;
+  const kept = [...new Set(first)].map((t) => (drawn.has(t) ? moved[k++]! : t));
+  return setLaneOrder(doc, [...kept, ...moved.slice(k)]);
 }
 
 /** The drawn units a move was made among, as they stood before it. */
@@ -157,9 +163,9 @@ export function createEditorReorderContributions(now: () => ReorderSource): Cont
       label: 'Reorder lanes',
       slots: () => slotsOf(now().laneOrder, now().boxOf),
       commit: (move) => {
-        const { doc, laneOrder, boxOf, onChange } = now();
+        const { doc, laneOrder, boxOf, lanesFirst, onChange } = now();
         const drawn = drawnOrder(laneOrder, boxOf);
-        if (drawn !== undefined) onChange(laneMove(doc, drawn, move), 'Reorder lanes');
+        if (drawn !== undefined) onChange(laneMove(doc, drawn, move, lanesFirst), 'Reorder lanes');
       },
     }),
     clusterReorder(now),
