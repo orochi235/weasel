@@ -35,6 +35,22 @@ describe('ModeBreadcrumb', () => {
     expect(onCommit).toHaveBeenCalled();
   });
 
+  it("draws the mode's own commit and cancel keys, and none where it declares none", () => {
+    const keyed = { ...FREE_TRANSFORM, commit: { shortcut: 'K' }, cancel: { shortcut: 'Q' } };
+    const { unmount } = renderWithIcons(
+      <ModeBreadcrumb mode={keyed} targetLabel={null} onExit={vi.fn()} onCommit={vi.fn()} onCancel={vi.fn()} />
+    );
+    expect(screen.getByRole('button', { name: /commit/i }).textContent).toContain('K');
+    expect(screen.getByRole('button', { name: /cancel/i }).textContent).toContain('Q');
+    unmount();
+    const bare = { ...FREE_TRANSFORM, commit: {}, cancel: {} };
+    renderWithIcons(
+      <ModeBreadcrumb mode={bare} targetLabel={null} onExit={vi.fn()} onCommit={vi.fn()} onCancel={vi.fn()} />
+    );
+    expect(screen.getByRole('button', { name: /commit/i }).textContent).toBe('Commit');
+    expect(screen.getByRole('button', { name: /cancel/i }).textContent).toBe('Cancel');
+  });
+
   it('omits target label when null', () => {
     renderWithIcons(
       <ModeBreadcrumb mode={FREE_TRANSFORM} targetLabel={null} onExit={vi.fn()} onCommit={vi.fn()} onCancel={vi.fn()} />

@@ -133,6 +133,18 @@ describe('createModeMachine', () => {
     expect(() => m.enterMode('free-transform', { targetId: 'b' })).toThrow();
   });
 
+  it('an initial mode other than normal opens its session, so leaving it closes one', () => {
+    const state = { n: 0 };
+    const history = createHistory(state);
+    const m = createModeMachine({ modes: DEFAULT_MODES, history, initial: 'free-transform', initialTargetId: 'sel' });
+    expect(m.registry.current().id).toBe('free-transform');
+    expect(m.getActiveTargetId()).toBe('sel');
+    m.getActiveJournal()!.applyOps([{ apply: () => { state.n += 1; }, invert: () => ({ apply: () => { state.n -= 1; }, invert: () => { throw new Error(); } }) }], 'bump');
+    m.cancelMode();
+    expect(m.registry.current().id).toBe('normal');
+    expect(state.n).toBe(0);
+  });
+
   it('enterMode("normal") is a no-op', () => {
     const { m } = counter();
     m.enterMode('normal', {});
@@ -173,5 +185,45 @@ describe('soft modes with journalSoftModes off', () => {
     const { m } = counter(() => false);
     m.enterMode('free-transform', { targetId: 'sel' });
     expect(m.getActiveJournal()).not.toBe(null);
+  });
+
+  it('discardMode takes back an edit that would coalesce into the entry made before the mode', () => {
+    const { state, history, m } = counter(() => false);
+    const add = (by: number): Op => ({ apply: () => { state.n += by; }, invert: () => add(-by) });
+    const nudge = (by: number): void => {
+      state.n += by;
+      history.recordEntry([add(by)], 'nudge', { coalesceKey: 'nudge' });
+    };
+    nudge(1);
+    m.enterMode('path-edit', { targetId: 'p' });
+    nudge(10);
+    m.discardMode();
+    expect(state.n).toBe(1);
+  });
+
+  it('discardMode returns to the state at entry when the mode undid entries made before it', () => {
+    const { state, m, bump, history } = counter(() => false);
+    bump(1);
+    bump(2);
+    m.enterMode('path-edit', { targetId: 'p' });
+    history.undo();
+    history.undo();
+    bump(10);
+    m.discardMode();
+    expect(state.n).toBe(3);
+    history.undo();
+    expect(state.n).toBe(1);
+  });
+
+  it('discardMode leaves nothing to redo, as it does with a journal', () => {
+    for (const journal of [true, false]) {
+      const { state, history, m, bump } = counter(() => journal);
+      bump(1);
+      m.enterMode('path-edit', { targetId: 'p' });
+      bump(10);
+      m.discardMode();
+      expect(history.canRedo()).toBe(false);
+      expect(state.n).toBe(1);
+    }
   });
 });
