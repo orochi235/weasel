@@ -380,6 +380,11 @@ describe('PrefConditionEditor inside an entry', () => {
     expect(within(row(1)).getByRole('button', { name: /pref/ })).toHaveTextContent('Mode this Phase: mode');
   });
 
+  it('offers no field of the entry when the excluded path is the entry itself', () => {
+    renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases} exclude={['phases.*']} value={undefined} onChange={() => {}} />);
+    expect(offered(group(), /Add a condition/)).toEqual(['Mode mode', 'Phases phases']);
+  });
+
   it('says what is wrong with a test of the entry where there is no entry, or no such field', () => {
     openEntry({ from: 'item', path: 'gone' });
     expect(row(1)).toHaveAttribute('data-invalid');

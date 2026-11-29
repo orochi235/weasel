@@ -24,8 +24,12 @@ function excluded(found: ConditionLeaf, exclude: readonly string[], group: strin
     return exclude.some((out) => beneath(at, out));
   }
   return exclude.some((out) => {
-    const at = out.lastIndexOf(ENTRY_STEP);
-    return at >= 0 && beneath(found.path, out.slice(at + ENTRY_STEP.length));
+    // A path ending at the entry (`phases.*`) names all of it.
+    const through = `${out}.`;
+    const at = through.lastIndexOf(ENTRY_STEP);
+    if (at < 0) return false;
+    const field = through.slice(at + ENTRY_STEP.length, -1);
+    return field === '' || beneath(found.path, field);
   });
 }
 
@@ -46,8 +50,8 @@ export interface PrefConditionEditorProps {
   /**
    * Value paths no row is offered: the pref at one, and every pref beneath one, is left out of the pickers. For
    * what the condition belongs to, which cannot sensibly be shown or enabled by its own value. A path through an
-   * entry (`phases.*.mode`) leaves out, from `entryOf`'s fields, the one at what follows its last `*` (`mode`). A row
-   * that already reads such a pref keeps it.
+   * entry (`phases.*.mode`) leaves out, from `entryOf`'s fields, the one at what follows its last `*` (`mode`), and
+   * one ending at the entry (`phases.*`) leaves out every one. A row that already reads such a pref keeps it.
    */
   exclude?: readonly string[];
   /**
