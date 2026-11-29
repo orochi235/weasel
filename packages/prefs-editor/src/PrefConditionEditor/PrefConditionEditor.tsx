@@ -6,6 +6,7 @@ import {
 import { Button, Code, type ListOption } from '@weasel-js/ui';
 import { ConditionClipboard } from './ConditionClipboard';
 import { ConditionGroupRows } from './ConditionGroupRows';
+import { type PrefPlaces, prefOptionFor } from './prefOption';
 import type { ConditionScope } from './ConditionRow';
 import { type ConditionLeaf, conditionLeaves, leafKey, rootCondition, rootGroup } from '@weasel-js/prefs/edit';
 import s from './PrefConditionEditor.module.css';
@@ -81,19 +82,10 @@ export interface PrefConditionEditorProps {
 export function PrefConditionEditor({ value, onChange, schema, over, exclude = NO_PATHS, entryOf, group, 'aria-label': ariaLabel, className }: PrefConditionEditorProps) {
   const leaves = useMemo(() => conditionLeaves(schema, entryOf, over, group), [schema, entryOf, over, group]);
   const site = useMemo<PrefConditionSite>(() => ({ ...(entryOf ? { within: entryOf } : {}), ...(group === undefined ? {} : { group }) }), [entryOf, group]);
+  const places = useMemo<PrefPlaces>(() => ({ entry: entryOf?.item.name || 'entry', over: over?.name || 'another schema' }), [entryOf, over]);
   const prefOptions = useMemo<ListOption[]>(() => leaves
     .filter((found) => !excluded(found, exclude, group))
-    .map((found) => {
-      const { path, leaf, from } = found;
-      // A field of the entry is named as the entry's, so it reads apart from a root pref at the same path; a pref
-      // of the schema this one is drawn over is named for that schema.
-      const where = from === 'item' ? `this ${entryOf?.item.name || 'entry'}: ${path}` : from === 'group' ? `this group: ${path}` : found.over ? `${over?.name || 'another schema'}: ${path}` : path;
-      return {
-        value: leafKey(found),
-        label: <>{leaf.name || path} <span className={s.path}>{where}</span></>,
-        textValue: `${leaf.name} ${where}`,
-      };
-    }), [leaves, exclude, entryOf, over, group]);
+    .map((found) => prefOptionFor(leafKey(found), found, found.leaf.name, places)), [leaves, exclude, group, places]);
   const classes = [s.editor, className].filter(Boolean).join(' ');
   // A page not served securely has no clipboard, and then neither button is drawn.
   const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
@@ -112,7 +104,7 @@ export function PrefConditionEditor({ value, onChange, schema, over, exclude = N
     );
   }
 
-  const scope: ConditionScope = { schema, over, site, leaves, prefOptions };
+  const scope: ConditionScope = { schema, over, site, leaves, prefOptions, places };
   return (
     <div className={classes} role="group" aria-label={ariaLabel}>
       <ConditionGroupRows group={rootGroup(value)} scope={scope} onChange={(next) => onChange(rootCondition(next))}

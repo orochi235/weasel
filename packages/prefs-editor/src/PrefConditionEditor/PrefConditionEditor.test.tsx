@@ -306,6 +306,14 @@ describe('PrefConditionEditor exclude', () => {
     expect(offered(screen.getByRole('group', { name: 'Shown if' }), /Add a condition/)).toHaveLength(4);
   });
 
+  it('finds a pref with no name by typing its path, as it is drawn', () => {
+    const unnamed: PrefGroup = { name: 'Root', children: { zoom: { kind: 'number', name: '', description: '', default: 1 }, grid: { kind: 'boolean', name: 'Grid', description: '', default: false } } };
+    const onChange = vi.fn();
+    renderWithIcons(<PrefConditionEditor aria-label="Shown if" schema={unnamed} value={undefined} onChange={onChange} />);
+    fireEvent.keyDown(within(screen.getByRole('group', { name: 'Shown if' })).getByRole('button', { name: /Add a condition/ }), { key: 'z' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ path: 'zoom' }));
+  });
+
   it('keeps a row that already reads an excluded path as its controls, with that pref still named', () => {
     renderWithIcons(<PrefConditionEditor aria-label="Shown if" schema={SCHEMA} exclude={['view.units']}
       value={{ path: 'view.units', is: 'mm' }} onChange={() => {}} />);
@@ -364,6 +372,12 @@ describe('PrefConditionEditor inside an entry', () => {
   it('offers no field of the entry an excluded path through the entry names', () => {
     renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases} exclude={['phases.*.mode']} value={undefined} onChange={() => {}} />);
     expect(offered(group(), /Add a condition/)).toEqual(['Length this Phase: length', 'Mode mode', 'Phases phases']);
+  });
+
+  it('names a row\'s own option for an excluded field of the entry as the pickers do, for the entry', () => {
+    renderWithIcons(<PrefConditionEditor aria-label="Enabled if" schema={schema} entryOf={phases} exclude={['phases.*.mode']}
+      value={{ from: 'item', path: 'mode', is: 'hold' }} onChange={() => {}} />);
+    expect(within(row(1)).getByRole('button', { name: /pref/ })).toHaveTextContent('Mode this Phase: mode');
   });
 
   it('says what is wrong with a test of the entry where there is no entry, or no such field', () => {
