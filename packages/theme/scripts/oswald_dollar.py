@@ -9,6 +9,8 @@ under ink. A heavier S's counters are too small to take a bar.
 
 from fontTools.ttLib import TTFont
 
+from oswald_outline import crossings_at, polygons_of
+
 BAR_FULL, BAR_GONE = 400, 500
 # A heavy stub's width, as a share of the S's top arc measured through the top stub.
 STUB_STROKE = 1.0
@@ -92,37 +94,7 @@ def dollar_through(font: TTFont) -> None:
 def _arc_through(glyph_set, name: str, x: float, from_y: float) -> float:
     """How thick the S's ink is straight down from `from_y` at `x`: the run of ink
     the stub joins, its top arc's or its bottom arc's, measured from the stub's base."""
-    from fontTools.pens.basePen import BasePen
-
-    class Flat(BasePen):
-        def __init__(self, gs):
-            super().__init__(gs)
-            self.polys, self.cur = [], []
-
-        def _moveTo(self, p):
-            self.cur = [p]
-
-        def _lineTo(self, p):
-            self.cur.append(p)
-
-        def _qCurveToOne(self, p1, p2):
-            p0 = self.cur[-1]
-            for i in range(1, 17):
-                t = i / 16
-                self.cur.append(tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c for a, b, c in zip(p0, p1, p2)))
-
-        def _closePath(self):
-            self.polys.append(self.cur)
-            self.cur = []
-
-    pen = Flat(glyph_set)
-    glyph_set[name].draw(pen)
-    ys = sorted(
-        a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0])
-        for poly in pen.polys[:1]
-        for a, b in zip(poly, poly[1:] + poly[:1])
-        if (a[0] - x) * (b[0] - x) < 0
-    )
+    ys = crossings_at(polygons_of(glyph_set, name)[0], x)
     # The crossing nearest the stub's base on the S's far side of it is where the arc ends.
     inside = [y for y in ys if y < from_y] if from_y > 0 else [y for y in ys if y > from_y]
     return abs(from_y - (max(inside) if from_y > 0 else min(inside)))

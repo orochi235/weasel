@@ -1,5 +1,6 @@
 """Build Oswald Tabular: Oswald's ten digits, its plus and minus signs and its
-dollar sign, each centered in one shared advance at every weight, plus a figure space that wide,
+dollar sign, each centered in one shared advance at every weight, its comma and
+period tucked in after a narrow digit (oswald_punct.py), plus a figure space that wide,
 renamed so it can sit in front of Oswald in a font stack.
 
     python packages/theme/scripts/oswald-tabular.py
@@ -14,6 +15,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.hvar import add_HVAR
 
 from oswald_dollar import dollar_heavy, dollar_through
+from oswald_punct import PUNCT, tuck_marks
 
 FONTS = Path(__file__).resolve().parent.parent / "fonts"
 SOURCE = FONTS / "oswald-latin-variable.woff2"
@@ -33,7 +35,7 @@ def subset_digits(font: TTFont) -> None:
     opts.name_IDs = ["*"]
     opts.notdef_outline = True
     s = subset.Subsetter(opts)
-    s.populate(unicodes=[ord(c) for c in DIGITS + SIGNS + CURRENCY])
+    s.populate(unicodes=[ord(c) for c in DIGITS + SIGNS + CURRENCY + PUNCT])
     s.subset(font)
 
 
@@ -170,6 +172,7 @@ def main() -> None:
     if "HVAR" in font:
         del font["HVAR"]
         add_HVAR(font)
+    tuck_marks(font, DIGITS)
     rename(font)
     font.flavor = "woff2"
     font.save(OUTPUT)

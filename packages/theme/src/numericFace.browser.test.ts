@@ -21,6 +21,14 @@ test.each([200, 400, 700])('a sign and a figure space are as wide as a digit, at
   for (const text of ['−0', '+0', ' 0']) expect(width(text, weight)).toBeCloseTo(digit, 2);
 });
 
+test.each([200, 400, 700])('a comma tucked in after a narrow digit leaves the number its width, at weight %i', async (weight) => {
+  await document.fonts.load(`${weight} 100px "Oswald Tabular"`, '0147,.');
+  for (const digit of ['1', '4', '7']) {
+    expect(width(`${digit},000`, weight)).toBeCloseTo(width('0,000', weight), 2);
+    expect(width(`${digit}.5`, weight)).toBeCloseTo(width('0.5', weight), 2);
+  }
+});
+
 test('a hyphen keeps its own width, so a date is not set as a subtraction', async () => {
   await document.fonts.load('400 100px "Oswald Tabular"', '0-');
   expect(width('-0', 400)).not.toBeCloseTo(width('00', 400), 0);
