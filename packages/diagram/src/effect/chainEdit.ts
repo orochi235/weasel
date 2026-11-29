@@ -72,9 +72,12 @@ export function moveRunInChain(doc: EffectDoc, first: string, last: string, to: 
   const gone = new Set([wIn, wOut, wAB].filter((k): k is number => k !== undefined));
   const kept = p.wires.filter((_, k) => !gone.has(k));
   const open = (ref: Ref) => takesMany(p, ref) || !kept.some((w) => w.to.stage === ref.stage && w.to.port === ref.port);
+  // A main-line port carries data: a control port is never picked, and one the neighbor's type fixes must match it.
   const pick = (id: string, side: 'inputs' | 'outputs', type?: string) =>
-    portsOf(p, id, side).find((port) => (type === undefined || port.type === type) && (side === 'outputs' || open({ stage: id, port: port.id })))?.id;
-  const typeOf = (id: string, port: string | undefined) => [...portsOf(p, id, 'inputs'), ...portsOf(p, id, 'outputs')].find((x) => x.id === port)?.type;
+    portsOf(p, id, side).find((port) => !isControl(p, port.type) && (type === undefined || port.type === type)
+      && (side === 'outputs' || open({ stage: id, port: port.id })))?.id;
+  const typeOf = (id: string | undefined, side: 'inputs' | 'outputs', port: string | undefined) =>
+    id === undefined ? undefined : portsOf(p, id, side).find((x) => x.id === port)?.type;
 
   const made: { reuse: number | undefined; from: Ref; to: Ref }[] = [];
   const prev = chain[i - 1];
@@ -82,15 +85,17 @@ export function moveRunInChain(doc: EffectDoc, first: string, last: string, to: 
   if (prev !== undefined && next !== undefined) made.push({ reuse: wIn, from: p.wires[wIn!]!.from, to: p.wires[wOut!]!.to });
   const a = chain[to - 1];
   const b = chain[to];
-  const sIn = mainIn.get(first) ?? pick(first, 'inputs');
-  const sOut = mainOut.get(last) ?? pick(last, 'outputs');
+  const aKnown = a === undefined ? undefined : wAB !== undefined ? p.wires[wAB]!.from.port : mainOut.get(a);
+  const bKnown = b === undefined ? undefined : wAB !== undefined ? p.wires[wAB]!.to.port : mainIn.get(b);
+  const sIn = mainIn.get(first) ?? pick(first, 'inputs', typeOf(a, 'outputs', aKnown));
+  const sOut = mainOut.get(last) ?? pick(last, 'outputs', typeOf(b, 'inputs', bKnown));
   if (a !== undefined) {
-    const aOut = wAB !== undefined ? p.wires[wAB]!.from.port : mainOut.get(a) ?? pick(a, 'outputs', typeOf(first, sIn));
+    const aOut = aKnown ?? pick(a, 'outputs', typeOf(first, 'inputs', sIn));
     if (aOut === undefined || sIn === undefined) return null;
     made.push({ reuse: wAB, from: { stage: a, port: aOut }, to: { stage: first, port: sIn } });
   }
   if (b !== undefined) {
-    const bIn = wAB !== undefined ? p.wires[wAB]!.to.port : mainIn.get(b) ?? pick(b, 'inputs', typeOf(last, sOut));
+    const bIn = bKnown ?? pick(b, 'inputs', typeOf(last, 'outputs', sOut));
     if (bIn === undefined || sOut === undefined) return null;
     made.push({ reuse: wOut, from: { stage: last, port: sOut }, to: { stage: b, port: bIn } });
   }
