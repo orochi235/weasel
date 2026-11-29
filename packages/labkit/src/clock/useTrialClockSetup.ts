@@ -13,7 +13,7 @@ import { useStore } from 'zustand/react';
 import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
-import { ClockRegistryContext, PENDING_CLOCK } from './contexts';
+import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
 import {
   type ClockCapability,
   type ClockPosition,
@@ -101,12 +101,13 @@ interface Args {
  * `record.clock` seeds the first clock of a mount, and a later one when it was
  * written while there was none; a write while there is one, this tab's or
  * another's, leaves the clock where it stands. `provided` is what the trial
- * puts in `TrialClockContext`: the handle, or {@link PENDING_CLOCK} for a
- * declared clock not made yet, which it is for the trial's first render.
+ * puts in `TrialClockContext`: the handle, {@link PENDING_CLOCK} for a
+ * declared clock not made yet, which it is for the trial's first render, or
+ * {@link NO_CLOCK} for a trial that declares none.
  */
 export function useTrialClockSetup({ instrument, config, record, store, target }: Args): {
   handle: TrialClockHandle | null;
-  provided: TrialClockHandle | typeof PENDING_CLOCK | null;
+  provided: TrialClockHandle | typeof PENDING_CLOCK | typeof NO_CLOCK;
 } {
   const clocks = useContext(ClockRegistryContext);
   const updateTrialClock = useStore(store, (s) => s.updateTrialClock);
@@ -159,5 +160,5 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
   }, [held]);
 
   const pending = !onLab && spec !== null && held === null;
-  return { handle, provided: pending ? PENDING_CLOCK : handle };
+  return { handle, provided: pending ? PENDING_CLOCK : (handle ?? NO_CLOCK) };
 }

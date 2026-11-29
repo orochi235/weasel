@@ -2,14 +2,15 @@ import { useLatest } from '@weasel-js/core';
 import { useNotified } from '@weasel-js/react';
 import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { useLabCommandsOptional } from '../lab/LabContext';
-import { ClockRegistryContext, PENDING_CLOCK, TrialClockContext } from './contexts';
+import { ClockRegistryContext, TrialClockContext } from './contexts';
 import type { ClockedMix, TrialClock, TrialClockHandle } from './trialClock';
 
 const NO_SUBSCRIBE = () => () => {};
 
 /**
- * A trial's clock: `trialId`'s, else the one of the trial this renders inside,
- * else the lab's focused trial's, else the lab's own. `null` when there is none,
+ * A trial's clock: `trialId`'s, else the one of the trial this renders inside
+ * (none for a trial that declares none), else, outside every trial, the lab's
+ * focused trial's, else the lab's own. `null` when there is none,
  * and for a `trialId` of `null`, which subscribes to no clock.
  * Re-renders on rate, seek and loop changes, never per frame — read `elapsed`
  * per frame through {@link useClockFrame}.
@@ -34,14 +35,14 @@ export function useTrialMix<M extends ClockedMix = ClockedMix>(trialId?: string 
 export function useTrialClockHandle(trialId?: string | null): TrialClockHandle | null {
   const registry = useContext(ClockRegistryContext);
   const trial = useContext(TrialClockContext);
-  const own = trial === PENDING_CLOCK ? null : trial;
+  const own = typeof trial === 'symbol' ? null : trial;
   const lab = useLabCommandsOptional();
   useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, () => (registry ? resolve() : own));
   function resolve() {
     if (trialId === null) return null;
     if (trialId !== undefined) return registry?.get(trialId) ?? null;
     if (own) return own;
-    if (trial === PENDING_CLOCK) return null;
+    if (typeof trial === 'symbol') return null;
     const focused = lab?.focusedTrialId;
     return (focused ? registry?.get(focused) : null) ?? registry?.shared ?? null;
   }
