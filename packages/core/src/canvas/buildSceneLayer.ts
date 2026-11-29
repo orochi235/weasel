@@ -212,16 +212,15 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           }
           return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
         };
-        // Honor cfg.toPose on the hierarchical path by shimming getPose on the
-        // adapter so buildSceneTree routes through it instead of the raw adapter.
+        // Honor cfg.toPose on the hierarchical path by shimming getPose on the adapter,
+        // over the adapter rather than a copy of it, so a class's prototype methods stay reachable.
         const hierarchicalAdapter = cfg.toPose
-          ? {
-              ...a,
+          ? Object.assign(Object.create(a) as typeof a, {
               getPose: (id: string) => {
                 const obj = a.getNode(id);
                 return obj ? toPose(obj) : a.getPose(id);
               },
-            }
+            })
           : a;
         // World-space commands; drawLayers wraps in viewToMat3 automatically.
         const tree = buildSceneTree(
