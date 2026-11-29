@@ -5,7 +5,11 @@ import { createTrialClock } from './trialClock';
 const held = { speed: 1, backward: false };
 
 describe('transportControl over a clock with an origin', () => {
-  const { clock } = createTrialClock({ duration: 3000, origin: -1000, seekable: true });
+  const { clock } = createTrialClock({
+    duration: 3000,
+    origin: -1000,
+    seekable: true,
+  });
   const control = () => transportControl(clock, held, () => {});
 
   it('reads the playhead as shown time', () => {
@@ -36,5 +40,21 @@ describe('transportControl over a loop of under one pass', () => {
     transportControl(clock, { speed: 1, backward: true }, () => {}).play();
     expect(clock.elapsed).toBe(1000);
     expect(clock.rate).toBe(-1);
+  });
+});
+
+describe('transportControl stepping its speed', () => {
+  it('names the next offered speed each way, and none past either end', () => {
+    const { clock } = createTrialClock({ duration: 1000, speeds: [0.5, 1, 2] });
+    expect(transportControl(clock, { speed: 1, backward: false }, () => {}).speedStep(1)).toBe(2);
+    expect(transportControl(clock, { speed: 1, backward: false }, () => {}).speedStep(-1)).toBe(
+      0.5,
+    );
+    expect(
+      transportControl(clock, { speed: 2, backward: false }, () => {}).speedStep(1),
+    ).toBeUndefined();
+    expect(
+      transportControl(clock, { speed: 0.5, backward: false }, () => {}).speedStep(-1),
+    ).toBeUndefined();
   });
 });

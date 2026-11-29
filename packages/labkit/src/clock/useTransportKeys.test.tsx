@@ -25,7 +25,13 @@ function trial(id: string | null): HTMLElement {
 }
 
 const control = (toggled: string[], name: string): TransportControl =>
-  ({ toggle: () => toggled.push(name), scrubs: true, speedStep: () => undefined }) as unknown as TransportControl;
+  ({
+    toggle: () => toggled.push(name),
+    scrubs: true,
+    speedStep: () => undefined,
+  }) as unknown as TransportControl;
+
+const enabledOf = (id: string) => (registered.get(id)?.enabled as (() => unknown) | undefined)?.();
 
 const toggle = () => {
   const a = registered.get('lab.transport.toggle');
@@ -47,8 +53,14 @@ describe('useTransportKeyActions', () => {
     const lab = trial(null);
     const a = trial('a');
     act(() => {
-      result.current.claim({ anchor: () => lab.firstElementChild, control: () => control(toggled, 'lab') });
-      result.current.claim({ anchor: () => a.firstElementChild, control: () => control(toggled, 'a') });
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => control(toggled, 'lab'),
+      });
+      result.current.claim({
+        anchor: () => a.firstElementChild,
+        control: () => control(toggled, 'a'),
+      });
     });
     (a.lastElementChild as HTMLElement).focus();
     toggle().run();
@@ -61,15 +73,37 @@ describe('useTransportKeyActions', () => {
     const a = trial('a');
     const b = trial('b');
     act(() => {
-      result.current.claim({ anchor: () => a.firstElementChild, control: () => control(toggled, 'a') });
-      result.current.claim({ anchor: () => b.firstElementChild, control: () => control(toggled, 'b') });
+      result.current.claim({
+        anchor: () => a.firstElementChild,
+        control: () => control(toggled, 'a'),
+      });
+      result.current.claim({
+        anchor: () => b.firstElementChild,
+        control: () => control(toggled, 'b'),
+      });
     });
     expect(toggle().enabled()).not.toBe(true);
     const lab = trial(null);
     act(() => {
-      result.current.claim({ anchor: () => lab.firstElementChild, control: () => control(toggled, 'lab') });
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => control(toggled, 'lab'),
+      });
     });
     toggle().run();
     expect(toggled).toEqual(['lab']);
+  });
+
+  it('leaves `<` and `>` to other bindings where no slower or faster speed is offered', () => {
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const lab = trial(null);
+    act(() => {
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => control([], 'lab'),
+      });
+    });
+    expect(enabledOf('lab.transport.faster')).not.toBe(true);
+    expect(enabledOf('lab.transport.slower')).not.toBe(true);
   });
 });

@@ -16,15 +16,30 @@ const OWNS_EVERY_KEY = 'canvas';
 
 /** Widgets that move their own value or selection with the arrows, Home and End. */
 const NAVIGATES = [
-  'slider', 'spinbutton', 'scrollbar', 'tablist', 'listbox', 'grid', 'treegrid', 'tree',
-  'radiogroup', 'menu', 'menubar', 'toolbar',
-].map((role) => `[role="${role}"]`).join(', ');
+  'slider',
+  'spinbutton',
+  'scrollbar',
+  'tablist',
+  'listbox',
+  'grid',
+  'treegrid',
+  'tree',
+  'radiogroup',
+  'menu',
+  'menubar',
+  'toolbar',
+]
+  .map((role) => `[role="${role}"]`)
+  .join(', ');
 const NAVIGATION_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
 /** Whether the element focus is on answers `key` itself, so the transport leaves it. */
 function focusOwnsKey(at: Element | null, key: string): boolean {
   if (!at) return false;
-  return at.closest(OWNS_EVERY_KEY) !== null || (NAVIGATION_KEYS.has(key) && at.closest(NAVIGATES) !== null);
+  return (
+    at.closest(OWNS_EVERY_KEY) !== null ||
+    (NAVIGATION_KEYS.has(key) && at.closest(NAVIGATES) !== null)
+  );
 }
 
 /** The share of a pass an arrow key moves the playhead. */
@@ -137,9 +152,9 @@ function keyAction(key: string, c: TransportControl): (() => void) | null {
     case ' ':
       return () => c.toggle();
     case '>':
-      return () => c.stepSpeed(1);
+      return c.speedStep(1) === undefined ? null : () => c.stepSpeed(1);
     case '<':
-      return () => c.stepSpeed(-1);
+      return c.speedStep(-1) === undefined ? null : () => c.stepSpeed(-1);
   }
   if (!c.scrubs) return null;
   switch (key) {

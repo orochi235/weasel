@@ -26,6 +26,8 @@ export interface TransportControl {
   pause(): void;
   toggle(): void;
   setSpeed(speed: number): void;
+  /** The offered speed one step faster (`1`) or slower (`-1`); undefined at that end of the list. */
+  speedStep(direction: 1 | -1): number | undefined;
   /** One offered rate faster (`1`) or slower (`-1`). */
   stepSpeed(direction: 1 | -1): void;
   setBackward(backward: boolean): void;
@@ -87,12 +89,14 @@ export function transportControl(
       hold({ ...held, speed });
       if (playing) clock.rate = signed(speed, held.backward);
     },
-    stepSpeed(direction) {
+    speedStep(direction) {
       const speeds = clock.speeds;
-      const next =
-        direction > 0
-          ? speeds.find((r) => r > held.speed)
-          : [...speeds].reverse().find((r) => r < held.speed);
+      return direction > 0
+        ? speeds.find((r) => r > held.speed)
+        : [...speeds].reverse().find((r) => r < held.speed);
+    },
+    stepSpeed(direction) {
+      const next = control.speedStep(direction);
       if (next !== undefined) control.setSpeed(next);
     },
     setBackward(backward) {
