@@ -1,16 +1,16 @@
 """Oswald Tabular's dollar sign, for oswald-tabular.py.
 
 Oswald draws the dollar as one contour: an S with a narrow stub above and below.
-This adds two bars over it. Up to BAR_FULL they meet in the middle as one stroke
-running the S's full height; from BAR_GONE each has drawn back into its stub and
-widened to STUB_STROKE times the S's stroke, reaching STUB_DEPTH into the S so the
-join stays under ink. A heavier S's counters are too small to take a bar.
+This adds two bars over it, each as thick as the S's stroke. Up to BAR_FULL they
+meet in the middle as one stroke running the S's full height; from BAR_GONE each
+has drawn back into its stub, reaching STUB_DEPTH into the S so the join stays
+under ink. A heavier S's counters are too small to take a bar.
 """
 
 from fontTools.ttLib import TTFont
 
-BAR_FULL, BAR_GONE = 500, 600
-# A heavy stub's width, as a share of the S's top arc measured through the stub.
+BAR_FULL, BAR_GONE = 400, 500
+# A bar's or stub's width, as a share of the S's top arc measured through the top stub.
 STUB_STROKE = 1.0
 STUB_DEPTH = 40
 # How far each half bar runs past the middle, so the two overlap rather than meet.
@@ -27,10 +27,24 @@ def _stubs(pts: list, n: int) -> tuple[list[int], list[int]]:
     return up, down
 
 
+def _top_arc(font: TTFont, name: str, weight: float) -> float:
+    """The S's top arc, measured down through the top stub's center at `weight`."""
+    from fontTools.varLib.instancer import instantiateVariableFont
+
+    shape = instantiateVariableFont(font, {"wght": weight})
+    pts = list(shape["glyf"][name].coordinates)
+    up, _ = _stubs(pts, len(pts))
+    (lx, ly), (rx, _) = pts[up[0]], pts[up[1]]
+    base_y = max(y for x, y in pts if x == lx and y < ly)
+    return STUB_STROKE * _arc_through(shape.getGlyphSet(), name, (lx + rx) / 2, base_y)
+
+
 def dollar_through(font: TTFont) -> None:
-    """Add the two half bars, each running from its stub's corners to just past the
-    middle of the line joining the stubs; corners between the stubs take the
-    interpolated deltas, so the bar follows both stubs at every weight."""
+    """Add the two half bars, each running from its stub's center line to just past
+    the middle of the line joining the stubs, as wide as the S's stroke at the
+    lightest and the default weight; past the default the stroke is left to
+    `dollar_heavy`. Corners take the stubs' interpolated deltas, so the bar follows
+    both stubs at every weight."""
     from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
 
     name = font.getBestCmap()[ord("$")]
@@ -38,6 +52,10 @@ def dollar_through(font: TTFont) -> None:
     glyph = glyf[name]
     if glyph.numberOfContours != 1:
         raise SystemExit("dollar is no longer one contour")
+    axis = next(a for a in font["fvar"].axes if a.axisTag == "wght")
+    stroke = _top_arc(font, name, axis.defaultValue)
+    light = next(t for t in gvar[name] if t.axes["wght"][1] == -1.0)
+    widths = {None: stroke, id(light): _top_arc(font, name, axis.minValue) - stroke}
     pts = list(glyph.coordinates)
     n = len(pts)
     up, down = _stubs(pts, n)
@@ -45,15 +63,21 @@ def dollar_through(font: TTFont) -> None:
     # Each corner as (left or right side, share of the way from top stub to bottom).
     corners = [(0, 0.5 + OVERLAP), (0, 0.0), (1, 0.0), (1, 0.5 + OVERLAP),
                (0, 1.0), (0, 0.5 - OVERLAP), (1, 0.5 - OVERLAP), (1, 1.0)]
-    at = lambda xy, side, f: lerp(xy[up[side]], xy[down[side]], f)
+
+    def at(xy, side, f, width):
+        # On the stubs' center line, then half the bar's width to its side: linear in
+        # the points, so the same expression gives a corner's position and its deltas.
+        left, right = lerp(xy[up[0]], xy[down[0]], f), lerp(xy[up[1]], xy[down[1]], f)
+        return ((left[0] + right[0]) / 2 + (width / 2 if side else -width / 2), (left[1] + right[1]) / 2)
+
     # Clockwise, as the S runs: up the left side, across the top, down the right.
-    glyph.coordinates = GlyphCoordinates(pts + [tuple(round(v) for v in at(pts, s, f)) for s, f in corners])
+    glyph.coordinates = GlyphCoordinates(pts + [tuple(round(v) for v in at(pts, s, f, stroke)) for s, f in corners])
     glyph.endPtsOfContours = [n - 1, n + 3, n + 7]
     glyph.numberOfContours = 3
     glyph.flags = bytearray(glyph.flags) + bytearray([1] * 8)
     glyph.recalcBounds(glyf)
     gvar[name] = [
-        type(t)(dict(t.axes), t.coordinates[:n] + [at(t.coordinates, s, f) for s, f in corners] + t.coordinates[n:])
+        type(t)(dict(t.axes), t.coordinates[:n] + [at(t.coordinates, s, f, widths.get(id(t), 0)) for s, f in corners] + t.coordinates[n:])
         for t in gvar[name]
     ]
 
@@ -113,8 +137,8 @@ def dollar_heavy(font: TTFont) -> None:
     # Through avar too: Oswald's weights are not evenly spaced along the axis.
     norm = lambda w: piecewiseLinearMap(normalizeValue(w, (axis.minValue, axis.defaultValue, axis.maxValue)), segments)
     full, gone = norm(BAR_FULL), norm(BAR_GONE)
-    if not 0 < full < gone < 1:
-        raise SystemExit("BAR_FULL and BAR_GONE must sit between the default and the maximum weight")
+    if not 0 <= full < gone < 1:
+        raise SystemExit("BAR_FULL and BAR_GONE must sit from the default weight up, below the maximum")
 
     name = font.getBestCmap()[ord("$")]
     glyph = font["glyf"][name]
