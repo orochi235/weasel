@@ -11,7 +11,7 @@ import { createTarget } from '@weasel-js/animator';
 import { polygonFromPoints } from '@weasel-js/geom';
 import { viewAxes } from '../viewport/useViewAnimation';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, type PoseDescriptor } from './poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';
 
 const DESCRIPTORS: Array<[string, PoseDescriptor<never>]> = [
   ['RECT_POSE_DESCRIPTOR', RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<never>],
@@ -60,7 +60,20 @@ describe('RECT_POSE_DESCRIPTOR', () => {
 describe('axis names', () => {
   it('names a rect pose\'s axes by its fields', () => {
     const axes = RECT_POSE_DESCRIPTOR.axes!({ x: 0, y: 0, width: 1, height: 1 })!;
-    expect(axes.names).toEqual(['x', 'y', 'width', 'height', 'rotation']);
+    expect(axes.names).toEqual(['x', 'y', 'width', 'height', 'rotation', 'transform', 'transform', 'transform', 'transform']);
+  });
+
+  it('carries a rect pose\'s transform through its axes, as lerp does', () => {
+    const from = { x: 0, y: 0, width: 10, height: 10 };
+    const to = { x: 0, y: 0, width: 10, height: 10, transform: [1, 0, 0.5, 1] as const };
+    const axes = RECT_POSE_DESCRIPTOR.axes!(to)!;
+    const a = axes.to(from).map((n, i) => (n + axes.to(to)[i]!) / 2);
+    expect(axes.from(a)).toEqual(RECT_POSE_DESCRIPTOR.lerp!(from, to, 0.5));
+    expect(axes.from(axes.to(from))).not.toHaveProperty('transform');
+    expect(axes.add!(from, [0, 0, 0, 0, 0, 0, 0, 0.5, 0]).transform).toEqual([1, 0, 0.5, 1]);
+    const out: number[] = [];
+    axes.write!(to, out, 0);
+    expect(out).toEqual(axes.to(to));
   });
 
   it('names a rect path pose\'s axes by its fields, and leaves a polygon\'s to indexes', () => {
@@ -74,5 +87,19 @@ describe('axis names', () => {
     let view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     const target = createTarget({ axes: viewAxes, get: () => view, set: (v) => { view = v; } });
     expect(target.axisIndexes(['y', 'scale'])).toEqual([1, 2, 3]);
+  });
+});
+
+describe('framedBounds', () => {
+  const box = { x: 0, y: 0, width: 10, height: 20, rotation: Math.PI / 2 };
+  const unturned: PoseDescriptor<typeof box> = { ...RECT_POSE_DESCRIPTOR, getRotation: () => 0 } as never;
+
+  it('answers the descriptor\'s rotation over one its bounds carry', () => {
+    expect(framedBounds(box, unturned)).not.toHaveProperty('rotation');
+    expect(visualBoundsViaDescriptor(box, unturned)).toEqual({ x: 0, y: 0, width: 10, height: 20 });
+    const sheared = { ...box, transform: [1, 0, 0.5, 1] as const };
+    expect(framedBounds(sheared, unturned as never)).not.toHaveProperty('rotation');
+    const turned = { ...RECT_POSE_DESCRIPTOR, getRotation: () => 1 } as never;
+    expect(framedBounds(box, turned).rotation).toBe(1);
   });
 });

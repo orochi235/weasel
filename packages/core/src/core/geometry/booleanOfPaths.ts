@@ -16,6 +16,7 @@ export function booleanOfPaths(op: BooleanShapeOp, paths: readonly Path[]): Poly
     case 'intersect': return pathIntersect(...paths);
     case 'exclude': return pathExclude(...paths);
     case 'subtract': {
+      if (paths.length < 2) return pathUnion(...paths);
       const front = paths.length === 2 ? paths[1]! : pathUnion(...paths.slice(1));
       return pathSubtract(paths[0]!, front);
     }
