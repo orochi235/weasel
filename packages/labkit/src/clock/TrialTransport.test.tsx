@@ -217,6 +217,16 @@ describe('<TrialTransport>', () => {
     expect(c().elapsed).toBe(1000);
   });
 
+  it('keeps replaying after a key that changes nothing', async ({ mount }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await mount({ duration: 1000, speeds: [0.5, 1] }, { replay: 3000, keys: true });
+    key('>');
+    act(() => c().seek(1000));
+    act(() => vi.advanceTimersByTime(3000));
+    expect(c().elapsed).toBe(0);
+    expect(c().rate).toBe(1);
+  });
+
   it('holds a finished run for the whole of a replay longer than one timer holds', async ({
     mount,
   }) => {
