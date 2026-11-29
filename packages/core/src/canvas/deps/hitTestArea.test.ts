@@ -16,6 +16,7 @@ import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 
 /** The hand-rolled scenes below stand in for a real `Scene`, which always
  *  carries an overrides map; `hitTestRect` resolves poses through it. */
@@ -259,6 +260,23 @@ describe('hitTestRect — non-rect poses', () => {
     const s = scene;
     expect(hitTestRect(s, { x: 0, y: 0, width: 20, height: 20 }, undefined, CIRCLE_POSE_DESCRIPTOR as never)).toEqual([id]);
     expect(hitTestRect(s, { x: 30, y: 30, width: 5, height: 5 }, undefined, CIRCLE_POSE_DESCRIPTOR as never)).toEqual([]);
+  });
+});
+
+describe('hitTestRect — a rotation only the descriptor reads', () => {
+  type BarPose = { cx: number; cy: number; length: number; turn: number };
+  const BAR: PoseDescriptor<BarPose> = {
+    ...(RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<BarPose>),
+    getBounds: (p) => ({ x: p.cx - p.length / 2, y: p.cy - 5, width: p.length, height: 10 }),
+    getRotation: (p) => p.turn,
+  };
+
+  it('outlines a node nothing paints as its turned box, not the box around it', () => {
+    const scene = createScene<object, 'main', BarPose>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+    // A 100×10 bar turned 45° about (50, 5): its bounding box's top-right corner is empty.
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { cx: 50, cy: 5, length: 100, turn: Math.PI / 4 }, data: {} });
+    expect(hitTestRect(scene as never, { x: 80, y: -33, width: 5, height: 5 }, undefined, BAR as never)).toEqual([]);
+    expect(hitTestRect(scene as never, { x: 45, y: 0, width: 10, height: 10 }, undefined, BAR as never)).toEqual([id]);
   });
 });
 
