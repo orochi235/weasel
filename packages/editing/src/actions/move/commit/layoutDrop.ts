@@ -21,10 +21,12 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | nu
   // commitDrop answers in the strategy's space (`opInWorld` takes it to world).
   // Rebase each transform op to local: a dragged id lands under the
   // destination container; any other id keeps its current parent.
-  const rebaseOpToLocal = (op: Op): Op | null => {
+  // A node removed since the last move is skipped (`undefined`), as `reparentOps` skips one.
+  const rebaseOpToLocal = (op: Op): Op | null | undefined => {
     const id = (op.args as { id?: string } | undefined)?.id;
     if (id === undefined) return op;
     const node = session.scene.get(asNodeId(id));
+    if (node === undefined) return undefined;
     const curParent = node?.parent ?? null;
     const toParent = draggedIds.has(id) ? destId : curParent;
     return rebaseTransformOp(opInWorld(lp.view, op), commitAdapter, pc, node?.pose, toParent);
@@ -34,10 +36,13 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | nu
   // Every reparent precedes every drop.
   const reparentOps: Op[] = [];
   const dropOps: Op[] = [];
+  const dest = session.scene.get(asNodeId(destId));
+  if (dest === undefined) return null;
   const page = pageIdOf(session.scene, asNodeId(destId));
-  const destLayer = session.scene.get(asNodeId(destId))!.layer;
+  const destLayer = dest.layer;
   const landed = new Map<string, string | null>();
   for (const placement of lp.placements) {
+    if (!session.scene.get(asNodeId(placement.dragged.id))) continue;
     if (placement.dragged.sourceContainerId !== destId) {
       landed.set(placement.dragged.id, page);
       reparentOps.push(...landOps(session, asNodeId(placement.dragged.id), asNodeId(destId), undefined, destLayer));
@@ -51,18 +56,20 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | nu
     for (const op of ops) {
       const stored = rebaseOpToLocal(op);
       if (stored === null) return null;
-      dropOps.push(stored);
+      if (stored !== undefined) dropOps.push(stored);
     }
   }
   const reflowOps: Op[] = [];
   for (const [cid, worldPose] of lp.sourceReflow) {
-    const parent = session.scene.get(asNodeId(cid))?.parent ?? null;
+    const sibling = session.scene.get(asNodeId(cid));
+    if (sibling === undefined) continue;
+    const parent = sibling.parent ?? null;
     // Source-reflow siblings keep their parent; only `to`, a world pose, is rebased to local.
     const to = rebaseLocalPose(commitAdapter, worldPose, parent, pc.compose, pc.decompose);
     if (to === null) return null;
     reflowOps.push(coreOps.setPose<unknown>({
       id: cid,
-      from: session.scene.get(asNodeId(cid))!.pose,
+      from: sibling.pose,
       to,
       label: 'Source reflow',
     }));
