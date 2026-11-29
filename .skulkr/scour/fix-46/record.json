@@ -1,0 +1,340 @@
+{
+ "run": 46,
+ "area": "diagram.effect.part1",
+ "commit": "1ee39120b788a604c1121c90b3f813b99626fdfd",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-29T09:04:24.135Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1ee39120b788a604c1121c90b3f813b99626fdfd",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/livePreviews.ts",
+      "packages/diagram/src/effect/audio/liveRunner.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/livePreviews.ts",
+      "packages/diagram/src/effect/audio/liveRunner.ts",
+      "packages/diagram/src/effect/audio/useLiveAudioRunner.ts",
+      "packages/diagram/src/effect/audio/useFollowAudioRunner.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/liveRunner.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": true,
+     "files": [
+      "packages/diagram/src/effect/audio/liveRunner.ts",
+      "packages/diagram/src/effect/audio/livePreviews.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/liveRunner.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/liveRunner.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/clusterEdit.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/clusterEdit.ts",
+      "packages/diagram/src/effect/clusterOrder.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/editorReorder.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/editorReorder.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/nodes.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/plan.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/chainEdit.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/clusterTitle.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/editorHandlers.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Live previews always went under port `out` (scour): fixed 6731220831",
+     "sha": "6731220831"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] The live runner ignored the look's `previewSize` (scour): fixed 6731220831. This adds a `previewSize` option and `setPreviewSize`, plus `previewBoxFor`, now the one reading of a preview size.",
+     "sha": "6731220831"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Recovering from a failed set re-applied the sets that had already landed (scour): fixed 128d6adfc0",
+     "sha": "128d6adfc0"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] An edit that changed the errors while paused wiped the previews already drawn (scour): fixed 6731220831",
+     "sha": "6731220831"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] A refused structural batch blocked every param write (scour): fixed f83f56f8d7. This was a behavior call with no ruling, and it overturns an existing test that pinned \"sends no sets\". I made the call: writes to nodes the batch would not add, remove or replace still go. It is recorded in `docs/unruled.md`.",
+     "sha": "f83f56f8d7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] A partly failed graph start left sources playing while the runner's state said paused (scour): fixed 94e0cd34e7. The runner now reports itself playing, puts the error on the stage the message names, and `play` still rejects. The graph-sync helpers moved to `liveSync.ts` to keep the runner under the size cap.",
+     "sha": "94e0cd34e7"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] `clusterStages` deleted a boxed cluster it emptied, where `moveToCluster` keeps it (scour): fixed 06456d5160",
+     "sha": "06456d5160"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] `clusterContents` and `clusterParents` disagreed with `nestClusters` when a stage is named twice or clusters loop (scour): fixed 3cc8deedb6. The new `claimClusters` in `clusterTree.ts` is now the one rule for who holds what; `nestClusters`, and the editor's `within`, grip and sibling reads, all use it.",
+     "sha": "3cc8deedb6"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] Reordering lanes dropped every `laneOrder` entry whose type has no stage yet (scour): fixed de2b3db9ea. This also carries the `lanes` look's options order through.",
+     "sha": "de2b3db9ea"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] The cluster reorder counted order items with no drawn box as drawn (scour): fixed f63a0d700f. I could not build a drop where the two readings give a different result, because `dropInGap` searches past undrawn stages in both directions. So this commit has no test that failed first and no changeset; it makes the cluster path read the same drawn order as the stage path.",
+     "sha": "f63a0d700f"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] A delay's longest time was fixed at build, so a time later raised past it was not honored (scour): fixed 7a8ac0d518. The delay's settings now carry `maxTime`, so an edit past 2000 ms rebuilds the node instead of sending a set.",
+     "sha": "7a8ac0d518"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] A bypassed stage whose ports aren't typed `audio` cut the signal (scour): fixed 88bc0a6ed8",
+     "sha": "88bc0a6ed8"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] `moveRunInChain` picked an end stage's first open port without regard to type or control (scour): fixed 78a57049ef",
+     "sha": "78a57049ef"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] Renaming a cluster whose label has surrounding spaces recorded an edit when nothing was typed (scour): fixed c0e26cbd7b",
+     "sha": "c0e26cbd7b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] `canConnect` read the raw wire ids, so dragging an id-less wire's end back onto the input it feeds was refused (scour): fixed bb1e4df83d",
+     "sha": "bb1e4df83d"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour46-diagram.effect.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 44,
+    "testFiles": {
+     "failed": 0,
+     "passed": 341,
+     "total": 341
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 5.5332144,
+   "minutes": 26.594816666666667
+  },
+  {
+   "n": 2,
+   "on": "2f0525e6ee0a1e0e826f891b424e8665fc081291",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/check.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/check.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/draw.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/edit.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/edit.ts",
+      "packages/diagram/src/effect/check.ts",
+      "packages/diagram/src/effect/draw.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/edit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] checkPipeline ignores a second wire into an input with no `many` (scour): fixed 5244c55a3f. This adds the new `crowded-input` kind. Its changeset is `minor` because the kind widens the public `EffectProblem` union.",
+     "sha": "5244c55a3f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a group naming the same member twice goes unreported (scour): fixed 83897e4cdd.",
+     "sha": "83897e4cdd"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] typeColors uses up a series color for each type that has a color given (scour): fixed dae5c06479.",
+     "sha": "dae5c06479"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] nextStageId mints a group's id, which hides that group (scour): fixed fe4f73187b. Stages, groups, and wires now share one id space through `sceneIdsOf`, and all three minters use it.",
+     "sha": "fe4f73187b"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] a wire id equal to a stage or group id makes diagramScene throw, and checkPipeline never reports it (scour): fixed fe4f73187b. `nextWireId` and `nextClusterId` now avoid every scene id. `ensureWireIds` gives such a wire a new id, `drawableWires` draws it without its id, and checkPipeline reports it as `duplicate-wire`. The README rows for D9 and D12 are in 6b12b5cf20.",
+     "sha": "fe4f73187b"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] under nodeGraph, clearing a route that doesn't exist still sends an \"Edit route\" edit (scour): fixed 2d4b3b0409. `setWireRoute` now returns the doc itself when there is nothing to clear, and no longer leaves an empty `routes: {}`.",
+     "sha": "2d4b3b0409"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour46-diagram.effect.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 107,
+     "total": 107
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 2.0303186,
+   "minutes": 13.059333333333333
+  }
+ ]
+}
