@@ -6,7 +6,7 @@ import { docOf, graphData, outcome, runs, timeoutFor, tokenSoup } from '../../pb
 import { DIAGRAM_MERMAID } from '../format';
 import { mermaidIds } from '../common/text';
 import { readFlowchart } from './read';
-import { writeFlowchart } from './write';
+import { FLOW_ID, writeFlowchart } from './write';
 
 const RUNS = runs(200);
 const TIMEOUT = timeoutFor(200, 20);
@@ -29,7 +29,7 @@ describe('Mermaid flowchart, property', () => {
   it('reads back what it writes, under the ids it renames: lines, outlines, containers, edges, and labels', () => {
     const tally = { renamed: 0, containers: 0 };
     fc.assert(fc.property(graphData({ containers: true }), (data) => {
-      const ids = mermaidIds([...data.nodes.map((n) => n.id), ...(data.containers ?? []).map((c) => c.id)], { unicode: true });
+      const ids = mermaidIds([...data.nodes.map((n) => n.id), ...(data.containers ?? []).map((c) => c.id)], { unicode: true, id: FLOW_ID });
       const id = (x: string) => ids.get(x)!;
       tally.renamed += [...ids].filter(([k, v]) => k !== v).length;
       tally.containers += data.containers?.length ?? 0;

@@ -312,3 +312,19 @@ describe('reading a line whose blocks and links do not take turns', () => {
     expect(parseBlockDiagram('block-beta\n  a --> b --> c').stmts[0]).toMatchObject({ kind: 'links', ends: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] });
   });
 });
+
+describe('ids the block reader takes', () => {
+  it('are written as they are: a leading digit, a hyphen, and a dot', () => {
+    const doc = readBlockDiagram('block-beta\n  1 node-1 a.b\n  1 --> a.b').document;
+    const back = onlyPage(readBlockDiagram(writeBlockDiagram(doc).text).document);
+    expect(back.data.nodes.map((n) => n.id).sort()).toEqual(['1', 'a.b', 'node-1']);
+  });
+
+  it('keep a minted group id that a link names', () => {
+    const doc = readBlockDiagram('block-beta\n  a\n  block\n    c\n  end').document;
+    const p = onlyPage(doc);
+    const linked = { ...doc, pages: [{ ...p, data: { ...p.data, edges: [{ from: 'a', to: p.data.containers![0]!.id }] } }] };
+    const back = onlyPage(readBlockDiagram(writeBlockDiagram(linked).text).document);
+    expect(back.data.containers?.map((c) => c.id)).toEqual(['block-1']);
+  });
+});

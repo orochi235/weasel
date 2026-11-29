@@ -111,7 +111,7 @@ describe('writing Mermaid', () => {
         { id: '5', from: 'a', to: 'b', colors: { width: 3 } },
       ],
     };
-    expect(writeFlowchart(pageOf(data)).text).toMatch(/a --- b\n {2}a o--o b\n {2}a <--> b\n {2}a -.-> b\n {2}a ==> b\n/);
+    expect(writeFlowchart(pageOf(data)).text).toMatch(/a 1@--- b\n {2}a 2@o--o b\n {2}a 3@<--> b\n {2}a 4@-.-> b\n {2}a 5@==> b\n/);
     const strokes = (e: DiagramData['edges'][number]) =>
       [e.colors?.markerStart, e.colors?.markerEnd, e.colors?.dash !== undefined, (e.colors?.width ?? 0) >= 3];
     expect(back(pageOf(data)).data.edges.map(strokes)).toEqual(data.edges.map(strokes));
@@ -126,7 +126,7 @@ describe('writing Mermaid', () => {
       ],
     };
     const { text } = writeFlowchart(pageOf(data));
-    expect(text).toContain('  a --> b\n  a go@--> b\n  b back@--> a\n  b --> a\n  b --> a\n');
+    expect(text).toContain('  a --> b\n  a go@--> b\n  b back@--> a\n  b b-a@--> a\n  b --> a\n');
     expect(back(pageOf(data)).data.edges.map((e) => e.id)).toEqual(['a-b', 'go', 'back', 'b-a', 'b-a-2']);
   });
 
@@ -214,5 +214,13 @@ describe('writing Mermaid', () => {
       expect(text).toContain('a --> b');
       expect(warnings).toContain('Mermaid flowchart links end in arrows or circles; other ends were written as arrows.');
     }
+  });
+});
+
+describe('ids the flowchart reader takes', () => {
+  it('are written as they are: a leading digit, a hyphen, and a dot', () => {
+    const doc = readFlowchart('flowchart TD\n  1 --> node-1\n  a.b --> 1').document;
+    const ids = (d: DiagramDocument) => asGraph(d.pages[0]!).data.nodes.map((n) => n.id).sort();
+    expect(ids(readFlowchart(writeFlowchart(doc).text).document)).toEqual(['1', 'a.b', 'node-1']);
   });
 });

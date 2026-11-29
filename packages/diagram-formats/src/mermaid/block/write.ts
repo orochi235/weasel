@@ -11,8 +11,11 @@ import { BLOCK_GAPS } from './read';
 
 const ANONYMOUS = /^block-\d+$/;
 
-/** An id the reader takes for a block and a group alike, its hyphens kept, less those it reads as a statement. */
-const BLOCK_ID = /^(?!(?:click|direction)-)[\p{L}_](?:[\p{L}\p{N}_]|-(?=[\p{L}\p{N}_]))*$/u;
+/** An id the reader takes for a block, its hyphens and dots kept, less those it reads as a statement or a space. */
+const BLOCK_ID = /^(?!(?:click|direction)[-.]|space\.)[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*$/u;
+
+/** An id the reader takes for a group, after `block:` and as a block's: without dots. */
+const GROUP_ID = /^(?!(?:click|direction)-)[\p{L}\p{N}_](?:[\p{L}\p{N}_]|-(?=[\p{L}\p{N}_]))*$/u;
 
 /** Words a block diagram reads as a keyword where a block's id would stand. */
 const BLOCK_WORDS = ['block', 'space', 'columns', ...ACC_WORDS];
@@ -50,7 +53,9 @@ class BlockWriter {
   readonly taken: Set<string>;
 
   constructor(readonly out: GraphOut) {
-    this.ids = mermaidIds([...out.page.data.nodes.map((n) => n.id), ...out.clusterIds], { unicode: true, reserved: BLOCK_WORDS, id: BLOCK_ID });
+    const blocks = mermaidIds(out.page.data.nodes.map((n) => n.id), { unicode: true, reserved: BLOCK_WORDS, id: BLOCK_ID });
+    const groups = mermaidIds([...out.clusterIds], { unicode: true, reserved: [...BLOCK_WORDS, ...blocks.values()], id: GROUP_ID });
+    this.ids = new Map([...blocks, ...groups]);
     this.grid = out.page.layout?.name === 'grid' ? out.page.layout.options?.grid ?? {} : {};
     this.order = new Map(out.page.data.nodes.map((n, i) => [n.id, i]));
     const styled = (out.page.data.containers ?? []).filter((c) => c.colors !== undefined && styleProps(c.colors) !== '').map((c) => c.id);

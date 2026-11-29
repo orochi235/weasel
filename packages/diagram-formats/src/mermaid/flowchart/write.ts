@@ -23,6 +23,9 @@ const NEAREST: Readonly<Record<string, string>> = {
 
 const px = (n: number) => `${n}px`;
 
+/** An id the lexer reads as one word: hyphens and dots kept between word characters, a leading digit allowed. */
+export const FLOW_ID = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*$/u;
+
 class MermaidWriter {
   readonly lines: string[] = [];
   readonly ids: Map<string, string>;
@@ -33,7 +36,7 @@ class MermaidWriter {
   constructor(readonly out: GraphOut) {
     const items = [...out.page.data.nodes.map((n) => n.id), ...out.clusterIds];
     const edgeIds = out.edges.flatMap((e) => (e.id !== undefined ? [e.id] : []));
-    this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS] });
+    this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS], id: FLOW_ID });
     this.named = this.namedEdges(items.map((id) => this.id(id)));
   }
 

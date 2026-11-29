@@ -9,6 +9,9 @@ import type { ArchSide } from './parse';
 import { ICON_OUTLINES, SIDE_PORTS } from './read';
 
 const OUTLINE_ICONS = new Map(Object.entries(ICON_OUTLINES).map(([icon, outline]) => [outline, icon]));
+/** An id the reader takes: word characters and hyphens. */
+const ARCH_ID = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
+
 const PORT_SIDES = new Map(Object.entries(SIDE_PORTS).map(([side, port]) => [port, side as ArchSide]));
 
 /** A title's text as Mermaid's brackets hold it: one line. */
@@ -25,7 +28,7 @@ class ArchWriter {
   readonly clusters = new Map<string, Cluster>();
 
   constructor(readonly out: GraphOut) {
-    this.ids = mermaidIds([...out.page.data.nodes.map((n) => n.id), ...out.clusterIds], { unicode: true, reserved: ACC_WORDS });
+    this.ids = mermaidIds([...out.page.data.nodes.map((n) => n.id), ...out.clusterIds], { unicode: true, reserved: ACC_WORDS, id: ARCH_ID });
     const visit = (c: Cluster, parent: string | undefined) => {
       this.clusters.set(c.id, c);
       if (parent !== undefined) this.parent.set(c.id, parent);

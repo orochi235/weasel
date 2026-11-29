@@ -194,3 +194,10 @@ describe('a page running other than right', () => {
     expect(writeArchitecture(doc('right')).warnings).toEqual([]);
   });
 });
+
+describe('ids the architecture reader takes', () => {
+  it('are written as they are: a leading digit and a hyphen', () => {
+    const doc = readArchitecture('architecture-beta\n  service node-1(server)\n  service 1(server)\n  node-1:R -- L:1').document;
+    expect(page(writeArchitecture(doc).text).data.nodes.map((n) => n.id).sort()).toEqual(['1', 'node-1']);
+  });
+});
