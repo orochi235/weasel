@@ -50,12 +50,12 @@ What goes in, and how ELK reads it:
 
 | Diagram | ELK |
 | --- | --- |
-| A participant | A node of its own size. |
+| A participant | A node of its own size, grown by its `margin`. |
 | A port an edge names | A fixed port where the diagram draws it, cast onto the node's outline. |
 | A cluster | A compound node, nested the way the clusters nest, padded by its `inset`. `minWidth` is its minimum width. |
 | An edge to or from a cluster | One edge to the compound node, not one per member. |
-| An edge label's room | An edge label of that size. One with an `offset` gets room centered on its wire, wide enough for the label that far off on either side. |
-| `direction`, `nodeGap`, `rankGap` | `elk.direction`, `elk.spacing.nodeNode`, `elk.layered.spacing.nodeNodeBetweenLayers`. |
+| An edge label's room | An edge label of that size, its room centered on its wire. One with an `offset` gets room wide enough for the label that far off on either side. |
+| `direction`, `nodeGap`, `rankGap` | `elk.direction`, `elk.spacing.nodeNode`, `elk.layered.spacing.nodeNodeBetweenLayers`, the gaps set on every cluster too. |
 | `order`, `chain`, `chainSide` | Not taken; ELK orders ranks itself. |
 | A reordering cluster's member order (`GraphCluster.ordered`) | Not taken: elkjs 0.12 cannot hold one compound node's members to an order while it lays every level out at once, so ELK orders them itself. |
 
@@ -69,7 +69,7 @@ What comes back, beyond a `LayoutPlan`'s `moves`, `waypoints` and `labels`:
 | `unheld` | Pinned nodes ELK put somewhere else. The layout is translated so the first pin stays where it is; ELK cannot be told about the rest. An edge at one, or at a cluster holding one, gets no route, label point or port back. |
 
 An edge the author routed (`GraphEdge.authored`) still shapes the layout but
-gets no route back. Anything else ELK takes goes in `elkOptions`, applied
+gets no route back, and no room for its label. Anything else ELK takes goes in `elkOptions`, applied
 over the options derived from the rest:
 
 ```ts

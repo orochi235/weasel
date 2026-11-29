@@ -5,7 +5,7 @@
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Bounds } from '@weasel-js/diagram/layout';
-import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js';
+import type { ElkEdgeSection, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js';
 import type { ElkIndex } from './toElk';
 
 /** Everything ELK placed, keyed by the graph's ids, in ELK's frame. */
@@ -41,7 +41,7 @@ export function fromElk(root: ElkNode, index: ElkIndex): ElkPlacement {
     const drawn = index.edges.get(e.id);
     if (drawn === undefined) continue;
     const route: Vec2[] = [];
-    for (const s of e.sections ?? []) route.push(s.startPoint, ...(s.bendPoints ?? []), s.endPoint);
+    for (const s of sectionOrder(e.sections ?? [])) route.push(s.startPoint, ...(s.bendPoints ?? []), s.endPoint);
     if (route.length > 0) out.routes.set(drawn.id, dedupe(route));
     const label = e.labels?.[0];
     if (label !== undefined && drawn.label !== undefined) {
@@ -49,6 +49,16 @@ export function fromElk(root: ElkNode, index: ElkIndex): ElkPlacement {
     }
   }
   return out;
+}
+
+/** An edge's sections from source to target, following the links between them, which ELK need not list in that
+ *  order. Sections the links do not chain follow in the order ELK lists them. */
+function sectionOrder(sections: readonly ElkEdgeSection[]): ElkEdgeSection[] {
+  const byId = new Map(sections.map((s) => [s.id, s]));
+  const first = sections.find((s) => !(s.incomingSections ?? []).some((id) => byId.has(id)));
+  const out: ElkEdgeSection[] = [];
+  for (let at = first; at !== undefined && !out.includes(at); at = byId.get(at.outgoingSections?.[0] ?? '')) out.push(at);
+  return [...out, ...sections.filter((s) => !out.includes(s))];
 }
 
 /** A route with no point repeated back to back, as consecutive sections of

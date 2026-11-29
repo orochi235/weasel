@@ -105,10 +105,12 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id)));
   }
   const transposed = minimumTransposed(layoutOptions);
+  const inherited = spacingOf(layoutOptions);
   const boxOf = (g: GraphCluster): ElkNode => {
     const children = [...clusters.filter((c) => parentOf.get(c.id) === g.id).map(boxOf), ...(leaves.get(g.id) ?? [])];
     // A cluster holding nothing is a leaf to ELK, which reads a leaf's minimum the right way round.
-    return { id: elkIdOf.get(g.id)!, layoutOptions: clusterOptions(g, transposed && children.length > 0), children };
+    const own = clusterOptions(g, transposed && children.length > 0);
+    return { id: elkIdOf.get(g.id)!, layoutOptions: { ...inherited, ...own }, children };
   };
 
   const across = crossAxis(layoutOptions);
@@ -120,9 +122,9 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
       id: `e${i}`,
       sources: [end(e.from, e.fromPort)],
       targets: [end(e.to, e.toPort)],
-      // ELK leaves a label with no text at the origin, unplaced, in some
-      // graphs; the text is never measured, since the size is given.
-      ...(e.label !== undefined ? { labels: [{ id: `e${i}l`, text: e.id, ...labelRoom(e.label, across) }] } : {}),
+      // ELK leaves a label with no text at the origin, unplaced, in some graphs; the text is never measured, since the
+      // size is given. An authored route keeps its label where its author put it, so the ranks keep no room for one.
+      ...(e.label !== undefined && !e.authored ? { labels: [{ id: `e${i}l`, text: e.id, ...labelRoom(e.label, across) }] } : {}),
     };
   });
 
@@ -161,6 +163,13 @@ function leafOf(node: GraphNode, id: string, ports: ReadonlySet<string> | undefi
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
 }
 
+/** The spacing and node placement in `options`, which ELK reads from each compound node's own options rather than
+ *  passing them down from the root. */
+function spacingOf(options: Readonly<Record<string, string>>): Record<string, string> {
+  const held = /^(org\.eclipse\.)?elk\.(spacing\.|layered\.spacing\.|layered\.nodePlacement\.)/;
+  return Object.fromEntries(Object.entries(options).filter(([k]) => held.test(k)));
+}
+
 function clusterOptions(g: GraphCluster, transposed: boolean): Record<string, string> {
   const { top, right, bottom, left } = g.inset;
   const options: Record<string, string> = { 'elk.padding': `[top=${top},left=${left},bottom=${bottom},right=${right}]` };
@@ -171,30 +180,35 @@ function clusterOptions(g: GraphCluster, transposed: boolean): Record<string, st
   return options;
 }
 
-/** The ELK label for a label's room. ELK has no way to be told a label sits a distance off its wire on one side, so a
- *  label with an `offset` gets a room centered on its wire, wide enough across the ranks for the label that far off on
- *  either side; the diagram then draws it in the half its `offset` names. */
+/** The ELK label for a label's room, centered on its wire, where the diagram draws a label with no `offset`. ELK has
+ *  no way to be told a label sits a distance off its wire on one side, so a label with one gets a room wide enough
+ *  across the ranks for the label that far off on either side; the diagram then draws it in the half `offset` names. */
 function labelRoom(room: EdgeLabelRoom, across: 'width' | 'height'): Pick<ElkLabel, 'width' | 'height' | 'layoutOptions'> {
   const offset = Math.abs(room.offset ?? 0);
-  if (offset === 0) return { width: room.width, height: room.height };
   const size = { width: room.width, height: room.height };
-  size[across] = 2 * (offset + size[across]);
+  if (offset !== 0) size[across] = 2 * (offset + size[across]);
   return { ...size, layoutOptions: { 'elk.edgeLabels.inline': 'true' } };
 }
 
 /** The box dimension running across the ranks, under the direction `options` lay them out in. */
 function crossAxis(options: Readonly<Record<string, string>>): 'width' | 'height' {
-  const direction = options['elk.direction'] ?? options['org.eclipse.elk.direction'];
+  const direction = enumOption(options, 'direction');
   return direction === 'RIGHT' || direction === 'LEFT' ? 'height' : 'width';
 }
 
+/** An enum option's value in `options`, upper-cased, as ELK reads it whatever its case. */
+function enumOption(options: Readonly<Record<string, string>>, key: string): string | undefined {
+  return (options[`elk.${key}`] ?? options[`org.eclipse.elk.${key}`])?.toUpperCase();
+}
+
 /** Whether elkjs 0.12 reads a compound node's minimum size with its axes
- *  swapped, as it does laying out every level at once with ranks running
- *  up or down. */
+ *  swapped, as layered does laying out every level at once with ranks
+ *  running up or down. */
 export function minimumTransposed(options: Readonly<Record<string, string>>): boolean {
-  const read = (key: string) => options[`elk.${key}`] ?? options[`org.eclipse.elk.${key}`];
-  const direction = read('direction');
-  return read('hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
+  const direction = enumOption(options, 'direction');
+  // ELK takes an algorithm by any dotted suffix of its id, and runs layered when none is named.
+  const layered = /(^|\.)LAYERED$/.test(enumOption(options, 'algorithm') ?? 'LAYERED');
+  return layered && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
 }
 
 function portId(nodeElkId: string, port: string): string {
