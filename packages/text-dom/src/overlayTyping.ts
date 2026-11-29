@@ -3,7 +3,8 @@
  * itself, which keeps the keystroke on its undo stack and lets input that
  * names its own range (a text replacement, the double-space period) land
  * there. The hook inserts by hand only where the browser would pick the wrong
- * run: under an armed style, and at a caret between two run spans.
+ * run: under an armed style, at a caret between two run spans, and over a
+ * selection, which takes the style of its first character as a paste over it does.
  *
  * A paste or a drop is never the browser's to insert: it would land as
  * whatever markup the clipboard held. It is read into runs and written
@@ -135,6 +136,11 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     }
     if (ie.inputType !== 'insertText' || !ie.data) return;
     if (caret && namesItsRange(ie, caret)) return;
+    if (caret && !caret.collapsed) {
+      const over = readSelectionOffsets(overlay) && replacedOffsets(overlay, ie, host);
+      if (over && over.start !== over.end) { ie.preventDefault(); typeThrough(over, ie.data, NONE); }
+      return;
+    }
 
     // A browser types into the text node holding the caret, which is the run `runStyleAt` names unless the caret
     // opens that node after earlier text. Anywhere else it would pick a span of its own, so the character is written
@@ -152,10 +158,10 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     typeThrough(at, ie.data, pending);
   };
 
-  /** Insert `text` at the caret `at` by rewriting the runs, styled for where it lands. */
+  /** Put `text` over `at` by rewriting the runs, styled for where it lands. */
   const typeThrough = (at: TextEditSelection, text: string, pending: RunStylePatch): void => {
     const runs = domToRuns(overlay);
-    const next = replaceRunRange(runs, at.start, at.start, styledForRange([{ text }], runs, at, pending));
+    const next = replaceRunRange(runs, at.start, at.end, styledForRange([{ text }], runs, at, pending));
     const after = at.start + text.length;
     writeRunsPreservingSelection(overlay, next, after, after, host.base());
     host.onWritten({ start: after, end: after });

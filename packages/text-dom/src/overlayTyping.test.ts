@@ -87,6 +87,23 @@ describe('typingHandlers', () => {
     expect(domToRuns(overlay)).toEqual([{ text: 'Xa', italic: true }, { text: 'b' }]);
   });
 
+  it('gives a character typed over a selection the style of its first character, as a paste over it takes', () => {
+    for (const inputType of ['insertText', 'insertFromPaste']) {
+      const { overlay, onBeforeInput } = mount();
+      runsToDom([{ text: 'ab' }, { text: 'cd', bold: true }], overlay);
+      const range = document.createRange();
+      range.setStart(overlay.firstChild!.firstChild!, 2);
+      range.setEnd(overlay.lastChild!.firstChild!, 2);
+      window.getSelection()!.removeAllRanges();
+      window.getSelection()!.addRange(range);
+      const ev = inputType === 'insertText' ? insertText('x') : paste(inputType, { 'text/plain': 'x' });
+      onBeforeInput(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(domToRuns(overlay)).toEqual([{ text: 'ab' }, { text: 'x', bold: true }]);
+      overlay.remove();
+    }
+  });
+
   it('writes an armed style into a run of its own', () => {
     const { overlay, host, onBeforeInput } = mount({ bold: true });
     runsToDom([{ text: 'ab' }], overlay);
