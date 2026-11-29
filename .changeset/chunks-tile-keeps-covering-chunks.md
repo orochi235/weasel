@@ -2,6 +2,6 @@
 '@weasel-js/renderer': patch
 ---
 
-A `chunks` tile pattern draws every chunk wide enough to cover the tile, not only the first. With a translucent color, each one stacks over the last, as it would at any smaller size, instead of the tile showing a single layer.
+A `chunks` tile pattern draws every chunk wide enough to cover the tile, so translucent ones stack as smaller ones do.
 
-<!-- entry: fix -->
+<!-- entry: fix visual -->
