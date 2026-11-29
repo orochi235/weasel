@@ -60,7 +60,7 @@ describe('usePrefToggle and usePrefChoice', () => {
             <Radio value="batch">Batch</Radio>
             <Radio value="status">Status</Radio>
           </RadioGroup>
-          <CycleButton aria-label="Cycle order" options={ORDERS} {...order} />
+          <CycleButton aria-label="Cycle order" options={ORDERS.map((o) => ({ ...o, icon: <svg /> }))} {...order} />
         </>
       );
     }
