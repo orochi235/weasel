@@ -50,12 +50,12 @@ What goes in, and how ELK reads it:
 
 | Diagram | ELK |
 | --- | --- |
-| A participant | A node of its own size. |
+| A participant | A node of its own size, grown by its `margin`. |
 | A port an edge names | A fixed port where the diagram draws it, cast onto the node's outline. |
 | A cluster | A compound node, nested the way the clusters nest, padded by its `inset`. `minWidth` is its minimum width. |
 | An edge to or from a cluster | One edge to the compound node, not one per member. |
 | An edge label's room | An edge label of that size, its room centered on its wire. One with an `offset` gets room wide enough for the label that far off on either side. |
-| `direction`, `nodeGap`, `rankGap` | `elk.direction`, `elk.spacing.nodeNode`, `elk.layered.spacing.nodeNodeBetweenLayers`. |
+| `direction`, `nodeGap`, `rankGap` | `elk.direction`, `elk.spacing.nodeNode`, `elk.layered.spacing.nodeNodeBetweenLayers`, the gaps set on every cluster too. |
 | `order`, `chain`, `chainSide` | Not taken; ELK orders ranks itself. |
 | A reordering cluster's member order (`GraphCluster.ordered`) | Not taken: elkjs 0.12 cannot hold one compound node's members to an order while it lays every level out at once, so ELK orders them itself. |
 
