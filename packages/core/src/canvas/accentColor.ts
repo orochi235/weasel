@@ -40,11 +40,22 @@ function sheetChanged(r: MutationRecord): boolean {
   return [...r.addedNodes, ...r.removedNodes].some(isSheet);
 }
 
+/** `el` and every element its styles inherit from, up through the host of each shadow root it sits in. */
+function themeScopeOf(el: Element): Element[] {
+  const out: Element[] = [];
+  for (let node: Element | null = el; node; ) {
+    out.push(node);
+    const up: Node | null = node.parentNode;
+    node = up instanceof Element ? up : up instanceof ShadowRoot ? up.host : null;
+  }
+  return out;
+}
+
 /**
  * Hear that the colors read off an element may have changed: a theme, mode or class attribute
  * changing on it or anything above it, a custom property set in an inline `style` there, a
  * `<style>` or `<link>` added to, removed from, rewritten or repointed in `<head>`, or the system color
- * scheme flipping. `el` is read when this is called; with none yet, the document root is
+ * scheme flipping, across the shadow roots it sits in. `el` is read when this is called; with none yet, the document root is
  * watched. Not heard: a rule changed through the CSSOM (`insertRule`, `adoptedStyleSheets`) and
  * a `<link>` finishing its load. Returns the stop.
  */
@@ -53,7 +64,7 @@ export function watchThemeOf(el: () => Element | null | undefined, fn: () => voi
   const observer = new MutationObserver((records) => {
     if (records.some((r) => themeChanged(r))) fn();
   });
-  for (let node: Element | null = el() ?? document.documentElement; node; node = node.parentElement) {
+  for (const node of themeScopeOf(el() ?? document.documentElement)) {
     observer.observe(node, { attributes: true, attributeOldValue: true });
   }
   const sheets = new MutationObserver((records) => {
