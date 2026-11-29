@@ -21,7 +21,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { BLOCK_TAGS } from './domOffsets';
 import {
   BOLD_ATTR, cssFontVariant, EMPTY_STYLE, FILL_ATTR, FONT_SCALE_ATTR, fontScalePercent, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, isSmallCapsPiece, ROTATE_ATTR, STROKE_ATTR, styleEquals,
-  styleStateFromElement, toRun, TRANSFORMS, type StyleState,
+  styleStateFromElement, toRun, TRANSFORMS, writeRise, type StyleState,
 } from './runStyle';
 
 export { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
@@ -225,9 +225,7 @@ export function runsToDom(
     if (run.strikethrough) decorations.push('line-through');
     if (run.overline) decorations.push('overline');
     if (decorations.length > 0) span.style.textDecoration = decorations.join(' ');
-    if (run.script != null) span.style.verticalAlign = run.script;
-    // No CSS spelling: `vertical-align` takes a length or a percentage of the
-    // *line height*, and this is a fraction of the parent's font size.
+    writeRise(span, run, face);
     if (run.baselineShift != null) {
       span.setAttribute('data-baseline-shift', String(run.baselineShift));
     }

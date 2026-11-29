@@ -3,7 +3,7 @@ import {
   runsToDom, domToRuns, charOffsetToDomPosition, domPositionToCharOffset, normalizeSmallCaps,
   SMALL_CAPS_SCALE_PROPERTY,
 } from './domRuns';
-import { DEFAULT_TEXT_STYLE, SMALL_CAPS_SCALE, type StyledRun } from '@weasel-js/text';
+import { DEFAULT_TEXT_STYLE, scriptMetricsFor, SMALL_CAPS_SCALE, type StyledRun } from '@weasel-js/text';
 
 describe('runsToDom', () => {
   let parent: HTMLDivElement;
@@ -510,6 +510,28 @@ describe('domRuns round-trip — decoration and tracking', () => {
       { text: '2', script: 'sub' },
       { text: 'O' },
     ]);
+  });
+
+  it('sets a script run at its preset size and rise, as the canvas does', () => {
+    runsToDom([{ text: 'E' }, { text: '2', script: 'super' }, { text: 'x', script: 'sub', fontScale: 0.5 }], parent);
+    const [, sup, sub] = Array.from(parent.children) as HTMLElement[];
+    const preset = scriptMetricsFor(DEFAULT_TEXT_STYLE.fontFamily, 400, 'normal');
+    const em = (v: string) => parseFloat(v.replace(/em$/, ''));
+    expect(em(sup.style.fontSize)).toBeCloseTo(preset.super.size, 5);
+    expect(em(sup.style.verticalAlign)).toBeCloseTo(preset.super.shift / preset.super.size, 5);
+    expect(sub.style.fontSize).toBe('50%');
+    expect(em(sub.style.verticalAlign)).toBeCloseTo(preset.sub.shift / 0.5, 5);
+    expect(domToRuns(parent)).toEqual([
+      { text: 'E' }, { text: '2', script: 'super' }, { text: 'x', script: 'sub', fontScale: 0.5 },
+    ]);
+  });
+
+  it('raises a run by its baseline shift, a fraction of the inherited size', () => {
+    runsToDom([{ text: 'a', baselineShift: 0.25 }, { text: 'b', baselineShift: -0.5, fontScale: 0.5 }], parent);
+    const [a, b] = Array.from(parent.children) as HTMLElement[];
+    expect(a.style.verticalAlign).toBe('0.25em');
+    expect(b.style.verticalAlign).toBe('-1em');
+    expect(domToRuns(parent)).toEqual([{ text: 'a', baselineShift: 0.25 }, { text: 'b', baselineShift: -0.5, fontScale: 0.5 }]);
   });
 
   it('does not coalesce two runs that differ only in their baseline', () => {
