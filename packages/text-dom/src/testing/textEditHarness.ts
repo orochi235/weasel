@@ -115,7 +115,7 @@ export function placeCaretAtChar(overlay: HTMLElement, charOffset: number): void
 
 // jsdom implements no contenteditable editing, so it never fires `beforeinput`
 // on its own, and does nothing for one the hook leaves to the browser. This
-// stands in for that default: the text goes into the caret's text node and an
+// stands in for that default: the text replaces the selection, in the caret's text node, and an
 // `input` follows. `overlayTyping.browser.test.tsx` types with real keys.
 export function dispatchBeforeInput(overlay: HTMLElement, data: string): void {
   const ev = new InputEvent('beforeinput', {
@@ -126,9 +126,17 @@ export function dispatchBeforeInput(overlay: HTMLElement, data: string): void {
   });
   if (!overlay.dispatchEvent(ev)) return;
   const range = window.getSelection()!.getRangeAt(0);
-  const node = range.startContainer as Text;
-  node.insertData(range.startOffset, data);
-  window.getSelection()!.collapse(node, range.startOffset + data.length);
+  range.deleteContents();
+  let node = range.startContainer;
+  let offset = range.startOffset;
+  if (node.nodeType !== Node.TEXT_NODE) {
+    const text = document.createTextNode('');
+    range.insertNode(text);
+    node = text;
+    offset = 0;
+  }
+  (node as Text).insertData(offset, data);
+  window.getSelection()!.collapse(node, offset + data.length);
   overlay.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data, bubbles: true }));
 }
 
