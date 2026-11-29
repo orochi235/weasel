@@ -1,7 +1,7 @@
 import { type ClockHandle, createClock, createClockRegistry } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
 import { useLatest } from '@weasel-js/core';
-import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { LoadedStory } from '../story/types';
 import { clockSpecOf } from './clockSpec';
 import { ClockContext } from './context';
@@ -43,7 +43,7 @@ export function useOwnClock(spec: TimelineSpec | null): ClockHandle | null {
 
 function OwnClock({ spec, children }: { spec: TimelineSpec; children: ReactNode }) {
   const handle = useOwnClock(spec);
-  const [registry] = useState(() => createClockRegistry(handle));
+  const registry = useMemo(() => createClockRegistry(handle), [handle]);
   useClockLoop(registry);
   return <ClockContext.Provider value={handle}>{children}</ClockContext.Provider>;
 }

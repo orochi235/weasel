@@ -188,4 +188,35 @@ describe("a story's own clock", () => {
     expect(hook.result.current?.clock.duration).toBe(1000);
     expect(declares).toHaveLength(1);
   });
+
+  it('ticks a clock made after a first render that declared none', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    try {
+      const story = { timeline: (config: unknown) => ((config as { on?: boolean }).on ? { duration: 1000 } : undefined) };
+      let handle: ClockHandle | null = null;
+      function Probe() {
+        handle = useContext(ClockContext);
+        return null;
+      }
+      const at = (config: unknown) => (
+        <WithStoryClock story={story as unknown as LoadedStory} config={config}>
+          <Probe />
+        </WithStoryClock>
+      );
+      const view = render(at({}));
+      view.rerender(at({ on: true }));
+      const made = handle as ClockHandle | null;
+      if (!made) throw new Error('no clock was made');
+      act(() => {
+        made.clock.rate = 1;
+      });
+      for (const t of [0, 100, 200]) act(() => frames.splice(0).forEach((cb) => cb(t)));
+      expect(made.clock.elapsed).toBeGreaterThan(0);
+      view.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
