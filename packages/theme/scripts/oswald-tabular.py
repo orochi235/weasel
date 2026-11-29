@@ -22,6 +22,9 @@ DIGITS = "0123456789"
 # @weasel-js/quantity writes negatives with U+2212.
 SIGNS = "+\u2212"
 CURRENCY = "$"
+# The dollar's stroke runs through its S up to BAR_FULL and is stubs alone from
+# BAR_GONE: past 500 the S's counters are too small to take a bar.
+BAR_FULL, BAR_GONE = 500, 600
 
 
 def subset_digits(font: TTFont) -> None:
@@ -114,6 +117,56 @@ def dollar_through(font: TTFont) -> None:
     ]
 
 
+def dollar_retract(font: TTFont) -> None:
+    """Pull the dollar's bar up into its top stub between BAR_FULL and BAR_GONE,
+    so heavy weights draw Oswald's stubs alone. Its bottom corners move onto the
+    top stub's bottom corners by two tents over `wght`: one rising from BAR_FULL to
+    BAR_GONE and falling to the maximum, one rising from BAR_GONE to the maximum.
+    The stubs move linearly past the default, so the two sum to the exact gap at
+    every weight from BAR_GONE up. Runs after `tabulate`, so the gap is measured
+    with the outline's final position."""
+    from fontTools.ttLib.tables.TupleVariation import TupleVariation
+
+    from fontTools.varLib.models import normalizeValue, piecewiseLinearMap
+
+    axis = next(a for a in font["fvar"].axes if a.axisTag == "wght")
+    # Through avar too: Oswald's weights are not evenly spaced along the axis.
+    segments = font["avar"].segments.get("wght", {}) if "avar" in font else {}
+    norm = lambda w: piecewiseLinearMap(normalizeValue(w, (axis.minValue, axis.defaultValue, axis.maxValue)), segments) if segments else normalizeValue(w, (axis.minValue, axis.defaultValue, axis.maxValue))
+    full, gone = norm(BAR_FULL), norm(BAR_GONE)
+    if not 0 < full < gone < 1:
+        raise SystemExit("BAR_FULL and BAR_GONE must sit between the default and the maximum weight")
+
+    name = font.getBestCmap()[ord("$")]
+    glyph = font["glyf"][name]
+    gvar = font["gvar"].variations[name]
+    pts = list(glyph.coordinates)
+    n = glyph.endPtsOfContours[0] + 1
+    bar_bottom = [n, n + 3]
+    # The top stub's bottom corners: the S's points straight below its top corners.
+    top_left, top_right = pts[n + 1], pts[n + 2]
+    below = lambda corner: min(
+        (i for i in range(n) if pts[i][0] == corner[0] and pts[i][1] < corner[1]),
+        key=lambda i: corner[1] - pts[i][1],
+    )
+    targets = [below(top_left), below(top_right)]
+    bold = next(t for t in gvar if t.axes["wght"][1] == 1.0)
+
+    def gap(t: float, point: int, target: int) -> tuple[int, int]:
+        at = lambda i: (pts[i][0] + t * bold.coordinates[i][0], pts[i][1] + t * bold.coordinates[i][1])
+        (tx, ty), (px, py) = at(target), at(point)
+        return round(tx - px), round(ty - py)
+
+    def tent(axes: tuple, t: float) -> TupleVariation:
+        deltas = [(0, 0)] * len(bold.coordinates)
+        for point, target in zip(bar_bottom, targets):
+            deltas[point] = gap(t, point, target)
+        return TupleVariation({"wght": axes}, deltas)
+
+    gvar.append(tent((full, gone, 1.0), gone))
+    gvar.append(tent((gone, 1.0, 1.0), 1.0))
+
+
 def tabulate(font: TTFont) -> None:
     """Give every digit and sign the widest digit's advance, at the default weight
     and at each master, shifting each outline by half the difference so it stays centered."""
@@ -197,6 +250,7 @@ def main() -> None:
     minus_from_plus(font)
     dollar_through(font)
     tabulate(font)
+    dollar_retract(font)
     if "HVAR" in font:
         del font["HVAR"]
         add_HVAR(font)
