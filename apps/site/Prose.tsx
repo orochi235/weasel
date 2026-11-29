@@ -10,8 +10,10 @@ const COLORED: Record<Exclude<CodeLanguage, 'text'>, true> = {
 };
 const FENCE_ALIASES: Readonly<Record<string, CodeLanguage>> = { html: 'markup', xml: 'markup', svg: 'markup' };
 
-/** The language `CodeBlock` colors a fence in, or `null` to leave it plain, a shell line included. */
-function fenceLanguage(fence: string): CodeLanguage | null {
+/** The language `CodeBlock` colors a fence in, or `null` to leave it plain, a shell line included.
+ *  `fence` is the whole info string, so only its first word, in any case, names the language. */
+function fenceLanguage(info: string): CodeLanguage | null {
+  const fence = info.trim().split(/\s/, 1)[0]!.toLowerCase();
   if (hasOwnKey(COLORED, fence)) return fence;
   return hasOwnKey(FENCE_ALIASES, fence) ? FENCE_ALIASES[fence]! : null;
 }
