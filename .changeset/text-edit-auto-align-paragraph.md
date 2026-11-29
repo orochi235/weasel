@@ -2,6 +2,6 @@
 '@weasel-js/text-dom': patch
 ---
 
-An unwrapped `direction: 'auto'` text being edited stays anchored where the canvas anchors it when its first paragraph is followed by a line separator or a line the browser opened as a block.
+The text editor anchors unwrapped `direction: 'auto'` text by its first paragraph, as the canvas does.
 
 <!-- entry: fix visual -->

@@ -2,6 +2,6 @@
 '@weasel-js/text-dom': patch
 ---
 
-Editing text that ends in a line break and then undoing the change by hand, such as typing a letter at the end and deleting it, keeps the final line break.
+Text that ends in a line break keeps it when an edit takes the text back to how it was, such as typing a letter and deleting it.
 
 <!-- entry: fix data -->
