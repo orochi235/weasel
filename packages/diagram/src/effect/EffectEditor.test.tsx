@@ -157,6 +157,13 @@ describe('EffectEditor', () => {
     expect(view().canConnect!(out, fedInput, { edge, end: 'from' })).toBe(true);
   });
 
+  it('lets an id-less wire whose end is moving land back on the input it feeds', () => {
+    const { id: _id, ...bare } = doc.pipeline.wires[0]!;
+    const { view } = mount({ ...doc, pipeline: { ...doc.pipeline, wires: [bare] } });
+    const edge = view().specs.find((s) => diagramEdgeOf(s) !== null)!.id as string;
+    expect(view().canConnect!(port('mix', 'out', 'image'), port('blur', 'image', 'image'), { edge, end: 'from' })).toBe(true);
+  });
+
   it('takes a rack tap port as the output it stands for, to connect and to reconnect', () => {
     const { onChange, view } = mount();
     expect(view().canConnect!(port('blur', '~tap:out', 'image'), port('mix', 'base', 'image'))).toBe(true);
