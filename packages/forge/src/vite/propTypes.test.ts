@@ -74,8 +74,13 @@ export default { component: Wrapped };
       at('typed.stories.ts'),
       `import type { Meta } from './meta';\nimport { Chip } from './Chip';\nconst meta: Meta = { component: Chip };\nexport default meta;\n`,
     );
+    writeFileSync(
+      at('Switch.ts'),
+      `export type SwitchProps = { kind: 'link'; href: string } | { kind: 'button'; disabled?: boolean };\nexport const Switch = (_props: SwitchProps) => null;\n`,
+    );
+    writeFileSync(at('switch.stories.ts'), `import { Switch } from './Switch';\nexport default { component: Switch };\n`);
     writeFileSync(at('bare.stories.ts'), `export default { title: 'x' };\nexport const A = {};\n`);
-    const stories = ['chip.stories.ts', 'legacy.stories.ts', 'bare.stories.ts', 'wrapped.stories.ts', 'typed.stories.ts'].map(at);
+    const stories = ['chip.stories.ts', 'legacy.stories.ts', 'bare.stories.ts', 'wrapped.stories.ts', 'typed.stories.ts', 'switch.stories.ts'].map(at);
     all = stories;
     const made = await createPropReader(root, () => stories);
     if (!made) throw new Error('typescript did not load');
@@ -164,6 +169,10 @@ export default { component: Wrapped };
   it('drops the props declared in a file `skip` names', async () => {
     const narrowed = await createPropReader(root, () => all, { skip: (file) => file.endsWith('plumbing.d.ts') });
     expect(Object.keys(narrowed?.read(at('wrapped.stories.ts'))?.argTypes ?? {}).sort()).toEqual(['isOpen', 'own']);
+  });
+
+  it("gives a control to each member's props for a union of prop types", () => {
+    expect(Object.keys(reader.read(at('switch.stories.ts'))?.argTypes ?? {})).toEqual(['kind', 'href', 'disabled']);
   });
 
   it('answers null for a meta naming no component', () => {

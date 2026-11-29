@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import type { ServerResponse } from 'node:http';
 import type { ViteDevServer } from 'vite';
-import { ownHost, ownOrigin, protocolOf } from '../capture/endpoint.ts';
+import { ownHost, ownOrigin, protocolOf, requestPath } from '../capture/endpoint.ts';
 import { type Git, runGit } from '../history.ts';
 import { type ForgeIssue, ISSUE_LIMIT, ISSUES_PATH, type IssueRepo, type IssuesAnswer, issueLabel } from './answer.ts';
 
@@ -45,11 +45,16 @@ const URL_FORM =
 const NOT_GITHUB =
   /^(?:(?:[\w-]+\.)*(?:gitlab\.com|bitbucket\.org|codeberg\.org|gitea\.com|git\.sr\.ht|dev\.azure\.com|visualstudio\.com|sourceforge\.net)|(?:gitlab|bitbucket|gitea|forgejo)(?:[.-][\w.-]+)?)$/i;
 
+/** A host under `github.com`, or an SSH alias named for it: `work.github.com`, `github.com-work`, or a single label
+ *  such as `github` or `github-work`, which no Enterprise host reached over a network is. */
+const GITHUB_ALIAS = /^(?:(?:[\w-]+\.)*github\.com(?:[-_][\w-]+)?|github(?:[-_][\w-]+)?)$/i;
+
 /**
  * The repository a remote URL names, in either the `git@host:owner/name.git` or the URL form. A host under
- * `github.com` or named for it, such as an SSH alias `work.github.com` or `github.com-work`, is taken as github.com.
- * An HTTP(S) remote's port is its pages' port too, and kept; an SSH or git port is not the web's, and dropped. Any
- * other host is taken for GitHub Enterprise, except a known git host that is not GitHub, which names no repository.
+ * `github.com` or named for it, such as an SSH alias `work.github.com`, `github.com-work`, or `github-work`, is taken
+ * as github.com. An HTTP(S) remote's port is its pages' port too, and kept; an SSH or git port is not the web's, and
+ * dropped. Any other host is taken for GitHub Enterprise, except a known git host that is not GitHub, which names no
+ * repository.
  */
 export function repoOf(remote: string): RemoteRepo | null {
   const { host: rawHost = '', owner = '', name = '', scheme = 'https', port } =
@@ -57,7 +62,7 @@ export function repoOf(remote: string): RemoteRepo | null {
   if (!rawHost || NOT_GITHUB.test(rawHost)) return null;
   const web = scheme === 'http' ? 'http' : 'https';
   const kept = port !== undefined && /^https?$/.test(scheme) && port !== (web === 'https' ? '443' : '80') ? `:${port}` : '';
-  const host = /^(?:[\w-]+\.)*github\.com(?:[-_][\w-]+)?$/.test(rawHost) ? 'github.com' : `${rawHost}${kept}`;
+  const host = GITHUB_ALIAS.test(rawHost) ? 'github.com' : `${rawHost}${kept}`;
   const slug = `${owner}/${name}`;
   return { slug, url: `${host === 'github.com' ? 'https' : web}://${host}/${slug}`, ghRepo: host === 'github.com' ? slug : `${host}/${slug}` };
 }
@@ -150,15 +155,15 @@ export function serveIssues(
   };
 
   server.middlewares.use((req, res, next) => {
-    const url = new URL(req.url ?? '/', 'http://forge.invalid');
-    if (url.pathname !== `${base}${ISSUES_PATH}`) return next();
+    if (requestPath(req.url) !== `${base}${ISSUES_PATH}`) return next();
     if (req.method !== 'GET') return next();
     const protocol = protocolOf(req);
     const origin = req.headers.origin;
     if (!ownHost(req, protocol, server) || (origin !== undefined && !ownOrigin(origin, req, protocol, server))) {
       return json(res, 403, { error: 'issues are only listed for this server’s own pages' });
     }
-    const component = url.searchParams.get('component')?.trim();
+    const query = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '';
+    const component = new URLSearchParams(query).get('component')?.trim();
     if (!component) return json(res, 400, { error: 'name a component: ?component=<name>' });
     // gh reads `--label` as comma-separated values, and the search link quotes the label.
     if (/[,"\p{Cc}]/u.test(component)) return json(res, 400, { error: 'a component name holds no comma, quote, or control character' });

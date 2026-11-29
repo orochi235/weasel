@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import type { Logger } from 'vite';
 import type * as t from '@babel/types';
-import { type Bindings, bindingsOf, calleeOf, exportedName, objectOf, parseFile, prop, stringOf } from './ast.ts';
+import { type Bindings, calleeOf, exportedName, objectOf, parseFile, prop, stringOf } from './ast.ts';
+import { bindingsOf } from './topLevel.ts';
 import { warnNew } from './warnNew.ts';
 
 /** A shell config module's default export as the object literal its source writes, with the file's top-level `const`s. */

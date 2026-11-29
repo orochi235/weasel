@@ -1,7 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { withStalledCommand } from '../testing/stalledCommand';
-import { createHistoryReader, fileDates, type Git, gitRunner, versionOf } from './history';
+import { createHistoryReader, fileDates, type Git, gitRunner, runGit, versionOf } from './history';
 
 const commit = (hash: string, date: string, ...changes: string[]) => [`\0${hash}\t${date}`, '', ...changes].join('\n');
 
@@ -97,7 +100,7 @@ describe('createHistoryReader', () => {
     const state = { head, tags: [] as string[] };
     const git: Git = async (args) => {
       calls.push(args[0]!);
-      if (args[0] === 'rev-parse' && args.includes('HEAD')) return [state.head, ...(args.includes('--tags') ? state.tags : []), ''].join('\n');
+      if (args[0] === 'show-ref') return [`${state.head} HEAD`, ...state.tags, ''].join('\n');
       if (args[0] === 'rev-parse') return '/nowhere/repo\npkg/forge/\n';
       if (args[0] === 'log') return LOG;
       if (args[0] === 'name-rev') {
@@ -136,7 +139,17 @@ describe('createHistoryReader', () => {
     const { git, calls, state } = repo();
     const reader = createHistoryReader('/nowhere/repo/pkg/forge', git);
     await reader.read(['../ui/src/Badge.tsx']);
-    state.tags.push('t1');
+    state.tags.push('c1 refs/tags/v0.4.0');
+    await reader.read(['../ui/src/Badge.tsx']);
+    expect(calls.filter((call) => call === 'log')).toHaveLength(2);
+  });
+
+  it('reads again once a tag is renamed on the commit it named', async () => {
+    const { git, calls, state } = repo();
+    const reader = createHistoryReader('/nowhere/repo/pkg/forge', git);
+    state.tags.push('c1 refs/tags/v0.4.0');
+    await reader.read(['../ui/src/Badge.tsx']);
+    state.tags[0] = 'c1 refs/tags/v0.4.1';
     await reader.read(['../ui/src/Badge.tsx']);
     expect(calls.filter((call) => call === 'log')).toHaveLength(2);
   });
@@ -154,7 +167,8 @@ describe('createHistoryReader', () => {
     const log = files.map((file, i) => commit(hash(i), '2026-01-01T00:00:00Z', `A\t${file}`)).reverse().join('\n');
     const lengths: number[] = [];
     const git: Git = async (args) => {
-      if (args[0] === 'rev-parse') return args.includes('HEAD') ? 'h1\n' : '/nowhere/repo\n\n';
+      if (args[0] === 'show-ref') return 'h1 HEAD\n';
+      if (args[0] === 'rev-parse') return '/nowhere/repo\n\n';
       if (args[0] === 'log') return log;
       lengths.push(args.join(' ').length);
       return args.filter((arg) => /^[0-9a-f]{40}$/.test(arg)).map((sha) => (sha === hash(699) ? 'v2.0.0' : 'undefined')).join('\n');
@@ -165,4 +179,33 @@ describe('createHistoryReader', () => {
     expect(history['pkg/ui/src/C0.tsx']?.introduced).toBeNull();
     expect(Math.max(...lengths)).toBeLessThan(32_767);
   });
+
+  it.skipIf(process.platform === 'win32')("takes no version from another package's tag that ends in this one's name", () =>
+    withRepo(async (top, sh) => {
+      mkdirSync(join(top, 'foo'));
+      writeFileSync(join(top, 'foo/package.json'), '{"name":"foo"}');
+      writeFileSync(join(top, 'foo/A.tsx'), '');
+      sh('add', '.');
+      sh('commit', '-qm', 'a');
+      sh('tag', '@scope/foo@2.0.0');
+      sh('tag', '@scope/3d@1.0.0');
+      sh('tag', '@scope/v2-utils@4.0.0');
+      expect((await createHistoryReader(top, runGit).read(['foo/A.tsx']))['foo/A.tsx']?.introduced).toBeNull();
+      sh('tag', 'foo@1.0.0');
+      expect((await createHistoryReader(top, runGit).read(['foo/A.tsx']))['foo/A.tsx']?.introduced).toBe('1.0.0');
+    }),
+  );
 });
+
+async function withRepo(body: (top: string, sh: (...args: string[]) => void) => Promise<void>): Promise<void> {
+  const top = mkdtempSync(join(tmpdir(), 'forge-history-'));
+  const sh = (...args: string[]) => {
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { cwd: top });
+  };
+  try {
+    sh('init', '-q', '-b', 'main');
+    await body(top, sh);
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
+}

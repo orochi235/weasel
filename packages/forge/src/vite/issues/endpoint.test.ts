@@ -37,11 +37,16 @@ async function get(
   gh: Gh,
   headers: Record<string, string> = {},
   allowedHosts?: string[] | true,
+  config: { server?: object; preview?: object } = {},
 ): Promise<{ status: number; body: IssuesAnswer }> {
   let handler: Handler | null = null;
-  const vite = { middlewares: { use: (fn: Handler) => (handler = fn) }, config: { server: { allowedHosts } }, resolvedUrls: null };
+  const vite = {
+    middlewares: { use: (fn: Handler) => (handler = fn) },
+    config: { server: { allowedHosts, ...config.server }, preview: { ...config.preview } },
+    resolvedUrls: null,
+  };
   serveIssues(vite as never, '/', () => '/repo', { gh, git });
-  server = createServer((req, res) => handler!(req, res, () => ((res.statusCode = 404), res.end())));
+  server = createServer((req, res) => handler!(req, res, () => ((res.statusCode = 404), res.end('{}'))));
   await new Promise<void>((done) => server!.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
   return new Promise((done, fail) => {
@@ -92,6 +97,9 @@ describe('repoOf', () => {
       ghRepo: 'acme/widgets',
     });
     expect(repoOf('git@github.com_work:acme/widgets.git')?.ghRepo).toBe('acme/widgets');
+    expect(repoOf('git@github-work:acme/widgets.git')?.ghRepo).toBe('acme/widgets');
+    expect(repoOf('git@github:acme/widgets.git')?.url).toBe('https://github.com/acme/widgets');
+    expect(repoOf('git@github-enterprise.acme.test:acme/widgets.git')?.ghRepo).toBe('github-enterprise.acme.test/acme/widgets');
     expect(repoOf('git@github.community.test:acme/widgets.git')?.ghRepo).toBe('github.community.test/acme/widgets');
   });
 
@@ -219,5 +227,23 @@ describe('serveIssues for a page that is not this server', () => {
     expect((await get('/__forge/issues?component=Button', gh, { host: '[::1]:8080' })).status).toBe(200);
     expect((await get('/__forge/issues?component=Button', gh, { host: 'box.lan:5173' }, ['.lan'])).status).toBe(200);
     expect((await get('/__forge/issues?component=Button', gh, { host: 'box.lan:5173' }, true)).status).toBe(200);
+  });
+
+  it('answers a host vite allows from its config: server.origin, the HMR host, server.host, and preview.host', async () => {
+    const gh = answering({ stdout: '[]' });
+    const host = { host: 'Dev.Example.test:5173' };
+    const at = (config: { server?: object; preview?: object }) => get('/__forge/issues?component=Button', gh, host, undefined, config);
+    expect((await at({ server: { origin: 'http://dev.example.test:5173' } })).status).toBe(200);
+    expect((await at({ server: { hmr: { host: 'dev.example.test' } } })).status).toBe(200);
+    expect((await at({ server: { ws: { host: 'dev.example.test' } } })).status).toBe(200);
+    expect((await at({ server: { host: 'dev.example.test' } })).status).toBe(200);
+    expect((await at({ preview: { host: 'dev.example.test' } })).status).toBe(200);
+    expect((await at({ server: { origin: 'http://other.example.test' } })).status).toBe(403);
+  });
+
+  it('matches only its own path, not one a leading // turns into a host', async () => {
+    const gh = answering({ stdout: '[]' });
+    expect((await get('//anything/__forge/issues?component=Button', gh)).status).toBe(404);
+    expect((await get('/__forge/issues?component=Button', gh)).status).toBe(200);
   });
 });

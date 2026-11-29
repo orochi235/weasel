@@ -20,133 +20,6 @@ export function parseFile(code: string, file: string): t.Program {
   return parse(code, { sourceType: 'module', plugins: parserPluginsFor(file) }).program;
 }
 
-/** The local a default export that names no binding of its own is declared as. */
-export const DEFAULT_LOCAL = '*default*';
-
-/** `program`'s bindings, exported or not, a default export's under its own name or `DEFAULT_LOCAL`. */
-export function bindingsOf(program: t.Program): Bindings {
-  const bindings: Bindings = new Map();
-  let reassigned: ReadonlySet<string> | undefined;
-  for (const stmt of program.body) {
-    if (stmt.type === 'ExportDefaultDeclaration') {
-      const decl = stmt.declaration;
-      if ((decl.type === 'FunctionDeclaration' || decl.type === 'ClassDeclaration') && decl.id) bindings.set(decl.id.name, decl);
-      else if (decl.type !== 'Identifier') bindings.set(DEFAULT_LOCAL, decl);
-      continue;
-    }
-    const decl = stmt.type === 'ExportNamedDeclaration' ? stmt.declaration : stmt;
-    if (decl?.type === 'VariableDeclaration') {
-      for (const d of decl.declarations) {
-        const fixed = decl.kind === 'const' || !(reassigned ??= assignedNames(program)).has(d.id.type === 'Identifier' ? d.id.name : '');
-        if (d.id.type === 'Identifier' && d.init && fixed) bindings.set(d.id.name, d.init);
-        // A destructured, uninitialized or reassigned local is still a local, though nothing here can read its value.
-        else for (const name of patternNames(d.id)) bindings.set(name, d);
-      }
-    } else if ((decl?.type === 'FunctionDeclaration' || decl?.type === 'ClassDeclaration') && decl.id) {
-      bindings.set(decl.id.name, decl);
-    } else if (decl?.type === 'TSEnumDeclaration') {
-      bindings.set(decl.id.name, decl);
-    }
-  }
-  return bindings;
-}
-
-const FUNCTIONS: ReadonlySet<string> = new Set([
-  'FunctionDeclaration',
-  'FunctionExpression',
-  'ArrowFunctionExpression',
-  'ObjectMethod',
-  'ClassMethod',
-  'ClassPrivateMethod',
-]);
-
-const childrenOf = (n: t.Node): unknown[] =>
-  Object.entries(n).flatMap(([key, child]) => (key === 'loc' || key.endsWith('Comments') ? [] : [child]));
-
-const isNode = (value: unknown): value is t.Node =>
-  !!value && typeof value === 'object' && typeof (value as t.Node).type === 'string';
-
-/** The `var`s a function body or static block declares, outside any function or static block nested in it. */
-function varNames(body: t.Node | readonly t.Node[]): string[] {
-  const out: string[] = [];
-  const visit = (value: unknown): void => {
-    if (Array.isArray(value)) return value.forEach(visit);
-    if (!isNode(value) || FUNCTIONS.has(value.type) || value.type === 'StaticBlock') return;
-    if (value.type === 'VariableDeclaration' && value.kind === 'var') out.push(...value.declarations.flatMap((d) => patternNames(d.id)));
-    childrenOf(value).forEach(visit);
-  };
-  visit(body);
-  return out;
-}
-
-/** The names `n` declares for its own scope, which hide a top-level binding of the same name inside it. */
-function scopeNames(n: t.Node): string[] {
-  if (FUNCTIONS.has(n.type)) {
-    const fn = n as t.Function;
-    const own = fn.type === 'FunctionExpression' && fn.id ? [fn.id.name] : [];
-    return [...own, ...fn.params.flatMap((p) => patternNames(p.type === 'TSParameterProperty' ? p.parameter : p)), ...varNames(fn.body)];
-  }
-  if (n.type === 'CatchClause') return patternNames(n.param);
-  if (n.type === 'ClassExpression' && n.id) return [n.id.name];
-  const vars = n.type === 'StaticBlock' ? varNames(n.body) : [];
-  const statements =
-    n.type === 'BlockStatement' || n.type === 'StaticBlock'
-      ? n.body
-      : n.type === 'SwitchStatement'
-        ? n.cases.flatMap((c) => c.consequent)
-        : n.type === 'ForStatement'
-          ? [n.init]
-          : n.type === 'ForInStatement' || n.type === 'ForOfStatement'
-            ? [n.left]
-            : [];
-  return [...vars, ...statements.flatMap((stmt) => {
-    if (stmt?.type === 'VariableDeclaration' && stmt.kind !== 'var') return stmt.declarations.flatMap((d) => patternNames(d.id));
-    if ((stmt?.type === 'FunctionDeclaration' || stmt?.type === 'ClassDeclaration') && stmt.id) return [stmt.id.name];
-    return [];
-  })];
-}
-
-/**
- * Every top-level name `program` assigns to, `=`, `+=`, `++` or a `for…in`/`for…of` head, at any depth, leaving out
- * an assignment to an inner scope's own variable of that name.
- */
-function assignedNames(program: t.Program): Set<string> {
-  const out = new Set<string>();
-  const visit = (value: unknown, hidden: ReadonlySet<string>): void => {
-    if (Array.isArray(value)) return value.forEach((v) => visit(v, hidden));
-    if (!isNode(value)) return;
-    const n = value;
-    const inner = scopeNames(n);
-    const scope = inner.length === 0 ? hidden : new Set([...hidden, ...inner]);
-    const add = (names: string[]) => names.forEach((name) => scope.has(name) || out.add(name));
-    if (n.type === 'AssignmentExpression') add(patternNames(n.left as t.LVal));
-    else if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') add([n.argument.name]);
-    else if ((n.type === 'ForInStatement' || n.type === 'ForOfStatement') && n.left.type !== 'VariableDeclaration') {
-      add(patternNames(n.left));
-    }
-    for (const child of childrenOf(n)) visit(child, scope);
-  };
-  visit(program, new Set());
-  return out;
-}
-
-export function patternNames(node: t.LVal | t.ObjectProperty['value'] | null | undefined): string[] {
-  switch (node?.type) {
-    case 'Identifier':
-      return [node.name];
-    case 'ObjectPattern':
-      return node.properties.flatMap((p) => patternNames(p.type === 'RestElement' ? p.argument : p.value));
-    case 'ArrayPattern':
-      return node.elements.flatMap((e) => patternNames(e));
-    case 'RestElement':
-      return patternNames(node.argument);
-    case 'AssignmentPattern':
-      return patternNames(node.left);
-    default:
-      return [];
-  }
-}
-
 /** The name a call's callee is written as: `meta`, or `forge.meta` off a namespace import. */
 export function calleeName(callee: t.Node): string | undefined {
   if (callee.type === 'Identifier') return callee.name;
@@ -248,6 +121,39 @@ export function valueOf(node: t.Node | undefined, bindings: Bindings, depth = 0)
   }
 }
 
+/** Whether `node` is written as `undefined` or `void 0`, through casts and top-level `const`s. */
+export function isUndefined(node: t.Node | undefined, bindings: Bindings, depth = 0): boolean {
+  if (!node || depth > 16) return false;
+  switch (node.type) {
+    case 'TSSatisfiesExpression':
+    case 'TSAsExpression':
+    case 'TSTypeAssertion':
+    case 'TSNonNullExpression':
+    case 'ParenthesizedExpression':
+      return isUndefined(node.expression, bindings, depth + 1);
+    case 'Identifier': {
+      const bound = bindings.get(node.name);
+      return bound ? isUndefined(bound, bindings, depth + 1) : node.name === 'undefined';
+    }
+    case 'UnaryExpression':
+      return node.operator === 'void' && LITERALS.has(node.argument.type);
+    default:
+      return false;
+  }
+}
+
+/**
+ * The strings an array literal holds, its spreads of top-level `const` arrays expanded, `undefined` for an element
+ * that is not one; `undefined` for a node that is not an array literal.
+ */
+export function stringsOf(node: t.Node | undefined, bindings: Bindings, depth = 0): (string | undefined)[] | undefined {
+  if (node?.type !== 'ArrayExpression' || depth > 16) return undefined;
+  return node.elements.flatMap((e) => {
+    if (e?.type !== 'SpreadElement') return [e ? stringOf(e, bindings) : undefined];
+    return stringsOf(valueOf(e.argument, bindings), bindings, depth + 1) ?? [undefined];
+  });
+}
+
 /** The string `node` is written as: a literal, through casts and top-level `const`s. */
 export function stringOf(node: t.Node | undefined, bindings: Bindings): string | undefined {
   const value = valueOf(node, bindings);
@@ -278,6 +184,20 @@ export function docOf(node: t.Node): string | undefined {
     .join('\n')
     .trim();
   return text || undefined;
+}
+
+/** The node `program`'s default export is, through `export { x as default }`; undefined when it re-exports one. */
+export function defaultExportOf(program: t.Program, bindings: Bindings): t.Node | undefined {
+  let found: t.Node | undefined;
+  for (const stmt of program.body) {
+    if (stmt.type === 'ExportDefaultDeclaration') found = stmt.declaration;
+    if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
+    for (const spec of stmt.specifiers) {
+      if (spec.type !== 'ExportSpecifier' || spec.exportKind === 'type' || exportedName(spec.exported) !== 'default') continue;
+      found = stmt.source ? undefined : bindings.get(exportedName(spec.local));
+    }
+  }
+  return found;
 }
 
 export function exportedName(node: t.Identifier | t.StringLiteral): string {

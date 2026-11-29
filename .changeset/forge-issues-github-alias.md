@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-The issues panel lists a github.com repository whose remote goes through an SSH host alias named like `github.com-work`.
+The Issues panel lists github.com issues for a checkout whose remote uses an SSH alias such as `git@github-work:owner/repo.git`.
 
 <!-- entry: fix -->

@@ -1,5 +1,5 @@
 import type * as t from '@babel/types';
-import { patternNames } from './ast.ts';
+import { patternNames } from './topLevel.ts';
 
 /** Keys holding types, which name no value a component could render. */
 const TYPE_KEYS = new Set(['typeAnnotation', 'typeParameters', 'typeArguments', 'returnType', 'superTypeParameters', 'implements']);

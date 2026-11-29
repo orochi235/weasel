@@ -37,16 +37,22 @@ export function createBindings(
       byImporter = new Map();
       resolutions.set(importer, byImporter);
     }
-    let pending = byImporter.get(spec);
+    const held = byImporter;
+    let pending = held.get(spec);
     if (!pending) {
-      pending = resolve(spec, importer).then(
+      const made: Promise<string | null> = resolve(spec, importer).then(
         (id) => {
           const file = id?.split('?')[0];
           return file && !file.startsWith('\0') && SCRIPT.test(file) && !file.split(/[\\/]/).includes('node_modules') ? file : null;
         },
-        () => null,
+        () => {
+          // A failed resolution may be transient, so it is asked again rather than kept as "not a source file".
+          if (held.get(spec) === made) held.delete(spec);
+          return null;
+        },
       );
-      byImporter.set(spec, pending);
+      pending = made;
+      held.set(spec, made);
     }
     return pending;
   };

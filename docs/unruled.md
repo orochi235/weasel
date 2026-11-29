@@ -4465,3 +4465,13 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable runs a time past a run that ends to
   its end, and throws a `RangeError` for `Infinity` on an endless run, as `seek` does there. Running it as far as some
   cap of frames was the alternative.
+
+## Audit scour fix forty-three (2026-11-29): forge's vite plugin
+
+- 2026-11-29 (the fixer's call): forge's issues panel takes a remote host that is a single label `github` or
+  `github-<word>` (`git@github-work:owner/repo.git`) for an SSH alias of github.com, so an Enterprise host reached by
+  such a bare name is misread. Taking it for an Enterprise host, which made gh fail on the common alias, was the
+  alternative.
+- 2026-11-29 (the fixer's call): forge's story index orders a file's stories by its `__namedExportsOrder` and keeps a
+  story the list leaves out, after those it names, in source order. Dropping an unlisted story, as Storybook's
+  `sortExports` does, was the alternative; the runtime loader still loads every export.

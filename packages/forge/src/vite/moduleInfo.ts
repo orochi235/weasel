@@ -1,6 +1,7 @@
 import { parse } from '@babel/parser';
 import type * as t from '@babel/types';
-import { DEFAULT_LOCAL, parserPluginsFor, patternNames } from './ast.ts';
+import { parserPluginsFor } from './ast.ts';
+import { DEFAULT_LOCAL, patternNames } from './topLevel.ts';
 import { freeNames } from './freeNames.ts';
 
 export interface Import {

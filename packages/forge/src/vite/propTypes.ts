@@ -5,6 +5,7 @@ import { setOwn } from './ownKeys.ts';
 import type { ArgShape, ArgType } from '../csf/argsToSchema.ts';
 import { apiTable, type ReadApi } from './apiTable.ts';
 import { componentOf, metaComponentOf } from './componentOf.ts';
+import { propsOf } from './componentProps.ts';
 
 /** What a story file's component takes, as argTypes, and the files its props are declared in. */
 export interface PropTable {
@@ -95,22 +96,27 @@ export async function createPropReader(
   const sourceOf = (file: string) => {
     const program = service.getProgram();
     const source = program?.getSourceFile(file);
-    return program && source ? { checker: program.getTypeChecker(), source } : null;
+    if (!program || !source) return null;
+    const checker = program.getTypeChecker();
+    // The module forge's own `meta` and `story` are read from, so a callee re-exporting them can be matched to them.
+    const forgeFile = tsm.resolveModuleName('@weasel-js/forge', file, options, sys).resolvedModule?.resolvedFileName;
+    const forgeSource = forgeFile ? program.getSourceFile(forgeFile) : undefined;
+    return { checker, source, forge: forgeSource && checker.getSymbolAtLocation(forgeSource) };
   };
 
   return {
     read(file) {
       const found = sourceOf(file);
       if (!found) return null;
-      const { checker, source } = found;
-      const props = metaComponentOf(tsm, checker, source)?.props;
+      const { checker, source, forge } = found;
+      const props = metaComponentOf(tsm, checker, source, forge)?.props;
       return props ? propTable(tsm, checker, props, source, skipped) : null;
     },
     api(file, fallback) {
       const found = sourceOf(file);
       if (!found) return null;
-      const { checker, source } = found;
-      const component = componentOf(tsm, checker, source, fallback);
+      const { checker, source, forge } = found;
+      const component = componentOf(tsm, checker, source, fallback, forge);
       if (!component) return null;
       return apiTable({ tsm, checker, at: source, skipped, platform }, component.declaration, component.props);
     },
@@ -139,7 +145,7 @@ function propTable(
 ): PropTable {
   const argTypes: Record<string, ArgType> = {};
   const reading: Reading = { tsm, checker, at, skipped, sources: new Set() };
-  for (const prop of checker.getPropertiesOfType(checker.getApparentType(props))) {
+  for (const { symbol: prop } of propsOf(checker, props)) {
     const files = declaredIn(prop);
     if (files.length > 0 && files.every(skipped)) continue;
     const argType = controlFor(reading, checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, at)), () =>
