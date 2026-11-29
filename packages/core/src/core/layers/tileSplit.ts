@@ -116,7 +116,13 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
           p.todo.push(box);
           break;
         }
-        const ok = timed(key.z, w * h, () => p.bake.draw(drawn(key, draw, box)));
+        let ok: boolean;
+        try {
+          ok = timed(key.z, w * h, () => p.bake.draw(drawn(key, draw, box)));
+        } catch (error) {
+          cancel();
+          throw error;
+        }
         if (!ok) {
           cancel();
           return null;

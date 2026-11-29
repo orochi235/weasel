@@ -75,6 +75,16 @@ describe('tile bakes under a frame budget', () => {
     expect(r.bakes.inFlight).toBe(false);
   });
 
+  it('throw a part-baked tile away when its draw throws, so it never finishes with a square missing', () => {
+    const r = rig(40 / (SIZE * SIZE));
+    const key = { z: 0, x: 0, y: 0 };
+    expect(r.bakes.bake(key, r.draw, 10)).toBeNull();
+    const boom = () => { throw new Error('boom'); };
+    expect(() => r.bakes.bake(key, boom, r.at() + 10)).toThrow('boom');
+    expect(r.cancels()).toBe(1);
+    expect(r.bakes.inFlight).toBe(false);
+  });
+
   it('give up a part-baked tile for another', () => {
     const r = rig(40 / (SIZE * SIZE));
     expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10)).toBeNull();
