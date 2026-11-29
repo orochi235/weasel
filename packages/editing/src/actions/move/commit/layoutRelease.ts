@@ -133,7 +133,9 @@ export function layoutReleaseOps(
     }
     // A child its container let go of outside that container leaves it,
     // keeping the world pose it was dropped at.
-    exits = resolveLayoutExits(session, dropCenter, session.outer.filter((id) => !released.has(id)));
+    const resolved = resolveLayoutExits(session, dropCenter, session.outer.filter((id) => !released.has(id)), delta);
+    if ('refused' in resolved) return null;
+    exits = resolved;
     const below = belowRoots(session, new Set(exits.keys()));
     const pasteboard = pasteboardOn(session.scene);
     for (const [id, toParent] of exits) {

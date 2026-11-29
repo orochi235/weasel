@@ -40,6 +40,32 @@ function containerOn(
     : { into: page, above: null };
 }
 
+/** The page under `at` that a release there may land on: `null` over no page or over one that refuses the
+ *  drag silently, and the refusal when it refuses with a reason. */
+export function pageUnder(
+  session: MoveSession, placed: readonly PlacedPage[], at: { x: number; y: number },
+): PlacedPage | null | { refused: MoveRefusal } {
+  const under = pageAt(placed, at);
+  if (under === null) return null;
+  const pageNode = pageNodeOf(session.scene, under.id)!;
+  const verdict = session.verdict(pageNode);
+  const reason = refusalOf(verdict);
+  if (reason !== null) return { refused: { id: pageNode, bounds: worldBoundsOf(session, pageNode), reason } };
+  return verdict === true ? under : null;
+}
+
+/** The page a root from page `from` lands on with its dragged world `bounds`: `under` (from
+ *  {@link pageUnder}) when the box overlaps it, else the page it overlaps most among its own and those that
+ *  admit it. `null` off every such page. */
+export function landingPage(
+  session: MoveSession, placed: readonly PlacedPage[], under: PlacedPage | null, from: string | null,
+  bounds: { x: number; y: number; width: number; height: number },
+): PlacedPage | null {
+  if (under !== null && pageOfBounds([under], bounds) !== null) return under;
+  const takers = placed.filter((p) => p.id === from || session.verdict(pageNodeOf(session.scene, p.id)!) === true);
+  return pageOfBounds(takers, bounds);
+}
+
 /**
  * Where a release at `at` puts each dragged root that is a page's child or,
  * with the pasteboard on, a root of the scene. Each root goes by where its own
@@ -69,14 +95,8 @@ export function pageDrops(
   if (ours.length === 0) return null;
 
   const placed = placedPagesOf(scene);
-  let under = pageAt(placed, at);
-  if (under !== null) {
-    const pageNode = pageNodeOf(scene, under.id)!;
-    const verdict = session.verdict(pageNode);
-    const reason = refusalOf(verdict);
-    if (reason !== null) return { refused: { id: pageNode, bounds: worldBoundsOf(session, pageNode), reason } };
-    if (verdict !== true) under = null;
-  }
+  const under = pageUnder(session, placed, at);
+  if (under !== null && 'refused' in under) return under;
   const site = under === null ? null : containerOn(session, under, at);
   if (site !== null && 'refused' in site) return site;
 
@@ -86,8 +106,7 @@ export function pageDrops(
     const parent = scene.get(id)!.parent;
     const from = parent === null ? null : pageIdOf(scene, parent);
     const bounds = session.descriptorOf(id).getBounds(draggedWorldPose(session, adapter, id, delta));
-    const takers = placed.filter((p) => p.id === from || session.verdict(pageNodeOf(scene, p.id)!) === true);
-    const page = under !== null && pageOfBounds([under], bounds) !== null ? under : pageOfBounds(takers, bounds);
+    const page = landingPage(session, placed, under, from, bounds);
     let target: NodeId | null = page === null ? null : page === under ? site!.into : pageNodeOf(scene, page.id);
     let landing = page;
     if (page === null && !pasteboard) {
