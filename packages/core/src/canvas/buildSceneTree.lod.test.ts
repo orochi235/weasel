@@ -78,3 +78,17 @@ describe('the pose a node draws at', () => {
     expect(lod.asked).toEqual([{ ...box, x: 0 }]);
   });
 });
+
+describe('a rung that skips children', () => {
+  it('does not hide the children of a group on a hidden layer, which draws no stand-in', () => {
+    const nodes: TNode[] = [
+      { id: 'g', layer: 'off', kind: 'group', parent: null, pose: box },
+      { id: 'leaf', layer: 'a', kind: 'mark', parent: 'g', pose: box },
+    ];
+    for (const rung of ['box', 'none']) {
+      const out = buildSceneTree(adapterOf(nodes, [{ id: 'off', visible: false }, { id: 'a', visible: true }]), drawOne, VIEW,
+        undefined, undefined, undefined, undefined, VIEW, undefined, undefined, lodFor('g', rung));
+      expect(painted(out).map((p) => p.label)).toEqual(['leaf']);
+    }
+  });
+});

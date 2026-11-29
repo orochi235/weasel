@@ -228,7 +228,8 @@ export function buildSceneTree<
     const v = planeViews?.get(node.layer) ?? view;
     // One pose for everything the node draws: its rung, its cull, its paint and its clip.
     const drawn = drawnPose ? drawnPose(node, pose) : pose;
-    const pick = lod?.pick(node, drawn, v) ?? null;
+    // A node on a hidden layer draws no rung, so it stands in for nothing below it.
+    const pick = buckets.has(node.layer) ? lod?.pick(node, drawn, v) ?? null : null;
     if (pick?.rung === 'none') return;
     const { under: self, over } = splitOverChildren(
       bucket && (copied || !culled?.(node, drawn, v)) ? drawOne(node, drawn, v, pick?.rung) : [],
