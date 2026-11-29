@@ -131,10 +131,23 @@ export function pageDropOps(
   const ops: Op[] = [];
   const dragged = new Set(session.ids);
   const land = createAboveStack();
+  // Each parent's children as the next op will find them: a root an earlier op lands is in its new
+  // parent's list and gone from every other.
   const children = new Map<NodeId | null, NodeId[]>();
+  const landedIn = new Map<NodeId, NodeId | null>();
   const childrenOf = (parent: NodeId | null) => {
-    if (!children.has(parent)) children.set(parent, [...(parent === null ? scene.roots : scene.childrenOf(parent))]);
+    if (!children.has(parent)) {
+      const now = parent === null ? scene.roots : scene.childrenOf(parent);
+      children.set(parent, now.filter((c) => !landedIn.has(c) || landedIn.get(c) === parent));
+    }
     return children.get(parent)!;
+  };
+  const leave = (id: NodeId, into: NodeId | null): void => {
+    landedIn.set(id, into);
+    for (const [parent, list] of children) {
+      const at = list.indexOf(id);
+      if (parent !== into && at >= 0) list.splice(at, 1);
+    }
   };
   for (const [id, drop] of drops) {
     if (dragged.has(id) || drop.into === undefined) continue;
@@ -155,6 +168,7 @@ export function pageDropOps(
     const node = scene.get(id)!;
     const layer = drop.layer ?? node.layer;
     const toIndex = land(childrenOf(drop.into), id, drop.above ?? null);
+    leave(id, drop.into);
     const to = landedLocalPose(session, id, drop.into, layer, d);
     const cascade = landedCascadeOps(session, below.get(id) ?? [], drop.into, d, layer);
     if (to === null || cascade === null) return null;

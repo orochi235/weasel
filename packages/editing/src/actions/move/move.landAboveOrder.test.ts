@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import { asNodeId, type AddNodeSpec, type NodeId, type RectPose } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import { PAGE_AForTests as PAGE_A, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
+import { PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';
 
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
@@ -44,5 +44,15 @@ describe('moveAction — roots landing just above a sibling', () => {
     for (const spec of [rect(H, PAGE_A, 20), rect(X, PAGE_A, 50), rect(P, null, -30), rect(Q, null, -30, { pose: { x: -30, y: 25, width: 20, height: 10 } })]) scene.add(spec);
     drag(scene, [P, Q], { x: -20, y: 15 }, 25, H);
     expect(scene.childrenOf(PAGE_A)).toEqual([ON_PAGE, H, P, Q, X]);
+  });
+
+  it('lands a root above the node hit on one page while another root leaves that page for the next', () => {
+    const { scene } = pagedScene({ pasteboard: true });
+    // R leaves page a for page b (world 105..125), P comes in from the pasteboard (world -5..15).
+    const R = asNodeId('leaving');
+    for (const spec of [rect(R, PAGE_A, 80), rect(H, PAGE_A, 20), rect(X, PAGE_A, 50), rect(P, null, -30)]) scene.add(spec);
+    drag(scene, [R, P], { x: -20, y: 15 }, 25, H);
+    expect(scene.get(R)!.parent).toBe(PAGE_B);
+    expect(scene.childrenOf(PAGE_A)).toEqual([ON_PAGE, H, P, X]);
   });
 });
