@@ -79,19 +79,19 @@ function flipOps(
 
   // A group whose pose derives from its children mirrors by mirroring them,
   // about the group's own box where each selected node flips in place.
-  const reached: NodeId[] = [];
+  const reached = new Set<NodeId>();
   const ownPivot = new Map<string, Bounds>();
   for (const id of selected) {
     const members = shapeSources(scene, [id]) as NodeId[];
     const stoodIn = members.length !== 1 || members[0] !== id;
     const box = stoodIn ? boxes.aabb(id, frame.world(id)) : null;
     for (const member of members) {
-      if (reached.includes(member)) continue;
-      reached.push(member);
+      if (reached.has(member)) continue;
+      reached.add(member);
       if (box) ownPivot.set(member, box);
     }
   }
-  const ids = uncarried(frame, reached);
+  const ids = uncarried(frame, [...reached]);
 
   const worlds = new Map<string, unknown>();
   for (const id of ids) {
