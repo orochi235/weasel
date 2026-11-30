@@ -202,16 +202,25 @@ Passed its tests and was never looked at by a person. Delete a line when someone
 - The animator's frame-cost and churn numbers are single runs on a busy machine.
   `node tests/perf/target-reads/run.mjs` on a quiet one is the check.
 
-## test-ledger branch (pass ledger + name-level selection), unfinished as of 2026-11-27
+## test-ledger branch (pass ledger + name-level selection), unfinished as of 2026-11-30
 
-Worktree `.worktrees/test-ledger`. Built: `scripts/lib/{module-links,test-deps,test-fingerprint,test-ledger,test-plan,fleet-plan,fleet-passes,fleet-daily,vitest-files}.mjs`,
-`scripts/fleet-daily.mjs`, `scripts/bench-test-select.mjs`, `--dry`/`--no-ledger` on `test:fleet`, `fleet-pass:` lines in the
-fail reporter, the marker's `tests` list. Unit tests pass one file at a time. Left:
-- `scripts/lib/fleet-triggers.test.ts` fails: a new test file is "unlisted" (reads the tree); add it to `TREE_READERS` or stop it globbing.
-- Measurements: "before" edgepan run done (rest 2295 files 5.3 min, browser 223 files 1.9 min, log
-  `/private/tmp/claude-501/tl/fleet-before-edgepan.log`). Branch `bench/before-booking` (7ba701486a, worktree `.worktrees/bench-before`)
-  still to run; then the "after" runs on this branch, and `node scripts/bench-test-select.mjs <14 fix shas>` into
-  `scripts/bench-test-select.runs.jsonl` (dry selection: module ~2300–2900 vs name ~580–700 files per narrow fix; select 0.3 s, fingerprint ~1 s).
-- docs/fleet.md + CLAUDE.md rule edits and the dated decision; `check:size`, eslint; one `test:fleet` on the tip; squash the WIP commit.
-- Daily run: launchd via `node scripts/fleet-daily.mjs --install`, to run after merge.
-- Then message weasel-63 to batch. Delete `bench/before-*` branches and the worktree after.
+Worktree `.worktrees/test-ledger`, `main` merged in on 2026-11-30. Built: name-level selection
+(`scripts/lib/{module-links,test-deps,test-plan,fleet-plan}.mjs`), the pass ledger (`test-ledger`, `test-fingerprint`,
+`fleet-passes`), `--dry`/`--no-ledger` on `test:fleet`, and `scripts/lib/ci-misses.mjs`. Ruled with Mike (2026-11-30):
+**no daily fleet run.** The safety net is GitHub CI's full run of `main`: `test:fleet` reads CI's latest finished
+run once per run id and lists as misses the non-browser files it failed under a fingerprint the ledger had passed.
+Mike also ruled (2026-11-30) that anything added to a pipeline that repeats another stage's work, or slows it, gets
+a strong warning and waits for his go (`~/.claude/CLAUDE.md`).
+
+Measured: selection over 14 fix commits picks 5,667 test files by imported name vs 15,762 by import
+(`scripts/bench-test-select.runs.jsonl`, msb-uai). The "before" wall-time run is
+`/private/tmp/claude-501/tl/fleet-before-edgepan.log` (bench/before-edgepan touching `useEdgePan.ts`: rest 2295
+files 5.3 min on msb-uai, browser 223 files 1.9 min on teitou). Left, in order:
+- One "after" run: cherry-pick `bench/before-edgepan`'s touch commit onto this tip in a throwaway branch, run
+  `npm run test:fleet -- HEAD --no-ledger` (selection alone), and note files and minutes per part and node.
+- `docs/fleet.md`'s first paragraph still describes selection by import; rewrite it for imported names, add the
+  ledger, `--no-ledger`/`--dry`, and the CI miss check, with the numbers above. Then CLAUDE.md's "Worktrees and the
+  fleet" lines that say a branch run selects "the files whose imports reach what it changed".
+- Squash the two `wip:` commits; eslint the branch's scripts, `check:size`, one `npm run test:fleet` on the tip.
+- It touches build tooling, so its batch takes a full run. Then delete `bench/before-booking`, `bench/before-edgepan`
+  (and `.worktrees/bench-before` if it exists) and this worktree.
