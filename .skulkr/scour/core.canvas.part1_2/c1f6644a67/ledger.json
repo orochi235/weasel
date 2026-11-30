@@ -1,0 +1,914 @@
+{
+ "area": "core.canvas.part1_2",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/core/src/canvas/buildSceneTree.ts",
+  "packages/core/src/canvas/canvasBackend.ts",
+  "packages/core/src/canvas/canvasBackendContext.ts",
+  "packages/core/src/canvas/canvasExtension.ts",
+  "packages/core/src/canvas/canvasProps.ts",
+  "packages/core/src/canvas/canvasRenderer.ts",
+  "packages/core/src/canvas/canvasViewProps.ts",
+  "packages/core/src/canvas/centersBetween.ts",
+  "packages/core/src/canvas/commandRasterizer.ts",
+  "packages/core/src/canvas/contentBounds.ts",
+  "packages/core/src/canvas/contextAttributes.ts",
+  "packages/core/src/canvas/copiesAbove.ts",
+  "packages/core/src/canvas/defaultDrawOne.ts",
+  "packages/core/src/canvas/derivedPath.ts",
+  "packages/core/src/canvas/devtoolsLabel.tsx",
+  "packages/core/src/canvas/doubleClickTarget.ts",
+  "packages/core/src/canvas/drawEnvelope.ts",
+  "packages/core/src/canvas/drawnBounds.ts",
+  "packages/core/src/canvas/gestureBounds.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.7839428000000004,
+   "minutes": 3.1661333333333332,
+   "at": "2026-11-29T18:11:06.511Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6065092,
+   "minutes": 1.9647666666666668,
+   "at": "2026-11-29T18:13:04.604Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8119862,
+   "minutes": 2.1504833333333337,
+   "at": "2026-11-29T18:15:13.838Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.924951,
+   "minutes": 2.9278666666666666,
+   "at": "2026-11-29T18:18:09.699Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1694680000000002,
+   "minutes": 3.3478333333333334,
+   "at": "2026-11-29T18:21:30.879Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.0323438,
+   "minutes": 3.2304666666666666,
+   "at": "2026-11-29T18:24:44.905Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.0553956,
+   "minutes": 3.1233,
+   "at": "2026-11-29T18:27:52.499Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8887491999999999,
+   "minutes": 2.488,
+   "at": "2026-11-29T18:30:21.984Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.8019349999999998,
+   "minutes": 2.2023333333333333,
+   "at": "2026-11-29T18:32:34.321Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.7025964,
+   "minutes": 1.8329,
+   "at": "2026-11-29T18:34:24.478Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.1874377999999999,
+   "minutes": 2.75075,
+   "at": "2026-11-29T18:37:09.701Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.3071466,
+   "minutes": 1.9423000000000001,
+   "at": "2026-11-29T18:39:06.424Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.1884043999999998,
+   "minutes": 3.132133333333333,
+   "at": "2026-11-29T18:42:14.548Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A refused unavailable backend blocks a different backend permanently on the same unopened canvas, via a backend-independent refusal set",
+   "where": "packages/core/src/canvas/canvasRenderer.ts:222 (refuse / bind guard)",
+   "severity": "medium",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "scenario": "a canvas with `backend: 'webgpu'` on a browser without WebGPU goes to `chooseBackend` → `{ kind: 'refuse' }`, and `refuse` adds the element to the module-level `REFUSED` WeakSet. No renderer was built, so `CHOSEN` is unset, and per `CanvasProps.backend` (\"read once, when its first renderer is built\") changing the prop to `'webgl2'`, or a fresh lease on the same element, should work. But every later `bind` returns null at `if (REFUSED.has(canvas))` before reading the backend, and nothing ever deletes from `REFUSED`. The same thing happens after one throw from `new WeaselRenderer` on WebGPU (`createWebGPU`'s catch). The refusal should be keyed to the backend it refused, or cleared when the asked backend changes.",
+   "cause": "permanent per-element refusal not keyed by asked backend",
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Command rasterization yields negative source extents for a flipped view (negative y scale), which raster validation rejects",
+   "where": "packages/core/src/canvas/commandRasterizer.ts:46",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Content bounds include copies of a group's own box that the draw tree never draws, inflating zoom-to-fit and minimap framing",
+   "where": "packages/core/src/canvas/contentBounds.ts:32",
+   "severity": "medium",
+   "sightings": [
+    3,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3,
+     11
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     1,
+     14
+    ]
+   },
+   "firstOccasion": 3,
+   "scenario": "a symmetry group with a `data.background` box (painted by `paintGroupBox`) whose copies fan out. `buildSceneTree.visitBelow` wraps only the container's children in each copy's transform; the container's own paint is drawn once. Here `own = boxOf(node.id)` includes the container's own painted box, so zoom-to-fit and the minimap frame copies of the background that are never drawn. Where the container is on a hidden layer the code already uses only the children's boxes, so the two branches disagree. The visible branch should also union only `childrenOf(node.id).flatMap(shown)`.",
+   "cause": "own paint counted as copied content",
+   "size": "line",
+   "confidence": "likely",
+   "fix": [
+    "packages/core/src/canvas/contentBounds.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "sceneContentBounds still counts a consuming container's operands when the container sits on a hidden layer and draws copies, so hidden content inflates the bounds",
+   "where": "packages/core/src/canvas/contentBounds.ts:41 (sceneContentBounds)",
+   "severity": "low",
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3,
+     9,
+     17
+    ]
+   },
+   "firstOccasion": 4,
+   "scenario": "a node with `consumesChildren: true` (a boolean result) and `copiesFromPose`, on a hidden layer. `own = gates.hidden(node) ? unionAabb(scene.childrenOf(node.id).flatMap(shown)) : …` unions its operands' boxes and carries them through every copy. `buildSceneTree` paints none of a consuming node's children (`children = []`), so no copy of anything is drawn. Zoom-to-fit and the minimap frame empty space. `shown` checks `consumesChildren` on this same path; the copies branch does not.",
+   "cause": "missing consumesChildren check on the hidden-layer branch",
+   "size": "line",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/contentBounds.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "commandRasterizer assumes the page view is axis-aligned, so a rotated or skewed view rasterizes wrong",
+   "where": "packages/core/src/canvas/commandRasterizer.ts:47 (commandRasterizer)",
+   "severity": "low",
+   "sightings": [
+    1,
+    5,
+    9,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5,
+     9,
+     11
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D12",
+    "sightings": [
+     8,
+     23
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "a page view (`view` argument) that rotates or skews: `sx = toRaster[0]`, `sy = toRaster[4]` are then cos·scale rather than the scale, and the `sourceRect` origin `-toRaster[6] / sx` ignores the off-diagonal terms, so `session.render` is planned over the wrong world rect and the raster is cropped/scaled wrong. A view with a negative axis (y-up page) gives a negative `sourceRect.height`. Should either reject non-axis-aligned views or plan the session from the full matrix.",
+   "cause": "assumes diagonal view matrix",
+   "size": "function",
+   "confidence": "likely",
+   "fix": [
+    "packages/core/src/canvas/commandRasterizer.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A LOD rung the painter does not paint falls back to the full paint but drops the label overlay",
+   "where": "packages/core/src/canvas/defaultDrawOne.ts:52 (defaultDrawOne)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D13",
+    "sightings": [
+     9,
+     10,
+     11,
+     12,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A container's clip is built from its undrawn world pose while its paint uses drawnPose, so the clip and the drawn content disagree",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:253 (visit, ownClipOf(..., pose, ...))",
+   "severity": "low",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D16",
+    "sightings": [
+     12
+    ]
+   },
+   "firstOccasion": 3,
+   "scenario": "a scene with an output grid (`drawnPose` moves a node) and a clipping frame at a sub-grid offset. The frame paints at `drawn`, and so does each child, but `ownClipOf(node, pose, …)` builds the clip from the unsnapped `pose`. The clip edge sits up to a grid cell off the frame's painted edge, so content is cut short of, or leaks past, the frame as drawn. The clip should come from the same pose the node paints at (`drawn`, computed even when the node has no bucket).",
+   "cause": "clip and paint read different poses",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "line",
+   "confidence": "likely"
+  },
+  {
+   "id": "D8",
+   "claim": "A select-tool range never reaches nodes on a parallax layer",
+   "where": "packages/core/src/canvas/centersBetween.ts:27 (centersAmong)",
+   "severity": "medium",
+   "scenario": "a scene with a layer carrying `parallax`; shift-click range from node A to node B on that layer. The query `centersAmong` hands `pickWalk` has no `inPlane`, so `queryFor(layer)` in `pickWalk` answers `null` for that plane (`q.inPlane?.(map) ?? null`) and every node on it is skipped: `boxes.get(from)` is undefined and the range is `[]`. A range across a plane and a flat layer silently drops the plane's nodes, though a point pick (which has `inPlane`) selects them. It should either carry the query into the plane, so the box is in that plane's world, or treat the plane's nodes as reachable at their painted positions.",
+   "fix": [
+    "packages/core/src/canvas/centersBetween.ts"
+   ],
+   "size": "function",
+   "cause": "query lacks inPlane",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A lost WebGPU device can be rebuilt on before its loss handler clears the cached device",
+   "where": "packages/core/src/canvas/canvasRenderer.ts:268 (leaseCanvasRenderer bind)",
+   "severity": "low",
+   "scenario": "the renderer reports `isContextLost()` true as soon as the device is lost, but `deviceState` in canvasBackend.ts is reset only when `device.lost` resolves (a later microtask). A paint landing in between sees `gone`, frees the renderer, and `chooseBackend` still answers `{ kind: 'webgpu', device }` with the dead device; the new renderer is built on it and is torn down again on the next paint. Should treat a `gone` renderer's device as stale (clear `deviceState` when the device is found lost) rather than wait for the promise.",
+   "fix": [
+    "packages/core/src/canvas/canvasBackend.ts"
+   ],
+   "size": "line",
+   "cause": "device cache cleared asynchronously",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "sceneContentBounds counts the copies drawn by a copying container whose ancestor is hidden, so hidden content inflates the bounds",
+   "where": "packages/core/src/canvas/contentBounds.ts:35 (sceneContentBounds)",
+   "severity": "medium",
+   "scenario": "a group with `hidden: true` holds a symmetry group (`copiesFromPose`). `shown` prunes the hidden group's subtree, so its own box is left out, but the copies loop walks every `scene.nodes` entry and checks only `flags.hidden(node)` on the copier itself and `consumed` (consumesChildren ancestors). The copier's box carried through each copy is pushed into `parts`, so zoom-to-fit and the minimap frame content `buildSceneTree` never paints (it returns at `hidesSubtree` before visiting the copier). It should skip a copier with any `hidesSubtree` ancestor, as it already skips one under a consuming ancestor.",
+   "size": "line",
+   "cause": "ancestor gate checks only consumesChildren, not hidden",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/contentBounds.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "In a composing scene the painter gets the override path in the local frame while the pose it gets is the world pose, so the path is drawn in the wrong place",
+   "where": "packages/core/src/canvas/derivedPath.ts:62 (sceneOverridePathOf)",
+   "severity": "medium",
+   "scenario": "in a scene whose composition makes poses local (`composesFrames`), a path node nested in a translated group gets a pose-override `path` (an anchor drag in flight). Per `pathAsPainted`'s doc, an override path is given in the unturned box of the node's own (local) pose. `SlotDep.path` carries it from `local` to the painted pose (`pathAsPainted(shown, local, pose)`). `sceneOverridePathOf` with no `toPose` returns the raw override path, and with a `toPose` carries it only from the local shown pose to the local `toPose` answer. `withDerivedPaths` then passes that local-frame path as `derivedPath` next to the world painted `pose`, and it skips `withoutInheritedFrame` for override paths. So the dragged path paints offset by its containers' translation (and scale), and `withOverridePathBounds` culls it at that wrong place. The same question, the frame an override path is read in, gets two answers here: the dep lookup converts it and the painter path does not. The painter path should carry it to the painted pose as `SlotDep` does.",
+   "fix": [
+    "packages/core/src/canvas/derivedPath.ts"
+   ],
+   "size": "function",
+   "cause": "override path never carried from local to painted frame",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6,
+    13
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     6,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A rejected WebGPU device request is cached as \"none\" for the rest of the page's life, so it is never retried",
+   "where": "packages/core/src/canvas/canvasBackend.ts:50 (rendererDevice)",
+   "severity": "low",
+   "scenario": "`requestRendererDevice()` rejects once, for example a transient adapter failure. The rejection handler sets `deviceState = { status: 'none' }` and nothing ever resets it, unlike the loss path, which sets it back to null so the next call asks again. From then on every `'auto'` canvas falls to WebGL 2 and every `'webgpu'` canvas is refused, and through `REFUSED` that refusal is permanent too.",
+   "size": "line",
+   "cause": "failure state never retried",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "drawnBoundsOf leaves out a derived node's children, which the non-derived branch includes",
+   "where": "packages/core/src/canvas/drawnBounds.ts:174 (derivedBoundsOf)",
+   "severity": "medium",
+   "scenario": "a node that shows a derived path (`dependsOn`, or a pose override carrying a path) and has children it does not consume. `buildSceneTree` paints those children. `drawnBoundsOf`'s pose branch grows the box by `membersExtents` (\"a mark's, as far as its own ink and its children's do\"). The derived branch returns only the path's box and its stroke, so selection chrome and alignment miss children that reach past the path. It should union the painted members' drawn boxes, as `inkExtentsOf` does.",
+   "size": "function",
+   "cause": "derived branch skips member extents",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5,
+     9
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "drawnBoundsOf boxes a derived path without turning it by the node's own frame, though painting turns it, so the bounds miss the drawn ink",
+   "where": "packages/core/src/canvas/drawnBounds.ts:129 (derivedBoundsOf)",
+   "severity": "low",
+   "scenario": "a derived node whose pose carries `rotation`/`transform`. Painting wraps the node in its pose frame (root: path passed unchanged, `wrapNodeOutput` turns it; composed: `withDerivedPaths` → `withoutInheritedFrame` leaves exactly the node's own turn, and `derivedFramePose` says picks test it there). `derivedBoundsOf` returns `boundsOfPath(path)` with no rotation, so the chrome box is the unturned path's, not where the path shows — contrary to the doc \"a turned node's box comes back turned with it\".",
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts",
+    "packages/core/src/canvas/centersBetween.ts"
+   ],
+   "size": "function",
+   "cause": "derived box ignores own pose frame",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A copy's transform is applied in the child's parallax plane instead of being carried from the container's plane as its clips are, so copies on a parallax layer land in the wrong place",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:57 (wrapInChain)",
+   "severity": "low",
+   "scenario": "a container on parallax layer A drawing copies (`copiesFromPose`, computed from its pose in A's world) with a child on layer B (different or no parallax). Clip entries go through `carry(path, layer, toLayer)` into B's plane, but `{ copy }` entries carry no layer and are applied raw as `mat3.fromAffine(e.copy)` inside B's group, so the copy's translation lands at A-world coordinates read as B-world: copies drift with parallax depth.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "function",
+   "cause": "copy entry has no plane, not carried",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "defaultPaintBounds ignores the LOD rung, so a rung that paints outside the full painter's box gets culled",
+   "where": "packages/core/src/canvas/defaultDrawOne.ts:115 (defaultPaintBounds)",
+   "severity": "low",
+   "scenario": "a painter's `ladder` rung with its own `paint` (or the `'box'` rung) draws different geometry from the full painter. `defaultDrawOne` paints that rung (`own.paint`), but `defaultPaintBounds` takes no rung and answers the full painter's `bounds`; the cull then skips a node whose rung ink is on screen while its full-painter box is not.",
+   "fix": [
+    "packages/core/src/canvas/defaultDrawOne.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "function",
+   "cause": "cull bounds unaware of rung",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A select-tool range puts a group and its own members together, so both the group and its children are selected",
+   "where": "packages/core/src/canvas/centersBetween.ts:31 (centersAmong)",
+   "severity": "low",
+   "scenario": "`pickWalk` runs with the default `includeGroups: true`, and `hits` returns true for every candidate, so a group and each member of it are all candidates. A shift-click range from one node to another that spans a group therefore returns the group id and its children's ids together. In a composing scene, moving that selection moves each child once through the group and once on its own. A range should name either the group or its members, as a press would (`pressTarget`), but not both.",
+   "fix": [
+    "packages/core/src/canvas/centersBetween.ts"
+   ],
+   "size": "function",
+   "cause": "no ancestor/descendant dedupe of pick candidates",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A container that draws copies loses every copy when LOD picks a rung that skips children",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:241 (visit)",
+   "severity": "medium",
+   "scenario": "a symmetry group (`copiesFromPose` returning mirrors) zoomed out until LOD picks the built-in `box` rung (`children: 'skip'`, lodWalk.ts:40). `visit` paints the rung's stand-in once at the container's own pose, then skips `visitBelow`. `visitBelow` is also what walks the children under each copy, so no copy is drawn, not even the stand-in. The zoomed-out group shows one box for the authored quadrant. It should show the stand-in under each copy transform, as `sceneContentBounds` frames it (contentBounds.ts carries the box through every copy).",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "function",
+   "cause": "copy expansion lives inside the children walk the skip rung bypasses",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The LOD rung is chosen from the node's world pose, but its cull and painter use the drawn pose, so the rung can be wrong for what is actually drawn",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:221 (buildSceneTree visit)",
+   "severity": "low",
+   "scenario": "a scene with an output grid (`drawnPose` given) and a `lod` walk. `drawn = drawnPose(node, pose)` feeds `culled` and `drawOne`, but `lod.pick(node, pose, v)` measures the unsnapped world pose. A node whose snapped size on screen crosses a rung threshold (a small node the grid widens to a whole cell) gets the rung for a size it is not drawn at. The rung and the paint should come from the same pose.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "line",
+   "cause": "two poses for one node's decisions",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "claude": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A level-of-detail rung that skips children drops visible descendants when the container itself is not painted (hidden layer, or another layer under forLayer)",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:228 (visit)",
+   "severity": "medium",
+   "scenario": "a group on a hidden layer (or, in a `forLayer` render, on a layer other than `forLayer`) holds children on a visible layer. Zoomed out until the group's `lod` picks `'box'` (or `'none'`), `lod.pick` runs even though the group has no bucket. Then `pick.skip` is true, so `visitBelow` is never called, and the box that is meant to \"draw in place of the subtree\" is not drawn either, because the group has no bucket. The children on the visible layer vanish and nothing stands in for them. Expected: a node that paints nothing because of its layer gates the LOD skip the way it gates its own paint. Either don't consult `lod` (or ignore `skip`/`'none'`) when `bucket` is undefined, or let the descendants walk on.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "line",
+   "cause": "LOD pick not gated on the node being painted",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "claude": [
+     12
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "core.canvas.part1",
+ "carried": {
+  "area": "core.canvas.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.10183,
+    "minutes": 0.19706666666666667,
+    "at": "2026-11-25T08:46:41.076Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.678874,
+    "minutes": 3.9440666666666666,
+    "at": "2026-11-25T08:50:41.838Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.186293,
+    "minutes": 2.1277,
+    "at": "2026-11-25T08:52:49.560Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.3682059999999998,
+    "minutes": 4.63925,
+    "at": "2026-11-25T08:57:27.973Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0963558,
+    "minutes": 3.763316666666667,
+    "at": "2026-11-25T09:01:13.865Z",
+    "findings": 1
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8792613999999999,
+    "minutes": 3.1828666666666665,
+    "at": "2026-11-25T09:04:24.909Z",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8142916,
+    "minutes": 2.6534166666666668,
+    "at": "2026-11-25T09:07:04.174Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7590868000000001,
+    "minutes": 2.763933333333333,
+    "at": "2026-11-25T09:09:50.080Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.7593532000000001,
+    "minutes": 2.429683333333333,
+    "at": "2026-11-25T09:12:15.920Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.8171872,
+    "minutes": 2.400516666666667,
+    "at": "2026-11-25T09:14:40.008Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.060462,
+    "minutes": 3.840383333333333,
+    "at": "2026-11-25T09:18:30.488Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.9329717999999999,
+    "minutes": 3.1357999999999997,
+    "at": "2026-11-25T09:21:38.695Z",
+    "findings": 5
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.6835992,
+    "minutes": 2.2828166666666667,
+    "at": "2026-11-25T09:23:55.734Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.0242518,
+    "minutes": 3.7245166666666667,
+    "at": "2026-11-25T09:27:39.276Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.6845426,
+    "minutes": 2.2054666666666667,
+    "at": "2026-11-25T09:29:51.667Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.7816082000000001,
+    "minutes": 2.57505,
+    "at": "2026-11-25T09:32:26.249Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.0656814000000001,
+    "minutes": 3.0826000000000002,
+    "at": "2026-11-25T09:35:31.274Z",
+    "findings": 3
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 1.1827203999999998,
+    "minutes": 4.076816666666667,
+    "at": "2026-11-25T09:39:35.943Z",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.705367,
+    "minutes": 2.3128833333333336,
+    "at": "2026-11-25T09:41:54.780Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.9338066,
+    "minutes": 2.8349166666666665,
+    "at": "2026-11-25T09:44:44.931Z",
+    "findings": 1
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 1.0303364000000002,
+    "minutes": 3.39125,
+    "at": "2026-11-25T09:48:08.468Z",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.8657761999999999,
+    "minutes": 2.9585,
+    "at": "2026-11-25T09:51:06.040Z",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.8707936000000001,
+    "minutes": 3.3269666666666664,
+    "at": "2026-11-25T09:54:25.718Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 2592
+}
