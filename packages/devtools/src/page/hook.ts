@@ -22,8 +22,8 @@ export interface WeaselDevtoolsHook {
   register(root: DevtoolsRoot): () => void;
   /** Serve a panel over `transport` until the panel says `bye` or the returned close is called.
    *  `opening` is a message that arrived before the transport was listened to — the `yo` that
-   *  prompted the connection. */
-  connect(transport: PageTransport, opening?: PanelMessage): () => void;
+   *  prompted the connection. The close's `reason`, if given, is sent to a panel already greeted. */
+  connect(transport: PageTransport, opening?: PanelMessage): (reason?: string) => void;
 }
 
 declare global {
@@ -67,19 +67,24 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
       const session = openSession(host, transport, () => { off?.(); off = null; });
       off = transport.onMessage((m) => session.receive(m));
       if (opening) session.receive(opening);
-      return () => session.close();
+      return (reason) => session.close(reason);
     },
   };
 }
 
-/** Serve the one window-transport panel there can be: a `yo` posted to the window opens it, replacing any before.
- *  Another frame's `yo` is ignored. */
+/** Serve the one window-transport panel there can be: a `yo` posted to the window opens it, replacing any before,
+ *  which hears that it was replaced. A `yo` in another protocol is refused and replaces nothing. Another frame's
+ *  `yo` is ignored. */
 function serveWindow(hook: WeaselDevtoolsHook): void {
   const transport = createWindowPageTransport();
   let close: (() => void) | null = null;
   window.addEventListener('message', (e) => {
     if (!postedBy(e, window) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel' || !isPanelMessage(e.data.message) || e.data.message.type !== 'yo') return;
-    close?.();
+    if (e.data.message.protocol !== DEVTOOLS_PROTOCOL) {
+      hook.connect(transport, e.data.message)();
+      return;
+    }
+    close?.('another devtools panel connected to this page in place of this one');
     close = hook.connect(transport, e.data.message);
   });
 }

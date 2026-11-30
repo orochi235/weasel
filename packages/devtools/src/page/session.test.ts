@@ -178,6 +178,21 @@ describe('devtools session', () => {
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
   });
 
+  it('drops the overrides of the panel instance before a second yo', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.result({ type: 'highlight', ids: [t.leaf] });
+    t.panel.send({ type: 'yo', protocol: P });
+    expect(t.setOverride).toHaveBeenLastCalledWith(null);
+    expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
+  });
+
+  it('refuses another protocol with a null requestId when the message carries an undefined one', () => {
+    const t = setup();
+    t.panel.send({ type: 'get-state', protocol: P + 1, requestId: undefined } as unknown as PanelMessage);
+    expect(t.heard.at(-1)).toMatchObject({ type: 'error', requestId: null, message: /protocol mismatch/ });
+  });
+
   it('drops an override the panel has emptied', () => {
     const t = setup();
     t.panel.send({ type: 'yo', protocol: P });

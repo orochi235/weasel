@@ -27,7 +27,8 @@ export interface SessionHost {
 export interface DevtoolsSession {
   /** Answer `message`, which may be anything posted to the page: one that is not a panel's message is refused. */
   receive(message: unknown): void;
-  close(): void;
+  /** End the session. With `reason`, a panel it greeted first hears it as an error about no request. */
+  close(reason?: string): void;
 }
 
 /** What one panel lays over one canvas. */
@@ -80,16 +81,23 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
     }
   });
 
-  const close = (): void => {
-    if (closed) return;
-    closed = true;
-    offRoots();
+  const release = (): void => {
     for (const rootId of notices.ids()) notices.unfollow(rootId);
     for (const rootId of [...overrides.keys()]) dropOverride(rootId);
+  };
+
+  const close = (reason?: string): void => {
+    if (closed) return;
+    if (reason !== undefined && greeted) fail(null, reason);
+    closed = true;
+    offRoots();
+    release();
     onClose?.();
   };
 
+  // A second `yo` is a new panel instance: whatever the one before laid over the canvas goes with it.
   const greet = (): void => {
+    release();
     greeted = true;
     for (const root of host.roots()) notices.follow(root);
     send({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: VERSION, roots: host.roots().map((r) => r.info()) });
@@ -103,9 +111,14 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
         fail(Number.isSafeInteger(requestId) ? requestId as number : null, `not a devtools request: ${JSON.stringify(String(type))}`);
         return;
       }
-      const requestId = 'requestId' in message ? message.requestId : null;
+      const requestId = ('requestId' in message ? message.requestId : undefined) ?? null;
       if (message.protocol !== DEVTOOLS_PROTOCOL) {
-        fail(requestId, `protocol mismatch: the page speaks ${DEVTOOLS_PROTOCOL}, the panel ${String(message.protocol)}`);
+        // On a shared channel this may be another panel's; the refusal goes to the session it names, if any.
+        const from = (message as { session?: unknown }).session;
+        const to = typeof from === 'string' ? from : undefined;
+        if (greeted && tag !== undefined && to !== tag) return;
+        const text = `protocol mismatch: the page speaks ${DEVTOOLS_PROTOCOL}, the panel ${String(message.protocol)}`;
+        transport.send({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message: text, ...(to === undefined ? {} : { session: to }) });
         return;
       }
       if (message.type === 'yo') {
