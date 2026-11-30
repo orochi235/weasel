@@ -63,10 +63,10 @@ function themeScopeOf(el: Element): Element[] {
 const sameNodes = (a: readonly Node[], b: readonly Node[]): boolean =>
   a.length === b.length && a.every((n, i) => n === b[i]);
 
-const ATTRS = { attributes: true, attributeOldValue: true } as const;
-const SHEETS = {
+const ATTRS: MutationObserverInit = { attributes: true, attributeOldValue: true };
+const SHEETS: MutationObserverInit = {
   childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href', 'media', 'disabled'],
-} as const;
+};
 
 /**
  * Hear that the colors read off an element may have changed: an attribute a selector could match
