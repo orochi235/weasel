@@ -86,6 +86,22 @@ describe('a paint kind loaded on demand', () => {
     expect(getPaintKind('test-wash')?.label).toBe('Wash');
     warn.mockRestore();
   });
+
+  it('registers once an override that held its id while it loaded is disposed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => { finish = resolve; });
+    registerPaintKindLoader('test-wash', async () => { await gate; return washEntry(); });
+    const warming = warmPaintKinds(['test-wash']);
+    const dropOverride = registerPaintKind(washEntry({ label: 'Override' }));
+    finish();
+    await warming;
+    dropOverride();
+    expect(getPaintKind('test-wash')).toBeUndefined();
+    await warmPaintKinds(['test-wash']);
+    expect(getPaintKind('test-wash')?.label).toBe('Wash');
+    warn.mockRestore();
+  });
 });
 
 describe('registerPaintKind', () => {
