@@ -8,7 +8,7 @@ const positive = (n: number | undefined): n is number => isFiniteNumber(n) && n 
 const lengthOf = (duration: number): number => (positive(duration) ? duration : 1);
 
 /** A loop that is neither a boolean nor a positive pass count stands as the default, endless. */
-const loopOf = (loop: unknown): boolean | number =>
+export const loopOf = (loop: unknown): boolean | number =>
   typeof loop === 'boolean' || (typeof loop === 'number' && positive(loop)) ? loop : true;
 
 const startOf = (start: number | undefined): number => (isFiniteNumber(start) ? start : 0);

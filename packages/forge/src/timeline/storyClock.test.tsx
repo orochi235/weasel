@@ -109,6 +109,12 @@ describe('a story clock', () => {
     expect(hook.result.current.loop).toBe(2);
   });
 
+  it.each([Number.NaN, 0, -2])('loops a %s set at runtime without end, as a declared one does', (loop) => {
+    const { handle, hook } = timeline({ duration: 1000, loop: false });
+    act(() => hook.result.current.setLoop(loop));
+    expect(handle.clock.loop).toBe(true);
+  });
+
   it('shows a rate set while paused, and plays at it', () => {
     const { handle, hook } = timeline({ duration: 1000 });
     act(() => hook.result.current.setRate(3));
