@@ -88,6 +88,7 @@ export const defaultContext = () => (fallback ??= { theme: weaselTheme, resolved
 
 const pickStep = (list: RampColors, i: number, theme: Theme): string => {
   const steps = rampSteps(theme, list.ramp);
+  if (steps.length === 0) throw new Error(`colorAt: ramp "${list.ramp}" has no steps`);
   return steps[wrap(i, steps.length)];
 };
 
