@@ -114,11 +114,11 @@ export function RegistryInspector() {
 
   const selected = selectedKey ? findEntry(nodes, selectedKey) : null;
 
-  // Clear selection when the active filters narrow past the selected entry.
-  if (selectedKey) {
-    const matches = selected !== null && matchQuery(textFilter, { text: [selected.label, selected.id] }) !== null;
-    if (!matches) setSelectedKey(null);
-  }
+  // A filter edit that excludes the selection clears it; a navigation the filter excludes does not.
+  const changeFilter = (next: string): void => {
+    setTextFilter(next);
+    if (selected && matchQuery(next, { text: [selected.label, selected.id] }) === null) setSelectedKey(null);
+  };
 
   // Drain any pending deep-link once the matching entry exists in the tree.
   // The probe pushes its snapshot async on first render, so the URL-decoded
@@ -127,8 +127,8 @@ export function RegistryInspector() {
 
   // Mirror the selection into the URL hash so the inspector is deep-linkable.
   useEffect(() => {
-    writeSelectionToHash(selectedKey);
-  }, [selectedKey]);
+    if (!pendingDeepLink) writeSelectionToHash(selectedKey);
+  }, [selectedKey, pendingDeepLink]);
 
   // Respond to external hash changes (browser back/forward, manual URL edits).
   useWindowEvent('hashchange', () => {
@@ -177,7 +177,7 @@ export function RegistryInspector() {
             if (hit) select({ kind: hit.kind, id: hit.id });
           }}
           filter={textFilter}
-          onFilterChange={setTextFilter}
+          onFilterChange={changeFilter}
           filterIcon={<Icon name={icon('ui:search')} />}
           detail={selected
             ? <RegistryDetail

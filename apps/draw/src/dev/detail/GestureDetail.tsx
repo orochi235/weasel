@@ -159,9 +159,8 @@ export function PhaseOutputDetail({
   );
 }
 
-/** Shared "Tool" column for inspector DataGrids — renders the tool id as a
- *  clickable EntryLink that navigates to the matching tool entry. Row shape
- *  must carry `id` (DataGrid contract) and a `tool` ref for label lookup. */
+/** Shared "Tool" column for inspector DataGrids: the tool's label, as plain text since this
+ *  page has no tool entries to link to. Rows carry `id` (DataGrid contract) and the `tool`. */
 export function toolNameColumn(): DataGridColumn<{ id: string; tool: ToolEntry }> {
   return {
     id: 'tool',

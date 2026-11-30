@@ -32,22 +32,6 @@
 .leafBadge { --badge-font-size: calc(var(--wzl-font-size-2xs) - 1px); --badge-pad-y: 1px; transform: scale(0.85); transform-origin: right center; }
 
 .detailHeading { margin: 0 0 var(--wzl-space-6); font-size: calc(var(--wzl-font-size-xl) - 1px); }
-.routeBadge { display: inline-flex; align-items: center; gap: var(--wzl-space-1); margin-right: var(--wzl-space-3); }
-
-.phaseGroup { display: inline-flex; align-items: center; gap: var(--wzl-space-1); }
-.phaseSep { color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-sm); }
-/* Wildcard / descriptor-default tokens — kept visible so the route reads
-   as the full wiring, but faded so specific args/targets visually dominate. */
-.routeMuted { opacity: 0.55; }
-/* Modifier group sits adjacent to the gesture badge, prefixed with a `+`
-   sigil so the visual binding to the gesture is unambiguous. */
-.modGroup { display: inline-flex; align-items: center; gap: var(--wzl-space-1); }
-.modSigil { color: var(--wzl-fg-muted); font-size: calc(var(--wzl-font-size-sm) + 1px); font-weight: 600; }
-/* The gesture badge is `align-items: baseline` (so plain text baselines
-   correctly with adjacent badges), but a KeyCap dropped inside has its own
-   box and ends up sitting low. `align-self: center` overrides the parent's
-   alignment for just this child and centers the cap on the badge's row. */
-.routeKeyCap { align-self: center; }
 /* Route detail page: the plain-English description floats in the upper-right
    so the Powerline title and dl content can occupy the column at full width.
    Max-width keeps the prose from running into the title on wide viewports. */

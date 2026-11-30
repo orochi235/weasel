@@ -54,4 +54,30 @@ describe('RegistryInspector selection', () => {
     await waitFor(() => expect(window.location.hash).toBe('#/dev/registry?kind=opKind&id=insert'));
     expect(screen.getByRole('heading', { level: 2, name: 'insert' })).toBeTruthy();
   });
+
+  it('lands on an entry navigated to while the filter excludes it', async () => {
+    window.history.replaceState(null, '', '/#/dev/registry');
+    renderWithIcons(<RegistryInspector />);
+    fireEvent.change(screen.getByLabelText('Filter registry'), { target: { value: 'rect' } });
+    fireEvent.click((await screen.findByRole('treeitem', { name: /^rect/ })).firstElementChild as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'ops.insert' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'insert' })).toBeTruthy();
+    expect(window.location.hash).toBe('#/dev/registry?kind=opKind&id=insert');
+  });
+
+  it('clears the selection when a filter edit excludes it', async () => {
+    window.history.replaceState(null, '', '/#/dev/registry?kind=shapeKind&id=rect');
+    renderWithIcons(<RegistryInspector />);
+    fireEvent.change(screen.getByLabelText('Filter registry'), { target: { value: 'ellipse' } });
+    expect(screen.getByText('Select an entry to see details.')).toBeTruthy();
+    expect(window.location.hash).toBe('#/dev/registry');
+  });
+
+  it('keeps a deep link in the URL while it waits for its entry', () => {
+    window.history.replaceState(null, '', '/#/dev/registry?kind=icon&id=core:undo');
+    renderWithIcons(<RegistryInspector />);
+    expect(window.location.hash).toBe('#/dev/registry?kind=icon&id=core:undo');
+    act(() => probe.push!(snapshot({ actions: [undoAction] })));
+    expect(window.location.hash).toBe('#/dev/registry?kind=icon&id=core%3Aundo');
+  });
 });

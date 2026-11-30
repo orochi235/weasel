@@ -1,3 +1,4 @@
+import { GestureRoute } from '@weasel-js/devtools';
 import { Badge, type BadgeProps } from '@weasel-js/ui/components/Badge';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid } from '@weasel-js/ui/components/DataGrid';
@@ -7,7 +8,6 @@ import s from '../RegistryInspector.module.css';
 import { SchemaTable } from '../SchemaTable';
 import { TOKEN_SETS, type TokenSet } from '../badgeTokens';
 import type { MetaEntry } from '../registryEntries';
-import { RouteBadge } from './RouteBadge';
 
 export function MetaDetail({ entry }: { entry: MetaEntry }) {
   if (entry.id === 'tokens') return <TokensDetail />;
@@ -83,7 +83,7 @@ export function TokenSetTable({ set }: { set: TokenSet }) {
       rows={set.entries.map((e) => ({ id: e.value, entry: e }))}
       columns={[
         { id: 'value', header: 'value', accessor: (r) => r.entry.value, render: (r) => <Code>{r.entry.value}</Code> },
-        { id: 'preview', header: 'preview', accessor: (r) => r.entry.value, render: (r) => <RouteBadge route={r.entry.props.route} /> },
+        { id: 'preview', header: 'preview', accessor: (r) => r.entry.value, render: (r) => <GestureRoute route={r.entry.props.route} /> },
       ]}
       empty="No entries."
     />
