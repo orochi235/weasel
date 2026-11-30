@@ -176,6 +176,19 @@ describe('ResolutionWidget', () => {
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
   });
 
+  it('offers a target only an action binds, and resolves the action there', () => {
+    const editText: Action = {
+      id: 'text.edit',
+      label: 'text.edit',
+      defaultBinding: { kind: 'doubleClick', target: 'kind:text' },
+      invoker: { timing: 'immediate', run: () => {} },
+    };
+    renderWidget('select', { actions: [...ACTIONS, editText] });
+    choose('gesture', 'doubleClick');
+    choose('target', 'node: text');
+    expect(screen.getByRole('row', { name: /text\.edit/ }).textContent).toContain('fires');
+  });
+
   it('says so when nothing matches', () => {
     renderWidget();
     choose('gesture', 'contextMenu');

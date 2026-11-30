@@ -88,21 +88,27 @@ export function ResolutionWidget({
     [tools, bindingOverrides],
   );
 
+  // Every binding the walk can reach: the tools', and the actions' own, which it walks too.
+  const contributions = useMemo(() => [
+    ...toolsInForce,
+    ...actions.map((a) => ({ id: a.id, eligibility: { always: true }, bindings: actionBindings(a) })),
+  ], [toolsInForce, actions]);
+
   // A key event matches only bindings naming its key, so the `key` gesture needs a key picked
   // from the ones the mounted tools and actions bind.
-  const keyNames = useMemo(() => keyNamesOf([
-    ...toolsInForce.flatMap((t) => t.bindings.map((b) => b.spec)),
-    ...actions.flatMap((a) => actionBindings(a).map((b) => b.spec)),
-  ]), [toolsInForce, actions]);
+  const keyNames = useMemo(
+    () => keyNamesOf(contributions.flatMap((c) => c.bindings.map((b) => b.spec))),
+    [contributions],
+  );
   const key = pickedKey !== null && keyNames.includes(pickedKey) ? pickedKey : keyNames[0];
 
-  // Options come from the targets the mounted tools actually bind against, so the picker can't
-  // offer a target nothing listens for. Both lists are empty for a tool set that describes its
-  // targets with predicates only.
+  // Options come from the targets the mounted tools and actions actually bind against, so the
+  // picker can't offer a target nothing listens for. Both lists are empty for a set that describes
+  // its targets with predicates only.
   const { affordanceKinds, nodeKinds } = useMemo(() => {
     const affordances = new Set<string>();
     const nodes = new Set<string>();
-    for (const entry of buildRouteRegistry(toolsInForce)) {
+    for (const entry of buildRouteRegistry(contributions)) {
       if (entry.target?.startsWith(AFFORDANCE_PREFIX)) {
         affordances.add(entry.target.slice(AFFORDANCE_PREFIX.length));
       } else if (entry.target?.startsWith(KIND_PREFIX)) {
@@ -113,7 +119,7 @@ export function ResolutionWidget({
       affordanceKinds: [...affordances].sort(),
       nodeKinds: [...nodes].sort(),
     };
-  }, [toolsInForce]);
+  }, [contributions]);
 
   const targetOptions = [
     ...RESOLUTION_BODY_TARGETS.map((t) => ({ value: t, label: t })),
