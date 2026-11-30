@@ -279,3 +279,30 @@ export const Tooltips: Story = {
     );
   },
 };
+
+/** A panel switch whose `queue` segment holds a smaller bar of its own while it is on, through the item's `after`. */
+function QueuePanel({ variant, size }: { variant?: SegmentedVariant; size?: ControlSize }) {
+  const [tab, setTab] = useState<string | null>('queue');
+  const [mode, setMode] = useState<string | null>('delve');
+  return (
+    <SegmentedBar aria-label="Panel" variant={variant} size={size} value={tab} onChange={setTab} items={[
+      {
+        value: 'queue',
+        label: 'queue',
+        after: tab === 'queue' && (
+          <SegmentedBar aria-label="Queue mode" value={mode} onChange={setMode} items={[{ value: 'delve', label: 'delve' }, { value: 'fix', label: 'fix' }]} />
+        ),
+      },
+      { value: 'history', label: 'history' },
+    ]} />
+  );
+}
+
+/** A segment's `after` slot, in every variant and size: the nested bar draws one size below the bar holding it. */
+export const AfterSlot: Story = {
+  render: () => (
+    <Sequence aria-label="Slot by variant and size" sweep={valuesSweep(VARIANTS)} across={valuesSweep(SIZES)}>
+      {(variant, size) => <QueuePanel variant={variant} size={size} />}
+    </Sequence>
+  ),
+};
