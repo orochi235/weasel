@@ -122,6 +122,17 @@ describe('PrefConditionEditor', () => {
     expect(seen.value).toEqual({ path: 'view.step', atMost: 12 });
   });
 
+  it('refuses an endless end as the number a row compares with, which a condition cannot be written with', () => {
+    const schema: PrefGroup = { name: 'Root', children: {
+      size: { kind: 'number', name: 'Size', description: '', default: 12, min: 0, endless: 'max' } as PrefLeaf,
+    } };
+    const seen = open({ path: 'size', atMost: 4 }, schema);
+    const box = within(row(1)).getByRole('spinbutton', { name: 'Condition 1 value' });
+    fireEvent.change(box, { target: { value: 'Infinity' } });
+    fireEvent.blur(box);
+    expect(seen.value).toEqual({ path: 'size', atMost: 4 });
+  });
+
   it('types the number a row compares a readout pref with', () => {
     const schema: PrefGroup = { name: 'Root', children: {
       size: { kind: 'number', name: 'Size', description: '', default: 12, readout: true } as PrefLeaf,
