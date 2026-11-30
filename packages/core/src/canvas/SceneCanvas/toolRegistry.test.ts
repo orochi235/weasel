@@ -162,6 +162,16 @@ describe('resolveToolRegistry', () => {
     expect(warn).toHaveBeenCalledTimes(2);
   });
 
+  it("says once that a preset's own tool is left out, for a tool rebuilt on every render", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warned = new Set<string>();
+    const own = () => ({ ...tool('own'), bindings: [{ spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } }] } as Tool);
+    const enabled = resolveFeatures([{ id: 'mine', tools: [own()] }]);
+    resolveToolRegistry({ ...args, enabled, patch: { own: own() }, insertBuilds: () => false, dev: true, warned });
+    resolveToolRegistry({ ...args, enabled, patch: { own: own() }, insertBuilds: () => false, dev: true, warned });
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it('stays quiet outside dev', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     resolveToolRegistry({ ...args, defaultTools: OFFERED_IDS, patch: { nope: true, star: tool('star') }, dev: false });
