@@ -1,3 +1,4 @@
+import { GESTURE_DESCRIPTORS } from '@weasel-js/gestures';
 import type { BadgeProps } from '@weasel-js/ui/components/Badge';
 
 /** A single value within a token set, paired with the props its renderer
@@ -44,8 +45,6 @@ export const GESTURE_BADGE_PROPS: Omit<BadgeProps, 'children'> = {
   variant: 'outline',
 };
 
-const GESTURE_VALUES = ['click', 'pointerDown', 'doubleClick', 'drag', 'wheel', 'keyDown', 'keyUp'] as const;
-
 const gestureTokenSet: BadgeTokenSet = {
   kind: 'badge',
   id: 'gesture',
@@ -53,7 +52,7 @@ const gestureTokenSet: BadgeTokenSet = {
   description:
     'One consistent style for every gesture channel. Used wherever a gesture '
     + 'name appears in the Bundle Inspector so the family reads at a glance.',
-  entries: GESTURE_VALUES.map((value) => ({ value, props: GESTURE_BADGE_PROPS })),
+  entries: GESTURE_DESCRIPTORS.map(({ name }) => ({ value: name, props: GESTURE_BADGE_PROPS })),
 };
 
 // ── phase ──────────────────────────────────────────────────────────────────
