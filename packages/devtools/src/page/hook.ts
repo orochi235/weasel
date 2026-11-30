@@ -77,7 +77,7 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
  *  `yo` is ignored. */
 function serveWindow(hook: WeaselDevtoolsHook): void {
   const transport = createWindowPageTransport();
-  let close: (() => void) | null = null;
+  let close: ((reason?: string) => void) | null = null;
   window.addEventListener('message', (e) => {
     if (!postedBy(e, window) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel' || !isPanelMessage(e.data.message) || e.data.message.type !== 'yo') return;
     if (e.data.message.protocol !== DEVTOOLS_PROTOCOL) {
