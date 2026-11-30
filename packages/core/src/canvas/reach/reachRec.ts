@@ -17,6 +17,8 @@ export class ReachRec {
   /** It joined its parent since it last drained, so a wide parent's index lacks it whether or not its reach moved. */
   joined = false;
   wide: WideChildren | null = null;
+  /** It paints its children again through copies, so its reach holds more than its parts' boxes. */
+  copies = false;
   /** Its place among its siblings, read when its parent is wide. */
   rank = 0;
   /** The last query epoch that met it. */

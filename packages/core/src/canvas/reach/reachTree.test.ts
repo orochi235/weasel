@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree } from './reachTree';
+import { asNodeId, type NodeId } from 'core/scene/types';
 import type { ReachSource } from './reachTypes';
 
 /** A container `g` at the origin holding one child, painted again through `copy`. */
@@ -33,5 +34,73 @@ describe('a reach tree', () => {
     tree.ensure();
     const far = { wanted: 1, regions: [{ box: [-5e5, -5e5, -5e5 + 10, -5e5 + 10] }] };
     expect(tree.childrenMeeting(null, ['g'], far)).toEqual([]);
+  });
+});
+
+/** A container `g` holding `c`, painted again shifted by `(dx, 0)`, with `c`'s box movable and each move fed. */
+function movableSource(dx: number) {
+  let token = 0;
+  let pending = new Set<NodeId>();
+  const box = { c: [0, 0, 10, 10] as [number, number, number, number] };
+  let shift = dx;
+  const source: ReachSource = {
+    dim: 2,
+    changesSince: () => {
+      const ids = pending;
+      pending = new Set();
+      return { token: ++token, ids, parents: new Set(), structural: false };
+    },
+    childrenOf: (id) => (id === null ? ['g'] : id === 'g' ? ['c'] : []),
+    parentOf: (id) => (id === 'g' ? null : id === 'c' ? 'g' : undefined),
+    ownBox: (id, out, at) => {
+      if (id === 'g') return 0;
+      const [x0, y0, x1, y1] = box.c;
+      return writeBounds({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, null, out, at);
+    },
+    tagsOf: () => 1,
+    imagesOf: (id) => (id === 'g' ? [affineImage([1, 0, 0, 1, shift, 0])] : null),
+  };
+  return {
+    source,
+    moveChild: (x: number) => {
+      box.c = [x, 0, x + 10, 10];
+      pending.add(asNodeId('c'));
+    },
+    shiftCopies: (to: number) => {
+      shift = to;
+      pending.add(asNodeId('g'));
+    },
+  };
+}
+
+function damaged(setup: ReturnType<typeof movableSource>): { tree: ReturnType<typeof createReachTree>; seen: (number[] | 'all')[] } {
+  const seen: (number[] | 'all')[] = [];
+  const tree = createReachTree(setup.source, undefined, (b) => seen.push(b === 'all' ? 'all' : Array.from(b)));
+  tree.ensure();
+  return { tree, seen };
+}
+
+const covers = (boxes: readonly (number[] | 'all')[], want: number[]) =>
+  boxes.some((b) => b === 'all' || (b[0]! <= want[0]! && b[1]! <= want[1]! && b[2]! >= want[2]! && b[3]! >= want[3]!));
+
+describe('a reach tree\'s damage', () => {
+  it('reports where a container paints copies of a moved child, before and after', () => {
+    const setup = movableSource(1000);
+    const { tree, seen } = damaged(setup);
+    setup.moveChild(50);
+    tree.ensure();
+    for (const want of [[0, 0, 10, 10], [50, 0, 60, 10], [1000, 0, 1010, 10], [1050, 0, 1060, 10]]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
+  });
+
+  it('reports where a container\'s copies were and are when the copies themselves move', () => {
+    const setup = movableSource(1000);
+    const { tree, seen } = damaged(setup);
+    setup.shiftCopies(2000);
+    tree.ensure();
+    for (const want of [[1000, 0, 1010, 10], [2000, 0, 2010, 10]]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
   });
 });
