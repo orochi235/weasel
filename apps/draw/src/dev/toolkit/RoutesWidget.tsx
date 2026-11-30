@@ -5,7 +5,7 @@ import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
 import s from '../ToolkitBuilder.module.css';
 import { codeOrDash, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
-import type { ToolSlots } from './useToolReflection';
+import { toolSlotOf, type ToolSlot, type ToolSlots } from './useToolReflection';
 
 // `slot` is a static fact (which slot the tool was mounted in); the runtime
 // `scope` the matcher sorts by — hotkey > active > ambient — depends on which
@@ -18,7 +18,6 @@ export function RoutesWidget({
   routes: readonly RegistryEntry[];
   slots: ToolSlots;
 }): ReactElement {
-  const ambientSet = new Set(slots.ambient);
   const sorted = [...routes].sort((a, b) =>
     a.ownerId.localeCompare(b.ownerId)
     || a.phase.localeCompare(b.phase)
@@ -30,7 +29,7 @@ export function RoutesWidget({
     return {
       key: [r.ownerId, r.phase, r.gesture, r.arg ?? '', r.target ?? '', mods, r.actionId].join('|'),
       ownerId: r.ownerId,
-      slot: ambientSet.has(r.ownerId) ? 'ambient' : 'registry',
+      slot: toolSlotOf(slots, r.ownerId),
       phase: r.phase,
       gesture: r.gesture,
       arg: r.arg,
@@ -56,7 +55,7 @@ interface RouteRow {
   id: string;
   key: string;
   ownerId: string;
-  slot: 'ambient' | 'registry';
+  slot: ToolSlot;
   phase: string;
   gesture: string;
   arg: string | undefined;

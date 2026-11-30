@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { actionBindings, actionItems, keySpecShortcut, SceneCanvas, defaultNodeRouting, useActionsRegistry, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
+import { type Action, actionBindings, actionItems, checkEnabled, createActionDeps, type DepRegistry, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';
@@ -13,8 +13,10 @@ import { DRAW_NODE_PROPERTIES } from './drawPresets';
 import { GESTURE_CATALOG_KEYS, type DeclaredRoute, type ToolSurface, type ToolEntry, type ActionEntry, type CallbackRef, type CallbackSource } from './registryEntries';
 import s from './RegistryInspector.module.css';
 import { KIT_TOOL_IDS } from '@weasel-js/editing';
-import { toolSlotsSignature } from './toolkit/useToolReflection';
+import { slottedTools, toolSetSignature } from './toolkit/useToolReflection';
 import { getOwn, hasOwnKey } from '@weasel-js/registry';
+import { useLatest } from '@weasel-js/react';
+import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';
 
 export interface RegistrySnapshot {
   readonly tools: readonly ToolEntry[];
@@ -54,49 +56,31 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
   });
 
   // `onToolsCreated` fires every render because `useTools` synthesizes a new ToolsApi literal
-  // each render. Track only the structural signature (the ids in both slots) to avoid a render loop.
+  // each render. Track what the tools declare, not the literal, to avoid a render loop.
   const [toolsRegistrySig, setToolsRegistrySig] = useState<string>('');
   const toolsRef = useRef<ToolsApi | null>(null);
   const handleToolsCreated = (api: ToolsApi) => {
     toolsRef.current = api;
-    const sig = toolSlotsSignature(api);
+    const sig = toolSetSignature(api);
     setToolsRegistrySig((prev) => (prev === sig ? prev : sig));
   };
-  const tools = toolsRef.current;
-  const reg = useActionsRegistry();
-
-  // `reg.list()` returns a new array each call; re-rendering when tools change is enough to
-  // refresh the action list.
-  const actionsList = reg ? reg.list() : [];
-
-  // Action object identity is unstable, so memoization keys on the sorted ids instead.
-  const actionsSig = actionsList.map((a) => a.id).sort().join(',');
-  const actionsByID = useMemo(() => {
-    const m = new Map<string, unknown>();
-    for (const a of actionsList) m.set(a.id, a);
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionsSig]);
+  const actionsList = useRegisteredActions();
+  const depReg = useOptionalDepRegistry();
+  const actionsByID = useMemo(() => new Map<string, unknown>(actionsList.map((a) => [a.id, a])), [actionsList]);
 
   const toolEntries: readonly ToolEntry[] = useMemo(() => {
-    if (!tools) return [];
     void toolsRegistrySig;
+    const tools = toolsRef.current;
+    if (!tools) return [];
     // Registry and ambient slots both — ambient holds resize / rotate / wheel-zoom.
-    type Slot = { id: string; def?: unknown; cursor?: unknown; bindings?: unknown; overlay?: unknown };
-    const tagged: Array<{ slot: 'registry' | 'ambient'; t: Slot }> = [
-      ...Object.values(tools.registry).map((t) => ({ slot: 'registry' as const, t })),
-      ...tools.ambient.map((t) => ({ slot: 'ambient' as const, t })),
-    ];
-    const seen = new Set<string>();
-    return tagged
-      .filter(({ t }) => (seen.has(t.id) ? false : (seen.add(t.id), true)))
-      .map(({ slot, t }): ToolEntry => {
+    return slottedTools(tools)
+      .map(({ slot, tool: t }): ToolEntry => {
         const def = t.def as ToolDef | undefined;
         const callbacks = def ? collectToolCallbacks(def) : [];
         const declaredRoutes = def
           ? collectDeclaredRoutes(
               def,
-              t.bindings as ToolDef['bindings'],
+              t.bindings,
               callbacks,
               actionsByID,
             )
@@ -131,9 +115,9 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
           callbacks,
         };
       });
-  }, [tools, toolsRegistrySig, actionsByID]);
+  }, [toolsRegistrySig, actionsByID]);
 
-  const actionEntries: readonly ActionEntry[] = actionsList.map((a): ActionEntry => ({
+  const actionEntries: readonly ActionEntry[] = useMemo(() => actionsList.map((a): ActionEntry => ({
     kind: 'action',
     id: a.id,
     label: a.label ?? a.id,
@@ -142,21 +126,15 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     group: a.group,
     icon: actionIcon(a.icon),
     items: actionItems(a).map((i) => ({ key: i.key, label: i.label, ...(i.icon ? { icon: i.icon } : {}) })),
-    enabled: snapshotEnabled(a.enabled),
+    enabled: snapshotEnabled(a, depReg),
     callbacks: collectActionCallbacks(a),
     defaultBinding: a.defaultBinding,
-  }));
+  })), [actionsList, depReg]);
 
-  const lastRef = useRef<string>('');
+  const onSnapshotRef = useLatest(onSnapshot);
   useEffect(() => {
-    const sig = JSON.stringify({
-      t: toolEntries.map((t) => t.id),
-      a: actionEntries.map((a) => a.id),
-    });
-    if (sig === lastRef.current) return;
-    lastRef.current = sig;
-    onSnapshot({ tools: toolEntries, actions: actionEntries, properties: DRAW_NODE_PROPERTIES });
-  });
+    onSnapshotRef.current({ tools: toolEntries, actions: actionEntries, properties: DRAW_NODE_PROPERTIES });
+  }, [toolEntries, actionEntries, onSnapshotRef]);
 
   return (
     <div aria-hidden="true" className={s.hidden}>
@@ -249,18 +227,11 @@ export function summarizeSurface(tool: { bindings?: readonly { spec: { kind: str
   };
 }
 
-/** Invoke an `Action.enabled` predicate and capture the result. Errors are
- *  swallowed — the same contract the runtime uses (`PredicateThrew`). */
-function snapshotEnabled(
-  fn: (() => true | string) | undefined,
-): ActionEntry['enabled'] {
-  if (!fn) return undefined;
-  try {
-    const r = fn();
-    return r === true ? { enabled: true } : { enabled: false, reason: String(r) };
-  } catch {
-    return { enabled: false, reason: 'predicate-threw' };
-  }
+/** An action's `enabled` answer with the deps it requires, as chrome asks it; `undefined` when it has no predicate. */
+function snapshotEnabled(action: Action, depReg: DepRegistry | null): ActionEntry['enabled'] {
+  if (!action.enabled) return undefined;
+  const { enabled, reason } = checkEnabled(action, depReg ? createActionDeps(action, depReg) : undefined);
+  return enabled ? { enabled: true } : { enabled: false, reason: reason ?? 'disabled' };
 }
 
 /** Reads `__source` attached to a function value by the dev-only

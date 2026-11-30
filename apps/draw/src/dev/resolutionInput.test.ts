@@ -72,6 +72,24 @@ describe('synthesizeInput', () => {
     const spec: GestureSpec = { kind: 'drag' };
     expect(matchSpec(e, spec, false)).toBe(true);
   });
+
+  it('scrolls the way the picked wheel direction says, so a directional wheel binding can match', () => {
+    const up: GestureSpec = { kind: 'wheel', direction: 'up' };
+    const down: GestureSpec = { kind: 'wheel', direction: 'down' };
+    const e = synthesizeInput({ gesture: 'wheel', target: 'empty', mods: {}, direction: 'up' });
+    expect(matchSpec(e, up)).toBe(true);
+    expect(matchSpec(e, down)).toBe(false);
+    expect(matchSpec(synthesizeInput({ gesture: 'wheel', target: 'empty', mods: {} }), down)).toBe(true);
+  });
+
+  it('presses the picked button, so a middle-button drag binding can match', () => {
+    const middle: GestureSpec = { kind: 'drag', button: 'middle' };
+    const primary: GestureSpec = { kind: 'drag' };
+    const e = synthesizeInput({ gesture: 'drag', target: 'empty', mods: {}, button: 'middle' });
+    expect(matchSpec(e, middle)).toBe(true);
+    expect(matchSpec(e, primary)).toBe(false);
+    expect(matchSpec(synthesizeInput({ gesture: 'drag', target: 'empty', mods: {} }), primary)).toBe(true);
+  });
 });
 
 describe('isPredicateTarget', () => {

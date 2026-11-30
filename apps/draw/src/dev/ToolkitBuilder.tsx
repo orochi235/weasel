@@ -5,7 +5,7 @@
  * under `#/dev/toolkits` (sibling to `RegistryInspector` at `#/dev/registry`).
  */
 import { solid } from '@weasel-js/paint';
-import { asNodeId, type FeaturePreset, type Fill, SceneCanvas, useScene } from '@weasel-js/core';
+import { asNodeId, type FeaturePreset, type Fill, SceneCanvas, useActionsRegistry, useScene } from '@weasel-js/core';
 import { FEATURE_NAMES, type FeatureName, namedFeatures } from '@weasel-js/editing';
 import { usePathToolsTools } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
@@ -76,6 +76,7 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
   });
   const reflection = useToolReflection();
   const actions = useRegisteredActions();
+  const actionsRegistry = useActionsRegistry();
   const pathToolsTools = usePathToolsTools();
   const features: FeaturePreset[] = [
     ...namedFeatures(base, ...tools), ...(paths ? [pathTools.pathTools] : []), ...(text ? [textTools.textTools] : []),
@@ -108,6 +109,7 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
           tools={reflection.tools}
           actions={actions}
           activeToolId={reflection.activeToolId}
+          bindingOverrides={actionsRegistry?.bindingOverrides()}
         />
       </section>
 

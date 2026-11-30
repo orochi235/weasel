@@ -1,5 +1,5 @@
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
-import { hitPredicate, type Action, type Tool } from '@weasel-js/core';
+import { hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
 import { ResolutionWidget } from './ResolutionWidget';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -33,24 +33,40 @@ const TOOLS: readonly Tool[] = [
   {
     id: 'viewport',
     eligibility: { always: true },
-    bindings: [{ spec: { kind: 'drag' }, actionId: 'viewport.dragPan' }],
+    bindings: [
+      { spec: { kind: 'drag' }, actionId: 'viewport.dragPan' },
+      { spec: { kind: 'wheel', direction: 'up' }, actionId: 'viewport.zoomIn' },
+      { spec: { kind: 'drag', button: 'middle' }, actionId: 'viewport.middlePan' },
+    ],
   },
 ];
 
+const UNDO: Action = {
+  id: 'undo',
+  label: 'undo',
+  defaultBinding: { kind: 'key', key: 'z', mods: { mod: true } },
+  invoker: { timing: 'immediate', run: () => {} },
+};
+
 const ACTIONS: readonly Action[] = [
-  'move', 'pen.adjust', 'pen.select', 'viewport.dragPan',
+  'move', 'pen.adjust', 'pen.select', 'viewport.dragPan', 'viewport.zoomIn', 'viewport.middlePan',
 ].map((id) => ({
   id,
   label: id,
   invoker: { timing: 'immediate' as const, run: () => {} },
 }));
 
-function renderWidget(activeToolId = 'select') {
+function renderWidget(
+  activeToolId = 'select',
+  props: { apple?: boolean; actions?: readonly Action[]; bindingOverrides?: ResolvedBindingOverrides } = {},
+) {
   return render(
     <ResolutionWidget
       tools={TOOLS}
-      actions={ACTIONS}
+      actions={props.actions ?? ACTIONS}
       activeToolId={activeToolId}
+      apple={props.apple ?? false}
+      {...(props.bindingOverrides ? { bindingOverrides: props.bindingOverrides } : {})}
     />,
   );
 }
@@ -118,6 +134,66 @@ describe('ResolutionWidget', () => {
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
     choose('key', 'Delete');
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
+  });
+
+  it('resolves a directional wheel binding for the direction picked', () => {
+    renderWidget();
+    choose('gesture', 'wheel');
+    expect(screen.getByText('No binding matches this input.')).toBeTruthy();
+    choose('direction', 'up');
+    expect(screen.getByRole('row', { name: /viewport\.zoomIn/ }).textContent).toContain('fires');
+  });
+
+  it('resolves a middle-button drag binding for the button picked', () => {
+    renderWidget();
+    expect(screen.queryByRole('row', { name: /viewport\.middlePan/ })).toBeNull();
+    choose('button', 'middle');
+    expect(screen.getByRole('row', { name: /viewport\.middlePan/ }).textContent).toContain('fires');
+    expect(screen.queryByRole('row', { name: /viewport\.dragPan/ })).toBeNull();
+  });
+
+  it('reads a mod binding as Cmd on an Apple platform and as Ctrl elsewhere', () => {
+    const undoRow = () => screen.queryByRole('row', { name: /undo/ });
+    const apple = renderWidget('select', { apple: true, actions: [...ACTIONS, UNDO] });
+    choose('gesture', 'key');
+    choose('key', 'z');
+    fireEvent.click(screen.getByRole('button', { name: 'meta' }));
+    expect(undoRow()?.textContent).toContain('fires');
+    apple.unmount();
+
+    renderWidget('select', { apple: false, actions: [...ACTIONS, UNDO] });
+    choose('gesture', 'key');
+    choose('key', 'z');
+    fireEvent.click(screen.getByRole('button', { name: 'meta' }));
+    expect(undoRow()).toBeNull();
+  });
+
+  it('resolves a remapped tool binding on its new key, not its default', () => {
+    // pen's third binding, `pen#2`, is the Delete/Backspace key; remap it to `x`.
+    renderWidget('pen', { bindingOverrides: new Map([['pen#2', { kind: 'key', key: 'x' }]]) });
+    choose('gesture', 'key');
+    choose('key', 'x');
+    expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
+  });
+
+  it('offers a target only an action binds, and resolves the action there', () => {
+    const editText: Action = {
+      id: 'text.edit',
+      label: 'text.edit',
+      defaultBinding: { kind: 'doubleClick', target: 'kind:text' },
+      invoker: { timing: 'immediate', run: () => {} },
+    };
+    renderWidget('select', { actions: [...ACTIONS, editText] });
+    choose('gesture', 'doubleClick');
+    choose('target', 'node: text');
+    expect(screen.getByRole('row', { name: /text\.edit/ }).textContent).toContain('fires');
+  });
+
+  it('falls back to the default target when the tool set stops offering the picked one', () => {
+    const { rerender } = renderWidget('select');
+    choose('target', 'chrome: anchor');
+    rerender(<ResolutionWidget tools={TOOLS.filter((t) => t.id !== 'pen')} actions={ACTIONS} activeToolId="select" apple={false} />);
+    expect(screen.getByRole('row', { name: /move/ }).textContent).toContain('fires');
   });
 
   it('says so when nothing matches', () => {
