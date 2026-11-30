@@ -1,0 +1,294 @@
+{
+ "run": 76,
+ "area": "svg.part1",
+ "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-11-30T14:50:31.451Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/animations.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssAnimation.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssAnimation.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssAnimation.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssAnimation.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssAnimation.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssAnimation.ts",
+      "packages/svg/src/animations.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/animate/plan.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/animate/css.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/animate/easing.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/animate/smil.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/fontSize.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/hiddenElement.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/lengths.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/parse.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] SMIL loop dropped beside finite CSS tracks (scour): fixed 9801e3a8e1",
+     "sha": "9801e3a8e1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] keyframe `linear` replaced by the animation's easing (scour): fixed 9801e3a8e1",
+     "sha": "9801e3a8e1"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] negative animation-delay puts keys before 0 and loses the loop (scour): fixed 9801e3a8e1",
+     "sha": "9801e3a8e1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] unreadable transform-origin component rotates about the wrong point (scour): fixed 9801e3a8e1",
+     "sha": "9801e3a8e1"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] missing 0%/100% stop never reaches the computed value (scour): fixed 9801e3a8e1",
+     "sha": "9801e3a8e1"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] zero iterations with a delay throws (scour): fixed 9801e3a8e1",
+     "sha": "9801e3a8e1"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] infinite multi-property CSS animation never loops (scour): fixed 9801e3a8e1",
+     "sha": "9801e3a8e1"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] fill/stroke animation on aligned-stroke text has no effect (scour): fixed beff9b18c2",
+     "sha": "beff9b18c2"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] keyframe offsets merge after rounding (scour): fixed d4043f56a4",
+     "sha": "d4043f56a4"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] SMIL keySplines written outside 0..1 (scour): fixed d8bd84278c",
+     "sha": "d8bd84278c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] SMIL writer silently tweens steps or points between values it cannot blend (scour): fixed 976cae944b. It now warns. A SMIL form for steps between strings would need values that do not exist.",
+     "sha": "976cae944b"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] font-size in rem read as bare user units (scour): fixed de3dd66358. `rem` is read as 16 px everywhere (font size, lengths, properties), since the import reads no root font size. Units nothing converts, such as `vw`, now fall back to the default size in `fontSizeOf`. `readFontSize` still reads `vw` as its bare number, with its existing warning.",
+     "sha": "de3dd66358"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] hidden-text precheck looks only at immediate tspans (scour): fixed 6037855eeb",
+     "sha": "6037855eeb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] malformed length keeps its numeric prefix via parseFloat (scour): fixed de3dd66358. It is now ignored with a warning; `auto` and empty values get no warning.",
+     "sha": "de3dd66358"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] root `<svg>` opacity dropped (scour): fixed 1858ab8d5c",
+     "sha": "1858ab8d5c"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour76-svg.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 679,
+     "total": 679
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.9037198000000006,
+   "minutes": 25.43495
+  },
+  {
+   "n": 2,
+   "on": "7d258b16d6f34a99c5bab242f35964f826623fa3",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssTiming.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssTiming.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssTiming.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "not a defect",
+     "line": "[D18] steps() jump-none/jump-both and linear() flattened on import (scour): not a defect (no longer applies). `cssEasing` now keeps `jump-none`, `jump-both` and `linear(...)`, and `reversedEasing` leaves `none` and `both` unchanged. Tests in `cssTiming.test.ts` already cover both.",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] `animation: spin 1s none` lost `spin` because `none` replaced the name (scour): fixed f8ee148236",
+     "sha": "f8ee148236"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] an invalid animation longhand overrode the shorthand, so `iteration-count: auto` became an infinite loop (scour): fixed dc8c996700. The same fix covers an invalid timing function, direction or fill mode, and a negative duration.",
+     "sha": "dc8c996700"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour76-svg.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 658,
+     "total": 658
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5394042,
+   "minutes": 8.5967
+  }
+ ]
+}
