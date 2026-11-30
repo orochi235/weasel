@@ -4,9 +4,30 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight (2026-11-28)
+## In flight (2026-11-29)
 
-- **The test-gate rework is unfinished on `test-ledger`** (worktree `.worktrees/test-ledger`; session
+- **The kit's loupe moves onto `LensOverlay`, planned and unbuilt** (branch `loupe-on-lens`, worktree
+  `.worktrees/loupe-on-lens`). The plan is `docs/superpowers/plans/2026-11-29-loupe-on-lens-overlay.md` on that branch;
+  its "Decisions" section holds the rulings. Next: execute it task by task, starting with Task 0's baseline numbers.
+
+- **A list-cut control, designed and unbuilt (2026-11-29).** Bars between `ItemList` rows that split it into groups,
+  dragged gap to gap, like a checkout divider. Settled with Mike:
+  - the model is `packages/ui-logic/src/cuts.ts`, beside `rowList.ts` (`groupsOf`, `withCutMoved`, `withCut`, `withoutCut`)
+  - a cut is anchored to the id of the first row of the group below it, not to a gap index, so inserts and removals
+    elsewhere leave groups alone, and moving that row carries the boundary
+  - it surfaces as `ItemList` props `cuts`/`onCutsChange`; dragging is an ongoing action `list.cut.move` on the list's
+    dispatcher, one undo step per drag; arrows, Home/End and Delete on a focused cut; `Mod+Enter` adds one above a row
+  - each cut is its own thin row with a grip, `role="separator"` with `aria-valuenow`; `renderGroup` heads a group
+  - defaults: `minGroup: 1`, no cut at either end, a dragged cut stops at its neighbor; `axis` for horizontal lists
+  - stories: `packages/ui/src/components/ItemList/ItemList.cuts.stories.tsx`, titled as `docs/conventions.md` ("Story
+    titles") says and `npm run check:forge-titles` checks. One story per thing a reader would come to see: three
+    groups split by two cuts; group headers through `renderGroup`; a row reordered across a cut; a horizontal `axis`
+    list of chips; `minGroup` holding a cut back; cuts beside selection and hold. Each story shows only its own
+    point, with `onCutsChange` kept in local state. Stories show; what they show is checked in
+    `ItemList.cuts.browser.test.tsx`, never in a story `play`.
+  Next: build it in a worktree. Drawing cuts in `ui-canvas` is left for later.
+
+- **The test-gate rework is unfinished on `test-ledger`** (branch only: its worktree is gone; session
   `test-ledger-39`, which stopped at a usage limit; a fresh session picks it up). What is left is in that branch's `HANDOFF.md`, "test-ledger
   branch". It touches build tooling, so its batch gets a full run. The daily run's launchd install needs Mike's go.
 
@@ -48,6 +69,9 @@ For the session picking this up: what is in flight and what has no other home. O
 ## Not seen in a browser
 
 Passed its tests and was never looked at by a person. Delete a line when someone has.
+
+- 2026-11-29, headless only: the rail `PrefsDialog` pinned at 10% down (`--wzl-dialog-top`/`--wzl-dialog-left`), in a
+  real app's prefs, and any app dialog that was centered still sitting centered.
 
 - 2026-11-29, headless only: `Oswald Tabular`'s `$` in a real UI readout (the size sheets were a standalone page).
 

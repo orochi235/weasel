@@ -1,5 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test } from 'vitest';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { PrefsDialog } from '@weasel-js/ui/components/Prefs';
@@ -56,7 +57,29 @@ test('tall content grows the modal to its max-height, not only to the settled mi
     <PrefsDialog open onOpenChange={() => {}} schema={SCHEMA} values={{}} onChange={() => {}} layout="rail" />,
   );
   const modal = screen.getByRole('dialog').parentElement!;
-  expect(modal.clientHeight).toBe(window.innerHeight - 32);
+  // Pinned 10% down, the box keeps 16px clear below.
+  expect(modal.clientHeight).toBeCloseTo(window.innerHeight * 0.9 - 16, -0.5);
+});
+
+test('the rail modal stays put as the reader moves to a page of another height', async () => {
+  const schema: PrefGroup = {
+    name: 'Preferences',
+    children: {
+      short: { name: 'Short', children: rows('short', 2) },
+      tall: { name: 'Tall', children: rows('tall', 12) },
+    },
+  };
+  renderWithIcons(
+    <PrefsDialog open onOpenChange={() => {}} schema={schema} values={{}} onChange={() => {}} layout="rail" />,
+  );
+  const modal = screen.getByRole('dialog').parentElement!;
+  const before = modal.getBoundingClientRect();
+  expect(before.top).toBeCloseTo(window.innerHeight * 0.1, -0.5);
+  await userEvent.click(screen.getByRole('button', { name: 'Tall' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Short' }));
+  const after = modal.getBoundingClientRect();
+  expect(after.top).toBe(before.top);
+  expect(after.left).toBe(before.left);
 });
 
 test('a consumer height on the modal still decides the pane', () => {

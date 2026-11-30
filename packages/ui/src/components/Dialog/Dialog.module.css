@@ -25,9 +25,13 @@
   opacity: 1;
 }
 
-.overlay[data-contained] > .modal {
-  max-width: min(var(--wzl-dialog-max-width, 900px), calc(100% - 32px));
-  max-height: calc(100% - 32px);
+/* Out of flow, a box set by neither hook keeps the static position the overlay's centering gives it; one set by a
+   hook stays put while its height changes. Percentages here and in `.modal`'s caps read the overlay: the window, or
+   a contained portal's box. */
+.overlay > .modal {
+  position: absolute;
+  inset-block-start: var(--wzl-dialog-top, auto);
+  inset-inline-start: var(--wzl-dialog-left, auto);
 }
 
 .modal {
@@ -36,8 +40,8 @@
   border-radius: var(--_s-radius);
   box-shadow: var(--wzl-bevel-raised, 0 24px 64px var(--wzl-shadow));
   color: var(--wzl-fg);
-  max-width: min(var(--wzl-dialog-max-width, 900px), calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
+  max-width: min(var(--wzl-dialog-max-width, 900px), calc(100% - var(--wzl-dialog-left, 16px) - 16px));
+  max-height: calc(100% - var(--wzl-dialog-top, 16px) - 16px);
   display: flex;
   flex-direction: column;
   outline: none;
