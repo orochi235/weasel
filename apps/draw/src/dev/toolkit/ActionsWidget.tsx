@@ -1,44 +1,50 @@
-import { type Action, actionBindings, type GestureSpec, keySpecShortcut } from '@weasel-js/core';
+import { type Action, actionBindings, type ActionItem, type GestureSpec, keySpecShortcut } from '@weasel-js/core';
+import { type ActionState, useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { KeySequence } from '@weasel-js/ui/components/Keycaps';
 import { keyLegendsFromMods, keyLegendsFromShortcut, type LogicalModSpec } from '@weasel-js/gestures';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useMemo } from 'react';
 import s from '../ToolkitBuilder.module.css';
 
+interface ActionRow { id: string; action: Action; state: ActionState }
+
 export function ActionsWidget({ actions }: { actions: readonly Action[] }): ReactElement {
+  const items = useMemo(() => actions.map((action): ActionItem => ({ key: action.id, action, label: action.label ?? action.id, tags: action.tags ?? [] })), [actions]);
+  const states = useActionStates(items);
+  const rows = actions.map((action, i): ActionRow => ({ id: action.id, action, state: states[i]! }));
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Actions · ${actions.length}`}>
       <div className={s.widgetBodyScrollY}>
         {actions.length === 0 ? (
           <p className={s.empty}>No actions registered. Mount an ActionsProvider upstream.</p>
         ) : (
-          <DataGrid rows={actions} columns={ACTION_COLUMNS} defaultSort={{ columnId: 'id', direction: 'asc' }} />
+          <DataGrid rows={rows} columns={ACTION_COLUMNS} defaultSort={{ columnId: 'id', direction: 'asc' }} />
         )}
       </div>
     </PropertyPanel>
   );
 }
 
-const ACTION_COLUMNS: readonly DataGridColumn<Action>[] = [
-  { id: 'icon', header: 'Icon', sortable: false, className: s.iconCell, render: (a) => actionIcon(a.icon) },
-  { id: 'id', header: 'ID', render: (a) => <code>{a.id}</code> },
-  { id: 'group', header: 'Group', render: (a) => a.group ?? <span className={s.empty}>—</span> },
-  { id: 'binding', header: 'Binding', sortable: false, render: renderBinding },
+const ACTION_COLUMNS: readonly DataGridColumn<ActionRow>[] = [
+  { id: 'icon', header: 'Icon', sortable: false, className: s.iconCell, render: ({ action: a }) => actionIcon(a.icon) },
+  { id: 'id', header: 'ID', render: ({ action: a }) => <code>{a.id}</code> },
+  { id: 'group', header: 'Group', accessor: ({ action: a }) => a.group, render: ({ action: a }) => a.group ?? <span className={s.empty}>—</span> },
+  { id: 'binding', header: 'Binding', sortable: false, render: ({ action }) => renderBinding(action) },
   {
     id: 'requires',
     header: 'Requires',
     sortable: false,
-    render: (a) => {
+    render: ({ action: a }) => {
       const requires = (a as Action & { requires?: readonly string[] }).requires;
       return requires && requires.length > 0
         ? <code>{requires.join(', ')}</code>
         : <span className={s.empty}>—</span>;
     },
   },
-  { id: 'enabled', header: 'Enabled', sortable: false, className: s.nowrap, render: snapshotEnabled },
+  { id: 'enabled', header: 'Enabled', sortable: false, className: s.nowrap, render: renderEnabled },
 ];
 
 function renderBinding(action: Action): ReactNode {
@@ -88,14 +94,9 @@ function renderSpec(spec: GestureSpec): ReactNode {
   );
 }
 
-function snapshotEnabled(a: Action): ReactNode {
-  if (!a.enabled) return <span className={s.empty}>—</span>;
-  try {
-    const r = a.enabled();
-    return r === true
-      ? <span className={s.enabledOk}>yes</span>
-      : <span className={s.enabledNo}>{String(r)}</span>;
-  } catch {
-    return <span className={s.enabledNo}>predicate-threw</span>;
-  }
+function renderEnabled({ action, state }: ActionRow): ReactNode {
+  if (!action.enabled) return <span className={s.empty}>—</span>;
+  return state.disabled
+    ? <span className={s.enabledNo}>{state.disabledReason ?? 'ineligible'}</span>
+    : <span className={s.enabledOk}>yes</span>;
 }

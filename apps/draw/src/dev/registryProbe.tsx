@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { actionBindings, actionItems, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
+import { type Action, actionBindings, actionItems, checkEnabled, createActionDeps, type DepRegistry, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';
@@ -65,6 +65,7 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     setToolsRegistrySig((prev) => (prev === sig ? prev : sig));
   };
   const actionsList = useRegisteredActions();
+  const depReg = useOptionalDepRegistry();
   const actionsByID = useMemo(() => new Map<string, unknown>(actionsList.map((a) => [a.id, a])), [actionsList]);
 
   const toolEntries: readonly ToolEntry[] = useMemo(() => {
@@ -125,10 +126,10 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     group: a.group,
     icon: actionIcon(a.icon),
     items: actionItems(a).map((i) => ({ key: i.key, label: i.label, ...(i.icon ? { icon: i.icon } : {}) })),
-    enabled: snapshotEnabled(a.enabled),
+    enabled: snapshotEnabled(a, depReg),
     callbacks: collectActionCallbacks(a),
     defaultBinding: a.defaultBinding,
-  })), [actionsList]);
+  })), [actionsList, depReg]);
 
   const onSnapshotRef = useLatest(onSnapshot);
   useEffect(() => {
@@ -226,18 +227,11 @@ export function summarizeSurface(tool: { bindings?: readonly { spec: { kind: str
   };
 }
 
-/** Invoke an `Action.enabled` predicate and capture the result. Errors are
- *  swallowed — the same contract the runtime uses (`PredicateThrew`). */
-function snapshotEnabled(
-  fn: (() => true | string) | undefined,
-): ActionEntry['enabled'] {
-  if (!fn) return undefined;
-  try {
-    const r = fn();
-    return r === true ? { enabled: true } : { enabled: false, reason: String(r) };
-  } catch {
-    return { enabled: false, reason: 'predicate-threw' };
-  }
+/** An action's `enabled` answer with the deps it requires, as chrome asks it; `undefined` when it has no predicate. */
+function snapshotEnabled(action: Action, depReg: DepRegistry | null): ActionEntry['enabled'] {
+  if (!action.enabled) return undefined;
+  const { enabled, reason } = checkEnabled(action, depReg ? createActionDeps(action, depReg) : undefined);
+  return enabled ? { enabled: true } : { enabled: false, reason: reason ?? 'disabled' };
 }
 
 /** Reads `__source` attached to a function value by the dev-only

@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, waitFor } from '@testing-library/react';
-import { ActionsProvider, useActionsRegistry, type Action, type ActionsRegistry } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry, type Action, type ActionsRegistry } from '@weasel-js/core';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { DRAW_MENU_BAR } from '../menuBar';
 import { EDITOR_CONTEXT_MENUS } from '@weasel-js/editor';
@@ -213,6 +214,34 @@ describe('RegistryProbe', () => {
     await waitFor(() => expect(snapshots.at(-1)?.actions.find((a) => a.id === 'probe.late')?.label).toBe('First'));
     act(() => { registry!.register(late('Second')); });
     await waitFor(() => expect(snapshots.at(-1)?.actions.find((a) => a.id === 'probe.late')?.label).toBe('Second'));
+  });
+
+  it("reports an action's enabled answer with the deps it requires", async () => {
+    const snapshots: RegistrySnapshot[] = [];
+    let registry: ActionsRegistry | null = null;
+    const Grab = () => {
+      registry = useActionsRegistry();
+      const deps = useDepRegistry();
+      useEffect(() => deps.register('probeDep' as never, (() => 1) as never), [deps]);
+      return null;
+    };
+    render(
+      <DepRegistryProvider>
+        <ActionsProvider>
+          <Grab />
+          <RegistryProbe onSnapshot={(s) => { snapshots.push(s); }} />
+        </ActionsProvider>
+      </DepRegistryProvider>,
+    );
+    await waitFor(() => expect(snapshots.at(-1)?.tools.length).toBeGreaterThan(3));
+    act(() => {
+      registry!.register({
+        id: 'probe.needsDep', requires: ['probeDep'],
+        enabled: (deps?: Record<string, unknown>) => (deps?.probeDep === 1 ? true : 'dep-missing'),
+        invoker: { timing: 'immediate', run: () => {} },
+      } as unknown as Action);
+    });
+    await waitFor(() => expect(snapshots.at(-1)?.actions.find((a) => a.id === 'probe.needsDep')?.enabled).toEqual({ enabled: true }));
   });
 });
 
