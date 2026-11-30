@@ -93,4 +93,28 @@ describe('weaselIcons hooks', () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('skips a table caught mid-rewrite when a dev transform reads it, and reads it once finished', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      mkdirSync(join(root, 'app'));
+      mkdirSync(join(root, 'lib'));
+      writeFileSync(join(root, 'lib', 'icons.gen.ts'), `export const icon = scopedIcon('half');\n`);
+      writeFileSync(join(root, 'lib', 'icons.table.json'), '{"namespace": "half", "own');
+      const [main] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      handler((main!.vite as Record<string, unknown>).configResolved).call({}, { command: 'serve', root: join(root, 'app') });
+      const warnings: string[] = [];
+      const ctx = { warn: (m: string) => void warnings.push(m), error: (m: string) => { throw new Error(m); } };
+      const code = `import { icon } from '../lib/icons.gen';\nexport const a = icon('a');\n`;
+      await handler(main!.transform).call(ctx, code, join(root, 'app', 'main.ts'));
+      expect(warnings.some((w) => w.includes('icons.table.json was not read'))).toBe(true);
+      const table = { namespace: 'half', owner: 'lib', icons: { a: { body: '<path/>', group: 'G', tags: [] } } };
+      writeFileSync(join(root, 'lib', 'icons.table.json'), JSON.stringify(table));
+      await handler(main!.transform).call(ctx, code, join(root, 'app', 'main.ts'));
+      const served = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
+      expect(served).toContain('half');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

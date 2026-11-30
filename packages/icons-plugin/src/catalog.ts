@@ -1,7 +1,7 @@
 import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
-import { declaredTables, tableBeside } from './tables.ts';
+import { declaredTables, tableBeside, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
@@ -27,10 +27,15 @@ export function fail(ctx: object, message: string): never {
  * from source can have a stale built table, so a declared table gives way to a source table of its
  * namespace and owner, and to any table `held` says is already taken in.
  */
-export function tablesFrom(gens: Iterable<string>, pkgs: Iterable<string>, held?: (table: IconTable) => boolean): IconTable[] {
-  const source = [...gens].map(tableBeside).filter((t): t is IconTable => t !== undefined);
+export function tablesFrom(
+  gens: Iterable<string>,
+  pkgs: Iterable<string>,
+  held?: (table: IconTable) => boolean,
+  unreadable?: Unreadable,
+): IconTable[] {
+  const source = [...gens].map((g) => tableBeside(g, unreadable)).filter((t): t is IconTable => t !== undefined);
   const shadowed = (t: IconTable) => source.some((s) => s.namespace === t.namespace && s.owner === t.owner) || !!held?.(t);
-  return [...source, ...[...pkgs].flatMap(declaredTables).filter((t) => !shadowed(t))];
+  return [...source, ...[...pkgs].flatMap((p) => declaredTables(p, unreadable)).filter((t) => !shadowed(t))];
 }
 
 /**
