@@ -31,8 +31,8 @@ const candidatesOf = createPart((_adapter: object) => new WeakMap<object, PickCa
  *
  * A hidden subtree and the children a node consumes are not walked, and a node
  * is locked when it, a node above it, or its layer says so, as `buildSceneTree` paints and
- * `nodeGates` locks. `gates` come from whichever view is picking; without its `layerIsPainted`,
- * a layer the adapter's `getLayers` reports hidden is not picked.
+ * `nodeGates` locks. `gates` come from whichever view is picking; its `layerIsPainted` is
+ * asked after the adapter's own `visible`, never instead of it.
  */
 export function adapterPickSource<TPose>(
   adapter: PickAdapter<TPose>,
@@ -97,8 +97,9 @@ export function adapterPickSource<TPose>(
       return out;
     },
     ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),
-    ...(gates.layerIsPainted ? { layerIsPainted: gates.layerIsPainted }
-      : adapter.getLayers ? { layerIsPainted: (layer: string) => !hiddenLayers.has(layer) } : {}),
+    ...(adapter.getLayers || gates.layerIsPainted
+      ? { layerIsPainted: (layer: string) => !hiddenLayers.has(layer) && (gates.layerIsPainted?.(layer) ?? true) }
+      : {}),
     ...(gates.planeOf ? { planeOf: gates.planeOf } : {}),
     poseOf: (node) => worldPose(node.id),
     isLocked: (node) => locked.has(node.id),

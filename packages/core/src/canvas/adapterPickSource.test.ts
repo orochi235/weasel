@@ -27,6 +27,17 @@ describe('adapterPickSource', () => {
     expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['a']);
   });
 
+  it("asks the view's layer gate after the adapter's own visible, never instead of it", () => {
+    const nodes: Record<string, object> = { a: { layer: 'main' }, b: { layer: 'off' }, c: { layer: 'viewOff' } };
+    const src = adapterPickSource<Pose>({
+      getLayers: () => [{ id: 'main', visible: true }, { id: 'off', visible: false }, { id: 'viewOff', visible: true }],
+      getNode: (id) => nodes[id],
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['a', 'b', 'c'] : []),
+    }, { layerIsPainted: (layer) => layer !== 'viewOff' });
+    expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['a']);
+  });
+
   it('locks a node on a locked layer, with its subtree, but not a page on one', () => {
     const nodes: Record<string, object> = { a: { layer: 'bg' }, kid: { layer: 'main' }, page: { layer: 'bg', page: {} }, free: { layer: 'main' } };
     const src = adapterPickSource<Pose>({
@@ -70,15 +81,5 @@ describe('adapterPickSource', () => {
     const adapter = { getNode: (id: string) => nodes[id], getPose: () => POSE, getChildren: (id: string | null) => (id === null ? ['a'] : []) };
     const first = adapterPickSource<Pose>(adapter).order()[0];
     expect(adapterPickSource<Pose>(adapter).order()[0]).toBe(first);
-  });
-
-  it('lets the asking view say which layers it paints', () => {
-    const src = adapterPickSource<Pose>({
-      getLayers: () => [{ id: 'off', visible: false }],
-      getNode: () => ({ layer: 'off' }),
-      getPose: () => POSE,
-      getChildren: (id) => (id === null ? ['b'] : []),
-    }, { layerIsPainted: () => true });
-    expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['b']);
   });
 });
