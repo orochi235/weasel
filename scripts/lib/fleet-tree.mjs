@@ -109,7 +109,7 @@ export const lockScope = (before, after) => {
  * tests and its dependents' without running everything.
  */
 /** The workspace directories a changed path's tests are confined to, or undefined when it reaches past one. */
-const scopeOf = (path, { scoped = [], lockScope }) => {
+export const scopeOf = (path, { scoped = [], lockScope }) => {
   if (path === LOCKFILE) return Array.isArray(lockScope) ? lockScope : undefined;
   return scoped.some((glob) => matchesGlob(path, glob)) ? [path.split('/').slice(0, 2).join('/')] : undefined;
 };
@@ -155,8 +155,24 @@ export const fleetBranch = (root, env) => {
   return marker.branch;
 };
 
-/** The paths a branch run limits the suite to, absolute, for vitest's `related`: `branchChanges` plus `always`. */
+/**
+ * The test files the controller chose for this run (`scripts/lib/test-plan.mjs`), when the marker is this
+ * run's and lists them: name-level selection less what the pass ledger already covers.
+ */
+export const plannedTests = (root, env) => {
+  const at = join(root, MARKER);
+  if (!existsSync(at) || env[STEP_ENV] || !env[COMMIT_ENV]) return undefined;
+  const marker = JSON.parse(readFileSync(at, 'utf8'));
+  return marker.commit === env[COMMIT_ENV] && Array.isArray(marker.tests) ? marker.tests : undefined;
+};
+
+/**
+ * The paths a run limits the suite to, absolute, for vitest's `related`, plus `always`: the marker's
+ * `tests` when it has them, else `branchChanges`' seed, which vitest follows by import.
+ */
 export const selection = (root, env, { always, triggers, scoped }) => {
+  const tests = plannedTests(root, env);
+  if (tests) return [...tests, ...always].map((path) => join(root, path));
   const changes = branchChanges(root, env, { triggers, scoped });
   return changes && [...changes.seed, ...always].map((path) => join(root, path));
 };

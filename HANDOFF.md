@@ -217,3 +217,18 @@ Passed its tests and was never looked at by a person. Delete a line when someone
 
 - The animator's frame-cost and churn numbers are single runs on a busy machine.
   `node tests/perf/target-reads/run.mjs` on a quiet one is the check.
+
+## test-ledger branch (pass ledger + name-level selection), unfinished as of 2026-11-30
+
+Worktree `.worktrees/test-ledger`, rebased onto the `main` it had merged (9cca0dcd, 2026-11-30); the `wip:` commits
+are squashed. Docs (`docs/fleet.md`, CLAUDE.md), eslint and `check:size` are done. Ruled with Mike (2026-11-30):
+**no daily fleet run**; GitHub CI's full run of `main` is the safety net (`scripts/lib/ci-misses.mjs`).
+
+Measured, `useEdgePan.ts` touched: by import, rest 2,295 files 5.3 min (msb-uai), browser 223 files 1.9 min (teitou);
+by imported name with no ledger, rest 522 files 3.9 min (teitou), browser 98 files 3.1 min (studio). Different nodes,
+so the minutes are not a clean comparison. Logs: `/private/tmp/claude-501/tl/fleet-{before,after}-edgepan.log`.
+A timing run of a bench branch needs `--since <its parent>`, or the branch's own tooling changes select everything.
+Left, in order:
+- One `npm run test:fleet` on the tip.
+- It touches build tooling, so its batch takes a full run. Then delete `bench/before-booking`, `bench/before-edgepan`,
+  `bench/after-edgepan` (and `.worktrees/bench-before` if it exists) and this worktree.

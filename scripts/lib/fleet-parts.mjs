@@ -23,8 +23,8 @@ const minutes = (ms) => `${(ms / 60000).toFixed(1)} min`;
  */
 export const runSuite = async ({ tree, base, scope, ontoArgs, say, jobs = [], onLine: heard }) => {
   // One half aborting on a repeated failure stops the other too: the run's answer is already in.
-  const onLine = (line) => {
-    heard?.(line);
+  const onLine = (part) => (line) => {
+    heard?.(line, part);
     if (line.startsWith('fleet-abort:')) {
       const why = line.slice('fleet-abort:'.length).split(',')[0].trim();
       jobs.forEach((id) => killJob(id, why));
@@ -37,7 +37,7 @@ export const runSuite = async ({ tree, base, scope, ontoArgs, say, jobs = [], on
   const testArgs = ['test', '--dir', tree, '--ref', base];
   if (!wantsSplit(runLine(tree), ontoArgs)) {
     say('launching 1 job');
-    return ontoWhenFree([...testArgs, '--scope', scope, ...ontoArgs], { say, onJob: onJob('suite'), onLine });
+    return ontoWhenFree([...testArgs, '--scope', scope, ...ontoArgs], { say, onJob: onJob('suite'), onLine: onLine('suite') });
   }
   say('launching 2 jobs');
   const parts = [
@@ -48,7 +48,7 @@ export const runSuite = async ({ tree, base, scope, ontoArgs, say, jobs = [], on
   ];
   const results = await Promise.all(parts.map(async ({ part, args, prefix }) => {
     const started = Date.now();
-    const status = await ontoWhenFree(args, { say, prefix, onJob: onJob(part), onLine });
+    const status = await ontoWhenFree(args, { say, prefix, onJob: onJob(part), onLine: onLine(part) });
     say(`${part} ${status === 0 ? 'passed' : `failed (${status})`} in ${minutes(Date.now() - started)} wall`);
     return status;
   }));

@@ -225,6 +225,14 @@ describe('selection', () => {
     expect(selection(root, { [COMMIT_ENV]: COMMIT }, none)).toEqual([join(root, 'src/a.ts')]);
   });
 
+  it('is the test files the controller planned, when the marker lists them, rather than the changed paths', () => {
+    put(MARKER, JSON.stringify({ commit: COMMIT, files: {}, select: ['src/a.ts'], tests: ['src/a.test.ts'] }));
+    expect(selection(root, { [COMMIT_ENV]: COMMIT }, { always: ['scripts/x.gate.ts'], triggers: ['src/*.ts'] })).toEqual(
+      [join(root, 'src/a.test.ts'), join(root, 'scripts/x.gate.ts')],
+    );
+    expect(selection(root, stepEnv({ [COMMIT_ENV]: COMMIT }), none)).toBeUndefined();
+  });
+
   it('is undefined for a run that tests everything', () => {
     put(MARKER, JSON.stringify({ commit: COMMIT, files: { 'src/a.ts': '1'.repeat(40) } }));
     expect(selection(root, { [COMMIT_ENV]: COMMIT }, none)).toBeUndefined();

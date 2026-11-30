@@ -6,16 +6,27 @@
  *
  * A file the tree's marker lists as failing last run (`scripts/lib/fleet-first.mjs`) that fails again
  * cancels the run, with one `fleet-abort:` line: the rerun has already said what it would.
+ *
+ * At the end it prints `fleet-pass:` lines naming each file that passed under every project it ran in,
+ * for `test:fleet` to record in the pass ledger.
  */
 import { relative } from 'node:path';
 import { firstInTree } from './lib/fleet-first.mjs';
 
-/** The line for one failure. A browser instance's project, `browser (chromium)`, prints as `browser:chromium`, one word. */
+/** A project as one word: a browser instance's, `browser (chromium)`, prints as `browser:chromium`. */
+const projectWord = (name) => name.replace(/ \(([^)]+)\)/g, ':$1').replace(/\s+/g, '-');
+
+/** The line for one failure. */
 export const failLine = (name, file, test) => {
-  const project = name.replace(/ \(([^)]+)\)/g, ':$1').replace(/\s+/g, '-');
+  const project = projectWord(name);
   if (project === 'gate' && test?.startsWith('npm run ')) return `fleet-fail: gate ${test.slice('npm run '.length)}`;
   return `fleet-fail: ${project} ${file} :: ${test ?? '(file)'}`;
 };
+
+const PASS_LINE_FILES = 40;
+
+/** The line naming files that passed under `name`, which `test:fleet` records in the pass ledger (`scripts/lib/fleet-passes.mjs`). */
+export const passLine = (name, files) => `fleet-pass: ${projectWord(name)} ${files.join(' ')}`;
 
 export default class FleetFailReporter {
   seen = new Set();
@@ -53,7 +64,33 @@ export default class FleetFailReporter {
     this.abortOn(file);
   }
 
+  /** Per file, the projects it passed under, or null once it failed or skipped under any. */
+  outcomes = new Map();
+
+  noteOutcome(testModule) {
+    const file = relative(this.root, testModule.moduleId);
+    const passed = testModule.state() === 'passed';
+    const had = this.outcomes.get(file);
+    if (had === null) return;
+    if (!passed) this.outcomes.set(file, null);
+    else this.outcomes.set(file, [...(had ?? []), projectWord(testModule.project.name)]);
+  }
+
+  /** The `fleet-pass:` lines, a few files to a line, for each file that passed under every project it ran in. */
+  onTestRunEnd() {
+    const byProject = new Map();
+    for (const [file, projects] of this.outcomes) {
+      for (const project of projects ?? []) byProject.set(project, [...(byProject.get(project) ?? []), file]);
+    }
+    for (const [project, files] of byProject) {
+      for (let i = 0; i < files.length; i += PASS_LINE_FILES) {
+        process.stdout.write(`\n${passLine(project, files.slice(i, i + PASS_LINE_FILES))}\n`);
+      }
+    }
+  }
+
   onTestModuleEnd(testModule) {
+    this.noteOutcome(testModule);
     if (testModule.state() !== 'failed' || this.failedIn.has(testModule.moduleId)) return;
     const file = relative(this.root, testModule.moduleId);
     this.print(failLine(testModule.project.name, file));
