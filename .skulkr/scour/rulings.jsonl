@@ -56,3 +56,4 @@
 {"area":"prefs-editor","commit":"f5f565054f8b9c8ec08e602d602b433cd64b3f56","id":"D11","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): an exclusion leaves out the field only from the list it names","date":"2026-11-30T23:09:33.815Z"}
 {"area":"renderer.part2","commit":"0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f","id":"D13","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): invalidate memoized commands when a lazy kind loads","date":"2026-11-30T23:09:34.493Z"}
 {"area":"routing.interactions.dispatcher","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D54","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): rebinding cancels only pointer gestures","date":"2026-11-30T23:09:35.133Z"}
+{"area":"routing.tools","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D7","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): liveTool honors the active mode's bars","date":"2026-11-30T23:09:35.673Z"}
