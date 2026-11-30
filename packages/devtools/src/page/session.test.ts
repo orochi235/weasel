@@ -178,6 +178,17 @@ describe('devtools session', () => {
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
   });
 
+  it('refuses a trace or history cursor that is not a whole number at least 0', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    for (const cursor of [Number.NaN, Infinity, 1.5, -1]) {
+      expect(t.ask({ type: 'get-trace', cursor })).toMatchObject({ type: 'error', message: /not a devtools request/ });
+      expect(t.ask({ type: 'get-history', cursor })).toMatchObject({ type: 'error', message: /not a devtools request/ });
+    }
+    expect(t.ask({ type: 'get-trace', cursor: 0, coordCursor: Number.NaN })).toMatchObject({ type: 'error' });
+    expect(t.ask({ type: 'get-trace', cursor: 0 })).toMatchObject({ type: 'result' });
+  });
+
   it('drops the overrides of the panel instance before a second yo', () => {
     const t = setup();
     t.panel.send({ type: 'yo', protocol: P });
