@@ -138,3 +138,31 @@ describe('Pathfinder actions and strokes', () => {
     expect(pathContainsPoint(made[0]!, -3, 20)).toBe(false);
   });
 });
+
+describe('pathfinder enabled asks what run would do', () => {
+  const square = (x: number): Path => ({ kind: 'rect', x, y: 0, width: 10, height: 10 } as Path);
+  const adapterOver = (paths: Record<string, Path>): BooleansAdapter => ({
+    ...rootsTree(),
+    getSelection: () => Object.keys(paths).map(asNodeId),
+    getWorldPath: (id) => paths[id],
+    compareZ: (a, b) => a.localeCompare(b),
+    createPathNode: () => ({ id: 'new' }),
+    applyOps: () => {},
+  });
+
+  it('is not applicable where the operation would make nothing', () => {
+    const apart = adapterOver({ a: square(0), b: square(100) });
+    expect(pathfinderIntersectAction.enabled!({ booleansAdapter: apart } as never)).toBe(ActionDisabledReason.NotApplicable);
+    expect(pathfinderUnionAction.enabled!({ booleansAdapter: apart } as never)).toBe(true);
+  });
+
+  it('is locked, and run changes nothing, while an operand is locked', () => {
+    const adapter = adapterOver({ a: square(0), b: square(5) });
+    let applied = 0;
+    adapter.applyOps = () => { applied++; };
+    const scene = { isLocked: (id: string) => id === 'a' };
+    expect(pathfinderUnionAction.enabled!({ booleansAdapter: adapter, scene } as never)).toBe(ActionDisabledReason.Locked);
+    (pathfinderUnionAction.invoker as ImmediateInvoker).run({ booleansAdapter: adapter, scene } as never);
+    expect(applied).toBe(0);
+  });
+});
