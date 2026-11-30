@@ -7,6 +7,8 @@ import { useEffect, useRef } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
+// The lab loads its loupe lazily; loaded here, the first test doesn't time a cold import against findBy's 1 s.
+import '../loupe/lens/LabLoupe';
 import { LensRegion } from '../loupe/regions/LensRegion';
 import { LensRegionsContext, useLensRegion } from '../loupe/regions/lensRegionContext';
 import type { LensRegions } from '../loupe/regions/lensRegions';
