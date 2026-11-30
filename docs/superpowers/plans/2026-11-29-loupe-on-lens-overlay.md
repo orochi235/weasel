@@ -599,16 +599,16 @@ Stories show; the checks stay in `*.browser.test.tsx` files, never in a story `p
 `packages/labkit/src/loupe/regions/LensRegion.stories.tsx` (`labkit/Loupe/LensRegion`) and
 `packages/labkit/src/loupe/lite/LiteLoupe.stories.tsx` (`labkit/Loupe/LiteLoupe`).
 
-- [ ] **Step 1: `LensOverlay` stories.** Each is one small `<Lab>` with one point:
+- [x] **Step 1: `LensOverlay` stories.** Each is one small `<Lab>` with one point:
   - the default loupe over a `<CanvasStack>`, sharp at 8×
   - over plain DOM, through the clone source
   - over a WebGL canvas made without `preserveDrawingBuffer`
   - two lenses parked and compared
   - `loupe={false}`
   - a lens host with no lab surface, through `container`
-- [ ] **Step 2: `LensRegion` stories.** One per source kind (`sceneView`, `render`, `source`, and `mode: 'pixel'`
+- [x] **Step 2: `LensRegion` stories.** One per source kind (`sceneView`, `render`, `source`, and `mode: 'pixel'`
   beside the stack's vector), each showing that the lens over that region uses it.
-- [ ] **Step 3: `LiteLoupe` stories.**
+- [x] **Step 3: `LiteLoupe` stories.**
   - `LOUPE_LITE` as a lab's preset
   - `<LiteLoupe>` outside any lab, on a raw canvas
   - `place` putting the bubble outside its host
@@ -617,7 +617,7 @@ Stories show; the checks stay in `*.browser.test.tsx` files, never in a story `p
 - [ ] **Step 4:** Run `npm run check:forge-titles`. Open each story through `emilia up dev:forge` from this
   worktree, in the shared headless Chrome. Post a screenshot of each to the wall (zone `weasel`), and add a "Not seen
   in a browser" line for what only a person's eye can judge.
-- [ ] **Step 5: Commit.**
+- [x] **Step 5: Commit.**
 
 ### Task 13: Docs, changesets, numbers, and TODO
 
