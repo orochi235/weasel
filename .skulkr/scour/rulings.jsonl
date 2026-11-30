@@ -7,3 +7,4 @@
 {"area":"paint-kinds","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D11","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel fc071f30ea","date":"2026-11-30T21:24:23.691Z"}
 {"area":"paint-kinds","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D14","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 33a32cd9c4","date":"2026-11-30T21:24:23.961Z"}
 {"area":"core.canvas.part1_2","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D2","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel a4bac88521","date":"2026-11-30T21:24:24.252Z"}
+{"area":"core.canvas.part1_2","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D1","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel dc5d39ac2f","date":"2026-11-30T21:24:24.541Z"}
