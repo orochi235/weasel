@@ -23,11 +23,9 @@ import { clientPointIn, useLitePlacement } from './useLitePlacement';
 import { useLiteSlot } from './useLiteSlot';
 import { useLoupe } from './useLoupe';
 
-/** The {@link LoupeOptions} a lite loupe takes: its interior comes from a `LensSource`, never a painter. */
-type LiteOptions = Omit<LoupeOptions, 'render' | 'sceneView' | 'source'>;
 
 /** Props for `<LiteLoupe>`. */
-export interface LiteLoupeProps extends LiteOptions {
+export interface LiteLoupeProps extends LoupeOptions {
   /** What the lens shows: a `LensSource` such as `createPixelSource`'s. Omitted, the region under the reticle's,
    *  inside a lab's regions. */
   source?: LensSource<unknown>;
@@ -66,7 +64,7 @@ function useLiteHost(
 }
 
 /** `options` with every default filled in, reporting through `onLens`; the same object until one changes. */
-function useResolvedLite(options: LiteOptions, onLens: LoupeOptions['onLens']): ResolvedLoupe {
+function useResolvedLite(options: LoupeOptions, onLens: LoupeOptions['onLens']): ResolvedLoupe {
   const { factor, minFactor, maxFactor, mode, diameter, shape, place, hollow, peekKey } = options;
   const { onColorChange } = options;
   return useMemo(
