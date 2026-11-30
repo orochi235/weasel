@@ -70,3 +70,4 @@
 {"area":"rig","commit":"0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f","id":"D8","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): read skinned paths and place the skeleton through the full world transform","date":"2026-11-30T23:10:00.640Z"}
 {"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D10","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 74a381de84","date":"2026-11-30T23:15:54.499Z"}
 {"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D9","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 294c0be29f","date":"2026-11-30T23:15:55.116Z"}
+{"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D2","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 9d41cd25cc","date":"2026-11-30T23:15:55.735Z"}
