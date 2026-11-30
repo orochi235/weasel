@@ -1,0 +1,170 @@
+{
+ "run": 73,
+ "area": "diagram-elk",
+ "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+ "on": "main",
+ "ledgerCommit": "e3c37ef2c96e2ad4cdaa5ee1257f366e704f8c98",
+ "size": 16,
+ "started": "2026-11-30T03:50:17.594Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts",
+      "packages/diagram-elk/src/fromElk.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/diagram-elk/src/elkPlan.ts",
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram-elk/src/toElk.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour — short ids for the forced root-coordinate options are left beside the forced ones: fixed a8e1dda5b5",
+     "sha": "a8e1dda5b5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour — `endPorts` sorts ports onto the footprint's faces, not the box's: fixed a718df19f3",
+     "sha": "a718df19f3"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour — `pulledOnto` leaves an end that sits in the margin beside the box off the box: fixed 3b0fa46242",
+     "sha": "3b0fa46242"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour — non-orthogonal routing is read as a polyline: fixed 3b0fa46242, a8e1dda5b5, fc87d5b60c. A polyline end now runs on along its last leg onto the box. `elk.edgeRouting: SPLINES` is now rejected under any id. That was my call, and it is recorded in `docs/unruled.md`.",
+     "sha": "3b0fa46242"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour — with SEPARATE_CHILDREN, clusters get no direction or algorithm: fixed a960eda213",
+     "sha": "a960eda213"
+    },
+    {
+     "id": "D9",
+     "verdict": "not a defect",
+     "line": "[D9] scour — authored edges are still handed to ELK and hold room in ranks: not a defect (deliberate: the existing test \"routes no authored edge, though it still shapes the layout\" holds that an authored edge ranks its ends, as `layered` does, and ELK has no edge that ranks without holding room). I added the explaining comment the finding asked for in `toElk`; it landed in a960eda213.",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour — `toElk` drops a cluster's `ordered` member order: fixed cc2d9eb441. ELK crashes when the model-order options sit on a compound node (I ran this against elkjs), so the root carries them and nodes outside ordered clusters are marked free.",
+     "sha": "cc2d9eb441"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour — spacing and node-placement options given by short id never reach clusters: fixed a960eda213",
+     "sha": "a960eda213"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour — `toElk` ignores direction, algorithm and hierarchy handling given by short id: fixed b12f1b08c1",
+     "sha": "b12f1b08c1"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour — `toElk` reads a missing direction as down: fixed b12f1b08c1",
+     "sha": "b12f1b08c1"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour73-diagram-elk-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 20,
+     "total": 20
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.5551973999999995,
+   "minutes": 28.866633333333333
+  }
+ ],
+ "ready": "scour73-diagram-elk-b1",
+ "finished": "2026-11-30T04:19:21.901Z",
+ "relanded": "2026-11-30T04:33:55.317Z"
+}

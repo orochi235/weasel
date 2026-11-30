@@ -1,0 +1,315 @@
+{
+ "area": "diagram-elk",
+ "commit": "e3c37ef2c96e2ad4cdaa5ee1257f366e704f8c98",
+ "files": [
+  "packages/diagram-elk/src/elkGraph.fixture.ts",
+  "packages/diagram-elk/src/elkPlan.ts",
+  "packages/diagram-elk/src/fromElk.ts",
+  "packages/diagram-elk/src/index.ts",
+  "packages/diagram-elk/src/toElk.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9750958,
+   "minutes": 2.2231833333333335,
+   "at": "2026-11-30T03:04:16.027Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6666612000000001,
+   "minutes": 1.9716833333333332,
+   "at": "2026-11-30T03:06:14.554Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8469133999999999,
+   "minutes": 2.9288666666666665,
+   "at": "2026-11-30T03:09:10.509Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.837674,
+   "minutes": 2.78315,
+   "at": "2026-11-30T03:11:58.896Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8856095999999999,
+   "minutes": 2.9322833333333334,
+   "at": "2026-11-30T03:14:55.162Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A short-form id for the forced root-coordinate options sits beside the forced one, so `fromElk` can read positions in the wrong frame",
+   "where": "packages/diagram-elk/src/elkPlan.ts:73 (elkRootOptions / shortIds)",
+   "severity": "low",
+   "scenario": "`elkPlan(graph, { elkOptions: { 'json.edgeCoords': 'PARENT' } })` (or `'json.shapeCoords'`, `'shapeCoords'`). `shortIds` only canonicalizes a short key that is a suffix of one of the *derived* ids, and the two `json.*Coords` ids are not in that list. So the key stays `json.edgeCoords` next to `elk.json.edgeCoords: 'ROOT'`. ELK then holds two values for one option and picks one. If it picks the caller's, every route `fromElk` reads comes back relative to its container, not the root. `org.eclipse.elk.json.edgeCoords` is handled, because it is rewritten to `elk.` and overwritten. The doc says these options \"are not the caller's to change\". Every spelling of them should be overwritten.",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts"
+   ],
+   "size": "line",
+   "cause": "suffix canonicalization limited to the derived ids, not the forced ones",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Short-form spacing and node-placement options never reach clusters",
+   "where": "packages/diagram-elk/src/toElk.ts:172 (spacingOf), packages/diagram-elk/src/elkPlan.ts:84 (shortIds)",
+   "severity": "low",
+   "scenario": "`elkOptions: { 'spacing.edgeNode': '30' }`, `{ 'nodePlacement.bk.fixedAlignment': 'BALANCED' }` or `{ 'layered.spacing.edgeEdgeBetweenLayers': '20' }`. ELK takes all of these spellings at the root. `shortIds` rewrites a short key to `elk.` only when it names one of the derived options, so these stay short. `spacingOf` matches only `elk.`/`org.eclipse.elk.`-prefixed keys, so the cluster compound nodes don't inherit them. The spacing then holds at the top level and not inside any cluster: one option, two answers. The same keys written with the `elk.` prefix do reach clusters.",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts",
+    "packages/diagram-elk/src/toElk.ts"
+   ],
+   "size": "function",
+   "cause": "short ids are canonicalized only for derived options, and spacingOf matches prefixed ids only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Non-orthogonal edge routing is read as a polyline, and spline control points become waypoints",
+   "where": "packages/diagram-elk/src/fromElk.ts:46 (fromElk), packages/diagram-elk/src/elkPlan.ts:228 (pulledOnto)",
+   "severity": "medium",
+   "scenario": "`elkOptions: { 'elk.edgeRouting': 'SPLINES' }`, which `elkOptions` accepts (\"everything else ELK takes\"). For splines, ELK's `bendPoints` are Bézier control points. `fromElk` chains them into the route as polyline vertices, so `waypoints` sends the drawn wire through control points that are off the curve. With `POLYLINE`, the end legs are diagonal, so `pulledOnto` returns the end unchanged. A node with a `margin` is then left with its route ending at the footprint, a margin's distance short of the box. Only orthogonal routing reads back correctly. Either reject/override the routing option or handle each mode.",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts",
+    "packages/diagram-elk/src/fromElk.ts"
+   ],
+   "size": "function",
+   "cause": "route reader assumes orthogonal sections",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "`endPorts` sorts ports and the met point onto faces of the footprint, not the node's box",
+   "where": "packages/diagram-elk/src/elkPlan.ts:199 (endPorts → nearest)",
+   "severity": "medium",
+   "scenario": "A node with a `margin` (a label underneath, say `margin.bottom = 60` on an 80×40 box). `graph` here is the laid graph, so `box` is the footprint (80×100). The node's real ports sit inside it, on the real box. `faceOf` measures to the footprint's sides. The bottom port at (40, 40) is 40 from top, left and right and 60 from bottom, so it is classed `top`. The right port (80, 20) is `right`. An edge whose route ELK ends on the real box's bottom face, off center at (60, 40), is classed `right` (distance 20). `onFace` is then the right port alone and gets named, even though the declared bottom port lies on the face the wire meets. This is the cross-the-box wire the doc comment says the face filter exists to prevent. Use the real box (`boxOf`, or the real node's bounds at `shift(at)` plus margin) for `faceOf`.",
+   "size": "function",
+   "cause": "face test uses footprint bounds for margin nodes",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "`toElk` reads a missing direction as down, but ELK's layered default is right",
+   "where": "packages/diagram-elk/src/toElk.ts:194 (crossAxis)",
+   "severity": "low",
+   "scenario": "`toElk` is public. A caller passes root options without `elk.direction` (`toElk(graph, { 'elk.algorithm': 'layered' })`), or uses ELK's short id `direction: 'RIGHT'` (`enumOption` reads only the `elk.` and `org.eclipse.elk.` spellings). `crossAxis` answers `'width'`, but ELK lays ranks left to right. A label with an `offset` then gets its doubled room along the rank axis instead of across it, and ranks leave too little room for it. `minimumTransposed` reads the same missing or short key. `elkRootOptions` always writes `elk.direction`, so only direct `toElk` callers hit this.",
+   "size": "function",
+   "cause": "missing/short-id direction defaulted differently than ELK",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "pulledOnto clamps only the coordinate along the last leg, so an edge end inside a margin node's margin is left outside the node's box",
+   "where": "packages/diagram-elk/src/elkPlan.ts:256 (pulledOnto)",
+   "severity": "medium",
+   "scenario": "a node with large `margin.left`/`right` (side labels) and several unported edges arriving in a `down` layout. ELK spreads their ends across the footprint's top face, some within the margin band. On a vertical last leg `pulledOnto` moves y onto `box.y` but keeps x, so an end at footprint x = −20 lands at (−20, box.y): beside the box, in mid-air, not on it. The perpendicular coordinate should also be clamped into the box (or the leg bent), so the route meets the node.",
+   "size": "function",
+   "cause": "perpendicular coordinate not clamped",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "toElk reads direction, algorithm and hierarchy handling only under their `elk.`-prefixed ids, so options given by short id are ignored",
+   "where": "packages/diagram-elk/src/toElk.ts:183 (enumOption, used by crossAxis and minimumTransposed)",
+   "severity": "low",
+   "scenario": "a caller of the public `toElk(graph, { 'elk.algorithm': 'layered', direction: 'DOWN', hierarchyHandling: 'INCLUDE_CHILDREN' })`, which ELK accepts. `enumOption` sees no `elk.direction` and no `elk.hierarchyHandling`, so `minimumTransposed` is false and a cluster's `minWidth` is written unswapped; under the axis swap the comment documents for elkjs 0.12, it becomes a minimum height. `crossAxis` also falls back to 'width' for `direction: 'RIGHT'`, so an offset label's extra room goes on the wrong axis. Through `elkPlan` the keys are normalized first, so only direct `toElk` callers reach this.",
+   "size": "function",
+   "cause": "suffix ids not resolved in toElk",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "With hierarchyHandling SEPARATE_CHILDREN, clusters get no direction or algorithm, yet label placement and minimums assume the root's",
+   "where": "packages/diagram-elk/src/toElk.ts:118 (boxOf), packages/diagram-elk/src/toElk.ts:162 (spacingOf)",
+   "severity": "low",
+   "scenario": "`elkPlan(graph, { direction: 'right', elkOptions: { 'elk.hierarchyHandling': 'SEPARATE_CHILDREN' } })`. ELK lays each compound node out separately from its own options, and a cluster's options carry only spacing, node placement, padding and size (`inherited`, `clusterOptions`). So each cluster's contents use ELK's default direction and algorithm, not `RIGHT`, while `crossAxis` sizes their labels' offset room for the root's direction. The diagram's `direction` is silently dropped inside every cluster.",
+   "size": "function",
+   "cause": "only spacing copied to compound nodes",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram-elk/src/toElk.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Authored edges are still handed to ELK, which reserves space for them in every rank they cross, unlike the diagram's own layered layout",
+   "where": "packages/diagram-elk/src/toElk.ts:120 (toElk, elkEdges)",
+   "severity": "medium",
+   "scenario": "a graph with an `authored: true` edge from a rank-0 node to a rank-3 node. `toElk` sends it to ELK as an ordinary edge, minus its label, so ELK layered adds long-edge dummy nodes in ranks 1 and 2 and spaces their real nodes around them. `planFrom` then throws away ELK's route for it (`edge.authored` skip), so the room is held for a route nobody draws. `GraphEdge.authored` says layout \"keeps no room for it in the ranks it crosses\", and `layered/expand.ts:182` drops such an edge's chain. So the same decision gets two answers. It should either leave the edge out of ELK's graph (or keep it only where it doesn't cross a rank), or say why ELK needs it for ranking.",
+   "fix": [
+    "packages/diagram-elk/src/toElk.ts"
+   ],
+   "size": "function",
+   "cause": "only the label is dropped for authored edges",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "toElk drops a cluster's `ordered` member order, so ELK lays out its members without it",
+   "where": "packages/diagram-elk/src/toElk.ts:128 (toElk, boxOf/root children)",
+   "severity": "low",
+   "scenario": "a cluster with `ordered: ['b', 'a']` (set for a cluster that reorders, \"the order a layered layout keeps them across every rank\"). `toElk` emits each compound node's children as nested clusters first, then leaves in graph order, and sets no model-order option, so ELK's crossing minimization is free to place `a` before `b`; `layered` keeps the given order. The order should be written as the children's order with `elk.layered.considerModelOrder.strategy`/`crossingMinimization.forceNodeModelOrder` on that cluster.",
+   "fix": [
+    "packages/diagram-elk/src/toElk.ts"
+   ],
+   "size": "function",
+   "cause": "graph field ignored on the ELK path",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "lines": 608
+}
