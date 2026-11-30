@@ -199,22 +199,23 @@ describe('<LiteLoupe>', () => {
     expect(log).toEqual(['detach a', 'attach b']);
   });
 
-  it('carries the host’s theme scope onto a lens it renders into the document’s body', () => {
+  it('renders into the host’s themed ancestor outside a lab, so a scoped theme reaches the lens', () => {
     const { source } = recordingSource();
     render(
       <Host
         source={source}
         enabled
         wrap={(c) => (
-          <div data-wzl-theme="dusk" data-wzl-mode="dark">
-            <div data-wzl-density="compact">{c}</div>
+          <div data-wzl-theme="dusk" data-wzl-mode="dark" data-testid="themed">
+            {c}
           </div>
         )}
       />,
     );
     move(40, 25);
     const b = bubble() as HTMLElement;
-    expect(b.parentElement).toBe(document.body);
-    expect(b.dataset).toMatchObject({ wzlTheme: 'dusk', wzlMode: 'dark', wzlDensity: 'compact' });
+    expect(b.parentElement).toBe(screen.getByTestId('themed'));
+    expect(host().contains(b)).toBe(false);
+    expect(b.classList.contains('lk-loupe--fixed')).toBe(true);
   });
 });

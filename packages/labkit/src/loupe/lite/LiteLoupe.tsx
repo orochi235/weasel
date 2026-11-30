@@ -1,5 +1,4 @@
 import { useLatest } from '@weasel-js/react';
-import { canvasToClient, clientToCanvas } from '@weasel-js/routing';
 import {
   type ReactNode,
   type RefObject,
@@ -11,16 +10,16 @@ import {
   useState,
 } from 'react';
 import { CameraContext, type CameraContextValue, CameraScope } from '../../canvas/cameraScope';
-import { labBodyOf } from '../../lab/labBody';
 import { LoupeSwitchContext } from '../../trial/loupeSwitch';
 import type { LoupePoint } from '../lens/lensTypes';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { LensSource } from '../sources/lensSource';
-import { LoupeBubble, themeOf } from './LoupeBubble';
+import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
 import { liteSourceOf } from './liteSource';
 import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useLensDamage } from './useLensDamage';
+import { clientPointIn, useLitePlacement } from './useLitePlacement';
 import { useLiteSlot } from './useLiteSlot';
 import { useLoupe } from './useLoupe';
 
@@ -101,29 +100,10 @@ function useResolvedLite(options: LiteOptions, onLens: LoupeOptions['onLens']): 
   );
 }
 
-/** `p`, a point in `host`'s own px, in client px. */
-function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoint {
-  if (!host) return p;
-  const [x, y] = canvasToClient(host, p.x, p.y);
-  return { x, y };
-}
-
-/** Where a lens out of `host` renders: the lab body around it, else the document's body. */
-function portalOf(host: HTMLElement | null): HTMLElement | null {
-  return labBodyOf(host) ?? host?.ownerDocument.body ?? null;
-}
-
-/** `client` in `into`'s own px, or as it is on the body, where the lens is fixed to the viewport. */
-function pointIn(into: HTMLElement, client: LoupePoint): LoupePoint {
-  if (into === into.ownerDocument.body) return client;
-  const [x, y] = clientToCanvas(into, client.x, client.y);
-  return { x, y };
-}
-
 /**
  * One hover lens over a host, and nothing else: no lens scene, no lens actions, no history. Its interior is a
  * `LensSource`, the same sources `<LensOverlay>` draws through, and it renders out of the host (into the lab body
- * around it, or the document's body) so `place` can put it anywhere.
+ * around it, or else the nearest portal host) so `place` can put it anywhere.
  */
 export function LiteLoupe({
   source,
@@ -170,11 +150,10 @@ export function LiteLoupe({
     onPick: onPick ?? loupeSwitch?.pick,
   });
 
-  const el = host.current;
   const { center, width, height, factor, shape } = loupe.lens;
-  const reticle = clientPointIn(el, loupe.lens.shows);
-  const into = loupe.visible ? portalOf(el) : null;
-  const dpr = el?.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
+  const reticle = placement?.reticle ?? loupe.lens.shows;
+  const dpr = placement?.dpr ?? 1;
   useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, width, height, dpr });
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
@@ -188,14 +167,14 @@ export function LiteLoupe({
       />
     </CameraScope>
   );
-  const lens = into ? (
+  const lens = placement ? (
     <LoupeBubble
-      aim={pointIn(into, clientPointIn(el, center))}
+      aim={placement.aim}
       diameter={{ width, height }}
       shape={shape}
       hollow={options.hollow}
-      into={into}
-      theme={themeOf(el)}
+      into={placement.into}
+      fixed={placement.fixed}
       hostRef={setSlot}
     />
   ) : null;

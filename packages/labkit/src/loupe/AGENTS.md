@@ -23,7 +23,7 @@ This directory binds that model to a labkit trial and draws it.
 | `lite/LoupeGestures.tsx` | Registers `@weasel-js/loupe`'s actions over that input, and mounts a dispatcher on the host when no camera has one there |
 | `TrialLoupe.tsx` | Finds its host and the trial's switch, mounts the gestures and the lens |
 | `LoupePainter.tsx` | Picks the one painter a resolved loupe calls for |
-| `lite/LoupeBubble.tsx` | The circle or square clip, positioned on the lens's center; with `into`, portaled out of its host (fixed to the viewport on the document's body, carrying the host's theme scope) |
+| `lite/LoupeBubble.tsx` | The circle or square clip, positioned on the lens's center; with `into`, portaled out of its host, and with `fixed` fixed to the viewport |
 | `CanvasLoupe.tsx` | Painter for a `<CanvasStack>` |
 | `canvasLens.ts` | That painter's geometry and drawing, with no React in it |
 | `DomLoupe.tsx` | Painter for DOM content |
@@ -31,6 +31,7 @@ This directory binds that model to a labkit trial and draws it.
 | `SourceLoupe.tsx` | Painter for any canvas named by `source` |
 | `sourceLens.ts` | That painter's source resolution, box measurement and drawing |
 | `lite/LiteLoupe.tsx` | `@weasel-js/labkit/loupe/lite`'s one hover lens: `useLoupe` and the gestures, with a `LensSource` in its slot, portaled out of the host |
+| `lite/useLitePlacement.ts` | Where the lite lens is drawn: into the lab body, else `fixedSeat`'s portal host, measured in a layout effect |
 | `lite/useLiteSlot.ts` | Attaches a source to the lite lens's slot once, and sends it each new request |
 | `lite/liteSource.ts` | The lite lens's source over a lab's regions: the routed Live source, falling back to the routed Pixels one |
 | `lite/LabLiteLoupe.tsx` | `LOUPE_LITE`, the lab preset mounting `<LiteLoupe>` over the lab body on the lab's loupe switch |
