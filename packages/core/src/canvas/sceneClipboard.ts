@@ -17,6 +17,7 @@ import { asNodeId } from 'core/scene/types';
 import { hasChildren } from 'core/scene/treeShape';
 import { sourcesOf } from 'core/scene/dependents';
 import { definesFrame } from 'core/scene/effectivePose';
+import { composesFrames } from 'core/scene/composePose';
 import { copiedRoots } from 'interactions/actions/selectionSubtree';
 import {
   NODE_FN_FIELDS, createNodeFnFields, fnFieldsOfNode, fnKeysOf, type FnBearingNode,
@@ -219,9 +220,11 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
   const isRoot = (item: Node<TData, TLayer, TPose>): boolean =>
     item.parent === null || !idMap.has(item.parent);
   // A node inside a pasted frame rides it, and offsetting it as well would
-  // move it twice.
+  // move it twice. A scene that does not compose stores every pose in world.
   const byId = new Map(src.map((item) => [item.id as string, item]));
+  const composes = composesFrames(env.scene.composition);
   const ridesPastedFrame = (item: Node<TData, TLayer, TPose>): boolean => {
+    if (!composes) return false;
     let p = item.parent === null ? undefined : byId.get(item.parent);
     while (p !== undefined) {
       if (definesFrame(p)) return true;
