@@ -1,5 +1,5 @@
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
-import { hitPredicate, type Action, type Tool } from '@weasel-js/core';
+import { hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
 import { ResolutionWidget } from './ResolutionWidget';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -56,13 +56,17 @@ const ACTIONS: readonly Action[] = [
   invoker: { timing: 'immediate' as const, run: () => {} },
 }));
 
-function renderWidget(activeToolId = 'select', props: { apple?: boolean; actions?: readonly Action[] } = {}) {
+function renderWidget(
+  activeToolId = 'select',
+  props: { apple?: boolean; actions?: readonly Action[]; bindingOverrides?: ResolvedBindingOverrides } = {},
+) {
   return render(
     <ResolutionWidget
       tools={TOOLS}
       actions={props.actions ?? ACTIONS}
       activeToolId={activeToolId}
       apple={props.apple ?? false}
+      {...(props.bindingOverrides ? { bindingOverrides: props.bindingOverrides } : {})}
     />,
   );
 }
@@ -162,6 +166,14 @@ describe('ResolutionWidget', () => {
     choose('key', 'z');
     fireEvent.click(screen.getByRole('button', { name: 'meta' }));
     expect(undoRow()).toBeNull();
+  });
+
+  it('resolves a remapped tool binding on its new key, not its default', () => {
+    // pen's third binding, `pen#2`, is the Delete/Backspace key; remap it to `x`.
+    renderWidget('pen', { bindingOverrides: new Map([['pen#2', { kind: 'key', key: 'x' }]]) });
+    choose('gesture', 'key');
+    choose('key', 'x');
+    expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
   });
 
   it('says so when nothing matches', () => {

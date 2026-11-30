@@ -1,13 +1,14 @@
 import {
   type Action,
   actionBindings,
-  type ActionsRegistry,
   createDispatcher,
   type DepRegistry,
+  type ResolvedBindingOverrides,
   type ResolvedCandidate,
   type Tool,
 } from '@weasel-js/core';
 import { buildRouteRegistry } from '@weasel-js/core/routing';
+import { overriddenBindings } from '@weasel-js/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
@@ -47,41 +48,21 @@ import { SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 const MOD_KEYS = ['shift', 'alt', 'meta', 'ctrl'] as const;
 type ModKey = (typeof MOD_KEYS)[number];
 
-/** `resolveAll` reads only what this ctx hands it, so a throwaway dispatcher
- *  and these two inert stubs are enough — the query never invokes anything
- *  and never resolves a dep. */
+/** `resolveAll` reads only what this ctx hands it, so a throwaway dispatcher and this inert stub are
+ *  enough — the query never invokes anything and never resolves a dep. */
 const STUB_DEP_REGISTRY: DepRegistry = {
   register: () => () => {},
   get: () => undefined,
 };
 
-function stubActionsRegistry(actions: readonly Action[]): ActionsRegistry {
-  return {
-    register: () => () => {},
-    unregister: () => {},
-    mute: () => () => {},
-    tune: () => () => {},
-    overrideBindings: () => () => {},
-    bindingOverrides: () => new Map(),
-    paramsOf: (_id, given) => ({ ...given }),
-    list: () => actions,
-    trigger: () => false,
-    preview: () => () => {},
-    subscribe: () => () => {},
-    begin: () => null,
-    setDispatcher: () => () => {},
-    activate: () => {},
-    isActive: () => true,
-    holdsKeys: () => true,
-    dropKeys: () => {},
-  };
-}
+const NO_OVERRIDES: ResolvedBindingOverrides = new Map();
 
 export function ResolutionWidget({
   tools,
   actions,
   activeToolId,
   apple = isApplePlatform(),
+  bindingOverrides = NO_OVERRIDES,
 }: {
   /** Live `Tool`s off the `ToolsApi`, each carrying the declared eligibility
    *  that decides which scope tier its bindings assemble at. */
@@ -90,6 +71,9 @@ export function ResolutionWidget({
   activeToolId: string;
   /** Whether a `mod` binding means Cmd rather than Ctrl, as the live canvas reads it. */
   apple?: boolean;
+  /** The binding overrides in force (the actions registry's `bindingOverrides()`), laid over the tools' bindings
+   *  as the live dispatcher lays them. */
+  bindingOverrides?: ResolvedBindingOverrides | undefined;
 }): ReactElement {
   const [gesture, setGesture] = useState<ResolutionGesture>('drag');
   const [target, setTarget] = useState<string>('selected-body');
@@ -98,12 +82,18 @@ export function ResolutionWidget({
   const [direction, setDirection] = useState<ResolutionWheelDirection>('down');
   const [button, setButton] = useState<PointerButton>('primary');
 
+  // The tools' bindings as the dispatcher sees them; the registry has already laid overrides over the actions'.
+  const toolsInForce = useMemo(
+    () => tools.map((t) => ({ ...t, bindings: overriddenBindings(t.bindings ?? [], t.id, bindingOverrides) })),
+    [tools, bindingOverrides],
+  );
+
   // A key event matches only bindings naming its key, so the `key` gesture needs a key picked
   // from the ones the mounted tools and actions bind.
   const keyNames = useMemo(() => keyNamesOf([
-    ...tools.flatMap((t) => (t.bindings ?? []).map((b) => b.spec)),
+    ...toolsInForce.flatMap((t) => t.bindings.map((b) => b.spec)),
     ...actions.flatMap((a) => actionBindings(a).map((b) => b.spec)),
-  ]), [tools, actions]);
+  ]), [toolsInForce, actions]);
   const key = pickedKey !== null && keyNames.includes(pickedKey) ? pickedKey : keyNames[0];
 
   // Options come from the targets the mounted tools actually bind against, so the picker can't
@@ -112,7 +102,7 @@ export function ResolutionWidget({
   const { affordanceKinds, nodeKinds } = useMemo(() => {
     const affordances = new Set<string>();
     const nodes = new Set<string>();
-    for (const entry of buildRouteRegistry(tools)) {
+    for (const entry of buildRouteRegistry(toolsInForce)) {
       if (entry.target?.startsWith(AFFORDANCE_PREFIX)) {
         affordances.add(entry.target.slice(AFFORDANCE_PREFIX.length));
       } else if (entry.target?.startsWith(KIND_PREFIX)) {
@@ -123,7 +113,7 @@ export function ResolutionWidget({
       affordanceKinds: [...affordances].sort(),
       nodeKinds: [...nodes].sort(),
     };
-  }, [tools]);
+  }, [toolsInForce]);
 
   const targetOptions = [
     ...RESOLUTION_BODY_TARGETS.map((t) => ({ value: t, label: t })),
@@ -140,18 +130,19 @@ export function ResolutionWidget({
     return dispatcher.resolveAll(
       synthesizeInput({ gesture, target, mods, direction, button, ...(key !== undefined ? { key } : {}) }),
       {
-        actions: stubActionsRegistry(actions),
+        actions: { list: () => actions },
         depRegistry: STUB_DEP_REGISTRY,
         activeToolId,
         hotkeyStack: [],
         entriesById: new Map(tools.map((t) => [t.id, t])),
         apple,
+        bindingOverrides: () => bindingOverrides,
       },
       // On the default walk everything below the winner reads `shadowed`. Evaluating past the
       // winner distinguishes "outranked" from "outranked AND disabled".
       { evaluateShadowed: true },
     );
-  }, [gesture, target, mods, key, direction, button, actions, activeToolId, tools, apple]);
+  }, [gesture, target, mods, key, direction, button, actions, activeToolId, tools, apple, bindingOverrides]);
 
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Resolution · ${candidates.length}`}>
