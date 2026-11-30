@@ -33,3 +33,4 @@
 {"area":"audio_4","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D9","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): count a launching voice against the limit from play()","date":"2026-11-30T23:09:18.775Z"}
 {"area":"clock","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D17","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): record the duration with each record","date":"2026-11-30T23:09:19.624Z"}
 {"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D8","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): detect staleness by registration version, not equality","date":"2026-11-30T23:09:20.382Z"}
+{"area":"core.canvas.nodeShapes","commit":"9c4522d63555ec5f264441bcef4cd6a1917eac02","id":"D11","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): only the marker heads count as ink on a paint-less stroke","date":"2026-11-30T23:09:21.179Z"}
