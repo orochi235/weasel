@@ -19,6 +19,215 @@
    "at": "2026-11-27T00:15:16.886Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.105051,
+   "minutes": 3.1276166666666665,
+   "at": "2026-11-28T18:22:25.206Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5414140000000001,
+   "minutes": 2.0989,
+   "at": "2026-11-28T18:24:31.313Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7374878000000001,
+   "minutes": 2.7616,
+   "at": "2026-11-28T18:27:17.262Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6262791999999999,
+   "minutes": 2.3606666666666665,
+   "at": "2026-11-28T18:29:39.048Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.5372060000000001,
+   "minutes": 2.0845166666666666,
+   "at": "2026-11-28T18:31:44.312Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.56367,
+   "minutes": 2.112416666666667,
+   "at": "2026-11-28T18:33:51.196Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.7993073999999999,
+   "minutes": 2.902566666666667,
+   "at": "2026-11-28T18:36:45.544Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.9012344000000001,
+   "minutes": 3.35295,
+   "at": "2026-11-28T18:40:06.878Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.7915998,
+   "minutes": 3.0824666666666665,
+   "at": "2026-11-28T18:43:12.024Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.9604838,
+   "minutes": 3.751216666666667,
+   "at": "2026-11-28T18:46:57.258Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.8468576,
+   "minutes": 2.8552,
+   "at": "2026-11-28T18:49:48.790Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.7574432,
+   "minutes": 2.6990666666666665,
+   "at": "2026-11-28T18:52:30.918Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.9490312000000001,
+   "minutes": 3.51555,
+   "at": "2026-11-28T18:56:02.085Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.7838259999999999,
+   "minutes": 3.5063833333333334,
+   "at": "2026-11-28T18:59:32.618Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 0.64855,
+   "minutes": 2.611416666666667,
+   "at": "2026-11-28T19:02:09.506Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 0.7428094000000001,
+   "minutes": 2.8509333333333333,
+   "at": "2026-11-28T19:05:00.787Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 0.773736,
+   "minutes": 2.6363666666666665,
+   "at": "2026-11-28T19:07:39.259Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 19,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/19-claude.md",
+   "costUsd": 0.5235179999999999,
+   "minutes": 1.8439666666666668,
+   "at": "2026-11-28T19:09:30.109Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 20,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/20-claude.md",
+   "costUsd": 0.563066,
+   "minutes": 2.1687,
+   "at": "2026-11-28T19:11:40.371Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -58,11 +267,364 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    16
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A standInLevels or finerLevels of Infinity hangs a frame on the plane scheme",
+   "where": "packages/tiles/src/pyramid.ts:255 (ancestorHeld), packages/tiles/src/pyramid.ts:265 (finerHeld)",
+   "severity": "medium",
+   "scenario": "`new TilePyramid({ scheme: createPlaneScheme(), standInLevels: Infinity, … })`, the natural way to say",
+   "fix": [
+    "packages/tiles/src/pyramid.ts",
+    "packages/tiles/src/scheme.ts"
+   ],
+   "size": "line",
+   "cause": "unbounded option over a scheme whose parent chain never ends",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7,
+    9,
+    11,
+    19
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7,
+     9,
+     11,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An in-flight bake dropped by trimInFlight loses the edit that met it, and its payload then lands as fresh",
+   "where": "packages/tiles/src/pyramid.ts:179 (trimInFlight), packages/tiles/src/pyramid.ts:168 (arrive)",
+   "severity": "low",
+   "scenario": "an async baker (bake answers null until its job finishes). Panning and zooming leaves more than",
+   "size": "function",
+   "cause": "edit tracking lives only in the bounded in-flight table",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    18,
+    20
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     18,
+     20
+    ]
+   },
+   "fix": [
+    "packages/tiles/src/pyramid.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "planeFloor returns no floor for point-sized content, so no level can stand in for it",
+   "where": "packages/tiles/src/scheme.ts:148 (planeFloor)",
+   "severity": "low",
+   "scenario": "the content bounds collapse to a point (a single dot, or one zero-size node) → `span` is 0 → it returns `[]`. The pyramid then pins no floor, and while a zoomed-in tile is missing, `ancestorHeld` finds nothing past `standInLevels` → blank. The zero-length-side widening two lines below already handles a line (one zero side). A point needs the same treatment on both axes, at some chosen level, rather than an empty floor.",
+   "size": "function",
+   "cause": "early return on zero span runs before the widening of degenerate sides",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    9,
+    15,
+    17
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7,
+     9,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/tiles/src/scheme.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "bakeOrder spends the byte room on level-above tiles that are already held, so under a tight byte bound the ring is never prefetched",
+   "where": "packages/tiles/src/pyramid.ts:233 (bakeOrder)",
+   "severity": "medium",
+   "scenario": "Take `bytesPerTile` set and `maxBytes` leaving a `room` of 8, with 12 tiles at `level - 1`, all already held as stand-ins. `extra.slice(0, room)` takes the first 8 entries of `[...levelAbove, ...ring]`. All 8 are level-above tiles, and `take` skips each one because it is held. Not one ring tile is offered, so the ring is never baked ahead of a pan, though bytes are free. The level-above tiles are the stand-ins that `2 * n` in `room` already reserves, so they are counted twice. `room` should cap only the tiles actually added to `out`, or the level-above tiles should not count against it.",
+   "fix": [
+    "packages/tiles/src/pyramid.ts"
+   ],
+   "size": "function",
+   "cause": "slice applied before the held filter",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A bake that answers null still takes a slot of budget.tiles, so async bakes run only `tiles` at a time",
+   "where": "packages/tiles/src/pyramid.ts:142 (run)",
+   "severity": "medium",
+   "scenario": "An async baker answers null until its worker finishes, and `budget.tiles` is 4. Each frame the four nearest missing keys head `order`. Each bake(key) answers null, `baked` reaches 4, and the loop breaks. Keys 5 and on are never asked for until one of the first four arrives, so a screen of 40 tiles bakes 4 at a time. The doc says `tiles` \"caps the GPU work the clock cannot see\", but a null answer for a bake already in flight did no work. The fix is to skip keys already in `inFlight` when counting the cap, or not count a repeat null.",
+   "size": "function",
+   "cause": "null answers counted as baked work",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    10,
+    17,
+    19
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     10,
+     17,
+     19
+    ]
+   },
+   "fix": [
+    "packages/tiles/src/pyramid.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "TileStream enumerates every key of its fixed level with no cap, so a zoomed-out or far view hangs or throws",
+   "where": "packages/tiles/src/stream.ts:79 (TileStream.update)",
+   "severity": "medium",
+   "scenario": "a stream at `level: 4` over `createPlaneScheme(512)` (tile side 32 units) gets a view whose box is 1e6 units a side, which happens when a map is zoomed out. `scheme.wanted(view, 4)` → `keysMeeting` builds about 1e9 keys and the update hangs or runs out of memory. A view far from the origin at a fine level throws `RangeError` from `keysMeeting` instead. The pyramid avoids both because `levelFor` caps the level with `exactLevel` and picks it from `pxPerUnit`. The stream bypasses `levelFor`, and neither `update` nor its options bound how many keys a view may want. It should refuse or clamp, for example by capping the wanted count at `maxHeld`.",
+   "fix": [
+    "packages/tiles/src/stream.ts",
+    "packages/tiles/src/scheme.ts",
+    "packages/tiles/README.md"
+   ],
+   "size": "design",
+   "cause": "unbounded key enumeration at a fixed level",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    11
+   ],
+   "sources": {
+    "claude": [
+     5,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Plane tile bounds are inexact far from the origin when tilePx is not a power of two",
+   "where": "packages/tiles/src/scheme.ts:89 (createPlaneScheme boundsOf)",
+   "severity": "low",
+   "scenario": "`exactLevel` keeps tile *indices* below 2^50, but `boundsOf` multiplies an index by `side = tilePx / 2^z`. With `tilePx = 500` (mantissa 125, 7 bits), `k.x * s` needs up to 57 bits and rounds. Next to the `exactLevel` limit, a tile's max edge can then differ from its neighbor's min edge. `subRect` fractions and `tileMeets` against those bounds drift by an ulp, so a texel-padded dirty box can miss a neighboring tile. This happens only at the extreme depth.",
+   "size": "line",
+   "cause": "exactLevel ignores the bit width of tilePx's mantissa",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Far from the origin, levelFor caps the level at exactLevel, so blurred tiles are drawn instead of going live",
+   "where": "packages/tiles/src/scheme.ts:96 (createPlaneScheme levelFor), packages/tiles/src/pyramid.ts:96 (run)",
+   "severity": "low",
+   "scenario": "the view is about 1e18 units from the origin with tilePx 512 and is zoomed in to level 3. `exactLevel` comes out negative, so `levelFor` answers a coarse level. `run` treats that level as finite and within `maxLevel`, so it draws tiles that each cover a huge stretch of world into 512 texels, which is visibly blurred. What should happen: when the clamp lands below the level the view asked for, the frame should report `live` (or the scheme should say it cannot serve the view), so the content draws live the way it does past `maxLevel`.",
+   "fix": [
+    "packages/tiles/src/scheme.ts",
+    "packages/tiles/src/pyramid.ts"
+   ],
+   "size": "function",
+   "cause": "precision clamp silently lowers resolution",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A view coarser than the floor's level by more than finerLevels gets no stand-in",
+   "where": "packages/tiles/src/pyramid.ts:244 (drawsFor), packages/tiles/src/pyramid.ts:285 (finerHeld)",
+   "severity": "low",
+   "scenario": "when zoomed far out, the view's level L is below the pinned floor level F, with F − L > 2 (default `finerLevels`). For a missing tile at L, `ancestorHeld` only looks upward, and the floor is finer than L. `finerHeld` stops 2 levels down, before F. So the tile draws nothing until its own bake lands, even though the pinned floor holds that content. The floor promises \"something can always stand in\", but here it can't. Expected: let the floor tiles be reached below `finerLevels`, as `ancestorHeld` already does above `standInLevels`.",
+   "fix": [
+    "packages/tiles/src/pyramid.ts"
+   ],
+   "size": "function",
+   "cause": "the floor exemption covers only the upward search",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    20
+   ],
+   "sources": {
+    "claude": [
+     9,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "TileStream.dispose leaves payloads unreleased and held populated when one release throws",
+   "where": "packages/tiles/src/stream.ts:107 (dispose)",
+   "severity": "low",
+   "scenario": "the caller's `release` throws for the first held tile, for example because a texture was already lost. The loop stops, the remaining payloads are never released, and `held.clear()` never runs. Because `disposed` is already true, nothing releases them later. `pump` got a `finally` for a throwing release or onError (213573d39c), but `dispose` and `trim` did not.",
+   "fix": [
+    "packages/tiles/src/stream.ts"
+   ],
+   "size": "function",
+   "cause": "no try/finally around the per-tile release in dispose and trim",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "clear() forgets in-flight bakes, so a bake requested before the clear arrives after it and is held as a fresh tile",
+   "where": "packages/tiles/src/pyramid.ts:149 (clear)",
+   "severity": "low",
+   "scenario": "frame N asks `bake(k)`, which returns null and is recorded in `inFlight`. The caller then calls `pyramid.clear()` because the content changed. Its own async bake of `k` still finishes. On the next `run`, `bake(k)` returns that payload, and `arrive` finds no `inFlight` record, so the tile is held clean and drawn at alpha 1 even though it shows content from before the clear. The pyramid tracks edits made during a bake for exactly this case (`dirtiedAt` on the `inFlight` record), but `clear` throws those records away instead of keeping them marked dirty. Core's `tileHost` is not affected today, because it disposes its bakes beside every `clear`; any other caller with async bakes is.",
+   "fix": [
+    "packages/tiles/src/pyramid.ts"
+   ],
+   "size": "line",
+   "cause": "clear drops inFlight instead of marking it dirty",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    20
+   ],
+   "sources": {
+    "claude": [
+     12,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A tile whose bake was restarted after an edit still arrives marked stale, so it is baked a second time",
+   "where": "packages/tiles/src/pyramid.ts:105 (TilePyramid.dirty), packages/tiles/src/pyramid.ts:182 (arrive)",
+   "severity": "low",
+   "scenario": "tileHost's bake (`packages/core/src/core/layers/tileSplit.ts`) answers null while a tile is part-baked, and `bakes.damaged(hit)` throws the part away when an edit meets it (or `cancel()` when another key is asked), so the next `bake(key)` starts over from post-edit content. The pyramid still sets the in-flight record's `dirtiedAt` in `dirty()`/`dirtyAll()`, and `arrive` marks the finished, already-current tile stale, which `needs` then rebakes after the one-frame hold. Every edit that meets a tile mid-bake costs one extra full bake of that tile (and keeps `pending` > 0 a frame longer). The pyramid assumes a null bake keeps its pre-edit work; its one caller discards it. One of the two should change: the bake contract says which, or `dirty` should clear the in-flight record when the caller restarts.",
+   "fix": [
+    "packages/tiles/src/pyramid.ts",
+    "packages/core/src/core/layers/tileSplit.ts"
+   ],
+   "size": "function",
+   "cause": "in-flight staleness assumed, caller discards damaged part-bakes",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Tiles prefetched beyond the byte bound get evicted and rebaked in a loop, so frames keep being requested while the view is still",
+   "where": "packages/tiles/src/pyramid.ts:131 (TilePyramid.run, room), packages/tiles/src/pyramid.ts:225 (bakeOrder, extra)",
+   "severity": "medium",
+   "scenario": "a pyramid with a finite `maxBytes` and no `bytesPerTile` (it is optional), or one whose `bytesPerTile` is smaller than what `bytesOf` really reports. `room` is then `Infinity`, or too large, so every frame queues the level above's on-screen tiles and the ring after the screen. `put` stamps a baked prefetch tile `drawnAt = frame`, so it survives that frame's `trim`. Prefetch tiles are never drawn, so on the next frame they are the oldest tiles not drawn that frame, and when the screen plus the prefetch tiles break `maxBytes`, `trim` evicts them. The frame after that, `bakeOrder` finds them missing and bakes them again. When `budget.tiles` is smaller than the number of prefetch tiles, `pending` stays above 0 on every frame, so the caller asks for frame after frame and the pyramid keeps baking and evicting the same tiles with the view standing still. What should happen: prefetch stops at the room that is really left, measured from the bytes held rather than estimated, or prefetch tiles are kept long enough to be used. Either way, a still view settles to `pending === 0`.",
+   "fix": [
+    "packages/tiles/src/pyramid.ts",
+    "packages/tiles/src/cache.ts"
+   ],
+   "size": "function",
+   "cause": "room estimated from optional bytesPerTile, not from the cache's real bytes",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
     ]
    }
   }
