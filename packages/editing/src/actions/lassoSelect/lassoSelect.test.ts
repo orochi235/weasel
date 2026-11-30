@@ -441,3 +441,16 @@ describe('the lasso behaviors\' gesture context', () => {
     expect(seen).toEqual([first, kitSettings, plane]);
   });
 });
+
+describe('lassoSelectAction release point', () => {
+  it('closes the lasso through where the pointer was released, past the last move', () => {
+    const dep = makeLassoSelectDep(['a']);
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), undefined);
+    handle.onMove!(makeCtx(dep, { x: 40, y: 0 }));
+    handle.onMove!(makeCtx(dep, { x: 40, y: 40 }));
+    const release = { ...makeCtx(dep, { x: 0, y: 40 }), drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 40 }, delta: { x: 0, y: 40 } } };
+    handle.onEnd!(release as InvocationCtx, 'commit');
+    const { polygon } = dep.calls.hitTestLasso[0] as { polygon: { x: number; y: number }[] };
+    expect(polygon.at(-1)).toEqual({ x: 0, y: 40 });
+  });
+});

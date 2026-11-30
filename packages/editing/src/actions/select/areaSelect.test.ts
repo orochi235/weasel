@@ -240,3 +240,14 @@ describe('areaSelectAction descriptor', () => {
     expect(dep.calls.hitTestArea[0]).toEqual({ x: 10, y: 20, width: 90, height: 80 });
   });
 });
+
+describe('areaSelectAction release point', () => {
+  it('takes the rectangle to where the pointer was released, past the last move', () => {
+    const dep = makeAreaSelectDep(['a']);
+    const handle = getOngoingInvoker(areaSelectAction).start(makeCtx({ world: { x: 0, y: 0 }, dep }), undefined);
+    handle.onMove!(makeCtx({ world: { x: 5, y: 5 }, dep }));
+    const release = { ...makeCtx({ world: { x: 50, y: 40 }, dep }), drag: { start: { x: 0, y: 0 }, current: { x: 50, y: 40 }, delta: { x: 50, y: 40 } } };
+    handle.onEnd!(release as InvocationCtx, 'commit');
+    expect(dep.calls.hitTestArea[0]).toMatchObject({ x: 0, y: 0, width: 50, height: 40 });
+  });
+});
