@@ -42,7 +42,8 @@ export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' 
   /** ELK options for the root, applied over the ones this derives from the
    *  rest, under any id ELK takes for them. Default algorithm
    *  `elk.layered`, placing nodes by network simplex. `elk.json.shapeCoords`
-   *  and `elk.json.edgeCoords` stay `ROOT`: the answer is read in one frame. */
+   *  and `elk.json.edgeCoords` stay `ROOT`: the answer is read in one frame.
+   *  `elk.edgeRouting: SPLINES` is rejected, since a route is read as a polyline. */
   elkOptions?: Record<string, string>;
 }
 
@@ -61,6 +62,7 @@ export interface ElkPlan extends LayoutPlan {
   unheld: ReadonlySet<string>;
 }
 
+const ROUTING = 'elk.edgeRouting';
 const DIRECTIONS: Record<LayoutDirection, string> = { down: 'DOWN', up: 'UP', right: 'RIGHT', left: 'LEFT' };
 
 /** The ELK options a run starts from, before `opts.elkOptions`. */
@@ -75,23 +77,24 @@ export function elkRootOptions(opts: ElkLayoutOptions = {}): Record<string, stri
     'elk.layered.spacing.nodeNodeBetweenLayers': String(opts.rankGap ?? DEFAULT_RANK_GAP),
     'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
   };
-  return {
-    ...derived,
-    ...shortIds(opts.elkOptions ?? {}, Object.keys(derived)),
-    // `fromElk` reads every position in the root's frame, so these are not the caller's to change.
-    'elk.json.shapeCoords': 'ROOT',
-    'elk.json.edgeCoords': 'ROOT',
-  };
+  // `fromElk` reads every position in the root's frame, so these are not the caller's to change.
+  const forced = { 'elk.json.shapeCoords': 'ROOT', 'elk.json.edgeCoords': 'ROOT' };
+  const options = { ...derived, ...shortIds(opts.elkOptions ?? {}, [...Object.keys(derived), ...Object.keys(forced), ROUTING]), ...forced };
+  // A spline's bend points are Bézier control points, off the curve, and a route here is read as a polyline through them.
+  if (options[ROUTING]?.toUpperCase() === 'SPLINES') {
+    throw new Error('diagram-elk: `elk.edgeRouting: SPLINES` is not supported; routes are read as polylines');
+  }
+  return options;
 }
 
-/** `options` with each id naming one of `derived` written as that id, so it replaces the derived option rather than
+/** `options` with each id naming one of `known` written as that id, so it replaces the option this sets rather than
  *  sitting beside it, where ELK and `toElk` would each pick a different one. ELK takes an option by its full
  *  `org.eclipse.elk.` id or any dotted suffix of it (`elk.direction`, `direction`). */
-function shortIds(options: Readonly<Record<string, string>>, derived: readonly string[]): Record<string, string> {
+function shortIds(options: Readonly<Record<string, string>>, known: readonly string[]): Record<string, string> {
   const idOf = (key: string): string => {
     const short = key.replace(/^org\.eclipse\.elk\./, 'elk.');
     if (short.startsWith('elk.')) return short;
-    const named = derived.filter((d) => `org.eclipse.${d}`.endsWith(`.${key}`));
+    const named = known.filter((d) => `org.eclipse.${d}`.endsWith(`.${key}`));
     return named.length === 1 ? named[0]! : key;
   };
   return Object.fromEntries(Object.entries(options).map(([k, v]) => [idOf(k), v]));
