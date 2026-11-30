@@ -11,7 +11,7 @@ import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { Path } from '../path';
 import { trimNumber as num } from '../scalar';
 import { resolveCorners } from './corners';
-import { worldCoords } from './pathOrigin';
+import { originOf, worldCoords } from './pathOrigin';
 
 /** `path` as SVG path data. */
 export function pathToD(given: Path): string {
@@ -23,6 +23,11 @@ export function pathToD(given: Path): string {
   const cmds = path.commands;
   const xs = worldCoords(path);
   const out: string[] = [];
+  if (cmds.length > 0 && cmds[0] !== PATH_M) {
+    // SVG data must open with a moveto; the kit's readers start such a path at its origin.
+    const o = originOf(path);
+    out.push(`M${num(o.x)} ${num(o.y)}`);
+  }
   let ci = 0;
   for (let i = 0; i < cmds.length; i++) {
     const c = cmds[i];
