@@ -1,8 +1,8 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { makeMatchMedia } from '@weasel-js/core/testing/matchMedia';
 import { afterEach, beforeAll, expect, test, vi } from 'vitest';
+import type { LensSource, LensSourceRequest } from '../sources/lensSource';
 import { GridCanvas } from './GridCanvas';
-import type { LensSource, LensSourceRequest } from './lensSource';
 
 const dprDescriptor = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
 

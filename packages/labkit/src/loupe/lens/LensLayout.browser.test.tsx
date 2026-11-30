@@ -11,7 +11,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-import type { LensSource, LensSources } from './lensSource';
+import type { LensSource, LensSources } from '../sources/lensSource';
 import type { LensScene } from './lensTypes';
 
 // Whether a round lens shows anything outside its rim, and where its chrome
@@ -71,6 +71,7 @@ async function mount(
   renderWithIcons(
     <div className="lk-lens-test-host">
       <Lab
+        loupe={false}
         instruments={[Story]}
         labChrome={[
           {

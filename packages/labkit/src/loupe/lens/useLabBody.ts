@@ -1,21 +1,16 @@
 import { useLatest } from '@weasel-js/react';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type LabBodyMarker, useLabBodyMarker } from '../../lab/labBody';
 import { useSurfaceOptional } from '../../surface/useSurfaceTile';
 import type { LoupePoint } from './lensTypes';
 
 /** What {@link useLabBody} gives a loupe mounted as a lab contribution. */
-export interface LabBody {
-  /** The lab body the marker sits in, once found: the element lenses are drawn over. */
-  body: HTMLElement | null;
-  /** The same, for code that reads it outside a render. */
-  bodyRef: RefObject<HTMLElement | null>;
+export interface LabBody extends LabBodyMarker {
   /** The element whose px a lens scene drawn by `LensOverlay` holds: the surface's container, which the lens canvas
    *  covers, or the body with no surface. Read live; hand it to `createLensApi` as `frame` and to `lensClient`. */
   frameRef: RefObject<HTMLElement | null>;
   /** Where the pointer last moved over the body, in client coordinates, or null before it has. */
   pointer: RefObject<LoupePoint | null>;
-  /** The ref for a hidden marker element the loupe renders: it finds the lab body around the marker. */
-  attachMarker: (el: HTMLElement | null) => void;
 }
 
 /**
@@ -23,8 +18,7 @@ export interface LabBody {
  * an overlay contribution, so it finds the body from a marker element of its own.
  */
 export function useLabBody(): LabBody {
-  const [body, setBody] = useState<HTMLElement | null>(null);
-  const bodyRef = useRef<HTMLElement | null>(null);
+  const { body, bodyRef, attachMarker } = useLabBodyMarker();
   const pointer = useRef<LoupePoint | null>(null);
   const surface = useSurfaceOptional();
   const surfaceRef = useLatest(surface);
@@ -42,12 +36,6 @@ export function useLabBody(): LabBody {
     body.addEventListener('pointermove', track, { passive: true });
     return () => body.removeEventListener('pointermove', track);
   }, [body]);
-
-  const attachMarker = useCallback((el: HTMLElement | null) => {
-    const found = el?.closest<HTMLElement>('.lk-lab__body') ?? null;
-    bodyRef.current = found;
-    setBody(found);
-  }, []);
 
   return { body, bodyRef, frameRef, pointer, attachMarker };
 }

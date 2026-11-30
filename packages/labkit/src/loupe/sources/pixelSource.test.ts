@@ -1,0 +1,148 @@
+import type { CanvasSource } from '@weasel-js/loupe';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { drawSourceLens } from '../sourceLens';
+import type { LensSourceRequest } from './lensSource';
+import { CAPTURE_HOLD_MS, createPixelSource, NO_CANVAS, NO_FRAME } from './pixelSource';
+
+vi.mock('../sourceLens', async (original) => ({
+  ...(await original<typeof import('../sourceLens')>()),
+  drawSourceLens: vi.fn(),
+}));
+
+const request: LensSourceRequest<null> = {
+  lensId: 'a',
+  reticle: { x: 130, y: 70 },
+  factor: 4,
+  size: { width: 80, height: 40 },
+  conditions: null,
+  dpr: 1,
+};
+
+beforeAll(() => {
+  const ctx = new Proxy({}, { get: () => () => {} });
+  HTMLCanvasElement.prototype.getContext = vi.fn(
+    () => ctx,
+  ) as unknown as HTMLCanvasElement['getContext'];
+});
+
+afterEach(() => {
+  vi.mocked(drawSourceLens).mockClear();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+/** A canvas source 400×200 backing px over a 200×100 CSS box at (0, 0) in its host, so 2 px per CSS px. */
+function fakeSource(frame: { width: number; height: number } | null = { width: 400, height: 200 }) {
+  const release = vi.fn();
+  const retain = vi.fn(() => release);
+  const source = {
+    canvas: { width: 400, height: 200 },
+    captured: true,
+    box: () => ({ x: 0, y: 0, width: 200, height: 100 }),
+    capture: () => {},
+    frame: () => frame,
+    pixel: () => null,
+    retain,
+    subscribeFrame: () => () => {},
+  } as unknown as CanvasSource;
+  return { source, retain, release };
+}
+
+function hostAt(left: number, top: number): HTMLElement {
+  const el = document.createElement('div');
+  el.getBoundingClientRect = () =>
+    ({
+      left,
+      top,
+      width: 200,
+      height: 100,
+      right: left + 200,
+      bottom: top + 100,
+      x: left,
+      y: top,
+    }) as DOMRect;
+  document.body.append(el);
+  return el;
+}
+
+describe('createPixelSource', () => {
+  it('paints each cell from the canvas with the reticle in the host’s px', () => {
+    const frames: (() => void)[] = [];
+    const host = hostAt(100, 50);
+    const { source } = fakeSource();
+    const pixels = createPixelSource<null>({
+      source,
+      host: () => host,
+      onFrame: (r) => frames.push(r),
+    });
+    const slot = document.createElement('div');
+    pixels.attach(slot, request);
+    expect(slot.querySelector('canvas')).not.toBeNull();
+    frames.shift()?.();
+    expect(vi.mocked(drawSourceLens).mock.calls[0][1]).toMatchObject({
+      aim: { x: 30, y: 20 },
+      factor: 4,
+      source,
+      box: { x: 0, y: 0, width: 200, height: 100 },
+    });
+    expect(pixels.label(request)).toBe('Pixels 2×');
+  });
+
+  it('holds the canvas while any cell is attached, and lets go after the last', () => {
+    const { source, retain, release } = fakeSource();
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    const a = pixels.attach(document.createElement('div'), request);
+    const b = pixels.attach(document.createElement('div'), { ...request, lensId: 'b' });
+    expect(retain).toHaveBeenCalledTimes(1);
+    a.detach();
+    expect(release).not.toHaveBeenCalled();
+    b.detach();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('captures the lens’s patch of the frame, and closes a side’s previous bitmap', async () => {
+    const made: { close: ReturnType<typeof vi.fn>; args: number[] }[] = [];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async (_src: unknown, ...args: number[]) => {
+        const b = { close: vi.fn(), args };
+        made.push(b);
+        return b;
+      }),
+    );
+    const { source } = fakeSource();
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    const at = { ...request, reticle: { x: 100, y: 50 } };
+    const got = await pixels.capture?.(at);
+    // 80×40 CSS px at 4× is 20×10 CSS px of canvas around (100, 50): backing px 180..220 by 90..110.
+    expect(made[0].args).toEqual([180, 90, 40, 20]);
+    expect(got).toMatchObject({ dpr: 2, box: { width: 20, height: 10 }, at: { x: 10, y: 5 } });
+    await pixels.capture?.(at);
+    expect(made[0].close).toHaveBeenCalled();
+    expect(made[1].close).not.toHaveBeenCalled();
+  });
+
+  it('holds a captured canvas for a while after a capture, with no cell attached', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close() {} })),
+    );
+    const { source, retain, release } = fakeSource();
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    await pixels.capture?.(request);
+    expect(retain).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(CAPTURE_HOLD_MS);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why it has nothing to capture', async () => {
+    const empty = createPixelSource<null>({ source: () => null, onFrame: () => {} });
+    expect(empty.status()).toBe(NO_CANVAS);
+    expect(await empty.capture?.(request)).toEqual({ reason: NO_CANVAS });
+    const { source } = fakeSource(null);
+    const blank = createPixelSource<null>({ source, onFrame: () => {} });
+    expect(await blank.capture?.(request)).toEqual({ reason: NO_FRAME });
+  });
+});

@@ -6,9 +6,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLabMarks } from '../annotations/labMarks';
 import { useLabClocks } from '../clock/useLabClocks';
 import type { InstrumentList } from '../instrument/types';
+import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
+import { createLensRegions } from '../loupe/regions/lensRegions';
 import type { LabMode } from '../state/types';
 import { useOpenOnce, useWarnIgnoredChange } from '../state/useOpenOnce';
 import { interstellarTheme } from '../theme/interstellar';
+import { createLabLoupeSwitch, LabLoupeSwitchContext } from '../trial/loupeSwitch';
 import { useLabFitWarning } from './fitCheck';
 import { LabCommands } from './LabCommands';
 import { trialIdsOf } from './LabContext';
@@ -144,6 +147,7 @@ function LabRuntime({
   clock,
   chrome,
   labChrome,
+  loupe,
   suppress,
   hide,
   sidebar,
@@ -180,7 +184,15 @@ function LabRuntime({
   const presentation = useLabPresentation(start, focusedTrialId, labBody, clocks, store, options);
 
   const labMarks = useLabMarks(opened.records, marks);
-  const chromeAll = useLabChromeAll(instruments, labMarks.shown, tools, lone.labChrome);
+  const chromeAll = useLabChromeAll({
+    instruments,
+    marks: labMarks.shown,
+    tools,
+    labChrome: lone.labChrome,
+    loupe,
+  });
+  const [lensRegions] = useState(createLensRegions<unknown>);
+  const [loupeSwitch] = useState(createLabLoupeSwitch);
 
   const commands = useStoreCommands(store, {
     instruments,
@@ -204,27 +216,31 @@ function LabRuntime({
         gestures={gestures ?? null}
         clocks={clocks}
       >
-        <LabPage
-          {...page}
-          mode={modeValue}
-          presentation={presentation}
-          chromeAll={chromeAll}
-          addTrial={addsTrial}
-          trialless={trialless}
-          barChildren={children}
-          bodyRef={setLabBody}
-        >
-          {trialless ? (
-            <TriallessPage lone={lone}>{children}</TriallessPage>
-          ) : (
-            <TrialWorkspace
-              store={store}
-              ids={trialIds}
-              expandOnDoubleClick={expandOnDoubleClick}
-              trialOptions={{ chrome, suppress, hide, sidebar }}
-            />
-          )}
-        </LabPage>
+        <LensRegionsContext.Provider value={lensRegions}>
+          <LabLoupeSwitchContext.Provider value={loupeSwitch}>
+            <LabPage
+              {...page}
+              mode={modeValue}
+              presentation={presentation}
+              chromeAll={chromeAll}
+              addTrial={addsTrial}
+              trialless={trialless}
+              barChildren={children}
+              bodyRef={setLabBody}
+            >
+              {trialless ? (
+                <TriallessPage lone={lone}>{children}</TriallessPage>
+              ) : (
+                <TrialWorkspace
+                  store={store}
+                  ids={trialIds}
+                  expandOnDoubleClick={expandOnDoubleClick}
+                  trialOptions={{ chrome, suppress, hide, sidebar }}
+                />
+              )}
+            </LabPage>
+          </LabLoupeSwitchContext.Provider>
+        </LensRegionsContext.Provider>
       </LabRuntimeContexts>
     </LabProviders>
   );

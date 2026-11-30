@@ -103,6 +103,10 @@
       "types": "./dist/loupe/index.d.ts",
       "import": "./dist/loupe/index.js"
     },
+    "./loupe/lite": {
+      "types": "./dist/loupe/lite/index.d.ts",
+      "import": "./dist/loupe/lite/index.js"
+    },
     "./vite": {
       "types": "./dist/vite/index.d.ts",
       "import": "./dist/vite/index.js"

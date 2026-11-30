@@ -50,10 +50,14 @@ export function useLensRemeasure(
           });
     resized?.observe(body);
     // A host takes no pointer while `data-pending`, so a hit test skips it; a new story's host is only found once that
-    // attribute goes, after the trials have already changed.
+    // attribute goes, after the trials have already changed. The host can sit above the lab, as a workshop's does.
     const unveiled =
       typeof MutationObserver === 'undefined' ? null : new MutationObserver(remeasure);
-    unveiled?.observe(body, { subtree: true, attributes: true, attributeFilter: ['data-pending'] });
+    unveiled?.observe(body.ownerDocument.documentElement, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-pending'],
+    });
     return () => {
       view.removeEventListener('scroll', moved, { capture: true });
       view.removeEventListener('resize', moved);

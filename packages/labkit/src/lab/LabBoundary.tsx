@@ -7,6 +7,7 @@ import { AnnotationPreloadContext } from '../annotations/preload';
 import { CameraContext } from '../canvas/CameraInput';
 import { CameraWheelContext } from '../canvas/CameraWheelContext';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
+import { CameraContributionsContext } from '../canvas/cameraContributions';
 import { CameraGesturesContext } from '../canvas/cameraGestures';
 import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraRegistry';
 import {
@@ -20,12 +21,13 @@ import { LabOverContext } from '../config/over';
 import { FieldChoicesContext } from '../controls/fieldChoices';
 import { LightboxContext } from '../lightbox/LightboxContext';
 import { LightboxLayersContext } from '../lightbox/LightboxLayers';
+import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
 import { TrialGuidesContext } from '../rulers/trialGuides';
 import { LabStoreContext, TrialIdContext, TrialWritersContext } from '../state/context';
 import { PersistenceContext } from '../state/Persistence';
 import { SurfaceCanvasContext, SurfaceContext } from '../surface/SurfaceContext';
 import { FloatSidebarContext } from '../trial/FloatSidebar';
-import { LoupeSwitchContext } from '../trial/loupeSwitch';
+import { LabLoupeSwitchContext, LoupeSwitchContext } from '../trial/loupeSwitch';
 import { TrialDragContext } from '../trial/TrialDragContext';
 import { TrialConfigChangeContext } from '../trial/trialConfigChange';
 import { TrialHistoryContext } from '../trial/trialHistory';
@@ -74,11 +76,14 @@ const ABSENT: readonly Absent[] = [
   absent(TrialOrbitContext, null),
   absent(OrbitViewContext, null),
   absent(CameraMissingContext, null),
+  absent(LensRegionsContext, null),
   absent(LoupeSwitchContext, null),
+  absent(LabLoupeSwitchContext, null),
   absent(AnnotationsContext, null),
   absent(CameraPublishContext, null),
   absent(CameraWheelContext, null),
   absent(CameraContext, null),
+  absent(CameraContributionsContext, []),
   absent(CanvasStackContext, null),
   absent(TrialDragContext, null),
   absent(ThemeContext, null),

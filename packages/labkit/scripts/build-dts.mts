@@ -52,6 +52,7 @@ const entries: Record<string, string> = {
   'canvas/index': 'src/canvas/index.ts',
   'layers/index': 'src/layers/index.ts',
   'loupe/index': 'src/loupe/index.ts',
+  'loupe/lite/index': 'src/loupe/lite/index.ts',
   'theme/index': 'src/theme/index.ts',
   'undo/index': 'src/undo/index.ts',
   'dragdrop/index': 'src/dragdrop/index.ts',

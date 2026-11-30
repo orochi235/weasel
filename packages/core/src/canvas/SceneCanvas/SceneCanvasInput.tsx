@@ -49,7 +49,7 @@ export type SceneCanvasInputOptions = StandardActionsProps & Pick<
   Props,
   | 'selectTool' | 'geometryProjection' | 'enableGestureDispatcher' | 'enableKeybindings'
   | 'claimKeys' | 'longPress' | 'modes' | 'versionCheck' | 'onClick' | 'onDoubleClick' | 'routing'
-  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues'
+  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook'
 >;
 
 /** What the content's bounds are read from, and the camera's ref they are published to. */
@@ -203,7 +203,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     getView: () => viewState.viewRef.current,
     getActiveToolId: () => p.tools.tools.active ?? null,
     probes: inspection.probes,
-  });
+  }, props.testHook ?? true);
 
   // Mounted only when passed: an empty default registered with the deps above would land
   // after, and over, a dep it registered (child effects run first). Absent

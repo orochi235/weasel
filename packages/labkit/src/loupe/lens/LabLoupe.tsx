@@ -1,43 +1,88 @@
 import { useLatest } from '@weasel-js/react';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
-import { useMemo, useReducer, useState } from 'react';
+import { useContext, useMemo, useReducer, useState } from 'react';
 import type { LabContribution } from '../../chrome/labTypes';
+import { LabLoupeSwitchContext } from '../../trial/loupeSwitch';
+import { LOUPE_FULL } from '../presets';
+import { LensRegionsContext } from '../regions/lensRegionContext';
+import { createLensRegions, type LensRegions } from '../regions/lensRegions';
+import { createRoutedSource } from '../regions/routedSource';
+import type { LensSource } from '../sources/lensSource';
 import { createCloneSource } from './cloneSource';
 import { LensActions } from './LensActions';
 import { LensOverlay } from './LensOverlay';
 import { createLensApi, useLensFocus } from './lensApi';
-import { createLensScene } from './lensScene';
-import type { LensSources } from './lensSource';
+import { addLensOps, applyLensOps, createLensScene } from './lensScene';
+import type { LensScene, LensSettings, LoupePoint } from './lensTypes';
 import { useFrameSchedule } from './useFrameSchedule';
 import { useLabBody } from './useLabBody';
-import { useLensRemeasure } from './useLensRemeasure';
+import { useLabSwitch } from './useLabSwitch';
+import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 
 /** A plain lab compares nothing, so the opposite preset clears a lens's comparison. */
 const NO_COMPARISON = () => null;
 
+/** A lab loupe's sources: each routed to the region under a lens's reticle, with `clone` where no region is Live. */
+export function createLabLoupeSources<C>(
+  regions: LensRegions<C>,
+  clone: LensSource<C>,
+): { live: LensSource<C> & Remeasurable; pixels: LensSource<C> & Remeasurable } {
+  return {
+    live: createRoutedSource(regions, 'live', clone),
+    pixels: createRoutedSource(regions, 'pixels', null),
+  };
+}
+
+/** A lens a lab loupe opens with: its body and reticle centers in lab-body px, and any settings besides the defaults. */
+export interface ParkedLens {
+  id: string;
+  body: LoupePoint;
+  reticle: LoupePoint;
+  settings?: Partial<LensSettings<null>>;
+}
+
+export interface LabLoupeProps {
+  /** Lenses parked when the loupe mounts, as one undo step. */
+  lenses?: readonly ParkedLens[];
+}
+
+export function createParkedScene(lenses: readonly ParkedLens[]): LensScene<null> {
+  const scene = createLensScene<null>();
+  const ops = lenses.flatMap((l) => addLensOps(scene, l.id, l, l.settings));
+  applyLensOps(scene, ops);
+  return scene;
+}
+
 /**
  * A lab's own lenses: the lens canvas over the lab body, the lens actions in the Loupe keymap (Alt+L), and its hint.
- * Each lens shows a copy of the trial under its reticle ({@link createCloneSource}). Lenses last as long as the lab
- * does and are never stored. Mount it with {@link labLoupe}.
+ * Each lens shows what the region under its reticle declares, and a copy of the trial there
+ * ({@link createCloneSource}) where none is declared. The trial toolbar's Loupe toggle latches a Glass lens to the
+ * pointer. Lenses last as long as the lab does and are never stored. Every `<Lab>` mounts it, as `LOUPE_FULL`.
  */
-export function LabLoupe() {
-  const [scene] = useState(createLensScene<null>);
+export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
+  const [scene] = useState(() => createParkedScene(lenses));
   const { body, bodyRef, frameRef, pointer, attachMarker } = useLabBody();
   const { focus, onFocusLens } = useLensFocus();
   const onFrame = useFrameSchedule();
-  const [live] = useState(() => createCloneSource<null>({ onFrame }));
-  const sources = useMemo<LensSources<null>>(() => ({ live }), [live]);
+  const regions = useContext(LensRegionsContext) as LensRegions<null> | null;
+  const lab = useContext(LabLoupeSwitchContext);
+  const [clone] = useState(() => createCloneSource<null>({ onFrame }));
+  const [sources] = useState(() =>
+    createLabLoupeSources(regions ?? createLensRegions<null>(), clone),
+  );
   const sourcesRef = useLatest(sources);
   const [api] = useState(() =>
     createLensApi(scene, { body: bodyRef, frame: frameRef, pointer, focus, sources: sourcesRef }),
   );
+  useLabSwitch(lab, api, sources);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const remeasured = useMemo(() => [live], [live]);
+  // Routing comes first, so a lens handed to the clone source is placed before the clone looks again.
+  const remeasured = useMemo(() => [sources.live, sources.pixels, clone], [sources, clone]);
   useLensRemeasure(remeasured, body, rerender);
 
   return (
     <>
-      <span hidden ref={attachMarker} />
+      <span hidden className="lk-lab-loupe" ref={attachMarker} />
       <LensOverlay scene={scene} sources={sources} onFocusLens={onFocusLens} />
       <LensActions api={api} bodyRef={bodyRef} opposite={NO_COMPARISON} />
       <KeymapHint className="lk-lab-loupe-hint" />
@@ -45,9 +90,10 @@ export function LabLoupe() {
   );
 }
 
-/** The lab chrome that mounts {@link LabLoupe}: `<Lab labChrome={[labLoupe]} />`. */
+/** {@link LOUPE_FULL} as a lab contribution, for a lab that mounts its loupe through `labChrome` with
+ *  `loupe={false}`. */
 export const labLoupe: LabContribution = {
-  id: 'lk-loupe',
+  id: LOUPE_FULL.id,
   region: 'overlay',
   render: () => <LabLoupe />,
 };

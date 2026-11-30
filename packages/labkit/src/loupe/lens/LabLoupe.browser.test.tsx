@@ -3,7 +3,7 @@ import 'windease/styles.css';
 import '../../styles.less';
 import { cleanup, waitFor } from '@testing-library/react';
 import { defineInstrument, Lab } from '@weasel-js/labkit';
-import { labLoupe, QUICK_TAP_MS } from '@weasel-js/labkit/loupe';
+import { QUICK_TAP_MS } from '@weasel-js/labkit/loupe';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -34,12 +34,14 @@ const Glyphs = defineInstrument<Record<string, never>, Record<string, never>>({
   ),
 });
 
-function mount() {
-  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} labChrome={[labLoupe]} />);
+/** Mounts the lab and waits for its loupe, which loads lazily: a pointer that moves before it is up goes unseen. */
+async function mount() {
+  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} />);
+  await waitFor(() => expect(document.querySelector('.lk-lab-loupe')).not.toBeNull());
 }
 
-test('a lab with labLoupe opens a lens on Alt+L, L that shows a copy of the trial under it', async () => {
-  mount();
+test('a lab opens a lens on Alt+L, L that shows a copy of the trial under it', async () => {
+  await mount();
   const art = await waitFor(() => {
     const el = document.querySelector('.lk-trial__body .lk-loupe-test-art');
     expect(el).not.toBeNull();
@@ -61,14 +63,14 @@ test('a lab with labLoupe opens a lens on Alt+L, L that shows a copy of the tria
   expect(copy.getBoundingClientRect().width).toBeGreaterThan(box.width);
 });
 
-test('a lab without labLoupe has no lens layer', async () => {
-  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} />);
+test('a lab told `loupe={false}` has no lens layer', async () => {
+  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} loupe={false} />);
   await waitFor(() => expect(document.querySelector('.lk-loupe-test-art')).not.toBeNull());
   expect(document.querySelector('.lk-lens-layer')).toBeNull();
 });
 
 test('F2 opens a lens over the pointer, carries it while held, and a tap closes it', async () => {
-  mount();
+  await mount();
   const text = await waitFor(() => {
     const el = document.querySelector('.lk-trial__body .lk-loupe-test-probe');
     expect(el).not.toBeNull();

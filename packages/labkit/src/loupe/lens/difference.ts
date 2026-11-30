@@ -2,7 +2,7 @@
  * The Difference view: which pixels of two captures differ, and how a lens
  * draws that enlarged about its reticle.
  */
-import type { LensCapture } from './lensSource';
+import type { LensCapture } from '../sources/lensSource';
 import { readBitmap } from './pixelGrid';
 
 /** What `diffPixels` produces. */

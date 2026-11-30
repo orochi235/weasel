@@ -8,10 +8,15 @@ import {
   useOptionalDepRegistry,
   type ViewApi,
 } from '@weasel-js/core';
-import { type RefObject, useEffect, useMemo } from 'react';
+import { createContext, type RefObject, useContext, useEffect, useMemo } from 'react';
 import { hostBox } from './hostBox';
 
 const NO_ENTRIES: ReadonlyMap<string, SurfaceContribution> = new Map();
+const NONE: readonly SurfaceContribution[] = [];
+
+/** Contributions every camera below installs after its own: what a host, such as a trial, puts on each of its
+ *  cameras. Pass a stable list. */
+export const CameraContributionsContext = createContext<readonly SurfaceContribution[]>(NONE);
 
 /** What {@link useCameraContributions} hands the camera's dispatcher. */
 export interface CameraContributionRouting {
@@ -21,18 +26,23 @@ export interface CameraContributionRouting {
 }
 
 /**
- * Install `contributions`' input roles on a camera: each one's actions in `registry`, its deps in the dep registry
+ * Install the input roles of `own` and of {@link CameraContributionsContext}'s contributions on a camera: each one's actions in `registry`, its deps in the dep registry
  * in scope, its bindings in the dispatcher's entries, and its layers' `hitTest`s as the affordances those bindings
  * target, the last registered hit first, in the camera's frame-local world. A camera draws nothing, so the layers'
  * painting, `attach`, the frame hooks, overlays, views, markers and menus are left alone.
  */
 export function useCameraContributions(
-  contributions: readonly SurfaceContribution[] | undefined,
+  own: readonly SurfaceContribution[] | undefined,
   registry: ActionsRegistry,
   camera: ViewApi,
   hostRef: RefObject<HTMLElement | null>,
 ): CameraContributionRouting {
   const depRegistry = useOptionalDepRegistry();
+  const inherited = useContext(CameraContributionsContext);
+  const contributions = useMemo(
+    () => (inherited.length === 0 ? own : [...(own ?? []), ...inherited]),
+    [own, inherited],
+  );
 
   useEffect(() => {
     if (!contributions) return;

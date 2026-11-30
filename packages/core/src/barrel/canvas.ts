@@ -23,6 +23,7 @@ export type { SceneCanvasActionProps } from '../canvas/SceneCanvas/actionProps';
 export type { SceneCanvasPointerProps } from '../canvas/SceneCanvas/pointerProps';
 export type { SceneCanvasToolProps } from '../canvas/SceneCanvas/toolProps';
 export type { SceneCanvasSampleProps } from '../canvas/SceneCanvas/sampleProps';
+export type { SceneCanvasDevProps } from '../canvas/SceneCanvas/devProps';
 export type { PagePaintedScene, SceneCanvasPaintedBy, WorkerPaintedScene, WorkerSceneSlot } from '../canvas/SceneCanvas/workerProps';
 export type { SceneCanvasGeometry } from '../canvas/SceneCanvas/geometryProps';
 export type { SceneCanvasIngestion } from '../canvas/SceneCanvas/ingestionProps';

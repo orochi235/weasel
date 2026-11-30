@@ -9,6 +9,7 @@ import type { ClockCapability } from '../clock/trialClock';
 import type { LabOver } from '../config/over';
 import type { ConfigRule, LeafRenderer } from '../config/types';
 import type { InstrumentList } from '../instrument/types';
+import type { LoupePreset } from '../loupe/presets';
 import type { LabDensity, LabMode, TrialRecord } from '../state/types';
 import type { TrialTool } from '../tools/types';
 import type { LabPage } from './LabSwitcher';
@@ -73,6 +74,9 @@ export interface LabBaseProps {
    *  `children` and `footer`, which stay the way a lab drops arbitrary content
    *  into those same two boxes. */
   labChrome?: readonly LabContribution[];
+  /** The loupe over the lab body, driven by every trial's Loupe toggle. Default `LOUPE_FULL`, the lens overlay;
+   *  `false` mounts none. */
+  loupe?: LoupePreset | false;
   /** Built-in contribution ids to drop. Throws on an id that is not there. */
   suppress?: readonly string[];
   /** Contribution ids whose buttons to hide while keeping what they bind: `['undo', 'redo']` takes every trial's

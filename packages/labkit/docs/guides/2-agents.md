@@ -232,7 +232,7 @@ visible from the code:
 - Adding a new layer type to canvas? Push a `CanvasLayer` into `instrument.canvas.layers`. See `src/canvas/AGENTS.md`.
 - Adding undoable actions beyond state changes? Call `ctx.emit('myEvent')` and list `'myEvent'` in `instrument.undo.snapshotOn`.
 - Letting users draw on the instrument? Declare `annotations.targets`; read the marks with `useAnnotations()`. See `docs/guides/1-recipes.md`.
-- Magnifying an instrument? Mount `<TrialLoupe>` from `@weasel-js/labkit/loupe` in its content — the canvas `render`, a stage's `overlay`, or around DOM content. See `src/loupe/AGENTS.md`.
+- Magnifying an instrument? The default lab loupe already shows it: a `<CanvasStack>` declares itself, and `<LensRegion render>` or `<LensRegion source>` from `@weasel-js/labkit/loupe` declares DOM content or a foreign canvas. Outside a lab, `<LiteLoupe>` from `@weasel-js/labkit/loupe/lite`. A lab that mounts its own `<LensOverlay>` passes `loupe={false}`. See `src/loupe/AGENTS.md`.
 - Adding a button or a panel to the trial? A `TrialContribution` on `instrument.chrome` or `<Lab chrome>` — not a fork of the region components.
 
 ### Property UI

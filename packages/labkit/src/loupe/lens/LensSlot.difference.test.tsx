@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
 import { LensSlot } from './LensSlot';
-import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 import { LENS_DEFAULTS, type LensIds } from './lensTypes';
 
 const painted = vi.hoisted(

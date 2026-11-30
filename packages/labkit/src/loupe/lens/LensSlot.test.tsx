@@ -3,9 +3,14 @@ import { type Action, ActionsProvider, useActionsRegistry } from '@weasel-js/cor
 import { makeMatchMedia } from '@weasel-js/core/testing/matchMedia';
 import { StrictMode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type {
+  LensSource,
+  LensSourceRequest,
+  LensSourceStatus,
+  LensSources,
+} from '../sources/lensSource';
 import { LensChrome } from './LensChrome';
 import { LensSlot } from './LensSlot';
-import type { LensSource, LensSourceRequest, LensSourceStatus, LensSources } from './lensSource';
 import {
   LENS_DEFAULTS,
   LENS_REST_MS,

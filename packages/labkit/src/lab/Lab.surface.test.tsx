@@ -144,7 +144,8 @@ describe('<Lab> surface provider', () => {
     }
     const { container } = await renderSettled(
       <Host>
-        <Lab instruments={[probeInstrument]} />
+        {/* The default loupe asks for a top buffer, which the lab lends itself under a host that offers none. */}
+        <Lab instruments={[probeInstrument]} loupe={false} />
       </Host>,
       { wrapper: withIcons },
     );

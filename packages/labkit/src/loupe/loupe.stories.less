@@ -1,0 +1,48 @@
+// Boxes the loupe stories set their subjects in. Stories only; nothing in the library imports this.
+.lk-story-loupe-canvas {
+  display: block;
+  width: 640px;
+  height: 320px;
+}
+
+.lk-story-loupe-gl {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// A positioned box a surfaceless lens overlay covers.
+.lk-story-loupe-host {
+  position: relative;
+  width: 640px;
+  height: 320px;
+  border: 1px solid var(--wzl-border);
+}
+
+// A region that fills the stack it sits in.
+.lk-story-loupe-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.lk-story-loupe-box {
+  width: 100%;
+  height: 100%;
+}
+
+.lk-story-loupe-stage {
+  transform-origin: 0 0;
+  padding: var(--wzl-space-3);
+}
+
+.lk-story-loupe-line {
+  margin: 0;
+  font-size: var(--wzl-font-size-2xs);
+  white-space: nowrap;
+}
+
+.lk-story-loupe-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-3);
+}

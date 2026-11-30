@@ -1,0 +1,103 @@
+import { act, render } from '@testing-library/react';
+import { screenToWorld, type View, viewToTransform } from '@weasel-js/core';
+import { loupeInnerView } from '@weasel-js/loupe';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { LensSourceRequest } from './lensSource';
+import { RenderSourcePortals } from './renderSource';
+import { createSceneSource, type SceneViewSource } from './sceneSource';
+
+const drawn = vi.hoisted(() => [] as { view: View; width: number; height: number }[]);
+
+vi.mock('@weasel-js/core', async (original) => ({
+  ...(await original<typeof import('@weasel-js/core')>()),
+  SceneViewCanvas: (props: { view: View; width: number; height: number }) => {
+    drawn.push(props);
+    return <canvas className="lk-loupe__canvas" />;
+  },
+}));
+
+const request: LensSourceRequest<null> = {
+  lensId: 'a',
+  reticle: { x: 130, y: 70 },
+  factor: 4,
+  size: { width: 80, height: 60 },
+  conditions: null,
+  dpr: 1,
+};
+
+function hostAt(left: number, top: number): HTMLElement {
+  const el = document.createElement('div');
+  el.getBoundingClientRect = () =>
+    ({
+      left,
+      top,
+      width: 200,
+      height: 100,
+      right: left + 200,
+      bottom: top + 100,
+      x: left,
+      y: top,
+    }) as DOMRect;
+  document.body.append(el);
+  return el;
+}
+
+const outer: View = { x: 10, y: -5, scale: { x: 2, y: 2 } };
+
+function specOf(view: View | (() => View)): SceneViewSource<unknown, string, unknown> {
+  return { scene: {} as never, view, drawOne: () => [] };
+}
+
+afterEach(() => {
+  drawn.length = 0;
+  document.body.replaceChildren();
+});
+
+describe('createSceneSource', () => {
+  it('re-renders the scene through a view centered on the reticle’s world point at factor × the outer zoom', () => {
+    const host = hostAt(100, 50);
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => specOf(outer),
+      host: () => host,
+    });
+    render(<RenderSourcePortals source={source} />);
+    const slot = document.createElement('div');
+    act(() => {
+      source.attach(slot, request);
+    });
+    expect(slot.querySelector('canvas')).not.toBeNull();
+    const [wx, wy] = screenToWorld(30, 20, viewToTransform(outer));
+    const expected = loupeInnerView(
+      { x: wx, y: wy },
+      outer,
+      { x: 0, y: 0, width: 80, height: 60 },
+      4,
+    );
+    expect(drawn.at(-1)).toMatchObject({ view: expected, width: 80, height: 60 });
+    expect(drawn.at(-1)?.view.scale).toEqual({ x: 8, y: 8 });
+  });
+
+  it('follows a camera given as a thunk while a lens is attached', () => {
+    const host = hostAt(0, 0);
+    let view = outer;
+    const frames: (() => void)[] = [];
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => specOf(() => view),
+      host: () => host,
+      onFrame: (run) => frames.push(run),
+    });
+    render(<RenderSourcePortals source={source} />);
+    const slot = document.createElement('div');
+    let handle!: ReturnType<typeof source.attach>;
+    act(() => {
+      handle = source.attach(slot, request);
+    });
+    act(() => frames.shift()?.());
+    view = { ...outer, x: 40 };
+    act(() => frames.shift()?.());
+    expect(drawn.at(-1)?.view.x).not.toBe(drawn[0].view.x);
+    act(() => handle.detach());
+    frames.shift()?.();
+    expect(frames).toHaveLength(0);
+  });
+});

@@ -1,0 +1,62 @@
+import { useLatest } from '@weasel-js/react';
+import { useEffect, useId, useMemo, useRef } from 'react';
+import type { LoupePoint } from '../lens/lensTypes';
+import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
+
+/** What a lite lens asks its source for: where it aims in client px, how far in, its box and the screen's density. */
+export interface LiteRequest {
+  reticle: LoupePoint;
+  factor: number;
+  width: number;
+  height: number;
+  dpr: number;
+}
+
+/** The request a lite lens sends, the same object until one of its values changes. */
+function useRequest({ reticle, factor, width, height, dpr }: LiteRequest) {
+  const lensId = useId();
+  const { x, y } = reticle;
+  return useMemo<LensSourceRequest<unknown>>(
+    () => ({
+      lensId,
+      reticle: { x, y },
+      factor,
+      size: { width, height },
+      conditions: null,
+      dpr,
+    }),
+    [lensId, x, y, factor, width, height, dpr],
+  );
+}
+
+/**
+ * Attaches `source` to `slot` while both are there, and sends it each new request. A new source, or a slot gone,
+ * detaches the old one first.
+ */
+export function useLiteSlot(
+  slot: HTMLElement | null,
+  source: LensSource<unknown> | null,
+  shown: LiteRequest,
+): void {
+  const request = useRequest(shown);
+  const requestRef = useLatest(request);
+  const handle = useRef<{ to: LensSourceHandle<unknown>; sent: LensSourceRequest<unknown> } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!slot || !source) return;
+    const sent = requestRef.current;
+    const to = source.attach(slot, sent);
+    handle.current = { to, sent };
+    return () => {
+      handle.current = null;
+      to.detach();
+    };
+  }, [slot, source, requestRef]);
+  useEffect(() => {
+    const h = handle.current;
+    if (!h || h.sent === request) return;
+    h.sent = request;
+    h.to.update(request);
+  }, [request]);
+}

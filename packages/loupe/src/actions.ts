@@ -52,6 +52,40 @@ export interface LoupeInputApi extends LoupeAimInput {
   pickAtPointer: () => void;
 }
 
+/** What the eyedropper's click does, read as {@link LoupeAimInput} is. */
+export interface LoupePickInput {
+  /** Whether the eyedropper is on. `loupe.pick` declines while it is not, and the click goes to whatever else
+   *  binds it. */
+  dropping: () => boolean;
+  /** Pick the color at the click's client point, or wherever the host last saw the pointer when the click carries
+   *  none. */
+  pick: (client: { x: number; y: number } | null) => void;
+}
+
+/**
+ * The eyedropper's click, `loupe.pick`. Hotkey scope, so while the eyedropper is on a click picks rather than
+ * reaching the active tool of the dispatcher it is registered on.
+ */
+export function createLoupePickAction(input: LoupePickInput): Action {
+  return defineAction({
+    id: LOUPE_PICK_ID,
+    label: 'Pick color (eyedropper)',
+    group: 'loupe',
+    scope: 'hotkey',
+    defaultBinding: [
+      { spec: { kind: 'click', mods: ANY_MODS }, opts: { id: `${LOUPE_PICK_ID}.click` } },
+    ],
+    enabled: () => (input.dropping() ? true : 'not-applicable'),
+    invoker: {
+      timing: 'immediate',
+      run(_deps, params) {
+        const { clientX, clientY } = params ?? {};
+        input.pick(clientX === undefined || clientY === undefined ? null : { x: clientX, y: clientY });
+      },
+    },
+  });
+}
+
 /**
  * The loupe's aim: `loupe.aim` follows the pointer over the host, pressed or
  * not, and `loupe.leave` learns when it goes. Whether a press freezes the aim
@@ -134,25 +168,10 @@ export function createLoupeActions(
 
   const [aim, leave] = createLoupeAimActions(input);
 
-  // Hotkey scope, so while the eyedropper is on a click picks rather than
-  // reaching the trial's active tool. It reads the pointer the hover last
-  // reported, which is the host's own px; a click carries only world points.
-  const pick: Action = {
-    id: LOUPE_PICK_ID,
-    label: 'Pick color (eyedropper)',
-    group: 'loupe',
-    scope: 'hotkey',
-    defaultBinding: [
-      { spec: { kind: 'click', mods: ANY_MODS }, opts: { id: `${LOUPE_PICK_ID}.click` } },
-    ],
-    enabled: () => (input.dropping() ? true : 'not-applicable'),
-    invoker: {
-      timing: 'immediate',
-      run() {
-        input.pickAtPointer();
-      },
-    },
-  };
+  const pick = createLoupePickAction({
+    dropping: input.dropping,
+    pick: () => input.pickAtPointer(),
+  });
 
   if (peekKey === null) return [aim, leave, magnify, pick];
 

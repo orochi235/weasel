@@ -5,15 +5,19 @@ import {
   type CSSProperties,
   type ReactNode,
   type RefObject,
+  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import type { Point, ViewTransform2D } from '../instrument/types';
+import { useFrameSchedule } from '../loupe/lens/useFrameSchedule';
+import { LensRegionsContext, useLensRegion } from '../loupe/regions/lensRegionContext';
+import { createStackSource } from '../loupe/sources/stackSource';
 import { normalize2DView } from '../state/view';
 import { CameraContext, CameraInput, CameraScope, useCameraView } from './CameraInput';
-import { CanvasStackContext } from './CanvasStackContext';
+import { CanvasStackContext, type CanvasStackContextValue } from './CanvasStackContext';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { embedScale } from './hostBox';
 import { LinkedCursor } from './LinkedCursor';
@@ -139,6 +143,26 @@ function useWorldFrame(spec: WorldSpec | undefined, size: ViewportSize) {
   return { spec: stable, frame };
 }
 
+/** Declares the stack as a lens region while a lab's regions are around it: a Live lens re-runs its layers, a Pixels
+ *  lens enlarges what it presented. */
+function useStackRegion(
+  element: RefObject<HTMLElement | null>,
+  value: CanvasStackContextValue,
+): void {
+  const regions = useContext(LensRegionsContext);
+  const onFrame = useFrameSchedule();
+  const latest = useLatest(value);
+  const sources = useMemo(() => {
+    if (!regions) return null;
+    const stack = () => latest.current;
+    return {
+      live: createStackSource<unknown>({ onFrame, stack, mode: 'vector' }),
+      pixels: createStackSource<unknown>({ onFrame, stack, mode: 'pixel' }),
+    };
+  }, [regions, onFrame, latest]);
+  useLensRegion(element, sources);
+}
+
 /** Stacks one `<canvas>` per layer and drives them from a shared view, so a
  *  layer that changes rarely is not redrawn with one that changes every frame.
  *  Handles sizing and device pixel ratio; pan and zoom route through weasel's
@@ -213,6 +237,8 @@ export function CanvasStack({
     }),
     [view, frame, size, layers, spec, ticks],
   );
+
+  useStackRegion(containerRef, ctxValue);
 
   const containerStyle: CSSProperties = { width, height };
   const canvasPx = {

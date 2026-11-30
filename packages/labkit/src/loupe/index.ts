@@ -11,19 +11,12 @@ export type {
 } from '@weasel-js/loupe';
 export { createCanvasSource, loupeExtent, placeBand } from '@weasel-js/loupe';
 export type { LoupeKitSettings } from '../kitSettings';
-export type { CanvasLoupeProps } from './CanvasLoupe';
-export { CanvasLoupe } from './CanvasLoupe';
 export type { LensCamera, SourceRect } from './canvasLens';
 export { drawCanvasLens, lensCamera, lensSourceRect, stackSources } from './canvasLens';
-export type { DomLoupeProps } from './DomLoupe';
-export { DomLoupe } from './DomLoupe';
-export type { LoupeBubbleProps } from './LoupeBubble';
-export { LoupeBubble } from './LoupeBubble';
-export type { LoupeGesturesProps } from './LoupeGestures';
-export { LoupeGestures } from './LoupeGestures';
 export type { CloneSource, CloneSourceOptions } from './lens/cloneSource';
 export { createCloneSource } from './lens/cloneSource';
-export { LabLoupe, labLoupe } from './lens/LabLoupe';
+export type { LabLoupeProps, ParkedLens } from './lens/LabLoupe';
+export { createLabLoupeSources, LabLoupe, labLoupe } from './lens/LabLoupe';
 export type { LensActionsProps } from './lens/LensActions';
 export { LensActions } from './lens/LensActions';
 export type { LensAttachment, LensOverlayProps, LensReadoutProps } from './lens/LensOverlay';
@@ -37,10 +30,11 @@ export {
   LENS_KEYS,
   LOUPE_LEADER,
   MAX_LENSES,
+  openGlass,
   QUICK_KEY,
   QUICK_TAP_MS,
 } from './lens/lensActionDefs';
-export type { LensApiRefs } from './lens/lensApi';
+export type { LensApi, LensApiRefs } from './lens/lensApi';
 export { createLensApi, lensClient, useLensFocus } from './lens/lensApi';
 export {
   addLensOps,
@@ -53,18 +47,6 @@ export {
   setLensOps,
   settingsOf,
 } from './lens/lensScene';
-export type {
-  LensCapture,
-  LensDescribeContext,
-  LensResolution,
-  LensSlotProps,
-  LensSource,
-  LensSourceHandle,
-  LensSourceRequest,
-  LensSourceStatus,
-  LensSources,
-} from './lens/lensSource';
-export { requestsOf, resolveSource, unavailableText } from './lens/lensSource';
 export type {
   LensAim,
   LensBodyData,
@@ -85,22 +67,16 @@ export {
   LENS_REST_MS,
 } from './lens/lensTypes';
 export { readBitmap } from './lens/pixelGrid';
-export type { LensProbe } from './lens/probeUnderLens';
-export { probeUnderLens } from './lens/probeUnderLens';
 export { useCaptureDelay } from './lens/useCaptureDelay';
 export { useFrameSchedule } from './lens/useFrameSchedule';
 export type { LabBody } from './lens/useLabBody';
 export { useLabBody } from './lens/useLabBody';
 export type { Remeasurable } from './lens/useLensRemeasure';
 export { useLensRemeasure } from './lens/useLensRemeasure';
-export type { SceneLoupeProps, SceneViewSource } from './SceneLoupe';
-export { SceneLoupe } from './SceneLoupe';
-export type { SourceLoupeProps } from './SourceLoupe';
-export { SourceLoupe } from './SourceLoupe';
-export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
-export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
-export type { TrialLoupeProps } from './TrialLoupe';
-export { TrialLoupe } from './TrialLoupe';
+export type { LoupeBubbleProps } from './lite/LoupeBubble';
+export { LoupeBubble } from './lite/LoupeBubble';
+export type { LoupeGesturesProps } from './lite/LoupeGestures';
+export { LoupeGestures } from './lite/LoupeGestures';
 export type {
   LoupeLens,
   LoupeOptions,
@@ -109,7 +85,40 @@ export type {
   LoupeRenderArgs,
   LoupeShape,
   ResolvedLoupe,
-} from './types';
-export { LOUPE_DEFAULTS, resolveLoupe } from './types';
-export type { LoupeState, UseLoupeOptions } from './useLoupe';
-export { useLoupe } from './useLoupe';
+} from './lite/types';
+export { LOUPE_DEFAULTS, resolveLoupe } from './lite/types';
+export type { LoupeState, UseLoupeOptions } from './lite/useLoupe';
+export { useLoupe } from './lite/useLoupe';
+export type { LoupePreset } from './presets';
+export { createFullLoupe, LOUPE_FULL } from './presets';
+export type { LensRegionProps } from './regions/LensRegion';
+export { LensRegion } from './regions/LensRegion';
+export { LensRegionsContext, useLensRegion } from './regions/lensRegionContext';
+export type { LensRegionEntry, LensRegions } from './regions/lensRegions';
+export { createLensRegions } from './regions/lensRegions';
+export type { LensProbe } from './regions/probeUnderLens';
+export { probeUnderLens } from './regions/probeUnderLens';
+export { createRoutedSource } from './regions/routedSource';
+export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
+export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+export type {
+  LensCapture,
+  LensDescribeContext,
+  LensResolution,
+  LensSlotProps,
+  LensSource,
+  LensSourceHandle,
+  LensSourceRequest,
+  LensSourceStatus,
+  LensSources,
+} from './sources/lensSource';
+export { requestsOf, resolveSource, unavailableText } from './sources/lensSource';
+export type { PixelSourceOptions } from './sources/pixelSource';
+export { createPixelSource } from './sources/pixelSource';
+export type { DomLensOptions, RenderSource } from './sources/renderSource';
+export { createRenderSource, domLensContent, RenderSourcePortals } from './sources/renderSource';
+export { sampleOf } from './sources/sampling';
+export type { SceneSourceOptions, SceneViewSource } from './sources/sceneSource';
+export { createSceneSource, sceneLensView } from './sources/sceneSource';
+export type { StackSourceOptions } from './sources/stackSource';
+export { createStackSource } from './sources/stackSource';

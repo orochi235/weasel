@@ -1,0 +1,77 @@
+import { fixedSeat } from '@weasel-js/gestures';
+import { watchDevicePixelRatio } from '@weasel-js/react';
+import { canvasToClient, clientToCanvas } from '@weasel-js/routing';
+import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
+import { labBodyOf } from '../../lab/labBody';
+import type { LoupePoint } from '../lens/lensTypes';
+
+/** Where a lite lens is drawn, measured off the host after each render that moves it. */
+export interface LitePlacement {
+  /** The element the bubble renders into: the lab body around the host, else the nearest portal host. */
+  into: HTMLElement;
+  /** Whether the bubble is fixed to the viewport, as it is outside a lab. */
+  fixed: boolean;
+  /** The lens's center in `into`'s px, or in the fixed seat's when `fixed`. */
+  aim: LoupePoint;
+  /** What the lens shows, in client px. */
+  reticle: LoupePoint;
+  dpr: number;
+}
+
+/** `p`, a point in `host`'s own px, in client px. */
+export function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoint {
+  if (!host) return p;
+  const [x, y] = canvasToClient(host, p.x, p.y);
+  return { x, y };
+}
+
+/** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn, at `density`, the last
+ *  one the display reported, or the host window's own before any report. */
+function placementOf(
+  host: HTMLElement,
+  center: LoupePoint,
+  shows: LoupePoint,
+  density: number | null,
+): LitePlacement {
+  const client = clientPointIn(host, center);
+  const reticle = clientPointIn(host, shows);
+  const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+  const body = labBodyOf(host);
+  if (body) {
+    const [x, y] = clientToCanvas(body, client.x, client.y);
+    return { into: body, fixed: false, aim: { x, y }, reticle, dpr };
+  }
+  const seat = fixedSeat(host);
+  const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
+  return { into: seat.host, fixed: true, aim, reticle, dpr };
+}
+
+/** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
+ *  when the display's density changes under a still lens. */
+export function useLitePlacement(
+  host: RefObject<HTMLElement | null>,
+  visible: boolean,
+  center: LoupePoint,
+  shows: LoupePoint,
+): LitePlacement | null {
+  const [placement, setPlacement] = useState<LitePlacement | null>(null);
+  const [density, setDensity] = useState<number | null>(null);
+  const { x: cx, y: cy } = center;
+  const { x: sx, y: sy } = shows;
+  useEffect(() => {
+    if (!visible) return;
+    const view = host.current?.ownerDocument.defaultView;
+    const off = watchDevicePixelRatio(setDensity, view);
+    return () => {
+      off();
+      setDensity(null);
+    };
+  }, [host, visible]);
+  useLayoutEffect(() => {
+    const el = host.current;
+    const placed =
+      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density) : null;
+    setPlacement(placed);
+  }, [host, visible, cx, cy, sx, sy, density]);
+  return placement;
+}
