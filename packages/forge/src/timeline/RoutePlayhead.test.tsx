@@ -65,6 +65,15 @@ describe('RoutePlayhead', () => {
     expect(a.clock.elapsed).toBe(2000);
   });
 
+  it('leaves a clock paused between whole ms where it is when the hash changes to the time it shows', () => {
+    a.clock.seek(1234.567);
+    history.replaceState(null, '', '#/a');
+    render(<RoutePlayhead />);
+    expect(location.hash).toBe('#/a?t=1.235');
+    go('#/a?t=1.235');
+    expect(a.clock.elapsed).toBe(1234.567);
+  });
+
   it('never writes its playhead into another story’s hash', () => {
     history.replaceState(null, '', '#/a');
     render(<RoutePlayhead />);
