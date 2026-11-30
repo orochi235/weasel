@@ -1,0 +1,496 @@
+{
+ "run": 75,
+ "area": "core.canvas.part1_1",
+ "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "on": "main",
+ "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "size": 16,
+ "started": "2026-11-30T14:44:08.275Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts",
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts",
+      "packages/core/src/canvas/pickWalk.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterPickSource.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts",
+      "packages/core/src/canvas/buildSceneTree.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts",
+      "packages/core/src/canvas/buildSceneLayer.adapters.test.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneLayer.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/NodeShape.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/NodeShape.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] adapter picks a composing child at its local pose (scope): fixed 3442a267cf",
+     "sha": "3442a267cf"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] spread copy makes every pick memo miss (scope): fixed 7d59675b0c",
+     "sha": "7d59675b0c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] spread copy drops prototype `hidden`/`locked` getters (scope): fixed 7d59675b0c",
+     "sha": "7d59675b0c"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] adapter pick walk has no cycle guard (scope): fixed 0506f84dd8",
+     "sha": "0506f84dd8"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] adapter pick order ignores scene-layer order (scope): fixed 31c4a8d20d. Candidates now go layer by layer in `getLayers` order, which matches `renderOrderNodes`. A view's `layerOrder` is still not applied to pick order, and the scene source doesn't apply it either.",
+     "sha": "31c4a8d20d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] adapter pick ignores layer locks (scope): fixed 3e07d1df8c",
+     "sha": "3e07d1df8c"
+    },
+    {
+     "id": "D24",
+     "verdict": "not a defect",
+     "line": "[D24] a layer with no `visible` field is treated as hidden (scope): not a defect. `buildSceneTree` paints only layers whose `visible` is truthy, so the pick path agrees with the adapter's own paint path. `HierarchicalAdapter`/`PickAdapter` also type `visible` as a required boolean.",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] a view's layer gate replaces the adapter's hidden-layer check (scope): fixed d73d238f29",
+     "sha": "d73d238f29"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] derived dependency read at its local pose when nodes have no `parent` and the adapter has no `getParent` (scope): fixed d5beff0092",
+     "sha": "d5beff0092"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] the `Object.create` toPose shim breaks `#private` fields and caches on `this` (scope): fixed 5ea997c137. Note: in this commit alone, `buildSceneLayer.objects.test.ts` is an empty suite; the next commit fills it.",
+     "sha": "5ea997c137"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] objects path picks the LOD rung from the undrawn pose (scope): fixed 10fbc5604d",
+     "sha": "10fbc5604d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] objects path culls a coarser rung by its full-paint box (scope): fixed f0f63b03dc",
+     "sha": "f0f63b03dc"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] objects path paints hidden nodes (scope): fixed 14ae19b7ef",
+     "sha": "14ae19b7ef"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] `recordDebug` dereferences a missing pose (scope): fixed 4b33b598a1",
+     "sha": "4b33b598a1"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] painter memo keyed on `data` alone, so a kind change keeps the old painter (scope): fixed 2993fae040",
+     "sha": "2993fae040"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] flipped rect's trim measured differently with and without a pose frame (scope): fixed 599085ed30. The renderer strokes a flipped rect starting from its stored corner (`rectToContour(x, y, w, h)`). So the no-frame path was the wrong one: it now measures along the raw rect too, rather than normalizing the framed path as the finding suggested.",
+     "sha": "599085ed30"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour75-core.canvas.part1_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2739,
+     "total": 2739
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 6.354721600000001,
+   "minutes": 47.00165
+  },
+  {
+   "n": 2,
+   "on": "1c67223106e7f7d82d206c63521c1d8aaf3fea30",
+   "defects": [
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/accentColor.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/accentColor.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/accentColor.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/canvas/accentColor.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/accentColor.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/PickHud.tsx",
+      "packages/core/src/canvas/SceneCanvas/DevHuds.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/PickHud.tsx",
+      "packages/core/src/canvas/useHudPointer.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/adapterDerivedPath.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/affordanceAt.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/ambientContributions.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/Canvas.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/DrawCanvas.tsx",
+      "packages/core/src/core/layers/render.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] Theme switched by `data-theme` or any other non-`data-wzl-` attribute not heard (scour): fixed f26cc094ed. This was my own call, recorded in `docs/unruled.md`: `watchThemeOf` now hears any attribute except `width`, `height`, `title`, `tabindex`, and `aria-*`.",
+     "sha": "f26cc094ed"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] Inline `color-scheme` change not heard (scour): fixed f26cc094ed",
+     "sha": "f26cc094ed"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Canvas's own `--wzl-surface-width`/`--wzl-surface-height` counted as a theme change on every resize (scour): fixed f26cc094ed",
+     "sha": "f26cc094ed"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `watchThemeOf` keeps watching the first element after the canvas element is replaced or moved (scour): fixed 0790f856e9",
+     "sha": "0790f856e9"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] Stylesheet watch misses shadow-root `<style>`/`<link>` changes (scour): fixed 0790f856e9",
+     "sha": "0790f856e9"
+    },
+    {
+     "id": "D7",
+     "verdict": "not a defect",
+     "line": "[D7] PickHud picks through the surface camera over a `CanvasView` (scour): not a defect (no longer applies). `DevHuds` now resolves the view under the point through the view registry and passes its `viewId` to `pickEveryIn`/`pickBestIn`.",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] PickHud list goes stale when the scene changes under a still pointer (scour): fixed 5bb5c5da20. This adds an optional `version` prop to `PickHud`, with a `minor` changeset.",
+     "sha": "5bb5c5da20"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] Adapter-resolved dependencies have no `children`, so a group operand vanishes (scour): fixed 19a3dbff0c",
+     "sha": "19a3dbff0c"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] `anchorStateFrom` passes the empty \"not editing\" id through as an edited id (scour): fixed 85498848b6",
+     "sha": "85498848b6"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] `useWithProvidedAmbient` duplicates `withOverrides` (scour): fixed 583a2b852e",
+     "sha": "583a2b852e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] Canvas leaves its helpers and debug sink in the caller's refs after unmount (scour): fixed 83e75000d7",
+     "sha": "83e75000d7"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] `IDENTITY_VIEW` defined three times (scour): fixed 64609ecf0e. It moved to `core/viewport/view.ts`, and `CanvasView`, `useViewAim`, and `useSceneCanvasHandle` now import it from there.",
+     "sha": "64609ecf0e"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour75-core.canvas.part1_1-b2",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2770,
+     "total": 2770
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.4829420000000004,
+   "minutes": 26.20695
+  },
+  {
+   "n": 3,
+   "on": "ead1839f07248468bf1b0b902ea521350728d177",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/GestureReason.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/GestureReason.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/GestureReason.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] With `atPointer`, the reason tag stays hidden until the pointer moves (scour): fixed 6c62b5f741",
+     "sha": "6c62b5f741"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] A `<CanvasView>`'s reason ignores the surface's own `clientToWorld` (scour): fixed 987cf39648",
+     "sha": "987cf39648"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] The reason tag runs off the window's right or bottom edge (scour): fixed 681c929c2c",
+     "sha": "681c929c2c"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour75-core.canvas.part1_1-b3",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2539,
+     "total": 2539
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 0.9731772000000001,
+   "minutes": 14.349683333333333
+  }
+ ],
+ "finished": "2026-11-30T17:07:22.514Z",
+ "stopped": true,
+ "relanded": "2026-11-30T17:07:44.494Z"
+}
