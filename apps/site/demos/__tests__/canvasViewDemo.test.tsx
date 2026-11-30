@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
-import { CanvasViewDemo, makeRandomScene, pipView, PIP } from '../CanvasViewDemo';
+import { CanvasViewDemo, makeRandomScene, OVERVIEW, OVERVIEW_SIZE, pipView, PIP } from '../CanvasViewDemo';
 
 describe('CanvasViewDemo PiP', () => {
   it('lenses a slice of the world that holds scene content', () => {
@@ -53,5 +53,18 @@ describe('CanvasViewDemo routing', () => {
     expect(container.textContent).toMatch(/pip → /);
     moveTo(canvas, 600 - 100, 50);
     expect(container.textContent).toMatch(/canvas → \(500, 50\)/);
+  });
+
+  it('fits every randomly placed node inside the overview', () => {
+    const right = OVERVIEW.x + OVERVIEW_SIZE.width / OVERVIEW.scale.x;
+    const bottom = OVERVIEW.y + OVERVIEW_SIZE.height / OVERVIEW.scale.y;
+    for (let run = 0; run < 20; run++) {
+      for (const { pose } of makeRandomScene()) {
+        expect(pose.x).toBeGreaterThanOrEqual(OVERVIEW.x);
+        expect(pose.y).toBeGreaterThanOrEqual(OVERVIEW.y);
+        expect(pose.x + pose.width).toBeLessThanOrEqual(right);
+        expect(pose.y + pose.height).toBeLessThanOrEqual(bottom);
+      }
+    }
   });
 });
