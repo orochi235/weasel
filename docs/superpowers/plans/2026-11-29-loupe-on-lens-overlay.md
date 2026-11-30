@@ -1,6 +1,6 @@
 # Loupe on LensOverlay Implementation Plan
 
-> **Unbuilt (2026-11-29).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Nothing below has landed.
+> **Partly built (2026-11-30).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Tasks 0–8 are built; Task 9 onward is not.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
