@@ -112,3 +112,14 @@ describe('Make Boolean Group across layers', () => {
     expect(scene.roots).toEqual(before);
   });
 });
+
+describe('Make Boolean Group availability', () => {
+  it('mints no id while it is only asked whether it can run', () => {
+    const { scene, back, front } = makeScene();
+    let minted = 0;
+    const mint = scene.mintId.bind(scene);
+    scene.mintId = () => { minted++; return mint(); };
+    expect(makeBooleanGroupAction.enabled!({ scene, operands: selectionOf([front, back]) } as never)).toBe(true);
+    expect(minted).toBe(0);
+  });
+});
