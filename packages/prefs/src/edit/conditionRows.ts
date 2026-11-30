@@ -155,6 +155,10 @@ export function rowAt(at: ConditionLeaf, was?: TestRow): TestRow {
     const values = [moved.test.is, moved.test.isNot, ...(moved.test.in ?? [])].filter((v) => v !== undefined);
     const fits = leaf.kind !== 'enum' || values.every((v) => options.includes(v as string));
     if (fits && operatorsOf(moved.test).length > 0 && clausesOf(moved, leaf) !== undefined) return moved;
+    // A set or unset row stays one where the leaf offers it.
+    if (operatorsOf(moved.test).length === 0 && comparisonsFor(leaf).includes(was.negated ? 'unset' : 'set')) {
+      return { test: read, negated: was.negated };
+    }
   }
   return withComparison({ test: read, negated: false }, leaf, comparisonsFor(leaf)[0]!);
 }

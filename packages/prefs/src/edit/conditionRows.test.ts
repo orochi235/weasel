@@ -81,6 +81,7 @@ describe('the comparisons a leaf\'s kind offers', () => {
     expect(at({ path: 'count2', leaf: count }, { path: 'count', atMost: 3 })).toEqual({ path: 'count2', atMost: 3 });
     expect(at({ path: 'mode', leaf: mode }, { path: 'count', atMost: 3 })).toEqual({ path: 'mode', is: 'a' });
     expect(at({ path: 'mode', leaf: mode }, { path: 'other', is: 'zzz' })).toEqual({ path: 'mode', is: 'a' });
+    expect(rowCondition(rowAt({ path: 'title', leaf: title }, row({ path: 'author' }, true)))).toEqual({ not: { path: 'title' } });
   });
 });
 
