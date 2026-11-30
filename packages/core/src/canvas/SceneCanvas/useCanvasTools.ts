@@ -107,10 +107,10 @@ export function useCanvasTools(args: {
   );
 
   const [warnedSeeds] = useState(() => new Set<string>());
-  const seed = seedOf(defaultActiveTool, registry, enabled, warnedSeeds);
+  // A takeover owns the active tool, so defaultActiveTool is ignored there rather than checked against this registry.
+  const seed = takeover ? undefined : seedOf(defaultActiveTool, registry, enabled, warnedSeeds);
   const internal = useTools({
-    // A takeover owns the active tool, so defaultActiveTool is ignored there rather than checked against this registry.
-    active: (takeover ? undefined : seed) ?? ('select' in registry ? 'select' : null),
+    active: seed ?? ('select' in registry ? 'select' : null),
     registry,
     ...(mergedAmbient.length ? { ambient: mergedAmbient } : {}),
     ...(modes ? { modes } : {}),

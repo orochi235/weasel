@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import { SceneCanvas } from '../SceneCanvas';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import type { Tool, ToolsApi } from '../../tools/overlayBinding';
+import { type Tool, type ToolsApi, useTools } from '../../tools/overlayBinding';
 import type { FeaturePreset } from './features';
 import { WeaselProvider } from '../../WeaselProvider';
 
@@ -31,6 +31,23 @@ describe('useCanvasTools', () => {
     )).not.toThrow();
     expect(tools!.active).not.toBe('widget');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('defaultActiveTool "widget"'));
+    warn.mockRestore();
+  });
+
+  it("does not say a takeover's canvas starts without a defaultActiveTool it ignores", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const widget = {
+      id: 'widget', eligibility: {},
+      bindings: [{ spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } }],
+    } as unknown as Tool;
+    const preset: FeaturePreset = { id: 'widgets', tools: [widget] };
+    function Takeover() {
+      const scene = createScene<unknown, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+      const tools = useTools({ active: null, registry: {} });
+      return <SceneCanvas scene={scene} layers={{}} width={400} height={300} tools={tools} features={[preset]} defaultActiveTool="widget" />;
+    }
+    render(<WeaselProvider><Takeover /></WeaselProvider>);
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('starting without it'));
     warn.mockRestore();
   });
 });
