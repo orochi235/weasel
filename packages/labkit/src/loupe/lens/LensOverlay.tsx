@@ -25,6 +25,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useSurfaceCanvas, useSurfaceOptional } from '../../surface/useSurfaceTile';
+import type { LensDescribeContext, LensSlotProps, LensSources } from '../sources/lensSource';
 import { createSeamPreview, type SeamPreview, seamAction, seamLayer, seamOf } from './compare';
 import { LensChrome } from './LensChrome';
 import { LensSlot } from './LensSlot';
@@ -33,7 +34,6 @@ import { sceneToClient } from './lensApi';
 import { HANDLE_SLOP, hitBoxesOf, interiorOf, type LensHitBox } from './lensHitBoxes';
 import { applyLensOps, lensClosure, lensesOf, settingsOf } from './lensScene';
 import { RIM_PX } from './lensShapes';
-import type { LensDescribeContext, LensSlotProps, LensSources } from './lensSource';
 import type { LensIds, LensNodeData, LensScene, LoupePoint } from './lensTypes';
 import { reticleFollower } from './reticleFollower';
 import { ScopeOf } from './ScopeOf';

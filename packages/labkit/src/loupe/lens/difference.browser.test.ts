@@ -1,6 +1,6 @@
 import { paintDifference } from '@weasel-js/labkit/testing/lens';
 import { expect, test } from 'vitest';
-import type { LensCapture } from './lensSource';
+import type { LensCapture } from '../sources/lensSource';
 
 // What `paintDifference` puts on a canvas — the crop about the reticle, the
 // nearest-neighbor enlargement, and the lit and dimmed pixels — is only

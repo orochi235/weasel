@@ -1,6 +1,6 @@
-import type { LensSource } from '../lens/lensSource';
 import type { LoupePoint } from '../lens/lensTypes';
 import type { LensRegions } from '../regions/lensRegions';
+import type { LensSource } from '../sources/lensSource';
 
 /**
  * The source the region under `client` offers a lite lens: its Live source, else its Pixels one, walking out from

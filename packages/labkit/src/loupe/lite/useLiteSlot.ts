@@ -1,7 +1,7 @@
 import { useLatest } from '@weasel-js/react';
 import { useEffect, useMemo, useRef } from 'react';
-import type { LensSource, LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
 import type { LoupePoint } from '../lens/lensTypes';
+import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 
 /** What a lite lens asks its source for: where it aims in client px, how far in, its box and the screen's density. */
 export interface LiteRequest {

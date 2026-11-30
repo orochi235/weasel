@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LensSource, LensSourceRequest } from '../lens/lensSource';
-import { LENS_COPY_ATTR } from '../lens/probeUnderLens';
+import type { LensSource, LensSourceRequest } from '../sources/lensSource';
 import { createLensRegions } from './lensRegions';
+import { LENS_COPY_ATTR } from './probeUnderLens';
 import { createRoutedSource, noRegionOffers } from './routedSource';
 
 interface Fake extends LensSource<null> {

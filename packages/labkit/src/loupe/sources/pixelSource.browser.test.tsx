@@ -2,8 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import '../../styles.less';
 import { type CanvasSource, createCanvasSource } from '@weasel-js/loupe';
 import { afterEach, expect, test } from 'vitest';
-import type { LensCapture, LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
 import type { LoupeSource } from '../sourceLens';
+import type { LensCapture, LensSourceHandle, LensSourceRequest } from './lensSource';
 import { createPixelSource } from './pixelSource';
 
 // A foreign WebGL canvas — one labkit neither created nor draws — read by a

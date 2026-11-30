@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { LensSource, LensSourceRequest, LensSources } from '../sources/lensSource';
 import { LensChrome } from './LensChrome';
 import { LensSlot } from './LensSlot';
-import type { LensSource, LensSourceRequest, LensSources } from './lensSource';
 import { LENS_DEFAULTS, type LensIds, type LensSettings } from './lensTypes';
 import { GRID_NEEDS } from './pixelGrid';
 

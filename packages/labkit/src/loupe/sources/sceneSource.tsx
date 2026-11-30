@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/core';
 import { loupeInnerView } from '@weasel-js/loupe';
 import { deepEqual } from '@weasel-js/registry';
-import type { LensSourceRequest } from '../lens/lensSource';
+import type { LensSourceRequest } from './lensSource';
 import { createRenderSource, type RenderSource } from './renderSource';
 
 /** A `@weasel-js/core` scene to magnify: what a lens over a host with no `<CanvasStack>` of its own re-renders. */

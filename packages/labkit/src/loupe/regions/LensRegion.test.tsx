@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
+import type { LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { LensRegion } from './LensRegion';
 import { LensRegionsContext } from './lensRegionContext';
 import { createLensRegions, type LensRegions } from './lensRegions';

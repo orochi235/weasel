@@ -2,9 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { type ReactNode, useRef } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { LensSource, LensSourceRequest } from '../lens/lensSource';
 import { LensRegionsContext, useLensRegion } from '../regions/lensRegionContext';
 import { createLensRegions } from '../regions/lensRegions';
+import type { LensSource, LensSourceRequest } from '../sources/lensSource';
 import { createPixelSource } from '../sources/pixelSource';
 import { LiteLoupe, type LiteLoupeProps } from './LiteLoupe';
 

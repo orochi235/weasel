@@ -1,4 +1,4 @@
-import type { LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
+import type { LensSourceHandle, LensSourceRequest } from './lensSource';
 
 /** One lens slot's canvas, painted by `paint` on the next visible frame after each request, and on every frame after
  *  that while `continuous` says so. */

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { probeUnderLens } from '../regions/probeUnderLens';
+import type { LensSourceRequest } from '../sources/lensSource';
 import { createCloneSource } from './cloneSource';
-import type { LensSourceRequest } from './lensSource';
-import { probeUnderLens } from './probeUnderLens';
 
 const request = (over: Partial<LensSourceRequest<null>> = {}): LensSourceRequest<null> => ({
   lensId: 'lens-0',

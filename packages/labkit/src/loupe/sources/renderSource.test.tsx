@@ -2,8 +2,8 @@ import { act, render } from '@testing-library/react';
 import { createContext, useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { labZoomAt } from '../../canvas/camera';
-import type { LensSourceRequest } from '../lens/lensSource';
 import type { LoupeRenderArgs } from '../lite/types';
+import type { LensSourceRequest } from './lensSource';
 import { createRenderSource, domLensContent, RenderSourcePortals } from './renderSource';
 
 const Theme = createContext('none');

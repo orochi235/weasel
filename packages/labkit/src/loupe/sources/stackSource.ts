@@ -2,9 +2,9 @@ import { layoutBoxOf } from '@weasel-js/core';
 import { createSampler, type LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import { drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
-import type { LensCapture, LensSource, LensSourceRequest } from '../lens/lensSource';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell } from './frameCell';
+import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 
 /** Options for {@link createStackSource}. */
 export interface StackSourceOptions {

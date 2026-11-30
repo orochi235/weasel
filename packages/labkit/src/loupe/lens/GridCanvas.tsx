@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ThemeColorSpec, useThemeColors } from '../../canvas/useThemeColors';
-import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
+import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
 import { drawPixelGrid, readBitmap, softEdgeMask } from './pixelGrid';
 import { useCaptureDelay } from './useCaptureDelay';
 

@@ -1,4 +1,10 @@
-import type { LensIds, LensReadout, LensSettings, LensSourceKind, LoupePoint } from './lensTypes';
+import type {
+  LensIds,
+  LensReadout,
+  LensSettings,
+  LensSourceKind,
+  LoupePoint,
+} from '../lens/lensTypes';
 
 /** `true`, or the reason the source cannot answer. It is the one availability
  *  shape, shared with the lens actions' `sourceAvailable`. */

@@ -1,5 +1,5 @@
 import { createContext, type RefObject, useContext, useEffect } from 'react';
-import type { LensSources } from '../lens/lensSource';
+import type { LensSources } from '../sources/lensSource';
 import type { LensRegions } from './lensRegions';
 
 /** The regions a lab's lenses route through, provided by the lab around its trials. */

@@ -12,9 +12,9 @@ import {
 } from 'react';
 import { CameraContext, type CameraContextValue, CameraScope } from '../../canvas/cameraScope';
 import { LoupeSwitchContext } from '../../trial/loupeSwitch';
-import type { LensSource } from '../lens/lensSource';
 import type { LoupePoint } from '../lens/lensTypes';
 import { LensRegionsContext } from '../regions/lensRegionContext';
+import type { LensSource } from '../sources/lensSource';
 import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
 import { regionSourceAt } from './regionSource';

@@ -92,7 +92,7 @@ The canvas overrides `delete`: deleting any node of a lens deletes all three
 (`lensClosure`). Core's delete cascades only down from a deleted body, so a
 lone selected reticle would otherwise be deleted and strand its body.
 
-What a lens shows is a `LensSource` (`lens/lensSource.ts`), one per kind —
+What a lens shows is a `LensSource` (`sources/lensSource.ts`), one per kind —
 `live`, `pixels`, and the reserved `revision` and `reference`. A source says
 whether it `produces` DOM or pixels; `attach` gives it the lens interior to
 render into and a handle that takes each new `LensSourceRequest` (reticle in

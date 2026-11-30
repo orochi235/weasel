@@ -51,18 +51,6 @@ export {
   settingsOf,
 } from './lens/lensScene';
 export type {
-  LensCapture,
-  LensDescribeContext,
-  LensResolution,
-  LensSlotProps,
-  LensSource,
-  LensSourceHandle,
-  LensSourceRequest,
-  LensSourceStatus,
-  LensSources,
-} from './lens/lensSource';
-export { requestsOf, resolveSource, unavailableText } from './lens/lensSource';
-export type {
   LensAim,
   LensBodyData,
   LensIds,
@@ -82,8 +70,6 @@ export {
   LENS_REST_MS,
 } from './lens/lensTypes';
 export { readBitmap } from './lens/pixelGrid';
-export type { LensProbe } from './lens/probeUnderLens';
-export { probeUnderLens } from './lens/probeUnderLens';
 export { useCaptureDelay } from './lens/useCaptureDelay';
 export { useFrameSchedule } from './lens/useFrameSchedule';
 export type { LabBody } from './lens/useLabBody';
@@ -113,6 +99,8 @@ export { LensRegion } from './regions/LensRegion';
 export { LensRegionsContext, useLensRegion } from './regions/lensRegionContext';
 export type { LensRegionEntry, LensRegions } from './regions/lensRegions';
 export { createLensRegions } from './regions/lensRegions';
+export type { LensProbe } from './regions/probeUnderLens';
+export { probeUnderLens } from './regions/probeUnderLens';
 export { createRoutedSource } from './regions/routedSource';
 export type { SceneLoupeProps } from './SceneLoupe';
 export { SceneLoupe } from './SceneLoupe';
@@ -120,6 +108,18 @@ export type { SourceLoupeProps } from './SourceLoupe';
 export { SourceLoupe } from './SourceLoupe';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
 export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+export type {
+  LensCapture,
+  LensDescribeContext,
+  LensResolution,
+  LensSlotProps,
+  LensSource,
+  LensSourceHandle,
+  LensSourceRequest,
+  LensSourceStatus,
+  LensSources,
+} from './sources/lensSource';
+export { requestsOf, resolveSource, unavailableText } from './sources/lensSource';
 export type { PixelSourceOptions } from './sources/pixelSource';
 export { createPixelSource } from './sources/pixelSource';
 export type { DomLensOptions, RenderSource } from './sources/renderSource';

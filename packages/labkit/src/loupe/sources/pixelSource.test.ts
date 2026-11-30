@@ -1,7 +1,7 @@
 import type { CanvasSource } from '@weasel-js/loupe';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { LensSourceRequest } from '../lens/lensSource';
 import { drawSourceLens } from '../sourceLens';
+import type { LensSourceRequest } from './lensSource';
 import { CAPTURE_HOLD_MS, createPixelSource, NO_CANVAS, NO_FRAME } from './pixelSource';
 
 vi.mock('../sourceLens', async (original) => ({

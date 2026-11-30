@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import type { LabLoupeSwitch } from '../../trial/loupeSwitch';
+import type { LensSources } from '../sources/lensSource';
 import { sampleOf } from '../sources/sampling';
 import type { LensApi } from './lensApi';
-import type { LensSources } from './lensSource';
 
 /**
  * Reports a lab's loupe to the lab's switch, with how it samples, and turns its latched Glass lens on and off as the

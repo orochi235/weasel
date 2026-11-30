@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
+import { probeUnderLens } from '../regions/probeUnderLens';
 import { intoFrames } from './intoFrames';
-import { probeUnderLens } from './probeUnderLens';
 import { scrollByWheel } from './scrollByWheel';
 
 /** Hands a wheel over a hit box to whatever lies beneath the lens layer, so a

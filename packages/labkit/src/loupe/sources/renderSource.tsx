@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import { labZoomAt } from '../../canvas/camera';
 import type { WorldFrame } from '../../canvas/worldSpec';
 import type { ViewTransform2D } from '../../instrument/types';
-import type { LensSource, LensSourceRequest } from '../lens/lensSource';
 import type { LoupeRenderArgs } from '../lite/types';
+import type { LensSource, LensSourceRequest } from './lensSource';
 
 /** A Live source whose content is React, rendered into each lens slot by a `<RenderSourcePortals>` the host mounts. */
 export interface RenderSource<C> extends LensSource<C> {

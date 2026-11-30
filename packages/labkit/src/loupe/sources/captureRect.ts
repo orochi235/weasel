@@ -1,4 +1,4 @@
-import type { LensSourceRequest } from '../lens/lensSource';
+import type { LensSourceRequest } from './lensSource';
 
 /** The most lens sides whose last bitmap a source keeps; past it, the longest unwritten is closed. */
 export const MAX_CAPTURE_SIDES = 16;

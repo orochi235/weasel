@@ -7,10 +7,10 @@ import {
   sourceRegion,
 } from '@weasel-js/loupe';
 import { layoutBoxOf } from '@weasel-js/routing';
-import type { LensCapture, LensSource } from '../lens/lensSource';
 import { drawSourceLens, type LoupeSource, resolveLoupeSource, sourceBoxIn } from '../sourceLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell } from './frameCell';
+import type { LensCapture, LensSource } from './lensSource';
 
 /** Options for {@link createPixelSource}. */
 export interface PixelSourceOptions {

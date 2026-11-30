@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { screenToWorld, type View, viewToTransform } from '@weasel-js/core';
 import { loupeInnerView } from '@weasel-js/loupe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LensSourceRequest } from '../lens/lensSource';
+import type { LensSourceRequest } from './lensSource';
 import { RenderSourcePortals } from './renderSource';
 import { createSceneSource, type SceneViewSource } from './sceneSource';
 

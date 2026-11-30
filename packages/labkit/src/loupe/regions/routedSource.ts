@@ -1,14 +1,14 @@
+import type { LensSourceKind, LoupePoint } from '../lens/lensTypes';
 import type {
   LensCapture,
   LensSource,
   LensSourceHandle,
   LensSourceRequest,
   LensSourceStatus,
-} from '../lens/lensSource';
-import { NO_CAPTURE } from '../lens/lensSource';
-import type { LensSourceKind, LoupePoint } from '../lens/lensTypes';
-import { LENS_COPY_ATTR, probeUnderLens } from '../lens/probeUnderLens';
+} from '../sources/lensSource';
+import { NO_CAPTURE } from '../sources/lensSource';
 import type { LensRegions } from './lensRegions';
+import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
 
 /** Why a routed source has nothing to show: no region offers its kind, and it has no fallback. */
 export const noRegionOffers = (kind: LensSourceKind): string => `nothing here offers ${kind}`;

@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import { DEFAULT_FRAME } from '../../canvas/worldSpec';
 import { drawCanvasLens } from '../canvasLens';
-import type { LensSourceRequest } from '../lens/lensSource';
+import type { LensSourceRequest } from './lensSource';
 import { createStackSource } from './stackSource';
 
 vi.mock('../canvasLens', async (original) => ({

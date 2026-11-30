@@ -4,7 +4,7 @@ import type { CanvasStackContextValue, CanvasStackSurface } from '../../canvas/C
 import type { CanvasLayerDescriptor } from '../../canvas/useLayerScheduler';
 import { DEFAULT_FRAME } from '../../canvas/worldSpec';
 import { stackSources } from '../canvasLens';
-import type { LensSource } from '../lens/lensSource';
+import type { LensSource } from './lensSource';
 import { createPixelSource } from './pixelSource';
 import { sampleOf } from './sampling';
 import { createStackSource } from './stackSource';

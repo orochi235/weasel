@@ -7,8 +7,8 @@ import { useEffect, useRef } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
-import type { LensSource } from '../loupe/lens/lensSource';
 import { useLensRegion } from '../loupe/regions/lensRegionContext';
+import type { LensSource } from '../loupe/sources/lensSource';
 import { useTrialOrbit } from './useTrialOrbit';
 
 const realGetContext = HTMLCanvasElement.prototype.getContext;

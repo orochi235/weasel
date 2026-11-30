@@ -17,7 +17,7 @@ import {
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { LensSource } from './lensSource';
+import type { LensSource } from '../sources/lensSource';
 import type { LensScene } from './lensTypes';
 
 // Where the zoom lies on the rim, and whether a press on it reaches the slider or the body beneath it, are layout and

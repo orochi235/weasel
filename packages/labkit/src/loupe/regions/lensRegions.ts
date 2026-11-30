@@ -1,5 +1,5 @@
 import { createEmitter } from '@weasel-js/registry';
-import type { LensSources } from '../lens/lensSource';
+import type { LensSources } from '../sources/lensSource';
 
 /** A part of the page that says what a lens over it shows: its element, and the sources it offers. */
 export interface LensRegionEntry<C> {

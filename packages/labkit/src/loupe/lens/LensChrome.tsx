@@ -1,8 +1,8 @@
 import { useActionsRegistry } from '@weasel-js/core';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
+import { type LensSlotProps, readoutStatus, requestsOf } from '../sources/lensSource';
 import { useLensResolution, useShownSource } from './LensSlot';
 import { LENS_ACTION_IDS } from './lensActionDefs';
-import { type LensSlotProps, readoutStatus, requestsOf } from './lensSource';
 import type { LensReadout, LensSourceKind, LensView } from './lensTypes';
 import { GRID_NEEDS, gridFits } from './pixelGrid';
 

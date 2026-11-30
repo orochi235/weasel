@@ -14,10 +14,10 @@ import {
 } from '@weasel-js/core';
 import { clamp } from '@weasel-js/geom';
 import { type RefObject, useCallback, useRef } from 'react';
+import { type LensSources, readoutStatus, sourceStatus } from '../sources/lensSource';
 import type { LensAttachment } from './LensOverlay';
 import { closeLens, type LensActionApi, MAX_LENSES, openGlass } from './lensActionDefs';
 import { addLensOps, aimAt, lensesOf, lensIdsOf, settingsOf } from './lensScene';
-import { type LensSources, readoutStatus, sourceStatus } from './lensSource';
 import {
   BODY_SIZE,
   type LensReadout,

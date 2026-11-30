@@ -8,9 +8,6 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { type LensSide, lensSides, splitRects } from './compare';
-import { paintDifference } from './difference';
-import { GridCanvas } from './GridCanvas';
 import {
   captureStatus,
   LENS_SOURCE_KINDS,
@@ -26,7 +23,10 @@ import {
   shownSource,
   sourceStatus,
   unavailableText,
-} from './lensSource';
+} from '../sources/lensSource';
+import { type LensSide, lensSides, splitRects } from './compare';
+import { paintDifference } from './difference';
+import { GridCanvas } from './GridCanvas';
 import type { LensSettings, LensSourceKind } from './lensTypes';
 import { gridFits } from './pixelGrid';
 import { useCaptureDelay } from './useCaptureDelay';

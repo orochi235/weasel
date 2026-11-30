@@ -28,7 +28,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { LensSource } from './lensSource';
+import type { LensSource } from '../sources/lensSource';
 
 // The lens canvas covers the whole lab body, but takes input only on its hit
 // boxes: its input element is `pointer-events: none`. Whether a press beside

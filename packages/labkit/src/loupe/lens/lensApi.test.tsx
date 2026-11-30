@@ -3,6 +3,7 @@ import { asNodeId, effectivePose } from '@weasel-js/core';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LabContext, type LabContextValue } from '../../lab/LabContext';
+import { NO_HOST_READOUT } from '../sources/lensSource';
 import { MAX_LENSES } from './lensActionDefs';
 import { createLensApi, lensClient, useLensFocus } from './lensApi';
 import {
@@ -13,7 +14,6 @@ import {
   setLensOps,
   settingsOf,
 } from './lensScene';
-import { NO_HOST_READOUT } from './lensSource';
 import { BODY_SIZE } from './lensTypes';
 import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { LensSource } from '../lens/lensSource';
+import type { LensSource } from '../sources/lensSource';
 import { createLensRegions } from './lensRegions';
 
 const live = { kind: 'live' } as LensSource<null>;

@@ -5,8 +5,8 @@ import { defineInstrument } from '../../instrument/defineInstrument';
 import { Lab } from '../../lab/Lab';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import { createLensRegions, type LensRegions } from '../regions/lensRegions';
+import type { LensSource, LensSourceRequest } from '../sources/lensSource';
 import { createLabLoupeSources } from './LabLoupe';
-import type { LensSource, LensSourceRequest } from './lensSource';
 
 const realGetContext = HTMLCanvasElement.prototype.getContext;
 beforeAll(() => {
