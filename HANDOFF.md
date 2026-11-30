@@ -7,10 +7,10 @@ For the session picking this up: what is in flight and what has no other home. O
 ## In flight (2026-11-30)
 
 - **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:
-  - Task 12's outside consumers: agnew `apps/lab/src/ArtLoupe.tsx` becomes a `<LensRegion source>` inside its
-    `<Lab>`, or `<LiteLoupe>` without one; transom `src/lightbox/Loupe.tsx` becomes
-    `<LiteLoupe source={createPixelSource(...)}>`. They pin weasel from npm, so nothing breaks until they upgrade; run
-    each against this checkout and typecheck it.
+  - Task 12's outside consumers are moved on unpushed `loupe-on-lens` branches (2026-11-30): agnew `bcc2e06`
+    (`ArtLoupe.tsx` gone; the canvas sits in a `<LensRegion>`) and transom `d98de34` (`ImageLoupe` on `<LiteLoupe>`, its
+    smooth and vector modes as a `LensSource` of its own, since `LiteLoupe` has no `render`). Both typecheck against
+    `main`; neither has a loupe test. They merge once a weasel release carries the loupe, after a look in a browser.
   - Not seen in a browser by a person: the default lab loupe over a canvas stack, a DOM trial, and a WebGL canvas, and
     the lite loupe placed outside its host. Every `labkit/Loupe/*` story was screenshotted headless (wall zone
     `weasel`); the parked-lens coordinates in `LensOverlay.stories.tsx` fit a lab body about 900 px wide.
