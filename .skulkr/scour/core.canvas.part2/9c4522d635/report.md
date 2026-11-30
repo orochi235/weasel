@@ -1,11 +1,11 @@
 # core.canvas.part2: saturation
 
-Repeated blind reviews of the area `core.canvas.part2` (39 files) at the frozen commit
+Repeated blind reviews of the area `core.canvas.part2` (39 files, 3822 lines) at the frozen commit
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
-defects so far. Reviews stop once fewer than one defect is estimated unseen, the chance that the next occasion
+defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D7 has been found 12 times, so it goes to a spot fix first. The next defect should cost about $1.03. `skulkr scour report core.canvas.part2` rewrites this file from the ledger.
+Stopped: D3 has been found 10 times, so it goes to a spot fix first. The next defect should cost about $1.02. `skulkr scour report core.canvas.part2` rewrites this file from the ledger.
 
 ## Yield by occasion
 

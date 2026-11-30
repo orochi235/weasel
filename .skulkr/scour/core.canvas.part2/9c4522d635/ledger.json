@@ -558,5 +558,17 @@
     ]
    }
   }
- ]
+ ],
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": 82,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "e16ed8dc255a4972ad7d27329b35b70a117e1ef9"
+  }
+ ],
+ "reviewAt": "e16ed8dc255a4972ad7d27329b35b70a117e1ef9",
+ "lines": 3822
 }
