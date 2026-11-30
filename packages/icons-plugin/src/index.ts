@@ -77,7 +77,8 @@ function buildLoaders() {
     config: (options: PluginBuild['initialOptions']) => void (given = options.loader),
     loader: (_code: string, id: string) => {
       const ext = extname(id.split('?')[0]!).toLowerCase();
-      return given?.[ext] ?? ESBUILD_LOADERS[ext] ?? 'js';
+      const own = (map: Record<string, Loader> | undefined) => (map && Object.hasOwn(map, ext) ? map[ext] : undefined);
+      return own(given) ?? own(ESBUILD_LOADERS) ?? 'js';
     },
   };
 }
