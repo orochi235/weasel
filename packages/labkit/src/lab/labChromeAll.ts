@@ -1,8 +1,10 @@
+import { isDev } from '@weasel-js/react';
 import { useMemo } from 'react';
 import { labAnnotationTools } from '../annotations/toolMap';
 import { labContributions } from '../chrome/LabChrome';
 import type { LabContribution } from '../chrome/labTypes';
 import type { InstrumentList } from '../instrument/types';
+import { LOUPE_FULL, type LoupePreset } from '../loupe/presets';
 import type { TrialTool } from '../tools/types';
 
 /** The lab's chrome, as its regions and its options palette read it. */
@@ -25,14 +27,29 @@ export function useLabChromeAll(
   marks: boolean,
   tools: readonly TrialTool[] | undefined,
   labChrome: readonly LabContribution[] | undefined,
+  loupe: LoupePreset | false = LOUPE_FULL,
 ): LabChromeAll {
   return useMemo(() => {
     const allTools = [...(marks ? labAnnotationTools(instruments) : []), ...(tools ?? [])];
-    const all = labContributions(allTools, labChrome);
+    const all = labContributions(allTools, withLoupe(labChrome, loupe));
     return {
       tools: allTools,
       all,
       hasFooter: all.some((c) => c.region === 'footer'),
     };
-  }, [instruments, marks, tools, labChrome]);
+  }, [instruments, marks, tools, labChrome, loupe]);
+}
+
+/** `labChrome` with `loupe` mounted over the body, in place of any contribution of the same id. */
+function withLoupe(
+  labChrome: readonly LabContribution[] | undefined,
+  loupe: LoupePreset | false,
+): readonly LabContribution[] | undefined {
+  if (!loupe) return labChrome;
+  const rest = (labChrome ?? []).filter((c) => c.id !== loupe.id);
+  if (isDev() && rest.length !== (labChrome?.length ?? 0))
+    console.warn(
+      `[labkit] <Lab> mounts its loupe from \`loupe\`, so the "${loupe.id}" in \`labChrome\` is dropped`,
+    );
+  return [...rest, { id: loupe.id, region: 'overlay', render: () => loupe.mount({}) }];
 }

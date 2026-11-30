@@ -11,6 +11,7 @@ import {
   createLoupeKeymap,
   LENS_ACTION_IDS,
   MAX_LENSES,
+  openGlass,
   QUICK_TAP_MS,
 } from './lensActionDefs';
 import { lensApiFixture, PIXELS_MISSING } from './lensApi.fixture';
@@ -195,6 +196,16 @@ describe('lens actions', () => {
     expect(centerOf(`${lensId}:body`)).toEqual({ x: 100, y: 100 });
     release();
     expect(lensesOf(api.scene)).toHaveLength(1);
+  });
+
+  it('carries a latched lens with the pointer, whichever lens is focused', () => {
+    trigger(LENS_ACTION_IDS.add);
+    const lensId = openGlass(api) ?? '';
+    api.latched = () => lensId;
+    api.focus('l0');
+    expect(trigger(LENS_ACTION_IDS.followMove, { clientX: 400, clientY: 250 })).toBe(true);
+    expect(centerOf(`${lensId}:body`)).toEqual({ x: 400, y: 250 });
+    expect(centerOf('l0:reticle')).toEqual({ x: 100, y: 100 });
   });
 
   it('opens the quick lens as one undo step', () => {

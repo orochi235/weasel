@@ -117,14 +117,23 @@ on the seam reaches that dispatcher and not the lab's.
 
 ### A lab's own lenses
 
-`labLoupe` (`lens/LabLoupe.tsx`) is the lab chrome that gives any lab lenses:
-`<Lab labChrome={[labLoupe]} />`. It is a lens host like forge's `ForgeLoupe`,
-sharing its API (`createLensApi`, `useLensFocus` in `lens/lensApi.ts`) and its
-re-measuring (`useLensRemeasure`), with one source: `createCloneSource`
-(`lens/cloneSource.ts`), a Live source that copies the trial body under each
-reticle into the lens and scales it about that point. SVG and text stay sharp;
-a canvas is copied pixel for pixel on every frame, so it magnifies blocky. A
-plain lab compares nothing, so the opposite preset clears a comparison.
+Every `<Lab>` mounts `<LabLoupe>` (`lens/LabLoupe.tsx`) over its body, as the
+preset `LOUPE_FULL` (`presets.tsx`), which loads it lazily; `loupe={preset}` mounts
+another `LoupePreset` in its place and `loupe={false}` none. It is a lens host like
+forge's `ForgeLoupe`, sharing its API (`createLensApi`, `useLensFocus` in
+`lens/lensApi.ts`) and its re-measuring (`useLensRemeasure`). Its sources are routed
+(`createLabLoupeSources`): a lens shows whatever region its trial declared under the
+reticle (`regions/`, which `<Lab>` provides as `LensRegionsContext`), and where none is
+declared `createCloneSource` (`lens/cloneSource.ts`), a Live source that copies the
+trial body under the reticle and scales it about that point. A plain lab compares
+nothing, so the opposite preset clears a comparison.
+
+The trial toolbar's Loupe toggle is the lab's `LabLoupeSwitch` (`trial/loupeSwitch.ts`),
+one for the whole lab: `<LabLoupe>` mounts itself there, and turns `api.latchGlass(on)`
+as it flips: a Glass lens opened the way the quick key opens one, which `loupe.follow`
+carries with the pointer until the toggle goes off. Closing that lens another way turns
+the toggle off. The eyedropper (`trial/LoupeDropper.tsx`) picks what the routed sources
+sample under a click.
 
 ## How it reads the trial
 

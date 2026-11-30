@@ -3,7 +3,7 @@ import 'windease/styles.css';
 import '../../styles.less';
 import { cleanup, waitFor } from '@testing-library/react';
 import { defineInstrument, Lab } from '@weasel-js/labkit';
-import { labLoupe, QUICK_TAP_MS } from '@weasel-js/labkit/loupe';
+import { QUICK_TAP_MS } from '@weasel-js/labkit/loupe';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -35,10 +35,10 @@ const Glyphs = defineInstrument<Record<string, never>, Record<string, never>>({
 });
 
 function mount() {
-  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} labChrome={[labLoupe]} />);
+  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} />);
 }
 
-test('a lab with labLoupe opens a lens on Alt+L, L that shows a copy of the trial under it', async () => {
+test('a lab opens a lens on Alt+L, L that shows a copy of the trial under it', async () => {
   mount();
   const art = await waitFor(() => {
     const el = document.querySelector('.lk-trial__body .lk-loupe-test-art');
@@ -61,8 +61,8 @@ test('a lab with labLoupe opens a lens on Alt+L, L that shows a copy of the tria
   expect(copy.getBoundingClientRect().width).toBeGreaterThan(box.width);
 });
 
-test('a lab without labLoupe has no lens layer', async () => {
-  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} />);
+test('a lab told `loupe={false}` has no lens layer', async () => {
+  renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} loupe={false} />);
   await waitFor(() => expect(document.querySelector('.lk-loupe-test-art')).not.toBeNull());
   expect(document.querySelector('.lk-lens-layer')).toBeNull();
 });

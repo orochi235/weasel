@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { renderWithIcons, withIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import type { LabContribution } from '../chrome/labTypes';
 import type { TrialContribution } from '../chrome/types';
 import { icon } from '../icons.gen';
 import type { Instrument } from '../instrument/types';
+import { labLoupe } from '../loupe/lens/LabLoupe';
 import { Lab } from './Lab';
 
 const Glyph = icon('ui:add');
@@ -138,5 +139,28 @@ describe('<Lab> chrome', () => {
       expect(screen.getByRole('region', { name: /trial/i })).toBe(trial);
     }
     expect(screen.queryByText('tree')).toBeNull();
+  });
+
+  it('mounts the full loupe over the body by default', async () => {
+    await renderSettled(<Lab title="T" instruments={[bare]} />, { wrapper: withIcons });
+    await waitFor(() => expect(document.querySelectorAll('.lk-lab-loupe')).toHaveLength(1));
+  });
+
+  it('mounts no loupe given `loupe={false}`', async () => {
+    await renderSettled(<Lab title="T" instruments={[bare]} loupe={false} />, {
+      wrapper: withIcons,
+    });
+    expect(document.querySelector('.lk-lab-loupe')).toBeNull();
+  });
+
+  it('drops a `labLoupe` also passed in `labChrome`, with a warning, and mounts the loupe once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await renderSettled(<Lab title="T" instruments={[bare]} labChrome={[labLoupe]} />, {
+      wrapper: withIcons,
+    });
+    await waitFor(() => expect(document.querySelectorAll('.lk-lab-loupe')).toHaveLength(1));
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/"lk-loupe" in `labChrome` is dropped/),
+    );
   });
 });

@@ -18,7 +18,7 @@ const pin = () => screen.getByRole('button', { name: 'Pin Count' });
 
 describe('an auto setting in a trial falls off when edited', () => {
   it('pins on a drag of its live slider, and goes back to auto from its label', async () => {
-    await renderSettled(<Lab instruments={[counted]} />, {
+    await renderSettled(<Lab instruments={[counted]} loupe={false} />, {
       wrapper: withIcons,
     });
     expect(pin()).toHaveAttribute('aria-pressed', 'false');

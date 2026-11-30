@@ -26,7 +26,7 @@ import { LabStoreContext, TrialIdContext, TrialWritersContext } from '../state/c
 import { PersistenceContext } from '../state/Persistence';
 import { SurfaceCanvasContext, SurfaceContext } from '../surface/SurfaceContext';
 import { FloatSidebarContext } from '../trial/FloatSidebar';
-import { LoupeSwitchContext } from '../trial/loupeSwitch';
+import { LabLoupeSwitchContext, LoupeSwitchContext } from '../trial/loupeSwitch';
 import { TrialDragContext } from '../trial/TrialDragContext';
 import { TrialConfigChangeContext } from '../trial/trialConfigChange';
 import { TrialHistoryContext } from '../trial/trialHistory';
@@ -77,6 +77,7 @@ const ABSENT: readonly Absent[] = [
   absent(CameraMissingContext, null),
   absent(LensRegionsContext, null),
   absent(LoupeSwitchContext, null),
+  absent(LabLoupeSwitchContext, null),
   absent(AnnotationsContext, null),
   absent(CameraPublishContext, null),
   absent(CameraWheelContext, null),

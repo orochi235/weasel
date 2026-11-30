@@ -15,7 +15,7 @@ import {
 import { clamp } from '@weasel-js/geom';
 import { type RefObject, useCallback, useRef } from 'react';
 import type { LensAttachment } from './LensOverlay';
-import { type LensActionApi, MAX_LENSES } from './lensActionDefs';
+import { closeLens, type LensActionApi, MAX_LENSES, openGlass } from './lensActionDefs';
 import { addLensOps, aimAt, lensesOf, lensIdsOf, settingsOf } from './lensScene';
 import { type LensSources, readoutStatus, sourceStatus } from './lensSource';
 import {
@@ -138,8 +138,16 @@ export interface LensApiRefs<C> {
   readouts?: boolean;
 }
 
+/** The lens API a host drives: the lens actions' API, and a lens latched on to follow the pointer. */
+export interface LensApi<C> extends LensActionApi<C> {
+  /** On, opens a Glass lens that follows the pointer, the one the quick key opens, unless one is latched already;
+   *  off, closes it. Each is one undo step. */
+  latchGlass(on: boolean): void;
+  latched(): string | null;
+}
+
 /** The lens API the lens actions drive, in client px at its edges and the scene's px, through its camera, inside. */
-export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensActionApi<C> {
+export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensApi<C> {
   let next = 0;
   // Each held lens, and the aim it was held under: the hold is on the node that aim moves.
   const holds = new Map<
@@ -191,12 +199,14 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     );
     return lensId;
   };
+  let latched: string | null = null;
+  const latchedUp = () => (latched !== null && settingsOf(scene, latched) ? latched : null);
   const current = () => {
     const focused = refs.focus.current;
     if (focused !== null && settingsOf(scene, focused)) return focused;
     return lensesOf(scene).at(-1)?.lensId ?? null;
   };
-  return {
+  const api: LensApi<C> = {
     scene,
     current,
     apply,
@@ -237,5 +247,15 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     ...(refs.compare && {
       openCompareMenu: (lensId: string) => refs.compare?.current?.(lensId),
     }),
+    latched: latchedUp,
+    latchGlass(on) {
+      const up = latchedUp();
+      if (on && up === null) latched = openGlass(api);
+      else if (!on && up !== null) {
+        latched = null;
+        closeLens(api, up);
+      }
+    },
   };
+  return api;
 }

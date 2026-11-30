@@ -14,6 +14,7 @@ import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraReg
 import { TrialClockContext, TrialRootContext } from '../clock/contexts';
 import type { Instrument } from '../instrument/types';
 import { TrialIdProvider, type TrialWriters } from '../state/context';
+import { LoupeDropper } from './LoupeDropper';
 import { type LoupeSwitch, LoupeSwitchContext } from './loupeSwitch';
 import { type TrialActions, TrialScope } from './TrialScope';
 import { type MountedTrialHistory, TrialHistoryProvider } from './trialHistory';
@@ -95,6 +96,7 @@ export function TrialBodyScope({
       <CameraPublishContext.Provider value={publishCamera}>
         <LoupeSwitchContext.Provider value={loupeSwitch}>
           <TrialHistoryProvider mounted={mounted}>{children}</TrialHistoryProvider>
+          <LoupeDropper />
         </LoupeSwitchContext.Provider>
       </CameraPublishContext.Provider>
     </TrialScope>

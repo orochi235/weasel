@@ -23,7 +23,7 @@ export type { LoupeGesturesProps } from './LoupeGestures';
 export { LoupeGestures } from './LoupeGestures';
 export type { CloneSource, CloneSourceOptions } from './lens/cloneSource';
 export { createCloneSource } from './lens/cloneSource';
-export { LabLoupe, labLoupe } from './lens/LabLoupe';
+export { createLabLoupeSources, LabLoupe, labLoupe } from './lens/LabLoupe';
 export type { LensActionsProps } from './lens/LensActions';
 export { LensActions } from './lens/LensActions';
 export type { LensAttachment, LensOverlayProps, LensReadoutProps } from './lens/LensOverlay';
@@ -37,10 +37,11 @@ export {
   LENS_KEYS,
   LOUPE_LEADER,
   MAX_LENSES,
+  openGlass,
   QUICK_KEY,
   QUICK_TAP_MS,
 } from './lens/lensActionDefs';
-export type { LensApiRefs } from './lens/lensApi';
+export type { LensApi, LensApiRefs } from './lens/lensApi';
 export { createLensApi, lensClient, useLensFocus } from './lens/lensApi';
 export {
   addLensOps,
@@ -93,6 +94,8 @@ export type { LabBody } from './lens/useLabBody';
 export { useLabBody } from './lens/useLabBody';
 export type { Remeasurable } from './lens/useLensRemeasure';
 export { useLensRemeasure } from './lens/useLensRemeasure';
+export type { LoupeMountProps, LoupePreset } from './presets';
+export { LOUPE_FULL } from './presets';
 export type { LensRegionProps } from './regions/LensRegion';
 export { LensRegion } from './regions/LensRegion';
 export { LensRegionsContext, useLensRegion } from './regions/lensRegionContext';

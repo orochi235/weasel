@@ -722,7 +722,7 @@ directly. Several expose more than the root does, `/state` most of all.
 | `/theme` | `interstellarTheme` alone, for an app that themes its chrome as labkit does without loading the rest |
 | `/canvas` | `<CanvasStack>`, `<Stage>`, `<Orbit>`, `<CameraInput>`, coordinate helpers |
 | `/layers` | `<LayerList>` from `@weasel-js/ui`, and the layers capability types |
-| `/loupe` | `<TrialLoupe>`, the magnifier an instrument mounts in its content; the trial offers a Loupe toggle while one is mounted. `labLoupe`, lab chrome giving any lab lenses (`<Lab labChrome={[labLoupe]} />`, Alt+L then L). Not in the root barrel |
+| `/loupe` | `<TrialLoupe>`, the magnifier an instrument mounts in its content; the trial offers a Loupe toggle while one is mounted. `LOUPE_FULL`, the lens overlay every `<Lab>` mounts unless told `loupe={false}` or another `LoupePreset` (Alt+L then L, F2, or the trial's Loupe toggle). Not in the root barrel |
 | `/overview` | `<TrialOverview>`, a floating panel showing a trial's whole content. Not in the root barrel |
 | `/surface` | Tiled surface hooks for your own renderer |
 | `/job` | `useJob` and the job capability types |

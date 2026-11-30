@@ -1,226 +1,120 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { useRef } from 'react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
-import { TrialLoupe } from '../loupe';
+import type { LensSource } from '../loupe/lens/lensSource';
+import { useLensRegion } from '../loupe/regions/lensRegionContext';
 
 beforeAll(() => {
-  HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-    save: vi.fn(),
-    restore: vi.fn(),
-    setTransform: vi.fn(),
-    clearRect: vi.fn(),
-    translate: vi.fn(),
-    scale: vi.fn(),
-    drawImage: vi.fn(),
-    getImageData: () => ({ data: Uint8ClampedArray.from([0, 0, 0, 0]) }),
-  })) as unknown as HTMLCanvasElement['getContext'];
+  HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
+  // jsdom has no elementsFromPoint to spy on until one is defined.
+  if (!document.elementsFromPoint) document.elementsFromPoint = () => [];
 });
+afterEach(() => vi.restoreAllMocks());
 
-const canvasInstrument = defineInstrument<Record<string, never>, Record<string, never>>({
-  name: 'Drawn',
-  initialState: () => ({}),
-  render: () => <TrialLoupe />,
-  canvas: { layers: [{ id: 'main', draw: () => undefined }] },
-});
-
-const domInstrument = defineInstrument<Record<string, never>, Record<string, never>>({
-  name: 'Written',
-  initialState: () => ({}),
-  render: () => (
-    <TrialLoupe render={({ view }) => <p data-testid="lens-body">zoom {view.zoom}</p>}>
-      <p data-testid="body">the content</p>
-    </TrialLoupe>
-  ),
-});
-
-const noLoupe = defineInstrument<Record<string, never>, Record<string, never>>({
+const plain = defineInstrument<Record<string, never>, Record<string, never>>({
   name: 'Plain',
   initialState: () => ({}),
-  render: () => null,
-  canvas: { layers: [{ id: 'main', draw: () => undefined }] },
+  render: () => <p>the content</p>,
 });
 
-const lens = (c: HTMLElement): Element | null => c.querySelector('.lk-loupe');
+const red: LensSource<unknown> = {
+  kind: 'live',
+  produces: 'dom',
+  label: () => 'Red',
+  status: () => true,
+  subscribe: () => () => {},
+  sample: () => '#ff0000',
+  attach: () => ({ update: () => {}, detach: () => {} }),
+};
+const RED_SOURCES = { live: red };
 
-/** jsdom lays nothing out, so a client coordinate is already host-relative. */
-function pointAt(host: Element, x: number, y: number): void {
-  fireEvent.pointerMove(host, { clientX: x, clientY: y });
+function RedRegion() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLensRegion(ref, RED_SOURCES);
+  return <div ref={ref} className="lk-test-red" />;
 }
 
-describe('a lens the instrument mounts', () => {
-  it('gives a trial a toolbar toggle, and no lens until it is on', async () => {
-    const { container } = await renderSettled(<Lab instruments={[canvasInstrument]} />, {
-      wrapper: withIcons,
-    });
-    expect(screen.getByRole('button', { name: 'Loupe' })).toHaveAttribute('aria-pressed', 'false');
-    expect(lens(container)).toBeNull();
+const painted = defineInstrument<Record<string, never>, Record<string, never>>({
+  name: 'Painted',
+  initialState: () => ({}),
+  render: () => <RedRegion />,
+});
+
+const loupeButton = () => screen.findByRole('button', { name: 'Loupe' });
+const lensCount = () => document.querySelectorAll('.lk-lens-interior').length;
+
+describe('the trial toolbar’s Loupe toggle', () => {
+  it('shows in every trial while the lab’s loupe is mounted, off at first', async () => {
+    await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
+    expect(await loupeButton()).toHaveAttribute('aria-pressed', 'false');
+    expect(lensCount()).toBe(0);
   });
 
-  it('offers nothing to an instrument that mounts none', async () => {
-    await renderSettled(<Lab instruments={[noLoupe]} />, {
-      wrapper: withIcons,
-    });
+  it('is absent from a lab that mounts no loupe', async () => {
+    await renderSettled(<Lab instruments={[plain]} loupe={false} />, { wrapper: withIcons });
     expect(screen.queryByRole('button', { name: 'Loupe' })).toBeNull();
   });
 
   it('drops out of a trial that suppresses it', async () => {
-    await renderSettled(<Lab instruments={[canvasInstrument]} suppress={['loupe']} />, {
+    await renderSettled(<Lab instruments={[plain]} suppress={['loupe']} />, {
       wrapper: withIcons,
     });
+    await waitFor(() => expect(document.querySelector('.lk-lab-loupe')).not.toBeNull());
     expect(screen.queryByRole('button', { name: 'Loupe' })).toBeNull();
   });
 
-  it('raises the lens over a canvas stack once it is on and aimed', async () => {
+  it('latches one Glass lens on, and closes it when turned off', async () => {
     const user = userEvent.setup();
-    const { container } = await renderSettled(<Lab instruments={[canvasInstrument]} />, {
-      wrapper: withIcons,
-    });
-    await user.click(screen.getByRole('button', { name: 'Loupe' }));
-    expect(screen.getByRole('button', { name: 'Loupe' })).toHaveAttribute('aria-pressed', 'true');
-
-    const stack = container.querySelector('.lk-canvas-stack');
-    if (!stack) throw new Error('no canvas stack');
-    pointAt(stack, 60, 40);
-
-    const bubble = lens(container);
-    expect(bubble).not.toBeNull();
-    // The lens is drawn inside the stack's overlay, so it moves with the canvas
-    // rather than with the page.
-    expect(container.querySelector('.lk-canvas-stack__overlay')).toContainElement(
-      bubble as HTMLElement,
-    );
-    expect(bubble?.querySelector('canvas')).not.toBeNull();
-  });
-
-  it('asks a DOM instrument to draw itself again at the magnified camera', async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSettled(<Lab instruments={[domInstrument]} />, {
-      wrapper: withIcons,
-    });
-    await user.click(screen.getByRole('button', { name: 'Loupe' }));
-
-    const host = container.querySelector('.lk-loupe-host');
-    if (!host) throw new Error('no loupe host');
-    pointAt(host, 60, 40);
-
-    // The trial opens at zoom 1 and the loupe at factor 6.
-    expect(screen.getByTestId('lens-body')).toHaveTextContent('zoom 6');
-    // The instrument's own body is still there, undisturbed.
-    expect(screen.getByTestId('body')).toBeInTheDocument();
-  });
-
-  it('wraps nothing for an instrument that mounts no lens', async () => {
-    const { container } = await renderSettled(<Lab instruments={[noLoupe]} />, {
-      wrapper: withIcons,
-    });
-    expect(container.querySelector('.lk-loupe-host')).toBeNull();
-  });
-
-  it('raises a lens told `enabled` without the trial toggle', async () => {
-    const always = defineInstrument<Record<string, never>, Record<string, never>>({
-      name: 'Always',
-      initialState: () => ({}),
-      render: () => <TrialLoupe enabled />,
-      canvas: { layers: [{ id: 'main', draw: () => undefined }] },
-    });
-    const { container } = await renderSettled(<Lab instruments={[always]} />, {
-      wrapper: withIcons,
-    });
-    const stack = container.querySelector('.lk-canvas-stack');
-    if (!stack) throw new Error('no canvas stack');
-    pointAt(stack, 60, 40);
-    expect(lens(container)).not.toBeNull();
-  });
-
-  it('puts the lens away again when the toggle goes off', async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSettled(<Lab instruments={[canvasInstrument]} />, {
-      wrapper: withIcons,
-    });
-    const toggle = screen.getByRole('button', { name: 'Loupe' });
+    await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
+    const toggle = await loupeButton();
     await user.click(toggle);
-    const stack = container.querySelector('.lk-canvas-stack');
-    if (!stack) throw new Error('no canvas stack');
-    pointAt(stack, 60, 40);
-    expect(lens(container)).not.toBeNull();
-
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(lensCount()).toBe(1));
     await user.click(toggle);
-    expect(lens(container)).toBeNull();
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(lensCount()).toBe(0));
+  });
+
+  it('turns off when the latched lens is undone away', async () => {
+    const user = userEvent.setup();
+    await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
+    const toggle = await loupeButton();
+    await user.click(toggle);
+    await waitFor(() => expect(lensCount()).toBe(1));
+    // Shift+L closes the current lens inside the Loupe keymap.
+    await user.keyboard('{Alt>}l{/Alt}{Shift>}L{/Shift}');
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'));
+    expect(lensCount()).toBe(0);
   });
 });
 
-describe('the loupe and the trial camera share one dispatcher', () => {
-  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
-
-  async function mountDrawn() {
-    const zooms: number[] = [];
-    const drawn = defineInstrument<Record<string, never>, Record<string, never>>({
-      name: 'Zoomed',
-      initialState: () => ({}),
-      render: () => <TrialLoupe />,
-      canvas: {
-        layers: [
-          {
-            id: 'main',
-            draw: (_ctx, { zoom }) => {
-              zooms.push(zoom);
-            },
-          },
-        ],
-      },
-    });
-    const r = await renderSettled(<Lab instruments={[drawn]} />, {
-      wrapper: withIcons,
-    });
-    const stack = r.container.querySelector('.lk-canvas-stack');
-    if (!stack) throw new Error('no canvas stack');
-    return { ...r, stack, zooms };
-  }
-
-  const wheel = (el: Element) => {
-    const e = new WheelEvent('wheel', {
-      deltaY: -300,
-      clientX: 50,
-      clientY: 50,
-      bubbles: true,
-      cancelable: true,
-    });
-    el.dispatchEvent(e);
-    return e;
-  };
-
-  it('zooms the camera while the lens is down', async () => {
-    const h = await mountDrawn();
+describe('the trial’s eyedropper', () => {
+  it('picks the color the region under the click shows', async () => {
+    const user = userEvent.setup();
+    await renderSettled(<Lab instruments={[painted]} />, { wrapper: withIcons });
+    await user.click(await screen.findByRole('button', { name: 'Eyedropper' }));
+    const region = document.querySelector('.lk-test-red') as HTMLElement;
+    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([region, document.body]);
     await act(async () => {
-      await frame();
+      fireEvent.click(region, { clientX: 20, clientY: 20 });
     });
-    await act(async () => {
-      wheel(h.stack);
-      await frame();
-    });
-    expect(h.zooms.at(-1)).toBeGreaterThan(1);
+    expect(screen.getByRole('button', { name: '#ff0000' })).toBeInTheDocument();
   });
 
-  it('gives the wheel to the lens while it is up, and leaves the camera alone', async () => {
+  it('picks nothing over plain DOM, where the copy it shows has no color to give', async () => {
     const user = userEvent.setup();
-    const h = await mountDrawn();
-    await user.click(screen.getByRole('button', { name: 'Loupe' }));
-    pointAt(h.stack, 60, 40);
-    expect(lens(h.container)).not.toBeNull();
+    await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
+    await user.click(await screen.findByRole('button', { name: 'Eyedropper' }));
+    const text = screen.getByText('the content');
+    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([text, document.body]);
     await act(async () => {
-      await frame();
+      fireEvent.click(text, { clientX: 20, clientY: 20 });
     });
-    const before = h.zooms.at(-1);
-    let e!: WheelEvent;
-    await act(async () => {
-      e = wheel(h.stack);
-      await frame();
-    });
-    expect(e.defaultPrevented).toBe(true);
-    expect(h.zooms.at(-1)).toBe(before);
+    expect(screen.getByRole('button', { name: 'No color picked' })).toBeInTheDocument();
   });
 });

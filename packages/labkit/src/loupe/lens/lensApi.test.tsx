@@ -5,7 +5,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { LabContext, type LabContextValue } from '../../lab/LabContext';
 import { MAX_LENSES } from './lensActionDefs';
 import { createLensApi, lensClient, useLensFocus } from './lensApi';
-import { createLensScene, keepHeldOps, lensesOf, setAimOps, setLensOps } from './lensScene';
+import {
+  createLensScene,
+  keepHeldOps,
+  lensesOf,
+  setAimOps,
+  setLensOps,
+  settingsOf,
+} from './lensScene';
 import { NO_HOST_READOUT } from './lensSource';
 import { BODY_SIZE } from './lensTypes';
 import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
@@ -52,6 +59,29 @@ describe('a host’s lens API', () => {
       readouts: true,
     });
     expect(drawing.readoutAvailable?.('token')).toBe(true);
+  });
+
+  it('latches one Glass lens on, as one undo step, and closes it again', () => {
+    const { scene, api } = setup();
+    const steps = scene.history.undoDepth();
+    api.latchGlass(true);
+    api.latchGlass(true);
+    const lensId = api.latched();
+    expect(lensesOf(scene).map((l) => l.lensId)).toEqual([lensId]);
+    expect(settingsOf(scene, lensId ?? '')?.aim).toBe('glass');
+    expect(scene.history.undoDepth()).toBe(steps + 1);
+    api.latchGlass(false);
+    expect(lensesOf(scene)).toHaveLength(0);
+    expect(api.latched()).toBeNull();
+  });
+
+  it('forgets a latched lens closed some other way', () => {
+    const { scene, api } = setup();
+    api.latchGlass(true);
+    scene.history.undo();
+    expect(api.latched()).toBeNull();
+    api.latchGlass(true);
+    expect(lensesOf(scene)).toHaveLength(1);
   });
 
   it('acts on the lens last reported focused, straight away', () => {
