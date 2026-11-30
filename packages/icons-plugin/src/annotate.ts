@@ -1,18 +1,34 @@
 import MagicString from 'magic-string';
 import { annotatedLiterals, annotationAt, stringLiterals } from './collect.ts';
-import { parseModule } from './parse.ts';
+import { parseChunk } from './parse.ts';
+import { walk } from './walk.ts';
 
 const ESCAPE = /\\[ux]/;
 
-/** The start and value of each string literal in a chunk that is one of `refs` and has no `@icon` annotation. */
-function unannotated(code: string, id: string, refs: ReadonlySet<string>): [number, string][] {
+interface Bare {
+  readonly start: number;
+  readonly ref: string;
+  /** The end of a JSX attribute's value, which an annotation can lead only inside an `{expression}`. */
+  readonly attributeEnd: number | undefined;
+}
+
+/** Each string literal in a chunk that is one of `refs` and has no `@icon` annotation. */
+function unannotated(code: string, id: string, refs: ReadonlySet<string>): Bare[] {
   // A literal can spell a ref with escapes, as a bundler writing ASCII-only output does.
   if (!ESCAPE.test(code) && ![...refs].some((r) => code.includes(r))) return [];
-  const parsed = parseModule(code, id);
+  const parsed = parseChunk(code, id);
   if ('error' in parsed) throw new Error(`${id}: cannot check its @icon annotations, the chunk did not parse: ${parsed.error}`);
   const literals = stringLiterals(parsed);
   const done = annotatedLiterals(parsed, code, literals);
-  return [...literals].filter(([start, value]) => refs.has(value) && !done.has(start));
+  const attributes = new Map<number, number>();
+  walk(parsed.program, {
+    JSXAttribute(node) {
+      if (node.value?.type === 'Literal') attributes.set(node.value.start, node.value.end);
+    },
+  });
+  return [...literals]
+    .filter(([start, ref]) => refs.has(ref) && !done.has(start))
+    .map(([start, ref]) => ({ start, ref, attributeEnd: attributes.get(start) }));
 }
 
 /**
@@ -24,7 +40,14 @@ export function annotateRefs(code: string, id: string, refs: ReadonlySet<string>
   const bare = unannotated(code, id, refs);
   if (bare.length === 0) return null;
   const s = new MagicString(code);
-  for (const [start] of bare) s.prependLeft(start, annotationAt(code, start));
+  for (const { start, attributeEnd } of bare) {
+    if (attributeEnd === undefined) {
+      s.prependLeft(start, annotationAt(code, start));
+      continue;
+    }
+    s.prependLeft(start, '{/* @icon */ ');
+    s.appendRight(attributeEnd, '}');
+  }
   return { code: s.toString(), map: s.generateMap({ hires: true }).toString() };
 }
 
@@ -54,7 +77,7 @@ export function libraryAnnotations() {
       if (named.size === 0) return undefined;
       const lost = new Set<string>();
       for (const [file, c] of Object.entries(bundle)) {
-        if (c.type === 'chunk' && c.code) for (const [, ref] of unannotated(c.code, file, named)) lost.add(ref);
+        if (c.type === 'chunk' && c.code) for (const { ref } of unannotated(c.code, file, named)) lost.add(ref);
       }
       if (lost.size === 0) return undefined;
       return `the library build stripped the @icon annotation from ${[...lost].join(', ')}; set both build.minify and the bundler output's minify to false`;

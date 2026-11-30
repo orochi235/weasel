@@ -16,6 +16,22 @@ describe('libraryAnnotations', () => {
     expect(out?.code).toBe(`var s=n/ /* @icon */ 'lib:star';g();`);
   });
 
+  it('checks a chunk that parses only as a script', () => {
+    const library = libraryAnnotations();
+    library.record('a.ts', ['lib:star']);
+    expect(library.renderChunk(`var await = '\\u0041';\n`, { fileName: 'b.js' })).toBeNull();
+    const out = library.renderChunk(`var await = 'lib:star';\n`, { fileName: 'b.js' });
+    expect(out?.code).toBe(`var await = /* @icon */ 'lib:star';\n`);
+  });
+
+  it('annotates a ref in a JSX attribute of a .js chunk as an expression', () => {
+    const library = libraryAnnotations();
+    library.record('a.ts', ['lib:star']);
+    const out = library.renderChunk(`export const b = <B icon="lib:star" title='lib:star' />;\n`, { fileName: 'b.js' });
+    expect(out?.code).toBe(`export const b = <B icon={/* @icon */ "lib:star"} title={/* @icon */ 'lib:star'} />;\n`);
+    expect(library.stripped({ 'b.js': { type: 'chunk', code: out!.code } })).toBeUndefined();
+  });
+
   it('reports a literal that lost its annotation while another kept one', () => {
     const library = libraryAnnotations();
     library.record('a.ts', ['lib:star', 'lib:moon']);
