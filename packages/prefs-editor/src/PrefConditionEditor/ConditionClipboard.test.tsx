@@ -99,4 +99,18 @@ describe('ConditionClipboard', () => {
     await act(async () => { held.reads[0]!.reject(new DOMException('denied', 'NotAllowedError')); });
     expect(screen.getByRole('status')).toHaveTextContent('Copied.');
   });
+
+  it('keeps a later paste\'s failure over an earlier Copy that settles after it', async () => {
+    let finish = (): void => {};
+    vi.stubGlobal('navigator', { ...navigator, clipboard: {
+      writeText: () => new Promise<void>((resolve) => { finish = resolve; }),
+      readText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')),
+    } });
+    renderWithIcons(<Live start={{ path: 'view.grid', is: true }} seen={{}} />);
+    press('Copy condition');
+    press('Paste condition');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The clipboard could not be read.'));
+    await act(async () => { finish(); });
+    expect(screen.getByRole('status')).toHaveTextContent('The clipboard could not be read.');
+  });
 });
