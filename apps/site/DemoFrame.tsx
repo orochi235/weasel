@@ -22,8 +22,8 @@ export interface ResizeScope {
 const InFrameContext = createContext(false);
 const GroupContext = createContext<ResizeScope | null>(null);
 
-/** The smallest a stage is dragged down to, per axis, in CSS pixels. */
-const MIN_STAGE = 120;
+/** The smallest a stage is dragged down to, per axis, in CSS pixels; the stylesheet reads it as `--demo-stage-min`. */
+export const MIN_STAGE = 120;
 const KEY_STEP = 16;
 
 const ARROWS: Record<string, [number, number]> = {

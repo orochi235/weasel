@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { DemoFrame } from '../DemoFrame';
+import { DemoFrame, MIN_STAGE } from '../DemoFrame';
 import { DemoStage, DemoStageGroup } from '../demos/DemoStage';
 
 const stagesOf = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.ckd-stage')];
@@ -141,5 +141,10 @@ describe('DemoFrame', () => {
       expect([dw(stage(container)), dh(stage(container))]).toEqual(['', '']);
     }
     expect(corner(container).getAttribute('aria-label')).toMatch(/Enter/);
+  });
+
+  it('gives the stylesheet the same minimum the drag stops at', () => {
+    const { container } = render(<DemoFrame><DemoStage width={400} height={300}><i /></DemoStage></DemoFrame>);
+    expect(stage(container).style.getPropertyValue('--demo-stage-min')).toBe(`${MIN_STAGE}px`);
   });
 });
