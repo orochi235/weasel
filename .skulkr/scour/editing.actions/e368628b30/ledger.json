@@ -951,5 +951,16 @@
    }
   }
  ],
- "lines": 3358
+ "lines": 3358,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": 78,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e"
+  }
+ ],
+ "reviewAt": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e"
 }

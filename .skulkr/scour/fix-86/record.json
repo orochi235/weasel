@@ -1,0 +1,48 @@
+{
+ "run": 86,
+ "area": "editing.actions",
+ "commit": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T17:29:39.660Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/editing/src/actions/pathfinder/booleanGroupAction.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "not a defect",
+     "line": "[D3] Make Boolean Group passes raw operands, page structure included, to `rootsAmong` (scour): not a defect (no longer applies). `rootsAmong` (`packages/core/src/interactions/actions/selectionSubtree.ts:14`) already removes page structure before it picks the outermost nodes, and it has done so since 99fa421dac, which is older than the ledger's e368628b30. So `run` and `enabled` act on the two shapes and leave the page alone. I confirmed this with a new test, which passes with and without the fix I tried. I kept it as regression coverage in 8f2cfcc8db, `packages/editing/src/actions/edit/group.pageStructure.test.ts`, covering both Group and Make Boolean Group; it has no `Defect` trailer.",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour86-editing.actions-b1",
+   "verify": {
+    "ok": true,
+    "files": 1,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2,
+     "total": 2
+    },
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7885903999999999,
+   "minutes": 33.27048333333333
+  }
+ ]
+}
