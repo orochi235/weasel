@@ -58,6 +58,19 @@ describe('useDepartureGhostLayer', () => {
     expect(rectsIn(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([130, 134]);
   });
 
+  it('keeps a ghost in the frame of a parent that leaves during its glide', () => {
+    const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION });
+    const p = scene.add({ kind: 'group', layer: 'main', pose: at(100), data: null });
+    const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: p } as unknown as N;
+    const { result } = renderHook(() => useDepartureGhostLayer({
+      scene, sceneSlot: { drawOne }, departures: departing([{ removal: removal(k, at(4)), pose: at(4), alpha: 1 }]),
+    }));
+    const draw = () => rectsIn(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[]);
+    expect(draw()).toEqual([104]);
+    scene.remove(p);
+    expect(draw()).toEqual([104]);
+  });
+
   it("draws a removed container's children moved by the scroll it had when it went", () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION });
     const p = scene.add({ kind: 'group', layer: 'main', pose: at(100), data: null });

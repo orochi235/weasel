@@ -329,6 +329,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     holdsKeys: () => holdsKeysNow(this),
     dropKeys: () => dropKeysOf(this),
     reflection: this.actions.reflection,
+    outer: this.parent?.registry ?? null,
   };
 }
 

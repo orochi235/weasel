@@ -62,7 +62,7 @@ interface Applied {
   releases: Array<() => void>;
   /** The descriptor this resolver put live for each id it registered. */
   live: Map<string, Action>;
-  /** For a merge, the descriptor it was built on, where that is registered at this registry's own node. */
+  /** For a merge, the descriptor it was built on, where that is registered at this registry's node or a scope above it. */
   bases: Map<string, Action>;
 }
 
@@ -72,10 +72,13 @@ function release(applied: Applied): void {
   applied.bases.clear();
 }
 
-/** Whether `action` is registered for `id` at `reg`'s own node, live or shadowed. */
+/** Whether `action` is registered for `id` at `reg`'s node or a scope above it, live or shadowed. */
 function heldAt(reg: ActionsRegistry, id: string, action: Action): boolean {
-  const entry = reg.reflection?.entries().find((e) => e.key === id);
-  return entry !== undefined && (entry.live.value === action || entry.shadowed.some((r) => r.value === action));
+  for (let r: ActionsRegistry | null | undefined = reg; r; r = r.outer) {
+    const entry = r.reflection?.entries().find((e) => e.key === id);
+    if (entry !== undefined && (entry.live.value === action || entry.shadowed.some((s) => s.value === action))) return true;
+  }
+  return false;
 }
 
 /** Whether the registry moved under the applied overrides: an id they
@@ -89,7 +92,7 @@ function isStale(reg: ActionsRegistry, prop: ActionsProp, applied: Applied): boo
     if (entry === null) continue;
     const mine = applied.live.get(slotId);
     if (mine ? byId.get(slotId) !== mine : byId.has(slotId)) return true;
-    // A merge built on a sibling's merge or a tool's descriptor is stale once that one is released.
+    // A merge built on a sibling's merge, a tool's or an outer scope's descriptor is stale once that one is released.
     const base = applied.bases.get(slotId);
     if (base && !heldAt(reg, slotId, base)) return true;
   }
@@ -121,13 +124,14 @@ function applyActionsProp(
         `Ignoring the id field; the action is at id="${slotId}".`,
       );
     }
-    const isFull = (e: Partial<Action>): e is Action =>
-      typeof e.id === 'string' && typeof e.label === 'string' && !!e.invoker;
+    // The slot supplies the id, so a descriptor is complete without one.
+    const isFull = (e: Partial<Action>): e is Omit<Action, 'id'> & { id?: string } =>
+      typeof e.label === 'string' && !!e.invoker;
     const existing = reg.list().find((a) => a.id === slotId);
 
     if (!existing) {
       if (isFull(entry)) {
-        const own = entry.id === slotId ? entry : { ...entry, id: slotId };
+        const own = (entry.id === slotId ? entry : { ...entry, id: slotId }) as Action;
         releases.push(reg.register(own));
         live.set(slotId, own);
       } else if (!warnedIds.has(slotId)) {
@@ -137,7 +141,7 @@ function applyActionsProp(
           if (reg.list().some((a) => a.id === slotId)) return;
           console.warn(
             `weasel actions resolver: actions["${slotId}"] is a partial Action but no default ` +
-            `with this id exists. Pass a complete {id, label, invoker} descriptor.`,
+            `with this id exists. Pass a complete {label, invoker} descriptor.`,
           );
         });
       }

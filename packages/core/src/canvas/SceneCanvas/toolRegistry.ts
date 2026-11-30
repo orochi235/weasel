@@ -63,9 +63,12 @@ export function resolveToolRegistry(args: ResolveToolRegistryArgs): Record<strin
     if (asked) setOwn(registry, id, offered[id]);
   }
   const ownTools = presetOwnTools(enabled);
+  const leftOut = new Set<string>();
   for (const [id, own] of Object.entries(ownTools)) {
-    if (patch && getOwn(patch, id) === false) continue;
-    const tool = args.offered && Object.hasOwn(args.offered, id) ? args.offered[id]! : own;
+    const patched = patch ? getOwn(patch, id) : undefined;
+    if (patched === false) continue;
+    const tool = typeof patched === 'object' ? patched
+      : args.offered && Object.hasOwn(args.offered, id) ? args.offered[id]! : own;
     if (args.insertBuilds && insertsNothing(tool, args.insertBuilds)) {
       if (dev && !warnedUnbuildable.has(tool)) {
         warnedUnbuildable.add(tool);
@@ -73,12 +76,13 @@ export function resolveToolRegistry(args: ResolveToolRegistryArgs): Record<strin
       }
       // `defaultTools` naming it mounted it among the built-ins above.
       if (Object.hasOwn(registry, id)) delete registry[id];
+      leftOut.add(id);
       continue;
     }
     setOwn(registry, id, tool);
   }
   for (const [id, value] of Object.entries(patch ?? {})) {
-    if (value === false) continue;
+    if (value === false || leftOut.has(id)) continue;
     if (value === true) {
       if (dev && !Object.hasOwn(offered, id) && !Object.hasOwn(ownTools, id)) {
         warn(`[SceneCanvas] tools.${id}=true names no tool this canvas offers; ignoring`);

@@ -142,6 +142,17 @@ describe('resolveToolRegistry', () => {
     expect(Object.keys(registry)).toEqual([]);
   });
 
+  it("mounts a patch tool in place of a preset's own tool that inserts nothing, with no warning", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const own = { ...tool('own'), bindings: [{ spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } }] } as Tool;
+    const mine = tool('own');
+    const enabled = resolveFeatures([{ id: 'mine', tools: [own, tool('after')] }]);
+    const registry = resolveToolRegistry({ ...args, enabled, patch: { extra: tool('extra'), own: mine }, insertBuilds: () => false, dev: true });
+    expect(Object.keys(registry)).toEqual(['own', 'after', 'extra']);
+    expect(registry.own).toBe(mine);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('says each patch warning once to a caller that keeps what it has said', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const warned = new Set<string>();
