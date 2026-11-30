@@ -6,9 +6,27 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight (2026-11-29)
 
-- **The kit's loupe moves onto `LensOverlay`, planned and unbuilt** (branch `loupe-on-lens`, worktree
+- **The kit's loupe moves onto `LensOverlay`, Tasks 0–7 built** (branch `loupe-on-lens`, worktree
   `.worktrees/loupe-on-lens`). The plan is `docs/superpowers/plans/2026-11-29-loupe-on-lens-overlay.md` on that branch;
-  its "Decisions" section holds the rulings. Next: execute it task by task, starting with Task 0's baseline numbers.
+  its "Decisions" section holds the rulings and its ticked boxes say what landed. Each deviation from the plan is in its
+  commit body (`git log main..loupe-on-lens`). Next: Tasks 8–11, then 12, 12b and 13.
+  - A fleet run of `48d25113e6` (Task 7's tip) was started detached, logging to the previous session's scratchpad
+    (`/private/tmp/claude-501/-Users-mike-src-weasel/bfa365d5-383b-4f10-90f2-8695b8dc6bc9/scratchpad/fleet-loupe-on-lens.log`).
+    Read its verdict (exit line, `^fleet-fail`, per-part passed/failed) and fix every failure before Task 8 lands.
+  - Task 0's weight script keeps every declared dependency external, as labkit's dist does, and records which
+    `@weasel-js` packages an entry reaches; the baseline is in `packages/labkit/scripts/loupe-weight.runs.jsonl`.
+    Task 7 put the stack source in the main bundle, so Task 13's rerun should measure the main entry too.
+  - Typecheck is refused locally by a hook; agents send it as `onto do --kind typecheck`, and `typecheck:packages`
+    there takes directory names (`labkit`, `ui ui-logic`), not `@weasel-js/…`.
+  - Task 12 edits agnew and transom outside this repo: a session inside a weasel worktree may not be able to write
+    there, so check before briefing an agent with it.
+
+- **`SegmentedBar`'s per-item `after` slot is built and fleet-green** (branch `segmented-after-slot`, worktree
+  `.worktrees/segmented-after-slot`), with `packages/ui/docs/concepts.md`, a primer for building UIs on the kit. Mike
+  asked for composition over a compound-strip control (2026-11-29): `[queue { delve | fix } | history]` is two
+  `SegmentedBar`s, the inner one in the outer item's `after`, and the concepts doc leads with that principle. The run
+  passed on `dba10444a4`; the one commit after it is Markdown. Ready for the next batch. Known gaps, not filed: an
+  icon-only segment inside a cell gets text padding, and the slot on a curved `Along` row is unchecked.
 
 - **A list-cut control, designed and unbuilt (2026-11-29).** Bars between `ItemList` rows that split it into groups,
   dragged gap to gap, like a checkout divider. Settled with Mike:
