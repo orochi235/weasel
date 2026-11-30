@@ -13,7 +13,7 @@
  * Every lookup asks a registry (`nodeShapeRegistry.ts`): the scene's own, `nodeShapesOf(scene)`,
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
-import { pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
+import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
 import { strokeTrimKey, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
