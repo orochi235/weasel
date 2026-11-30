@@ -67,6 +67,13 @@ export function GesturesDemo() {
     alt: e.altKey, shift: e.shiftKey, meta: e.metaKey, ctrl: e.ctrlKey,
   });
 
+  // A canceled gesture (pointercancel, Escape, a blur) leaves nothing drawn.
+  const canceled = (key: keyof Overlays, what: string) => {
+    ov.current[key] = null;
+    setReadout(`${what} canceled — the gesture ended without a release`);
+    draw();
+  };
+
   // ── controllers (drag / rect / radial / click) ─────────────────────────────
   const drag = useDragGesture({
     onStart: (c) => {
@@ -82,6 +89,7 @@ export function GesturesDemo() {
       );
       draw();
     },
+    onCancel: () => canceled('drag', 'drag'),
   });
 
   const rect = useDragRect({
@@ -91,6 +99,7 @@ export function GesturesDemo() {
       draw();
     },
     onEnd: () => { ov.current.rect = null; draw(); },
+    onCancel: () => canceled('rect', 'marquee'),
   });
 
   const radial = useDragRadial({
@@ -101,6 +110,7 @@ export function GesturesDemo() {
       draw();
     },
     onEnd: () => { ov.current.radial = null; draw(); },
+    onCancel: () => canceled('radial', 'radial drag'),
   });
 
   const click = useDragGesture({
@@ -127,6 +137,7 @@ export function GesturesDemo() {
       setReadout(`result: ${result} — sub-threshold release ${c.wasSubThreshold ? '✓' : '✗'} (threshold ${CLICK_TH}px)`);
       draw();
     },
+    onCancel: () => canceled('click', 'press'),
   });
 
   // ── local-space handle (useHandleDrag) ──────────────────────────────────────
@@ -182,6 +193,7 @@ export function GesturesDemo() {
           draw();
         },
         onEnd: () => {},
+        onCancel: () => canceled('threshold', 'threshold drag'),
         onClick: () => setReadout(`threshold ${TH}px · released inside the dead-zone — that was a click, not a drag`),
       });
     }
