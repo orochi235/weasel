@@ -168,3 +168,14 @@ it('follows an extensionless specifier to any icons.gen source extension', () =>
     expect(genFile('./icons.gen', join(root, ext, 'a.ts'))).toBe(join(root, ext, `icons.gen.${ext}`));
   }
 });
+
+it('reads a package.json and a table that start with a byte-order mark', () => {
+  const root = temp();
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'package.json'), '\uFEFF' + JSON.stringify({ name: 'pkg', workspaces: [], weaselIcons: {} }));
+  writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('fx');\n`);
+  writeFileSync(join(root, 'src', 'icons.table.json'), '\uFEFF' + JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
+  expect(declaredTables(root).map((t) => t.namespace)).toEqual(['fx']);
+  expect(packageDirFinder()(join(root, 'src', 'a.ts'))).toBe(root);
+  expect(reachableTables(root).map((t) => t.namespace)).toContain('fx');
+});

@@ -2,7 +2,9 @@ import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSyn
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 
-const read = (file: string): IconTable => JSON.parse(readFileSync(file, 'utf8')) as IconTable;
+/** A JSON file's value, less the byte-order mark some editors write and npm tolerates. */
+export const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+const read = (file: string): IconTable => readJson(file) as IconTable;
 
 /** The table beside a generated icons.gen module. */
 export function tableBeside(genFile: string): IconTable | undefined {
@@ -26,14 +28,14 @@ const packageSourceTables = (pkgDir: string) => sourceTablesUnder(existsSync(joi
 export function declaredTables(pkgDir: string): IconTable[] {
   const pkgFile = join(pkgDir, 'package.json');
   if (!existsSync(pkgFile)) return [];
-  const field = (JSON.parse(readFileSync(pkgFile, 'utf8')) as { weaselIcons?: { table?: string } }).weaselIcons;
+  const field = (readJson(pkgFile) as { weaselIcons?: { table?: string } }).weaselIcons;
   if (!field) return [];
   if (field.table && existsSync(join(pkgDir, field.table))) return [read(join(pkgDir, field.table))];
   return packageSourceTables(pkgDir);
 }
 
 // A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package.
-const named = (file: string) => existsSync(file) && typeof (JSON.parse(readFileSync(file, 'utf8')) as { name?: unknown }).name === 'string';
+const named = (file: string) => existsSync(file) && typeof (readJson(file) as { name?: unknown }).name === 'string';
 
 /** Finds the package directory a file belongs to, caching by directory. */
 export function packageDirFinder() {
@@ -98,7 +100,7 @@ function pnpmWorkspacePatterns(file: string): string[] {
 function workspacePatterns(rootDir: string): string[] | undefined {
   const file = join(rootDir, 'package.json');
   if (existsSync(file)) {
-    const field = (JSON.parse(readFileSync(file, 'utf8')) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
+    const field = (readJson(file) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
     const patterns = Array.isArray(field) ? field : field?.packages;
     if (patterns) return patterns;
   }

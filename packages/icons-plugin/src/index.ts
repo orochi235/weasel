@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import MagicString from 'magic-string';
@@ -9,7 +9,7 @@ import { assertBundler } from './bundlers.ts';
 import { fail, iconCatalog, tablesFrom } from './catalog.ts';
 import { collectIconRefs } from './collect.ts';
 import { rewriteIconCalls } from './rewrite.ts';
-import { genFile, namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
+import { genFile, namespaceIn, readJson, packageDirFinder, reachableTables } from './tables.ts';
 import { MARKER, PREFIX, markedVariant, moduleFor, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
@@ -75,7 +75,7 @@ function watchTables(server: ViteDevServer, add: (table: IconTable) => boolean):
     if (basename(file) !== TABLE) return;
     try {
       if (!readdirSync(dirname(file)).some((n) => GEN_FILE.test(n))) return;
-      if (add(JSON.parse(readFileSync(file, 'utf8')) as IconTable)) invalidateVariants(server);
+      if (add(readJson(file) as IconTable)) invalidateVariants(server);
     } catch (error) {
       // Removed before the event was handled, as a clean step or a branch switch does.
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
