@@ -1,0 +1,231 @@
+{
+ "run": 111,
+ "area": "routing",
+ "commit": "c8d88b33294f0a2655b59db1db90f5343470e30c",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 16,
+ "started": "2026-11-30T20:15:10.558Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c8d88b33294f0a2655b59db1db90f5343470e30c",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/routing/src/ambient/SelectionContext.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ambient/SelectionContext.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ingestion/ingestItems.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ingestion/ingestItems.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/viewport/useElementSize.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/viewport/useElementSize.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/contributions/useContributions.ts",
+      "packages/routing/src/interactions/actions/activeToolContext.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/eligibility/rule.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/menuHost.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/valueRows.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] a compound leaf's own path read the raw value, not the defaulted one (scour): fixed 11f4e43bbe",
+     "sha": "11f4e43bbe"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] a menu list ignored `minItems`/`maxItems` when reading (scour): fixed 8c2d0955b5",
+     "sha": "8c2d0955b5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] re-choosing the checked union variant reset its fields (scour): fixed a33fd35423",
+     "sha": "a33fd35423"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] the paint color setter spread the paint captured when the menu opened (scour): fixed 6a5af825fc",
+     "sha": "6a5af825fc"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] a publisher unmounting in the commit that delivers another's selection cleared it (scour): fixed be15882f30",
+     "sha": "be15882f30"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] unmounting the latest selection publisher cleared the slot instead of falling back to a live one (scour): fixed be15882f30. This needed a behavior call nobody had made, so I made it and recorded it in `docs/unruled.md`: the slot goes to the live publisher that published most recently, and is cleared only when no publisher is left.",
+     "sha": "be15882f30"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] the drag preview skipped the `files` fallback when string items existed (scour): fixed a37d68f002",
+     "sha": "a37d68f002"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a string item suppressed the `dataTransfer.files` fallback on drop (scour): fixed a37d68f002",
+     "sha": "a37d68f002"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] `useElementSize` rendered 0 × 0 on first mount, even with `beforePaint` (scour): fixed 8c3d1ccf56",
+     "sha": "8c3d1ccf56"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] changing `beforePaint` or the ref object rendered 0 × 0 before it measured again (scour): fixed 8c3d1ccf56",
+     "sha": "8c3d1ccf56"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] the last of two `useContributions` callers mounting together seeded focus (scour): fixed 857158c8ea",
+     "sha": "857158c8ea"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] `describeRule` joined an `{ in: [...] }` list with the all-of `+` (scour): fixed 4c6d5b3be9. It now uses `|`, and core's `rule.test.ts` expectation for `mode:in(...)` was updated to match.",
+     "sha": "4c6d5b3be9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] releasing a menu def left its open menu on screen with stale rows (scour): fixed aa888351a7. An open menu now redraws when a def with its id is defined or released, and closes when nothing of it is left.",
+     "sha": "aa888351a7"
+    },
+    {
+     "id": "D12",
+     "verdict": "not a defect",
+     "line": "[D12] multi-variant `action` and `actions` leaves drop the leaf's `access` letter (scour): not a defect. `docs/unruled.md` (round 84, routing's menus) rules that a leaf drawn as several rows puts its access letter on none of them, and `resolveMenu.test.ts` asserts it (\"leaves the letter off every variant a parametric action makes\").",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] a number readout's menu row still wrote through `set` (scour): fixed 8e2275ade8",
+     "sha": "8e2275ade8"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour111-routing-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3619,
+     "total": 3619
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.555780800000001,
+   "minutes": 28.3189
+  }
+ ]
+}
