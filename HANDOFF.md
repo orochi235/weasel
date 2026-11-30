@@ -7,16 +7,25 @@ For the session picking this up: what is in flight and what has no other home. O
 ## In flight (2026-11-30)
 
 - **Batch `batch/2026-11-30-loupe` is in flight (2026-11-30)** (worktree `.worktrees/batch-2026-11-30-loupe`): `main`
-  with `loupe-on-lens`, `list-cuts` and `segmented-after-slot` merged, plus this handoff. Next, in order:
-  1. The preflight's seven failures are fixed in `d5162cb9db` and each was seen passing. `npm run test:batch` on
-     that tip was started detached; its log is
-     `/private/tmp/claude-501/-Users-mike-src-weasel/cdb177c9-35c5-4afb-9d13-32f5455e99b8/scratchpad/fleet-batch-2026-11-30-loupe.log`.
-     If that log is gone, rerun it. Read its verdict (exit line, `^fleet-fail`, per-part passed/failed, the
-     `fleet-tree` line), not its tail.
-  2. Green, fast-forward `main` to the tip. Pushing needs Mike's OK.
-  3. Tell the `list-cuts-7c` session how the batch went (it asked to be folded in); then delete the merged branches
-     `loupe-on-lens`, `list-cuts` and `segmented-after-slot` with their worktrees, and this batch's.
-  4. `emilia down dev:forge` for the server started from `.worktrees/loupe-on-lens`, if it is still up.
+  with `loupe-on-lens`, `list-cuts` and `segmented-after-slot` merged. Session `list-cuts-7c` took it over from
+  `weasel-07`, which ended. Its earlier runs failed on real defects, each fixed and seen passing: three types
+  `check:unnameable` found unexported (ui's `ItemListCutProps`, labkit's `LabBodyMarker` and `ClientPoint`), and two
+  tests that took "the" `role="status"` once every lab mounted the loupe's `KeymapHint`. The last run's one failure
+  was a load timeout in `prefs-editor/src/storyArgs.test.tsx`, which passes alone in 8 s. Next, in order:
+  1. `npm run test:batch` on `aa849a7c51` was rerun detached; its log is
+     `/private/tmp/claude-501/-Users-mike-src-weasel--worktrees-list-cuts/8380bb66-ba1d-4ff1-b0d3-adcbca4634dd/scratchpad/fleet-batch-loupe-full2.log`,
+     and `onto jobs --since 1h | grep batch-2026-11-30-loupe` shows its parts. Read the verdict (exit line,
+     `^fleet-fail`, per-part passed/failed, `fleet-tree … match aa849a7c51…`), not the tail. If it is gone or red,
+     fix what failed (the failing file says whose) and rerun.
+  2. Green, fast-forward `main` to `aa849a7c51`, then to the tip: the commits after it add `scripts/check-dist.mjs`
+     and point CLAUDE.md's ready list at it, which no test reads and no fleet trigger covers (my call, 2026-11-30;
+     revert those two commits to keep `main` at the tested commit instead). Pushing needs Mike's OK.
+  3. Delete the merged branches `loupe-on-lens`, `list-cuts` and `segmented-after-slot` with their worktrees, and
+     this batch's; `emilia down dev:forge` for the server started from `.worktrees/loupe-on-lens`, if still up.
+  4. `scripts/check-dist.mjs` has not been run yet: run it once on the fleet
+     (`onto do --kind lint -- node scripts/check-dist.mjs`) to see it pass on `main`.
+- Ruled with Mike (2026-11-30): a branch runs the postbuild's cheap `dist` checks before reporting ready (the
+  build and six checks in `scripts/check-dist.mjs`); app builds, consumer smokes and e2e stay with the batch.
 
 - **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:
   - Task 12's outside consumers: agnew `apps/lab/src/ArtLoupe.tsx` becomes a `<LensRegion source>` inside its
