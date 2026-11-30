@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { syncCiMisses } from './ci-misses.mjs';
 import { passCollector } from './fleet-passes.mjs';
 import { treeFiles } from './test-deps.mjs';
 import { ledgerDir, openLedger } from './test-ledger.mjs';
@@ -22,7 +23,8 @@ export const planRun = ({ tree, commit, changed, lockScope, skip, first = [], sa
   const read = (path) => readFileSync(join(tree, path), 'utf8');
   const files = treeFiles(tree, commit);
   const always = [...alwaysRun(tree, dir), ...first];
-  for (const miss of pendingMisses(tree, dir)) say(`the daily full run found a miss, run until it is listed in ${ALWAYS_RUN}: ${miss.file} (${miss.why})`);
+  syncCiMisses({ root: tree, dir, say });
+  for (const miss of pendingMisses(tree, dir)) say(`CI's run of main found a miss, run until it is listed in ${ALWAYS_RUN}: ${miss.file} (${miss.why})`);
   const t0 = performance.now();
   const sel = selectTests({ root: tree, files, changed, lockScope, read, cacheDir: dir, always });
   sel.links.save();

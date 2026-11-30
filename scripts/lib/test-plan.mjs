@@ -14,7 +14,7 @@ import { isVitestFile } from './vitest-files.mjs';
 
 /** Test files the tracing has missed, checked in with why: they run on every run and never skip. */
 export const ALWAYS_RUN = 'scripts/fleet-always.json';
-/** The daily full run's misses not yet in `ALWAYS_RUN`, in the ledger's directory: they run too. */
+/** CI's misses (`scripts/lib/ci-misses.mjs`) not yet in `ALWAYS_RUN`, in the ledger's directory: they run too. */
 export const MISSES = 'misses.json';
 
 const readJson = (path, fallback) => {
@@ -25,10 +25,10 @@ const readJson = (path, fallback) => {
   }
 };
 
-/** The always-run files: the checked-in list, plus the daily run's untriaged misses in `ledger`. */
+/** The always-run files: the checked-in list, plus CI's untriaged misses in `ledger`. */
 export const alwaysRun = (root, ledger) => [...readJson(join(root, ALWAYS_RUN), []), ...pendingMisses(root, ledger)].map((e) => e.file);
 
-/** The daily run's misses in `ledger` that the checked-in list does not carry yet. */
+/** CI's misses in `ledger` that the checked-in list does not carry yet. */
 export const pendingMisses = (root, ledger) => {
   const listed = new Set(readJson(join(root, ALWAYS_RUN), []).map((e) => e.file));
   return ledger ? readJson(join(ledger, MISSES), []).filter((e) => !listed.has(e.file)) : [];
