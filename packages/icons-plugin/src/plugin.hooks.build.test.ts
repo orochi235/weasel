@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,5 +75,22 @@ describe('weaselIcons hooks', () => {
     const out = hooks.render(own);
     expect(out).toContain(own);
     expect(out).toContain('fx-dot-body');
+  });
+
+  it('resolves a bare icons.gen specifier through the bundler, not as a path beside the importer', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      for (const [dir, ns] of [['src/@ui', 'near'], ['ui', 'aliased']] as const) {
+        mkdirSync(join(root, dir), { recursive: true });
+        writeFileSync(join(root, dir, 'icons.gen.ts'), `export const icon = scopedIcon('${ns}');\n`);
+      }
+      const hooks = rollupHooks({ mode: 'library' });
+      const resolve = async (spec: string) => (spec === '@ui/icons.gen' ? { id: join(root, 'ui', 'icons.gen.ts') } : null);
+      const code = `import { icon } from '@ui/icons.gen';\nexport const a = icon('a');\n`;
+      const out = (await hooks.transform(code, join(root, 'src', 'app.ts'), { ...hooks.ctx(), resolve })) as { code: string };
+      expect(out.code).toContain("'aliased:a'");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

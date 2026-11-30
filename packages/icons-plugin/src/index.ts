@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import MagicString from 'magic-string';
 import type { ViteDevServer } from 'vite';
@@ -30,7 +30,7 @@ export interface WeaselIconsOptions {
 const SOURCE = /\.[cm]?[jt]sx?$/;
 const GEN_SPECIFIER = /(['"])([^'"\n]*icons\.gen(?:\.[cm]?[jt]sx?)?)\1/g;
 
-/** The icons.gen file each specifier in `code` names: relative ones from disk, the rest, such as a path alias, through the bundler. */
+/** The icons.gen file each specifier in `code` names: a relative or absolute one from disk, a bare one, such as a path alias, through the bundler. */
 async function genFiles(ctx: object, code: string, file: string, id: string): Promise<Map<string, string | undefined>> {
   const out = new Map<string, string | undefined>();
   if (!code.includes('icons.gen')) return out;
@@ -39,13 +39,13 @@ async function genFiles(ctx: object, code: string, file: string, id: string): Pr
   for (const m of code.matchAll(GEN_SPECIFIER)) {
     const spec = m[2]!;
     if (out.has(spec)) continue;
-    let gen = genFile(spec, file);
-    if (!gen && resolve && !spec.startsWith('.')) {
-      const hit = await resolve.call(ctx, spec, id).catch(() => null);
-      const path = hit && !hit.external ? hit.id.split('?')[0]! : undefined;
-      gen = path && SOURCE.test(path) && existsSync(path) ? path : undefined;
+    if (!resolve || spec.startsWith('.') || isAbsolute(spec)) {
+      out.set(spec, genFile(spec, file));
+      continue;
     }
-    out.set(spec, gen);
+    const hit = await resolve.call(ctx, spec, id).catch(() => null);
+    const path = hit && !hit.external ? hit.id.split('?')[0]! : undefined;
+    out.set(spec, path && SOURCE.test(path) && existsSync(path) ? path : undefined);
   }
   return out;
 }
@@ -191,7 +191,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       code,
       file,
       (spec) => {
-        const gen = found.get(spec) ?? genFile(spec, file);
+        const gen = found.has(spec) ? found.get(spec) : genFile(spec, file);
         if (gen) gens.push(gen);
         return gen && namespaceIn(gen);
       },
