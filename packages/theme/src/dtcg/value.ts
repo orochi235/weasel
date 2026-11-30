@@ -12,6 +12,12 @@ function fontStack(value: readonly (string | number)[]): string {
     .join(', ');
 }
 
+/** The character a CSS hex escape names: U+FFFD for 0, a surrogate, or anything past U+10FFFF, as CSS reads them. */
+function escapedChar(hex: string): string {
+  const cp = Number.parseInt(hex, 16);
+  return cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) ? '\uFFFD' : String.fromCodePoint(cp);
+}
+
 const QUOTED_FAMILY = /^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/;
 
 /** A font stack's families, split at commas outside a name quoted from its start, a name quoted whole unescaped. */
@@ -36,7 +42,7 @@ function readFontStack(text: string): string[] {
     .map((p) => {
       const f = p.trim();
       const m = QUOTED_FAMILY.exec(f);
-      return m ? m[2]!.replace(/\\([0-9a-f]{1,6} ?|[\s\S])/gi, (_, e: string) => (/^[0-9a-f]/i.test(e) ? String.fromCodePoint(Number.parseInt(e, 16)) : e)) : f;
+      return m ? m[2]!.replace(/\\([0-9a-f]{1,6} ?|[\s\S])/gi, (_, e: string) => (/^[0-9a-f]/i.test(e) ? escapedChar(e) : e)) : f;
     })
     .filter((f) => f !== '');
 }
