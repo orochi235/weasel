@@ -49,6 +49,14 @@ describe('mergeMenuDefs', () => {
     expect(labels(merged[0]!)).toEqual(['cut', 'toolA', 'separator', 'toolB']);
   });
 
+  it("takes the first `when` among an id's defs, even from a later def", () => {
+    const ambient: MenuDef = { id: 'sel', menu: one('cut') };
+    const tool: MenuDef = { id: 'sel', when: { bodyTarget: 'unselected-body' }, menu: one('toolA') };
+    const merged = mergeMenuDefs([{ def: ambient, owner: null }, { def: tool, owner: 'pen' }], 'pen');
+    expect(merged[0]!.when).toEqual(tool.when);
+    expect(mergeMenuDefs([{ def: ambient, owner: null }, { def: tool, owner: 'pen' }], null)[0]!.when).toBeUndefined();
+  });
+
   it('drops a tool def while another tool is active', () => {
     const tool: MenuDef = { id: 'sel', menu: one('toolA') };
     expect(labels(mergeMenuDefs([{ def: sel, owner: null }, { def: tool, owner: 'pen' }], 'select')[0]!)).toEqual(['cut']);

@@ -14,7 +14,8 @@ function matches(when: MenuWhen, hit: MenuHit): boolean {
  *  separator between contributions. Children stay at their own keys, so the
  *  paths their values are read at do not move; a key a previous contribution
  *  took gets `~n` appended, the first `n` from the contribution's place that no key holds. The first def of an id supplies the schema's
- *  name and the def's `when`. */
+ *  name; the first that has a `when` supplies the merged def's, so a tool's `when` makes an ambient
+ *  id-only menu open on that hit while the tool is active. */
 export function mergeMenuDefs(defs: readonly OwnedMenuDef[], activeTool: string | null): MenuDef[] {
   const live = [
     ...defs.filter((d) => d.owner === null),
