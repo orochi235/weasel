@@ -27,6 +27,18 @@ describe('adapterPickSource', () => {
     expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['a']);
   });
 
+  it('locks a node on a locked layer, with its subtree, but not a page on one', () => {
+    const nodes: Record<string, object> = { a: { layer: 'bg' }, kid: { layer: 'main' }, page: { layer: 'bg', page: {} }, free: { layer: 'main' } };
+    const src = adapterPickSource<Pose>({
+      getLayers: () => [{ id: 'bg', visible: true, locked: true }, { id: 'main', visible: true }],
+      getNode: (id) => nodes[id],
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['a', 'page', 'free'] : id === 'a' ? ['kid'] : []),
+    });
+    const order = src.order();
+    expect(Object.fromEntries(order.map((n) => [n.id, src.isLocked?.(n)]))).toEqual({ a: true, kid: true, page: false, free: false });
+  });
+
   it('walks each node once when the tree reports a cycle', () => {
     const src = adapterPickSource<Pose>({
       getNode: () => ({ layer: 'main' }),

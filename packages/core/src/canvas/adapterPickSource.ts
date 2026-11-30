@@ -1,5 +1,5 @@
 import { createPart } from '@weasel-js/registry';
-import { hidesSubtree } from 'core/scene/nodeGates';
+import { hidesSubtree, isPageStructure } from 'core/scene/nodeGates';
 import { adapterDerivedPathOf } from './adapterDerivedPath';
 import type { AdapterPickGates, PickCandidate, PickSource } from './pickWalk';
 
@@ -12,8 +12,9 @@ export interface PickAdapter<TPose> {
   getPose(id: string): TPose;
   getNode(id: string): unknown;
   getChildren(parentId: string | null): readonly string[];
-  /** The scene layers, when the adapter has them: a node on one `visible: false` is not painted, so not picked. */
-  getLayers?(): readonly { id: string; visible: boolean }[];
+  /** The scene layers, when the adapter has them: a node on one `visible: false` is not painted, so not picked,
+   *  and one on a `locked` layer is out of reach. */
+  getLayers?(): readonly { id: string; visible: boolean; locked?: boolean }[];
 }
 
 /** The flags the gates read, off the adapter's own node so its accessors run on it. */
@@ -29,7 +30,7 @@ const candidatesOf = createPart((_adapter: object) => new WeakMap<object, PickCa
  * same back-to-front order `renderOrderNodes` produces for a single layer.
  *
  * A hidden subtree and the children a node consumes are not walked, and a node
- * is locked when it or a node above it says so, as `buildSceneTree` paints and
+ * is locked when it, a node above it, or its layer says so, as `buildSceneTree` paints and
  * `nodeGates` locks. `gates` come from whichever view is picking; without its `layerIsPainted`,
  * a layer the adapter's `getLayers` reports hidden is not picked.
  */
@@ -67,6 +68,8 @@ export function adapterPickSource<TPose>(
 
   return {
     order() {
+      const layers = adapter.getLayers?.() ?? [];
+      const lockedLayers = new Set(layers.filter((l) => l.locked === true).map((l) => l.id));
       const out: PickCandidate<TPose>[] = [];
       const next = new Map<string, PickCandidate<TPose>>();
       const nextLocked = new Set<string>();
@@ -80,7 +83,8 @@ export function adapterPickSource<TPose>(
           seen.add(childId);
           const node = candidateOf(raw, childId, worldPose(childId));
           if (parent) next.set(childId, parent);
-          const isLocked = lockedAbove || raw.locked === true;
+          const isLocked = lockedAbove || raw.locked === true
+            || (raw.layer !== undefined && lockedLayers.has(raw.layer) && !isPageStructure(raw));
           if (isLocked) nextLocked.add(childId);
           out.push(node);
           if (raw.consumesChildren !== true) visit(childId, node, isLocked);
@@ -89,7 +93,7 @@ export function adapterPickSource<TPose>(
       visit(null, null, false);
       parents = next;
       locked = nextLocked;
-      hiddenLayers = new Set(adapter.getLayers?.().filter((l) => !l.visible).map((l) => l.id));
+      hiddenLayers = new Set(layers.filter((l) => !l.visible).map((l) => l.id));
       return out;
     },
     ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),
