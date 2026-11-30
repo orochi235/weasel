@@ -1,0 +1,158 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { LensSource, LensSourceRequest } from '../lens/lensSource';
+import { LENS_COPY_ATTR } from '../lens/probeUnderLens';
+import { createLensRegions } from './lensRegions';
+import { createRoutedSource, noRegionOffers } from './routedSource';
+
+interface Fake extends LensSource<null> {
+  attached: HTMLElement[];
+  updates: LensSourceRequest<null>[];
+  detached: number;
+}
+
+function fakeSource(name: string, kind: 'live' | 'pixels' = 'live'): Fake {
+  const s: Fake = {
+    kind,
+    produces: kind === 'live' ? 'dom' : 'pixels',
+    label: () => name,
+    status: () => true,
+    subscribe: () => () => {},
+    sample: () => `#${name}`,
+    attached: [],
+    updates: [],
+    detached: 0,
+    attach(slot) {
+      s.attached.push(slot);
+      return {
+        update: (r) => s.updates.push(r),
+        detach: () => {
+          s.detached++;
+        },
+      };
+    },
+  };
+  return s;
+}
+
+const request = (x: number, y: number): LensSourceRequest<null> => ({
+  lensId: 'a',
+  reticle: { x, y },
+  factor: 4,
+  size: { width: 40, height: 40 },
+  conditions: null,
+  dpr: 1,
+});
+
+/** Lays out `left` over x < 100 and `right` over x ≥ 100, with `leaf` inside `left` over y ≥ 50. */
+function page() {
+  const left = document.createElement('div');
+  const right = document.createElement('div');
+  const leaf = document.createElement('span');
+  left.append(leaf);
+  const layer = document.createElement('div');
+  layer.className = 'lk-lens-layer';
+  const slot = document.createElement('div');
+  layer.append(slot);
+  document.body.append(left, right, layer);
+  const copy = document.createElement('div');
+  copy.setAttribute(LENS_COPY_ATTR, '');
+  vi.spyOn(document, 'elementsFromPoint').mockImplementation((x, y) => {
+    const under = x < 100 ? (y >= 50 ? [leaf, left] : [left]) : [right];
+    return [copy, ...under, document.body];
+  });
+  return { left, right, leaf, slot };
+}
+
+// jsdom has no elementsFromPoint to spy on until one is defined.
+if (!document.elementsFromPoint) document.elementsFromPoint = () => [];
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+describe('createRoutedSource', () => {
+  it('hands the slot to the source of the region under the reticle', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const stack = fakeSource('stack');
+    regions.register(left, { live: stack });
+    const routed = createRoutedSource(regions, 'live', fakeSource('clone'));
+    routed.attach(slot, request(10, 10));
+    expect(stack.attached).toEqual([slot]);
+    expect(routed.label(request(10, 10))).toBe('stack');
+  });
+
+  it('moves the slot to another region when the reticle crosses into it', () => {
+    const { left, right, slot } = page();
+    const regions = createLensRegions<null>();
+    const a = fakeSource('a');
+    const b = fakeSource('b');
+    regions.register(left, { live: a });
+    regions.register(right, { live: b });
+    const routed = createRoutedSource(regions, 'live', null);
+    const handle = routed.attach(slot, request(10, 10));
+    handle.update(request(20, 10));
+    expect(a.updates).toHaveLength(1);
+    handle.update(request(150, 10));
+    expect(a.detached).toBe(1);
+    expect(b.attached).toEqual([slot]);
+    handle.detach();
+    expect(b.detached).toBe(1);
+  });
+
+  it('uses the fallback over no region', () => {
+    const { slot } = page();
+    const regions = createLensRegions<null>();
+    const clone = fakeSource('clone');
+    const routed = createRoutedSource(regions, 'live', clone);
+    routed.attach(slot, request(150, 10));
+    expect(clone.attached).toEqual([slot]);
+  });
+
+  it('resolves nested regions to the innermost, and walks out past one without the kind', () => {
+    const { left, leaf, slot } = page();
+    const regions = createLensRegions<null>();
+    const outer = fakeSource('outer', 'pixels');
+    const inner = fakeSource('inner');
+    regions.register(left, { live: fakeSource('outer-live'), pixels: outer });
+    regions.register(leaf, { live: inner });
+    createRoutedSource(regions, 'live', null).attach(slot, request(10, 60));
+    expect(inner.attached).toEqual([slot]);
+    createRoutedSource(regions, 'pixels', null).attach(slot, request(10, 60));
+    expect(outer.attached).toEqual([slot]);
+  });
+
+  it('re-routes a still lens when a region mounts under it', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const clone = fakeSource('clone');
+    const routed = createRoutedSource(regions, 'live', clone);
+    routed.attach(slot, request(10, 10));
+    const stack = fakeSource('stack');
+    regions.register(left, { live: stack });
+    expect(clone.detached).toBe(1);
+    expect(stack.attached).toEqual([slot]);
+  });
+
+  it('samples through the region under the point', () => {
+    const { left } = page();
+    const regions = createLensRegions<null>();
+    regions.register(left, { live: fakeSource('aaaaaa') });
+    const routed = createRoutedSource(regions, 'live', fakeSource('bbbbbb'));
+    expect(routed.sample?.({ x: 10, y: 10 })).toBe('#aaaaaa');
+    expect(routed.sample?.({ x: 150, y: 10 })).toBe('#bbbbbb');
+  });
+
+  it('is available while a fallback is, or any region offers its kind, and says why otherwise', () => {
+    const { left } = page();
+    const regions = createLensRegions<null>();
+    const routed = createRoutedSource(regions, 'pixels', null);
+    expect(routed.status()).toBe(noRegionOffers('pixels'));
+    regions.register(left, { pixels: fakeSource('p', 'pixels') });
+    expect(routed.status()).toBe(true);
+    expect(routed.produces).toBe('pixels');
+    expect(typeof routed.capture).toBe('function');
+    expect(createRoutedSource(regions, 'live', null).capture).toBeUndefined();
+  });
+});

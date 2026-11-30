@@ -396,7 +396,7 @@ export function RenderSourcePortals<C>({ source }: { source: ReturnType<typeof c
 
 **Files:** Create `regions/lensRegions.ts`, `regions/routedSource.ts`, `regions/LensRegion.tsx`, and a test for each.
 
-- [ ] **Step 1: Failing tests.**
+- [x] **Step 1: Failing tests.**
   - `createLensRegions()`: `register(el, sources)` returns an unregister function, and `subscribe` fires on each
     change.
   - `createRoutedSource(regions, fallback)`:
@@ -407,8 +407,8 @@ export function RenderSourcePortals<C>({ source }: { source: ReturnType<typeof c
     - Nested regions resolve to the innermost: walk `elementsFromPoint` under `probeUnderLens(slot, 'beneath', …)` as
       `cloneSource`'s `rootAt` does.
   - `label` and `sample` follow the region chosen.
-- [ ] **Step 2: Run** each with `npx vitest run --project=labkit <file> --maxWorkers=1`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** each with `npx vitest run --project=labkit <file> --maxWorkers=1`. Expected: FAIL.
+- [x] **Step 3: Implement.**
 
 ```ts
 // regions/lensRegions.ts
@@ -461,7 +461,7 @@ export function createLensRegions<C>(): LensRegions<C> {
   source? mode?>` wraps its children in a `.lk-lens-region` box. It builds the matching sources from Tasks 2–4,
   mounts `<RenderSourcePortals>` for a render or scene source, and registers them. These props are `TrialLoupe`'s
   painter props, carried over unchanged.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 7: CanvasStack registers itself
 

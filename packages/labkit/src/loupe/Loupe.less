@@ -67,3 +67,17 @@
     min-height: 0;
   }
 }
+
+// A `<LensRegion>`'s box, which a lens over it measures against: it fills the content well as `.lk-loupe-host` does.
+.lk-lens-region {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+
+  > * {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
