@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '../../styles.less';
 import { type CanvasSource, createCanvasSource } from '@weasel-js/loupe';
 import { afterEach, expect, test } from 'vitest';
-import type { LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
+import type { LensCapture, LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
 import type { LoupeSource } from '../sourceLens';
 import { createPixelSource } from './pixelSource';
 
@@ -151,11 +151,12 @@ test('captures the patch under a lens from a captured WebGL canvas', async () =>
   const { source } = webgl(true);
   await frames(3);
   const { pixels } = lensOver(source, 80, 25);
-  let got: Awaited<ReturnType<NonNullable<typeof pixels.capture>>> = { reason: 'not yet' };
+  let answer: LensCapture | { reason: string } = { reason: 'not yet' };
   await until(async () => {
-    got = (await pixels.capture?.(request(80, 25))) ?? got;
-    expect('bitmap' in got).toBe(true);
+    answer = (await pixels.capture?.(request(80, 25))) ?? answer;
+    expect('bitmap' in answer).toBe(true);
   });
+  const got = answer as LensCapture | { reason: string };
   if (!('bitmap' in got)) throw new Error(got.reason);
   const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   probe?.drawImage(
