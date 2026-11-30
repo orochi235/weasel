@@ -1,36 +1,7 @@
-import { sceneToAdapter } from '@weasel-js/core';
 import { defineInstrument, f } from '@weasel-js/labkit';
-import {
-  addLensOps,
-  createCloneSource,
-  createLabLoupeSources,
-  createLensApi,
-  createLensRegions,
-  createLensScene,
-  LensActions,
-  LensOverlay,
-  type LensRegions,
-  LensRegionsContext,
-  type LensSettings,
-  type LensSources,
-  type LoupePoint,
-  useFrameSchedule,
-  useLabBody,
-  useLensFocus,
-  useLensRemeasure,
-} from '@weasel-js/labkit/loupe';
-import { useLatest } from '@weasel-js/react';
-import {
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useState,
-} from 'react';
+import { type ReactNode, type RefObject, useLayoutEffect } from 'react';
 
-// What the loupe stories magnify, and a lab loupe with lenses already parked. Stories only.
+// What the loupe stories magnify. Stories only.
 
 const RAMP = ['#e5484d', '#f5a524', '#46a758', '#0091ff', '#8e4ec6'];
 
@@ -95,59 +66,4 @@ export function DetailCanvas({
     drawDetail(ctx, 1);
   }, [canvasRef]);
   return <canvas ref={canvasRef} className={className} />;
-}
-
-/** A lens to park: its body and reticle centers in lab-body px, and any settings besides the defaults. */
-export interface ParkedLens {
-  id: string;
-  body: LoupePoint;
-  reticle: LoupePoint;
-  settings?: Partial<LensSettings<null>>;
-}
-
-const NO_COMPARISON = () => null;
-
-/**
- * The lab loupe's own wiring (`<LabLoupe>`'s sources, actions and remeasuring) over a lens scene that opens with
- * `lenses` already parked. Mounted as an overlay contribution under `loupe={false}`.
- */
-export function ParkedLoupe({ lenses }: { lenses: readonly ParkedLens[] }) {
-  const [scene] = useState(() => {
-    const s = createLensScene<null>();
-    const ops = lenses.flatMap((l) => addLensOps(s, l.id, l, l.settings));
-    sceneToAdapter(s).applyOps(ops, 'park');
-    return s;
-  });
-  const { body, bodyRef, frameRef, pointer, attachMarker } = useLabBody();
-  const { focus, onFocusLens } = useLensFocus();
-  const onFrame = useFrameSchedule();
-  const regions = useContext(LensRegionsContext) as LensRegions<null> | null;
-  const [clone] = useState(() => createCloneSource<null>({ onFrame }));
-  const [sources] = useState<LensSources<null>>(() =>
-    createLabLoupeSources(regions ?? createLensRegions<null>(), clone),
-  );
-  const sourcesRef = useLatest(sources);
-  const [api] = useState(() =>
-    createLensApi(scene, { body: bodyRef, frame: frameRef, pointer, focus, sources: sourcesRef }),
-  );
-  const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const remeasured = useMemo(() => [clone], [clone]);
-  useLensRemeasure(remeasured, body, rerender);
-
-  return (
-    <>
-      <span hidden ref={attachMarker} />
-      <LensOverlay scene={scene} sources={sources} onFocusLens={onFocusLens} />
-      <LensActions api={api} bodyRef={bodyRef} opposite={NO_COMPARISON} />
-    </>
-  );
-}
-
-/** `<ParkedLoupe>` as the overlay contribution a `<Lab labChrome>` takes. */
-export function parkedLoupe(lenses: readonly ParkedLens[]) {
-  return {
-    id: 'lk-story-parked-loupe',
-    region: 'overlay' as const,
-    render: () => <ParkedLoupe lenses={lenses} />,
-  };
 }

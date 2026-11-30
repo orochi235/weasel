@@ -12,7 +12,8 @@ import { createCloneSource } from './cloneSource';
 import { LensActions } from './LensActions';
 import { LensOverlay } from './LensOverlay';
 import { createLensApi, useLensFocus } from './lensApi';
-import { createLensScene } from './lensScene';
+import { addLensOps, applyLensOps, createLensScene } from './lensScene';
+import type { LensScene, LensSettings, LoupePoint } from './lensTypes';
 import { useFrameSchedule } from './useFrameSchedule';
 import { useLabBody } from './useLabBody';
 import { useLabSwitch } from './useLabSwitch';
@@ -32,14 +33,34 @@ export function createLabLoupeSources<C>(
   };
 }
 
+/** A lens a lab loupe opens with: its body and reticle centers in lab-body px, and any settings besides the defaults. */
+export interface ParkedLens {
+  id: string;
+  body: LoupePoint;
+  reticle: LoupePoint;
+  settings?: Partial<LensSettings<null>>;
+}
+
+export interface LabLoupeProps {
+  /** Lenses parked when the loupe mounts, as one undo step. */
+  lenses?: readonly ParkedLens[];
+}
+
+export function createParkedScene(lenses: readonly ParkedLens[]): LensScene<null> {
+  const scene = createLensScene<null>();
+  const ops = lenses.flatMap((l) => addLensOps(scene, l.id, l, l.settings));
+  applyLensOps(scene, ops);
+  return scene;
+}
+
 /**
  * A lab's own lenses: the lens canvas over the lab body, the lens actions in the Loupe keymap (Alt+L), and its hint.
  * Each lens shows what the region under its reticle declares, and a copy of the trial there
  * ({@link createCloneSource}) where none is declared. The trial toolbar's Loupe toggle latches a Glass lens to the
  * pointer. Lenses last as long as the lab does and are never stored. Every `<Lab>` mounts it, as `LOUPE_FULL`.
  */
-export function LabLoupe() {
-  const [scene] = useState(createLensScene<null>);
+export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
+  const [scene] = useState(() => createParkedScene(lenses));
   const { body, bodyRef, frameRef, pointer, attachMarker } = useLabBody();
   const { focus, onFocusLens } = useLensFocus();
   const onFrame = useFrameSchedule();

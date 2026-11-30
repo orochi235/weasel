@@ -5,6 +5,7 @@ import {
   addLensOps,
   type CanvasSource,
   createCanvasSource,
+  createFullLoupe,
   createLensScene,
   createPixelSource,
   LensOverlay,
@@ -13,7 +14,7 @@ import {
   useFrameSchedule,
 } from '@weasel-js/labkit/loupe';
 import { useEffect, useRef, useState } from 'react';
-import { DetailCanvas, detailInstrument, parkedLoupe } from '../loupeStories.fixture';
+import { DetailCanvas, detailInstrument } from '../loupeStories.fixture';
 import '../loupe.stories.less';
 
 const meta: Meta<typeof LensOverlay> = {
@@ -36,14 +37,11 @@ export const OverCanvasStack: Story = {
   render: () => (
     <Lab
       title="Sharp at 8×"
-      loupe={false}
+      loupe={createFullLoupe({
+        lenses: [{ id: 'a', body: { x: 460, y: 200 }, reticle: RULES, settings: { factor: 8 } }],
+      })}
       instruments={[drawn]}
       opening={['Drawn detail']}
-      labChrome={[
-        parkedLoupe([
-          { id: 'a', body: { x: 460, y: 200 }, reticle: RULES, settings: { factor: 8 } },
-        ]),
-      ]}
     />
   ),
 };
@@ -54,11 +52,8 @@ export const TwoLensesCompared: Story = {
   render: () => (
     <Lab
       title="Live beside Pixels"
-      loupe={false}
-      instruments={[drawn]}
-      opening={['Drawn detail']}
-      labChrome={[
-        parkedLoupe([
+      loupe={createFullLoupe({
+        lenses: [
           { id: 'live', body: { x: 420, y: 200 }, reticle: RULES, settings: { factor: 8 } },
           {
             id: 'pixels',
@@ -66,8 +61,10 @@ export const TwoLensesCompared: Story = {
             reticle: RULES,
             settings: { factor: 8, source: 'pixels' },
           },
-        ]),
-      ]}
+        ],
+      })}
+      instruments={[drawn]}
+      opening={['Drawn detail']}
     />
   ),
 };

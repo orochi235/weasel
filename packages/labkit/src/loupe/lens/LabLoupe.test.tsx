@@ -6,7 +6,8 @@ import { Lab } from '../../lab/Lab';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import { createLensRegions, type LensRegions } from '../regions/lensRegions';
 import type { LensSource, LensSourceRequest } from '../sources/lensSource';
-import { createLabLoupeSources } from './LabLoupe';
+import { createLabLoupeSources, createParkedScene } from './LabLoupe';
+import { lensesOf, settingsOf } from './lensScene';
 
 const realGetContext = HTMLCanvasElement.prototype.getContext;
 beforeAll(() => {
@@ -99,5 +100,22 @@ describe('a lab loupe’s sources', () => {
     expect(clone.slots).toEqual([slot]);
     expect(live.label(request)).toBe('clone');
     expect(pixels.status()).not.toBe(true);
+  });
+});
+
+describe('createParkedScene', () => {
+  it('opens with each parked lens and its settings, in one undo step', () => {
+    const scene = createParkedScene([
+      { id: 'a', body: { x: 300, y: 100 }, reticle: { x: 50, y: 50 }, settings: { factor: 8 } },
+      { id: 'b', body: { x: 500, y: 100 }, reticle: { x: 50, y: 50 } },
+    ]);
+    expect(lensesOf(scene)).toHaveLength(2);
+    expect(settingsOf(scene, 'a')?.factor).toBe(8);
+    scene.history.undo();
+    expect(lensesOf(scene)).toHaveLength(0);
+  });
+
+  it('opens empty with no lenses', () => {
+    expect(lensesOf(createParkedScene([]))).toHaveLength(0);
   });
 });

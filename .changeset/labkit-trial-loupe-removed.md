@@ -4,7 +4,7 @@
 
 `TrialLoupe`, `CanvasLoupe`, `DomLoupe`, `SceneLoupe` and `SourceLoupe` are gone: declare what a lens shows with `<LensRegion>`, or mount `<LiteLoupe>`.
 
-Inside a lab, the lab's own lens already shows every trial, so a trial mounts no magnifier. A `<CanvasStack>` declares itself; wrap anything else in a `<LensRegion>` from `@weasel-js/labkit/loupe` with the prop the painter took. Outside a lab, `<LiteLoupe>` from `@weasel-js/labkit/loupe/lite` is one hover lens, with the hover loupe's options (`factor`, `diameter`, `shape`, `place`, `hollow`, `peekKey`, `onLens`, `onColorChange`) and a `LensSource` for what it shows. Their prop types (`TrialLoupeProps` and the four painters') go with them.
+Inside a lab, the lab's own lens already shows every trial, so a trial mounts no magnifier. A `<CanvasStack>` declares itself; wrap anything else in a `<LensRegion>` from `@weasel-js/labkit/loupe` with the prop the painter took. Outside a lab, `<LiteLoupe>` from `@weasel-js/labkit/loupe/lite` is one hover lens, with the hover loupe's options (`factor`, `diameter`, `shape`, `place`, `hollow`, `peekKey`, `onLens`, `onColorChange`) and a `LensSource` for what it shows. Their prop types (`TrialLoupeProps` and the four painters') go with them, and so do `LoupeOptions`' and `ResolvedLoupe`'s `render`, `sceneView` and `source` fields, which nothing read; `useLoupe` and `UseLoupeOptions` drop their type parameters with them.
 
 | Removed | In a lab | Outside a lab |
 | --- | --- | --- |
