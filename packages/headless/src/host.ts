@@ -82,7 +82,13 @@ async function open(options: NodeRasterHostOptions): Promise<Open> {
     page.on('crash', () => { opened.crashed = true; });
     let threw: (err: Error) => void = () => {};
     const thrown = new Promise<Error>((resolve) => { threw = resolve; });
-    page.on('pageerror', (err) => threw(err));
+    let settled = false;
+    // An error fails the open only while nothing is served: one raised after `serveHeadlessPage` leaves the page usable.
+    page.on('pageerror', (err) => {
+      if (settled) return;
+      page.evaluate(([key]) => Object.hasOwn(globalThis, key), [PAGE_GLOBAL] as const)
+        .then((served) => { if (!served) threw(err); }, () => threw(err));
+    });
     await page.addScriptTag({ content: script });
     const ready = page.evaluate(([key, ms]) => new Promise<boolean>((resolve) => {
       const until = Date.now() + ms;
@@ -94,7 +100,7 @@ async function open(options: NodeRasterHostOptions): Promise<Open> {
       poll();
     }), [PAGE_GLOBAL, READY_MS] as const);
     ready.catch(() => undefined);
-    const outcome = await Promise.race([ready, thrown]);
+    const outcome = await Promise.race([ready, thrown]).finally(() => { settled = true; });
     if (outcome instanceof Error) {
       throw new Error(`node raster host: the page script threw before calling \`serveHeadlessPage\`: ${outcome.message}`, { cause: outcome });
     }
