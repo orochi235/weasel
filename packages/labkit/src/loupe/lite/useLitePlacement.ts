@@ -71,6 +71,7 @@ export function useLitePlacement(
     const el = host.current;
     const placed =
       visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density) : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
   }, [host, visible, cx, cy, sx, sy, density]);
   return placement;

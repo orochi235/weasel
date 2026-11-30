@@ -41,6 +41,7 @@ export interface ParkedLens {
   settings?: Partial<LensSettings<null>>;
 }
 
+/** What `<LabLoupe>` and `createFullLoupe` take. */
 export interface LabLoupeProps {
   /** Lenses parked when the loupe mounts, as one undo step. */
   lenses?: readonly ParkedLens[];

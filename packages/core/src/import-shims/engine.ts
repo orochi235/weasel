@@ -16,7 +16,6 @@ export type { PressTargetTree } from '../canvas/pressTarget';
 export { rangeAmong } from '../canvas/selectRange';
 export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
 export type { AreaSelectAdapter, ClipboardSnapshot, InsertAdapter, LassoHitMode, LassoSelectAdapter, LayerEnumerableAdapter, MoveAdapter, OrderedAdapter, PasteCtx, PasteOmission, PickingView, SnapTarget } from '../core/adapters/types';
-export { watchDevicePixelRatio } from '@weasel-js/react';
 export { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from '../core/geometry/autoPoseDescriptor';
 export { booleanOfPaths } from '../core/geometry/booleanOfPaths';
 export type { BooleanShapeOp } from '../core/geometry/booleanOfPaths';
@@ -209,3 +208,4 @@ export type { OriginProjection } from '../interactions/gestures/shared/originPro
 export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, BoundsConstraint, CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext, GroupTransform, InsertBehavior, InsertMoveResult, InsertOverlay, InsertPoint, InsertProposed, LassoSelectBehavior, LassoSelectMoveResult, LassoSelectOverlay, LassoSelectPose, LassoSelectProposed, MoveBehavior, MoveEnd, PointerState, ResizeMoveResult, ResizeOverlay, ResizeProposed, RotateBehavior, RotateMoveResult, RotateOverlay, RotateProposed } from '../interactions/gestures/types';
 export type { ContainerBounds, DropRegion, DropTarget, LayoutArrival, LayoutChild, LayoutContainer, LayoutDragged, LayoutDropTargetMode, LayoutSnap, LayoutStrategy, ReflowGlideOptions, ReflowTransition } from '../layout/types';
 export { WeaselProvider } from '../WeaselProvider';
+export { watchDevicePixelRatio } from '@weasel-js/react';

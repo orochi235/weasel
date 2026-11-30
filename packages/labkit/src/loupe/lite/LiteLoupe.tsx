@@ -23,7 +23,6 @@ import { clientPointIn, useLitePlacement } from './useLitePlacement';
 import { useLiteSlot } from './useLiteSlot';
 import { useLoupe } from './useLoupe';
 
-
 /** Props for `<LiteLoupe>`. */
 export interface LiteLoupeProps extends LoupeOptions {
   /** What the lens shows: a `LensSource` such as `createPixelSource`'s. Omitted, the region under the reticle's,

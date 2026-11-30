@@ -126,10 +126,7 @@ export const LOUPE_DEFAULTS = {
   shape: 'circle',
   hollow: false,
   peekKey: 'Alt',
-} as const satisfies Omit<
-  ResolvedLoupe,
-  'onColorChange' | 'place' | 'onLens'
->;
+} as const satisfies Omit<ResolvedLoupe, 'onColorChange' | 'place' | 'onLens'>;
 
 /** `options` with every default filled in and `factor` clamped to `[minFactor, maxFactor]`. */
 export function resolveLoupe(options: LoupeOptions = {}): ResolvedLoupe {

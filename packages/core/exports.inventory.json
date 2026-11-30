@@ -1063,6 +1063,7 @@
     "SceneCanvasActionProps": "type",
     "SceneCanvasAdapter": "type",
     "SceneCanvasApi": "type",
+    "SceneCanvasDevProps": "type",
     "SceneCanvasGeometry": "type",
     "SceneCanvasHit": "type",
     "SceneCanvasIngestion": "type",

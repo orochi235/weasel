@@ -21,6 +21,7 @@ import { LabOverContext } from '../config/over';
 import { FieldChoicesContext } from '../controls/fieldChoices';
 import { LightboxContext } from '../lightbox/LightboxContext';
 import { LightboxLayersContext } from '../lightbox/LightboxLayers';
+import { LabOwnedLiteContext } from '../loupe/lite/secondLoupe';
 import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
 import { TrialGuidesContext } from '../rulers/trialGuides';
 import { LabStoreContext, TrialIdContext, TrialWritersContext } from '../state/context';
@@ -49,6 +50,7 @@ const absent = <T,>(ctx: Context<T>, value: T): Absent => [ctx as unknown as Con
  *  missing. */
 const ABSENT: readonly Absent[] = [
   absent(LabStoreContext, null),
+  absent(LabOwnedLiteContext, false),
   absent(TrialGuidesContext, null),
   absent(PersistenceContext, null),
   absent(AnnotationPreloadContext, null),

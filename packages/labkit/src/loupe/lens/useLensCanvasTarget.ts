@@ -36,6 +36,7 @@ export function useLensCanvasTarget(
     const w = Math.round(size.width * dpr);
     const h = Math.round(size.height * dpr);
     if (own.width === w && own.height === h) return;
+    // eslint-disable-next-line react-hooks/immutability -- `own` is a mounted canvas element; sizing its drawing buffer is this effect's job
     own.width = w;
     own.height = h;
     redraw();
