@@ -182,4 +182,17 @@ describe('serializeCssAnimatedSvg', () => {
     const offsets = [...keyframes(out, 'a-opacity').matchAll(/([\d.]+)% \{/g)].map((m) => m[1]);
     expect(new Set(offsets).size).toBe(offsets.length);
   });
+
+  it('warns of, and skips, a fill track on text drawn with an outer stroke, and keeps its opacity', () => {
+    const warnings: string[] = [];
+    const node = { kind: 'text', id: 't', x: 0, y: 10, width: 20, height: 12, text: 'Hi', fill: { paint: { kind: 'solid', color: '#f00' } },
+      stroke: { paint: { kind: 'solid', color: '#00f' }, width: 2, align: 'outer' } } as SvgNode;
+    const out = serializeCssAnimatedSvg([node], clipOf({
+      't.fill': [{ t: 0, value: [1, 0, 0, 1] }, { t: 1000, value: [0, 0, 1, 1] }],
+      't.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }],
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings.some((w) => w.includes('t.fill') && w.includes('outer stroke'))).toBe(true);
+    expect(keyframes(out, 't-fill')).toBe('');
+    expect(keyframes(out, 't-opacity')).not.toBe('');
+  });
 });

@@ -32,6 +32,9 @@ const alignOf = (s: Stroke | undefined): Align | null =>
   s?.paint && (s.align === 'inner' || s.align === 'outer') ? s.align : null;
 
 /** The alignments `node`'s strokes take, its runs' included. */
+/** Whether `node` is written as a `<g>` around its glyphs and their inner or outer stroke. */
+export const writesStrokeGroup = (node: SvgTextNode): boolean => alignsOf(node).size > 0;
+
 function alignsOf(node: SvgTextNode): Set<Align> {
   const out = new Set<Align>();
   for (const s of [node.stroke, ...(node.runs ?? []).map((r) => r.stroke)]) {
