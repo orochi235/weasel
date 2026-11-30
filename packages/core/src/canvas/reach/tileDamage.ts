@@ -20,6 +20,16 @@ const TAG_BITS = 30;
 /** The scale paint is boxed at: a `{ px }` stroke is boxed as it draws 16 times zoomed out. */
 const BOX_SCALE = 1 / 16;
 
+/** The boxes a layer's queue holds before it stands for them all with `'all'`. */
+const QUEUE_CAP = 256;
+
+/** Queue a damaged box, collapsing to `'all'` past the cap so a layer that stops reading holds one entry. */
+function enqueue(q: (Float64Array | 'all')[], box: Float64Array | 'all'): void {
+  if (q[0] === 'all') return;
+  if (box === 'all' || q.length >= QUEUE_CAP) q.splice(0, q.length, 'all');
+  else q.push(box);
+}
+
 /** What a tiled layer of the scene reads. */
 export interface SceneTileSource {
   /** The world box the layer's nodes reach, or null for none. */
@@ -46,7 +56,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   };
   const source = sceneReachSource(scene as never, paintBounds as PaintBoundsFn<AnyNode, unknown>, toPose as never, octaves, bitOf);
   const tree = createReachTree(source, undefined, (box, _id, tags) => {
-    for (const [l, q] of queues) if (tags === undefined || (tags & (1 << bitOf(l))) !== 0) q.push(box);
+    for (const [l, q] of queues) if (tags === undefined || (tags & (1 << bitOf(l))) !== 0) enqueue(q, box);
   });
   return (layer) => {
     const queue: (Float64Array | 'all')[] = [];
@@ -62,7 +72,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
         since: () => {
           tree.ensure();
           const boxes = queue.splice(0);
-          return boxes.some((b) => b === 'all') ? 'all' : (boxes as Float64Array[]);
+          return boxes[0] === 'all' ? 'all' : (boxes as Float64Array[]);
         },
       },
     };

@@ -54,4 +54,19 @@ describe('a tiled scene layer\'s damage', () => {
     expect(boxes(back.damage.since)).toEqual([[10, 10, 30, 30]]);
     expect(boxes(front.damage.since)).toContainEqual([10, 10, 30, 30]);
   });
+
+  it('holds a bounded queue for a layer that stops reading its damage', () => {
+    const scene = createScene<typeof fill, 'back' | 'front', RectPose>({ systemLayers: [{ id: 'back' }, { id: 'front' }] });
+    const a = scene.add({ kind: 'mark', layer: 'back', pose: { x: 0, y: 0, width: 10, height: 10 }, data: fill });
+    const sources = createSceneTileSources(scene, defaultPaintBounds as never);
+    const idle = sources('back');
+    const reader = sources('front');
+    expect(idle.damage.since()).toEqual([]);
+    for (let i = 1; i <= 2000; i++) {
+      scene.setPose(a, { x: i, y: 0, width: 10, height: 10 });
+      reader.damage.since();
+    }
+    expect(idle.damage.since()).toBe('all');
+    expect(idle.damage.since()).toEqual([]);
+  });
 });
