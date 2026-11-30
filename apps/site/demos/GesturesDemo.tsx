@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { startThresholdDrag } from '@weasel-js/routing';
+import { startThresholdDrag, type ThresholdDragHandle } from '@weasel-js/routing';
 import { useHandleDrag } from '@weasel-js/routing/react';
 import {
   clientToCanvas,
@@ -66,6 +66,8 @@ export function GesturesDemo() {
   const modsOf = (e: React.PointerEvent): ModifierState => ({
     alt: e.altKey, shift: e.shiftKey, meta: e.metaKey, ctrl: e.ctrlKey,
   });
+
+  const thresholdDrag = useRef<ThresholdDragHandle | null>(null);
 
   // A canceled gesture (pointercancel, Escape, a blur) leaves nothing drawn.
   const canceled = (key: keyof Overlays, what: string) => {
@@ -184,7 +186,7 @@ export function GesturesDemo() {
       setReadout(`threshold ${TH}px · engaged ✗ — no move events until you cross the dead-zone`);
       draw();
       const sx = e.clientX, sy = e.clientY;
-      startThresholdDrag(e, {
+      thresholdDrag.current = startThresholdDrag(e, {
         threshold: TH,
         onStart: () => { if (ov.current.threshold) ov.current.threshold.engaged = true; },
         onMove: (ev) => {
@@ -223,6 +225,8 @@ export function GesturesDemo() {
   };
 
   const selectMode = (id: ModeId) => {
+    for (const g of [drag, click, rect, radial, thresholdDrag.current]) g?.cancel();
+    thresholdDrag.current = null;
     modeRef.current = id;
     setMode(id);
     ov.current = { ...NO_OVERLAYS };
