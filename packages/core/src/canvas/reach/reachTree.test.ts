@@ -104,3 +104,22 @@ describe('a reach tree\'s damage', () => {
     }
   });
 });
+
+describe('a wide container', () => {
+  it('answers only from the children it is given, in their order', () => {
+    const kids = Array.from({ length: 8 }, (_, i) => `k${i}`);
+    const source: ReachSource = {
+      dim: 2,
+      changesSince: () => ({ token: 0, ids: new Set(), parents: new Set(), structural: false }),
+      childrenOf: (id) => (id === null ? kids : []),
+      parentOf: (id) => (kids.includes(id) ? null : undefined),
+      ownBox: (_id, out, at) => writeBounds({ x: 0, y: 0, width: 10, height: 10 }, null, out, at),
+      tagsOf: () => 1,
+    };
+    const tree = createReachTree(source, 4);
+    tree.ensure();
+    const q = { wanted: 1, regions: [{ box: [0, 0, 5, 5] }] };
+    expect(tree.childrenMeeting(null, [...kids], q)).toEqual(kids);
+    expect(tree.childrenMeeting(null, ['k5', 'k2'], q)).toEqual(['k5', 'k2']);
+  });
+});
