@@ -142,3 +142,28 @@ describe('GestureReason at the pointer, before it moves', () => {
     expect(queryByRole('status')!.style.top).toBe(`${222 + 14}px`);
   });
 });
+
+describe('GestureReason near the window edge', () => {
+  it("flips to the pointer's other side rather than run off the right or bottom edge", () => {
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.getAttribute('role') !== 'status') return rect.call(this);
+      const left = parseFloat(this.style.left) || 0;
+      const top = parseFloat(this.style.top) || 0;
+      return { left, top, right: left + 200, bottom: top + 40, width: 200, height: 40, x: left, y: top, toJSON: () => ({}) };
+    };
+    try {
+      const canvas = document.createElement('canvas');
+      const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
+      const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 0, y: 0 }, text: 'No' }]);
+      const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
+      const [x, y] = [window.innerWidth - 50, window.innerHeight - 10];
+      act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: x, clientY: y })); });
+      act(pump);
+      expect(queryByRole('status')!.style.left).toBe(`${x - 14 - 200}px`);
+      expect(queryByRole('status')!.style.top).toBe(`${y - 14 - 40}px`);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = rect;
+    }
+  });
+});

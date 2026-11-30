@@ -112,7 +112,8 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPoi
 }
 
 /**
- * Puts a `position: fixed` element `OFFSET` of its own pixels below and right of a client point.
+ * Puts a `position: fixed` element `OFFSET` of its own pixels below and right of a client point, or
+ * above or left of it where that side would run past the window's edge.
  * A transformed ancestor makes itself the element's containing block, so `left`/`top` are read in
  * that ancestor's offset, scaled frame: the element is measured at two positions to find that frame,
  * since a scale read off `offsetWidth` is rounded. The pointer moves it every frame; nothing but an
@@ -128,5 +129,19 @@ function placeFixedAt(el: HTMLElement, x: number, y: number): void {
   const origin = at(0, 0);
   const kx = (far.left - origin.left) / PROBE || 1;
   const ky = (far.top - origin.top) / PROBE || 1;
-  at((x - origin.left) / kx + OFFSET, (y - origin.top) / ky + OFFSET);
+  const root = document.documentElement;
+  const left = beside(x, origin.left, kx, origin.width, root.clientWidth || window.innerWidth);
+  const top = beside(y, origin.top, ky, origin.height, root.clientHeight || window.innerHeight);
+  at(left, top);
+}
+
+/**
+ * Where on one axis, in the frame `origin + k·v`, an element `size` client px long goes beside the
+ * client point `p`: after it, or before it when after would pass `limit`, and never before 0.
+ */
+function beside(p: number, origin: number, k: number, size: number, limit: number): number {
+  const after = (p - origin) / k + OFFSET;
+  if (origin + after * k + size <= limit) return after;
+  const before = (p - origin) / k - OFFSET - size / Math.abs(k);
+  return Math.max(before, -origin / k);
 }
