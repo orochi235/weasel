@@ -66,3 +66,21 @@ test('a dialog overlay starts its entry transparent, so it fades in', () => {
     root.remove();
   }
 });
+
+test('a modal set by neither placement hook is centered in the window', () => {
+  const root = themedRoot();
+  try {
+    renderWithIcons(
+      <Dialog open onOpenChange={() => {}} title="Centered">
+        <p>Body</p>
+      </Dialog>,
+      { container: root },
+    );
+    const box = screen.getByRole('dialog').parentElement!.getBoundingClientRect();
+    expect(box.left + box.width / 2).toBeCloseTo(window.innerWidth / 2, -0.5);
+    expect(box.top + box.height / 2).toBeCloseTo(window.innerHeight / 2, -0.5);
+  } finally {
+    cleanup();
+    root.remove();
+  }
+});

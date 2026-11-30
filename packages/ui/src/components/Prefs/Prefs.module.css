@@ -217,6 +217,10 @@
    contained portal is not the window. */
 :where(.railModal) {
   min-inline-size: min(800px, 100% - 32px);
+  /* Pinned rather than centered: a centered box moves its top edge, and the rail with it, whenever the page shown
+     is taller or shorter than the last. The left edge is where the settled width centers. */
+  --wzl-dialog-top: 10%;
+  --wzl-dialog-left: calc((100% - min(800px, 100% - 32px)) / 2);
 }
 
 .railBody > .railLayout {

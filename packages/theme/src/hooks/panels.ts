@@ -132,6 +132,20 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     description: 'Widest a Dialog grows, modal or inline, before its contents wrap or scroll.',
   },
   {
+    name: 'dialog-top',
+    type: 'dimension',
+    value: 'auto',
+    description:
+      'Where a modal Dialog’s top edge sits in its overlay, as a length or a percentage of the overlay’s height. Unset, the box is centered; set, a change in its height moves only its bottom edge. PrefsDialog’s rail modal sets 10%.',
+  },
+  {
+    name: 'dialog-left',
+    type: 'dimension',
+    value: 'auto',
+    description:
+      'Where a modal Dialog’s inline-start edge sits in its overlay, as a length or a percentage of the overlay’s width. Unset, the box is centered; set, a change in its width moves only its far edge.',
+  },
+  {
     name: 'prefs-across-gap',
     type: 'dimension',
     value: '28px',
