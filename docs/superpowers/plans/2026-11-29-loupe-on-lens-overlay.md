@@ -480,7 +480,7 @@ export function createLensRegions<C>(): LensRegions<C> {
 `src/trial/loupeSwitch.ts`. Tests: `src/lab/Lab.chrome.test.tsx`, `src/trial/Trial.loupe.test.tsx` (rewrite),
 `src/loupe/lens/LabLoupe.test.tsx` (create).
 
-- [ ] **Step 1: Failing tests.**
+- [x] **Step 1: Failing tests.**
   - A `<Lab>` with no `loupe` prop mounts `LOUPE_FULL`'s `lk-loupe`. `loupe={false}` mounts none.
     `loupe={LOUPE_LITE}` mounts the lite loupe, and no module under `src/loupe/lens/` loads (assert with a
     `vi.mock` factory on `./lens/LabLoupe` that throws).
@@ -489,8 +489,8 @@ export function createLensRegions<C>(): LensRegions<C> {
   - A lens over a `<CanvasStack>` gets the stack source: assert the routed source picked it. Over plain DOM it gets
     the clone source.
   - The eyedropper picks through `sampleOf(routed)`.
-- [ ] **Step 2: Run** each file with `--maxWorkers=1`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** each file with `--maxWorkers=1`. Expected: FAIL.
+- [x] **Step 3: Implement.**
   - `<Lab>` creates `createLensRegions()` once and provides `LensRegionsContext` around the trials. `labChromeAll`
     turns `loupe` (default `LOUPE_FULL`) into one overlay contribution, or none for `false`. A `labLoupe` the caller
     also passed in `labChrome` is dropped with a dev warning, since that preset is already mounted. Add `LoupePreset`
@@ -500,7 +500,8 @@ export function createLensRegions<C>(): LensRegions<C> {
   - `loupeSwitch` stops counting mounted `TrialLoupe`s: `mount` is called by `LabLoupe`. Its `on` flag goes to a new
     lens API call, `api.latchGlass(on)`, written in `lens/lensApi.ts` beside the `openGlass` that `QUICK_KEY` uses
     (`lensActionDefs.ts` line 288). The toggle reuses that open path, so it is one undo step, the same as `F2`.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.** Landed 2026-11-30 (280d199f01). `LOUPE_LITE`'s case moved to
+  Task 10; a custom preset stands in for it here.
 
 ### Task 9: LensOverlay without a lab surface
 
