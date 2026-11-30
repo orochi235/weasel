@@ -1,4 +1,4 @@
-import { ActionDisabledReason, defineAction, type Action, BETWEEN_GESTURES } from '@weasel-js/routing';
+import { ActionDisabledReason, defineAction, type Action, type ActionDeps, BETWEEN_GESTURES } from '@weasel-js/routing';
 import { requiresOperands } from '@weasel-js/core';
 import { kitWeaselJsonHandler } from '../../ingest/weaselJsonHandler';
 import type { NodeId } from '@weasel-js/core';
@@ -8,6 +8,12 @@ import { icon } from '../../icons.gen';
 import type {} from '@weasel-js/core';
 import { commitDeleteToScene, deleteEnabled } from '../delete/delete';
 import { CLIPBOARD_GROUP } from '../../actionGroups';
+
+/** `gate`, behind a check that a clipboard is wired: without one, Copy and Cut have nowhere to put the copy. */
+function withClipboard(gate: (deps?: ActionDeps) => true | ActionDisabledReason) {
+  return (deps?: ActionDeps): true | ActionDisabledReason =>
+    deps?.clipboard ? gate(deps) : ActionDisabledReason.NotApplicable;
+}
 
 /**
  * Static descriptor for the `clipboard.copy` Action (Cmd/Ctrl+C).
@@ -31,7 +37,7 @@ export const clipboardCopyAction: Action & { requires: string[] } = {
       deps.clipboard?.copy();
     },
   },
-  enabled: requiresOperands,
+  enabled: withClipboard(requiresOperands),
 };
 
 /**
@@ -61,7 +67,7 @@ export const clipboardCutAction: Action & { requires: string[] } = {
       commitDeleteToScene(ids, deps, 'Cut');
     },
   },
-  enabled: deleteEnabled,
+  enabled: withClipboard(deleteEnabled),
 };
 
 /**

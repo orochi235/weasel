@@ -99,6 +99,22 @@ describe('clipboardCutAction (descriptor)', () => {
   });
 });
 
+describe('clipboard.copy and clipboard.cut enabled', () => {
+  it('is disabled when no clipboard dep is wired, as Paste is', () => {
+    const { scene } = makeStubScene(['a']);
+    const deps = { scene, operands: makeSelection(['a']) } as never;
+    expect(clipboardCopyAction.enabled?.(deps)).toBe('not-applicable');
+    expect(clipboardCutAction.enabled?.(deps)).toBe('not-applicable');
+  });
+
+  it('is enabled with a clipboard and a selection', () => {
+    const { scene } = makeStubScene(['a']);
+    const deps = { scene, operands: makeSelection(['a']), clipboard: makeClipboard() } as never;
+    expect(clipboardCopyAction.enabled?.(deps)).toBe(true);
+    expect(clipboardCutAction.enabled?.(deps)).toBe(true);
+  });
+});
+
 describe('clipboardPasteAction', () => {
   const clipboard = (empty: boolean): ClipboardDep => ({ copy: vi.fn(), paste: vi.fn(), isEmpty: () => empty });
 
