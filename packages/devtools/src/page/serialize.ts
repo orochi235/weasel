@@ -62,11 +62,6 @@ export function serializedNumber(value: SerializedValue): number {
   return tag?.$type === 'number' && typeof tag.value === 'string' ? Number(tag.value) : Number.NaN;
 }
 
-const TYPED = [
-  Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array,
-  Int32Array, Uint32Array, Float32Array, Float64Array, BigInt64Array, BigUint64Array,
-];
-
 /** What a getter threw, as the value it stands for: an app's `data` may compute a field that is not ready yet. */
 class Threw {
   constructor(readonly error: unknown) {}
@@ -80,7 +75,8 @@ function read(obj: object, key: string): unknown {
   }
 }
 
-function describeThrown(error: unknown): string {
+/** What `error` was, as text: `String(error)`, or `unprintable` when even that throws. */
+export function describeThrown(error: unknown): string {
   try {
     return String(error);
   } catch {
@@ -91,8 +87,16 @@ function describeThrown(error: unknown): string {
 const tagOf = (value: object): string => Object.prototype.toString.call(value).slice(8, -1);
 
 function isTyped(value: object): value is ArrayBufferView {
-  return ArrayBuffer.isView(value) && !(value instanceof DataView)
-    && TYPED.some((T) => tagOf(value) === T.name);
+  return ArrayBuffer.isView(value) && tagOf(value) !== 'DataView';
+}
+
+/** `obj`'s time if it is a real date, from any realm, whatever its `toStringTag`; otherwise null. */
+function timeOf(obj: object): number | null {
+  try {
+    return Date.prototype.getTime.call(obj);
+  } catch {
+    return null;
+  }
 }
 
 const tagged = (tag: SerializedTag): SerializedValue => tag as SerializedValue;
@@ -167,14 +171,14 @@ export function serialize(value: unknown, limits: SerializeLimits = {}): Seriali
     if (open.has(obj)) return tagged({ $type: 'cycle' });
     if (level >= depth) return tagged({ $type: 'depth' });
     if (isTyped(obj)) return tagged({ $type: tagOf(obj), length: (obj as unknown as { length: number }).length });
-    if (obj instanceof Date || tagOf(obj) === 'Date') {
-      const time = (obj as Date).getTime();
-      return tagged({ $type: 'Date', value: Number.isNaN(time) ? 'Invalid Date' : (obj as Date).toISOString() });
+    const time = timeOf(obj);
+    if (time !== null) {
+      return tagged({ $type: 'Date', value: Number.isNaN(time) ? 'Invalid Date' : new Date(time).toISOString() });
     }
     open.add(obj);
     try {
       if (Array.isArray(obj)) {
-        const out = obj.slice(0, items).map((x) => walk(x, level + 1));
+        const out = Array.from({ length: Math.min(obj.length, items) }, (_, i) => walk(read(obj, String(i)), level + 1));
         if (obj.length > items) out.push(more(obj.length));
         return out;
       }

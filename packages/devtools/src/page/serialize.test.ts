@@ -130,6 +130,21 @@ describe('serialize', () => {
     const node = { a: 1, get broken(): number { throw new Error('not ready'); }, b: 2 };
     expect(serialize(node)).toEqual({ a: 1, broken: { $type: 'threw', value: 'Error: not ready' }, b: 2 });
   });
+  it('writes an array element whose getter throws as what it threw', () => {
+    const arr = [1, 2];
+    Object.defineProperty(arr, 1, { get() { throw new Error('not ready'); }, enumerable: true });
+    expect(serialize(arr)).toEqual([1, { $type: 'threw', value: 'Error: not ready' }]);
+  });
+
+  it('writes an object that only claims to be a date as an object', () => {
+    const fake = { [Symbol.toStringTag]: 'Date', at: 1 };
+    expect(serialize(fake)).toEqual({ $class: 'Date', at: 1 });
+  });
+
+  const F16 = (globalThis as { Float16Array?: new (n: number) => ArrayBufferView }).Float16Array;
+  it.skipIf(!F16)('tags a Float16Array like every other typed array', () => {
+    expect(serialize(new F16!(1000))).toEqual({ $type: 'Float16Array', length: 1000 });
+  });
 });
 
 describe('serializedNumber', () => {
