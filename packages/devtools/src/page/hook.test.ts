@@ -106,6 +106,23 @@ describe('the devtools hook', () => {
     await drain();
   });
 
+  it('does not tell a window panel it was replaced when its own session says yo again', async () => {
+    const hook = installDevtoolsHook()!;
+    const off = hook.register(root());
+    const panel = createWindowPanelTransport();
+    const heard: PageMessage[] = [];
+    const stop = panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    await drain();
+    expect(heard.map((m) => m.type)).toEqual(['sup', 'sup']);
+    panel.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    stop(); off();
+    await drain();
+  });
+
   it('stops listening to a transport once its panel says bye', () => {
     const hook = createDevtoolsHook();
     const { page, panel } = createInPageTransports();
