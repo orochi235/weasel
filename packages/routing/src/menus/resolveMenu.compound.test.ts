@@ -290,4 +290,13 @@ describe('resolveSchemaMenu: reading a compound leaf', () => {
     (rowsOf(only(resolveSchemaMenu(menu({ s: shape }), src)))[0] as MenuItemEntry).run();
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('writes a paint color over the paint held when it is set, not when the menu was drawn', () => {
+    const fill = leafOf<PrefPaint>({ kind: 'paint', name: 'Fill', default: null });
+    const { src, held, onChange } = store({ fill: { color: '#336699', opacity: 0.5 } });
+    const e = only(resolveSchemaMenu(menu({ fill }), src)) as MenuColorEntry;
+    held.fill = { color: '#336699', opacity: 0.2 };
+    e.set!('#ff0000');
+    expect(onChange).toHaveBeenLastCalledWith('fill', { color: '#ff0000', opacity: 0.2 });
+  });
 });

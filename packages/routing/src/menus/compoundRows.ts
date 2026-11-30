@@ -209,7 +209,10 @@ export function paintRows(draw: MenuDraw, leaf: PrefPaint, key: string, path: st
     value: solid ? (held as { color: string }).color : undefined,
     ...(leaf.alpha ? { alpha: true } : {}),
     ...(leaf.readout || !onChange ? {} : {
-      set: (color: string) => onChange(path, { ...(isPlainObject(held) ? held : {}), color }),
+      set: (color: string) => {
+        const now = draw.access.values(path);
+        onChange(path, { ...(isPlainObject(now) ? now : {}), color });
+      },
     }),
   }];
 }
