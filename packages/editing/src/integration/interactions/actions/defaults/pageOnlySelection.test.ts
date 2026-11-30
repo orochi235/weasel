@@ -8,7 +8,7 @@ function pageOnly() {
   const page = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 100, height: 100 }, page: {} } as never) as string;
   let current = [asNodeId(page)];
   const selection = { get: () => current, set: (next: typeof current) => { current = [...next]; } };
-  return { deps: { scene, selection } as never };
+  return { deps: { scene, selection, clipboard: {} } as never };
 }
 
 describe('an edit action over a selection of pages alone', () => {
