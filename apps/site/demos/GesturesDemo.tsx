@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { startThresholdDrag, type ThresholdDragHandle } from '@weasel-js/routing';
 import { useHandleDrag } from '@weasel-js/routing/react';
 import {
@@ -23,6 +23,10 @@ import { CLICK_TH, drawGestures, H, HANDLE_RECT, NO_OVERLAYS, TH, W, type ModeId
  */
 
 const { width: HW, height: HH } = HANDLE_RECT;
+const HIT_BOX = {
+  '--hit-x': `${HANDLE_RECT.x}px`, '--hit-y': `${HANDLE_RECT.y}px`,
+  '--hit-width': `${HW}px`, '--hit-height': `${HH}px`,
+} as CSSProperties;
 
 const MODE_ITEMS: SegmentedBarItem<ModeId>[] = [
   { value: 'drag', label: 'drag' },
@@ -269,7 +273,7 @@ export function GesturesDemo() {
         {mode === 'handle' && (
           // Transparent hit-target overlaying the drawn rect; useHandleDrag
           // reports coords local to *this* element.
-          <div className="ckd-gestures-hit" {...handle} />
+          <div className="ckd-gestures-hit" style={HIT_BOX} {...handle} />
         )}
         {mode === 'drop' && (
           <div className="ckd-gestures-dnd">
