@@ -64,6 +64,7 @@ async function mount(): Promise<HTMLElement> {
   renderWithIcons(
     <div className="lk-lens-test-host">
       <Lab
+        loupe={false}
         instruments={[Story]}
         labChrome={[
           {

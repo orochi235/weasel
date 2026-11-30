@@ -108,6 +108,7 @@ async function mount(props: Partial<LensOverlayProps<string>> = {}): Promise<HTM
   renderWithIcons(
     <div className="lk-lens-test-host">
       <Lab
+        loupe={false}
         instruments={[Story]}
         labChrome={[
           {

@@ -12,6 +12,7 @@ import {
 import { commitDeleteToScene, createDeleteAction } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import type { Rect } from '@weasel-js/geom';
+import { useElementSize } from '@weasel-js/routing/react';
 import {
   type CSSProperties,
   type ReactNode,
@@ -23,7 +24,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useSurfaceCanvas, useSurfaceOptional } from '../../surface/useSurfaceTile';
+import { useSurfaceOptional } from '../../surface/useSurfaceTile';
 import { createSeamPreview, type SeamPreview, seamAction, seamLayer, seamOf } from './compare';
 import { LensChrome } from './LensChrome';
 import { LensSlot } from './LensSlot';
@@ -37,6 +38,7 @@ import type { LensIds, LensNodeData, LensScene, LoupePoint } from './lensTypes';
 import { reticleFollower } from './reticleFollower';
 import { ScopeOf } from './ScopeOf';
 import { useFocusReports } from './useFocusReports';
+import { useLensCanvasTarget } from './useLensCanvasTarget';
 import { useLensShapes } from './useLensShapes';
 import { useWheelPassThrough } from './useWheelPassThrough';
 
@@ -75,6 +77,9 @@ export interface LensOverlayProps<C> {
   /** Called with the lens each new selection is on, or null when nothing is selected, and with the lens whose chrome
    *  a press lands on. */
   onFocusLens?: (lensId: string | null) => void;
+  /** The positioned element the lenses cover when no lab surface is above: the layer portals into it, with a canvas
+   *  of its own that fills it. Ignored under a surface, whose container they cover. */
+  container?: HTMLElement | null;
 }
 
 /** What a host's readouts are drawn from: the lens's slot props, and the lens's interior, which holds whatever its
@@ -184,10 +189,20 @@ function reticleClient<C>(
 }
 
 /** Registers the lens tile on the layer and keeps the layer's size, which is
- *  the canvas's, current with every frame the surface paints. */
-function useLensTile(layer: HTMLElement | null, redraw: () => void) {
+ *  the canvas's, current with every frame the surface paints. With no surface,
+ *  the layer covers `own` and takes its measured size. */
+function useLensTile(layer: HTMLElement | null, redraw: () => void, own: HTMLElement | null) {
   const surface = useSurfaceOptional();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const ownRef = useMemo(() => ({ current: surface ? null : own }), [surface, own]);
+  const measured = useElementSize(ownRef);
+  const ownSize = useMemo(
+    () =>
+      measured.width > 0 && measured.height > 0
+        ? { width: measured.width, height: measured.height }
+        : null,
+    [measured.width, measured.height],
+  );
   useEffect(() => {
     if (!surface || !layer) return;
     return surface.registerTile(TILE, layer);
@@ -203,7 +218,8 @@ function useLensTile(layer: HTMLElement | null, redraw: () => void) {
       }),
     [surface, redraw],
   );
-  return { container: surface?.getContainer() ?? null, size };
+  if (!surface) return { container: own, size: ownSize };
+  return { container: surface.getContainer(), size };
 }
 
 /** Resizes each reticle with its body, in the same undo entry, for the lens canvas below it. */
@@ -268,8 +284,8 @@ export function LensOverlay<C>({
   describe = String,
   renderReadouts,
   onFocusLens,
+  container: own = null,
 }: LensOverlayProps<C>) {
-  const canvas = useSurfaceCanvas('top');
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const [input, setInput] = useState<HTMLDivElement | null>(null);
   const [lensActions, setLensActions] = useState<ActionsRegistry | null>(null);
@@ -278,7 +294,8 @@ export function LensOverlay<C>({
     input?.focus();
   }, [lensActions, input]);
   const { redraw, preview, attachSceneCanvas, actions, selectTool } = useLensCanvas(scene);
-  const { container, size } = useLensTile(layer, redraw);
+  const { container, size } = useLensTile(layer, redraw, own);
+  const { canvas, attachOwn } = useLensCanvasTarget(size, redraw);
   const attachLayer = useLensShapes(scene, redraw, setLayer);
 
   useSyncExternalStore(scene.subscribe, scene.getVersion);
@@ -302,6 +319,7 @@ export function LensOverlay<C>({
       onPointerDownCapture={pressFocus.start}
       onPointerDown={pressFocus.end}
     >
+      {attachOwn ? <canvas ref={attachOwn} className="lk-lens-own-canvas" /> : null}
       {/* Not before the layer lands: a reticle is placed from the layer's origin. */}
       {sources && layer
         ? boxes.map((b) => {

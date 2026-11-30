@@ -274,3 +274,11 @@
   bottom: var(--wzl-space-8);
   z-index: 4;
 }
+
+// Outside a lab the lenses paint into a canvas of their own, under the interiors as a lab's `top` buffer is.
+.lk-lens-own-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
