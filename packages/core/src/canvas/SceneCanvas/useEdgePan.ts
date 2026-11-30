@@ -126,10 +126,14 @@ function edgePan(read: () => EdgePanInputs) {
         const next = { ...view, x: view.x + (v.x * dt) / view.scale.x, y: view.y + (v.y * dt) / view.scale.y };
         const reach = limit();
         // The limit stops the scroll too, but never pulls a view already past it back.
-        setView(reach ? clampView(next, unionAabb([reach, viewportWorldRect(view, v.dims)])!, v.dims) : next);
-        // A controlled camera takes the view a render later, so this move can
-        // trail the scroll by a frame; the next one catches it up.
-        feed?.repeat();
+        const clamped = reach ? clampView(next, unionAabb([reach, viewportWorldRect(view, v.dims)])!, v.dims) : next;
+        // Held at the limit, nothing moves, so there is no move to repeat.
+        if (clamped.x !== view.x || clamped.y !== view.y) {
+          setView(clamped);
+          // A controlled camera takes the view a render later, so this move can
+          // trail the scroll by a frame; the next one catches it up.
+          feed?.repeat();
+        }
       }
       loop.request();
     },
