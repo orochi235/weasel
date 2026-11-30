@@ -62,6 +62,10 @@ export function usePipelineRun(pipeline: EffectPipeline): PipelineRun {
   const hasAudio = split.audio.stages.length > 0;
   // A live audio graph plays; it has no pass to run once or step through.
   const runs = () => can(split.image.stages.length > 0 || !hasAudio);
+  // An audio-only pipeline leaves the image runner idle; one with no audio makes no engine.
+  const imagePlays = split.image.stages.length > 0 || !hasAudio;
+  const imagePaused = () => imagePlays && !r.state.playing;
+  const audioPaused = () => hasAudio && audio.runner?.state.playing !== true;
   const playing = () => r.state.playing || audio.runner?.state.playing === true;
   // The test card is drawn on the first run, not on mount, so the mode costs nothing until it runs.
   const prime = () => {
@@ -70,11 +74,11 @@ export function usePipelineRun(pipeline: EffectPipeline): PipelineRun {
 
   useCommand(RUN_ACTIONS.run, 'Run', () => { prime(); void r.run(); }, { enabled: runs });
   useCommand(RUN_ACTIONS.step, 'Step', () => { prime(); void r.step(); }, { enabled: runs });
+  // Play starts whichever half is not playing, so a half that failed to start can be retried.
   useCommand(RUN_ACTIONS.play, 'Play', () => {
-    // An audio-only pipeline leaves the image runner idle; one with no audio makes no engine.
-    if (split.image.stages.length > 0 || !hasAudio) { prime(); r.play(); }
-    if (hasAudio) audio.wake().play().catch((err: unknown) => console.warn('weaselchart: could not play the audio', err));
-  }, { enabled: () => can(!playing()) });
+    if (imagePaused()) { prime(); r.play(); }
+    if (audioPaused()) audio.wake().play().catch(reportFailure('Could not play the audio'));
+  }, { enabled: () => can(imagePaused() || audioPaused()) });
   useCommand(RUN_ACTIONS.pause, 'Pause', () => { r.pause(); audio.runner?.pause(); }, { enabled: () => can(playing()) });
   useCommand(RUN_ACTIONS.reset, 'Reset', () => { r.reset(); audio.runner?.reset(); });
   useCommand(RUN_ACTIONS.source, 'Choose Source Image…', () => {
