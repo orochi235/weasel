@@ -4527,3 +4527,8 @@ Calls the lanes made without a ruling:
   nothing, was the alternative.
 - 2026-11-29 (the fixer's call): the image and audio halves pipeline mode hands its runners carry stages, wires and
   types but not clusters, which neither runner reads, so renaming or regrouping leaves a stepped pass where it was.
+## Audit scour fix seventy-three (2026-11-29): diagram-elk
+
+- 2026-11-29 (the fixer's call): `elkPlan` rejects `elk.edgeRouting: SPLINES` under any id, since ELK's spline bend
+  points are Bézier control points off the curve and a plan's route is a polyline. Sampling each Bézier into a polyline
+  was the alternative. `POLYLINE` stays allowed, its end legs carried on along their line onto a margin node's box.
