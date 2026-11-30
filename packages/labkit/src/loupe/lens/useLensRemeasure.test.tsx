@@ -69,7 +69,7 @@ it('has each source look again, and the host render, when the page around the la
   outer.remove();
 });
 
-it('has each source look again, and the host render, when the lab body resizes with no window event', () => {
+it('has each source look again, and the host render, when the lab body resizes with no window event', async () => {
   const observers: { fire: () => void; observed: Element[]; disconnected: boolean }[] = [];
   vi.stubGlobal(
     'ResizeObserver',
@@ -101,6 +101,9 @@ it('has each source look again, and the host render, when the lab body resizes w
       <Host />
     </LabContext.Provider>,
   );
+  // Observed from the next task, never inside another observer's delivery.
+  expect(observers.some((o) => o.observed.includes(body))).toBe(false);
+  await new Promise((done) => setTimeout(done, 0));
   const watcher = observers.find((o) => o.observed.includes(body));
   expect(watcher).toBeDefined();
   source.remeasure.mockClear();
