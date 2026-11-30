@@ -167,7 +167,8 @@ export function smilTimingOf(named: KeyEasing | undefined): {
   const easing = dataOf(named);
   if (isLinear(easing)) return { calcMode: 'linear' };
   const bezier = bezierOf(easing);
-  if (bezier) return { calcMode: 'spline', keySpline: bezier.map(numText).join(' ') };
+  // SMIL's keySplines must lie in 0..1, so a bezier overshooting it is written as points.
+  if (bezier && bezier.every((v) => v >= 0 && v <= 1)) return { calcMode: 'spline', keySpline: bezier.map(numText).join(' ') };
   if (isHold(easing)) return { calcMode: 'discrete' };
   return { calcMode: 'linear', expand: expandedOf(easing) };
 }

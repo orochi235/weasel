@@ -42,7 +42,11 @@ describe('cssTimingOf', () => {
   });
   it('writes a named curve as the bezier or points blits stores it as', () => {
     expect(cssTimingOf('easeOutBack')).toBe('cubic-bezier(0.3333, 1.5673, 0.6667, 0.9999)');
-    expect(smilTimingOf('easeOutBack')).toEqual({ calcMode: 'spline', keySpline: '0.3333 1.5673 0.6667 0.9999' });
+    const back = smilTimingOf('easeOutBack');
+    expect(back.keySpline).toBeUndefined();
+    expect(back.expand?.some((p) => p.v > 1)).toBe(true);
+    expect(smilTimingOf({ bezier: [0.34, 1.56, 0.64, 1] }).calcMode).toBe('linear');
+    expect(smilTimingOf({ bezier: [0.42, 0, 0.58, 1] })).toEqual({ calcMode: 'spline', keySpline: '0.42 0 0.58 1' });
     const data = easingDataOf('easeOutBounce');
     if (!('linear' in data)) throw new Error('easeOutBounce is stored as linear() points');
     expect(cssTimingOf('easeOutBounce').split(',')).toHaveLength(data.linear.length);
