@@ -35,9 +35,12 @@ it anywhere. `TrialLoupe`, `LoupePainter` and the four painter components are de
     two run against this checkout (`WEASEL=<checkout>` or the repo's own link mechanism), pins unchanged.
   - The trial toolbar's Loupe toggle drives the overlay: on, a Glass lens follows the pointer, the same lens `F2`
     (`QUICK_KEY`) opens, latched. Off, it closes. The eyedropper keeps its toggle and its `picked-color` readout.
-- **The fork that changes what gets built:** does `<Lab>` mount `labLoupe` by default, or only when a trial mounts a
-  loupe the way `TrialLoupe` turns the toggle on today? This plan takes "by default, `loupe={false}` opts out", per
-  "the kit's default loupe". Task 8 is where to flip it.
+- **Ruled 2026-11-29:** every `<Lab>` mounts the full loupe by default. `loupe={preset}` overrides it, and lite is one
+  of the presets. A preset is a `LoupePreset` object, `{ id, mount: (props) => ReactNode }`, exported as
+  `LOUPE_FULL` (from `@weasel-js/labkit/loupe`) and `LOUPE_LITE` (from `@weasel-js/labkit/loupe/lite`), plus
+  `loupe={false}` for none. `<Lab>` holds only the lazy reference that today's `labLoupe` contribution holds, so a lab
+  passing `LOUPE_LITE` never loads the full loupe's module, and the reverse holds too. A consumer can write its own
+  preset with the same shape.
 
 ## File structure
 
@@ -478,7 +481,9 @@ export function createLensRegions<C>(): LensRegions<C> {
 `src/loupe/lens/LabLoupe.test.tsx` (create).
 
 - [ ] **Step 1: Failing tests.**
-  - A `<Lab>` with no `labChrome` mounts `lk-loupe`, and `loupe={false}` doesn't.
+  - A `<Lab>` with no `loupe` prop mounts `LOUPE_FULL`'s `lk-loupe`. `loupe={false}` mounts none.
+    `loupe={LOUPE_LITE}` mounts the lite loupe, and no module under `src/loupe/lens/` loads (assert with a
+    `vi.mock` factory on `./lens/LabLoupe` that throws).
   - The trial toolbar's Loupe toggle shows whenever the lab loupe is mounted. Turning it on adds one Glass lens that
     follows the pointer; turning it off removes it.
   - A lens over a `<CanvasStack>` gets the stack source: assert the routed source picked it. Over plain DOM it gets
@@ -487,7 +492,9 @@ export function createLensRegions<C>(): LensRegions<C> {
 - [ ] **Step 2: Run** each file with `--maxWorkers=1`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
   - `<Lab>` creates `createLensRegions()` once and provides `LensRegionsContext` around the trials. `labChromeAll`
-    prepends `labLoupe` unless `loupe === false`, and skips it when the caller already passed it.
+    turns `loupe` (default `LOUPE_FULL`) into one overlay contribution, or none for `false`. A `labLoupe` the caller
+    also passed in `labChrome` is dropped with a dev warning, since that preset is already mounted. Add `LoupePreset`
+    and `LOUPE_FULL` in `src/loupe/presets.ts`; `LOUPE_LITE` is Task 10's.
   - `LabLoupe` builds `sources = { live: createRoutedSource(regions, 'live', clone), pixels:
     createRoutedSource(regions, 'pixels', null) }`.
   - `loupeSwitch` stops counting mounted `TrialLoupe`s: `mount` is called by `LabLoupe`. Its `on` flag goes to a new
@@ -534,6 +541,8 @@ tests.
     `source` is omitted and a `LensRegionsContext` exists), and `update`s it with
     `{ reticle: lens.shows in client px, factor, size: box, dpr }`.
   - `LoupeBubble` renders through `createPortal` into the portal target above, positioned in client px.
+  - `LOUPE_LITE` (in `lite/index.ts`) is the lab preset: it mounts one `<LiteLoupe>` over the lab body, reading the
+    regions, driven by the trial toolbar's Loupe and Eyedropper toggles. Outside a lab, `<LiteLoupe>` mounts directly.
 - [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 11: Delete the old painters
