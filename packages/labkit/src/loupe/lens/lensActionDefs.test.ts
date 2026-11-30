@@ -11,11 +11,11 @@ import {
   createLoupeKeymap,
   LENS_ACTION_IDS,
   MAX_LENSES,
-  openGlass,
   QUICK_TAP_MS,
 } from './lensActionDefs';
+import { createLensApi, lensClient } from './lensApi';
 import { lensApiFixture, PIXELS_MISSING } from './lensApi.fixture';
-import { lensesOf, setLensOps, settingsOf } from './lensScene';
+import { createLensScene, lensesOf, setLensOps, settingsOf } from './lensScene';
 
 let api: ReturnType<typeof lensApiFixture>;
 let actions: readonly Action[];
@@ -198,14 +198,33 @@ describe('lens actions', () => {
     expect(lensesOf(api.scene)).toHaveLength(1);
   });
 
-  it('carries a latched lens with the pointer, whichever lens is focused', () => {
-    trigger(LENS_ACTION_IDS.add);
-    const lensId = openGlass(api) ?? '';
-    api.latched = () => lensId;
-    api.focus('l0');
-    expect(trigger(LENS_ACTION_IDS.followMove, { clientX: 400, clientY: 250 })).toBe(true);
-    expect(centerOf(`${lensId}:body`)).toEqual({ x: 400, y: 250 });
-    expect(centerOf('l0:reticle')).toEqual({ x: 100, y: 100 });
+  it('carries the lens the real lens API latched with the pointer, whichever lens is focused', () => {
+    const body = document.createElement('div');
+    Object.defineProperty(body, 'offsetWidth', { value: 400 });
+    Object.defineProperty(body, 'offsetHeight', { value: 300 });
+    body.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300);
+    const focus = { current: null as string | null };
+    const real = createLensApi(createLensScene<string>(), {
+      body: { current: body },
+      pointer: { current: { x: 100, y: 100 } },
+      focus,
+      sources: { current: {} },
+    });
+    const followMove = createLensActions(real, { opposite: () => 'dark' }).find(
+      (a) => a.id === LENS_ACTION_IDS.followMove,
+    );
+    const other = real.add({ x: 50, y: 50 });
+    real.latchGlass(true);
+    const lensId = real.latched();
+    if (!followMove || !other || !lensId) throw new Error('no lens or no follow action');
+    expect(settingsOf(real.scene, lensId)?.aim).toBe('glass');
+    focus.current = other;
+    expect(followMove.enabled?.(deps)).toBe(true);
+    const invoker = followMove.invoker;
+    if (!invoker || !('run' in invoker)) throw new Error('follow is not immediate');
+    invoker.run(deps, { clientX: 300, clientY: 200 });
+    expect(lensClient(real.scene, lensId, body)?.body).toEqual({ x: 300, y: 200 });
+    expect(lensClient(real.scene, other, body)?.reticle).toEqual({ x: 50, y: 50 });
   });
 
   it('opens the quick lens as one undo step', () => {

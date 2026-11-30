@@ -40,16 +40,20 @@ export function useLabChromeAll(
   }, [instruments, marks, tools, labChrome, loupe]);
 }
 
-/** `labChrome` with `loupe` mounted over the body, in place of any contribution of the same id. */
+/** `labChrome` with `loupe` mounted over the body, in place of any contribution of its id or the full loupe's. */
 function withLoupe(
   labChrome: readonly LabContribution[] | undefined,
   loupe: LoupePreset | false,
 ): readonly LabContribution[] | undefined {
   if (!loupe) return labChrome;
-  const rest = (labChrome ?? []).filter((c) => c.id !== loupe.id);
-  if (isDev() && rest.length !== (labChrome?.length ?? 0))
-    console.warn(
-      `[labkit] <Lab> mounts its loupe from \`loupe\`, so the "${loupe.id}" in \`labChrome\` is dropped`,
-    );
+  const taken = new Set([LOUPE_FULL.id, loupe.id]);
+  const rest: LabContribution[] = [];
+  for (const c of labChrome ?? []) {
+    if (!taken.has(c.id)) rest.push(c);
+    else if (isDev())
+      console.warn(
+        `[labkit] <Lab> mounts its loupe from \`loupe\`, so the "${c.id}" in \`labChrome\` is dropped`,
+      );
+  }
   return [...rest, { id: loupe.id, region: 'overlay', render: () => loupe.mount({}) }];
 }

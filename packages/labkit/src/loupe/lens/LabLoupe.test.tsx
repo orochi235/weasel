@@ -72,10 +72,15 @@ describe('a lab loupe’s sources', () => {
     const { live } = createLabLoupeSources(regions, clone);
     vi.spyOn(document, 'elementsFromPoint').mockReturnValue([stack, document.body]);
     const declared = regions.regionOf(stack)?.sources.live;
-    expect(declared).toBeDefined();
-    expect(live.label(request)).toBe(declared?.label(request));
-    live.attach(document.createElement('div'), request);
+    if (!declared) throw new Error('the stack declared no Live source');
+    const attach = vi
+      .spyOn(declared, 'attach')
+      .mockReturnValue({ update: () => {}, detach: () => {} });
+    const slot = document.createElement('div');
+    live.attach(slot, request);
+    expect(attach).toHaveBeenCalledWith(slot, request);
     expect(clone.slots).toHaveLength(0);
+    expect(live.label(request)).toBe(declared.label(request));
   });
 
   it('give a lens over plain DOM the clone source', () => {

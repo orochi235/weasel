@@ -81,6 +81,35 @@ describe('the trial toolbar’s Loupe toggle', () => {
     await waitFor(() => expect(lensCount()).toBe(0));
   });
 
+  it('latches a Glass lens, whose body follows the pointer over the trial', async () => {
+    const user = userEvent.setup();
+    await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
+    await user.click(await loupeButton());
+    const lens = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('.lk-lens-interior');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    // Glass: the reticle rides under the body, so it has no hit box of its own as a Pinned one does.
+    expect(document.querySelector('.lk-lens-hit[data-role="lens-reticle"]')).toBeNull();
+    const at = () => [
+      lens.style.getPropertyValue('--lk-lens-x'),
+      lens.style.getPropertyValue('--lk-lens-y'),
+    ];
+    const before = at();
+    const text = screen.getByText('the content');
+    await act(async () => {
+      fireEvent.pointerMove(text, { clientX: 300, clientY: 200 });
+    });
+    // Under Glass the body is what follows; under Follow it would stay and the reticle move.
+    await waitFor(() => expect(at()).not.toEqual(before));
+    const moved = at();
+    await act(async () => {
+      fireEvent.pointerMove(text, { clientX: 120, clientY: 80 });
+    });
+    await waitFor(() => expect(at()).not.toEqual(moved));
+  });
+
   it('turns off when the latched lens is undone away', async () => {
     const user = userEvent.setup();
     await renderSettled(<Lab instruments={[plain]} />, { wrapper: withIcons });
