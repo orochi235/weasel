@@ -829,10 +829,11 @@ these entries are what is left of them.
   10.2.x, and `npm audit` reports this one finding. Closes when a typedoc release takes minimatch 11 and the
   override covers it, leaving `npm audit` at 0.
 
-- **(P3) [waiting] `npm ci` aborted once with code 134 inside labkit's `prepare` build.** Seen in the first
-  `test:fleet:postbuild` run of `34de8c76d` under Node 24 (2026-10-21); labkit's build passed alone
-  on the same node and on the rerun. Not looked at.
-  Closes when it is seen a second time, which makes it a fix, or on 2026-11-30 with none, delete it.
+- **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (29 of 29 runs on 2026-11-29 and -30,
+  e.g. run 46453788757). The failures are browser tests only: `presentation.browser.test.tsx` (a ResizeObserver loop),
+  `PrefSchemaEditor.multi.browser.test.tsx`'s multi-row drags and `tileBake.browser.test.ts`, which pass on the fleet.
+  Not gating (compat checks never do), but a red CI hides a real failure behind them. Closes when a push to `main`
+  passes CI, or when `ci.yml` drops the step with the reason written beside it.
 
 ---
 
