@@ -33,6 +33,9 @@ export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' 
  *
  * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the field's label, description and
  * error.
+ *
+ * Bound to a setting of how a view looks, it should outlive a reload: declare an enum pref and spread
+ * `usePrefChoice(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
  */
 export function RadioGroup(props: RadioGroupProps) {
   const enclosing = useRun();

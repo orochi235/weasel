@@ -30,7 +30,7 @@ import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
 import { effectivePoseFrom, previewPoseIn, previewSourcesFrom } from '@weasel-js/core';
 import { rotationHandleCommands } from './rotationBadge';
 import { createShapeOutliner, shapeOutlineCommands, viewScaleOf } from './shapeOutline';
-import { createOutlineMasker, maskedOutlineCommands, requireMaskScene, viewPaints } from './outlineMask';
+import { createOutlineMasker, hiddenAlphaOf, maskedOutlineCommands, requireMaskScene, viewPaints } from './outlineMask';
 import {
   handleCommandsFor, rectPathFor, resolveHandles,
 } from './handleCommands';
@@ -174,6 +174,7 @@ function buildSelectionLayer<TPose>(
   if (opts.outline?.mask && !shapes) throw new Error("weasel: outline.mask needs outline.follow: 'shape'.");
   const maskScene = opts.outline?.mask && shapes ? requireMaskScene(shapes) : null;
   const masker = maskScene ? createOutlineMasker() : null;
+  const hidden = hiddenAlphaOf(opts.outline?.mask);
   const reachPx = resolveScreenLength(stroke.width ?? 1, 1);
   const rotationHandleDistance = passes.handles
     ? rotationBadgeOf(opts)?.distancePx ?? null
@@ -236,7 +237,7 @@ function buildSelectionLayer<TPose>(
           const cmds = masker && maskScene
             ? maskedOutlineCommands(traced, stroke, view, masker.clips(traced.traced, traced.paths, {
               ...reads, scene: maskScene, ...viewPaints(data, maskScene),
-            }, scale, reachPx))
+            }, scale, reachPx), hidden)
             : shapeOutlineCommands(traced.paths, stroke, view);
           for (const cmd of cmds) out.push(cmd);
           boxed = traced.boxed;

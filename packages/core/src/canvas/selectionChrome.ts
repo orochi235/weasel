@@ -75,8 +75,10 @@ export interface SelectionOverlayLayerOptions<TPose>
    *  region its ink reaches, its silhouette grown past its stroke, filled or
    *  not. Needs `follow: 'shape'` and a `shapes` scene that answers
    *  `renderOrderNodes` and `getVersion`, as a `Scene` does; the layer throws
-   *  without them. Default `false`. */
-  outline?: CommandStroke & { pad?: number; follow?: 'box' | 'shape'; mask?: boolean };
+   *  without them. `mask: { hidden }` draws the covered part too, at `hidden`
+   *  opacity (0 to 1), so a selection behind a translucent node still shows.
+   *  Default `false`. */
+  outline?: CommandStroke & { pad?: number; follow?: 'box' | 'shape'; mask?: boolean | { hidden?: number } };
   /** The nodes `outline.follow: 'shape'` traces, apart from `scene`, so chrome
    *  can trace silhouettes while its boxes stay on the pose. Default `scene`. */
   shapes?: DrawnBoundsScene;

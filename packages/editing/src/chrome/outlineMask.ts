@@ -94,13 +94,25 @@ const FLATTEN_PX = 0.25;
  * tenth of a second.
  */
 export function clipOutside(regions: readonly Path[], area: Rect, scale: number): Path | null {
+  return masksOf(regions, area, scale)?.outside ?? null;
+}
+
+/** The two clips {@link clipOutside}'s union makes: `outside` it, and
+ *  `inside` it, the union itself, where a hidden outline is drawn faintly. */
+function masksOf(regions: readonly Path[], area: Rect, scale: number): MaskClips | null {
   if (regions.length === 0) return null;
   const flattenTolerance = FLATTEN_PX / scale;
   const union = pathUnion(...regions.map((r) => multiPolygonToPath(pathToMultiPolygon(r, { flattenTolerance }))));
   if (union.commands.length === 0) return null;
   const frame = growRect(unionRects([boundsOfPath(union), area])!, 1);
   const joined = joinPaths([asPolygonPath(rectPath(frame.x, frame.y, frame.width, frame.height)), union]);
-  return { ...joined, fillRule: 'evenodd' };
+  return { outside: { ...joined, fillRule: 'evenodd' }, inside: union };
+}
+
+/** An outlined node's clips: outside what covers it, and inside it. */
+export interface MaskClips {
+  readonly outside: Path;
+  readonly inside: Path;
 }
 
 interface HeldMask {
@@ -109,7 +121,7 @@ interface HeldMask {
   scale: number;
   layers: string;
   edge: Path;
-  clip: Path | null;
+  clip: MaskClips | null;
   occluders: readonly string[];
 }
 
@@ -123,7 +135,7 @@ export function createOutlineMasker(): {
   /** The clip for each of `edges`, the outline of the id at the same index in
    *  `ids`, or `null` where nothing covers it. `reachPx` is how far the stroke
    *  reaches past its edge on screen. */
-  clips(ids: readonly string[], edges: readonly Path[], reads: MaskReads, scale: number, reachPx: number): (Path | null)[];
+  clips(ids: readonly string[], edges: readonly Path[], reads: MaskReads, scale: number, reachPx: number): (MaskClips | null)[];
 } {
   const held = new Map<string, HeldMask>();
   const regions: EdgeCache = new Map();
@@ -141,7 +153,7 @@ export function createOutlineMasker(): {
         rebuilt = true;
         const area = growRect(boundsOfPath(edge), (reachPx + 1) / scale);
         const found = occludersOf(id, area, reads, scale, regions);
-        const clip = clipOutside(found.regions, area, scale);
+        const clip = masksOf(found.regions, area, scale);
         held.set(id, { version, generation, scale, layers, edge, clip, occluders: found.ids });
         return clip;
       });
@@ -171,15 +183,23 @@ export function viewPaints(data: unknown, scene: DrawnBoundsScene): Pick<MaskRea
 }
 
 /** The outline commands for `traced`'s paths: those nothing covers in one
- *  group, and each covered one in a group of its own under its clip. */
+ *  group, and each covered one in a group of its own under its outside clip,
+ *  then, with `hidden` over 0, again at that alpha under its inside one. */
 export function maskedOutlineCommands(
-  traced: { paths: readonly Path[] }, stroke: CommandStroke, view: View, clips: readonly (Path | null)[],
+  traced: { paths: readonly Path[] }, stroke: CommandStroke, view: View, clips: readonly (MaskClips | null)[], hidden = 0,
 ): DrawCommand[] {
   const open = traced.paths.filter((_, i) => clips[i] == null);
   const out = shapeOutlineCommands(open, stroke, view);
   traced.paths.forEach((path, i) => {
     const clip = clips[i];
-    if (clip) out.push(...shapeOutlineCommands([path], stroke, view, clip));
+    if (!clip) return;
+    out.push(...shapeOutlineCommands([path], stroke, view, clip.outside));
+    if (hidden > 0) out.push({ kind: 'group', alpha: Math.min(1, hidden), children: shapeOutlineCommands([path], stroke, view, clip.inside) });
   });
   return out;
 }
+
+/** How opaque `mask` draws the outline where something covers it: 0 for
+ *  `true`, else its `hidden`. */
+export const hiddenAlphaOf = (mask: boolean | { hidden?: number } | undefined): number =>
+  typeof mask === 'object' && mask !== null ? Math.max(0, Math.min(1, mask.hidden ?? 0)) : 0;
