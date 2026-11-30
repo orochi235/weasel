@@ -20,9 +20,25 @@ For the session picking this up: what is in flight and what has no other home. O
     `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
     opens a lab's loupe with lenses parked.
 
-- **The test-gate rework is unfinished on `test-ledger`** (worktree `.worktrees/test-ledger`, picked up 2026-11-30 by
-  session list-cuts-7c). What is left, the measurements and the rulings (no daily fleet run; CI's run of `main` is the
-  safety net) are in that branch's `HANDOFF.md`, "test-ledger branch". It touches build tooling, so its batch gets a full run.
+- **The test-gate rework (`test-ledger`) is finished and waits on its batch** (2026-11-30). `batch/2026-11-30-test-ledger`
+  (local only, `test-ledger` merged onto `main` of 12:48) ran red on one test outside the branch: `Trial.loupe.test.tsx`
+  "shows in every trial while the lab's loupe is mounted, off at first", `Unable to find role="button" and name
+  "Loupe"`, rest part on studio at 17.3 min (msb-uai took 8.2 on the branch tip, where the file passed; labkit and
+  react are identical between the two trees). Log `/private/tmp/claude-501/tl/fleet-batch.log`. kouhai t-758 asks the
+  same question. Once the batch is green (rebuild it on current `main` first): fast-forward `main`, delete
+  `bench/before-booking`, `bench/before-edgepan`, `bench/after-edgepan`, the batch branch and `.worktrees/test-ledger`.
+  Measurements and rulings are in the branch's `HANDOFF.md`, "test-ledger branch".
+
+- **The lab's ResizeObserver loop survives `observeLater` (`e5499ed6ca`, 13:10)** — `docs/TODO.md`, "LabFullChrome
+  … Undockable Panels". Of 69 fleet test jobs from 13:10 to 16:00, one loop: `presentation.browser.test.tsx` "entering
+  and leaving keeps every trial's canvas element" (`weasel-verify-gui-fc1e92ee44`, studio, 14:11; read it with
+  `onto logs <id>`, id from `onto jobs --since 6h`). Its trace no longer passes through the loupe: late in the cascade
+  the workspace zone grows 12 → 640 wide and is skipped, so something re-lays out the lab's panes from inside a deeper
+  observer's delivery. Why it can happen at all: windease's zone observer calls `setViewport`, `useSyncExternalStore`
+  schedules a sync render in a microtask, and Chrome runs microtasks after each observer callback, so the commit and
+  its effects run inside the delivery. Every file passes alone (the earlier session's probe: 0 of 20), so reproducing
+  needs load; CPU throttling through CDP is the untried route. The guard's `@depth` is computed after the test, so it
+  is wrong for elements presentation moved or unmounted.
 
 - **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
   in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
