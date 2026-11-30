@@ -7,10 +7,10 @@ import type { ViewportSize } from '../canvas/worldSpec';
 import type { ViewTransform2D } from '../instrument/types';
 import { CanvasLoupe } from './CanvasLoupe';
 import { DomLoupe } from './DomLoupe';
+import type { ResolvedLoupe } from './lite/types';
+import { useFollowed } from './lite/useFollowed';
 import { SceneLoupe } from './SceneLoupe';
 import { SourceLoupe } from './SourceLoupe';
-import type { ResolvedLoupe } from './types';
-import { useFollowed } from './useFollowed';
 
 const IDENTITY: ViewTransform2D = { zoom: 1, pan: { x: 0, y: 0 } };
 

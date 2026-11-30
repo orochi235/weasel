@@ -1,7 +1,7 @@
 import { layoutBoxOf, useLatest } from '@weasel-js/core';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
-import type { Box } from '../surface/rect';
-import { useSurfaceOptional } from '../surface/useSurfaceTile';
+import type { Box } from '../../surface/rect';
+import { useSurfaceOptional } from '../../surface/useSurfaceTile';
 import type { LoupeLens } from './types';
 
 /** The lens's box in client px, at whatever scale `host`, whose own px it is in, is shown. */

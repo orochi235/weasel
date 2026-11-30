@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { labZoomAt } from '../canvas/camera';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 import type { ViewTransform2D } from '../instrument/types';
-import type { LoupeRenderArgs } from './types';
+import type { LoupeRenderArgs } from './lite/types';
 
 /** Props for `<DomLoupe>`. */
 export interface DomLoupeProps {

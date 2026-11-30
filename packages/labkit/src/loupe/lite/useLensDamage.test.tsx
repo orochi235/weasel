@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { SurfaceContext } from '../surface/SurfaceContext';
-import type { SurfaceHandle } from '../surface/useTiledSurface';
+import { SurfaceContext } from '../../surface/SurfaceContext';
+import type { SurfaceHandle } from '../../surface/useTiledSurface';
 import type { LoupeLens } from './types';
 import { useLensDamage } from './useLensDamage';
 

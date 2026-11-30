@@ -3,7 +3,7 @@ import type { View } from '@weasel-js/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { CameraContextValue } from '../canvas/CameraInput';
 import { LoupePainter } from './LoupePainter';
-import { type LoupeRenderArgs, resolveLoupe } from './types';
+import { type LoupeRenderArgs, resolveLoupe } from './lite/types';
 
 let frames: FrameRequestCallback[] = [];
 

@@ -7,13 +7,13 @@ import { CanvasStackContext, type CanvasStackSurface } from '../canvas/CanvasSta
 import type { ViewTransform2D } from '../instrument/types';
 import { LoupeSwitchContext } from '../trial/loupeSwitch';
 import { stackSources } from './canvasLens';
-import { LoupeBubble } from './LoupeBubble';
-import { LoupeGestures } from './LoupeGestures';
 import { LoupePainter } from './LoupePainter';
+import { LoupeBubble } from './lite/LoupeBubble';
+import { LoupeGestures } from './lite/LoupeGestures';
+import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './lite/types';
+import { useLensDamage } from './lite/useLensDamage';
+import { useLoupe } from './lite/useLoupe';
 import { resolveLoupeSource, sourceBoxIn } from './sourceLens';
-import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
-import { useLensDamage } from './useLensDamage';
-import { useLoupe } from './useLoupe';
 
 /** Props for `<TrialLoupe>`. */
 export interface TrialLoupeProps<TData = unknown, TLayer extends string = string, TPose = unknown>

@@ -3,7 +3,7 @@ import { WeaselProvider } from '@weasel-js/core';
 import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { type ReactNode, type RefObject, StrictMode, useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { CameraContext, type CameraContextValue } from '../canvas/CameraInput';
+import { CameraContext, type CameraContextValue } from '../../canvas/CameraInput';
 import { LoupeGestures } from './LoupeGestures';
 import { resolveLoupe } from './types';
 import { useLoupe } from './useLoupe';

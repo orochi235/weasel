@@ -17,10 +17,6 @@ export type { LensCamera, SourceRect } from './canvasLens';
 export { drawCanvasLens, lensCamera, lensSourceRect, stackSources } from './canvasLens';
 export type { DomLoupeProps } from './DomLoupe';
 export { DomLoupe } from './DomLoupe';
-export type { LoupeBubbleProps } from './LoupeBubble';
-export { LoupeBubble } from './LoupeBubble';
-export type { LoupeGesturesProps } from './LoupeGestures';
-export { LoupeGestures } from './LoupeGestures';
 export type { CloneSource, CloneSourceOptions } from './lens/cloneSource';
 export { createCloneSource } from './lens/cloneSource';
 export { createLabLoupeSources, LabLoupe, labLoupe } from './lens/LabLoupe';
@@ -94,6 +90,22 @@ export type { LabBody } from './lens/useLabBody';
 export { useLabBody } from './lens/useLabBody';
 export type { Remeasurable } from './lens/useLensRemeasure';
 export { useLensRemeasure } from './lens/useLensRemeasure';
+export type { LoupeBubbleProps } from './lite/LoupeBubble';
+export { LoupeBubble } from './lite/LoupeBubble';
+export type { LoupeGesturesProps } from './lite/LoupeGestures';
+export { LoupeGestures } from './lite/LoupeGestures';
+export type {
+  LoupeLens,
+  LoupeOptions,
+  LoupePlaceArgs,
+  LoupePlacement,
+  LoupeRenderArgs,
+  LoupeShape,
+  ResolvedLoupe,
+} from './lite/types';
+export { LOUPE_DEFAULTS, resolveLoupe } from './lite/types';
+export type { LoupeState, UseLoupeOptions } from './lite/useLoupe';
+export { useLoupe } from './lite/useLoupe';
 export type { LoupePreset } from './presets';
 export { LOUPE_FULL } from './presets';
 export type { LensRegionProps } from './regions/LensRegion';
@@ -119,15 +131,3 @@ export type { StackSourceOptions } from './sources/stackSource';
 export { createStackSource } from './sources/stackSource';
 export type { TrialLoupeProps } from './TrialLoupe';
 export { TrialLoupe } from './TrialLoupe';
-export type {
-  LoupeLens,
-  LoupeOptions,
-  LoupePlaceArgs,
-  LoupePlacement,
-  LoupeRenderArgs,
-  LoupeShape,
-  ResolvedLoupe,
-} from './types';
-export { LOUPE_DEFAULTS, resolveLoupe } from './types';
-export type { LoupeState, UseLoupeOptions } from './useLoupe';
-export { useLoupe } from './useLoupe';

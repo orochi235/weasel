@@ -7,7 +7,7 @@ import { SurfaceContext, useTiledSurface } from '@weasel-js/labkit/surface';
 import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { useEffect, useRef, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
-import type { LoupeOptions } from './types';
+import type { LoupeOptions } from './lite/types';
 
 // The lens has to open where the pointer already is, however it comes up:
 // the peek key held over a still pointer, or the lens turned on under one.

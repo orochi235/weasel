@@ -7,7 +7,7 @@ import { createLoupeActions, type LoupeInputApi } from '@weasel-js/loupe';
 import { isDev } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { type RefObject, useMemo } from 'react';
-import { HostActions } from '../canvas/HostActions';
+import { HostActions } from '../../canvas/HostActions';
 
 /** Props for `<LoupeGestures>`. */
 export interface LoupeGesturesProps {

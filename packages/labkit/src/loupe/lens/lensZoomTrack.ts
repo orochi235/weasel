@@ -1,6 +1,6 @@
 import { ellipseShape, lineShape, type TrackShape } from '@weasel-js/geom';
 import type { AlongArc } from '@weasel-js/ui/components/Along';
-import type { LoupeShape } from '../types';
+import type { LoupeShape } from '../lite/types';
 
 /** The rim's zoom runs across the bottom, through 6 o'clock, clear of 3 and 9. */
 const START = 252;
