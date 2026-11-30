@@ -89,4 +89,14 @@ describe('ConditionClipboard', () => {
     await act(async () => { held.reads[0]!.reject(new DOMException('denied', 'NotAllowedError')); });
     expect(screen.getByRole('status')).toHaveTextContent('The clipboard could not be read.');
   });
+
+  it('keeps a later Copy\'s status over an earlier paste that fails', async () => {
+    const held = slowClipboard();
+    renderWithIcons(<Live start={{ path: 'view.grid', is: true }} seen={{}} />);
+    press('Paste condition');
+    press('Copy condition');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied.'));
+    await act(async () => { held.reads[0]!.reject(new DOMException('denied', 'NotAllowedError')); });
+    expect(screen.getByRole('status')).toHaveTextContent('Copied.');
+  });
 });
