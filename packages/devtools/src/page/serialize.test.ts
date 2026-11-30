@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { serialize, serializedNumber, unescapeKey } from './serialize';
 
 describe('serialize', () => {
@@ -86,6 +86,35 @@ describe('serialize', () => {
     expect(serialize('abcdef', { chars: 3 })).toBe('abc…');
     expect(serialize('ab😀cd', { chars: 3 })).toBe('ab…');
     expect(serialize('abc😀d', { chars: 3 })).toBe('abc…');
+  });
+
+  it('reads only as many map and set entries as the cap keeps', () => {
+    const m = new Map(Array.from({ length: 1000 }, (_, i) => [i, i] as const));
+    const s = new Set(Array.from({ length: 1000 }, (_, i) => i));
+    let pulled = 0;
+    const counting = <T>(it: Iterator<T>): IterableIterator<T> => {
+      const wrapped = { next: () => (pulled++, it.next()), [Symbol.iterator]: () => wrapped };
+      return wrapped as IterableIterator<T>;
+    };
+    const entries = Map.prototype.entries;
+    const values = Set.prototype.values;
+    const spies = [
+      vi.spyOn(Map.prototype, 'entries').mockImplementation(function (this: Map<unknown, unknown>) {
+        return counting(entries.call(this)) as MapIterator<[unknown, unknown]>;
+      }),
+      vi.spyOn(Set.prototype, 'values').mockImplementation(function (this: Set<unknown>) {
+        return counting(values.call(this)) as SetIterator<unknown>;
+      }),
+    ];
+    try {
+      expect(serialize({ m, s }, { items: 2 })).toEqual({
+        m: { $type: 'Map', size: 1000, entries: [[0, 0], [1, 1], { $type: 'more', count: 998 }] },
+        s: { $type: 'Set', size: 1000, entries: [0, 1, { $type: 'more', count: 998 }] },
+      });
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    expect(pulled).toBeLessThanOrEqual(6);
   });
 
   it('writes an invalid date rather than throwing on it', () => {
