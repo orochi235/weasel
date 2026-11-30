@@ -2,6 +2,6 @@
 '@weasel-js/diagram-elk': patch
 ---
 
-Under ELK with `elk.hierarchyHandling: SEPARATE_CHILDREN`, each cluster lays its members out in the diagram's direction, algorithm and other root options.
+With `elk.hierarchyHandling: SEPARATE_CHILDREN`, each ELK cluster lays its members out in the diagram's direction and options.
 
 <!-- entry: fix visual -->
