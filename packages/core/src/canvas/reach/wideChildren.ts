@@ -8,6 +8,9 @@ import { boxMeets } from './reachRegion';
 import { BOX_ALL, BOX_SOME, type ReachQuery, type ReachRegion } from './reachTypes';
 import type { ReachRec, ReachSlab } from './reachRec';
 
+/** One count for every container: a child carries the last epoch that met it from one container to the next. */
+let epochs = 0;
+
 export class WideChildren {
   private bvh: Bvh<ReachRec>;
   private readonly always = new Set<ReachRec>();
@@ -17,7 +20,6 @@ export class WideChildren {
   ranksStale = true;
   /** The rank the next child joining at the end takes. */
   nextRank = 0;
-  private epoch = 0;
 
   constructor(private readonly slab: ReachSlab) {
     this.bvh = createBvh(slab.dim);
@@ -62,7 +64,7 @@ export class WideChildren {
 
   /** The children whose reach meets `q`, in no order. */
   meeting(q: ReachQuery, out: ReachRec[]): void {
-    const epoch = ++this.epoch;
+    const epoch = ++epochs;
     const { slab } = this;
     const take = (rec: ReachRec): boolean => {
       if (rec.seen === epoch) return true;
