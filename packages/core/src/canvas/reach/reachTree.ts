@@ -39,8 +39,9 @@ export interface ReachTree {
 }
 
 /** Where a change to the tree's boxes landed: each moved box as it was and as it is, or `'all'` when
- *  the tree was built again from the whole scene, or a box that moved is unbounded. */
-export type ReachDamage = (box: Float64Array | 'all', id?: string) => void;
+ *  the tree was built again from the whole scene, or a box that moved is unbounded. A node's box comes with its
+ *  id and the source's tags for it when that box was read, so a box as it was carries the tags it had then. */
+export type ReachDamage = (box: Float64Array | 'all', id?: string, tags?: number) => void;
 
 let totalBuilds = 0;
 
@@ -89,12 +90,12 @@ class Tree implements ReachTree {
       const rec = this.boxes.recs.get(id);
       if (rec === undefined) continue;
       // The reach holds children of any layer, so it is reported with no id to filter it by.
-      if (rec.copies) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined);
-      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id);
+      if (rec.copies) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined);
+      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id, rec.tags);
     }
   }
 
-  private reportBox(kind: BoxKind, at: number, from: ReachRec | null, id: string | undefined): void {
+  private reportBox(kind: BoxKind, at: number, from: ReachRec | null, id: string | undefined, tags: number | undefined): void {
     if (kind === BOX_NONE) return;
     if (kind === BOX_ALL) {
       this.damage!('all');
@@ -106,7 +107,7 @@ class Tree implements ReachTree {
       this.damage!('all');
       return;
     }
-    for (const b of boxes) this.damage!(b, id);
+    for (const b of boxes) this.damage!(b, id, tags);
   }
 
   reachOf(id: string | null): Float64Array | 'all' | null {

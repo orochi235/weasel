@@ -40,4 +40,18 @@ describe('a tiled scene layer\'s damage', () => {
     }
   });
 
+  it('stales the old layer where a node moved to another layer was, and the new layer where it is', () => {
+    const scene = createScene<typeof fill, 'back' | 'front', RectPose>({ systemLayers: [{ id: 'back' }, { id: 'front' }] });
+    const a = scene.add({ kind: 'mark', layer: 'back', pose: { x: 10, y: 10, width: 20, height: 20 }, data: fill });
+    const sources = createSceneTileSources(scene, defaultPaintBounds as never);
+    const back = sources('back');
+    const front = sources('front');
+    expect(back.damage.since()).toEqual([]);
+    expect(front.damage.since()).toEqual([]);
+
+    scene.setLayer(a, 'front');
+    const boxes = (since: () => Float64Array[] | 'all') => (since() as Float64Array[]).map((b) => Array.from(b));
+    expect(boxes(back.damage.since)).toEqual([[10, 10, 30, 30]]);
+    expect(boxes(front.damage.since)).toContainEqual([10, 10, 30, 30]);
+  });
 });
