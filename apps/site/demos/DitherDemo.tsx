@@ -23,7 +23,7 @@ import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { DemoStage } from './DemoStage';
 import { exportPage, marksMask, type Crisp } from './ditherDemoExport';
 import {
-  DOT_RULE, INITIAL_NODES, PAGE, fitPage, outputGrid, wholeDots,
+  DOT_RULE, INITIAL_NODES, PAGE, fitPage, outputGrid, snapGridFor, wholeDots,
   type DitherLayer, type DitherNode, type DitherNodeData,
 } from './ditherDemoScene';
 import s from './DitherDemo.module.css';
@@ -64,7 +64,6 @@ const SNAP: { value: Snap; label: string }[] = [
 ];
 /** The screen grid's export: one pixel per point. */
 const SCREEN_GRID = { pitch: 1, origin: { x: 0, y: 0 } };
-const exportGridOf = (grid: GridChoice) => (grid === 'screen' ? SCREEN_GRID : outputGrid(grid));
 const LAYERS = [{ id: 'art' as const }, { id: 'marks' as const }];
 const labelOf = (m: DitherMethod) => METHODS.find((x) => x.value === m)!.label;
 
@@ -87,7 +86,7 @@ export function DitherDemo() {
   // One document as drawn, and the same one keeping its marks on the output grid it holds.
   const asDrawn = useScene<DitherNodeData, DitherLayer, RectPose>({ systemLayers: LAYERS, initial: INITIAL_NODES });
   const onDots = useScene<DitherNodeData, DitherLayer, RectPose>({
-    systemLayers: LAYERS, initial: INITIAL_NODES, quantize: DOT_RULE, doc: { [OUTPUT_GRID_KEY]: exportGridOf(180) },
+    systemLayers: LAYERS, initial: INITIAL_NODES, quantize: DOT_RULE, doc: { [OUTPUT_GRID_KEY]: snapGridFor(180) },
   });
   const [snap, setSnap] = useState<Snap>('on');
   const scene = snap === 'on' ? onDots : asDrawn;
@@ -97,7 +96,7 @@ export function DitherDemo() {
   const pickGrid = (next: GridChoice) => {
     setGrid(next);
     setView(openingView(next));
-    onDots.doc.set(OUTPUT_GRID_KEY, exportGridOf(next));
+    onDots.doc.set(OUTPUT_GRID_KEY, snapGridFor(next));
   };
   const [method, setMethod] = useState<DitherMethod>('bayer');
   const [threshold, setThreshold] = useState(128);
