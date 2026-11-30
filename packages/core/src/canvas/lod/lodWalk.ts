@@ -55,7 +55,6 @@ const ladderRungs = createPart((ladder: Ladder): Resolved =>
   resolve(ladder.rungs as readonly Rung[], ladder.sizeOf as Ladder['sizeOf'], ladder.hysteresis));
 /** A node's `lod`, resolved once per ladder it is read against. */
 const nodeLodHeld = createPart((_lod: NodeLod) => new WeakMap<object, Resolved>());
-const byCollapse = new Map<number, Resolved>();
 const NO_LADDER = {};
 
 /** `lod`'s thresholds over the rungs `ladder` and the built-ins name; a name neither knows draws `full`. */
@@ -75,13 +74,9 @@ function nodeLodRungs(lod: NodeLod, ladder: Ladder | undefined): Resolved {
 }
 
 function collapseRungs(px: number): Resolved {
-  let r = byCollapse.get(px);
-  if (r === undefined) {
-    byCollapse.set(px, r = resolve([
-      BUILT_IN.none!, { ...BUILT_IN.box!, fromPx: Math.min(2, px) }, { ...BUILT_IN.full!, fromPx: px },
-    ], undefined, undefined));
-  }
-  return r;
+  return resolve([
+    BUILT_IN.none!, { ...BUILT_IN.box!, fromPx: Math.min(2, px) }, { ...BUILT_IN.full!, fromPx: px },
+  ], undefined, undefined);
 }
 
 /** The longest side of `pose`'s box in world units, or `Infinity` for a pose with none. */
@@ -117,6 +112,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
 }): LodWalk<TNode, TPose> {
   const { shapes, dpr, state, options } = args;
   const collapse = options?.collapseBelowPx;
+  const collapsed = collapse === undefined ? null : collapseRungs(collapse);
   const ladders = anyLadderIn(shapes);
   const rec = state?.begin(args.key ?? 'scene');
   let lastView: View | undefined;
@@ -129,7 +125,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const ladder = ladders && !group ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
       const r = own !== undefined ? nodeLodRungs(own, ladder)
         : ladder !== undefined ? ladderRungs(ladder)
-        : collapse !== undefined && group ? collapseRungs(collapse) : null;
+        : group ? collapsed : null;
       if (r === null || r.picks.length < 2) return null;
       if (view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : poseSizeOf(pose);
