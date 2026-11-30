@@ -103,6 +103,7 @@ export type { PixelSourceOptions } from './sources/pixelSource';
 export { createPixelSource } from './sources/pixelSource';
 export type { DomLensOptions, RenderSource } from './sources/renderSource';
 export { createRenderSource, domLensContent, RenderSourcePortals } from './sources/renderSource';
+export { sampleOf } from './sources/sampling';
 export type { SceneSourceOptions, SceneViewSource } from './sources/sceneSource';
 export { createSceneSource, sceneLensView } from './sources/sceneSource';
 export type { StackSourceOptions } from './sources/stackSource';

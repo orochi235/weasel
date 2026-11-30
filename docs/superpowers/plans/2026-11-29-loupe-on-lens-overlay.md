@@ -383,14 +383,14 @@ export function RenderSourcePortals<C>({ source }: { source: ReturnType<typeof c
 `sources/sampling.ts` and `sources/sampling.test.ts`. Modify `stackSource.ts` and `pixelSource.ts` to implement
 `sample`.
 
-- [ ] **Step 1: Failing test.** A stack source's `sample({x, y})` answers the same hex as
+- [x] **Step 1: Failing test.** A stack source's `sample({x, y})` answers the same hex as
   `createSampler(() => stackSources(...)).sample` at that point in the stack's px, which is what
   `useLoupeSampling` in `TrialLoupe.tsx` does today. A source with no `sample` answers `null` through `sampleOf`.
-- [ ] **Step 2: Run** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/sampling.test.ts --maxWorkers=1`.
+- [x] **Step 2: Run** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/sampling.test.ts --maxWorkers=1`.
   Expected: FAIL.
-- [ ] **Step 3: Implement.** Move `useLoupeSampling`'s sampler construction into each source. `sampleOf(source)`
+- [x] **Step 3: Implement.** Move `useLoupeSampling`'s sampler construction into each source. `sampleOf(source)`
   returns `(p) => source?.sample?.(p) ?? null`.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 6: Regions and the routed source
 

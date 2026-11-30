@@ -172,6 +172,35 @@ test('captures the patch under a lens from a captured WebGL canvas', async () =>
   expect([...(probe?.getImageData(0, 0, 1, 1).data ?? [])]).toEqual([255, 255, 255, 255]);
 });
 
+test('samples the captured color under a point', async () => {
+  const { source } = webgl(true);
+  await frames(3);
+  const { pixels } = lensOver(source, 80, 25);
+  await until(() => expect(pixels.sample?.({ x: 80, y: 25 })).toBe('#ffffff'));
+  expect(pixels.sample?.({ x: 30, y: 25 })).toBe('#00ff00');
+});
+
+test('a still point follows the canvas as it redraws', async () => {
+  const gl = mountCanvas().getContext('webgl', { preserveDrawingBuffer: false, antialias: false });
+  if (!gl) throw new Error('no WebGL');
+  let solid: [number, number, number] | null = null;
+  const draw = (): void => {
+    if (solid) {
+      gl.clearColor(solid[0] / 255, solid[1] / 255, solid[2] / 255, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    } else drawBands(gl);
+    source.capture();
+  };
+  const source = createCanvasSource(gl, { requestRedraw: draw });
+  draw();
+  await frames(3);
+  const { pixels } = lensOver(source, 80, 25);
+  await until(() => expect(pixels.sample?.({ x: 80, y: 25 })).toBe('#ffffff'));
+  solid = [255, 0, 255];
+  draw();
+  await until(() => expect(pixels.sample?.({ x: 80, y: 25 })).toBe('#ff00ff'));
+});
+
 test('reads a plain 2D canvas directly, with no capture', async () => {
   const canvas = mountCanvas();
   const ctx = canvas.getContext('2d');

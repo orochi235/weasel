@@ -1,6 +1,12 @@
 import { layoutBoxOf } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
-import { type CanvasSource, type LoupePoint, sourceRegion } from '@weasel-js/loupe';
+import {
+  type CanvasSource,
+  canvasPixelSource,
+  createSampler,
+  type LoupePoint,
+  sourceRegion,
+} from '@weasel-js/loupe';
 import type { LensCapture, LensSource } from '../lens/lensSource';
 import { drawSourceLens, type LoupeSource, resolveLoupeSource, sourceBoxIn } from '../sourceLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
@@ -54,6 +60,10 @@ export function createPixelSource<C>({
   // Keyed on the resolved source: an inline getter is a new function every render.
   let held: { source: CanvasSource; release: () => void } | null = null;
   const sides = createCaptureSides();
+  const sampler = createSampler(() => {
+    const src = resolveLoupeSource(source);
+    return src ? [canvasPixelSource(src, () => sourceBoxIn(src, host()))] : [];
+  });
 
   const holding = () => cells > 0 || captureHeld;
   const hold = (src: CanvasSource | null) => {
@@ -78,6 +88,11 @@ export function createPixelSource<C>({
     status: () => (resolveLoupeSource(source) ? true : NO_CANVAS),
     subscribe(listener) {
       return resolveLoupeSource(source)?.subscribeFrame(listener) ?? (() => {});
+    },
+    sample(client) {
+      const el = host();
+      const got = sampler.sample(aimIn(el, client));
+      return typeof got === 'string' ? got : null;
     },
     attach(slot, request) {
       cells++;

@@ -51,6 +51,9 @@ export interface LensSource<C> {
   /** Required when `produces` is `'pixels'`. Answers why when it has no capture to give. The bitmap
    *  stays the source's; see `LensCapture`. */
   capture?(request: LensSourceRequest<C>): Promise<LensCapture | { reason: string }>;
+  /** The color the source shows at `client` (client px) as `#rrggbb`, or null where it shows nothing or cannot say:
+   *  what the eyedropper picks. A source with none leaves the eyedropper to its host. */
+  sample?(client: LoupePoint): string | null;
 }
 
 /** The sources a host offers its lenses, by kind. */

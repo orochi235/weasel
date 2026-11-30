@@ -1,7 +1,7 @@
 import { layoutBoxOf } from '@weasel-js/core';
-import type { LoupePoint } from '@weasel-js/loupe';
+import { createSampler, type LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
-import { drawCanvasLens, lensSourceRect } from '../canvasLens';
+import { drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
 import type { LensCapture, LensSource, LensSourceRequest } from '../lens/lensSource';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell } from './frameCell';
@@ -60,12 +60,27 @@ async function captureStack<C>(
 export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOptions): LensSource<C> {
   const vector = mode === 'vector';
   const sides = createCaptureSides();
+  const sampler = createSampler(() => {
+    const surface = stack()?.surface;
+    return surface ? stackSources(surface.layers, surface.canvases.current, surface.size) : [];
+  });
   const source: LensSource<C> = {
     kind: vector ? 'live' : 'pixels',
     produces: vector ? 'dom' : 'pixels',
     label: () => (vector ? 'Live' : `Pixels ${stack()?.surface?.size.dpr ?? 1}×`),
     status: () => (stack()?.surface ? true : NO_STACK),
-    subscribe: () => () => {},
+    // A stack repainting timed layers changes the color under a still reticle.
+    subscribe(listener) {
+      const surface = stack()?.surface;
+      const timed = surface?.layers.some((l) => l.timed);
+      return (timed && surface?.ticks?.(listener)) || (() => {});
+    },
+    sample(client) {
+      const el = stack()?.surface?.element.current;
+      if (!el) return null;
+      const got = sampler.sample(aimIn(el, client));
+      return typeof got === 'string' ? got : null;
+    },
     attach(slot, request) {
       return attachFrameCell(
         slot,
