@@ -21,6 +21,8 @@ const paneRef = createRef<HTMLDivElement>();
  *  is how a host sees an export it did not start. Module scope because the
  *  capability is declared outside React. */
 let latest: { url: string; width: number; height: number } | null = null;
+/** Mounted demos; a capture resolving while this is 0 is dropped, not kept for the next mount. */
+let mounts = 0;
 const captured = createEmitter();
 function publish(next: typeof latest): void {
   if (latest) URL.revokeObjectURL(latest.url);
@@ -98,8 +100,9 @@ const inspector = defineInstrument<Record<string, never>, { hue: number }>({
   ),
   annotations: {
     meaning: { statuses: [{ id: 'flagged', label: 'Flagged', color: '#ffffff' }] },
-    onCapture: (result) =>
-      publish({ url: URL.createObjectURL(result.blob), width: result.width, height: result.height }),
+    onCapture: (result) => {
+      if (mounts > 0) publish({ url: URL.createObjectURL(result.blob), width: result.width, height: result.height });
+    },
     targets: () => [
       {
         id: 'pane',
@@ -118,7 +121,13 @@ const inspector = defineInstrument<Record<string, never>, { hue: number }>({
 });
 
 export function AnnotationCaptureDemo() {
-  useEffect(() => () => publish(null), []);
+  useEffect(() => {
+    mounts++;
+    return () => {
+      mounts--;
+      if (mounts === 0) publish(null);
+    };
+  }, []);
   return (
     <div className="ckd-lab-frame">
       <Lab
