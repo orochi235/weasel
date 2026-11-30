@@ -6,7 +6,10 @@ async function enabledWith(flag: string): Promise<(ns?: string) => boolean> {
   return (await import('./dlog')).isDebugEnabled;
 }
 
-afterEach(() => { localStorage.removeItem('weasel.debug'); });
+afterEach(() => {
+  localStorage.removeItem('weasel.debug');
+  localStorage.removeItem('weaseldraw.debug');
+});
 
 describe('isDebugEnabled', () => {
   it('turns on only the namespaces a list names', async () => {
@@ -18,5 +21,17 @@ describe('isDebugEnabled', () => {
   it('turns on every namespace when a list holds `*`', async () => {
     const on = await enabledWith('tools, *');
     expect(on('history')).toBe(true);
+  });
+
+  it.each(['0', 'false', 'off', 'no', 'FALSE'])('reads %s as off, not as a namespace', async (flag) => {
+    const on = await enabledWith(flag);
+    expect(on()).toBe(false);
+    expect(on(flag)).toBe(false);
+  });
+
+  it('reads the next key when the first one is switched off', async () => {
+    localStorage.setItem('weaseldraw.debug', 'tools');
+    const on = await enabledWith('false');
+    expect(on('tools')).toBe(true);
   });
 });

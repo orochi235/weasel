@@ -6,6 +6,7 @@
  *   localStorage.setItem('weasel.debug', '*')                 // all namespaces
  *   localStorage.setItem('weasel.debug', 'tools,selection')   // specific ones
  *   localStorage.setItem('weasel.debug', '1')                 // legacy "all"
+ *   localStorage.setItem('weasel.debug', 'false')             // off ('0', 'off', 'no' too)
  *
  * Each call site picks a stable namespace string. Off by default; the flag
  * is read once and cached per page session — reload to pick up a change.
@@ -26,6 +27,7 @@
  */
 
 const KEYS = ['weasel.debug', 'weaseldraw.debug'] as const;
+const OFF = new Set(['0', 'false', 'off', 'no']);
 
 interface Cached {
   all: boolean;
@@ -40,7 +42,7 @@ function read(): Cached {
   try {
     for (const k of KEYS) {
       const v = localStorage.getItem(k);
-      if (v == null || v === '') continue;
+      if (v == null || v === '' || OFF.has(v.trim().toLowerCase())) continue;
       if (v === '1' || v === 'true' || v === '*') return { all: true, set: new Set() };
       const set = new Set(v.split(/[\s,]+/).filter(Boolean));
       return set.has('*') ? { all: true, set: new Set() } : { all: false, set };
