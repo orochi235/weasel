@@ -1,0 +1,217 @@
+{
+ "run": 114,
+ "area": "core.canvas.part3",
+ "commit": "b528d217c05d613a3c8a655afd94da9446e8712c",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-11-30T20:43:55.073Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b528d217c05d613a3c8a655afd94da9446e8712c",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/reach/reachTree.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/reach/reachTree.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/readback.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/readback.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/sceneClipboard.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/sceneClipboard.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/timelineFrames.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/timelineFrames.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/reach/sceneVisibility.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/reach/tileDamage.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/reach/wideChildren.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderDebugSnapshot.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/sceneSlotWiring.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/testing/stubCanvasContext.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] A record moved to a shallower parent was recomputed twice, the first time at its old depth before its new children (scour): fixed 9ba722899e",
+     "sha": "9ba722899e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] `childrenMeeting` on a container with many children ignored the `children` list it was given (scour): fixed 74e61c00a5. The fast path compares the given list with the scene's children item by item, because the adapter hands over a copy.",
+     "sha": "74e61c00a5"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] `readGl` placed the read using the canvas height instead of the drawing buffer's height (scour): fixed 8ee8a1532e",
+     "sha": "8ee8a1532e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] On WebGPU, an earlier region read that finished late overwrote the last region with older pixels (scour): fixed cc7f41af47",
+     "sha": "cc7f41af47"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] Pasting a group in a scene that does not compose poses left its children at their old position (scour): fixed b5db31c3ab",
+     "sha": "b5db31c3ab"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] Pasting a cluster nested more than one level into a container on a higher layer threw (scour): fixed ca2e1f5cac",
+     "sha": "ca2e1f5cac"
+    },
+    {
+     "id": "D2",
+     "verdict": "not a defect",
+     "line": "[D2] An empty span with `includeEnd: false` renders one frame (scour): not a defect (intended). A test pins `timelineFrameTimes(0, 0, 30)` to `[0]`, so a timeline with zero duration still renders its one pose. The doc comment said `[from, to)`, so it now says an empty span renders its one pose (cb3f909809, no trailer).",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Running a looped span past the timeline's duration used up the caller's laps (scour): fixed 807acc6820",
+     "sha": "807acc6820"
+    },
+    {
+     "id": "D3",
+     "verdict": "not a defect",
+     "line": "[D3] The visibility tree keeps each node's layer tag from when it was boxed, so reordering layers culls nodes on screen (scour): not a defect. The scene changes `scene.layers` in place, so the cache keyed on that array never recomputes and tags never move. I tested inserting a layer at the bottom and nothing was culled. Separately, I gave the visibility index and the tile damage one shared helper that keeps each layer's tag bit for good (1993e0a8e8, no trailer).",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] Asking for a layer's tile source twice orphaned the first damage queue (scour): fixed 210de7dd5f",
+     "sha": "210de7dd5f"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] `WideChildren.meeting` checked \"already seen\" with a counter kept per container, so a child moved in from another container could be skipped (scour): fixed db38acfd1e",
+     "sha": "db38acfd1e"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] An explicit `annotations: undefined` overrode `debugSnapshotArgs`' default of true (scour): fixed 26e6023a8e",
+     "sha": "26e6023a8e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] `wireSceneSlotToScene` built a new reach tree over the whole scene for tiles on every call (scour): fixed ae7e9729de. The sources are kept per canvas, not per scene, so two canvases never drain one queue.",
+     "sha": "ae7e9729de"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] `stubCanvasContext` replaced the canvas prototype methods with no way to put them back (scour): fixed 8cb10ce4d1. It now returns a restore function, so the existing `beforeAll(stubCanvasContext)` calls restore the prototype after each file.",
+     "sha": "8cb10ce4d1"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour114-core.canvas.part3-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2674,
+     "total": 2674
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 6.4157888000000005,
+   "minutes": 45.149483333333336
+  }
+ ]
+}
