@@ -1,9 +1,9 @@
 import { act, cleanup } from '@testing-library/react';
-import type { RectPose } from '@weasel-js/core';
+import { asNodeId, pathEffectOf, type RectPose } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { BendAlongLabDemo } from '../BendAlongLabDemo';
+import { BendAlongLabDemo, createLabScene } from '../BendAlongLabDemo';
 import type { PathEffectProbe } from '../pathEffectLab';
 import { withIcons } from '../../testIcons';
 
@@ -61,5 +61,10 @@ describe('BendAlongLabDemo', () => {
     const spine = window.__weaselTest!.getScene().nodes.find((n) => n.id === 'spine')!;
     expect((spine.pose as RectPose).y).toBeLessThan(150);
     expect(bentBounds().y).toBeLessThan(before.y - 50);
+  });
+
+  it('bends its opening ribbon with the trial’s settings, not the defaults', () => {
+    const scene = createLabScene({ fit: 'natural', baseline: 0.25, flip: true, tolerance: 2 });
+    expect(pathEffectOf(scene.get(asNodeId('bent')))).toMatchObject({ fit: 'natural', baseline: 0.25, flip: true, tolerance: 2 });
   });
 });

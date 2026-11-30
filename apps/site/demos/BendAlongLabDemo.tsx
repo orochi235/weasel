@@ -36,7 +36,7 @@ const SPINE = asNodeId('spine');
 /** The spine opens in path edit, its anchors up for dragging. */
 const OPENING = { id: SPINE };
 
-function createLabScene() {
+export function createLabScene(cfg: Config) {
   const ribbon = pathNode('ribbon', 'M60 40 L220 40 L250 70 L220 100 L60 100 L90 70 Z', {
     fill: { paint: solid('#7fb069') },
     stroke: solidStroke('#3d5a2a', 2),
@@ -45,7 +45,7 @@ function createLabScene() {
     fill: null,
     stroke: solidStroke('#8a8a8a', 1),
   });
-  const bent = { ...pathEffectNode({ kind: 'bendAlong', ...settingsOf(config.defaults()) }, [ribbon.id, spine.id], 'default', PATH_EFFECT_DERIVATIONS), id: asNodeId('bent') };
+  const bent = { ...pathEffectNode({ kind: 'bendAlong', ...settingsOf(cfg) }, [ribbon.id, spine.id], 'default', PATH_EFFECT_DERIVATIONS), id: asNodeId('bent') };
   return createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     registry: withPathEffectsRegistry(),
@@ -55,7 +55,7 @@ function createLabScene() {
 
 function BendTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const pen = usePenTool();
-  const scene = useTrialScene(ctx, createLabScene);
+  const scene = useTrialScene(ctx, () => createLabScene(ctx.config));
   const selection = useSelection({ scene, initial: [SPINE] });
   // A bend made from the bar or with Alt+Shift+W takes the panel's settings.
   const tune = usePathEffectSettings(scene, 'bendAlong', ctx.config, settingsOf);

@@ -48,7 +48,7 @@ const settingsOf = (c: Config) => ({
 
 const BLEND = asNodeId('tween');
 
-function createLabScene() {
+function createLabScene(cfg: Config) {
   const from = pathNode('from', 'M120 90 L138 136 L188 140 L150 172 L162 222 L120 194 L78 222 L90 172 L52 140 L102 136 Z', {
     fill: { paint: solid('#e4572e') },
     stroke: solidStroke('#7a2412', 2),
@@ -57,7 +57,7 @@ function createLabScene() {
     fill: { paint: solid('#2e86ab') },
     stroke: solidStroke('#123f52', 6),
   }, { rotation: Math.PI / 4 });
-  const { spaceBy, steps, distance, autoAlign, startOffset, rotate, orient } = config.defaults();
+  const { spaceBy, steps, distance, autoAlign, startOffset, rotate, orient } = cfg;
   const tween = {
     ...pathEffectNode({ kind: 'tween', spaceBy, steps, distance, autoAlign, startOffset, rotate, orient }, [from.id, to.id], 'default', PATH_EFFECT_DERIVATIONS),
     id: BLEND,
@@ -71,7 +71,7 @@ function createLabScene() {
 
 function TweenTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const pen = usePenTool();
-  const scene = useTrialScene(ctx, createLabScene);
+  const scene = useTrialScene(ctx, () => createLabScene(ctx.config));
   const selection = useSelection({ scene, initial: [BLEND] });
   // A tween made from the bar or with Alt+Shift+B takes the panel's settings.
   const tune = usePathEffectSettings(scene, 'tween', ctx.config, settingsOf);

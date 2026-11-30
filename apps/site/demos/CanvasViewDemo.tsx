@@ -14,6 +14,8 @@ type LayerId = 'default';
 const W = 600, H = 400;
 
 const COLORS = ['#7fb069', '#a48bd4', '#f0e0a8', '#e07a7a', '#5fb0c2'];
+/** Where a random node's origin may land, and the most a node's size adds past it. */
+const SPREAD = { x: -200, y: -100, width: 1000, height: 800, reach: 120 };
 export function makeRandomScene() {
   const items = [];
   for (let i = 0; i < 12; i++) {
@@ -22,8 +24,8 @@ export function makeRandomScene() {
       kind: 'mark' as const,
       layer: 'default' as LayerId,
       pose: {
-        x: Math.random() * 1000 - 200,
-        y: Math.random() * 800 - 100,
+        x: SPREAD.x + Math.random() * SPREAD.width,
+        y: SPREAD.y + Math.random() * SPREAD.height,
         width: 60 + Math.random() * 60,
         height: 60 + Math.random() * 60,
       },
@@ -59,7 +61,13 @@ function zoomInto(pip: View, pipSize: { width: number; height: number }): View {
   };
 }
 
-const OVERVIEW: View = { x: -200, y: -100, scale: { x: 0.18, y: 0.18 } };
+/** The overview inset's screen size, and a view fitting every node `makeRandomScene` can place. */
+export const OVERVIEW_SIZE = { width: 180, height: 120 };
+const overviewScale = Math.min(
+  OVERVIEW_SIZE.width / (SPREAD.width + SPREAD.reach),
+  OVERVIEW_SIZE.height / (SPREAD.height + SPREAD.reach),
+);
+export const OVERVIEW: View = { x: SPREAD.x, y: SPREAD.y, scale: { x: overviewScale, y: overviewScale } };
 
 function PointerReadout() {
   const p = usePointerPosition();
@@ -118,7 +126,7 @@ export function CanvasViewDemo() {
             <CanvasView
               id="overview"
               interactive={false}
-              bounds={(_outer, dims) => ({ x: dims.width - 188, y: 8, width: 180, height: 120 })}
+              bounds={(_outer, dims) => ({ x: dims.width - OVERVIEW_SIZE.width - 8, y: 8, ...OVERVIEW_SIZE })}
               view={OVERVIEW}
               background="rgba(0,0,0,0.4)"
             />

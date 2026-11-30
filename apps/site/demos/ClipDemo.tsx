@@ -51,7 +51,8 @@ export function ClipDemo() {
 
   useEffect(() => {
     const live = bindClip(clip, { target: sceneClipTargets(scene), event: logEvents(setFired) });
-    const tl = animator.timeline({ ...live, loop: true });
+    // A clip that says nothing of looping loops here, so the demo keeps moving.
+    const tl = animator.timeline({ ...live, loop: live.loop ?? true });
     // The editor below needs the handle to render from.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHandle(tl);
@@ -70,7 +71,18 @@ export function ClipDemo() {
     }
   };
   const save = () => {
-    if (handle) setText(JSON.stringify(toClip({ tracks: [...handle.tracks()] }), null, 2));
+    if (!handle) return;
+    try {
+      const { loop, ranges, duration } = clip;
+      const saved = toClip({
+        tracks: [...handle.tracks()], loop, ranges,
+        duration: duration === undefined ? undefined : handle.duration(),
+      });
+      setText(JSON.stringify(saved, null, 2));
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
   };
 
   return (

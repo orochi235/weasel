@@ -10,7 +10,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import styles from './AnimationDemo.module.css';
 import { AnimatorWatch } from './animation/AnimatorWatch';
 import { FlickSnapPanel } from './animation/FlickSnapPanel';
-import { usePruneCardEffects, type CardEffect } from './animation/cardEffects';
+import { updateCardEffect, usePruneCardEffects, type CardEffect } from './animation/cardEffects';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -54,11 +54,6 @@ export function AnimationCards({ animator }: { animator: Animator }) {
   // canvas repaints on the animator's own frames (`redrawOn`).
   const effects = useRef(new Map<string, CardEffect>());
   usePruneCardEffects(scene, effects);
-  const getEffect = (id: string) => {
-    let e = effects.current.get(id);
-    if (!e) { e = { scale: 1, alpha: 1 }; effects.current.set(id, e); }
-    return e;
-  };
   const redrawOn = useMemo(() => [{ subscribe: (repaint: () => void) => animator.onTick(repaint) }], [animator]);
 
   const [timeScale, setTimeScaleState] = useState(1);
@@ -122,7 +117,7 @@ export function AnimationCards({ animator }: { animator: Animator }) {
     if (!breathingFocus) return;
     const id = breathingFocus;
     const effectsMap = effects.current;
-    getEffect(id);
+    if (!effectsMap.has(id)) effectsMap.set(id, { scale: 1, alpha: 1 });
     const handle = animator.tweenLoop<number>({
       from: 1.0,
       to: 1.06,
@@ -130,11 +125,10 @@ export function AnimationCards({ animator }: { animator: Animator }) {
       direction: 'alternate',
       easing: easeInOutSine,
       label: 'breathe',
-      onTick: (v) => {
-        const e = getEffect(id);
+      onTick: (v) => updateCardEffect(effectsMap, id, (e) => {
         e.scale = v;
         e.alpha = 0.85 + (v - 1.0) * 2.5;
-      },
+      }),
     });
     return () => {
       handle.cancel();
@@ -157,10 +151,7 @@ export function AnimationCards({ animator }: { animator: Animator }) {
       from: 0.3,
       to: 1,
       ms: 300,
-      onTick: (v, id) => {
-        const e = getEffect(id);
-        e.alpha = v;
-      },
+      onTick: (v, id) => updateCardEffect(effects.current, id, (e) => { e.alpha = v; }),
     });
   };
 

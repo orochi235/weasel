@@ -30,6 +30,17 @@ describe('AnnotationCaptureDemo', () => {
     expect(screen.queryByTestId('capture-result')).toBeNull();
   });
 
+  it('drops a capture that resolves after the demo unmounts', async () => {
+    const first = await renderSettled(<AnnotationCaptureDemo />, { wrapper: withIcons });
+    const before = minted;
+    fireEvent.click(await screen.findByRole('button', { name: 'Capture SVG' }));
+    first.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(minted).toBe(before);
+    await renderSettled(<AnnotationCaptureDemo />, { wrapper: withIcons });
+    expect(screen.queryByTestId('capture-result')).toBeNull();
+  });
+
   it('keeps the last good capture when a later one fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await renderSettled(<AnnotationCaptureDemo />, { wrapper: withIcons });

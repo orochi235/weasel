@@ -25,7 +25,8 @@ const WORDS = [
 
 /** `cols` bars across `width`, `gap` apart; a pinned gap too wide for the
  *  columns narrows until every bar is at least 1px and all of them fit. */
-export function gridBars(width: number, cols: number, gap: number): { x: number; width: number }[] {
+export function gridBars(width: number, count: number, gap: number): { x: number; width: number }[] {
+  const cols = Math.max(1, Math.round(count));
   const g = cols > 1 ? Math.min(gap, (width - cols) / (cols - 1)) : 0;
   const cell = (width - g * (cols - 1)) / cols;
   return Array.from({ length: cols }, (_, i) => ({ x: i * (cell + g), width: cell }));
@@ -44,6 +45,7 @@ const grid = defineInstrument({
     cols: f
       .number(6)
       .range(1, 16)
+      .step(1)
       .auto((c) => clamp(Math.round((c.width as number) / 110), 1, 16))
       .initial(AUTO)
       .label('Columns'),
@@ -60,7 +62,7 @@ const grid = defineInstrument({
     // rather than a number that was true when someone typed it.
     caption: f
       .string('six across')
-      .auto((c) => `${WORDS[c.cols as number] ?? String(c.cols)} across`)
+      .auto((c) => `${WORDS[Math.round(c.cols as number)] ?? String(c.cols)} across`)
       .initial(AUTO)
       .placeholder('caption…')
       .label('Caption'),
