@@ -134,9 +134,9 @@ export function RegistryInspector() {
   useWindowEvent('hashchange', () => {
     const parsed = parseSelectionFromHash(window.location.hash);
     if (!parsed) { select(null); return; }
-    // Resolve immediately if the entry already exists; otherwise queue.
+    // Resolve immediately if the entry already exists; otherwise queue it and show nothing until it resolves.
     if (findEntry(nodes, parsed)) select(parsed);
-    else setPendingDeepLink(parsed);
+    else { setSelectedKey(null); setPendingDeepLink(parsed); }
   });
 
   const categories: readonly RegistryCategory[] = useMemo(() => nodes.map((n) => ({
