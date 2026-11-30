@@ -200,12 +200,6 @@ export const ItemList = forwardRef(function ItemList(
       ) : null}
       {rows.flatMap((row, i) => {
         const tabIndex = interactive ? (row.id === input.tabStop && hold.access.reachable ? 0 : -1) : undefined;
-        const content = (
-          <>
-            {row.leading}
-            <span className={s.label}>{row.label}</span>
-          </>
-        );
         return [...listCuts.before(i), (
           <div
             key={row.id}
@@ -230,22 +224,39 @@ export const ItemList = forwardRef(function ItemList(
             data-dragging={row.dragging ? 'true' : undefined}
             {...(interactive ? rowHold(hold) : {})}
           >
-            {mode === 'grid' ? (
-              <>
-                <div role="gridcell" className={s.cell} ref={input.targetRef(row.id)} tabIndex={tabIndex}>
-                  {content}
-                </div>
-                {trailingColumn && (
-                  <div role="gridcell" className={s.trailing}>{row.trailing}</div>
-                )}
-              </>
-            ) : content}
+            {mode === 'grid'
+              ? <GridCells row={row} tabIndex={tabIndex} trailing={trailingColumn} cellRef={input.targetRef(row.id)} />
+              : <RowContent row={row} />}
           </div>
         )];
       })}
     </div>,
   ));
 });
+
+/** A row's leading decoration and label. */
+function RowContent({ row }: { row: ItemListRow }) {
+  return (
+    <>
+      {row.leading}
+      <span className={s.label}>{row.label}</span>
+    </>
+  );
+}
+
+/** A grid row's cells: the label cell, which takes the row's focus, and its controls. */
+function GridCells({ row, tabIndex, trailing, cellRef }: {
+  row: ItemListRow; tabIndex: number | undefined; trailing: boolean; cellRef(el: HTMLElement | null): void;
+}) {
+  return (
+    <>
+      <div role="gridcell" className={s.cell} ref={cellRef} tabIndex={tabIndex}>
+        <RowContent row={row} />
+      </div>
+      {trailing && <div role="gridcell" className={s.trailing}>{row.trailing}</div>}
+    </>
+  );
+}
 
 /** Takes each row's trailing controls out of the tab order, after every render, while the list is a grid. */
 function useUntabbedTrailing(grid: boolean, targets: ReadonlyMap<string, HTMLElement>): void {
