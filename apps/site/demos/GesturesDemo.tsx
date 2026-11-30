@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { startThresholdDrag } from '@weasel-js/routing';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { startThresholdDrag, type ThresholdDragHandle } from '@weasel-js/routing';
 import { useHandleDrag } from '@weasel-js/routing/react';
 import {
   clientToCanvas,
@@ -15,22 +15,18 @@ import type { ModifierState } from '@weasel-js/core';
 import num from '@weasel-js/theme/numeric.module.css';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { RAD_TO_DEG } from '@weasel-js/geom';
+import { CLICK_TH, drawGestures, H, HANDLE_RECT, NO_OVERLAYS, TH, W, type ModeId, type Overlays } from './GesturesDemo.draw';
 
 /**
  * The drag primitives under the dispatcher, driven by this demo's own pointer
  * handlers on purpose: an app binds gestures to actions instead.
  */
 
-const W = 520;
-const H = 360;
-
-// Fixed rect used by the local-space `useHandleDrag` mode.
-const HX = 180, HY = 120, HW = 160, HH = 110;
-// Movement thresholds (px) for the threshold-gated modes.
-const TH = 18;        // startThresholdDrag dead-zone
-const CLICK_TH = 8;   // useDragGesture click-vs-drag dead-zone
-
-type ModeId = 'drag' | 'rect' | 'radial' | 'threshold' | 'handle' | 'drop' | 'click';
+const { width: HW, height: HH } = HANDLE_RECT;
+const HIT_BOX = {
+  '--hit-x': `${HANDLE_RECT.x}px`, '--hit-y': `${HANDLE_RECT.y}px`,
+  '--hit-width': `${HW}px`, '--hit-height': `${HH}px`,
+} as CSSProperties;
 
 const MODE_ITEMS: SegmentedBarItem<ModeId>[] = [
   { value: 'drag', label: 'drag' },
@@ -61,134 +57,13 @@ export function GesturesDemo() {
   const [readout, setReadout] = useState(HINTS.drag);
   const mods = useKeyModifiers();
 
-  // Overlay state lives in refs so draw() reads it without depending on the
+  // Overlay state lives in a ref so draw() reads it without depending on the
   // controller instances (which change identity each render).
-  const dragO = useRef<{ trace: { x: number; y: number }[]; start: { x: number; y: number } } | null>(null);
-  const rectO = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
-  const radialO = useRef<{ cx: number; cy: number; radius: number; rotation: number } | null>(null);
-  const thO = useRef<{ x: number; y: number; cur: { x: number; y: number }; engaged: boolean } | null>(null);
-  const clickO = useRef<{ sx: number; sy: number; cx: number; cy: number; active: boolean; result: string | null } | null>(null);
-  const handleO = useRef<{ x: number; y: number } | null>(null);
+  const ov = useRef<Overlays>({ ...NO_OVERLAYS });
 
-  // ── drawing ──────────────────────────────────────────────────────────────
   const draw = useCallback(() => {
-    const cv = canvasRef.current;
-    const ctx = cv?.getContext('2d');
-    if (!cv || !ctx) return;
-    ctx.clearRect(0, 0, W, H);
-    ctx.lineWidth = 2;
-    const dot = (x: number, y: number, color: string, r = 4) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    };
-
-    switch (modeRef.current) {
-      case 'drag': {
-        const o = dragO.current;
-        if (!o) break;
-        ctx.strokeStyle = '#7fb069';
-        ctx.beginPath();
-        o.trace.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-        ctx.stroke();
-        dot(o.start.x, o.start.y, '#4f6f43', 5);
-        const cur = o.trace[o.trace.length - 1];
-        if (cur) dot(cur.x, cur.y, '#7fb069');
-        break;
-      }
-      case 'rect': {
-        const b = rectO.current;
-        if (!b) break;
-        ctx.fillStyle = 'rgba(111,159,217,0.14)';
-        ctx.fillRect(b.x, b.y, b.width, b.height);
-        ctx.strokeStyle = '#6f9fd9';
-        ctx.setLineDash([5, 4]);
-        ctx.strokeRect(b.x, b.y, b.width, b.height);
-        ctx.setLineDash([]);
-        break;
-      }
-      case 'radial': {
-        const o = radialO.current;
-        if (!o) break;
-        const ex = o.cx + Math.cos(o.rotation) * o.radius;
-        const ey = o.cy + Math.sin(o.rotation) * o.radius;
-        ctx.strokeStyle = '#d98f6f';
-        ctx.beginPath();
-        ctx.moveTo(o.cx, o.cy);
-        ctx.lineTo(ex, ey);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(o.cx, o.cy, Math.min(o.radius, 44), 0, o.rotation, o.rotation < 0);
-        ctx.stroke();
-        dot(o.cx, o.cy, '#b5654a', 5);
-        dot(ex, ey, '#d98f6f');
-        break;
-      }
-      case 'threshold': {
-        const o = thO.current;
-        if (!o) break;
-        const color = o.engaged ? '#7fb069' : '#caa15a';
-        ctx.strokeStyle = color;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.arc(o.x, o.y, TH, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        if (o.engaged) {
-          ctx.beginPath();
-          ctx.moveTo(o.x, o.y);
-          ctx.lineTo(o.cur.x, o.cur.y);
-          ctx.stroke();
-          dot(o.cur.x, o.cur.y, color);
-        }
-        dot(o.x, o.y, '#7a6a3a', 5);
-        break;
-      }
-      case 'click': {
-        const o = clickO.current;
-        if (!o) break;
-        const color = o.result === 'CLICK' ? '#6f9fd9' : o.active ? '#7fb069' : '#caa15a';
-        ctx.strokeStyle = color;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.arc(o.sx, o.sy, CLICK_TH, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(o.sx, o.sy);
-        ctx.lineTo(o.cx, o.cy);
-        ctx.stroke();
-        dot(o.sx, o.sy, color, 5);
-        dot(o.cx, o.cy, color);
-        if (o.result) {
-          ctx.fillStyle = color;
-          ctx.font = '13px ui-monospace, Menlo, monospace';
-          ctx.fillText(o.result, o.cx + 8, o.cy - 8);
-        }
-        break;
-      }
-      case 'handle': {
-        ctx.fillStyle = 'rgba(176,127,208,0.12)';
-        ctx.fillRect(HX, HY, HW, HH);
-        ctx.strokeStyle = '#b07fd0';
-        ctx.strokeRect(HX, HY, HW, HH);
-        const l = handleO.current;
-        if (l) {
-          const px = HX + l.x;
-          const py = HY + l.y;
-          ctx.strokeStyle = '#d0a7e8';
-          ctx.beginPath();
-          ctx.moveTo(px - 8, py);
-          ctx.lineTo(px + 8, py);
-          ctx.moveTo(px, py - 8);
-          ctx.lineTo(px, py + 8);
-          ctx.stroke();
-        }
-        break;
-      }
-      // 'drop' is rendered with DOM elements, not the canvas.
-    }
+    const ctx = canvasRef.current?.getContext('2d');
+    if (ctx) drawGestures(ctx, modeRef.current, ov.current);
   }, []);
 
   // ── coordinate helpers ─────────────────────────────────────────────────────
@@ -196,73 +71,86 @@ export function GesturesDemo() {
     alt: e.altKey, shift: e.shiftKey, meta: e.metaKey, ctrl: e.ctrlKey,
   });
 
+  const thresholdDrag = useRef<ThresholdDragHandle | null>(null);
+
+  // A canceled gesture (pointercancel, Escape, a blur) leaves nothing drawn.
+  const canceled = (key: keyof Overlays, what: string) => {
+    ov.current[key] = null;
+    setReadout(`${what} canceled — the gesture ended without a release`);
+    draw();
+  };
+
   // ── controllers (drag / rect / radial / click) ─────────────────────────────
   const drag = useDragGesture({
     onStart: (c) => {
-      dragO.current = { trace: [{ x: c.start.worldX, y: c.start.worldY }], start: { x: c.start.worldX, y: c.start.worldY } };
+      ov.current.drag = { trace: [{ x: c.start.worldX, y: c.start.worldY }], start: { x: c.start.worldX, y: c.start.worldY } };
       draw();
     },
     onMove: (c) => {
-      dragO.current?.trace.push({ x: c.current.worldX, y: c.current.worldY });
+      ov.current.drag?.trace.push({ x: c.current.worldX, y: c.current.worldY });
       setReadout(
         `phase ${c.phase} · world (${fmt(c.current.worldX)}, ${fmt(c.current.worldY)}) · ` +
-        `client (${c.current.clientX}, ${c.current.clientY}) · ` +
+        `client (${fmt(c.current.clientX)}, ${fmt(c.current.clientY)}) · ` +
         `Δ (${fmt(c.current.worldX - c.start.worldX)}, ${fmt(c.current.worldY - c.start.worldY)})`,
       );
       draw();
     },
+    onCancel: () => canceled('drag', 'drag'),
   });
 
   const rect = useDragRect({
     onMove: (c) => {
-      rectO.current = c.bounds;
+      ov.current.rect = c.bounds;
       setReadout(`bounds x ${fmt(c.bounds.x)} · y ${fmt(c.bounds.y)} · w ${fmt(c.bounds.width)} · h ${fmt(c.bounds.height)}`);
       draw();
     },
-    onEnd: () => { rectO.current = null; draw(); },
+    onEnd: () => { ov.current.rect = null; draw(); },
+    onCancel: () => canceled('rect', 'marquee'),
   });
 
   const radial = useDragRadial({
     onMove: (c) => {
-      radialO.current = { cx: c.center.x, cy: c.center.y, radius: c.radius, rotation: c.rotation };
+      ov.current.radial = { cx: c.center.x, cy: c.center.y, radius: c.radius, rotation: c.rotation };
       const deg = (c.rotation * RAD_TO_DEG).toFixed(0);
       setReadout(`angle ${deg}° · radius ${fmt(c.radius)}px · center (${fmt(c.center.x)}, ${fmt(c.center.y)})`);
       draw();
     },
-    onEnd: () => { radialO.current = null; draw(); },
+    onEnd: () => { ov.current.radial = null; draw(); },
+    onCancel: () => canceled('radial', 'radial drag'),
   });
 
   const click = useDragGesture({
     thresholdReached: (c) =>
       Math.hypot(c.current.worldX - c.start.worldX, c.current.worldY - c.start.worldY) > CLICK_TH,
     onStart: (c) => {
-      clickO.current = { sx: c.start.worldX, sy: c.start.worldY, cx: c.current.worldX, cy: c.current.worldY, active: false, result: null };
+      ov.current.click = { sx: c.start.worldX, sy: c.start.worldY, cx: c.current.worldX, cy: c.current.worldY, active: false, result: null };
       setReadout(`phase pending · move past ${CLICK_TH}px to become a drag`);
       draw();
     },
-    onActivate: () => { if (clickO.current) clickO.current.active = true; },
+    onActivate: () => { if (ov.current.click) ov.current.click.active = true; },
     onMove: (c) => {
-      if (clickO.current) {
-        clickO.current.cx = c.current.worldX;
-        clickO.current.cy = c.current.worldY;
-        clickO.current.active = c.phase === 'active';
+      if (ov.current.click) {
+        ov.current.click.cx = c.current.worldX;
+        ov.current.click.cy = c.current.worldY;
+        ov.current.click.active = c.phase === 'active';
       }
       setReadout(`phase ${c.phase} · moved ${fmt(Math.hypot(c.current.worldX - c.start.worldX, c.current.worldY - c.start.worldY))}px`);
       draw();
     },
     onEnd: (c) => {
       const result = c.wasSubThreshold ? 'CLICK' : 'DRAG';
-      if (clickO.current) clickO.current.result = result;
+      if (ov.current.click) ov.current.click.result = result;
       setReadout(`result: ${result} — sub-threshold release ${c.wasSubThreshold ? '✓' : '✗'} (threshold ${CLICK_TH}px)`);
       draw();
     },
+    onCancel: () => canceled('click', 'press'),
   });
 
   // ── local-space handle (useHandleDrag) ──────────────────────────────────────
   const handle = useHandleDrag<HTMLDivElement>({
-    onStart: (p) => { handleO.current = p; draw(); },
+    onStart: (p) => { ov.current.handle = p; draw(); },
     onMove: (p) => {
-      handleO.current = p;
+      ov.current.handle = p;
       setReadout(`local (${fmt(p.x)}, ${fmt(p.y)}) inside the ${HW}×${HH} rect — origin is the rect's top-left`);
       draw();
     },
@@ -284,8 +172,11 @@ export function GesturesDemo() {
   });
 
   // ── pointer routing on the canvas ───────────────────────────────────────────
+  // The pointer the gesture in flight follows: a second button or finger mid-drag is not a new drag.
+  const pointer = useRef<number | null>(null);
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || pointer.current !== null) return;
+    pointer.current = e.pointerId;
     const m = modeRef.current;
     const p = dragPointOf(e, e.currentTarget);
     if (m === 'drag') { e.currentTarget.setPointerCapture(e.pointerId); drag.start(p, modsOf(e)); }
@@ -298,25 +189,26 @@ export function GesturesDemo() {
         const [x, y] = clientToCanvas(canvas, cx, cy);
         return { x, y };
       };
-      thO.current = { ...local(e.clientX, e.clientY), cur: local(e.clientX, e.clientY), engaged: false };
+      ov.current.threshold = { ...local(e.clientX, e.clientY), cur: local(e.clientX, e.clientY), engaged: false };
       setReadout(`threshold ${TH}px · engaged ✗ — no move events until you cross the dead-zone`);
       draw();
       const sx = e.clientX, sy = e.clientY;
-      startThresholdDrag(e, {
+      thresholdDrag.current = startThresholdDrag(e, {
         threshold: TH,
-        onStart: () => { if (thO.current) thO.current.engaged = true; },
+        onStart: () => { if (ov.current.threshold) ov.current.threshold.engaged = true; },
         onMove: (ev) => {
-          if (thO.current) thO.current.cur = local(ev.clientX, ev.clientY);
+          if (ov.current.threshold) ov.current.threshold.cur = local(ev.clientX, ev.clientY);
           setReadout(`threshold ${TH}px · engaged ✓ · moved ${fmt(Math.hypot(ev.clientX - sx, ev.clientY - sy))}px`);
           draw();
         },
         onEnd: () => {},
+        onCancel: () => canceled('threshold', 'threshold drag'),
         onClick: () => setReadout(`threshold ${TH}px · released inside the dead-zone — that was a click, not a drag`),
       });
     }
   };
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!(e.buttons & 1)) return;
+    if (e.pointerId !== pointer.current || !(e.buttons & 1)) return;
     const m = modeRef.current;
     const p = dragPointOf(e, e.currentTarget);
     if (m === 'drag') drag.move(p, modsOf(e));
@@ -324,14 +216,18 @@ export function GesturesDemo() {
     else if (m === 'rect') rect.move(p.worldX, p.worldY, modsOf(e));
     else if (m === 'radial') radial.move(p.worldX, p.worldY, modsOf(e));
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerId !== pointer.current) return;
+    pointer.current = null;
     const m = modeRef.current;
     if (m === 'drag') drag.end();
     else if (m === 'click') click.end();
     else if (m === 'rect') rect.end();
     else if (m === 'radial') radial.end();
   };
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: React.PointerEvent) => {
+    if (e.pointerId !== pointer.current) return;
+    pointer.current = null;
     const m = modeRef.current;
     if (m === 'drag') drag.cancel();
     else if (m === 'click') click.cancel();
@@ -340,9 +236,12 @@ export function GesturesDemo() {
   };
 
   const selectMode = (id: ModeId) => {
+    for (const g of [drag, click, rect, radial, thresholdDrag.current]) g?.cancel();
+    thresholdDrag.current = null;
+    pointer.current = null;
     modeRef.current = id;
     setMode(id);
-    dragO.current = rectO.current = radialO.current = thO.current = clickO.current = handleO.current = null;
+    ov.current = { ...NO_OVERLAYS };
     setReadout(HINTS[id]);
     draw();
   };
@@ -369,11 +268,12 @@ export function GesturesDemo() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
+          onLostPointerCapture={onPointerCancel}
         />
         {mode === 'handle' && (
           // Transparent hit-target overlaying the drawn rect; useHandleDrag
           // reports coords local to *this* element.
-          <div className="ckd-gestures-hit" {...handle} />
+          <div className="ckd-gestures-hit" style={HIT_BOX} {...handle} />
         )}
         {mode === 'drop' && (
           <div className="ckd-gestures-dnd">

@@ -115,7 +115,7 @@ export function GestureGrammarDemo() {
   const [log, setLog] = useState<Logged[]>([]);
   const [engaged, setEngaged] = useState(false);
   const padRef = useRef<HTMLDivElement>(null);
-  const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; mods: ReturnType<typeof modsOf>; dragging: boolean } | null>(null);
   const engagedRef = useRef(false);
   const counter = useRef(0);
 
@@ -182,28 +182,30 @@ export function GestureGrammarDemo() {
           role="application"
           aria-label="Gesture pad"
           onPointerDown={(e) => {
-            if (e.button !== 0) return;
+            // A second button or finger mid-press is not a new press.
+            if (e.button !== 0 || press.current) return;
             e.currentTarget.focus();
             e.currentTarget.setPointerCapture(e.pointerId);
-            press.current = { x: e.clientX, y: e.clientY, dragging: false };
+            press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, mods: modsOf(e), dragging: false };
             emit({ kind: 'pointerdown', stage: 'press', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) });
           }}
           onPointerMove={(e) => {
             const p = press.current;
-            if (!p || p.dragging) return;
+            if (!p || p.id !== e.pointerId || p.dragging) return;
             if (!pastDragThreshold({ clientX: p.x, clientY: p.y }, e)) return;
             p.dragging = true;
-            emit({ kind: 'pointerdown', ...modsOf(e), ...bodyAt(p.x, p.y) });
+            emit({ kind: 'pointerdown', ...p.mods, ...bodyAt(p.x, p.y) });
             setEngagedBoth(true);
           }}
           onPointerUp={(e) => {
             const p = press.current;
+            if (!p || p.id !== e.pointerId) return;
             press.current = null;
-            if (!p) return;
             if (p.dragging) setEngagedBoth(false);
             else emit({ kind: 'click', ...modsOf(e), ...bodyAt(e.clientX, e.clientY) });
           }}
-          onPointerCancel={() => {
+          onPointerCancel={(e) => {
+            if (press.current?.id !== e.pointerId) return;
             press.current = null;
             setEngagedBoth(false);
           }}

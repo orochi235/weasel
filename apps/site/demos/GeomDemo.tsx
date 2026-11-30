@@ -18,6 +18,7 @@ import s from './GeomDemo.module.css';
 import { DemoStage } from './DemoStage';
 import { decimal, qty } from '@weasel-js/quantity';
 import * as presets from '@weasel-js/editing/presets';
+import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 
 const W = 620, H = 360;
 const R = 7;
@@ -36,6 +37,10 @@ const INITIAL: Dot[] = [
   node('probe', 'probe', 330, 110),
 ];
 const CURVE_IDS = ['p0', 'p1', 'p2', 'p3'] as const;
+
+// The curve is these five dots, so the one mode allows picking and moving them but not
+// `edits-page`, which the move preset's Alt-drag clone needs.
+const ADJUST: ModeDefinition = { id: 'adjust', kind: 'soft', allows: ['creates-selection', 'transforms-selection'], scoping: false };
 
 const INK = { color: '#1a1a1a' };
 const MUTED = { color: '#9a9a9a' };
@@ -136,6 +141,7 @@ const fmt = (n: number, w = 6, p = 1) => qty(n, decimal({ places: p, grouping: f
 export function GeomDemo() {
   const [t, setT] = useState(0.5);
   const scene = useScene<Dot>({ items: INITIAL });
+  const modes = useMemo(() => createModeRegistry({ modes: [ADJUST], initial: ADJUST.id }), []);
   // A drag previews through the scene's pose overrides, so the table follows it before it commits.
   useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration);
 
@@ -158,6 +164,7 @@ export function GeomDemo() {
           className="ckd-canvas"
           backgroundFill={{ color: '#ffffff' }}
           scene={scene}
+          modes={modes}
           layers={{
             scene: {
               drawOne: (n, p) => drawDot(n.data.role, p),

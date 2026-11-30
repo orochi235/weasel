@@ -521,19 +521,27 @@ a:hover { text-decoration: underline; }
   align-items: flex-start;
 }
 
+/* Sized by its canvas. The border is the surface's, so the canvas's border box is the
+ * content box it draws in, which is where pointer coordinates are measured from. */
 .ckd-gestures-surface {
   position: relative;
-  width: 520px;
-  height: 360px;
+  border: 1px solid var(--wzl-border-strong);
+  border-radius: 4px;
 }
 
-/* Transparent hit-target overlaying the drawn rect in local-space mode. */
+.ckd-gestures-surface > .ckd-canvas {
+  border: 0;
+  border-radius: 3px;
+}
+
+/* Transparent hit-target overlaying the drawn rect in local-space mode, placed
+ * from the rect GesturesDemo draws. */
 .ckd-gestures-hit {
   position: absolute;
-  left: 180px;
-  top: 120px;
-  width: 160px;
-  height: 110px;
+  left: var(--hit-x);
+  top: var(--hit-y);
+  width: var(--hit-width);
+  height: var(--hit-height);
   cursor: crosshair;
 }
 
