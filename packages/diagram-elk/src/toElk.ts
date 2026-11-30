@@ -192,23 +192,37 @@ function labelRoom(room: EdgeLabelRoom, across: 'width' | 'height'): Pick<ElkLab
 
 /** The box dimension running across the ranks, under the direction `options` lay them out in. */
 function crossAxis(options: Readonly<Record<string, string>>): 'width' | 'height' {
-  const direction = enumOption(options, 'direction');
+  const direction = directionOf(options);
   return direction === 'RIGHT' || direction === 'LEFT' ? 'height' : 'width';
 }
 
-/** An enum option's value in `options`, upper-cased, as ELK reads it whatever its case. */
+/** The direction `options` lay ranks out in: layered's own, right, when they name none. */
+function directionOf(options: Readonly<Record<string, string>>): string | undefined {
+  const direction = enumOption(options, 'direction');
+  if (direction !== undefined && direction !== 'UNDEFINED') return direction;
+  return layeredIn(options) ? 'RIGHT' : undefined;
+}
+
+/** Whether `options` run layered. ELK takes an algorithm by any dotted suffix of its id, and runs layered when none is
+ *  named. */
+function layeredIn(options: Readonly<Record<string, string>>): boolean {
+  return /(^|\.)LAYERED$/.test(enumOption(options, 'algorithm') ?? 'LAYERED');
+}
+
+/** An enum option's value in `options`, upper-cased, as ELK reads it whatever its case, under its full
+ *  `org.eclipse.elk.` id or any dotted suffix of it. */
 function enumOption(options: Readonly<Record<string, string>>, key: string): string | undefined {
-  return (options[`elk.${key}`] ?? options[`org.eclipse.elk.${key}`])?.toUpperCase();
+  const full = `.org.eclipse.elk.${key}`;
+  const id = Object.keys(options).find((k) => full.endsWith(`.${k}`));
+  return id === undefined ? undefined : options[id]!.toUpperCase();
 }
 
 /** Whether elkjs 0.12 reads a compound node's minimum size with its axes
  *  swapped, as layered does laying out every level at once with ranks
  *  running up or down. */
 export function minimumTransposed(options: Readonly<Record<string, string>>): boolean {
-  const direction = enumOption(options, 'direction');
-  // ELK takes an algorithm by any dotted suffix of its id, and runs layered when none is named.
-  const layered = /(^|\.)LAYERED$/.test(enumOption(options, 'algorithm') ?? 'LAYERED');
-  return layered && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
+  const direction = directionOf(options);
+  return layeredIn(options) && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
 }
 
 function portId(nodeElkId: string, port: string): string {

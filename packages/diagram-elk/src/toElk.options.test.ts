@@ -17,6 +17,22 @@ describe('toElk reading the root options', () => {
   });
 });
 
+describe('toElk reading options by short id', () => {
+  const labeled = () => graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b', label: { width: 40, height: 16, offset: 30 } }]);
+
+  it('reads direction and hierarchy handling under their short ids', () => {
+    const label = toElk(labeled(), { direction: 'RIGHT' }).root.edges![0]!.labels![0]!;
+    expect(label.height).toBe(2 * (30 + 16));
+    const cluster = toElk(wide(), { 'elk.algorithm': 'layered', direction: 'DOWN', hierarchyHandling: 'INCLUDE_CHILDREN' }).root.children![0]!;
+    expect(cluster.layoutOptions!['elk.nodeSize.minimum']).toBe('(0, 300)');
+  });
+
+  it('reads no direction as layered\'s own, right', () => {
+    const label = toElk(labeled(), { 'elk.algorithm': 'layered' }).root.edges![0]!.labels![0]!;
+    expect(label.height).toBe(2 * (30 + 16));
+  });
+});
+
 describe('toElk cluster minimums', () => {
   for (const algorithm of ['layered', 'org.eclipse.elk.layered', 'mrtree', 'rectpacking']) {
     it(`holds a cluster to its minWidth across x under ${algorithm}`, async () => {
