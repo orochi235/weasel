@@ -1,12 +1,14 @@
 import type { ColorLiteral, ColorRef, ColorSource, Palette } from '@weasel-js/paint';
-import type { CategoricalRampDef } from './definition.ts';
 import { DEFAULT_CONSTRAINTS, generate, type Constraints } from './engine/color/generate.ts';
 import { resolveTheme, themeChain, type ResolvedTheme } from './resolveTheme.ts';
 import { weaselTheme, type Theme } from './theme.ts';
 
+/** The palette generator's `Constraints` a generated list can set: all but `count` and `anchors`, each a plain value. */
+export type ColorGates = Partial<Omit<Constraints, 'count' | 'anchors'>>;
+
 /** The categorical generator the swatch ramp uses, asked for `count` colors. */
 export interface GeneratedColors {
-  readonly generate: { readonly count: number; readonly gates?: CategoricalRampDef['gates'] };
+  readonly generate: { readonly count: number; readonly gates?: ColorGates };
 }
 
 /** A ramp of the active theme, by name — `{ ramp: 'swatch' }` walks its steps in order. */
@@ -57,7 +59,18 @@ export function isSerializableColorList(raw: unknown): raw is SerializableColorL
   if (!isRecord(raw)) return false;
   if ('ramp' in raw) return typeof raw.ramp === 'string';
   return isRecord(raw.generate) && Number.isInteger(raw.generate.count) && (raw.generate.count as number) > 0
-    && (raw.generate.gates === undefined || isRecord(raw.generate.gates));
+    && gatesProblem(raw.generate.gates) === undefined;
+}
+
+/** Why `gates` cannot reach the generator, or `undefined` when every key is a gate holding a value of its type. */
+function gatesProblem(gates: unknown): string | undefined {
+  if (gates === undefined) return undefined;
+  if (!isRecord(gates)) return 'gates must be a record';
+  for (const [k, v] of Object.entries(gates)) {
+    if (k === 'count' || k === 'anchors' || !Object.hasOwn(DEFAULT_CONSTRAINTS, k)) return `"${k}" is not a gate`;
+    if (typeof v !== typeof DEFAULT_CONSTRAINTS[k as keyof Constraints]) return `gate "${k}" must be a plain ${typeof DEFAULT_CONSTRAINTS[k as keyof Constraints]}`;
+  }
+  return undefined;
 }
 
 function requireIndex(i: number): number {
@@ -75,7 +88,9 @@ function generatedColors({ generate: g }: GeneratedColors): readonly string[] {
   let colors = generated.get(key);
   if (colors) generated.delete(key);
   else {
-    const palette = generate({ ...DEFAULT_CONSTRAINTS, ...(g.gates as Partial<Constraints>), count: g.count, anchors: [] });
+    const problem = gatesProblem(g.gates);
+    if (problem) throw new Error(`colorAt: ${problem}`);
+    const palette = generate({ ...DEFAULT_CONSTRAINTS, ...g.gates, count: g.count, anchors: [] });
     colors = palette.swatches.map((s) => s.hex.toLowerCase());
     if (generated.size >= GENERATED_KEPT) generated.delete(generated.keys().next().value!);
   }

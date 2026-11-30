@@ -9,6 +9,7 @@ export {
   rampSteps,
   themeTints,
   type ColorContext,
+  type ColorGates,
   type ColorList,
   type ColorListItem,
   type GeneratedColors,
