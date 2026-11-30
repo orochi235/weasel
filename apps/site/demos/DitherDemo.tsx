@@ -64,6 +64,8 @@ const SNAP: { value: Snap; label: string }[] = [
 ];
 /** The screen grid's export: one pixel per point. */
 const SCREEN_GRID = { pitch: 1, origin: { x: 0, y: 0 } };
+/** How long the settings hold still before an export starts, so a slider drag exports once it pauses. */
+const EXPORT_SETTLE_MS = 80;
 const LAYERS = [{ id: 'art' as const }, { id: 'marks' as const }];
 const labelOf = (m: DitherMethod) => METHODS.find((x) => x.value === m)!.label;
 
@@ -150,25 +152,30 @@ export function DitherDemo() {
   const out = useRef<HTMLCanvasElement>(null);
   const [print, setPrint] = useState<{ width: number; height: number } | null>(null);
   useEffect(() => {
-    let live = true;
-    exportPage(scene, { grid: printGrid ?? SCREEN_GRID, method, threshold, crisp })
-      .then((image) => {
-        if (!live) return;
-        const canvas = out.current;
-        const ctx = canvas?.getContext('2d');
-        if (!canvas || !ctx) return;
-        canvas.width = image.width;
-        canvas.height = image.height;
-        ctx.putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
-        setPrint({ width: image.width, height: image.height });
-      })
-      .catch(() => {
-        if (!live) return;
-        setPrint(null);
-        const canvas = out.current;
-        if (canvas) canvas.width = canvas.height = 0;
-      });
-    return () => { live = false; };
+    const run = new AbortController();
+    const start = setTimeout(() => {
+      exportPage(scene, { grid: printGrid ?? SCREEN_GRID, method, threshold, crisp }, run.signal)
+        .then((image) => {
+          if (run.signal.aborted) return;
+          const canvas = out.current;
+          const ctx = canvas?.getContext('2d');
+          if (!canvas || !ctx) return;
+          canvas.width = image.width;
+          canvas.height = image.height;
+          ctx.putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
+          setPrint({ width: image.width, height: image.height });
+        })
+        .catch(() => {
+          if (run.signal.aborted) return;
+          setPrint(null);
+          const canvas = out.current;
+          if (canvas) canvas.width = canvas.height = 0;
+        });
+    }, EXPORT_SETTLE_MS);
+    return () => {
+      clearTimeout(start);
+      run.abort();
+    };
   }, [scene, version, printGrid, method, threshold, crisp]);
 
   useEffect(() => {
