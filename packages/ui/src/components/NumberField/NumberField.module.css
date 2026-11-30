@@ -72,9 +72,10 @@
   cursor: not-allowed;
 }
 
-/* A disabled field dims at its frame, steppers included. */
-.frame[data-disabled] .stepper:disabled {
+/* A disabled field, held or not, dims at its frame, steppers included. */
+:is(.frame[data-disabled], [data-held='disabled'] .frame) .stepper:is(:disabled, [data-disabled]) {
   opacity: 1;
+  filter: none;
 }
 
 /* Mirrors the property rows' editable readout (`.readoutInput`), so a number
