@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import * as conditionStories from './PrefConditionEditor/PrefConditionEditor.stories';
+import * as schemaStories from './PrefSchemaEditor/PrefSchemaEditor.stories';
 
 // forge gives a story controls only when its `render` takes args, so a story whose harness holds state still has to
 // pass them through to the instance it draws. Each case sets one arg and looks for it in the DOM.
@@ -18,16 +20,17 @@ function draw(story: Story | undefined, args: object): void {
   render(<Host />);
 }
 
-describe('a story drawing one stateful instance passes its args to it', { timeout: 30_000 }, () => {
-  it.each(['Empty', 'ARowPerKind', 'AnyOf', 'Groups', 'NoneOf', 'Problems', 'OverAnotherSchema'])('PrefConditionEditor %s', async (name) => {
-    const mod = (await import('./PrefConditionEditor/PrefConditionEditor.stories')) as unknown as Record<string, Story>;
-    draw(mod[name], { 'aria-label': 'Visible when' });
+const conditions = conditionStories as unknown as Record<string, Story>;
+const schemas = schemaStories as unknown as Record<string, Story>;
+
+describe('a story drawing one stateful instance passes its args to it', () => {
+  it.each(['Empty', 'ARowPerKind', 'AnyOf', 'Groups', 'NoneOf', 'Problems', 'OverAnotherSchema'])('PrefConditionEditor %s', (name) => {
+    draw(conditions[name], { 'aria-label': 'Visible when' });
     expect(screen.getAllByLabelText('Visible when').length).toBeGreaterThan(0);
   });
 
-  it('PrefSchemaEditor Default', async () => {
-    const mod = (await import('./PrefSchemaEditor/PrefSchemaEditor.stories')) as unknown as Record<string, Story>;
-    draw(mod.Default, { className: 'arg-here' });
+  it('PrefSchemaEditor Default', () => {
+    draw(schemas.Default, { className: 'arg-here' });
     expect(document.querySelector('.arg-here')).not.toBeNull();
   });
 });
