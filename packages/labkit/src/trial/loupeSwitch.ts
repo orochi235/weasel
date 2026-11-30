@@ -9,11 +9,8 @@ import {
 } from 'react';
 import type { LoupeBindings } from './TrialChrome';
 
-/** A client point, in CSS px. */
-type ClientPoint = { x: number; y: number };
-
-/** What an eyedropper reads at a client point: a color, or null where there is none to give. */
-export type LoupeSampler = (client: ClientPoint) => string | null;
+/** What an eyedropper reads at a client point, in CSS px: a color, or null where there is none to give. */
+export type LoupeSampler = (client: { x: number; y: number }) => string | null;
 
 const NO_SAMPLE: LoupeSampler = () => null;
 
