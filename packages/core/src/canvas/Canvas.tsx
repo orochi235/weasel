@@ -23,6 +23,7 @@ import { useOptionalViewRegistry } from './viewRegistry';
 import { useCanvasSurface } from './useCanvasSurface';
 import type { CanvasHelpers } from './useViewHelpers';
 import type { CanvasProps } from './canvasProps';
+import type { CanvasDebugSink } from '../debug/types';
 import { useLatest } from '@weasel-js/react';
 import { SurfaceCanvas } from './SurfaceCanvas';
 import { useSurfaceSize } from './useSurfaceSize';
@@ -141,9 +142,8 @@ function CanvasInner<TPose>(
   useInsertionEffect(() => {
     adoptControlled();
     helpersForLayersRef.current = helpersForLayers;
-    if (helpersRef) helpersRef.current = helpersForLayers;
-    if (debugSinkRef) debugSinkRef.current = debugSink;
   });
+  usePublishedRefs({ helpersRef, debugSinkRef }, { helpers: helpersForLayers, debugSink });
   useLayoutEffect(() => {
     announceControlled();
   });
@@ -182,6 +182,29 @@ function CanvasSurface(
     );
   }
   return <SurfaceCanvas ref={setCanvas} width={width} height={height} {...focus} className={className} style={style} />;
+}
+
+interface Published<TPose> {
+  helpers: CanvasHelpers<TPose>;
+  debugSink: CanvasDebugSink | null;
+}
+
+/** Write `values` into the caller's refs on every commit, and clear what is still ours there on unmount. */
+function usePublishedRefs<TPose>(
+  refs: Pick<CanvasProps<TPose>, 'helpersRef' | 'debugSinkRef'>,
+  values: Published<TPose>,
+): void {
+  const { helpersRef, debugSinkRef } = refs;
+  const lastRef = useRef(values);
+  useInsertionEffect(() => {
+    lastRef.current = values;
+    if (helpersRef) helpersRef.current = values.helpers;
+    if (debugSinkRef) debugSinkRef.current = values.debugSink;
+  });
+  useLayoutEffect(() => () => {
+    if (helpersRef?.current === lastRef.current.helpers) helpersRef.current = null;
+    if (debugSinkRef?.current === lastRef.current.debugSink) debugSinkRef.current = null;
+  }, [helpersRef, debugSinkRef]);
 }
 
 /** Forward-ref'd `<canvas>` wrapper. Generic over the pose type, inferred from the

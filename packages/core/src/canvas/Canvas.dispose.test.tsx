@@ -35,4 +35,17 @@ describe('Canvas GL lifecycle', () => {
     expect(dispose).toHaveBeenCalledOnce();
     dispose.mockRestore();
   });
+
+  it("clears the caller's helpers and debug sink refs on unmount", async () => {
+    const helpersRef = { current: null as unknown };
+    const debugSinkRef = { current: null as unknown };
+    const { unmount } = render(
+      <Canvas width={100} height={100} layers={{}} helpersRef={helpersRef as never} debugSinkRef={debugSinkRef as never} />,
+    );
+    await waitForFrame();
+    expect(helpersRef.current).not.toBeNull();
+    unmount();
+    expect(helpersRef.current).toBeNull();
+    expect(debugSinkRef.current).toBeNull();
+  });
 });
