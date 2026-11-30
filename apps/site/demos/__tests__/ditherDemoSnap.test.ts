@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OUTPUT_GRID_KEY, buildSceneViewCommands, createScene, type RectPose } from '@weasel-js/core';
 import {
-  BARS, DOT_RULE, INITIAL_NODES, MODULE, outputGrid,
+  BARS, DOT_RULE, INITIAL_NODES, MODULE, outputGrid, snapGridFor,
   type DitherLayer, type DitherNodeData,
 } from '../ditherDemoScene';
 
@@ -58,5 +58,15 @@ describe('the dither demo on the output grid', () => {
     expect(scene.get(barcode.id)!.pose.width / (72 / 300)).toBeCloseTo(MODULES * 2, 9);
     scene.undo();
     expect(scene.get(barcode.id)!.pose.width).toBe(at180);
+  });
+
+  it('brings every mark back to its 180 dpi size after a visit to the screen grid', () => {
+    const scene = onDots(180);
+    const at180 = new Map(marks(scene).map((n) => [n.id, { ...n.pose }]));
+    for (const grid of ['screen', 300, 'screen', 180] as const) scene.doc.set(OUTPUT_GRID_KEY, snapGridFor(grid));
+    for (const n of marks(scene)) {
+      expect(n.pose.width).toBeCloseTo(at180.get(n.id)!.width, 9);
+      expect(n.pose.height).toBeCloseTo(at180.get(n.id)!.height, 9);
+    }
   });
 });

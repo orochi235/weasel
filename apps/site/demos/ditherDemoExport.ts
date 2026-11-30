@@ -43,9 +43,12 @@ function pageArgs(scene: DitherScene, grid: OutputGrid): RenderArgs {
  * paints, read from an id frame of the marks layer, and each mark's
  * `protectedRect` beyond it, which holds the quiet zone a barcode leaves blank.
  */
-export async function marksMask(scene: DitherScene, grid: OutputGrid): Promise<{ mask: Uint8Array; width: number; height: number }> {
+export async function marksMask(
+  scene: DitherScene, grid: OutputGrid, signal?: AbortSignal,
+): Promise<{ mask: Uint8Array; width: number; height: number }> {
   const args: RenderArgs = { ...pageArgs(scene, grid), layers: ['scene:marks'] };
   await warmRender({ render: args });
+  signal?.throwIfAborted();
   const session = createRasterSession();
   let ids;
   try {
@@ -62,29 +65,32 @@ export async function marksMask(scene: DitherScene, grid: OutputGrid): Promise<{
   return { mask, width, height };
 }
 
-async function rendered(args: RenderArgs) {
+async function rendered(args: RenderArgs, signal: AbortSignal | undefined) {
   await warmRender({ render: args });
+  signal?.throwIfAborted();
   return renderSceneToPixels(args);
 }
 
 /** The page as the export prints it: rendered at the grid's resolution,
- *  dithered on the CPU, and painted black on white. */
-export async function exportPage(scene: DitherScene, s: ExportSettings): Promise<ExportImage> {
+ *  dithered on the CPU, and painted black on white. Rejects with `signal`'s
+ *  reason, before any more rendering or dithering, once it aborts. */
+export async function exportPage(scene: DitherScene, s: ExportSettings, signal?: AbortSignal): Promise<ExportImage> {
+  signal?.throwIfAborted();
   const base = pageArgs(scene, s.grid);
   let mask: Uint8Array;
   let width: number;
   let height: number;
   if (s.crisp === 'layer') {
-    const art = await rendered({ ...base, layers: ['scene:art'] });
-    const marks = await rendered({ ...base, layers: ['scene:marks'] });
+    const art = await rendered({ ...base, layers: ['scene:art'] }, signal);
+    const marks = await rendered({ ...base, layers: ['scene:marks'] }, signal);
     ({ width, height } = art);
     mask = ditherPixels(art, { method: s.method, threshold: s.threshold });
     const crisp = ditherPixels(marks, { method: 'threshold', threshold: s.threshold });
     for (let i = 0; i < mask.length; i++) mask[i] = mask[i]! | crisp[i]!;
   } else {
-    const page = await rendered(base);
+    const page = await rendered(base, signal);
     ({ width, height } = page);
-    const protect = s.crisp === 'mask' ? (await marksMask(scene, s.grid)).mask : undefined;
+    const protect = s.crisp === 'mask' ? (await marksMask(scene, s.grid, signal)).mask : undefined;
     mask = ditherPixels(page, { method: s.method, threshold: s.threshold, protect });
   }
   return { width, height, data: maskToRgba(mask, width, height, { blank: WHITE }) };

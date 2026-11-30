@@ -10,14 +10,14 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import * as presets from '@weasel-js/editing/presets';
 
-const RADIUS_MIN = 10, RADIUS_MAX = 600;
+const RADIUS_MIN = 10, RADIUS_MAX = 600, RADIUS_STEP = 5;
 
-/** The radius a wheel scrub writes back: the drape reaches wider than the Radius slider runs, so hold it to the slider. */
-export const scrubbedRadius = (px: number) => clamp(Math.round(px), RADIUS_MIN, RADIUS_MAX);
+/** The radius a wheel scrub writes back: the drape reaches wider than the Radius slider runs, so hold it to the slider's range and step. */
+export const scrubbedRadius = (px: number) => clamp(Math.round(px / RADIUS_STEP) * RADIUS_STEP, RADIUS_MIN, RADIUS_MAX);
 
 const config = f.schema({
   drape: f.boolean(true).label('Drape'),
-  radius: f.number(160).range(RADIUS_MIN, RADIUS_MAX).step(5).suffix('px').label('Radius'),
+  radius: f.number(160).range(RADIUS_MIN, RADIUS_MAX).step(RADIUS_STEP).suffix('px').label('Radius'),
   falloff: f.enum('smooth', ['smooth', 'linear', 'sharp']).label('Falloff'),
 });
 type Config = ConfigOf<typeof config>;

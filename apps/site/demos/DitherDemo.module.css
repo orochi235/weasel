@@ -28,6 +28,10 @@
   color: var(--wzl-fg-subtle);
 }
 
+/* Inline-block: `min-width` on an inline box does nothing. */
 .readout {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  display: inline-block;
   min-width: 3ch;
+  text-align: end;
 }

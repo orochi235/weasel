@@ -30,9 +30,10 @@ describe('DrapeLabDemo', () => {
 });
 
 describe('DrapeLabDemo radius scrub', () => {
-  it('writes back a radius inside the Radius slider’s range', () => {
+  it('writes back a radius on the Radius slider’s range and step', () => {
     expect(scrubbedRadius(4000)).toBe(600);
     expect(scrubbedRadius(2)).toBe(10);
-    expect(scrubbedRadius(212.4)).toBe(212);
+    expect(scrubbedRadius(212.4)).toBe(210);
+    expect(scrubbedRadius(163.4)).toBe(165);
   });
 });
