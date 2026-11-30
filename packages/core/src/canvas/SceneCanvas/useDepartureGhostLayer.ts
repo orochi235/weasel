@@ -26,6 +26,7 @@ import { planeTransform } from '../planeClips';
 import { pixelScaleCtx } from '../pixelScale';
 import { ownClipOf } from '../ownClip';
 import { nodeShapesOf } from '../nodeShapeRegistry';
+import { sceneShapesCtx } from '../sceneShapes';
 import { contentUnderCopies, copiesWithin } from '../copiesAbove';
 import { scenePaintedPoseOf } from '../derivedPath';
 
@@ -87,7 +88,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           const drawn = paints(layer) && slot.drawnPose ? slot.drawnPose(r.node, pose) : pose;
           const scaled = pixelScaleCtx(v, dims.dpr);
           // A removed container is gone from the scene, so what its children inherit is read from the removal.
-          const ctx = inheritsPaint(r.node) ? { ...scaled, inherited: inheritedPaintOf(r.node, above()) } : scaled;
+          const ctx = sceneShapesCtx(sc, inheritsPaint(r.node) ? { ...scaled, inherited: inheritedPaintOf(r.node, above()) } : scaled);
           const children: DrawCommand[] = paints(layer)
             ? wrapWithPoseRotation(drawOne(r.node, drawn, v, ctx), drawn) : [];
           const frame = childFrameOf(r, pose, parentFrame);
