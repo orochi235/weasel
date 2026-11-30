@@ -119,4 +119,29 @@ describe('createMenuHost', () => {
     expect(h.current()).toBeNull();
     expect(fn).not.toHaveBeenCalled();
   });
+
+  it('closes the open menu when the def it came from is released', () => {
+    const h = host();
+    const release = h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) });
+    h.open({ menu: 'm', client: { x: 0, y: 0 } });
+    const fn = vi.fn();
+    h.subscribe(fn);
+    release();
+    expect(h.current()).toBeNull();
+    expect(fn).toHaveBeenCalled();
+  });
+  it('redraws the open menu when a def of its id comes or goes, and leaves it for another id', () => {
+    const h = host();
+    h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) });
+    h.open({ menu: 'm', client: { x: 0, y: 0 } });
+    const { seq } = h.current()!;
+    const release = h.define({ id: 'm', menu: pref.group('', { again: pref.action('cut') }) });
+    expect(h.current()).toMatchObject({ seq });
+    expect(h.current()!.entries.filter((e) => e.kind !== 'separator')).toHaveLength(2);
+    release();
+    expect(h.current()!.entries).toHaveLength(1);
+    const open = h.current();
+    h.define({ id: 'other', menu: pref.group('', { cut: pref.action('cut') }) })();
+    expect(h.current()).toBe(open);
+  });
 });
