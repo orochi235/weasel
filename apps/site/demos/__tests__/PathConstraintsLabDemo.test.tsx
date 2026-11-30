@@ -50,12 +50,19 @@ function drag(canvas: Element, [x0, y0]: number[], [x1, y1]: number[]) {
   });
 }
 
+/** The demo's own status line: the lab around it holds another live region, its loupe's keymap hint. */
+const constraintStatus = (): HTMLElement => {
+  const line = screen.getAllByRole('status').find((el) => /constraint/.test(el.textContent ?? ''));
+  if (!line) throw new Error('no constraint status line');
+  return line;
+};
+
 describe('PathConstraintsLabDemo', () => {
   it('keeps the seeded parallelogram one when a corner is dragged', async () => {
     const { container } = await renderSettled(<StrictMode><PathConstraintsLabDemo /></StrictMode>, { wrapper: withIcons });
     const canvas = container.querySelector('.lk-trial-scene canvas');
     if (!canvas) throw new Error('no scene canvas in the trial');
-    expect(screen.getByRole('status').textContent).toBe('4 constraints, all holding.');
+    expect(constraintStatus().textContent).toBe('4 constraints, all holding.');
 
     drag(canvas, [420, 140], [460, 180]);
 
@@ -67,7 +74,7 @@ describe('PathConstraintsLabDemo', () => {
     expect(p[1].y).toBeCloseTo(300, 2);
     expect(Math.abs(cross(p, [0, 1], [3, 2]))).toBeLessThan(0.5);
     expect(Math.abs(cross(p, [1, 2], [0, 3]))).toBeLessThan(0.5);
-    expect(screen.getByRole('status').textContent).toBe('4 constraints, all holding.');
+    expect(constraintStatus().textContent).toBe('4 constraints, all holding.');
   });
 
   it('adds the kind the control panel picks to the selected anchors on C', async () => {
@@ -80,7 +87,7 @@ describe('PathConstraintsLabDemo', () => {
     click(420, 140, true);
     key(canvas, 'c');
 
-    expect(screen.getByRole('status').textContent).toBe('5 constraints, all holding.');
+    expect(constraintStatus().textContent).toBe('5 constraints, all holding.');
     // Perpendicular at corner 1 on top of the rest makes a rectangle.
     const p = anchors();
     expect(p[2].x).toBeCloseTo(p[1].x, 2);
@@ -94,7 +101,7 @@ describe('PathConstraintsLabDemo', () => {
     key(canvas, 'Delete');
     expect(anchors()).toHaveLength(3);
     // Both parallels named corner 2; the horizontal edge and the fixed corner remain.
-    expect(screen.getByRole('status').textContent).toBe('2 constraints, all holding.');
+    expect(constraintStatus().textContent).toBe('2 constraints, all holding.');
   });
 
   it('nudges a clicked anchor with the arrows rather than the whole shape', async () => {
@@ -115,7 +122,7 @@ describe('PathConstraintsLabDemo', () => {
     // The bottom edge's H sits 12 above its midpoint, inside the shape.
     clicker(canvas)(240, 288);
     key(canvas, 'Delete');
-    expect(screen.getByRole('status').textContent).toBe('3 constraints, all holding.');
+    expect(constraintStatus().textContent).toBe('3 constraints, all holding.');
     expect(anchors()).toHaveLength(4);
   });
 });
