@@ -36,10 +36,12 @@ function localMirror(
   const cx = pivotWorld.x + pivotWorld.width / 2;
   const cy = pivotWorld.y + pivotWorld.height / 2;
   const at = (x: number, y: number) => frame.local(id, { x, y, width: 0, height: 0, rotation: 0 }) as RectPose | null;
-  const o = at(cx, cy), ex = at(cx + 1, cy), ey = at(cx, cy + 1);
+  // A step as large as the coordinates, so it is not lost to rounding far from the origin.
+  const step = Math.max(1, Math.abs(cx), Math.abs(cy));
+  const o = at(cx, cy), ex = at(cx + step, cy), ey = at(cx, cy + step);
   if (o === null || ex === null || ey === null) return null;
   // World to local about the pivot: its columns are where a unit step along each world axis lands.
-  const toLocal: Affine = [ex.x - o.x, ex.y - o.y, ey.x - o.x, ey.y - o.y, 0, 0];
+  const toLocal: Affine = [(ex.x - o.x) / step, (ex.y - o.y) / step, (ey.x - o.x) / step, (ey.y - o.y) / step, 0, 0];
   const toWorld = invert(toLocal);
   if (toWorld === null) return null;
   const mirror: Affine = axis === 'x' ? [-1, 0, 0, 1, 0, 0] : [1, 0, 0, -1, 0, 0];
