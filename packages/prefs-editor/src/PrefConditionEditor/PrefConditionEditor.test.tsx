@@ -70,6 +70,13 @@ describe('PrefConditionEditor', () => {
     expect(seen.value).toBeUndefined();
   });
 
+  it('keeps each row\'s controls with its condition when the parent turns a removal down', () => {
+    renderWithIcons(<PrefConditionEditor aria-label="Shown if" schema={SCHEMA} value={{ all: [{ path: 'view.grid' }, { path: 'view.author' }, { path: 'view.grid', is: true }] }} onChange={() => {}} />);
+    const second = within(row(2)).getByRole('button', { name: /pref/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove condition 1' }));
+    expect(within(row(2)).getByRole('button', { name: /pref/ })).toBe(second);
+  });
+
   it('combines a second row under all of, and under any of once that is picked', () => {
     const seen = open({ path: 'view.grid', is: true });
     expect(screen.queryByRole('button', { name: /Which rows must hold/ })).toBeNull();
