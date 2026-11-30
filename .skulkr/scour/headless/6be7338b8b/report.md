@@ -4,8 +4,8 @@ Repeated blind reviews of the area `headless` (11 files, 630 lines) at the froze
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
-Stopped: ready to fix: 6.3 known defects per thousand lines, at least 5. The next defect should cost about $1.18. `skulkr scour report headless` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.14, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $1.21. `skulkr scour report headless` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,10 +16,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.18 |    $0.09 |     0.2 |
-|   2 | claude |        1 |   0 |        2 |   1 |   1 |        2.3 |    0.3 |    11.1% | $1.20 |    $0.69 |     2.4 |
-|   3 | claude |        1 |   0 |        2 |   1 |   0 |        2.0 |    0.0 |    25.0% | $0.60 |    $0.98 |     1.4 |
-|   4 | claude |        1 |   0 |        2 |   1 |   0 |        2.0 |    0.0 |    20.0% | $0.73 |    $1.35 |     1.9 |
-|   5 | claude |        3 |   2 |        4 |   3 |   0 |        6.4 |    2.4 |    37.5% | $0.63 |    $0.83 |     1.6 |
+|   2 | claude |        1 |   0 |        2 |   1 |   1 |        2.0 |    0.0 |    11.1% | $1.20 |    $0.69 |     2.4 |
+|   3 | claude |        1 |   0 |        2 |   1 |   0 |        2.0 |    0.0 |     0.0% | $0.60 |    $0.98 |     1.4 |
+|   4 | claude |        1 |   0 |        2 |   1 |   0 |        2.0 |    0.0 |     0.0% | $0.73 |    $1.35 |     1.9 |
+|   5 | claude |        3 |   2 |        4 |   3 |   0 |        6.4 |    2.4 |    30.0% | $0.63 |    $0.83 |     1.6 |
+|   6 | claude |        1 |   1 |        5 |   4 |   0 |       10.0 |    5.0 |    39.2% | $0.91 |    $0.85 |     1.6 |
+|   7 | claude |        3 |   2 |        7 |   5 |   1 |       11.3 |    4.3 |    39.1% | $0.88 |    $0.73 |     2.9 |
+|   8 | claude |        1 |   1 |        8 |   6 |   1 |       14.6 |    6.6 |    44.1% | $0.85 |    $0.75 |     2.5 |
+|   9 | claude |        4 |   3 |       11 |   9 |   0 |       43.0 |   32.0 |    51.3% | $0.64 |    $0.60 |     1.6 |
+|  10 | claude |        1 |   0 |       11 |   9 |   0 |       43.4 |   32.4 |    48.6% | $0.60 |    $0.66 |     1.6 |
+|  11 | claude |        2 |   0 |       11 |   8 |   1 |       23.7 |   12.7 |    39.0% | $1.12 |    $0.76 |     3.4 |
 
 ## Estimates
 
@@ -29,9 +35,9 @@ the same things every time. Chapman between two sources is better while they fin
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |         4 |        3 |        3.8 |    0.8 |    33.3% |       – |
-| all sources    | Chao2     |         5 |        4 |        6.4 |    2.4 |    37.5% |       – |
-| codex × claude | Chapman   |         – |        4 |        5.0 |    1.0 |        – |       1 |
+| claude         | Chao2     |        10 |       10 |       19.4 |    9.4 |    37.7% |       – |
+| all sources    | Chao2     |        11 |       11 |       23.7 |   12.7 |    39.0% |       – |
+| codex × claude | Chapman   |         – |       11 |       15.5 |    4.5 |        – |       1 |
 
 ## Defects
 
@@ -43,3 +49,10 @@ Each source's column counts the occasions that found the defect.
 | D2  | a second dispose call resolves immediately while the first is still closing the browser or context                                          | packages/headless/src/host.ts:162 (dispose)                                        |     1 |     1 |      0 | low      |
 | D3  | a render retrying past a gone page can launch a browser after dispose, and nothing ever closes it                                           | packages/headless/src/host.ts:113 (call), packages/headless/src/host.ts:137 (live) |     5 |     0 |      1 | low      |
 | D4  | usable() reports true right after a replaced session, so a page whose WebGL Chromium refused fails one more render before the host drops it | packages/headless/src/page.ts:44-53 (openSession / usable)                         |     5 |     0 |      1 | low      |
+| D5  | any page error during the ready wait fails the open, even one raised after serveHeadlessPage was called or unrelated to it                  | packages/headless/src/host.ts:80 (open)                                            |     6 |     0 |      5 | low      |
+| D6  | sceneToWire escapes tags already present in a snapshot once the snapshot also holds a typed array                                           | packages/headless/src/protocol.ts:59 (sceneToWire)                                 |     7 |     0 |      1 | low      |
+| D7  | a page that never gets WebGL2 still reports itself usable, so the host keeps it and every render on it fails                                | packages/headless/src/page.ts:63 (serveHeadlessPage usable)                        |     7 |     0 |      2 | low      |
+| D8  | dispose rejects when closing the page or browser fails, and every later dispose call rejects again                                          | packages/headless/src/host.ts:196 (dispose)                                        |     8 |     0 |      1 | low      |
+| D9  | README's install line runs a different package's CLI than the one the host launches with                                                    | packages/headless/README.md:15                                                     |     9 |     0 |      1 | medium   |
+| D10 | README says the scene crosses by tagTypedArrays and omits that a plain snapshot is read as encoded                                          | packages/headless/README.md:55-57                                                  |     9 |     0 |      1 | low      |
+| D11 | a render that never settles in the page hangs the host's render forever, with no timeout                                                    | packages/headless/src/host.ts:128-131 (call)                                       |     9 |     0 |      1 | low      |

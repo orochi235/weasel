@@ -1,0 +1,48 @@
+{
+ "run": 123,
+ "area": "headless",
+ "commit": "de21fff9eb9d3d3cbcaf0639e2bd9f4e7d784997",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T23:05:16.211Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "de21fff9eb9d3d3cbcaf0639e2bd9f4e7d784997",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/headless/src/host.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] a page error after serving still fails the open, scour: fixed 0f4b182a31. The `pageerror` handler now asks the page whether `PAGE_GLOBAL` is set. It fails the open only when nothing has been served yet, and it stops checking once the open settles. The new test in `host.test.ts` fails before the fix (1 failed | 17 passed) and passes after it.",
+     "sha": "0f4b182a31"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour123-headless-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2,
+     "total": 2
+    },
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.39746599999999993,
+   "minutes": 10.481833333333332
+  }
+ ]
+}
