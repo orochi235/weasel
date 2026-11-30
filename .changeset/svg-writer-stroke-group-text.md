@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-The CSS and SMIL writers warn of and skip a fill or stroke track on text drawn with an inner or outer stroke, which the written group cannot pass on to its glyphs; opacity still animates.
+The CSS and SMIL writers skip, with a warning, a fill or stroke track on text with an inner or outer stroke. Opacity still animates.
 
 <!-- entry: fix data -->
