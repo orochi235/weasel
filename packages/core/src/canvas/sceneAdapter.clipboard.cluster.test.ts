@@ -22,4 +22,17 @@ describe('pasting a group', () => {
     expect(created.find((n) => n.data.label === 'c')!.pose).toMatchObject({ x: 22, y: 32 });
   });
 
+  it('lifts its members to the layer of a container on a higher layer it lands in', () => {
+    const sc = createScene<D, 'low' | 'high', RectPose>({
+      systemLayers: [{ id: 'low' }, { id: 'high' }], composition: RIGID_POSE_COMPOSITION,
+    });
+    sc.add({ id: asNodeId('box'), kind: 'group', layer: 'high', data: { label: 'box' }, pose: { x: 0, y: 0, width: 300, height: 300 } });
+    const g = sc.add({ id: asNodeId('g'), kind: 'group', layer: 'low', data: { label: 'g' }, pose: { x: 0, y: 0, width: 50, height: 50 } });
+    const h = sc.add({ id: asNodeId('h'), kind: 'group', layer: 'low', parent: g, data: { label: 'h' }, pose: { x: 0, y: 0, width: 20, height: 20 } });
+    sc.add({ id: asNodeId('c'), kind: 'mark', layer: 'low', parent: h, data: { label: 'c' }, pose: { x: 1, y: 1, width: 5, height: 5 } });
+    const adapter = sceneToAdapter(sc, { pasteInto: () => 'box' });
+    const created = adapter.commitPaste(adapter.snapshotSelection(['g']), { dx: 0, dy: 0 });
+    expect(created.map((n) => n.layer)).toEqual(['high', 'high', 'high']);
+    expect(() => addAll(sc, created)).not.toThrow();
+  });
 });
