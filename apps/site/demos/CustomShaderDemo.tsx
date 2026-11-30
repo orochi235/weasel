@@ -97,19 +97,26 @@ function Panel({
   note?: ReactNode;
 }) {
   const uniformsRef = useLatest(uniforms);
+  // A paused clock sends no frames, so a change to what the uniforms read asks for its own paint.
+  const [uniformsChanged] = useState(() => createEmitter());
+  useEffect(() => { uniformsChanged.emit(); }, [uniforms, uniformsChanged]);
   const sizeRef = useRef<Dims>({ width: PANEL_W, height: PANEL_H });
 
   const layer: RenderLayer<unknown> = useMemo(() => ({
     id: `shader-${title.toLowerCase()}`,
     label: title,
-    subscribe: clock.onFrame,
+    subscribe: (repaint: () => void) => {
+      const offFrame = clock.onFrame(repaint);
+      const offUniforms = uniformsChanged.subscribe(repaint);
+      return () => { offFrame(); offUniforms(); };
+    },
     draw: (_data, _view, dims): DrawCommand[] => disabled ? [] : [{
       kind: 'shader',
       program,
       bounds: { x: 0, y: 0, width: dims.width, height: dims.height },
       uniforms: uniformsRef.current(secondsOf(clock), dims),
     }],
-  }), [program, disabled, title, uniformsRef, clock]);
+  }), [program, disabled, title, uniformsRef, clock, uniformsChanged]);
 
   // Press and hover route through ambient bindings: a bare canvas has no
   // active tool ahead of it to claim either.
