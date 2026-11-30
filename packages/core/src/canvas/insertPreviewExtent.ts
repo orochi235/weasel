@@ -67,7 +67,7 @@ function fitted(e: InsertPreviewExtent, to: Bounds): InsertPreviewExtent {
   const sy = b.height === 0 ? 1 : to.height / b.height;
   const m: Affine = [sx, 0, 0, sy, to.x - b.x * sx, to.y - b.y * sy];
   const at = (p: Point): Point => ({ x: m[0] * p.x + m[4], y: m[3] * p.y + m[5] });
-  const bounds = { x: to.x, y: to.y, width: to.width, height: to.height };
+  const bounds = { x: to.x, y: to.y, width: b.width === 0 ? 0 : to.width, height: b.height === 0 ? 0 : to.height };
   const g = e.geometry;
   switch (g.kind) {
     case 'box': return { ...e, bounds };
