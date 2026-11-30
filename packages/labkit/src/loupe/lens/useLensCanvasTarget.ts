@@ -1,6 +1,6 @@
 import { watchDevicePixelRatio } from '@weasel-js/core';
-import { useEffect, useLayoutEffect, useState } from 'react';
-import { useSurfaceCanvas, useSurfaceOptional } from '../../surface/useSurfaceTile';
+import { useLayoutEffect, useState } from 'react';
+import { useSurfaceOptional } from '../../surface/useSurfaceTile';
 
 /** Where the lens scene paints. */
 export interface LensCanvasTarget {
@@ -11,32 +11,34 @@ export interface LensCanvasTarget {
 }
 
 /**
- * The lens scene's paint target: the surface's `top` buffer inside a lab, and a canvas of the overlay's own
- * outside one, whose drawing buffer this sizes to `size` at the device's density. A paint-into target is never
+ * The lens scene's paint target: `top`, the surface's buffer, inside a lab, and a canvas of the overlay's own
+ * outside one, whose drawing buffer this sizes to `size` at its window's density. A paint-into target is never
  * sized by the renderer, so with no surface to do it, nobody else would. Resizing clears the buffer, so each
  * resize asks for a `redraw`.
  */
 export function useLensCanvasTarget(
+  top: HTMLCanvasElement | null,
   size: { width: number; height: number } | null,
   redraw: () => void,
 ): LensCanvasTarget {
   const surface = useSurfaceOptional();
-  const top = useSurfaceCanvas('top');
   const [own, setOwn] = useState<HTMLCanvasElement | null>(null);
-  const [dpr, setDpr] = useState(() => globalThis.devicePixelRatio || 1);
-  useEffect(() => {
+  // Counts density changes, so the sizing reruns and reads the new density from the canvas's own window.
+  const [density, setDensity] = useState(0);
+  useLayoutEffect(() => {
     if (!own) return;
-    setDpr(own.ownerDocument.defaultView?.devicePixelRatio || 1);
-    return watchDevicePixelRatio(setDpr, own.ownerDocument.defaultView);
+    return watchDevicePixelRatio(() => setDensity((n) => n + 1), own.ownerDocument.defaultView);
   }, [own]);
   useLayoutEffect(() => {
     if (!own || !size) return;
+    void density;
+    const dpr = own.ownerDocument.defaultView?.devicePixelRatio || 1;
     const w = Math.round(size.width * dpr);
     const h = Math.round(size.height * dpr);
     if (own.width === w && own.height === h) return;
     own.width = w;
     own.height = h;
     redraw();
-  }, [own, size, dpr, redraw]);
+  }, [own, size, density, redraw]);
   return surface ? { canvas: top, attachOwn: null } : { canvas: own, attachOwn: setOwn };
 }

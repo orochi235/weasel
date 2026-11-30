@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LensOverlay } from './LensOverlay';
 import { createLensScene } from './lensScene';
 
-function hostOf(width: number, height: number): HTMLDivElement {
+function mountHost(width: number, height: number): HTMLDivElement {
   const el = document.createElement('div');
   // jsdom lays nothing out; the overlay sizes its canvas from this box.
   el.getBoundingClientRect = () =>
@@ -17,7 +17,7 @@ describe('LensOverlay with no lab surface', () => {
   const dpr = window.devicePixelRatio;
   beforeEach(() => {
     Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
-    host = hostOf(300, 200);
+    host = mountHost(300, 200);
   });
   afterEach(() => {
     Object.defineProperty(window, 'devicePixelRatio', { value: dpr, configurable: true });

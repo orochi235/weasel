@@ -24,7 +24,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useSurfaceOptional } from '../../surface/useSurfaceTile';
+import { useSurfaceCanvas, useSurfaceOptional } from '../../surface/useSurfaceTile';
 import { createSeamPreview, type SeamPreview, seamAction, seamLayer, seamOf } from './compare';
 import { LensChrome } from './LensChrome';
 import { LensSlot } from './LensSlot';
@@ -286,6 +286,7 @@ export function LensOverlay<C>({
   onFocusLens,
   container: own = null,
 }: LensOverlayProps<C>) {
+  const top = useSurfaceCanvas('top');
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const [input, setInput] = useState<HTMLDivElement | null>(null);
   const [lensActions, setLensActions] = useState<ActionsRegistry | null>(null);
@@ -295,7 +296,7 @@ export function LensOverlay<C>({
   }, [lensActions, input]);
   const { redraw, preview, attachSceneCanvas, actions, selectTool } = useLensCanvas(scene);
   const { container, size } = useLensTile(layer, redraw, own);
-  const { canvas, attachOwn } = useLensCanvasTarget(size, redraw);
+  const { canvas, attachOwn } = useLensCanvasTarget(top, size, redraw);
   const attachLayer = useLensShapes(scene, redraw, setLayer);
 
   useSyncExternalStore(scene.subscribe, scene.getVersion);
