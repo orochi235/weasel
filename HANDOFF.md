@@ -4,21 +4,31 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight (2026-11-29)
+## In flight (2026-11-30)
 
-- **The kit's loupe moves onto `LensOverlay`, Tasks 0–7 built** (branch `loupe-on-lens`, worktree
-  `.worktrees/loupe-on-lens`). The plan is `docs/superpowers/plans/2026-11-29-loupe-on-lens-overlay.md` on that branch;
-  its "Decisions" section holds the rulings and its ticked boxes say what landed. Each deviation from the plan is in its
-  commit body (`git log main..loupe-on-lens`). Next: Tasks 8–11, then 12, 12b and 13.
-  - The fleet run of `48d25113e6` failed three gate checks; all three are fixed in `234b6a2497` and their tests passed
-    on the fleet. The branch has had no suite-sized run since.
-  - Task 0's weight script keeps every declared dependency external, as labkit's dist does, and records which
-    `@weasel-js` packages an entry reaches; the baseline is in `packages/labkit/scripts/loupe-weight.runs.jsonl`.
-    Task 7 put the stack source in the main bundle, so Task 13's rerun should measure the main entry too.
+- **The kit's loupe moves onto `LensOverlay`, Tasks 0–11 built and reviewed; Mike asked to get it merged
+  (2026-11-30)** (branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`). The plan is
+  `docs/superpowers/plans/2026-11-29-loupe-on-lens-overlay.md` on that branch; its "Decisions" section and Task 11's
+  Step 1 hold the rulings, and each deviation is in its commit body (`git log main..loupe-on-lens`). Next, in order:
+  1. Task 13 (changesets, docs, the weight rerun, delete the plan) and Task 12b (stories). Task 13's changesets also
+     state: a lab that mounts its own `LensOverlay` needs `loupe={false}`; every lab gains Loupe and Eyedropper
+     buttons and, under a host-owned surface, a lent top buffer; the lens passes the wheel through (the old
+     wheel-to-lens case is retired); `<LiteLoupe>` takes density from the nearest themed ancestor. Reword or drop
+     `.changeset/loupe-color-follows-animating-stack.md` and `.changeset/source-loupe-holds-its-source.md`, which name
+     deleted components. Commit `6c8dd3985a`'s body lists a density gap that `de3542da0c` closed.
+  2. A batch with `segmented-after-slot` (and `list-cuts` if it is ready): `npm run test:fleet -- HEAD --since <green
+     sha>` first, since this branch has had no suite-sized run since `48d25113e6`, then `npm run test:batch`. Green,
+     `main` fast-forwards. Pushing needs Mike's OK.
+  3. After the merge, Task 12's outside consumers: agnew `apps/lab/src/ArtLoupe.tsx` and transom
+     `src/lightbox/Loupe.tsx`. They pin weasel from npm, so the merge doesn't break them until they upgrade. A session
+     inside a weasel worktree may not be able to write there.
+  - Rulings made in this arc (2026-11-30), my calls: `SceneCanvas` gained `testHook` (the lens canvas opts out of
+    `__weaselTest`); the trial eyedropper is a dispatcher action contributed to every camera, Orbit included;
+    `watchDevicePixelRatio` moved to `@weasel-js/react`, core re-exporting it; the lite loupe portals through
+    `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev.
   - Typecheck is refused locally by a hook; agents send it as `onto do --kind typecheck`, and `typecheck:packages`
-    there takes directory names (`labkit`, `ui ui-logic`), not `@weasel-js/…`.
-  - Task 12 edits agnew and transom outside this repo: a session inside a weasel worktree may not be able to write
-    there, so check before briefing an agent with it.
+    there takes directory names (`labkit`, `ui ui-logic`), not `@weasel-js/…`. Write a multi-file `onto do` command
+    into a bash script: zsh passes the file list as one argument.
 
 - **`SegmentedBar`'s per-item `after` slot is built and fleet-green** (branch `segmented-after-slot`, worktree
   `.worktrees/segmented-after-slot`), with `packages/ui/docs/concepts.md`, a primer for building UIs on the kit. Mike
@@ -27,7 +37,8 @@ For the session picking this up: what is in flight and what has no other home. O
   passed on `dba10444a4`; the one commit after it is Markdown. Ready for the next batch. Known gaps, not filed: an
   icon-only segment inside a cell gets text padding, and the slot on a curved `Along` row is unchecked.
 
-- **A list-cut control, designed and unbuilt (2026-11-29).** Bars between `ItemList` rows that split it into groups,
+- **A list-cut control, designed (2026-11-29), being built (2026-11-30)** by its own session in worktree
+  `.worktrees/list-cuts` (branch `list-cuts`); that session reports when ready for a batch. Bars between `ItemList` rows that split it into groups,
   dragged gap to gap, like a checkout divider. Settled with Mike:
   - the model is `packages/ui-logic/src/cuts.ts`, beside `rowList.ts` (`groupsOf`, `withCutMoved`, `withCut`, `withoutCut`)
   - a cut is anchored to the id of the first row of the group below it, not to a gap index, so inserts and removals
@@ -42,7 +53,7 @@ For the session picking this up: what is in flight and what has no other home. O
     list of chips; `minGroup` holding a cut back; cuts beside selection and hold. Each story shows only its own
     point, with `onCutsChange` kept in local state. Stories show; what they show is checked in
     `ItemList.cuts.browser.test.tsx`, never in a story `play`.
-  Next: build it in a worktree. Drawing cuts in `ui-canvas` is left for later.
+  Drawing cuts in `ui-canvas` is left for later.
 
 - **The test-gate rework is unfinished on `test-ledger`** (branch only: its worktree is gone; session
   `test-ledger-39`, which stopped at a usage limit; a fresh session picks it up). What is left is in that branch's `HANDOFF.md`, "test-ledger
