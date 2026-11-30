@@ -1,0 +1,157 @@
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import {
+  cutPlacesIn, cutRangeIn, groupsOf, withCut, withCutMoved, withoutCut, type CutGroup, type CutPlace,
+} from '@weasel-js/ui-logic';
+import { REORDER_SKIP } from '../../useReorderDragList';
+import { CutBar, type CutKey } from './CutBar';
+import { CutDragger, type CutPreview } from './cutDrag';
+import s from './CutBar.module.css';
+
+/** The props that split an {@link ItemList} into groups with cuts. */
+export interface ItemListCutProps {
+  /**
+   * Cuts splitting the rows into groups, each named by the id of the first row of the group below it. Rows
+   * inserted or removed elsewhere leave the groups as they were, and moving a cut's row carries the cut with it. A
+   * cut naming the first row, or no row, draws nothing. Set without `onCutsChange`, the cuts are drawn but fixed.
+   */
+  cuts?: readonly string[];
+  /**
+   * The cuts changed: one drag of a cut (one call at its release), a key on a focused cut (the arrows along the
+   * list, Home and End, Delete), or Mod+Enter on a row, which cuts above it. An edit keeps every other cut in its
+   * slot of the array.
+   */
+  onCutsChange?(cuts: string[]): void;
+  /** Heads each group, the first included, with what it returns. */
+  renderGroup?(group: CutGroup): ReactNode;
+  /** Text drawn over the cut above `group`, which also names the cut to assistive tech. */
+  cutLabel?(group: CutGroup): string | undefined;
+  /** The fewest rows a group may hold: a dragged cut stops short of it, and Mod+Enter refuses a cut under it. Default 1. */
+  minGroup?: number;
+  /** Which way the rows run. `x` lays them in a row, moves between them with Left and Right, and stands each cut
+   *  upright. Default `y`. */
+  axis?: 'x' | 'y';
+}
+
+interface ListCutsInput extends Omit<ItemListCutProps, 'axis'> {
+  ids: readonly string[];
+  axis: 'x' | 'y';
+  rootRef: RefObject<HTMLElement | null>;
+  /** Cuts move: the list is neither disabled nor read-only. */
+  movable: boolean;
+  /** Cuts are in the tab order. */
+  reachable: boolean;
+  held: { 'aria-disabled'?: boolean | undefined; 'aria-describedby'?: string | undefined };
+  rowEl(id: string): HTMLElement | undefined;
+  focusRow(id: string): void;
+}
+
+/** What a list draws for its cuts: what goes ahead of row `i`, as keyed siblings of the rows, the drag's dispatcher,
+ *  and Mod+Enter's handler. */
+export interface ListCuts {
+  before(i: number): ReactElement[];
+  dragger: ReactNode;
+  cutAbove: ((id: string) => void) | undefined;
+}
+
+/** A list's cuts: the bars and group heads between its rows, their keys and their drag. */
+export function useListCuts(o: ListCutsInput): ListCuts {
+  const { ids, axis, onCutsChange, renderGroup, cutLabel } = o;
+  const [preview, setPreview] = useState<CutPreview | null>(null);
+  const bars = useRef(new Map<number, HTMLDivElement>());
+  const refocus = useRef<number | null>(null);
+  const cuts = preview?.cuts ?? o.cuts ?? [];
+  const rules = { minGroup: o.minGroup ?? 1 };
+  const editable = onCutsChange !== undefined;
+
+  // Moving a bar among its siblings moves its node, which drops focus.
+  useLayoutEffect(() => {
+    const slot = refocus.current;
+    if (slot === null) return;
+    refocus.current = null;
+    const el = bars.current.get(slot);
+    if (el && el.ownerDocument.activeElement !== el) el.focus();
+  });
+
+  if (!editable && !o.cuts?.length && !renderGroup) return { before: () => [], dragger: null, cutAbove: undefined };
+
+  const places = cutPlacesIn(ids, cuts);
+  const groups = groupsOf(ids, cuts);
+  const at = new Map<number, { place: CutPlace | null; group: CutGroup }>();
+  groups.forEach((group, g) => at.set(g === 0 ? 0 : places[g - 1]!.gap, { place: g === 0 ? null : places[g - 1]!, group }));
+
+  const onKey = (place: CutPlace) => (key: CutKey) => {
+    const given = o.cuts ?? [];
+    if (key.kind === 'remove') {
+      onCutsChange?.([...withoutCut(given, place.cut)]);
+      o.focusRow(place.cut);
+      return;
+    }
+    const next = withCutMoved(ids, given, place.cut, key.gap, rules);
+    if (next === given) return;
+    refocus.current = place.slot;
+    onCutsChange?.([...next]);
+  };
+
+  const before = (i: number): ReactElement[] => {
+    const here = at.get(i);
+    if (!here) return [];
+    const { place, group } = here;
+    const range = place && cutRangeIn(ids, cuts, place.cut, rules);
+    return [
+      place && range ? (
+        <CutBar
+          key={`cut:${place.slot}`}
+          slot={place.slot}
+          range={range}
+          axis={axis}
+          label={cutLabel?.(group)}
+          editable={editable}
+          reachable={editable && o.reachable}
+          movable={editable && o.movable}
+          dragging={preview?.slot === place.slot}
+          held={o.held}
+          onKey={onKey(place)}
+          barRef={(el) => {
+            if (el) bars.current.set(place.slot, el);
+            else bars.current.delete(place.slot);
+          }}
+        />
+      ) : null,
+      renderGroup ? (
+        <div key={`head:${group.index}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
+          {renderGroup(group)}
+        </div>
+      ) : null,
+    ].filter((el): el is ReactElement => el !== null);
+  };
+
+  const spans = () => ids.flatMap((id) => {
+    const r = o.rowEl(id)?.getBoundingClientRect();
+    if (!r) return [];
+    return [axis === 'x' ? { start: r.left, end: r.right } : { start: r.top, end: r.bottom }];
+  });
+
+  const dragger = editable ? (
+    <CutDragger
+      rootRef={o.rootRef}
+      ids={ids}
+      cuts={o.cuts ?? []}
+      rules={rules}
+      axis={axis}
+      movable={o.movable}
+      spans={spans}
+      onPreview={setPreview}
+      onCutsChange={onCutsChange}
+    />
+  ) : null;
+
+  const cutAbove = editable && o.movable
+    ? (id: string) => {
+        const given = o.cuts ?? [];
+        const next = withCut(ids, given, id, rules);
+        if (next !== given) onCutsChange([...next]);
+      }
+    : undefined;
+
+  return { before, dragger, cutAbove };
+}

@@ -3,6 +3,7 @@ import {
   forwardRef,
   useCallback,
   useLayoutEffect,
+  useRef,
   useState,
   type HTMLAttributes,
   type ReactNode,
@@ -17,6 +18,7 @@ import { DragGhost } from '../DragGhost';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import { useRowInput } from './useRowInput';
+import { useListCuts, type ItemListCutProps } from './listCuts';
 import s from './ItemList.module.css';
 
 /** One row. `id` is the React key. */
@@ -51,7 +53,7 @@ export interface ItemListRow {
  * and extend, since a list's activation chooses a row; nothing moves by key, and a row's `rowProps.onPointerDown`,
  * where a drag starts, is not called. Either way the rows' `trailing` controls are held with it.
  */
-export interface ItemListProps extends HoldProps {
+export interface ItemListProps extends HoldProps, ItemListCutProps {
   rows: readonly ItemListRow[];
   /** Shown in place of the rows when there are none. */
   empty?: ReactNode;
@@ -123,7 +125,7 @@ export interface ItemListProps extends HoldProps {
 export const ItemList = forwardRef(function ItemList(
   {
     rows, empty, className, selectionMode, onAction, onNudge, onSelectRange, dropIndex, overlay,
-    containerProps, ghost, ...own
+    containerProps, ghost, cuts, onCutsChange, renderGroup, cutLabel, minGroup, axis = 'y', ...own
   }: ItemListProps,
   ref: Ref<HTMLDivElement>,
 ) {
@@ -134,8 +136,10 @@ export const ItemList = forwardRef(function ItemList(
   const looks = !hold.disabled;
 
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
   const setRefs = useCallback(
     (el: HTMLDivElement | null) => {
+      root.current = el;
       setContainer(el);
       assignRef(ref, el);
     },
@@ -145,7 +149,14 @@ export const ItemList = forwardRef(function ItemList(
   const input = useRowInput({
     rows, mode, looks, moves: !hold.refuses,
     ranges: selectionMode === 'multiple' && onSelectRange !== undefined && looks,
-    onAction, onNudge, onSelectRange,
+    axis, onAction, onNudge, onSelectRange,
+    onCutAbove: onCutsChange && !hold.refuses ? (id) => listCuts.cutAbove?.(id) : undefined,
+  });
+
+  const listCuts = useListCuts({
+    ids: rows.map((r) => r.id), cuts, onCutsChange, renderGroup, cutLabel, minGroup, axis,
+    rootRef: root, movable: !hold.refuses, reachable: hold.access.reachable, held: rowHold(hold),
+    rowEl: (id) => input.nav.els.current.get(id), focusRow: (id) => input.nav.focus(id),
   });
 
   useUntabbedTrailing(mode === 'grid', input.targets);
@@ -178,21 +189,18 @@ export const ItemList = forwardRef(function ItemList(
       role={roles.container}
       aria-multiselectable={selectionMode === 'multiple' && mode !== 'list' ? true : undefined}
       aria-readonly={hold.focus['aria-readonly']}
+      aria-orientation={mode === 'listbox' && axis === 'x' ? 'horizontal' : undefined}
       data-held={hold.held}
+      data-axis={axis}
     >
+      {listCuts.dragger}
       {overlay !== undefined && <div className={s.overlay} {...{ [REORDER_SKIP]: '' }}>{overlay}</div>}
       {ghost && container ? (
         <DragGhost at={ghost} from={container}><GhostRows rows={rows} ids={ghost.ids} /></DragGhost>
       ) : null}
-      {rows.map((row, i) => {
+      {rows.flatMap((row, i) => {
         const tabIndex = interactive ? (row.id === input.tabStop && hold.access.reachable ? 0 : -1) : undefined;
-        const content = (
-          <>
-            {row.leading}
-            <span className={s.label}>{row.label}</span>
-          </>
-        );
-        return (
+        return [...listCuts.before(i), (
           <div
             key={row.id}
             className={[
@@ -216,22 +224,39 @@ export const ItemList = forwardRef(function ItemList(
             data-dragging={row.dragging ? 'true' : undefined}
             {...(interactive ? rowHold(hold) : {})}
           >
-            {mode === 'grid' ? (
-              <>
-                <div role="gridcell" className={s.cell} ref={input.targetRef(row.id)} tabIndex={tabIndex}>
-                  {content}
-                </div>
-                {trailingColumn && (
-                  <div role="gridcell" className={s.trailing}>{row.trailing}</div>
-                )}
-              </>
-            ) : content}
+            {mode === 'grid'
+              ? <GridCells row={row} tabIndex={tabIndex} trailing={trailingColumn} cellRef={input.targetRef(row.id)} />
+              : <RowContent row={row} />}
           </div>
-        );
+        )];
       })}
     </div>,
   ));
 });
+
+/** A row's leading decoration and label. */
+function RowContent({ row }: { row: ItemListRow }) {
+  return (
+    <>
+      {row.leading}
+      <span className={s.label}>{row.label}</span>
+    </>
+  );
+}
+
+/** A grid row's cells: the label cell, which takes the row's focus, and its controls. */
+function GridCells({ row, tabIndex, trailing, cellRef }: {
+  row: ItemListRow; tabIndex: number | undefined; trailing: boolean; cellRef(el: HTMLElement | null): void;
+}) {
+  return (
+    <>
+      <div role="gridcell" className={s.cell} ref={cellRef} tabIndex={tabIndex}>
+        <RowContent row={row} />
+      </div>
+      {trailing && <div role="gridcell" className={s.trailing}>{row.trailing}</div>}
+    </>
+  );
+}
 
 /** Takes each row's trailing controls out of the tab order, after every render, while the list is a grid. */
 function useUntabbedTrailing(grid: boolean, targets: ReadonlyMap<string, HTMLElement>): void {
