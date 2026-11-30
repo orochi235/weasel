@@ -1,0 +1,49 @@
+{
+ "run": 107,
+ "area": "core.canvas.part3",
+ "commit": "1bff5b21e79b1b327459fd83f5c8866293dfb7b4",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T19:44:16.400Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1bff5b21e79b1b327459fd83f5c8866293dfb7b4",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/canvas/reach/tileDamage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] The queue grows forever for a layer that stops reading it (scour): fixed 443d713287. Each layer's queue emptied only when that layer read it. A tiled layer that was hidden, removed, or rebuilt kept every damaged box from every later edit. Now, once the queue passes 256 boxes or receives `'all'`, it collapses to a single `'all'`, so that layer redraws in full the next time it reads. The new test in `packages/core/src/canvas/reach/tileDamage.test.ts` failed before the fix and passes after it. The changeset is `.changeset/tile-damage-queue-bounded.md`.",
+     "sha": "443d713287"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour107-core.canvas.part3-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2586,
+     "total": 2586
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6601588,
+   "minutes": 20.47135
+  }
+ ]
+}
