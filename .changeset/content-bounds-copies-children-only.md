@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-Zoom to fit and the minimap frame only the children a copying group draws in each copy, not copies of the group's own paint (a symmetry group's background box, say), which is drawn once.
+Zoom to fit and the minimap no longer frame copies of a copying group's own paint. Only its children are drawn in each copy; a symmetry group's background box is drawn once.
 
 <!-- entry: fix -->
