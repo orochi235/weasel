@@ -39,4 +39,17 @@ describe('SceneCanvasApi.addView', () => {
     expect(JSON.stringify(second!.draw({}, ROOT, DIMS))).toContain('#222222');
     expect(first!.draw({}, ROOT, DIMS)).toEqual([]);
   });
+
+  it('keeps a re-add of the same props when the handle it replaced removes', () => {
+    const api = createRef<SceneCanvasApi>();
+    const scene = createScene<{ kind: 'rect' }, 'main', { x: number; y: number; width: number; height: number }>({ systemLayers: [{ id: 'main' }] });
+    render(<SceneCanvas scene={scene} layers={{}} width={400} height={300} view={ROOT} ref={api} />);
+    const shared = pip('#333333');
+    let first: CanvasViewHandle | undefined;
+    let second: CanvasViewHandle | undefined;
+    act(() => { first = api.current!.addView(shared); });
+    act(() => { second = api.current!.addView(shared); });
+    act(() => { first!.remove(); });
+    expect(JSON.stringify(second!.draw({}, ROOT, DIMS))).toContain('#333333');
+  });
 });

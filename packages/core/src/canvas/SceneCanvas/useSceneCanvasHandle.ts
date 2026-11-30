@@ -16,19 +16,21 @@ export function useAddedViews(): {
 } {
   const surfaceViewRegistry = useOptionalViewRegistry();
   const [views, setViews] = useState<readonly CanvasViewProps[]>([]);
-  /** Each id's props as last added, so a handle a re-add replaced neither draws nor removes its successor. */
-  const owners = useRef(new Map<string, CanvasViewProps>());
+  /** Each id's latest add, so a handle a re-add replaced neither draws nor removes its successor, even one re-adding the same props. */
+  const owners = useRef(new Map<string, object>());
   const addView = useCallback((props: CanvasViewProps): CanvasViewHandle => {
-    owners.current.set(props.id, props);
+    const token = {};
+    owners.current.set(props.id, token);
     setViews((list) => [...list.filter((v) => v.id !== props.id), props]);
     return {
       id: props.id,
-      draw: (data, outer, dims) => (owners.current.get(props.id) === props
+      draw: (data, outer, dims) => (owners.current.get(props.id) === token
         ? surfaceViewRegistry?.list().find((r) => r.id === props.id)?.layer.draw(data, outer, dims) ?? []
         : []),
       remove: () => {
-        if (owners.current.get(props.id) === props) owners.current.delete(props.id);
-        setViews((list) => list.filter((v) => v !== props));
+        if (owners.current.get(props.id) !== token) return;
+        owners.current.delete(props.id);
+        setViews((list) => list.filter((v) => v.id !== props.id));
       },
     };
   }, [surfaceViewRegistry]);
