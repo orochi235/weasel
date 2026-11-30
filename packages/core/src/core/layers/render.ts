@@ -1,6 +1,6 @@
 import { viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import type { Effect } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
+import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import { groupMembership, wrapGroup, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
 import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './retain';
@@ -15,8 +15,6 @@ export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
 import { paintedLayers } from './layerVisibility';
-
-const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 /**
  * What a layer's `draw` threw, and which layer threw it — or which layer group, when its

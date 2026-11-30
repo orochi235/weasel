@@ -9,7 +9,7 @@ import {
   useCallback, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo,
 } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import { createViewportLayer } from 'domains/viewports/viewportLayer';
 import { NO_SELECTION } from 'core/selection/viewerSelection';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
@@ -29,7 +29,6 @@ import { NO_RECT, useViewNesting } from './useViewNesting';
 import { useViewClientMaps } from './useViewClientMaps';
 import {
   useOptionalViewRegistry,
-  IDENTITY_VIEW,
   UNMEASURED_DIMS,
   type ViewRegistration,
   type ViewRegistry,

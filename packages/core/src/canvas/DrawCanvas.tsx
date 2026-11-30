@@ -21,7 +21,7 @@ import { viewToMat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RedrawSource } from '../core/layers/render';
 import { backgroundFillCommands } from '../core/layers/backgroundFill';
-import { normalizeView, type View } from '../core/viewport/view';
+import { IDENTITY_VIEW, normalizeView, type View } from '../core/viewport/view';
 
 /** What a `<DrawCanvas>` paints: a command list, or a function returning one
  *  that is called on every paint with the surface's CSS-pixel size. */
@@ -56,8 +56,6 @@ export interface DrawCanvasProps extends SurfaceSizeProps {
    *  else `'webgl2'`. */
   backend?: CanvasBackend;
 }
-
-const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 /**
  * Paint draw commands onto a canvas of its own. For a surface that only draws —
