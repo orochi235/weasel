@@ -10,10 +10,11 @@ interface Props {
 }
 
 function DateCell({ iso }: { iso: string | undefined }) {
-  if (!iso) return <span className={s.empty}>—</span>;
+  const day = iso && isoDay(iso);
+  if (!day) return <span className={s.empty}>—</span>;
   return (
     <time dateTime={iso} title={iso}>
-      {isoDay(iso)}
+      {day}
     </time>
   );
 }

@@ -25,3 +25,10 @@ describe('a demo date', () => {
     expect(ageOf('2026-11-01T09:00:00Z', now)).toBe('2w ago');
   });
 });
+
+describe('a date that does not parse', () => {
+  it('has no day and no age, rather than NaN or "Invalid Date"', () => {
+    expect(isoDay('not a date')).toBeUndefined();
+    expect(ageOf('not a date', Date.parse('2026-11-19T12:00:00Z'))).toBeUndefined();
+  });
+});
