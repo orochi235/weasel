@@ -72,6 +72,8 @@ export interface CanvasReader {
  */
 export function createCanvasReader(canvas: HTMLCanvasElement): CanvasReader {
   let last: { rect: Rect; data: ImageData } | null = null;
+  let issued = 0;
+  let kept = 0;
   const now = (rect: Rect): ImageData | null => {
     // Before its first renderer the canvas has chosen no context kind, and getContext would choose one for it.
     if (canvasPaintsWith(canvas) !== 'webgl2') return null;
@@ -83,9 +85,14 @@ export function createCanvasReader(canvas: HTMLCanvasElement): CanvasReader {
     region(rect: Rect): ImageData | Promise<ImageData> | null {
       const sync = now(rect);
       if (sync || canvasPaintsWith(canvas) !== 'webgpu') return sync;
+      const seq = ++issued;
       return readCanvasPixels(canvas, rect)?.then((bytes) => {
         const data = new ImageData(new Uint8ClampedArray(bytes), rect.width, rect.height);
-        last = { rect, data };
+        // A read that settles after a later one holds older pixels.
+        if (seq > kept) {
+          kept = seq;
+          last = { rect, data };
+        }
         return data;
       }) ?? null;
     },
