@@ -195,7 +195,7 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
     if (route.length > 2) waypoints.set(edge.id, route.slice(1, -1));
     const box = placed.labels.get(edge.id);
     if (box !== undefined) labels.set(edge.id, nearestOnRoute(route, shift({ x: box.x + box.width / 2, y: box.y + box.height / 2 })));
-    const named = endPorts(graph, edge, route, placed, shift);
+    const named = endPorts(graph, edge, route, placed, shift, boxOf);
     if (named.from !== undefined || named.to !== undefined) ports.set(edge.id, named);
   }
 
@@ -228,12 +228,14 @@ function endPorts(
   route: readonly Vec2[],
   placed: ElkPlacement,
   shift: (p: Vec2) => Vec2,
+  boxOf: (id: string) => Bounds | undefined,
 ): LayoutPorts {
   const nearest = (id: string, point: Vec2): string | undefined => {
     const node = graph.node(id);
     const at = placed.nodes.get(id);
     if (node === undefined || at === undefined) return undefined;
-    const box = { ...shift(at), width: node.bounds.width, height: node.bounds.height };
+    // A footprint's faces are not the node's: a port on the box's bottom can sit nearer the footprint's top.
+    const box = boxOf(id) ?? { ...shift(at), width: node.bounds.width, height: node.bounds.height };
     const ports = portPoints(node, shift(at));
     const met = faceOf(box, point);
     const onFace = ports.filter((p) => faceOf(box, p.point) === met);
