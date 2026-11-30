@@ -1,0 +1,49 @@
+{
+ "run": 95,
+ "area": "theme.engine",
+ "commit": "1725e5260dbee8457637a9ab34dd2d094f395ece",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T18:21:35.379Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1725e5260dbee8457637a9ab34dd2d094f395ece",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/theme/src/engine/emit/css.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] A non-default theme stamped on the root with no axis attribute shows the default theme's values for its axis-varying tokens (scour): fixed 5deb494033. This theme's block of default-selection values now also has a `:root:where([data-wzl-theme='x'])` selector and is emitted right after `:root`. On the root it ties `:root` on specificity and wins because it comes later, while every axis block, from either theme, still outranks it. The new test in `emit.test.ts` stamps each theme on the root with no axis or only one, in both emission orders. It failed before the fix (`aaa`'s `surface` and `grand`'s `pad-edge` came out as `base`'s values) and passes after. The cascade models in `emit.test.ts` and `css.pbt.test.ts` now understand `:root:where(…)`. The generated `tokens.css` is unchanged because only one theme ships.",
+     "sha": "5deb494033"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour95-theme.engine-b1",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 64,
+     "total": 64
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.2391650000000003,
+   "minutes": 27.169783333333335
+  }
+ ]
+}
