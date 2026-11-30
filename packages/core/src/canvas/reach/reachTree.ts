@@ -12,7 +12,8 @@
 import { ReachBoxes } from './reachBoxes';
 import { boxMeets, boxWithin } from './reachRegion';
 import type { ReachRec } from './reachRec';
-import { BOX_ALL, BOX_NONE, type ReachQuery, type ReachSource } from './reachTypes';
+import { copiedBoxes } from './reachCopies';
+import { BOX_ALL, BOX_NONE, type BoxKind, type ReachQuery, type ReachSource } from './reachTypes';
 import type { WideChildren } from './wideChildren';
 
 /** Children past which a container indexes them; below half of it, it stops. */
@@ -71,35 +72,41 @@ class Tree implements ReachTree {
     }
     this.token = changed.token;
     if (changed.ids.size === 0 && changed.parents.size === 0) return true;
-    const moved = this.damage ? this.touched(changed.ids) : null;
-    if (moved) for (const m of moved) this.report(m);
+    if (this.damage) this.report(changed.ids);
     this.apply(changed.ids, changed.parents);
     this.boxes.drain();
-    if (moved) for (const m of moved) this.report(m);
+    if (this.damage) this.report(changed.ids);
     return true;
   }
 
-  /** The nodes a change names, whose own boxes are reported before it applies and after: a kit op
-   *  names every node it moves, adds, removes or reorders, and the feed widens those to their
-   *  descendants and dependents. */
-  private touched(ids: ReadonlySet<string>): { id: string | null; reach: boolean }[] {
-    const out: { id: string | null; reach: boolean }[] = [];
-    for (const id of ids) out.push({ id, reach: false });
-    return out;
+  /** Report where the nodes a change names paint, run before it applies and after: a kit op names every node it
+   *  moves, adds, removes or reorders, and the feed widens those to their descendants and dependents. Each own box
+   *  goes with every copy the containers above paint of it, and a copying container's whole reach goes too, since
+   *  its copies move when it does. */
+  private report(ids: ReadonlySet<string>): void {
+    const { slab } = this.boxes;
+    for (const id of ids) {
+      const rec = this.boxes.recs.get(id);
+      if (rec === undefined) continue;
+      // The reach holds children of any layer, so it is reported with no id to filter it by.
+      if (rec.copies) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined);
+      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id);
+    }
   }
 
-  private report(m: { id: string | null; reach: boolean }): void {
-    const rec = this.boxes.recOf(m.id);
-    if (rec === undefined) return;
-    const kind = m.reach ? rec.reach : rec.own;
+  private reportBox(kind: BoxKind, at: number, from: ReachRec | null, id: string | undefined): void {
     if (kind === BOX_NONE) return;
     if (kind === BOX_ALL) {
       this.damage!('all');
       return;
     }
     const { slab } = this.boxes;
-    const at = m.reach ? slab.reachAt(rec) : slab.ownAt(rec);
-    this.damage!(slab.data.slice(at, at + 2 * slab.dim), m.id ?? undefined);
+    const boxes = copiedBoxes(this.source, slab, from, slab.data.slice(at, at + 2 * slab.dim));
+    if (boxes === 'all') {
+      this.damage!('all');
+      return;
+    }
+    for (const b of boxes) this.damage!(b, id);
   }
 
   reachOf(id: string | null): Float64Array | 'all' | null {
