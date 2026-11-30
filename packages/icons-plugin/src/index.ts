@@ -210,7 +210,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       load(id) {
         const variant = variantOf(id);
         if (variant === undefined) return null;
-        return dev ? `export default ${JSON.stringify(catalog.variant(this, variant, dev))};` : moduleFor(variant);
+        // JSON.parse, as a build's module does: in an object literal a glyph named __proto__ would set the prototype.
+        return dev ? `export default JSON.parse(${JSON.stringify(JSON.stringify(catalog.variant(this, variant, dev)))});` : moduleFor(variant);
       },
       // A failed build's module graph is partial, and its own error is the one to report.
       buildEnd(error?: unknown) {

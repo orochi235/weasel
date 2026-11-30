@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { weaselIcons, type WeaselIconsOptions } from './index';
@@ -40,5 +43,22 @@ describe('weaselIcons hooks', () => {
     await hooks.transform(naming('fx:dot'), `${src}/hooks-b.ts`);
     hooks.buildEnd(undefined, hooks.ctx([id, `${src}/hooks-b.ts`]));
     expect(hooks.used()).toContain('fx-dot-body');
+  });
+
+  it('keeps a glyph named __proto__ in the variant a dev server serves', () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      writeFileSync(join(root, 'icons.gen.ts'), `export const icon = scopedIcon('px');\n`);
+      const icons = JSON.parse('{"__proto__": {"body": "<path/>", "group": "G", "tags": []}}') as object;
+      writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'px', owner: 'px', icons }));
+      const [main] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      const vite = main!.vite as Record<string, unknown>;
+      handler(vite.configResolved).call({}, { command: 'serve', root });
+      const code = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
+      const tables = new Function(`return ${code.replace(/^export default /, '').replace(/;$/, '')}`)() as { icons: object }[];
+      expect(Object.hasOwn(tables[0]!.icons, '__proto__')).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
