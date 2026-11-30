@@ -340,6 +340,21 @@ describe('node raster host', () => {
     await expect(rendering).rejects.toMatchObject({ cause: { message: 'registerFont: no such font' } });
   });
 
+  it('serves a page script that raises an error after it has served', async () => {
+    const root = globalThis as Record<string, unknown>;
+    const browser = scriptedBrowser((raise) => {
+      root[PAGE_GLOBAL] = { render: async () => ({ width: 1, height: 1, base64: Buffer.from([7, 7, 7, 7]).toString('base64') }) };
+      raise(new Error('a font failed to load'));
+    });
+    const host = createNodeRasterHost({ browser, pageScript: 'x' });
+    try {
+      expect(Array.from((await host.render({ scene: fixtureScene(), ...FIXTURE_RENDER })).data)).toEqual([7, 7, 7, 7]);
+    } finally {
+      delete root[PAGE_GLOBAL];
+      await host.dispose();
+    }
+  });
+
   it('opens a new page for the next render once the one it had can no longer render', async () => {
     let pages = 0;
     const closeContext = vi.fn(async () => {});
