@@ -44,7 +44,7 @@ export function SliderRow({ row, readout, control }: {
   const p = useSliderDraft(control);
   const replaced = boxedReadout(readout);
   return (
-    <PropertyRow {...row} readout={replaced ?? <SliderReadout {...p} />}>
+    <PropertyRow {...row} pairReadout readout={replaced ?? <SliderReadout {...p} />}>
       <SliderTrack {...p} keyed={replaced != null} />
     </PropertyRow>
   );
