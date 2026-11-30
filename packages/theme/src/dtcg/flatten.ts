@@ -18,21 +18,27 @@ const isToken = (v: unknown): v is DtcgToken =>
  * Groups exist only to carry `$type`; they contribute nothing to the name, so
  * `color.fg-muted` becomes `fg-muted` and in turn `--wzl-fg-muted`. This shape
  * is forced by the token set: `--wzl-accent` and `--wzl-accent-base` are both
- * real tokens, and DTCG forbids a token that is also a group.
+ * real tokens, and DTCG forbids a token that is also a group. Anything else
+ * under a type group, a nested group included, throws rather than drop its tokens.
  */
 export function flattenTokens(doc: Record<string, unknown>): FlatTokens {
   const out: FlatTokens = {};
 
   for (const [groupName, group] of Object.entries(doc)) {
     if (groupName.startsWith('$')) continue;
-    if (typeof group !== 'object' || group === null) continue;
+    if (typeof group !== 'object' || group === null || Array.isArray(group)) {
+      throw new Error(`Top-level entry "${groupName}" is not a type group`);
+    }
 
     const g = group as Record<string, unknown> & { $type?: string };
     const groupType = g.$type;
 
     for (const [leaf, node] of Object.entries(g)) {
       if (leaf.startsWith('$')) continue;
-      if (!isToken(node)) continue;
+      if (!isToken(node)) {
+        const what = typeof node === 'object' && node !== null && !Array.isArray(node) ? 'a nested group' : 'not a token';
+        throw new Error(`"${groupName}.${leaf}" is ${what}; tokens sit directly under their type group`);
+      }
 
       const type = node.$type ?? groupType;
       if (!type) {

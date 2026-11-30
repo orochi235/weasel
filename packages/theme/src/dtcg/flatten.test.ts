@@ -37,6 +37,15 @@ describe('flattenTokens', () => {
     expect(out['font-weight-bold'].value).toBe(400);
   });
 
+  it('refuses a nested group, naming it, rather than dropping its tokens', () => {
+    expect(() => flattenTokens({ color: { $type: 'color', gray: { '100': { $value: '#eee' } } } })).toThrow(/"color\.gray" is a nested group/);
+  });
+
+  it('refuses an entry that is neither a token nor a group', () => {
+    expect(() => flattenTokens({ color: { $type: 'color', fg: '#000' } })).toThrow(/"color\.fg" is not a token/);
+    expect(() => flattenTokens({ color: '#000' })).toThrow(/"color" is not a type group/);
+  });
+
   it('throws when a token has no resolvable $type', () => {
     expect(() => flattenTokens({ color: { fg: { $value: '#fff' } } }))
       .toThrow(/fg.*\$type/);
