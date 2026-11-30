@@ -321,9 +321,10 @@ const drawnScenes = createPart((scene: Scene<unknown, string, unknown>): DrawnBo
     renderOrderNodes: () => scene.renderOrderNodes(),
     getVersion: () => scene.getVersion(),
     get overrides() { return scene.overrides; },
-    derivedPathOf: (id) => {
+    // An override's path is carried to the pose the node is drawn at, where a derived one already is.
+    derivedPathOf: (id, pose) => {
       const node = scene.get(id);
-      return node !== undefined && showsComputedPath(scene, node) ? pathOf(node) : null;
+      return node !== undefined && showsComputedPath(scene, node) ? pathOf(node, pose) : null;
     },
   };
 });
