@@ -30,8 +30,8 @@
 
 /* Inline-block: `min-width` on an inline box does nothing. */
 .readout {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   display: inline-block;
   min-width: 3ch;
   text-align: end;
-  font-variant-numeric: tabular-nums;
 }
