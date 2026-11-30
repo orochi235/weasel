@@ -33,7 +33,7 @@ function CopyButton({ flavors }: { flavors: () => ClipboardFlavors }) {
     getSelection: () => [asNodeId('a')],
     produceFlavors: flavors,
   });
-  return createElement('button', { type: 'button', onClick: copy }, 'copy');
+  return createElement('button', { type: 'button', onClick: () => copy() }, 'copy');
 }
 
 let root: Root | null = null;
