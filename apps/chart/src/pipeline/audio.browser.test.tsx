@@ -117,21 +117,24 @@ async function inkedColumns(empty: number[][][]): Promise<number> {
   return inked / columns;
 }
 
-describe('WeaselChart pipeline mode, audio', () => {
-  it('plays an oscillator into the output, draws it as a scope or a spectrum, and closes its engine when the mode is left while it plays', async () => {
-    await mountChartApp();
-    await choose('Mode', /^Pipeline/);
-    await userEvent.click(page.getByRole('radio', { name: 'Audio' }));
-    await userEvent.click(page.getByRole('row', { name: 'Oscillator' }));
-    await userEvent.click(page.getByRole('row', { name: 'Output' }));
-    await expect.poll(() => saved().pipeline.stages.map((s) => s.id)).toEqual([OSC, OUT]);
-    await frame();
-    drag(portAt(OSC, 'out'), portAt(OUT, 'in'));
-    await expect.poll(() => saved().pipeline.wires.map((w) => [w.from.stage, w.to.stage])).toEqual([[OSC, OUT]]);
+/** Mounts the app in audio pipeline mode with an oscillator wired into the output, not yet playing. */
+async function wiredPipeline(): Promise<void> {
+  await mountChartApp();
+  await choose('Mode', /^Pipeline/);
+  await userEvent.click(page.getByRole('radio', { name: 'Audio' }));
+  await userEvent.click(page.getByRole('row', { name: 'Oscillator' }));
+  await userEvent.click(page.getByRole('row', { name: 'Output' }));
+  await expect.poll(() => saved().pipeline.stages.map((s) => s.id)).toEqual([OSC, OUT]);
+  await frame();
+  drag(portAt(OSC, 'out'), portAt(OUT, 'in'));
+  await expect.poll(() => saved().pipeline.wires.map((w) => [w.from.stage, w.to.stage])).toEqual([[OSC, OUT]]);
+}
 
-    await choose('View', /Show Previews/);
-    const empty = await slotPixels();
-    await choose('View', /Show Previews/);
+// One test per behavior: as a single sequence its menu round-trips outlasted the browser project's
+// timeout on a loaded fleet node.
+describe('WeaselChart pipeline mode, audio', () => {
+  it('plays an oscillator into the output from the Run menu on one engine, and pauses it', async () => {
+    await wiredPipeline();
     expect(contexts).toEqual([]);
 
     await choose('Run', /^Play/);
@@ -139,16 +142,27 @@ describe('WeaselChart pipeline mode, audio', () => {
     expect(await disabled('Run', /^Play/)).toBe(true);
     expect(contexts).toHaveLength(1);
 
+    await choose('Run', /^Pause/);
+    await expect.poll(() => disabled('Run', /^Play/)).toBe(false);
+  });
+
+  it('draws a playing oscillator\'s preview as a scope or a spectrum', async () => {
+    await wiredPipeline();
+    await choose('View', /Show Previews/);
+    const empty = await slotPixels();
+    await choose('View', /Show Previews/);
+    expect(contexts).toEqual([]);
+
+    await choose('Run', /^Play/);
     await choose('View', /Show Previews/);
     await expect.poll(() => inkedColumns(empty)).toBeGreaterThan(0.9);
     await choose('View', /Show Spectrum/);
     await expect.poll(() => inkedColumns(empty)).toBeLessThan(0.5);
     expect(await inkedColumns(empty)).toBeGreaterThan(0);
+  });
 
-    await choose('Run', /^Pause/);
-    await expect.poll(() => disabled('Run', /^Play/)).toBe(false);
-
-    // Leaving the mode while it sounds disposes the graph and closes the engine.
+  it('closes its engine when the mode is left while it plays', async () => {
+    await wiredPipeline();
     await choose('Run', /^Play/);
     await expect.poll(() => disabled('Run', /^Pause/)).toBe(false);
     await choose('Mode', /^Chart/);
