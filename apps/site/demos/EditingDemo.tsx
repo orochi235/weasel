@@ -25,7 +25,7 @@ const PARTS: Record<string, string> = {
   rotate: 'the handle that turns it.',
   move: 'drag a selected shape to move it.',
   edit: 'Escape, select all, delete, duplicate, group, nudge, style, the clipboard, and the context menu.',
-  arrange: 'align, distribute, flip, and reorder the selection.',
+  arrange: 'align, distribute, flip, reorder, and swap the selection.',
   pathfinder: 'union, subtract, intersect, exclude, divide, crop, trim, and merge the selected shapes.',
   ingest: 'paste or drop images, SVG, and copied shapes onto the canvas.',
   'toolkit:select': 'offers the select and lasso tools.',

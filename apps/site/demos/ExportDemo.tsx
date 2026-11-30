@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useLatestOnly } from '@weasel-js/react';
 import { pathNode, SceneCanvas, useScene } from '@weasel-js/core';
 import { solid } from '@weasel-js/paint';
 import { exportFormatRegistry, exportFormats, exportRegions, selectionRegion, type ExportRegion, type ExportScene } from '@weasel-js/export';
@@ -43,14 +44,19 @@ export function ExportDemo() {
   const picked = selectionRegion(doc, selection.current, 'Selection');
   const target = region === 'page' ? PAGE : picked;
 
+  const runs = useLatestOnly();
   const run = async () => {
     if (!target) return;
+    const mine = runs.take();
     setError(null);
+    setFile(null);
     try {
       const blob = await exportRegions(doc, [target], format, { background: '#ffffff' });
+      if (!mine()) return;
       const extension = exportFormatRegistry.get(format)?.extension ?? format;
       setFile({ blob, filename: `${region}.${extension}` });
     } catch (e) {
+      if (!mine()) return;
       setError(e instanceof Error ? e.message : String(e));
     }
   };

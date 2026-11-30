@@ -25,6 +25,12 @@ export function outputGrid(dpi: number): OutputGrid {
   return { pitch: 72 / dpi, origin: { x: 0, y: 0 } };
 }
 
+/** The grid the snapped marks hold for a grid choice: a printer's dots, or
+ *  none for the screen, since snapping to its 1 pt pixels would fatten every
+ *  mark and the next printer grid would snap from those. */
+export const snapGridFor = (grid: 'screen' | number): OutputGrid | undefined =>
+  (grid === 'screen' ? undefined : outputGrid(grid));
+
 /** The whole page in a canvas of `dims`. */
 export function fitPage(dims: ViewportDims): View {
   return fitViewToBounds({ x: 0, y: 0, ...PAGE }, dims, HOME_VIEW) ?? HOME_VIEW;

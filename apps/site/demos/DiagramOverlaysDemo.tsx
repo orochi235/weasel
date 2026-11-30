@@ -9,8 +9,11 @@ const START = {
   edges: [{ from: 'source', to: 'sink' }] as DataEdge[],
 };
 
-/** `edge` split by a new node `id` standing on it. */
-function insertOn(data: typeof START, edge: DataEdge, id: string): typeof START {
+/** The edge `edgeId` names in `data`, split by a new node `id` standing on it;
+ *  `data` itself when no edge has that id, as after the edge was split already. */
+export function insertOn(data: typeof START, edgeId: string, id: string): typeof START {
+  const edge = data.edges.find((e) => edgeIdOf(e) === edgeId);
+  if (!edge) return data;
   return {
     nodes: [...data.nodes, { id, lines: [id] }],
     edges: [...data.edges.filter((e) => e !== edge), { from: edge.from, to: id }, { from: id, to: edge.to }],
@@ -65,7 +68,7 @@ export function DiagramOverlaysDemo() {
         <span onPointerEnter={stay} onPointerLeave={leave}>
           <Button
             onClick={() => {
-              setData((d) => insertOn(d, hoveredEdge, `step ${d.nodes.length - 1}`));
+              setData((d) => insertOn(d, hovered!, `step ${d.nodes.length - 1}`));
               clear();
             }}
           >
