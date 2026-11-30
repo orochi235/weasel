@@ -1,0 +1,49 @@
+{
+ "run": 109,
+ "area": "theme.part1",
+ "commit": "9c7a4a3a4e3d6bf0d89f6ac541ef220d759afc47",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T19:55:43.528Z",
+ "batches": [
+  {
+   "n": 2,
+   "on": "9c7a4a3a4e3d6bf0d89f6ac541ef220d759afc47",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "packages/theme/src/dtcg/value.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] readFontStack threw a RangeError on an out-of-range hex escape (scour): fixed 32e00586b5. An escape of 0, of a surrogate (U+D800–DFFF), or of anything past U+10FFFF now reads as U+FFFD, as CSS reads it. The surrogate case is in the same fix: before, it didn't throw, but it produced a lone surrogate.",
+     "sha": "32e00586b5"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour109-theme.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1826,
+     "total": 1826
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6560022,
+   "minutes": 18.730783333333335
+  }
+ ]
+}
