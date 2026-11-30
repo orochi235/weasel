@@ -13,7 +13,7 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { Select } from '@weasel-js/ui/components/Select';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import type { PointerButton } from '@weasel-js/gestures';
+import { isApplePlatform, type PointerButton } from '@weasel-js/gestures';
 import { type ReactElement, useMemo, useState } from 'react';
 import {
   AFFORDANCE_PREFIX,
@@ -81,12 +81,15 @@ export function ResolutionWidget({
   tools,
   actions,
   activeToolId,
+  apple = isApplePlatform(),
 }: {
   /** Live `Tool`s off the `ToolsApi`, each carrying the declared eligibility
    *  that decides which scope tier its bindings assemble at. */
   tools: readonly Tool[];
   actions: readonly Action[];
   activeToolId: string;
+  /** Whether a `mod` binding means Cmd rather than Ctrl, as the live canvas reads it. */
+  apple?: boolean;
 }): ReactElement {
   const [gesture, setGesture] = useState<ResolutionGesture>('drag');
   const [target, setTarget] = useState<string>('selected-body');
@@ -142,13 +145,13 @@ export function ResolutionWidget({
         activeToolId,
         hotkeyStack: [],
         entriesById: new Map(tools.map((t) => [t.id, t])),
-        apple: false,
+        apple,
       },
       // On the default walk everything below the winner reads `shadowed`. Evaluating past the
       // winner distinguishes "outranked" from "outranked AND disabled".
       { evaluateShadowed: true },
     );
-  }, [gesture, target, mods, key, direction, button, actions, activeToolId, tools]);
+  }, [gesture, target, mods, key, direction, button, actions, activeToolId, tools, apple]);
 
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Resolution · ${candidates.length}`}>

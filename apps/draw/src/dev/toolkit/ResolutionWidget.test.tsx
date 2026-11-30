@@ -41,6 +41,13 @@ const TOOLS: readonly Tool[] = [
   },
 ];
 
+const UNDO: Action = {
+  id: 'undo',
+  label: 'undo',
+  defaultBinding: { kind: 'key', key: 'z', mods: { mod: true } },
+  invoker: { timing: 'immediate', run: () => {} },
+};
+
 const ACTIONS: readonly Action[] = [
   'move', 'pen.adjust', 'pen.select', 'viewport.dragPan', 'viewport.zoomIn', 'viewport.middlePan',
 ].map((id) => ({
@@ -49,12 +56,13 @@ const ACTIONS: readonly Action[] = [
   invoker: { timing: 'immediate' as const, run: () => {} },
 }));
 
-function renderWidget(activeToolId = 'select') {
+function renderWidget(activeToolId = 'select', props: { apple?: boolean; actions?: readonly Action[] } = {}) {
   return render(
     <ResolutionWidget
       tools={TOOLS}
-      actions={ACTIONS}
+      actions={props.actions ?? ACTIONS}
       activeToolId={activeToolId}
+      apple={props.apple ?? false}
     />,
   );
 }
@@ -138,6 +146,22 @@ describe('ResolutionWidget', () => {
     choose('button', 'middle');
     expect(screen.getByRole('row', { name: /viewport\.middlePan/ }).textContent).toContain('fires');
     expect(screen.queryByRole('row', { name: /viewport\.dragPan/ })).toBeNull();
+  });
+
+  it('reads a mod binding as Cmd on an Apple platform and as Ctrl elsewhere', () => {
+    const undoRow = () => screen.queryByRole('row', { name: /undo/ });
+    const apple = renderWidget('select', { apple: true, actions: [...ACTIONS, UNDO] });
+    choose('gesture', 'key');
+    choose('key', 'z');
+    fireEvent.click(screen.getByRole('button', { name: 'meta' }));
+    expect(undoRow()?.textContent).toContain('fires');
+    apple.unmount();
+
+    renderWidget('select', { apple: false, actions: [...ACTIONS, UNDO] });
+    choose('gesture', 'key');
+    choose('key', 'z');
+    fireEvent.click(screen.getByRole('button', { name: 'meta' }));
+    expect(undoRow()).toBeNull();
   });
 
   it('says so when nothing matches', () => {
