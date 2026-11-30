@@ -6,6 +6,7 @@
 import { sampleTrack, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { parseDeclarations } from './cssScan';
 import { declaredOf, keyframesOf } from './cascade';
+import { underlyingValueOf } from './underlyingValue';
 import { animationsOf, cssEasing, reversedEasing, type CssAnimation, type CssEasing } from './cssTiming';
 import { smilKind, smilValue, type SmilValue } from './smilValues';
 
@@ -81,7 +82,7 @@ function transformOf(raw: string, origin: [number, number]): { type: string; val
 function passKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, backward: boolean): ClipKey[] {
   const keys = stops.map((s, i): ClipKey => {
     const key: ClipKey = { t: s.offset * a.duration, value: values[i] };
-    const into = i > 0 ? (stops[i - 1].easing ?? a.easing) : undefined;
+    const into = i > 0 ? (stops[i - 1].easing === null ? a.easing : stops[i - 1].easing) : undefined;
     if (into) key.easing = into;
     return key;
   });
@@ -96,22 +97,48 @@ function passKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, backward:
   });
 }
 
-/** Every pass of `a` laid out from its delay; the last cut where a fractional count ends. */
-function laidOut(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): { keys: ClipKey[]; end: number } {
-  const passes = Number.isFinite(a.iterations) ? a.iterations : a.direction.startsWith('alternate') ? 2 : 1;
+/** The value `keys` show at `t`: the last of several at `t`, or where they lead from `t` on. */
+function valueAt(keys: ClipKey[], t: number, lerps: boolean): SmilValue {
+  const held = [...keys].reverse().find((k) => k.t <= t) ?? keys[0];
+  if (!lerps || held.t === t) return held.value as SmilValue;
+  return sampleTrack({ kind: 'sampled', keys: keys.map((k) => ({ ...k })) } as SampledTrack<unknown>, t) as SmilValue;
+}
+
+/** `keys` cut to `from`..`to`: what they show at each end sampled there, those between kept. */
+function windowed(keys: ClipKey[], from: number, to: number, lerps: boolean): ClipKey[] {
+  const out: ClipKey[] = [{ t: from, value: valueAt(keys, from, lerps) }];
+  for (const k of keys) {
+    if (k.t <= from) continue;
+    if (k.t >= to) {
+      out.push(k.t === to ? k : { t: to, value: valueAt(keys, to, lerps), ...(k.easing ? { easing: k.easing } : {}) });
+      break;
+    }
+    out.push(k);
+  }
+  return out;
+}
+
+/** Every pass of `a` laid out from its delay; the last cut where a fractional count ends. A run that starts
+ *  before 0, by a negative delay, is cut at 0. `count` overrides how many passes a run forever lays out. */
+function laidOut(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean, count?: number): { keys: ClipKey[]; end: number } {
+  const passes = Number.isFinite(a.iterations) ? a.iterations : count ?? (a.direction.startsWith('alternate') ? 2 : 1);
   const out: ClipKey[] = [];
-  for (let k = 0; k < Math.ceil(passes); k++) {
+  // A run of no passes still lays out the start of its first, where a fill holds it.
+  for (let k = 0; k < Math.max(1, Math.ceil(passes)); k++) {
     const backward = a.direction === 'reverse' || (a.direction === 'alternate' && k % 2 === 1) || (a.direction === 'alternate-reverse' && k % 2 === 0);
     const pass = passKeys(values, stops, a, backward);
     const cut = Math.min(1, passes - k) * a.duration;
     const start = a.delay + k * a.duration;
     for (const key of pass) if (key.t <= cut) out.push({ ...key, t: start + key.t, ...(k > 0 && key.t === 0 ? { easing: STEP } : {}) });
-    if (cut < a.duration) {
-      const track: SampledTrack<unknown> = { kind: 'sampled', keys: pass.map((p) => ({ ...p })) as never };
-      out.push({ t: start + cut, value: (lerps ? sampleTrack(track, cut) : [...pass].reverse().find((p) => p.t <= cut)!.value) as SmilValue });
-    }
+    if (cut < a.duration && !pass.some((p) => p.t === cut)) out.push({ t: start + cut, value: valueAt(pass, cut, lerps) });
   }
-  return { keys: out, end: Number.isFinite(a.iterations) ? a.delay + passes * a.duration : Infinity };
+  const end = Number.isFinite(a.iterations) ? a.delay + passes * a.duration : Infinity;
+  return { keys: a.delay < 0 ? windowed(out, 0, Math.max(0, end), lerps) : out, end: Math.max(0, end) };
+}
+
+/** `a` with a negative delay folded into its first period, for a run forever. */
+function foldedDelay(a: CssAnimation, period: number): CssAnimation {
+  return a.delay < 0 && !Number.isFinite(a.iterations) ? { ...a, delay: -(-a.delay % period) } : a;
 }
 
 /** The tracks `a` makes on `el`, whose id is `id`. */
@@ -124,12 +151,13 @@ function tracksOf(el: Element, id: string, a: CssAnimation, warn: Warn): { track
   if (!(a.duration > 0)) return { tracks: [] };
   const origin = (declaredOf(el, 'transform-origin') ?? '0 0').trim().split(/\s+/).map(length);
   if (origin.some((o) => o === null)) warn(`#${id} has a transform-origin in units the import cannot place; it turns about 0 0`);
-  const at: [number, number] = [origin[0] ?? 0, origin[1] ?? origin[0] ?? 0];
+  const at: [number, number] = origin.some((o) => o === null) ? [0, 0] : [origin[0]!, origin[1] ?? origin[0]!];
   const tracks: ClipSampledTrack[] = [];
   for (const [prop, given] of stopsOf(body)) {
     const stops = [...given];
-    const base = prop === 'transform' ? 'none' : declaredOf(el, prop) ?? el.getAttribute(prop);
-    // A keyframes rule without a 0% or a 100% for a property starts or ends at the element's own value.
+    const computed = prop === 'transform' ? 'none' : underlyingValueOf(el, prop);
+    const base = computed !== null && (prop === 'transform' || smilValue(smilKind(prop), computed) !== null) ? computed : null;
+    // A keyframes rule without a 0% or a 100% for a property starts or ends at the element's computed value.
     if (stops[0].offset > 0 && base !== null) stops.unshift({ offset: 0, raw: base, easing: null });
     if (stops[stops.length - 1].offset < 1 && base !== null) stops.push({ offset: 1, raw: base, easing: null });
     let target: string;
@@ -157,7 +185,7 @@ function tracksOf(el: Element, id: string, a: CssAnimation, warn: Warn): { track
       lerps = kind !== 'path';
       target = `${id}.${prop}`;
     }
-    const { keys, end } = laidOut(values, stops, a, lerps);
+    const { keys, end } = Number.isFinite(a.iterations) ? laidOut(values, stops, a, lerps) : loopedKeys(values, stops, a, lerps);
     const first = keys[0];
     if (a.delay > 0) {
       // Before its delay an animation shows its first value only when it fills backwards; else the element's own.
@@ -174,8 +202,20 @@ function tracksOf(el: Element, id: string, a: CssAnimation, warn: Warn): { track
     }
     tracks.push({ kind: 'sampled', label: `#${id} ${a.name}`, target, keys });
   }
-  const loop = Number.isFinite(a.iterations) ? undefined : { begin: a.delay, period: a.direction.startsWith('alternate') ? 2 * a.duration : a.duration };
+  const period = periodOf(a);
+  const loop = Number.isFinite(a.iterations) ? undefined : { begin: Math.max(0, a.delay), period };
   return { tracks, ...(loop ? { loop } : {}) };
+}
+
+const periodOf = (a: CssAnimation): number => (a.direction.startsWith('alternate') ? 2 * a.duration : a.duration);
+
+/** The keys of a run forever: one period from its delay, or, where the delay is negative, the period from 0. */
+function loopedKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): { keys: ClipKey[]; end: number } {
+  const period = periodOf(a);
+  const folded = foldedDelay(a, period);
+  if (folded.delay >= 0) return laidOut(values, stops, folded, lerps);
+  const twice = laidOut(values, stops, folded, lerps, 2 * Math.round(period / a.duration));
+  return { keys: windowed(twice.keys, 0, period, lerps), end: Infinity };
 }
 
 function baseValue(prop: string, base: string | null, values: SmilValue[]): SmilValue | null {
@@ -186,7 +226,7 @@ function baseValue(prop: string, base: string | null, values: SmilValue[]): Smil
 const neutralLike = (v: number[]): number[] => (v.length === 2 ? [0, 0] : v.length === 3 ? [0, v[1], v[2]] : [0]);
 
 /**
- * The CSS animations of every element under `root`, as tracks, with the loop of each that runs
+ * The CSS animations of every element under `root`, as tracks, with the loop of each track that runs
  * forever. An animated element without an `id` is given one, `css-1` and on; each is entered in
  * `targets` with what it moves. Of two animations on one property, the later in the list stands.
  */
@@ -201,14 +241,14 @@ export function readCssAnimations(root: Element, warn: Warn, targets?: Map<Eleme
     if (!el.id) {
       do el.id = `css-${++minted}`; while (el.ownerDocument.querySelectorAll(`[id="${el.id}"]`).length > 1);
     }
-    const byTarget = new Map<string, ClipSampledTrack>();
+    const byTarget = new Map<string, { t: ClipSampledTrack; loop?: CssLoop }>();
     for (const a of animations) {
       const { tracks, loop } = tracksOf(el, el.id, a, warn);
-      for (const t of tracks) byTarget.set(t.target!, t);
-      if (loop && tracks.length > 0) loops.push(loop);
+      for (const t of tracks) byTarget.set(t.target!, { t, loop });
     }
-    for (const t of byTarget.values()) {
+    for (const { t, loop } of byTarget.values()) {
       out.push(t);
+      if (loop) loops.push(loop);
       const moved = t.target!.slice(el.id.length + 1).startsWith('transform.') ? 'transform' : t.target!.slice(el.id.length + 1);
       if (targets) targets.set(el, (targets.get(el) ?? new Set<string>()).add(moved));
     }
