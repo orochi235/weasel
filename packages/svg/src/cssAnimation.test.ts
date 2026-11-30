@@ -57,7 +57,7 @@ describe('CSS animation import', () => {
         + '#r { animation: f 1s linear(0, 0.25 75%, 1) }', '<rect id="r" width="10" height="10"/>'),
       'r.opacity',
     );
-    expect(t?.keys.map((k) => k.easing)).toEqual([undefined, { linear: [0, [0.25, 0.75], 1] }, { steps: 3, jump: 'both' }]);
+    expect(t?.keys.map((k) => k.easing)).toEqual([undefined, { linear: [0, [0.25, 0.75], 1] }, { steps: 3, jump: 'both' }, { steps: 1 }]);
     expect(parsed.warnings).toEqual([]);
   });
 
@@ -77,5 +77,66 @@ describe('CSS animation import', () => {
     for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
     const binder = svgClipBinder(scene, parsed, drafts);
     expect(() => bindClip(parsed.clip!, binder)).not.toThrow();
+  });
+
+  it('eases a segment linearly where its keyframe asks for linear inside an eased animation', () => {
+    const { track: t } = track(doc('@keyframes k { 0% { opacity: 0; animation-timing-function: linear } 100% { opacity: 1 } } #r { animation: k 1s forwards }',
+      '<rect id="r" width="10" height="10"/>'), 'r.opacity');
+    expect(t?.keys[1].easing).toBeUndefined();
+  });
+
+  it('fades from the computed value where the keyframes give no 0% and the element sets none', () => {
+    const { track: t } = track(doc('@keyframes fade { to { opacity: 0 } } #r { animation: fade 1s linear }',
+      '<rect id="r" width="10" height="10"/>'), 'r.opacity');
+    expect(t?.keys.map((k) => [k.t, k.value])).toEqual([[0, 1], [1000, 0], [1000, 1]]);
+    const { track: f } = track(doc('@keyframes paint { to { fill: #00f } } #r { animation: paint 1s linear forwards }',
+      '<g fill="#f00"><rect id="r" width="10" height="10"/></g>'), 'r.fill');
+    expect(f?.keys.map((k) => k.value)).toEqual([[1, 0, 0, 1], [0, 0, 1, 1]]);
+  });
+
+  it('imports an animation of no passes after a delay without throwing', () => {
+    const { track: t } = track(doc('@keyframes k { from { opacity: 0 } to { opacity: 1 } } #r { animation: k 1s 0.5s 0 both }',
+      '<rect id="r" width="10" height="10"/>'), 'r.opacity');
+    expect(t?.keys.map((k) => [k.t, k.value])).toEqual([[0, 0], [500, 0]]);
+  });
+
+  it('starts a negative delay partway into its pass and loops it from 0', () => {
+    const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(360deg) } } #g { animation: spin 1s linear -0.25s infinite }',
+      '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.rotate');
+    expect(t?.keys.map((k) => [k.t, (k.value as number[])[0]])).toEqual([[0, 90], [750, 360], [750, 0], [1000, 90]]);
+    expect(parsed.clip?.loop).toBe(true);
+    expect(parsed.clip?.duration).toBe(1000);
+    expect(parsed.warnings).toEqual([]);
+  });
+
+  it('cuts a finite run with a negative delay at 0', () => {
+    const { track: t } = track(doc('@keyframes k { from { opacity: 0 } to { opacity: 1 } } #r { animation: k 1s linear -0.25s forwards }',
+      '<rect id="r" width="10" height="10"/>'), 'r.opacity');
+    expect(t?.keys.map((k) => [k.t, k.value])).toEqual([[0, 0.25], [750, 1]]);
+  });
+
+  it('turns about 0 0, as it warns, where one transform-origin component is unreadable', () => {
+    const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(90deg) } } #g { animation: spin 1s linear forwards; transform-origin: 10px center }',
+      '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.rotate');
+    expect(t?.keys.at(-1)?.value).toEqual([90, 0, 0]);
+    expect(parsed.warnings.some((w) => w.includes('0 0'))).toBe(true);
+  });
+
+  it('loops an infinite animation that moves more than one property', () => {
+    const { parsed } = track(doc('@keyframes pulse { 0% { opacity: 1; fill: red } 50% { opacity: .5; fill: blue } 100% { opacity: 1; fill: red } } '
+      + '#r { animation: pulse 1s infinite }', '<rect id="r" width="10" height="10"/>'), 'r.opacity');
+    expect(parsed.clip?.loop).toBe(true);
+    expect(parsed.clip?.duration).toBe(1000);
+    expect(parsed.warnings).toEqual([]);
+  });
+
+  it('keeps a looping SMIL clip\'s loop where it agrees with the CSS, and warns where a finite CSS animation stops it', () => {
+    const smil = '<rect id="s" width="10" height="10"><animate attributeName="x" values="0;10;0" dur="1s" repeatCount="indefinite"/></rect>';
+    const finite = parseSvg(doc('@keyframes k { to { opacity: 0 } } #r { animation: k 1s }', `${smil}<rect id="r" width="10" height="10"/>`));
+    expect(finite.clip?.loop).toBeUndefined();
+    expect(finite.warnings.some((w) => w.includes('SMIL'))).toBe(true);
+    const agrees = parseSvg(doc('@keyframes k { to { opacity: 0 } } #r { animation: k 1s infinite }', `${smil}<rect id="r" width="10" height="10"/>`));
+    expect(agrees.clip?.loop).toBe(true);
+    expect(agrees.clip?.duration).toBe(1000);
   });
 });

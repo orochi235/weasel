@@ -6,6 +6,7 @@
 import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { clockValue, timeList, type TimeRef } from './smilTime';
 import { addValues, distance, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
+import { underlyingValueOf } from './underlyingValue';
 
 const TAGS = ['animate', 'set', 'animateTransform', 'animateColor', 'animateMotion'];
 
@@ -153,9 +154,9 @@ function laidOut(pass: ClipKey[], at: Interval, lerps: boolean, el: Element, war
   return out;
 }
 
-/** What an animation of `el`'s target reads the target's own value as, for `to`, `by` and `fill="remove"`. */
+/** What an animation of `el`'s target reads the target's computed value as, for `to`, `by` and `fill="remove"`. */
 function baseOf(target: Element, attribute: string, read: (raw: string) => SmilValue | null): SmilValue | null {
-  const own = target.getAttribute(attribute);
+  const own = underlyingValueOf(target, attribute);
   return own === null ? null : read(own);
 }
 

@@ -5,7 +5,7 @@
  * reads it back.
  */
 import type { StyledRun } from '@weasel-js/text';
-import { readLength } from './lengths';
+import { readFirstLength } from './lengths';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
 
@@ -82,7 +82,7 @@ export class LineTracker {
   private keepsTop = false;
 
   constructor(text: Element, private readonly onWarn: (message: string) => void) {
-    this.at = this.lineY = readLength(text, 'y', 'y', 0, onWarn);
+    this.at = this.lineY = readFirstLength(text, 'y', 0, onWarn);
   }
 
   /** The current line's baseline, in user units. */
@@ -117,8 +117,8 @@ export class LineTracker {
    *  first line's own placement is not a pitch. */
   startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number } = {}): number {
     const from = this.lineY;
-    const y = tspan.hasAttribute('y') ? readLength(tspan, 'y', 'y', this.at, this.onWarn) : inherited.y;
-    const dy = tspan.hasAttribute('dy') ? readLength(tspan, 'dy', 'y', 0, this.onWarn) : inherited.dy ?? 0;
+    const y = tspan.hasAttribute('y') ? readFirstLength(tspan, 'y', this.at, this.onWarn) : inherited.y;
+    const dy = tspan.hasAttribute('dy') ? readFirstLength(tspan, 'dy', 0, this.onWarn) : inherited.dy ?? 0;
     this.move(y, dy);
     if (!afterText && this.first === undefined && statesLines(tspan)) this.keepsTop = true;
     if (!tspan.hasAttribute('x') || Math.abs(this.at - from) < 1e-9) return 0;

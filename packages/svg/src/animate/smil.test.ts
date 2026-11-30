@@ -154,4 +154,10 @@ describe('serializeSmilAnimatedSvg', () => {
     expect([at(jump, 499.99), at(jump, 500.01)]).toEqual([0, 1]);
     expect(parsed.warnings).toEqual([]);
   });
+
+  it('warns where it writes an easing between values it cannot blend as a linear tween', () => {
+    const warnings: string[] = [];
+    serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.font-family': [{ t: 0, value: 'serif' }, { t: 1000, value: 'sans', easing: { steps: 4 } }] }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings.some((w) => w.includes('a.font-family') && w.includes('linear'))).toBe(true);
+  });
 });

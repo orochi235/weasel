@@ -96,9 +96,9 @@ function readShorthand(item: string): Partial<CssAnimation> {
     if (t !== null) {
       if (times++ === 0) out.duration = t;
       else out.delay = t;
-    } else if (word === 'infinite' || /^\d*\.?\d+$/.test(word)) out.iterations = word === 'infinite' ? Infinity : Number(word);
+    } else if (iterationCount(word) !== null) out.iterations = iterationCount(word)!;
     else if (DIRECTIONS.has(word) && out.direction === undefined) out.direction = word as CssDirection;
-    else if (FILLS.has(word) && out.fill === undefined && word !== 'none') out.fill = word as CssFillMode;
+    else if (FILLS.has(word) && out.fill === undefined) out.fill = word as CssFillMode;
     else if (word === 'running' || word === 'paused') continue;
     else {
       const e = cssEasing(token);
@@ -126,19 +126,33 @@ export function animationsOf(el: Element): CssAnimation[] {
   return names.flatMap((name, i): CssAnimation[] => {
     if (name === 'none') return [];
     const item = items[i] ?? {};
+    const read = <T>(l: (typeof LONGHANDS)[number], parse: (raw: string) => T | null): T | undefined => {
+      const raw = pick(l, i);
+      const v = raw === undefined ? null : parse(raw.trim());
+      return v === null ? undefined : v;
+    };
     const easingRaw = pick('timing-function', i);
-    const easing = easingRaw === undefined ? ('easing' in item ? item.easing : NAMED_EASE) : cssEasing(easingRaw);
-    const count = pick('iteration-count', i);
+    const easing = easingRaw === undefined ? null : cssEasing(easingRaw);
     return [{
       name,
-      duration: (pick('duration', i) !== undefined ? cssTime(pick('duration', i)!) : null) ?? item.duration ?? 0,
-      delay: (pick('delay', i) !== undefined ? cssTime(pick('delay', i)!) : null) ?? item.delay ?? 0,
-      easing: easing === null ? NAMED_EASE : easing,
-      iterations: count === undefined ? item.iterations ?? 1 : count === 'infinite' ? Infinity : Number(count),
-      direction: (pick('direction', i) as CssDirection | undefined) ?? item.direction ?? 'normal',
-      fill: (pick('fill-mode', i) as CssFillMode | undefined) ?? item.fill ?? 'none',
+      duration: read('duration', nonNegativeTime) ?? item.duration ?? 0,
+      delay: read('delay', cssTime) ?? item.delay ?? 0,
+      easing: easing !== null ? easing : 'easing' in item ? item.easing : NAMED_EASE,
+      iterations: read('iteration-count', iterationCount) ?? item.iterations ?? 1,
+      direction: read('direction', (v) => (DIRECTIONS.has(v.toLowerCase()) ? v.toLowerCase() as CssDirection : null)) ?? item.direction ?? 'normal',
+      fill: read('fill-mode', (v) => (FILLS.has(v.toLowerCase()) ? v.toLowerCase() as CssFillMode : null)) ?? item.fill ?? 'none',
     }];
   });
+}
+
+function nonNegativeTime(raw: string): number | null {
+  const t = cssTime(raw);
+  return t !== null && t >= 0 ? t : null;
+}
+
+function iterationCount(raw: string): number | null {
+  if (raw.toLowerCase() === 'infinite') return Infinity;
+  return /^\d*\.?\d+$/.test(raw) ? Number(raw) : null;
 }
 
 const NAMED_EASE: CssEasing = { bezier: [0.25, 0.1, 0.25, 1] };

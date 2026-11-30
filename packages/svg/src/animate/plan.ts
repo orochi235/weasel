@@ -9,6 +9,7 @@ import { serializeSvg } from '../serialize';
 import type { SerializeOptions } from '../serializeOptions';
 import { smilKind } from '../smilValues';
 import { withTrimsDrawn } from '../trimmedStroke';
+import { writesStrokeGroup } from '../alignedTextStroke';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
 import { numText } from './easing';
 import { dashTracksOf, trimEdgesOf, trimmedIdOf, writesOnePath } from './trim';
@@ -52,6 +53,18 @@ export function nodeKindsIn(nodes: readonly SvgNode[], out = new Map<string, Svg
   }
   return out;
 }
+
+/** The ids of text nodes written as a group around their aligned stroke, whose glyphs set their own paint. */
+function strokeGroupsIn(nodes: readonly SvgNode[], out = new Set<string>()): Set<string> {
+  for (const node of nodes) {
+    if (node.kind === 'text' && node.id !== undefined && writesStrokeGroup(node)) out.add(node.id);
+    if (node.kind === 'group') strokeGroupsIn(node.children, out);
+  }
+  return out;
+}
+
+/** What still reaches text written as a stroke group, through the `<g>` that carries its animation. */
+const THROUGH_STROKE_GROUP = new Set(['opacity', 'visibility', 'display']);
 
 /** The properties SVG lets CSS and SMIL animate on any element. */
 const PRESENTATION = new Set([
@@ -115,9 +128,12 @@ const TARGET = /^(.*?)\.((?:trim\.)?[^.]+)$/;
 
 /**
  * The tracks of `clip` a writer in `format` can put on the nodes in `kinds` (see `nodeKindsIn`),
- * warning through `warn` for each it cannot.
+ * warning through `warn` for each it cannot. `strokeGroups` names text written as a group around its
+ * aligned stroke (see `strokeGroupsIn`), on which only what the group passes on can move.
  */
-export function planClip(clip: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>, format: ClipFormat, warn: Warn): ClipPlan {
+export function planClip(
+  clip: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>, format: ClipFormat, warn: Warn, strokeGroups: ReadonlySet<string> = new Set(),
+): ClipPlan {
   const sampled = clip.tracks.filter((t): t is ClipSampledTrack => t.kind === 'sampled');
   if (sampled.length < clip.tracks.length) warn(`the clip has event or nested timeline tracks, which ${format} cannot carry; they are skipped`);
   const duration = clip.duration ?? Math.max(0, ...sampled.flatMap((t) => t.keys.map((k) => k.t)));
@@ -143,6 +159,10 @@ export function planClip(clip: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>
     }
     if (!CARRIES[format][kind]?.has(prop)) {
       warn(`${target} moves ${prop}, which ${format} cannot animate on ${ELEMENTS[kind]}; it is skipped`);
+      continue;
+    }
+    if (strokeGroups.has(id) && !THROUGH_STROKE_GROUP.has(prop)) {
+      warn(`${target} moves ${prop}, which ${format} cannot animate on text with an inner or outer stroke; it is skipped`);
       continue;
     }
     const keys = track.keys.filter((k) => k.t >= 0 && k.t <= duration);
@@ -243,7 +263,7 @@ export function serializeAnimated(
   const drawn = nodeKindsIn(withTrimsDrawn(nodes));
   const kinds = new Map([...nodeKindsIn(nodes)].filter(([id]) => drawn.has(id)));
   const own = opts.decorate;
-  const written = write(planClip(lowered, kinds, format, warn), warn);
+  const written = write(planClip(lowered, kinds, format, warn, strokeGroupsIn(nodes)), warn);
   const style = [own?.style, written.style].filter(Boolean).join('\n');
   const childrenOf = (id: string): string | undefined => {
     const children = [own?.childrenOf?.(id), written.childrenOf?.(id)].filter(Boolean).join('');

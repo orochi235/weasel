@@ -118,4 +118,10 @@ describe('visibility inside a text', () => {
   it('still leaves out a hidden text none of whose tspans turn back on', () => {
     expect(parse('<text visibility="hidden">a<tspan>b</tspan></text>').nodes).toEqual([]);
   });
+
+  it('keeps a hidden text whose visible run sits in a tspan inside another', () => {
+    const out = parse('<text visibility="hidden">a<tspan>b<tspan visibility="visible">c</tspan></tspan></text>');
+    expect(out.nodes).toHaveLength(1);
+    expect((out.nodes[0] as Text).runs?.map((r) => r.text).join('')).toContain('c');
+  });
 });
