@@ -6,7 +6,7 @@ import { type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns
 import { multiply, parseTransform, isIdentity } from './transform';
 import { anchorOffset } from './textAnchor';
 import { placeNode } from './placeBox';
-import { readLength } from './lengths';
+import { readFirstLength } from './lengths';
 import { fontSizeOf } from './fontSize';
 import { DEFAULT_LINE_HEIGHT, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from './tspanLines';
 import { LAID_ATTR } from './laidLines';
@@ -111,8 +111,8 @@ export function parseTextElement(
   // The box is built in the element's own coordinates and then taken through
   // the whole transform at once, by `placeNode`.
   const leafStyle = deriveStyle(style, el);
-  const ax = readLength(el, 'x', 'x', 0, onWarn, fontSizeOf(leafStyle));
-  const ay = readLength(el, 'y', 'y', 0, onWarn, fontSizeOf(leafStyle));
+  const ax = readFirstLength(el, 'x', 0, onWarn, fontSizeOf(leafStyle));
+  const ay = readFirstLength(el, 'y', 0, onWarn, fontSizeOf(leafStyle));
 
   const textStyle = readTextStyle(leafStyle, onWarn);
   const lang = inheritedLang(el);

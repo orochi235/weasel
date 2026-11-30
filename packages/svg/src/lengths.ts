@@ -93,6 +93,19 @@ export function readLength(
   return resolveLength(el.getAttribute(name), el, name, axis, fallback, onWarn, fontSize);
 }
 
+/** {@link readLength} for a glyph positioning attribute (`x`, `y`, `dx`, `dy` on text), read to
+ *  its first value: the one that places the run. */
+export function readFirstLength(
+  el: Element,
+  name: 'x' | 'y' | 'dx' | 'dy',
+  fallback: number,
+  onWarn: (m: string) => void,
+  fontSize?: number,
+): number {
+  const first = el.getAttribute(name)?.trim().split(/[\s,]+/)[0];
+  return resolveLength(first ?? null, el, name, name.endsWith('x') ? 'x' : 'y', fallback, onWarn, fontSize);
+}
+
 /** {@link readLength} for a value already in hand: one inherited from another
  *  element, or a default. `el` is where a percentage is resolved from. */
 export function resolveLength(
