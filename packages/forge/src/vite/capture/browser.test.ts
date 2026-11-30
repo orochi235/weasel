@@ -360,7 +360,8 @@ describe('launchCaptureBrowser', () => {
       const [handler] = fake.routes;
       const { decision, fulfilled } = await route(handler!, 'https://fonts.gstatic.com/s/face.woff2');
       expect(decision).toBe('fulfill');
-      expect(fulfilled?.status).toBe(200);
+      expect(fulfilled?.status).toBe(302);
+      expect(fulfilled?.headers).toEqual({ location: 'https://fonts.gstatic.com/s/v2/face.woff2' });
       expect(await decide(handler!, 'https://fonts.gstatic.com/leak')).toBe('abort');
       expect(fetched).toEqual([
         { url: 'https://fonts.gstatic.com/s/face.woff2', redirect: 'manual' },
