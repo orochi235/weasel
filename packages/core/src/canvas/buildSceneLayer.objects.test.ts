@@ -34,4 +34,15 @@ describe("buildSceneLayer's objects path", () => {
     const paintBounds = () => ({ x: 1000, y: 1000, width: 1, height: 1 });
     expect(paintedRungs([{ id: 'n', lod: LADDER }], { cull: true, paintBounds })).toEqual({ n: 'box' });
   });
+
+  it('records a node with no pose to a debug sink without throwing', () => {
+    const origins: unknown[] = [];
+    const sink = { recordBounds: () => {}, recordOrigin: (_id: string, o: unknown) => origins.push(o) };
+    const layer = buildSceneLayer<O, Pose>(
+      { objects: [{ id: 'n' }], toPose: () => undefined as never, drawOne: () => [] },
+      undefined, undefined, () => null,
+    );
+    expect(() => layer.draw({ getDebug: () => sink }, VIEW, DIMS)).not.toThrow();
+    expect(origins).toEqual([{ x: 0, y: 0 }]);
+  });
 });

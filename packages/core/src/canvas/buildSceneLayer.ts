@@ -271,8 +271,8 @@ function withPoses<TNode extends { id: string }, TPose>(
 /** Record a painted node's box, and its origin: the pose's corner, else the box's. */
 function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | null): void {
   if (b) sink.recordBounds(id, { x: b.x, y: b.y, width: b.width, height: b.height });
-  const ox = (pose as { x?: number }).x ?? (b ? b.x : 0);
-  const oy = (pose as { y?: number }).y ?? (b ? b.y : 0);
+  const ox = (pose as { x?: number } | null | undefined)?.x ?? (b ? b.x : 0);
+  const oy = (pose as { y?: number } | null | undefined)?.y ?? (b ? b.y : 0);
   sink.recordOrigin(id, { x: ox, y: oy });
 }
 
