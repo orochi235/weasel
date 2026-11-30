@@ -90,6 +90,8 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     index.clusters.set(`g${i}`, g);
   });
 
+  // An authored edge still ranks its ends, as `layered` ranks them. ELK has no edge that ranks without holding room in
+  // the ranks it crosses, so it keeps that room too, where `layered` drops the edge's chain.
   const edges = drawnEdges(graph).filter((e) => elkIdOf.has(e.from) && elkIdOf.has(e.to));
   const named = new Map<string, Set<string>>();
   for (const e of edges) {
@@ -105,7 +107,7 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id)));
   }
   const transposed = minimumTransposed(layoutOptions);
-  const inherited = spacingOf(layoutOptions);
+  const inherited = inheritedOf(layoutOptions);
   const boxOf = (g: GraphCluster): ElkNode => {
     const children = [...clusters.filter((c) => parentOf.get(c.id) === g.id).map(boxOf), ...(leaves.get(g.id) ?? [])];
     // A cluster holding nothing is a leaf to ELK, which reads a leaf's minimum the right way round.
@@ -163,11 +165,14 @@ function leafOf(node: GraphNode, id: string, ports: ReadonlySet<string> | undefi
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
 }
 
-/** The spacing and node placement in `options`, which ELK reads from each compound node's own options rather than
- *  passing them down from the root. */
-function spacingOf(options: Readonly<Record<string, string>>): Record<string, string> {
-  const held = /^(org\.eclipse\.)?elk\.(spacing\.|layered\.spacing\.|layered\.nodePlacement\.)/;
-  return Object.fromEntries(Object.entries(options).filter(([k]) => held.test(k)));
+/** The root options in `options` a compound node takes as its own, which ELK reads from each compound node rather than
+ *  passing down from the root: the spacing and node placement, and with the hierarchy not laid out at once, every
+ *  option but the root's own. */
+function inheritedOf(options: Readonly<Record<string, string>>): Record<string, string> {
+  const separate = enumOption(options, 'hierarchyHandling') !== 'INCLUDE_CHILDREN';
+  const rootOnly = /(^|\.)(json\.\w+|shapeCoords|edgeCoords|hierarchyHandling)$/;
+  const held = /(^|\.)(spacing|nodePlacement)\./;
+  return Object.fromEntries(Object.entries(options).filter(([k]) => (separate ? !rootOnly.test(k) : held.test(k))));
 }
 
 function clusterOptions(g: GraphCluster, transposed: boolean): Record<string, string> {

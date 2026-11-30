@@ -31,6 +31,25 @@ describe('toElk reading options by short id', () => {
     const label = toElk(labeled(), { 'elk.algorithm': 'layered' }).root.edges![0]!.labels![0]!;
     expect(label.height).toBe(2 * (30 + 16));
   });
+
+  it('hands clusters spacing and node placement given by short id', () => {
+    const options = { 'spacing.edgeNode': '30', 'nodePlacement.bk.fixedAlignment': 'BALANCED', 'layered.spacing.edgeEdgeBetweenLayers': '20' };
+    const cluster = toElk(wide(), elkRootOptions({ elkOptions: options })).root.children![0]!;
+    expect(cluster.layoutOptions).toMatchObject(options);
+  });
+});
+
+describe('toElk laying clusters out separately', () => {
+  it('lays a cluster\'s members out in the diagram\'s direction', async () => {
+    const graph = graphOf([node('a', { cluster: 'G' }), node('b', { cluster: 'G' })], [{ id: 'ab', from: 'a', to: 'b' }], [
+      { id: 'G', members: ['a', 'b'], inset: INSET },
+    ]);
+    const options = elkRootOptions({ direction: 'down', elkOptions: { 'elk.hierarchyHandling': 'SEPARATE_CHILDREN' } });
+    const laid = await new ELK().layout(toElk(graph, options).root);
+    const [a, b] = laid.children![0]!.children!;
+    expect(a!.x).toBe(b!.x);
+    expect(b!.y).toBeGreaterThan(a!.y!);
+  });
 });
 
 describe('toElk cluster minimums', () => {
