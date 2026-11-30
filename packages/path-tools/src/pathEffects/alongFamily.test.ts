@@ -207,7 +207,7 @@ describe('removing an effect that hides its sources', () => {
 
   it('Cut takes hidden sources with it', () => {
     const { scene, deps, fx } = textAlong();
-    const withClipboard = { ...deps, clipboard: { copy: () => {} } } as unknown as InvocationCtx['deps'];
+    const withClipboard = { ...deps, clipboard: { copy: () => true } } as unknown as InvocationCtx['deps'];
     run(clipboardCutAction, withClipboard);
     expect(scene.get(fx as NodeId)).toBeUndefined();
     expect(scene.get('t' as NodeId)).toBeUndefined();

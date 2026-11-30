@@ -29,7 +29,7 @@ describe('scene actions in a paged scene', () => {
   it('delete and cut with a page forced into the selection delete nothing', () => {
     for (const action of [deleteAction, clipboardCutAction]) {
       const { scene, run: runId } = pagedScene();
-      run(action, { scene, operands: heldSelection([A, runId]), clipboard: { copy: () => {} } });
+      run(action, { scene, operands: heldSelection([A, runId]), clipboard: { copy: () => true } });
       expect([runId, A, B, R].map((id) => scene.get(id) !== undefined)).toEqual([true, true, true, true]);
     }
   });

@@ -49,7 +49,7 @@ function RegisterDeps({ scene, selection }: { scene: Scene<D, L, P>; selection: 
   registry.register('scene', () => scene);
   registry.register('selection', () => selection);
   registry.register('operands', () => selection);
-  registry.register('clipboard', () => ({ copy: () => { copies++; }, paste: () => {}, isEmpty: () => true }));
+  registry.register('clipboard', () => ({ copy: () => { copies++; return true; }, paste: () => {}, isEmpty: () => true }));
   registry.register('history', () => scene.history);
   return null;
 }

@@ -29,7 +29,7 @@ function makeStubScene(ids: string[]) {
 }
 
 function makeClipboard() {
-  const copy = vi.fn<(ids?: readonly string[]) => void>();
+  const copy = vi.fn<(ids?: readonly string[]) => boolean>(() => true);
   const clipboard: ClipboardDep = { copy, paste: vi.fn(), isEmpty: () => false };
   return Object.assign(clipboard, { copy });
 }
@@ -70,7 +70,7 @@ describe('clipboardCutAction (descriptor)', () => {
     const clipboard = makeClipboard();
     const selection = makeSelection(['a', 'b']);
     const order: string[] = [];
-    clipboard.copy.mockImplementation(() => { order.push('copy'); });
+    clipboard.copy.mockImplementation(() => { order.push('copy'); return true; });
     const applyOps = vi.fn((ops: Op[], label: string) => { order.push(`apply:${label}:${ops.length}`); });
 
     (clipboardCutAction.invoker as ImmediateInvoker).run({ clipboard, scene, operands: selection, applyOps } as never);
@@ -102,6 +102,18 @@ describe('clipboardCutAction (descriptor)', () => {
     expect(deleted).toHaveLength(1);
   });
 
+  it('deletes nothing when the copy took nothing', () => {
+    const { scene, applyBatchLog } = makeStubScene(['a']);
+    const clipboard = makeClipboard();
+    clipboard.copy.mockReturnValue(false);
+    const applyOps = vi.fn();
+    (clipboardCutAction.invoker as ImmediateInvoker).run({
+      clipboard, scene, operands: makeSelection(['a']), applyOps,
+    } as never);
+    expect(applyOps).not.toHaveBeenCalled();
+    expect(applyBatchLog).toHaveLength(0);
+  });
+
   it('does not copy an empty selection', () => {
     const { scene } = makeStubScene([]);
     const clipboard = makeClipboard();
@@ -129,7 +141,7 @@ describe('clipboard.copy and clipboard.cut enabled', () => {
 });
 
 describe('clipboardPasteAction', () => {
-  const clipboard = (empty: boolean): ClipboardDep => ({ copy: vi.fn(), paste: vi.fn(), isEmpty: () => empty });
+  const clipboard = (empty: boolean): ClipboardDep => ({ copy: vi.fn(() => true), paste: vi.fn(), isEmpty: () => empty });
 
   it('has no key binding — Cmd+V arrives as a paste event', () => {
     expect(clipboardPasteAction.defaultBinding).toBeUndefined();

@@ -52,9 +52,9 @@ export function useClipboard<TItem>(options: UseClipboardOptions<TItem>): Clipbo
   const copy = useCallback((only?: readonly string[]) => {
     const o = opts.current;
     const ids = only ?? o.getSelection();
-    if (ids.length === 0) return;
+    if (ids.length === 0) return false;
     const items = o.copy(ids);
-    if (!items || items.length === 0) return;
+    if (!items || items.length === 0) return false;
     held.current = items;
     // The in-memory copy is already made; a producer that throws, or a browser with no clipboard API, costs only
     // the OS write.
@@ -73,6 +73,7 @@ export function useClipboard<TItem>(options: UseClipboardOptions<TItem>): Clipbo
       }
     }
     if (flavors) void writeOsClipboard(flavors);
+    return true;
   }, [opts]);
 
   const paste = useCallback((at?: WorldPoint) => {

@@ -67,8 +67,18 @@ describe('useClipboardOps', () => {
   it('copy with empty selection no-ops; isEmpty stays true', () => {
     const { adapter } = makeAdapter();
     const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => [] }));
-    act(() => { result.current.copy(); });
+    act(() => { expect(result.current.copy()).toBe(false); });
     expect(result.current.isEmpty()).toBe(true);
+  });
+
+  it('copy says whether it took anything: not when the adapter cannot snapshot', () => {
+    const { adapter, seed } = makeAdapter();
+    seed({ id: 'a', x: 0, y: 0 });
+    const { snapshotSelection: _, ...blind } = adapter;
+    const { result } = renderHook(() => useClipboardOps(blind as InsertAdapter<Obj>, { getSelection: () => ['a'] }));
+    act(() => { expect(result.current.copy()).toBe(false); });
+    const { result: seeing } = renderHook(() => useClipboardOps(adapter, { getSelection: () => ['a'] }));
+    act(() => { expect(seeing.current.copy()).toBe(true); });
   });
 
   it('copy given ids copies those rather than the selection', () => {

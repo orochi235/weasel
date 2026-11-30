@@ -65,7 +65,7 @@ export const clipboardCutAction: Action & { requires: string[] } = {
       // What the delete takes: page structure stays, so it is not copied either.
       const taken = withoutPageStructure(deps.scene, ids);
       // Snapshot before removal — `snapshotSelection` reads live nodes.
-      deps.clipboard.copy(taken);
+      if (!deps.clipboard.copy(taken)) return;
       commitDeleteToScene(taken, deps, 'Cut');
     },
   },

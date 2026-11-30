@@ -45,8 +45,8 @@ export interface UseClipboardOpsOptions {
 
 /** Return shape of `useClipboardOps`: imperative `copy`, `paste`, and `isEmpty` functions. */
 export interface UseClipboardOpsReturn {
-  /** Copies `ids`, or the selection when no ids are given. */
-  copy(ids?: readonly string[]): void;
+  /** Copies `ids`, or the selection when no ids are given, and says whether anything was copied. */
+  copy(ids?: readonly string[]): boolean;
   /** Paste at `at` when given; otherwise at the drop point, else the cascade offset. */
   paste(at?: WorldPoint): void;
   isEmpty(): boolean;
