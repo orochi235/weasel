@@ -1,6 +1,6 @@
 # Loupe on LensOverlay Implementation Plan
 
-> **Partly built (2026-11-30).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Tasks 0–10 are built; Task 11 onward is not.
+> **Partly built (2026-11-30).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Tasks 0–11 are built, with Task 12's Step 1; the rest of Task 12 onward is not.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -556,7 +556,7 @@ tests.
 `SourceLoupe.density.test.tsx`, `LoupePainter.test.tsx`). Modify `src/loupe/index.ts`, `src/trial/index.ts` and
 `src/chrome/types.ts`.
 
-- [ ] **Step 1:** For each deleted test, list its cases and point each one to the test that now covers it. Port any
+- [x] **Step 1:** For each deleted test, list its cases and point each one to the test that now covers it. Port any
   case without a new home before deleting. Put the mapping in the commit body.
   - Carried from Task 8's review (2026-11-30). A `<TrialLoupe>` inside a default `<Lab>` gets two magnifiers from one
     toggle: the lab-wide `on` raises every trial's `TrialLoupe` beside the lab's latched lens, and the camera's
@@ -570,11 +570,11 @@ tests.
     to the lens while one is up is not, since `LensOverlay` passes every wheel over a lens through to what lies
     beneath (`useWheelPassThrough`) and binds none itself. Ruled 2026-11-30 (my call, from that existing design): the
     lab's lens keeps passing the wheel through, so that case is retired, not ported. The changeset says so.
-- [ ] **Step 2:** Delete the files and fix the exports. `npm run typecheck:packages -- @weasel-js/labkit` and
+- [x] **Step 2:** Delete the files and fix the exports. `npm run typecheck:packages -- @weasel-js/labkit` and
   `npm run typecheck` must pass.
-- [ ] **Step 3:** `git grep -n "TrialLoupe\|LoupePainter\|CanvasLoupe\|DomLoupe\|SceneLoupe\|SourceLoupe" -- packages apps ':!**/CHANGELOG.md'`
+- [x] **Step 3:** `git grep -n "TrialLoupe\|LoupePainter\|CanvasLoupe\|DomLoupe\|SceneLoupe\|SourceLoupe" -- packages apps ':!**/CHANGELOG.md'`
   prints nothing.
-- [ ] **Step 4: Commit.**
+- [x] **Step 4: Commit.** Landed 2026-11-30 (6c8dd3985a), with Task 12's Step 1; the case mapping is in that commit's body.
 
 ### Task 12: Consumers
 
@@ -582,7 +582,7 @@ tests.
 `TrialLoupe`. Outside the repo: `~/src/agnew/apps/lab/src/ArtLoupe.tsx` and `~/src/transom/src/lightbox/Loupe.tsx`,
 each committed in its own repo.
 
-- [ ] **Step 1:** Rewrite the demo on the default lab loupe, with a `<LensRegion source={canvas}>` around its canvas.
+- [x] **Step 1:** Rewrite the demo on the default lab loupe, with a `<LensRegion source={canvas}>` around its canvas.
   Keep it terse.
 - [ ] **Step 2:** agnew becomes `<LensRegion source={source}>` around its canvas inside a `<Lab>` if it has one, else
   `<LiteLoupe>`. transom's lightbox becomes `<LiteLoupe source={createPixelSource(...)}>`: it is not a lab. Run each
