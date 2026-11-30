@@ -1,7 +1,8 @@
 import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
-import { declaredTables, tableBeside, type Unreadable } from './tables.ts';
+import { join } from 'node:path';
+import { declaredTableFiles, declaredTables, tableBeside, tableFileBeside, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
@@ -76,14 +77,18 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
     keep(live: ReadonlySet<string>) {
       for (const id of uses.keys()) if (!live.has(id)) uses.delete(id);
     },
-    /** Read every table afresh from the recorded uses, and fail on a ref no table holds. */
-    settle(ctx: object) {
+    /**
+     * Read every table afresh from the recorded uses, and fail on a ref no table holds. Gives the files
+     * the tables came from or could, for a watch build to watch.
+     */
+    settle(ctx: object): string[] {
       tables.clear();
       refs.clear();
       // By module id, not transform order, which a bundler does not fix: the same modules write the same bundle.
       const all = [...uses].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, use]) => use);
       const pkgs = new Set(all.flatMap((u) => (u.pkg ? [u.pkg] : [])));
-      for (const t of tablesFrom(new Set(all.flatMap((u) => u.gens)), pkgs)) add(ctx, t);
+      const gens = new Set(all.flatMap((u) => u.gens));
+      for (const t of tablesFrom(gens, pkgs)) add(ctx, t);
       for (const u of all) for (const ref of u.refs) if (!refs.has(ref)) refs.set(ref, u.file);
       for (const [ref, from] of refs) {
         const parts = splitIconRef(ref);
@@ -92,6 +97,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
         if (!table) fail(ctx, `no package in this build provides the icon namespace "${parts.namespace}" (named in ${from})`);
         if (!Object.hasOwn(table.icons, parts.name)) fail(ctx, `icon "${ref}" is not in ${table.owner}'s table (named in ${from})`);
       }
+      return [...[...gens].map(tableFileBeside), ...[...pkgs].flatMap((p) => [join(p, 'package.json'), ...declaredTableFiles(p)])];
     },
     /** The tables a variant holds; in dev the used variant holds every table. */
     variant(ctx: object, variant: string, dev: boolean): IconTable[] {

@@ -257,7 +257,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
           catalog.keep(live);
           library.keep(live);
         }
-        if (app) catalog.settle(this);
+        // A watch build reruns when a table changes, though no module in its graph did.
+        if (app) for (const file of catalog.settle(this)) this.addWatchFile(file);
       },
       vite: {
         configResolved(config) {

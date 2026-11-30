@@ -146,4 +146,12 @@ describe('weaselIcons hooks', () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('watches every table a build read, so a watch build reruns when one changes', async () => {
+    const hooks = rollupHooks();
+    const id = `${src}/hooks-a.ts`;
+    await hooks.transform(naming('fx:dot'), id);
+    hooks.buildEnd(undefined, hooks.ctx([id]));
+    expect(hooks.watched).toContain(join(src, 'icons.table.json'));
+  });
 });

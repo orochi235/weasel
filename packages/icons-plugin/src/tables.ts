@@ -20,9 +20,12 @@ function read(file: string, unreadable?: Unreadable): IconTable | undefined {
   }
 }
 
+/** Where the table beside a generated icons.gen module sits. */
+export const tableFileBeside = (genFile: string) => join(dirname(genFile), 'icons.table.json');
+
 /** The table beside a generated icons.gen module. */
 export function tableBeside(genFile: string, unreadable?: Unreadable): IconTable | undefined {
-  const file = join(dirname(genFile), 'icons.table.json');
+  const file = tableFileBeside(genFile);
   return existsSync(file) ? read(file, unreadable) : undefined;
 }
 
@@ -35,22 +38,27 @@ export function namespaceIn(genFile: string): string | undefined {
   return call?.[1] ?? tableBeside(genFile)?.namespace;
 }
 
-/** Every source table beside an icons.gen under a package's `src`, or under the package itself when it has none. */
-const packageSourceTables = (pkgDir: string, unreadable?: Unreadable) =>
-  sourceTablesUnder(existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir, unreadable);
+const readAll = (files: string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);
+
+/** Every source table file beside an icons.gen under a package's `src`, or under the package itself when it has none. */
+const packageSourceTableFiles = (pkgDir: string) => sourceTableFilesUnder(existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir);
+const packageSourceTables = (pkgDir: string, unreadable?: Unreadable) => readAll(packageSourceTableFiles(pkgDir), unreadable);
 
 /**
- * The table a package directory declares through its `weaselIcons.table` field, or, for a package
- * with a `weaselIcons` field and no built table, every source table it holds.
+ * The table file a package directory declares through its `weaselIcons.table` field, or, for a package
+ * with a `weaselIcons` field and no built table, every source table file it holds.
  */
-export function declaredTables(pkgDir: string, unreadable?: Unreadable): IconTable[] {
+export function declaredTableFiles(pkgDir: string): string[] {
   const pkgFile = join(pkgDir, 'package.json');
   if (!existsSync(pkgFile)) return [];
   const field = (readJson(pkgFile) as { weaselIcons?: { table?: string } }).weaselIcons;
   if (!field) return [];
-  if (field.table && existsSync(join(pkgDir, field.table))) return [read(join(pkgDir, field.table), unreadable) ?? []].flat();
-  return packageSourceTables(pkgDir, unreadable);
+  if (field.table && existsSync(join(pkgDir, field.table))) return [join(pkgDir, field.table)];
+  return packageSourceTableFiles(pkgDir);
 }
+
+/** The tables of {@link declaredTableFiles}. */
+export const declaredTables = (pkgDir: string, unreadable?: Unreadable): IconTable[] => readAll(declaredTableFiles(pkgDir), unreadable);
 
 // A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package.
 const named = (file: string) => existsSync(file) && typeof (readJson(file) as { name?: unknown }).name === 'string';
@@ -72,15 +80,15 @@ const GEN = /^icons\.gen\.[cm]?[jt]sx?$/;
 const SKIP = new Set(['node_modules', 'dist']);
 const OWN_FIXTURES = join(import.meta.dirname, 'fixtures');
 
-/** Every table sitting beside a generated icons.gen anywhere under `dir`, outside `node_modules`, `dist` and this plugin's test fixtures. */
-export function sourceTablesUnder(dir: string, unreadable?: Unreadable): IconTable[] {
-  const out: IconTable[] = [];
+/** The tables of {@link sourceTableFilesUnder}. */
+export const sourceTablesUnder = (dir: string, unreadable?: Unreadable): IconTable[] => readAll(sourceTableFilesUnder(dir), unreadable);
+
+/** Every table file sitting beside a generated icons.gen anywhere under `dir`, outside `node_modules`, `dist` and this plugin's test fixtures. */
+export function sourceTableFilesUnder(dir: string): string[] {
+  const out: string[] = [];
   const walk = (d: string) => {
     const entries = readdirSync(d, { withFileTypes: true });
-    if (entries.some((e) => e.isFile() && GEN.test(e.name)) && existsSync(join(d, 'icons.table.json'))) {
-      const table = read(join(d, 'icons.table.json'), unreadable);
-      if (table) out.push(table);
-    }
+    if (entries.some((e) => e.isFile() && GEN.test(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
     for (const e of entries) {
       const path = join(d, e.name);
       if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES) walk(path);
