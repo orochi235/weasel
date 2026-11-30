@@ -1,7 +1,7 @@
 import { colorLiteralToCss } from '@weasel-js/paint';
+import { getOwn } from '@weasel-js/registry';
 import { colorItemAt, defaultContext, isRamp, rampProperty, type ColorList, type ColorSourceContext } from './colorListItems.ts';
 import { colorSourceCss, colorSourceLiteral } from './colorSource.ts';
-import type { ResolvedTheme } from './resolveTheme.ts';
 
 export {
   colorCount,
@@ -27,7 +27,7 @@ function answered(css: string | null, i: number): string {
  * context's palette, then its theme. Throws on an item nothing answers.
  */
 export function colorAt(list: ColorList, i: number, ctx: ColorSourceContext = defaultContext()): string {
-  if (isRamp(list)) return ctx.resolved[rampProperty(list, i, ctx.theme) as keyof ResolvedTheme];
+  if (isRamp(list)) return answered(getOwn(ctx.resolved as Readonly<Record<string, string>>, rampProperty(list, i, ctx.theme)) ?? null, i);
   const item = colorItemAt(list, i);
   if (typeof item === 'string') return item;
   const literal = colorSourceLiteral(item, ctx);
