@@ -9,6 +9,7 @@ import {
   DEVTOOLS_PROTOCOL, type DevtoolsOverlays, type DevtoolsResult, type PageMessage,
 } from './protocol';
 import { isPanelMessage } from './messageShape';
+import { describeThrown } from './serialize';
 import type { DevtoolsRoot } from './root';
 import type { PageTransport } from './transport';
 
@@ -122,7 +123,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
       try {
         result = answer(root, message, (change) => steer(root, change));
       } catch (err) {
-        return fail(requestId, (err as Error).message);
+        return fail(requestId, err instanceof Error ? err.message : describeThrown(err));
       }
       send({ type: 'result', protocol: DEVTOOLS_PROTOCOL, requestId: message.requestId, result });
     },

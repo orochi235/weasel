@@ -107,6 +107,17 @@ describe('devtools session', () => {
     expect(t.ask({ type: 'get-state', rootId: 'root-x' })).toMatchObject({ type: 'error', message: 'no root "root-x"' });
   });
 
+  it('answers a handler that throws a non-error, or a probe that does, with what it threw', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.root.source.select = () => { throw 'not ready'; };
+    expect(t.ask({ type: 'select', ids: [] })).toMatchObject({ type: 'error', message: 'not ready' });
+    t.root.source.select = () => { throw null; };
+    expect(t.ask({ type: 'select', ids: [] })).toMatchObject({ type: 'error', message: 'null' });
+    t.probes.set('late', () => { throw 'not ready'; });
+    expect(t.result({ type: 'get-state' })).toMatchObject({ probes: { late: '[threw: not ready]' } });
+  });
+
   it('reports state, frame stats and probes', () => {
     const t = setup();
     t.probes.set('answer', () => 42);
