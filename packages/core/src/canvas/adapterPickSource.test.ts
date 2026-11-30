@@ -93,4 +93,28 @@ describe('adapterPickSource', () => {
     const first = adapterPickSource<Pose>(adapter).order()[0];
     expect(adapterPickSource<Pose>(adapter).order()[0]).toBe(first);
   });
+
+  it("picks a composing adapter's child where it is painted, with no getWorldPose", () => {
+    type N = { layer: string; dependsOn?: string[]; derivePath?: unknown };
+    const nodes: Record<string, N> = {
+      frame: { layer: 'main' },
+      child: { layer: 'main' },
+      edge: {
+        layer: 'main', dependsOn: ['child'],
+        derivePath: (_n: unknown, deps: readonly ({ pose: Pose } | undefined)[]) =>
+          ({ kind: 'polyline', points: [{ x: deps[0]!.pose.x, y: deps[0]!.pose.y }, { x: 0, y: 0 }] }),
+      },
+    };
+    const src = adapterPickSource<Pose>({
+      getNode: (id) => nodes[id],
+      getPose: (id) => (id === 'frame' ? { ...POSE, x: 50 } : POSE),
+      getChildren: (id) => (id === null ? ['frame', 'edge'] : id === 'frame' ? ['child'] : []),
+      composePose: (parent, child) => ({ ...child, x: parent.x + child.x, y: parent.y + child.y }),
+    });
+    const order = src.order();
+    const child = order.find((n) => n.id === 'child')!;
+    expect(src.poseOf(child)).toMatchObject({ x: 50 });
+    expect(child.pose).toMatchObject({ x: 50 });
+    expect(src.derivedPathOf?.(order.find((n) => n.id === 'edge')!)).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
+  });
 });
