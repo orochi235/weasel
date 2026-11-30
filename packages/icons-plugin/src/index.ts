@@ -264,7 +264,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         configResolved(config) {
           dev = config.command === 'serve';
           const unreadable = unreadableBy((message) => config.logger.warn(`weasel-icons: ${message}`));
-          if (app && dev) for (const t of reachableTables(config.root, unreadable)) catalog.add(this, t);
+          // Farthest first, since a later table of one namespace and owner wins each glyph both hold.
+          if (app && dev) for (const t of reachableTables(config.root, unreadable).reverse()) catalog.add(this, t);
         },
         configureServer(devServer) {
           if (!app) return;

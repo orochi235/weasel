@@ -154,4 +154,24 @@ describe('weaselIcons hooks', () => {
     hooks.buildEnd(undefined, hooks.ctx([id]));
     expect(hooks.watched).toContain(join(src, 'icons.table.json'));
   });
+
+  it("serves the glyphs of the package copy nearest the app when an outer node_modules holds another", () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      for (const [at, body] of [['node_modules/pkg', 'v1'], ['app/node_modules/pkg', 'v2']] as const) {
+        mkdirSync(join(root, at), { recursive: true });
+        writeFileSync(join(root, at, 'package.json'), JSON.stringify({ name: 'pkg', weaselIcons: { table: './t.json' } }));
+        const icons = { a: { body: `<path id="${body}"/>`, group: 'G', tags: [] } };
+        writeFileSync(join(root, at, 't.json'), JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons }));
+      }
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'root', workspaces: [] }));
+      const [main] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      handler((main!.vite as Record<string, unknown>).configResolved).call({}, { command: 'serve', root: join(root, 'app') });
+      const served = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
+      expect(served).toContain('v2');
+      expect(served).not.toContain('v1');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
