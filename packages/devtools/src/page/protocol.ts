@@ -14,7 +14,8 @@ export type DevtoolsArea = 'scene' | 'selection' | 'view' | 'tool' | 'trace' | '
 /** One mounted `<SceneCanvas>`. */
 export interface DevtoolsRootInfo {
   id: string;
-  /** The canvas's `aria-label`, else its DOM id, else its root id. */
+  /** The canvas's `aria-label` or DOM id, else the nearest `<DevtoolsLabel>`'s value, else the nearest labeled
+   *  ancestor's `aria-label`, else its root id. */
   label: string;
   dimension: '2d' | '3d';
 }
