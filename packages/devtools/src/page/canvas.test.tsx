@@ -9,6 +9,7 @@ import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { DEVTOOLS_PROTOCOL, type PageMessage, type PanelMessage } from './protocol';
 import { createInPageTransports } from './transport';
 import { devtools } from './attach';
+import { createDevtoolsHook } from './hook';
 import * as presets from '@weasel-js/editing/presets';
 
 type D = { color: string };
@@ -187,6 +188,36 @@ describe('the devtools contribution on a SceneCanvas', () => {
     const labels = window.__weaselDevtools__!.roots().map((r) => r.label);
     expect(labels).toContain('Trial one');
     expect(labels).not.toContain('Content');
+  });
+
+  it('announces a root again when only its label changes', async () => {
+    let rename: (name: string) => void = () => {};
+    function Renamed() {
+      const [name, setName] = useState('Trial one');
+      rename = setName;
+      const s = useScene<D, L, P>({ systemLayers: [{ id: 'main' }], initial: [] });
+      return <DevtoolsLabel value={name}><SceneCanvas scene={s} width={50} height={50} /></DevtoolsLabel>;
+    }
+    const { container } = render(<WithDevtools><Renamed /></WithDevtools>);
+    const hook = window.__weaselDevtools__!;
+    const flushes: Array<() => void> = [];
+    const { page, panel } = createInPageTransports();
+    const connected = createDevtoolsHook({ schedule: (f) => flushes.push(f) });
+    const unregister = connected.register(hook.roots().map((r) => hook.root(r.id)!).find((r) => r.info().label === 'Trial one')!);
+    const close = connected.connect(page);
+    const heard: PageMessage[] = [];
+    panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    const added = () => heard.filter((m) => m.type === 'root-added').map((m) => m.type === 'root-added' && m.root.label);
+    act(() => { rename('Trial two'); });
+    for (const f of flushes.splice(0)) f();
+    expect(added()).toEqual(['Trial two']);
+    container.querySelector('canvas')!.setAttribute('aria-label', 'Board');
+    await vi.waitFor(() => expect(flushes.length).toBeGreaterThan(0));
+    for (const f of flushes.splice(0)) f();
+    expect(added()).toEqual(['Trial two', 'Board']);
+    close();
+    unregister();
   });
 
   it('leaves the root out when the canvas unmounts', () => {

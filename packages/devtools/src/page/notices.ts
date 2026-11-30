@@ -27,7 +27,6 @@ export function createNotices(
   };
   const pending = new Map<string, Set<DevtoolsArea>>();
   let scheduled = false;
-
   const flush = (): void => {
     scheduled = false;
     // Taken whole first: a send can change a root again, and that change belongs to the next flush.
@@ -41,9 +40,21 @@ export function createNotices(
         announced.set(rootId, key);
         send({ type: 'root-added', protocol: DEVTOOLS_PROTOCOL, root: root.info() });
       }
+      if (areas.size === 0) continue;
       const versions: Partial<Record<DevtoolsArea, number>> = {};
       for (const area of areas) versions[area] = root.version(area);
       send({ type: 'changed', protocol: DEVTOOLS_PROTOCOL, rootId, areas: versions });
+    }
+  };
+
+  /** Queue `rootId` for the next flush, which rechecks its info, with `area` among its changes if given. */
+  const queue = (rootId: string, area?: DevtoolsArea): void => {
+    let areas = pending.get(rootId);
+    if (!areas) pending.set(rootId, (areas = new Set()));
+    if (area) areas.add(area);
+    if (!scheduled) {
+      scheduled = true;
+      schedule(flush);
     }
   };
 
@@ -54,16 +65,9 @@ export function createNotices(
       const releaseTrace = root.source.trace.watch();
       const releaseCoords = root.source.coords.watch();
       const releaseHistory = root.source.history?.watch();
-      const off = root.subscribe((area) => {
-        let areas = pending.get(root.id);
-        if (!areas) pending.set(root.id, (areas = new Set()));
-        areas.add(area);
-        if (!scheduled) {
-          scheduled = true;
-          schedule(flush);
-        }
-      });
-      following.set(root.id, () => { releaseTrace(); releaseCoords(); releaseHistory?.(); off(); });
+      const off = root.subscribe((area) => queue(root.id, area));
+      const offInfo = root.subscribeInfo(() => queue(root.id));
+      following.set(root.id, () => { releaseTrace(); releaseCoords(); releaseHistory?.(); off(); offInfo(); });
     },
     unfollow(rootId) {
       following.get(rootId)?.();

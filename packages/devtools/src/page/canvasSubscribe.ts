@@ -51,7 +51,7 @@ function subscribeInspection(i: CanvasInspection, listener: (area: DevtoolsArea)
     listener('registry');
   };
   const offs = [
-    i.subscribe(listener),
+    i.subscribe((change) => { if (change !== 'label') listener(change); }),
     actions?.subscribe(() => listener('registry')),
     registry.subscribe?.(onDeps),
   ];
@@ -71,4 +71,30 @@ export function subscribeCanvas(
     listener('registry');
   });
   return () => { offView(); offInspection(); };
+}
+
+/** Call `listener` whenever the name `el` is listed under may have changed: an `aria-label` or `id` on it or an
+ *  ancestor. Returns the stop. */
+function watchLabelAttributes(el: HTMLElement | null, listener: () => void): () => void {
+  if (!el || typeof MutationObserver === 'undefined') return () => {};
+  const observer = new MutationObserver((records) => {
+    if (records.some((r) => r.target.contains(el))) listener();
+  });
+  observer.observe(el.ownerDocument.documentElement, { subtree: true, attributes: true, attributeFilter: ['aria-label', 'id'] });
+  return () => observer.disconnect();
+}
+
+/** Hear that a canvas's label or dimension may have changed. Returns the unsubscribe. */
+export function subscribeCanvasInfo(
+  api: CanvasExtensionApi,
+  deps: ContributionDepReader,
+  listener: () => void,
+): () => void {
+  const offs = [
+    bindInspection(deps, (i) => i.subscribe((change) => { if (change === 'label') listener(); }), listener),
+    // A 3D camera's dep coming or going changes the dimension.
+    deps.subscribe?.(listener),
+    watchLabelAttributes(api.element, listener),
+  ];
+  return () => { for (const off of offs) off?.(); };
 }

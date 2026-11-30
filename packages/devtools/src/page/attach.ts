@@ -10,7 +10,7 @@ import type {
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
 import { followRing, followTrace } from './followRing';
-import { bindInspection, subscribeCanvas } from './canvasSubscribe';
+import { bindInspection, subscribeCanvas, subscribeCanvasInfo } from './canvasSubscribe';
 import { recordHistory } from './history';
 import type { DevtoolsHistoryRecord, DevtoolsOverlays } from './protocol';
 import { describeRegistry } from './registry';
@@ -93,6 +93,7 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
       });
     },
     subscribe: (listener) => subscribeCanvas(api, deps, listener),
+    subscribeInfo: (listener) => subscribeCanvasInfo(api, deps, listener),
     history,
     get probes() { return inspection()?.probes ?? NO_PROBES; },
   };

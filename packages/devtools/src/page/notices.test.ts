@@ -4,19 +4,23 @@ import { createNotices } from './notices';
 import type { DevtoolsArea, PageMessage } from './protocol';
 import type { DevtoolsRoot } from './root';
 
-function fakeRoot(): DevtoolsRoot & { change(area: DevtoolsArea): void; dimension: '2d' | '3d' } {
+function fakeRoot(): DevtoolsRoot & { change(area: DevtoolsArea): void; renamed(): void; dimension: '2d' | '3d'; label: string } {
   const changes = createEmitter<[area: DevtoolsArea]>();
+  const infos = createEmitter();
   const versions = { scene: 0, selection: 0, view: 0, tool: 0, trace: 0, registry: 0, history: 0 };
   const watch = () => () => {};
   return {
     id: 'r',
     source: { trace: { watch }, coords: { watch } } as unknown as DevtoolsRoot['source'],
     dimension: '2d',
-    info() { return { id: 'r', label: 'r', dimension: this.dimension }; },
+    label: 'r',
+    info() { return { id: 'r', label: this.label, dimension: this.dimension }; },
     probes: new Map(),
     version: (area) => versions[area],
     notify: () => {},
     subscribe: changes.subscribe,
+    subscribeInfo: infos.subscribe,
+    renamed() { infos.emit(); },
     change(area) {
       versions[area]++;
       changes.emit(area);
@@ -52,5 +56,17 @@ describe('createNotices', () => {
     root.dimension = '3d';
     root.change('scene');
     expect(sent.slice(1)).toMatchObject([{ type: 'root-added', root: { id: 'r', dimension: '3d' } }, { type: 'changed' }]);
+  });
+});
+
+describe('createNotices, on a root whose label changes alone', () => {
+  it('announces the root again with no changed areas', () => {
+    const root = fakeRoot();
+    const sent: PageMessage[] = [];
+    const notices = createNotices(() => root, (f) => f(), (m) => sent.push(m));
+    notices.follow(root);
+    root.label = 'renamed';
+    root.renamed();
+    expect(sent).toEqual([expect.objectContaining({ type: 'root-added', root: expect.objectContaining({ label: 'renamed' }) })]);
   });
 });

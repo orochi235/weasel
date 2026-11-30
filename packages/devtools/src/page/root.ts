@@ -32,6 +32,8 @@ export interface DevtoolsRootSource {
   registry?(): DevtoolsRegistry;
   /** Hear the changes the source reports itself, by area, while something listens to the root. Returns the unsubscribe. */
   subscribe?(listener: (area: DevtoolsArea) => void): () => void;
+  /** Hear that what `label` or `dimension` reads may have changed. Returns the unsubscribe. */
+  subscribeInfo?(listener: () => void): () => void;
   /** Name-keyed values `get-state` reads. */
   probes?: ReadonlyMap<string, () => unknown>;
   /** The scene's history steps. Absent, `get-history` is refused. */
@@ -50,6 +52,8 @@ export interface DevtoolsRoot {
   notify(area: DevtoolsArea): void;
   /** Hear each change, with the area. Returns the unsubscribe. */
   subscribe(listener: (area: DevtoolsArea) => void): () => void;
+  /** Hear that {@link DevtoolsRoot.info} may answer differently. Returns the unsubscribe. */
+  subscribeInfo(listener: () => void): () => void;
 }
 
 let nextId = 1;
@@ -115,6 +119,7 @@ export function createDevtoolsRoot(source: DevtoolsRootSource): DevtoolsRoot {
     get probes() { return source.probes ?? NO_PROBES; },
     version: (area) => versions[area],
     notify,
+    subscribeInfo: (listener) => source.subscribeInfo?.(listener) ?? (() => {}),
     subscribe(listener) {
       const off = listeners.subscribe(listener);
       if (!detach) attach();
