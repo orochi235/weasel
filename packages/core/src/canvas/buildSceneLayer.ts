@@ -10,8 +10,8 @@ import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath';
 import { withoutInheritedFrame } from './derivedPath';
-import { composeWorldPose, type PoseAdapter } from 'core/scene/composeFrame';
-import { definesFrame } from 'core/scene/effectivePose';
+import { composedReads } from './adapterWorldPose';
+import { hidesSubtree } from 'core/scene/nodeGates';
 import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { Rect } from '@weasel-js/geom';
 import { debugSinkFrom } from './drawEnvelope';
@@ -146,27 +146,13 @@ function withAdapterDerivedPaths<TNode extends { id: string }, TPose>(
 /** What deriving reads of `adapter` when `toPose` says where each node is: the local pose, which a
  *  composing adapter folds up the parent chain as the walk does, so a dependency is read where it is drawn. */
 function toPoseReads<TNode extends { id: string }, TPose>(
-  adapter: HierarchicalAdapter<TNode, TPose> & { getParent?(id: string): string | null },
+  adapter: HierarchicalAdapter<TNode, TPose>,
   toPose: (obj: TNode) => TPose,
 ): DerivingAdapter<TPose> {
-  const getPose = (id: string): TPose => {
+  return composedReads(adapter, (id) => {
     const obj = adapter.getNode(id);
     return obj ? toPose(obj) : adapter.getPose(id);
-  };
-  const reads = { getNode: (id: string) => adapter.getNode(id), getPose, getChildren: (id: string | null) => adapter.getChildren(id) };
-  const compose = adapter.composePose?.bind(adapter);
-  if (compose === undefined) return reads;
-  const frames: PoseAdapter<TPose> = {
-    getPose,
-    getParent: (id) => adapter.getParent?.(id)
-      ?? (adapter.getNode(id) as { parent?: string | null } | undefined)?.parent ?? null,
-    definesFrame: (id) => {
-      const obj = adapter.getNode(id);
-      return obj === undefined || definesFrame(obj as never);
-    },
-    ...(adapter.childFrame ? { childFrame: adapter.childFrame.bind(adapter) } : {}),
-  };
-  return { ...reads, getWorldPose: (id) => composeWorldPose(frames, id, compose) };
+  });
 }
 
 /**
@@ -215,29 +201,19 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
     if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
     return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
   };
+  const walked = adapter && cfg.toPose ? withPoses(adapter, toPose) : adapter;
   return {
     id: slot?.id ?? 'scene',
     label: slot ? `Scene: ${slot.forLayer}` : 'Scene',
     draw: (data, view, dims) => {
       const debugSink = debugSinkFrom(data);
       const hidden = hideIds();
-      const a = adapter;
-      if (a && cfg.objects === undefined) {
+      if (walked && cfg.objects === undefined) {
         const filteredDrawOne = (obj: TNode, pose: TPose, v: View, rung?: string): DrawCommand[] =>
           (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink));
-        // Honor cfg.toPose on the hierarchical path by shimming getPose on the adapter,
-        // over the adapter rather than a copy of it, so a class's prototype methods stay reachable.
-        const hierarchicalAdapter = cfg.toPose
-          ? Object.assign(Object.create(a) as typeof a, {
-              getPose: (id: string) => {
-                const obj = a.getNode(id);
-                return obj ? toPose(obj) : a.getPose(id);
-              },
-            })
-          : a;
         // World-space commands; drawLayers wraps in viewToMat3 automatically.
         const tree = buildSceneTree(
-          hierarchicalAdapter as unknown as Parameters<typeof buildSceneTree>[0],
+          walked as unknown as Parameters<typeof buildSceneTree>[0],
           filteredDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
           view,
           slot?.forLayer,
@@ -256,12 +232,13 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const culled = culledIn(view, dims);
       const lod = lodFor(dims);
       for (const obj of cfg.objects ?? []) {
-        if (hidden && hidden.has(obj.id)) continue;
-        const pose: TPose = toPose(obj);
-        const pick = lod.pick(obj as TNode & LadderNode, pose, view) ?? null;
+        if ((hidden && hidden.has(obj.id)) || hidesSubtree(obj as { hidden?: boolean })) continue;
+        // One pose for its rung, its cull and its paint, as the tree walk has.
+        const at = drawnAt(obj, toPose(obj));
+        const pick = lod.pick(obj as TNode & LadderNode, at, view) ?? null;
         if (pick?.rung === 'none') continue;
-        const at = drawnAt(obj, pose);
-        if (culled?.(obj, at)) continue;
+        // The cull bounds the full paint, not a coarser rung's.
+        if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
         for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink)) children.push(cmd);
       }
       lod.end();
@@ -271,11 +248,31 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   };
 }
 
+/** `a` with `getPose` answering `toPose`, every other call forwarded to `a` itself, so a class
+ *  adapter's methods keep their own receiver. */
+function withPoses<TNode extends { id: string }, TPose>(
+  a: HierarchicalAdapter<TNode, TPose>,
+  toPose: (obj: TNode) => TPose,
+): HierarchicalAdapter<TNode, TPose> {
+  return {
+    getLayers: () => a.getLayers(),
+    getNode: (id) => a.getNode(id),
+    getChildren: (id) => a.getChildren(id),
+    getPose: (id) => {
+      const obj = a.getNode(id);
+      return obj ? toPose(obj) : a.getPose(id);
+    },
+    ...(a.composePose ? { composePose: a.composePose.bind(a) } : {}),
+    ...(a.childFrame ? { childFrame: a.childFrame.bind(a) } : {}),
+    ...(a.pickIdOf ? { pickIdOf: a.pickIdOf.bind(a) } : {}),
+  };
+}
+
 /** Record a painted node's box, and its origin: the pose's corner, else the box's. */
 function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | null): void {
   if (b) sink.recordBounds(id, { x: b.x, y: b.y, width: b.width, height: b.height });
-  const ox = (pose as { x?: number }).x ?? (b ? b.x : 0);
-  const oy = (pose as { y?: number }).y ?? (b ? b.y : 0);
+  const ox = (pose as { x?: number } | null | undefined)?.x ?? (b ? b.x : 0);
+  const oy = (pose as { y?: number } | null | undefined)?.y ?? (b ? b.y : 0);
   sink.recordOrigin(id, { x: ox, y: oy });
 }
 

@@ -31,7 +31,7 @@ describe('watchThemeOf', () => {
     outer.setAttribute('data-wzl-mode', 'dark');
     await Promise.resolve();
     expect(fn).toHaveBeenCalledTimes(1);
-    el.setAttribute('data-unrelated', 'x');
+    el.setAttribute('aria-busy', 'true');
     await Promise.resolve();
     expect(fn).toHaveBeenCalledTimes(1);
     stop();
@@ -134,5 +134,92 @@ describe('watchThemeOf', () => {
     stop();
     outer.remove();
     aside.remove();
+  });
+
+  it('hears a theme attribute of any name on an element above, not only a data-wzl- one', async () => {
+    const outer = document.createElement('div');
+    const el = document.createElement('div');
+    outer.append(el);
+    document.body.append(outer);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    outer.setAttribute('data-theme', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    el.setAttribute('width', '300');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    stop();
+    outer.remove();
+  });
+
+  it('hears an inline color-scheme change, which light-dark() tokens follow', async () => {
+    const outer = document.createElement('div');
+    const el = document.createElement('div');
+    outer.append(el);
+    document.body.append(outer);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    outer.style.colorScheme = 'dark';
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    stop();
+    outer.remove();
+  });
+
+  it('does not hear the surface size the canvas writes inline as it resizes', async () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    el.style.setProperty('--wzl-surface-width', '100px');
+    el.style.setProperty('--wzl-surface-height', '80px');
+    await Promise.resolve();
+    expect(fn).not.toHaveBeenCalled();
+    stop();
+    el.remove();
+  });
+
+  it('follows the element when it is replaced by one under other ancestors', async () => {
+    const first = document.createElement('div');
+    const el = document.createElement('div');
+    first.append(el);
+    document.body.append(first);
+    const ref: { current: Element | null } = { current: el };
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => ref.current, fn);
+    const second = document.createElement('div');
+    const next = document.createElement('div');
+    second.append(next);
+    document.body.append(second);
+    el.remove();
+    ref.current = next;
+    await Promise.resolve();
+    const heard = fn.mock.calls.length;
+    second.setAttribute('data-wzl-mode', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(heard + 1);
+    first.setAttribute('data-wzl-mode', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(heard + 1);
+    stop();
+    first.remove();
+    second.remove();
+  });
+
+  it('hears a stylesheet rewritten inside a shadow root the element sits in', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    const sheet = document.createElement('style');
+    const el = document.createElement('div');
+    root.append(sheet, el);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    sheet.textContent = ':host { --wzl-accent: #f00; }';
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    stop();
+    host.remove();
   });
 });

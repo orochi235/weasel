@@ -28,7 +28,7 @@ export interface GestureReasonProps {
   /** The canvas whose paints re-place the tag, so it follows a camera that moves with no gesture
    *  publishing: the surface's or a `<CanvasView>`'s. */
   canvasApi?: Pick<CanvasExtensionApi, 'subscribeFrame'> | null;
-  /** Place the surface's reason beside the pointer's own client point rather than through `viewRef`: for a
+  /** Place every reason beside the pointer's own client point rather than through a camera: for a
    *  canvas that converts client points through a `clientToWorld` of its own, which has no inverse. */
   atPointer?: boolean;
 }
@@ -53,22 +53,29 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPoi
   const pointerRef = useRef<readonly [number, number] | null>(null);
   useEffect(() => {
     if (!atPointer) return;
-    // Capture, so the point is current before the canvas's own handler moves the gesture.
-    const onMove = (e: PointerEvent) => { pointerRef.current = [e.clientX, e.clientY]; };
-    document.addEventListener('pointermove', onMove, true);
-    return () => document.removeEventListener('pointermove', onMove, true);
+    // Capture, so the point is current before the canvas's own handler starts or moves the gesture.
+    const onPointer = (e: PointerEvent) => { pointerRef.current = [e.clientX, e.clientY]; };
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('pointermove', onPointer, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('pointermove', onPointer, true);
+    };
   }, [atPointer]);
   const registry = useOptionalViewRegistry();
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);
   useEffect(() => {
     const sources: Source[] = [];
+    // A view's map to the canvas goes through the surface's clientToWorld too, so it has no inverse either.
+    const toClient = (toCanvas: (x: number, y: number) => { x: number; y: number }): Source['toClient'] =>
+      atPointer ? () => pointerRef.current : throughCanvas(toCanvas);
     if (dispatcher) {
-      sources.push({ dispatcher, toClient: atPointer ? () => pointerRef.current : throughCanvas((x, y) => {
+      sources.push({ dispatcher, toClient: toClient((x, y) => {
         const [sx, sy] = worldToScreen(x, y, viewToTransform(viewRef.current));
         return { x: sx, y: sy };
       }) });
     }
-    for (const r of registry?.list() ?? []) sources.push({ dispatcher: r.target.dispatcher, toClient: throughCanvas(r.worldToCanvas) });
+    for (const r of registry?.list() ?? []) sources.push({ dispatcher: r.target.dispatcher, toClient: toClient(r.worldToCanvas) });
     if (sources.length === 0) return;
     const read = () => {
       const canvas = canvasRef.current;
@@ -105,7 +112,8 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPoi
 }
 
 /**
- * Puts a `position: fixed` element `OFFSET` of its own pixels below and right of a client point.
+ * Puts a `position: fixed` element `OFFSET` of its own pixels below and right of a client point, or
+ * above or left of it where that side would run past the window's edge.
  * A transformed ancestor makes itself the element's containing block, so `left`/`top` are read in
  * that ancestor's offset, scaled frame: the element is measured at two positions to find that frame,
  * since a scale read off `offsetWidth` is rounded. The pointer moves it every frame; nothing but an
@@ -121,5 +129,19 @@ function placeFixedAt(el: HTMLElement, x: number, y: number): void {
   const origin = at(0, 0);
   const kx = (far.left - origin.left) / PROBE || 1;
   const ky = (far.top - origin.top) / PROBE || 1;
-  at((x - origin.left) / kx + OFFSET, (y - origin.top) / ky + OFFSET);
+  const root = document.documentElement;
+  const left = beside(x, origin.left, kx, origin.width, root.clientWidth || window.innerWidth);
+  const top = beside(y, origin.top, ky, origin.height, root.clientHeight || window.innerHeight);
+  at(left, top);
+}
+
+/**
+ * Where on one axis, in the frame `origin + k·v`, an element `size` client px long goes beside the
+ * client point `p`: after it, or before it when after would pass `limit`, and never before 0.
+ */
+function beside(p: number, origin: number, k: number, size: number, limit: number): number {
+  const after = (p - origin) / k + OFFSET;
+  if (origin + after * k + size <= limit) return after;
+  const before = (p - origin) / k - OFFSET - size / Math.abs(k);
+  return Math.max(before, -origin / k);
 }

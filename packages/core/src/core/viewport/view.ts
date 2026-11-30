@@ -12,6 +12,9 @@ import { warnInvalidView } from './zoomBounds';
  */
 export type { View };
 
+/** The camera that maps world to screen unchanged: no pan, unit scale. */
+export const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 /** A zoom factor: a `number` applies to both axes, a `{x, y}` vector per axis. */
 export type ZoomFactor = number | { x: number; y: number };
 

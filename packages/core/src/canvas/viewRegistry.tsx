@@ -11,7 +11,7 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from 'reac
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { LayerHit } from 'affordances/types';
 import type { ChromeState } from 'core/selection/chromeState';
-import type { View } from 'core/viewport/view';
+import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import type { ViewportLayer } from 'domains/viewports/viewportLayer';
 import type { DispatcherViewTarget } from '@weasel-js/routing/internal';
 import { createViewResolver, viewContains, type ViewResolver } from 'domains/viewports/viewResolver';
@@ -286,6 +286,3 @@ function nestedOrder(sorted: readonly ViewRegistration[]): ViewRegistration[] {
 
 /** The `Dims` a surface reports before it has measured itself. */
 export const UNMEASURED_DIMS: Dims = { width: 0, height: 0 };
-
-/** The camera a view resolves against before its surface attaches. */
-export const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

@@ -2,7 +2,8 @@
  * The reason tag sits beside the pointer on a canvas under a transformed
  * ancestor, which becomes the containing block of the tag's `position: fixed`.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { page as browser } from 'vitest/browser';
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -59,6 +60,9 @@ async function shownUnder(transform: string) {
 }
 
 describe('GestureReason under a transformed ancestor', () => {
+  // Wide enough that the tag never reaches the window's edge, where it flips to the pointer's other side.
+  beforeAll(() => browser.viewport(1400, 900));
+
   it.each(['none', 'scale(0.5)', 'translate(17px, 9px) scale(1.5)'])('sits just below and right of the pointer under %s', async (transform) => {
     const { tag, pointer, k } = await shownUnder(transform);
     expect(tag.left).toBeCloseTo(pointer.x + 14 * k, 0);

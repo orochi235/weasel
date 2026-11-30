@@ -34,6 +34,8 @@ export interface DevHudsProps {
   pickEvery: (world: WorldPoint, viewId: string | null) => readonly string[];
   /** The id a bare click at this point, in `viewId`'s view, would select. */
   pickBest: (world: WorldPoint, viewId: string | null) => string | null;
+  /** The scene's version, so the pick list follows an edit under a still pointer. */
+  version: () => unknown;
 }
 
 export function DevHuds(props: DevHudsProps) {
@@ -85,6 +87,7 @@ export function DevHuds(props: DevHudsProps) {
           toWorld={toWorld}
           pickEvery={pickEvery}
           pickBest={pickBest}
+          version={props.version}
         />
       )}
       {modality && (

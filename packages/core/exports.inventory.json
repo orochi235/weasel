@@ -194,6 +194,7 @@
     "CommitSelection": "type",
     "CommitSelectionMethods": "type",
     "CommonAffordanceScratch": "type",
+    "ComposingAdapter": "type",
     "CompositeOp": "type",
     "ComputeSliceOpsArgs": "type",
     "ComputeSliceResult": "type",

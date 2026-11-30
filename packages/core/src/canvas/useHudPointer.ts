@@ -18,7 +18,8 @@ export interface HudPointer {
 /**
  * Call `onPoint` with where the pointer is: on every `document` pointermove, and on any frame
  * where the same client point converts somewhere else, since a camera can pan, zoom or
- * animate under a still pointer. The pointer counts as over the canvas inside its layout box,
+ * animate under a still pointer, or where `version` answers something new, since what lies under the
+ * point can change while neither moves. The pointer counts as over the canvas inside its layout box,
  * the box the default conversion measures from.
  */
 export function useHudPointer(
@@ -26,18 +27,22 @@ export function useHudPointer(
   viewRef: React.RefObject<View>,
   toWorld: ((clientX: number, clientY: number) => [number, number]) | undefined,
   onPoint: (at: HudPointer) => void,
+  version?: () => unknown,
 ): void {
   const toWorldRef = useLatest(toWorld);
   const onPointRef = useLatest(onPoint);
   const clientRef = useRef<{ x: number; y: number } | null>(null);
-  const lastRef = useRef<HudPointer | null>(null);
+  const versionRef = useLatest(version);
+  const lastRef = useRef<{ at: HudPointer; version: unknown } | null>(null);
 
   const update = (force: boolean): void => {
     const client = clientRef.current;
     if (!client) return;
     const at = pointerAt(canvasRef.current, viewRef.current, toWorldRef.current, client);
-    if (!force && samePointer(lastRef.current, at)) return;
-    lastRef.current = at;
+    const v = versionRef.current?.();
+    const last = lastRef.current;
+    if (!force && last && v === last.version && samePointer(last.at, at)) return;
+    lastRef.current = { at, version: v };
     onPointRef.current(at);
   };
   const updateRef = useLatest(update);
@@ -75,7 +80,7 @@ function pointerAt(
   return { client, world: { x, y }, inCanvas };
 }
 
-function samePointer(a: HudPointer | null, b: HudPointer): boolean {
-  return a !== null && a.inCanvas === b.inCanvas && a.client.x === b.client.x && a.client.y === b.client.y
+function samePointer(a: HudPointer, b: HudPointer): boolean {
+  return a.inCanvas === b.inCanvas && a.client.x === b.client.x && a.client.y === b.client.y
     && a.world?.x === b.world?.x && a.world?.y === b.world?.y;
 }

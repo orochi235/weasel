@@ -27,13 +27,94 @@ describe('adapterPickSource', () => {
     expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['a']);
   });
 
-  it('lets the asking view say which layers it paints', () => {
+  it("asks the view's layer gate after the adapter's own visible, never instead of it", () => {
+    const nodes: Record<string, object> = { a: { layer: 'main' }, b: { layer: 'off' }, c: { layer: 'viewOff' } };
     const src = adapterPickSource<Pose>({
-      getLayers: () => [{ id: 'off', visible: false }],
-      getNode: () => ({ layer: 'off' }),
+      getLayers: () => [{ id: 'main', visible: true }, { id: 'off', visible: false }, { id: 'viewOff', visible: true }],
+      getNode: (id) => nodes[id],
       getPose: () => POSE,
-      getChildren: (id) => (id === null ? ['b'] : []),
-    }, { layerIsPainted: () => true });
-    expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['b']);
+      getChildren: (id) => (id === null ? ['a', 'b', 'c'] : []),
+    }, { layerIsPainted: (layer) => layer !== 'viewOff' });
+    expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['a']);
+  });
+
+  it('locks a node on a locked layer, with its subtree, but not a page on one', () => {
+    const nodes: Record<string, object> = { a: { layer: 'bg' }, kid: { layer: 'main' }, page: { layer: 'bg', page: {} }, free: { layer: 'main' } };
+    const src = adapterPickSource<Pose>({
+      getLayers: () => [{ id: 'bg', visible: true, locked: true }, { id: 'main', visible: true }],
+      getNode: (id) => nodes[id],
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['a', 'page', 'free'] : id === 'a' ? ['kid'] : []),
+    });
+    const order = src.order();
+    expect(Object.fromEntries(order.map((n) => [n.id, src.isLocked?.(n)]))).toEqual({ a: true, kid: true, page: false, free: false });
+  });
+
+  it('orders candidates back-to-front by layer, as the canvas paints them', () => {
+    const nodes: Record<string, object> = { a: { layer: 'ui' }, b: { layer: 'base' } };
+    const src = adapterPickSource<Pose>({
+      getLayers: () => [{ id: 'base', visible: true }, { id: 'ui', visible: true }],
+      getNode: (id) => nodes[id],
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['a', 'b'] : []),
+    });
+    expect(src.order().map((n) => n.id)).toEqual(['b', 'a']);
+  });
+
+  it('walks each node once when the tree reports a cycle', () => {
+    const src = adapterPickSource<Pose>({
+      getNode: () => ({ layer: 'main' }),
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['a'] : id === 'a' ? ['b'] : ['a']),
+    });
+    expect(src.order().map((n) => n.id)).toEqual(['a', 'b']);
+  });
+
+  it("reads hidden and locked through a node's own accessors", () => {
+    class Flagged {
+      constructor(readonly layer: string, private readonly flags: { hidden?: boolean; locked?: boolean }) {}
+      get hidden() { return this.flags.hidden === true; }
+      get locked() { return this.flags.locked === true; }
+    }
+    const nodes: Record<string, Flagged> = { gone: new Flagged('main', { hidden: true }), held: new Flagged('main', { locked: true }) };
+    const src = adapterPickSource<Pose>({
+      getNode: (id) => nodes[id],
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['gone', 'held'] : []),
+    });
+    const order = src.order();
+    expect(order.map((n) => n.id)).toEqual(['held']);
+    expect(src.isLocked?.(order[0]!)).toBe(true);
+  });
+
+  it('hands back the same candidate for an unchanged node across walks, so its memoized shape is kept', () => {
+    const nodes: Record<string, object> = { a: { layer: 'main', data: {} } };
+    const adapter = { getNode: (id: string) => nodes[id], getPose: () => POSE, getChildren: (id: string | null) => (id === null ? ['a'] : []) };
+    const first = adapterPickSource<Pose>(adapter).order()[0];
+    expect(adapterPickSource<Pose>(adapter).order()[0]).toBe(first);
+  });
+
+  it("picks a composing adapter's child where it is painted, with no getWorldPose", () => {
+    type N = { layer: string; dependsOn?: string[]; derivePath?: unknown };
+    const nodes: Record<string, N> = {
+      frame: { layer: 'main' },
+      child: { layer: 'main' },
+      edge: {
+        layer: 'main', dependsOn: ['child'],
+        derivePath: (_n: unknown, deps: readonly ({ pose: Pose } | undefined)[]) =>
+          ({ kind: 'polyline', points: [{ x: deps[0]!.pose.x, y: deps[0]!.pose.y }, { x: 0, y: 0 }] }),
+      },
+    };
+    const src = adapterPickSource<Pose>({
+      getNode: (id) => nodes[id],
+      getPose: (id) => (id === 'frame' ? { ...POSE, x: 50 } : POSE),
+      getChildren: (id) => (id === null ? ['frame', 'edge'] : id === 'frame' ? ['child'] : []),
+      composePose: (parent, child) => ({ ...child, x: parent.x + child.x, y: parent.y + child.y }),
+    });
+    const order = src.order();
+    const child = order.find((n) => n.id === 'child')!;
+    expect(src.poseOf(child)).toMatchObject({ x: 50 });
+    expect(child.pose).toMatchObject({ x: 50 });
+    expect(src.derivedPathOf?.(order.find((n) => n.id === 'edge')!)).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
   });
 });

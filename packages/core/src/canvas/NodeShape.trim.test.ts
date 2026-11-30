@@ -88,6 +88,15 @@ describe('shapeCoversPoint under a stroke trim', () => {
     expect(shapeCoversPoint(n, pose, 10, 0)).toBe(false);
   });
 
+  it('starts a rect flipped by a resize at its stored corner, turned or not', () => {
+    for (const rotation of [undefined, 1e-9]) {
+      const pose: Pose = { x: 100, y: 0, width: -100, height: 50, ...(rotation === undefined ? {} : { rotation }) };
+      const n = node({ fill: null, stroke: stroke({ trim: { end: { length: 25 } } }) }, pose);
+      expect(shapeCoversPoint(n, pose, 90, -0.9, { tolerance: 0 })).toBe(true);
+      expect(shapeCoversPoint(n, pose, 10, -0.9, { tolerance: 0 })).toBe(false);
+    }
+  });
+
   it('keeps the head at the window end grabbable', () => {
     const marked = lineNode(stroke({ markerEnd: 'arrow', trim: { end: 0.5 } }));
     const plain = lineNode(stroke({ trim: { end: 0.5 } }));

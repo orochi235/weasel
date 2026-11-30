@@ -6,14 +6,14 @@
 import { useCallback, useEffect } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Dims } from 'core/layers/render';
-import { normalizeView, type View } from 'core/viewport/view';
+import { IDENTITY_VIEW, normalizeView, type View } from 'core/viewport/view';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
 import { aimRectOf, isRectAim, rectAim, viewForAim, type AimRect, type ViewAim } from 'domains/viewports/aim';
 import { useCanvasView, type CanvasViewState } from './useCanvasView';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
 import type { useViewNesting } from './useViewNesting';
-import { IDENTITY_VIEW, UNMEASURED_DIMS, type ViewRegistry } from './viewRegistry';
+import { UNMEASURED_DIMS, type ViewRegistry } from './viewRegistry';
 
 /** `held` carried by the camera move that turns the world rect `from` into `to`: panned and scaled
  *  with it, so the aim keeps its own shape rather than taking the frame's, and flipped as `to` is. */

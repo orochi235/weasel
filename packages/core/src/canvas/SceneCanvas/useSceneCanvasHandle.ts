@@ -3,7 +3,8 @@ import { assignRef } from '@weasel-js/react';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
 import type { CanvasViewProps } from '../CanvasView';
 import type { CanvasExtensionApi, CanvasViewHandle, SceneCanvasApi } from '../canvasExtension';
-import { IDENTITY_VIEW, useOptionalViewRegistry } from '../viewRegistry';
+import { IDENTITY_VIEW } from 'core/viewport/view';
+import { useOptionalViewRegistry } from '../viewRegistry';
 
 /** Views added through the handle rather than declared as props or children. */
 export function useAddedViews(): {

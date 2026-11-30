@@ -21,7 +21,7 @@ describe('DevHuds', () => {
       <DevHuds
         cursorCoords={false} pick modality={false}
         canvasRef={createRef()} canvasApiRef={canvasApiRef} detachedInput={undefined}
-        viewRef={createRef() as never} pickEvery={() => []} pickBest={pickBest}
+        viewRef={createRef() as never} pickEvery={() => []} pickBest={pickBest} version={() => 0}
       />,
     );
     hud.toWorld!(1, 1);

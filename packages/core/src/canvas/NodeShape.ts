@@ -13,7 +13,7 @@
  * Every lookup asks a registry (`nodeShapeRegistry.ts`): the scene's own, `nodeShapesOf(scene)`,
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
-import { pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
+import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
 import { strokeTrimKey, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
@@ -104,9 +104,9 @@ export function findNodeShape<TData, TPose>(
   const slot = derivesPath(node)
     ? (rect ? PAINTER_SLOT_DERIVED : PAINTER_SLOT_DERIVED_NONRECT)
     : (rect ? PAINTER_SLOT : PAINTER_SLOT_NONRECT);
+  // `kind` is what most painters' `matches` read, and an op can change it without replacing `data`.
   return nodeMemo(node as { data?: unknown }, slotFor(slot, shapes), undefined, () =>
-    matchNodeShape(node, shapes),
-  );
+    matchNodeShape(node, shapes), node.kind);
 }
 
 function matchNodeShape<TData, TPose>(
@@ -251,7 +251,8 @@ function trimmedOutlineOf<TData, TPose>(
   shapes: NodeShapes, scale: number | undefined,
 ): TrimmedOutline {
   const build = (): TrimmedOutline => {
-    const local = poseFrameOf(pose) === null ? sil : localSilhouette(node, pose, { derivedPath, scale, shapes }) ?? sil;
+    // The painter's own rect, unnormalized: a flipped rect's stroke starts at its stored corner, turned or not.
+    const local = localSilhouette(node, pose, { derivedPath, scale, shapes }) ?? sil;
     return trimmedOutline(local, sil, pose, trim);
   };
   // The trim may be inherited, rebuilt per query, so its value keys the memo beside the node;

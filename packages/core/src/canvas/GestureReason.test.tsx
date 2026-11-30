@@ -103,3 +103,67 @@ describe('GestureReason over a canvas with its own clientToWorld', () => {
     expect(queryByRole('status')!.style.top).toBe(`${200 + 14}px`);
   });
 });
+
+describe('GestureReason at the pointer, before it moves', () => {
+  it('places the tag at a press that no pointermove preceded', () => {
+    const canvas = document.createElement('canvas');
+    const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
+    const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 20, y: 30 }, text: 'No' }]);
+    const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
+    act(() => { document.dispatchEvent(new MouseEvent('pointerdown', { clientX: 120, clientY: 90 })); });
+    act(pump);
+    expect(queryByRole('status')!.style.left).toBe(`${120 + 14}px`);
+    expect(queryByRole('status')!.style.top).toBe(`${90 + 14}px`);
+  });
+  it("places a view's reason at the pointer too, which the surface's clientToWorld cannot be inverted to", () => {
+    const canvas = document.createElement('canvas');
+    canvas.getBoundingClientRect = () => ({ left: 100, top: 50, right: 500, bottom: 350, width: 400, height: 300, x: 100, y: 50, toJSON: () => ({}) });
+    const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
+    const surface = fakeDispatcher(() => []);
+    const inView = fakeDispatcher(() => [{ kind: 'reason', at: { x: 20, y: 40 }, text: 'Not here' }]);
+    const reg = {
+      id: 'pip', order: 0, target: { dispatcher: inView.dispatcher },
+      worldToCanvas: (x: number, y: number) => ({ x: 200 + x / 2, y: 100 + y / 2 }),
+    } as unknown as ViewRegistration;
+    function Register() {
+      const registry = useOptionalViewRegistry()!;
+      useEffect(() => registry.register(reg), [registry]);
+      return null;
+    }
+    const { queryByRole } = render(
+      <ViewRegistryProvider>
+        <Register />
+        <GestureReason dispatcher={surface.dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />
+      </ViewRegistryProvider>,
+    );
+    act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 333, clientY: 222 })); });
+    act(inView.pump);
+    expect(queryByRole('status')!.style.left).toBe(`${333 + 14}px`);
+    expect(queryByRole('status')!.style.top).toBe(`${222 + 14}px`);
+  });
+});
+
+describe('GestureReason near the window edge', () => {
+  it("flips to the pointer's other side rather than run off the right or bottom edge", () => {
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.getAttribute('role') !== 'status') return rect.call(this);
+      const left = parseFloat(this.style.left) || 0;
+      const top = parseFloat(this.style.top) || 0;
+      return { left, top, right: left + 200, bottom: top + 40, width: 200, height: 40, x: left, y: top, toJSON: () => ({}) };
+    };
+    try {
+      const canvas = document.createElement('canvas');
+      const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
+      const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 0, y: 0 }, text: 'No' }]);
+      const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
+      const [x, y] = [window.innerWidth - 50, window.innerHeight - 10];
+      act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: x, clientY: y })); });
+      act(pump);
+      expect(queryByRole('status')!.style.left).toBe(`${x - 14 - 200}px`);
+      expect(queryByRole('status')!.style.top).toBe(`${y - 14 - 40}px`);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = rect;
+    }
+  });
+});

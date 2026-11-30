@@ -16,6 +16,7 @@ import {
   type NodeShapeEntry,
 } from './NodeShape';
 import type { Node } from 'core/scene/types';
+import { createNodeShapes } from './nodeShapeRegistry';
 import { asNodeId } from 'core/scene/types';
 import type { PathDrawCommand } from '@weasel-js/renderer';
 import { PATH_M, PATH_L, PATH_Z } from '@weasel-js/geom';
@@ -221,5 +222,18 @@ describe('painter caching', () => {
     expect(findShapeSilhouette(node, node.pose)).toMatchObject({ x: 7, y: 7 });
     dispose();
     expect(findNodeShape(node)?.id).toBe('kit:shape');
+  });
+});
+
+describe('findNodeShape when an op changes kind', () => {
+  it('matches the painter for the new kind though data is the same object', () => {
+    const shapes = createNodeShapes();
+    for (const kind of ['a', 'b']) {
+      shapes.register({ id: `test:${kind}`, matches: (n: { kind?: string }) => n.kind === kind, paint: () => [] } as never);
+    }
+    const node = { id: asNodeId('n'), kind: 'a', layer: 'default', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} } as unknown as Node<unknown, string, unknown>;
+    expect(findNodeShape(node, shapes)?.id).toBe('test:a');
+    (node as { kind: string }).kind = 'b';
+    expect(findNodeShape(node, shapes)?.id).toBe('test:b');
   });
 });

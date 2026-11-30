@@ -37,4 +37,24 @@ describe('dev HUDs under a still pointer', () => {
     expect(pickEvery).toHaveBeenLastCalledWith({ x: 5, y: 10 });
     host.remove();
   });
+
+  it('re-pick when the scene changes under a still pointer and view', async () => {
+    const { host, canvasRef, viewRef } = setup();
+    let version = 0;
+    let ids = ['a'];
+    const pickEvery = vi.fn(() => ids);
+    let container!: HTMLElement;
+    await act(async () => {
+      ({ container } = render(
+        <PickHud canvasRef={canvasRef} viewRef={viewRef} pickEvery={pickEvery} version={() => version} />,
+      ));
+    });
+    await act(async () => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 20 })); });
+    expect(container.textContent).toContain('pickEvery (1)');
+    ids = [];
+    version += 1;
+    await act(async () => { await frame(); await frame(); });
+    expect(container.textContent).toContain('pickEvery (0)');
+    host.remove();
+  });
 });
