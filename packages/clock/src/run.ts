@@ -132,7 +132,8 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   run.span = duration * passesOf(run.loop);
   run.origin = origin;
   run.speed = declared.speed;
-  if (Number.isFinite(duration)) placeIn(run, pass, within);
+  // An endless run has no pass to keep, so a run made or left endless keeps its time, as a duration write does.
+  if (finite) placeIn(run, pass, within);
   else {
     run.elapsed = clamp(run, within);
     run.edge = false;

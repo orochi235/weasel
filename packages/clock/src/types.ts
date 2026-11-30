@@ -127,8 +127,9 @@ export interface ClockHandle {
   /** Takes up `spec`'s `duration`, `origin` and `speed`, and its `loop` when
    *  that differs from the last declaration's. Keeps the pass and the time
    *  shown within it (`origin` plus ms into the pass), clamped to the new pass
-   *  and run; play state and rate are left alone. Notifies like a seek. Unlike
-   *  assigning `duration`, this does not keep `phase`. Throws a `RangeError`
+   *  and run; a run that was or becomes endless keeps `elapsed`, clamped, as
+   *  assigning `duration` does. Play state and rate are left alone. Notifies
+   *  like a seek. Unlike assigning `duration`, this does not keep `phase`. Throws a `RangeError`
    *  on a run that never ends for a clock that opens at its `'end'`. */
   declare(spec: ClockSpec): void;
   /** Replaces the declared `duration` and `origin` with `span`'s, where it
