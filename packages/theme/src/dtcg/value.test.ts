@@ -51,6 +51,13 @@ describe('parseTokenValue', () => {
     ]);
   });
 
+  it('reads a hex escape that names no character as U+FFFD, as CSS does', () => {
+    expect(parseTokenValue('fontFamily', "'a\\ffffff b'")).toEqual(['a\uFFFDb']);
+    expect(parseTokenValue('fontFamily', "'a\\0 b'")).toEqual(['a\uFFFDb']);
+    expect(parseTokenValue('fontFamily', "'a\\d800 b'")).toEqual(['a\uFFFDb']);
+    expect(parseTokenValue('fontFamily', "'a\\41 b'")).toEqual(['aAb']);
+  });
+
   it('leaves anything else as the text it was', () => {
     expect(parseTokenValue('color', '  #123456 ')).toBe('#123456');
   });
