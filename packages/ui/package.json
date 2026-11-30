@@ -84,7 +84,7 @@
     "prism-react-renderer": "^2.4.1",
     "react-aria": "3.53.1",
     "react-aria-components": "1.22.1",
-    "windease": "^2.0.0"
+    "windease": "^2.5.0"
   },
   "peerDependencies": {
     "@weasel-js/animator": "2.0.0",
