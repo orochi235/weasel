@@ -1,7 +1,7 @@
 /** A rotate behavior later in the chain reads the selection as turned by an earlier behavior's answer. */
 import { describe, expect, it } from 'vitest';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { createScene } from '@weasel-js/core/engine';
+import { AUTO_POSE_DESCRIPTOR, createScene, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { RectPose, RotateBehavior } from '@weasel-js/core';
 import { rotateAction } from './action';
 
@@ -27,5 +27,22 @@ describe('a rotate behavior returning a pose', () => {
     handle.onEnd!(at(150, 20), 'commit');
     expect(seen[0]).toBeCloseTo(Math.PI / 2, 9);
     expect(scene.get(b)!.pose.rotation).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it('keeps the proposed angle when the descriptor cannot read the pose\'s rotation', () => {
+    const scene = createScene<object, 'main', Pose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 20, height: 20, rotation: 0 } });
+    const { getRotation: _unread, ...blind } = AUTO_POSE_DESCRIPTOR as PoseDescriptor<unknown>;
+    const same: RotateBehavior<unknown> = { onMove: (_g, p) => ({ pose: p.pose }) };
+    const at = (x: number, y: number) => ({
+      world: { x, y }, screen: { x: 0, y: 0 },
+      modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      drag: { start: { x: 30, y: 10 }, current: { x, y }, delta: { x: x - 30, y: y - 10 } },
+      deps: { operands: { get: () => [a], set: () => {} }, scene, poseDescriptor: blind },
+    }) as unknown as InvocationCtx;
+    const handle = (rotateAction.invoker as OngoingInvoker).start(at(30, 10), { behaviors: [same] } as never);
+    handle.onMove!(at(10, 30));
+    handle.onEnd!(at(10, 30), 'commit');
+    expect(scene.get(a)!.pose.rotation).toBeCloseTo(Math.PI / 2, 9);
   });
 });
