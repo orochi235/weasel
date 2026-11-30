@@ -28,9 +28,20 @@ function widgetIn(affordance: unknown): Widget | null {
   return (affordance as { payload?: HudHitPayload } | null | undefined)?.payload?.widget ?? null;
 }
 
+function hudIn(affordance: unknown): Hud | undefined {
+  return (affordance as { payload?: HudHitPayload } | null | undefined)?.payload?.hud;
+}
+
 /** Whether `widget`, hit on `hud`, can still hear the pointer: not disposed, and still on `hud` when known. */
 function live(widget: Widget, hud: Hud | undefined): boolean {
   return hud ? onHud(hud, widget) : widget.disposed !== true;
+}
+
+/** The affordance's widget when it can still hear the pointer; the
+ *  affordance may have been resolved before the widget left its HUD. */
+function liveWidgetIn(affordance: unknown): Widget | null {
+  const widget = widgetIn(affordance);
+  return widget && live(widget, hudIn(affordance)) ? widget : null;
 }
 
 /** A target matching a HUD hit only when the widget under it consumes this
@@ -66,10 +77,10 @@ function pressAction(presses: OpenPresses): Action {
     invoker: {
       timing: 'immediate' as const,
       run: (deps, params) => {
-        const widget = widgetIn(params?.affordance);
+        const widget = liveWidgetIn(params?.affordance);
         if (!widget || !params?.world) return;
         const [x, y] = toScreen(deps, params.world.x, params.world.y);
-        presses.opened(widget, (params.affordance as { payload?: HudHitPayload }).payload?.hud);
+        presses.opened(widget, hudIn(params.affordance));
         widget.onPointer({ type: 'down', x, y, native: null } satisfies HudPointerEvent);
       },
     },
@@ -86,8 +97,9 @@ function releaseAction(presses: OpenPresses): Action {
       run: (deps, params) => {
         const widget = widgetIn(params?.affordance);
         if (!widget || !params?.world) return;
-        const [x, y] = toScreen(deps, params.world.x, params.world.y);
         presses.closed(widget);
+        if (!live(widget, hudIn(params.affordance))) return;
+        const [x, y] = toScreen(deps, params.world.x, params.world.y);
         widget.onPointer({ type: 'up', x, y, native: null } satisfies HudPointerEvent);
       },
     },
@@ -104,7 +116,7 @@ function dragAction(presses: OpenPresses): Action {
       start: (ctx: InvocationCtx) => {
         const widget = widgetIn(ctx.drag?.affordance);
         if (!widget) return {};
-        const hud = (ctx.drag?.affordance as { payload?: HudHitPayload } | undefined)?.payload?.hud;
+        const hud = hudIn(ctx.drag?.affordance);
         // Captured here because the dispatcher builds move/end pump ctxs with
         // an empty dep bag: reading `view` off those silently skips the
         // world→screen conversion and the drag runs in the wrong space.
@@ -147,7 +159,7 @@ function pointAction(
     invoker: {
       timing: 'immediate' as const,
       run: (deps, params) => {
-        const widget = widgetIn(params?.affordance);
+        const widget = liveWidgetIn(params?.affordance);
         if (!widget || !params?.world) return;
         const [x, y] = toScreen(deps, params.world.x, params.world.y);
         widget.onPointer({ type, x, y, native: null } satisfies HudPointerEvent);
@@ -163,7 +175,7 @@ function wheelAction(): Action {
     invoker: {
       timing: 'immediate' as const,
       run: (_deps, params) => {
-        const widget = widgetIn(params?.affordance);
+        const widget = liveWidgetIn(params?.affordance);
         if (!widget || params?.clientX === undefined || params.clientY === undefined) return;
         // A wheel's client coords are already canvas-local, the space widgets
         // lay out in — no view conversion, unlike the point gestures.

@@ -206,3 +206,28 @@ describe('binding targets gate on the widget claim set', () => {
     }
   });
 });
+
+describe('the immediate actions on a widget taken away since the press', () => {
+  const deps = { view: { get: () => VIEW } };
+  const run = (id: string, widget: Widget, hud?: Hud): void =>
+    (actionById(id).invoker as { run(d: unknown, p: unknown): void }).run(deps, {
+      world: { x: 0, y: 0 }, clientX: 0, clientY: 0, deltaY: 1,
+      affordance: { kind: HUD_AFFORDANCE_KIND, payload: { widget, hud } },
+    });
+  const IDS = ['hud.press', 'hud.release', 'hud.doubleClick', 'hud.contextMenu', 'hud.longPress', 'hud.wheel'];
+
+  it.each(IDS)('%s skips a disposed widget', (id) => {
+    const seen: HudPointerEvent[] = [];
+    const widget = stubWidget(seen);
+    (widget as { disposed?: boolean }).disposed = true;
+    run(id, widget);
+    expect(seen).toEqual([]);
+  });
+
+  it.each(IDS)('%s skips a widget removed from its HUD', (id) => {
+    const seen: HudPointerEvent[] = [];
+    const hud = { widgets: () => [] as Widget[] } as unknown as Hud;
+    run(id, stubWidget(seen), hud);
+    expect(seen).toEqual([]);
+  });
+});
