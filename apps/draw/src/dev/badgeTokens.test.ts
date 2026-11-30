@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { GESTURE_DESCRIPTORS } from '@weasel-js/gestures';
 import { parseRoute } from '@weasel-js/core/routing';
 import { TOKEN_SETS } from './badgeTokens';
+import { GESTURE_CATALOG_KEYS } from './registryEntries';
 
 const valuesOf = (id: string) => TOKEN_SETS.find((t) => t.id === id)!.entries.map((e) => e.value);
 
 describe('TOKEN_SETS', () => {
-  it('lists every gesture the grammar recognizes', () => {
-    expect(valuesOf('gesture')).toEqual(GESTURE_DESCRIPTORS.map((d) => d.name));
+  it('lists the gesture names the Gestures category shows', () => {
+    expect(valuesOf('gesture')).toEqual(GESTURE_CATALOG_KEYS);
   });
 });
 

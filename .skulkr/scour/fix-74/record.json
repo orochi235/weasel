@@ -1,0 +1,77 @@
+{
+ "run": 74,
+ "area": "apps.draw.src.dev_1",
+ "commit": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+ "on": "main",
+ "ledgerCommit": "3a72b6d7e2e3782d7008c69c59f46926c0774682",
+ "size": 16,
+ "started": "2026-11-30T04:19:53.205Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/RegistryInspector.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/RegistryInspector.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/badgeTokens.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Hash-mirror effect stops writing the selection after an unresolved hash change (scour): fixed 33f8d5cd86",
+     "sha": "33f8d5cd86"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Going back/forward to a hash whose entry isn't in the tree keeps showing the previous entry (scour): fixed 33f8d5cd86",
+     "sha": "33f8d5cd86"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Tokens page's Gesture set lists route-grammar names, not the inspector's gesture names (scour): fixed 22b2110571",
+     "sha": "22b2110571"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour74-apps.draw.src.dev_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6,
+     "total": 6
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.45444200000000007,
+   "minutes": 5.9664
+  }
+ ],
+ "ready": "scour74-apps.draw.src.dev_1-b1",
+ "finished": "2026-11-30T04:26:02.835Z",
+ "relanded": "2026-11-30T04:47:17.798Z"
+}

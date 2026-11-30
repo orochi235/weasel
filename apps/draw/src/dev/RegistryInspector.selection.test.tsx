@@ -73,6 +73,18 @@ describe('RegistryInspector selection', () => {
     expect(window.location.hash).toBe('#/dev/registry');
   });
 
+  it('clears the selection when the hash moves to an entry not in the tree', () => {
+    window.history.replaceState(null, '', '/#/dev/registry?kind=shapeKind&id=rect');
+    renderWithIcons(<RegistryInspector />);
+    act(() => {
+      window.history.replaceState(null, '', '/#/dev/registry?kind=opKind&id=typo');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByText('Select an entry to see details.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Filter registry'), { target: { value: 'ellipse' } });
+    expect(window.location.hash).toBe('#/dev/registry?kind=opKind&id=typo');
+  });
+
   it('keeps a deep link in the URL while it waits for its entry', () => {
     window.history.replaceState(null, '', '/#/dev/registry?kind=icon&id=core:undo');
     renderWithIcons(<RegistryInspector />);
