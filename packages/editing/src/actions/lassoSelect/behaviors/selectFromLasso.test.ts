@@ -59,6 +59,12 @@ describe('selectFromLasso', () => {
     expect(beh.onEnd!(real, { answered: false })).toBeUndefined();
   });
 
+  it('falls through to the next behavior when the adapter has no getSelection', () => {
+    const c = ctx({ vertices: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }] });
+    (c.adapter as unknown as LassoSelectAdapter).getSelection = undefined;
+    expect(selectFromLasso().onEnd!(c, { answered: false })).toBeUndefined();
+  });
+
   it('replaces selection with hits in non-shift mode', () => {
     const beh = selectFromLasso();
     const c = ctx({
