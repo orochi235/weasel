@@ -13,7 +13,7 @@ describe('useSceneSlotLayers', () => {
   it('keeps its scene layers across renders that pass an equal inline tiles literal', () => {
     const scene = createScene<object, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
     const slot = mergeLayersWithDefaults(undefined).scene;
-    let box = [0, 0, 10, 10] as const;
+    let box: [number, number, number, number] = [0, 0, 10, 10];
     const { result, rerender } = renderHook(() => {
       const adapter = useSceneAdapter(scene);
       return useSceneSlotLayers({
