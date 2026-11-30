@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-In a menu drawn from a prefs schema, a field of an object, list, map, or union whose value is unset reads the defaulted value as its siblings, as its own value does.
+In a prefs-schema menu, a field of an unset object, list, map, or union reads the defaulted value as its siblings.
 
 <!-- entry: fix -->
