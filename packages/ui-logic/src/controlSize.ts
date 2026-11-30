@@ -12,3 +12,12 @@ export function resolveControlSize(
 ): ControlSize {
   return own ?? scope ?? fallback;
 }
+
+/** Every control size, smallest first. */
+const CONTROL_SIZES: readonly ControlSize[] = ['sm', 'md'];
+
+/** The size one step below `size`, for a control nested inside another: `md` gives `sm`, and the smallest gives
+ *  itself. */
+export function controlSizeBelow(size: ControlSize): ControlSize {
+  return CONTROL_SIZES[Math.max(0, CONTROL_SIZES.indexOf(size) - 1)]!;
+}

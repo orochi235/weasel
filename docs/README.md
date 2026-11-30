@@ -29,6 +29,8 @@ Read in roughly this order:
   the panel protocol, and the devtools panel and extension.
 - [conventions.md](./conventions.md) — API naming and design rules, tokens,
   and the appearance props.
+- [ui concepts](../packages/ui/docs/concepts.md) — the ideas a UI built on
+  `@weasel-js/ui` leans on, for someone new to the kit.
 - [icons.md](./icons.md) — icon names (`core:undo`), where each glyph is
   drawn, the registry, and the build plugin that ships only the glyphs a
   build names.

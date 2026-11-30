@@ -4,13 +4,15 @@
  * selection model; pressed with Alt, it solos the segments it reaches
  * (ui-input's `soloSweepFrom`). A pointer-only dispatcher of its own on the bar's row runs
  * it, so the drag is settled by the gesture system like any other: a segment
- * running a drag of its own, or a nested surface, takes the press instead.
+ * running a drag of its own, or a nested surface, takes the press instead. A
+ * segment's slot is never swept, nor is a bar nested in it.
  */
 import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useAction, useActionsRegistry, useGestureDispatcher } from '@weasel-js/routing/react';
 import { createSweepAction, type ModifierState } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import { useEffect, useMemo, useRef, type ReactElement, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { SLOT_ATTR } from './segmentCell';
 import { createLiveSelectionModel, soloSweepFrom, sweepFrom, type SelectionModel, type SelectState } from '@weasel-js/ui-input';
 
 /** The attribute naming a segment's index, which is what a sweep reaches. */
@@ -89,6 +91,9 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
   const action = useMemo(() => createSweepAction<number>({
     surface: () => latest.current.rootRef.current,
     keyOf: (el) => {
+      // A bar nested in a segment's slot numbers its own segments, and they are not this bar's.
+      const slot = el.closest(`[${SLOT_ATTR}]`);
+      if (slot && latest.current.rootRef.current?.contains(slot)) return undefined;
       const raw = el.getAttribute(SWEEP_INDEX_ATTR);
       const index = raw === null ? NaN : Number(raw);
       return Number.isInteger(index) && latest.current.sweepable(index) ? index : undefined;

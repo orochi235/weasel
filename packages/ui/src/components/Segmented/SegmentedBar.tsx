@@ -13,11 +13,12 @@ import {
 } from '@weasel-js/ui-input';
 import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard, type SegmentSweep } from './segmentSweep';
 import s from './segmentedControl.module.css';
+import { SegmentCell } from './segmentCell';
 import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
 import type { SegmentedVariant } from './segmentedVariant';
 import { tilingRoving } from '../../tiling';
 import { selectionRoving } from '../../selectionRoving';
-import type { ControlSize } from '../ControlSize';
+import { useControlSize, type ControlSize } from '../ControlSize';
 import { useRovingTabIndex, type UseRovingTabIndexOptions } from '../../useRovingTabIndex';
 import { FitScope, useFitScope } from '../FitLabel/FitLabel';
 import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/buttonTooltip';
@@ -35,6 +36,11 @@ export type SegmentedBarItem<V extends string | number = string> = {
   value: V;
   label?: ReactNode;
   ariaLabel?: string;
+  /** Drawn inside the segment's cell beside its button, one control size below the bar: a nested bar, a badge. The
+   *  bar never hides it, so a consumer showing it only while the segment is on says so. A press inside it is its own
+   *  and never presses the segment. An item that names `after`, even as `false`, draws in a cell, so its button stays
+   *  mounted as the slot comes and goes. */
+  after?: ReactNode;
 } & TooltipFields & DisableableProps;
 
 /** A segment of an `'each'` bar: it carries its own on/off state and its own `onChange`. */
@@ -189,7 +195,10 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const tiles = useSegmentedTiling(props);
   // The sweep's dispatcher attaches to the row's root once, and a row turning curved or straight draws a new one.
   const curved = useCurvedRun() !== undefined;
-  const roving = useRovingTabIndex({ itemSelector: `.${s.segment}`, ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
+  const resolved = useControlSize(size);
+  // One cell in a row makes every segment a cell, so the row's first and last stay the same kind of element.
+  const cells = items.some((item) => 'after' in item);
+  const roving = useRovingTabIndex({ itemSelector: `button.${s.segment}, .${s.cellButton}`, ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
   // Segment labels drawn as `FitLabel`s shorten together when the bar is squeezed or will not fit where it sits.
   const fit = useFitScope(roving.rootRef);
 
@@ -210,22 +219,26 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
         return {
           key: String(item.value),
           state,
-          draw: (place) => (
-            <ButtonTooltip tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue={holdsValue}>
-              <button
-                type="button"
-                {...behavior.aria(state)}
-                aria-label={item.ariaLabel}
-                disabled={item.disabled}
-                className={segmentClassName(state, place)}
-                {...segmentPlaceProps(place)}
-                {...(sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}
-                onClick={(event) => press(i, event.altKey)}
-              >
-                {item.label}
-              </button>
-            </ButtonTooltip>
-          ),
+          draw: (place) => {
+            const button = (
+              <ButtonTooltip tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue={holdsValue}>
+                <button
+                  type="button"
+                  {...behavior.aria(state)}
+                  aria-label={item.ariaLabel}
+                  disabled={item.disabled}
+                  className={cells ? s.cellButton : segmentClassName(state, place)}
+                  {...(cells ? {} : segmentPlaceProps(place))}
+                  {...(sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}
+                  onClick={(event) => press(i, event.altKey)}
+                >
+                  {item.label}
+                </button>
+              </ButtonTooltip>
+            );
+            if (!cells) return button;
+            return <SegmentCell state={state} place={place} disabled={item.disabled} after={item.after} size={resolved}>{button}</SegmentCell>;
+          },
         };
       })}
     />
