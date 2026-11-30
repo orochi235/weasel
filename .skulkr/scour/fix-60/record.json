@@ -1,0 +1,220 @@
+{
+ "run": 60,
+ "area": "apps.draw.src.dev_2",
+ "commit": "162295c6860200e95baa1c3f8093aed49eb82d68",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T00:15:46.166Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "162295c6860200e95baa1c3f8093aed49eb82d68",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/resolutionInput.ts",
+      "apps/draw/src/dev/toolkit/ResolutionWidget.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/resolutionInput.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/toolkit/ResolutionWidget.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/draw/src/dev/toolkit/ResolutionWidget.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/toolkit/ResolutionWidget.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/toolkit/ResolutionWidget.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/registryData.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] wheel events always carried a zero delta (scour): fixed db36b47ded",
+     "sha": "db36b47ded"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] presses never set a non-primary button, so middle-button drags never matched (scour): fixed 5dc9463822",
+     "sha": "5dc9463822"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] the stubbed `bindingOverrides` meant remapped bindings showed under their default keys (scour): fixed 73c9d902de",
+     "sha": "73c9d902de"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] a picked target was kept after the tool set stopped offering it (scour): fixed ff3e0b75a5",
+     "sha": "ff3e0b75a5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] the target picker ignored targets named only by actions' bindings (scour): fixed ac5414a4e5",
+     "sha": "ac5414a4e5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] `mod` was read as Ctrl on every platform (scour): fixed 67c055434c",
+     "sha": "67c055434c"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] the gesture count normalized `defaultBinding` by hand (scour): fixed 2186df0ae4. No test fails before this fix. Both hand-written copies gave the same answer for every binding form that exists. The commit merges them into one read through `actionBindings`, and its test checks that the count matches the detail pane's rows.",
+     "sha": "2186df0ae4"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour60-apps.draw.src.dev_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 9,
+     "total": 9
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.1358644000000004,
+   "minutes": 15.103616666666667
+  },
+  {
+   "n": 2,
+   "on": "086e96a91e48f6dd959a8a8ca1d31c2f54d69b62",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/registryProbe.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/registryProbe.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/toolkit/ActionsWidget.tsx",
+      "apps/draw/src/dev/registryProbe.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/toolkit/useToolReflection.ts",
+      "apps/draw/src/dev/toolkit/ToolsWidget.tsx",
+      "apps/draw/src/dev/toolkit/RoutesWidget.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/toolkit/useToolReflection.ts",
+      "apps/draw/src/dev/registryProbe.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] Bundle Inspector keeps a tool's or action's old definition when it is redefined under the same id (scour): fixed 2331a1c1d5. The tool half is fixed in 2926775d42.",
+     "sha": "2331a1c1d5"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Bundle Inspector never re-reads the actions registry when only actions change (scour): fixed 2331a1c1d5",
+     "sha": "2331a1c1d5"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] The two dev pages' Enabled columns call `action.enabled()` with no deps (scour): fixed 818df0c65e",
+     "sha": "818df0c65e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] The two dev pages give a tool mounted in both slots different slots (scour): fixed 2926775d42",
+     "sha": "2926775d42"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Tool reflection keeps serving Tool objects frozen at the last id change (scour): fixed 2926775d42",
+     "sha": "2926775d42"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour60-apps.draw.src.dev_2-b2",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 8,
+     "total": 8
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.9080054,
+   "minutes": 16.696083333333334
+  }
+ ]
+}
