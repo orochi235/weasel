@@ -179,3 +179,15 @@ it('reads a package.json and a table that start with a byte-order mark', () => {
   expect(packageDirFinder()(join(root, 'src', 'a.ts'))).toBe(root);
   expect(reachableTables(root).map((t) => t.namespace)).toContain('fx');
 });
+
+it('reads a pnpm packages list at column 0, around comments, or as a flow sequence', () => {
+  const root = temp();
+  for (const d of ['a', 'b']) {
+    mkdirSync(join(root, d));
+    writeFileSync(join(root, d, 'package.json'), '{}');
+  }
+  for (const yaml of ['packages:\n- a\n# between\n\n- "b"\ncatalog:\n  x: 1\n', "packages: ['a', b] # both\n"]) {
+    writeFileSync(join(root, 'pnpm-workspace.yaml'), yaml);
+    expect(workspacePackageDirs(root)?.sort()).toEqual([join(root, 'a'), join(root, 'b')]);
+  }
+});

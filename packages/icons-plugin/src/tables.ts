@@ -84,13 +84,21 @@ function packageTables(pkg: string): IconTable[] {
   return declaredTables(pkg);
 }
 
-/** The workspace patterns a `pnpm-workspace.yaml` lists under `packages:`. */
+/** The workspace patterns a `pnpm-workspace.yaml` lists under `packages:`, as a block or a flow sequence. */
 function pnpmWorkspacePatterns(file: string): string[] {
   const out: string[] = [];
+  const unquote = (item: string) => item.trim().replace(/^(['"])(.*)\1$/, '$2');
   let inPackages = false;
-  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    if (/^\S/.test(line)) inPackages = /^packages\s*:/.test(line);
-    const item = inPackages ? /^\s+-\s*(['"]?)(.*?)\1\s*(?:#.*)?$/.exec(line) : null;
+  for (const line of readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    if (/^\s*(?:#.*)?$/.test(line)) continue;
+    // A block sequence may sit at the key's own indentation, column 0 included.
+    if (!inPackages || !/^\s*-/.test(line)) {
+      if (/^\S/.test(line)) inPackages = /^packages\s*:/.test(line);
+      const flow = /^packages\s*:\s*\[(.*)\]\s*(?:#.*)?$/.exec(line);
+      if (flow) out.push(...flow[1]!.split(',').map(unquote).filter(Boolean));
+      continue;
+    }
+    const item = /^\s*-\s*(['"]?)(.*?)\1\s*(?:#.*)?$/.exec(line);
     if (item?.[2]) out.push(item[2]);
   }
   return out;
