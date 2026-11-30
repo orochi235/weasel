@@ -27,7 +27,13 @@ export interface PointerState {
  */
 export interface GestureContext<TPose, TNode extends { id: string } = { id: string }> {
   draggedIds: string[];
+  /**
+   * Each id's pose at the start. A move's is as the node stores it, which
+   * `frames.toWorld` reads in world; a clone's and a rotate's are already in
+   * world, in the plane the gesture is measured in, and go through no frame.
+   */
   origin: Map<string, TPose>;
+  /** Each id's pose as the gesture has it now, in the same frame as `origin`. */
   current: Map<string, TPose>;
   snap: SnapTarget<TPose> | null;
   modifiers: ModifierState;
@@ -252,7 +258,9 @@ export interface RotateMoveResult<TPose> {
   rotation?: number;
 }
 
-/** A behavior on a rotate. */
+/** A behavior on a rotate. Its context's `origin` and `current` hold each
+ *  turned node's world pose, in the plane the pointer's angle is read in, so a
+ *  behavior does not pass them through `frames.toWorld`. */
 export type RotateBehavior<TPose> = ActionBehavior<
   TPose,
   RotateProposed<TPose>,
