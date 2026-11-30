@@ -453,3 +453,28 @@ describe('reorder default bindings', () => {
     expect(distanceFor(reorderBackwardAction, keyEvent('['))).toBeUndefined();
   });
 });
+
+describe('reorder leaves page structure to the page API', () => {
+  // Roots are pages 'p1', 'p2' and a shape 'a'; the pages are page structure.
+  function pagedScene() {
+    const scene = makeScene(['p1', 'p2', 'a']);
+    scene.get.mockImplementation((id: NodeId) => (id.startsWith('p') ? { id, parent: null, page: {} } : { id, parent: null }));
+    return scene;
+  }
+
+  it('is disabled for a selection of only a page, and run moves nothing', () => {
+    const scene = pagedScene();
+    const selection = makeSelection(['p1']);
+    expect(reorderForwardAction.enabled!({ operands: selection, scene } as never)).toBe('selection-required');
+    (reorderForwardAction.invoker as ImmediateInvoker).run(stubDeps({ operands: selection, scene }), { distance: 'adjacent' });
+    expect(scene.applyBatch).not.toHaveBeenCalled();
+    expect(scene.roots).toEqual(['p1', 'p2', 'a']);
+  });
+
+  it('moves the content in a mixed selection and leaves the page where it is', () => {
+    const scene = pagedScene();
+    const selection = makeSelection(['p2', 'a']);
+    (reorderBackwardAction.invoker as ImmediateInvoker).run(stubDeps({ operands: selection, scene }), { distance: 'extreme' });
+    expect(scene.roots).toEqual(['a', 'p1', 'p2']);
+  });
+});
