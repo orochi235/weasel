@@ -82,6 +82,7 @@ export function capturePointer(
   let cancelClick = (): void => {};
   let pendingClick: CapturedSpec | null = null;
   const pressed = new Set<number>();
+  const secondary = new Set<number>();
   let dragPress: PointerDownEvent | null = null;
 
   const recognized = (ev: InputEvent): 'handled' | 'unhandled' => {
@@ -134,6 +135,7 @@ export function capturePointer(
     const button = pressButtonOf(p);
     if (!button) return;
     pressed.add(p.pointerId);
+    if (button === 'secondary') secondary.add(p.pointerId);
     // An element hears a held pointer's moves and release only while it captures them.
     if (target instanceof Element) {
       try { target.setPointerCapture(p.pointerId); } catch { /* the pointer is already gone */ }
@@ -148,6 +150,7 @@ export function capturePointer(
     const p = held(e);
     if (!p) return;
     pressed.delete(p.pointerId);
+    secondary.delete(p.pointerId);
     const drag = dragPress;
     dragPress = null;
     recognizer.release(sampleOf(p));
@@ -159,13 +162,15 @@ export function capturePointer(
     const p = held(e);
     if (!p) return;
     pressed.delete(p.pointerId);
+    secondary.delete(p.pointerId);
     dragPress = null;
     recognizer.cancel(p.pointerId);
   });
   for (const type of TRAILING) {
     listen(type, (e) => {
       take(e);
-      if (type === 'contextmenu' && kinds.has('contextMenu')) done(specOf('contextMenu', e as MouseEvent, apple));
+      // macOS and Linux fire it at a secondary press; the recognizer settles that press itself on release.
+      if (type === 'contextmenu' && kinds.has('contextMenu') && secondary.size === 0) done(specOf('contextMenu', e as MouseEvent, apple));
     });
   }
 

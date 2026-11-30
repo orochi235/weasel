@@ -92,10 +92,27 @@ describe('captureGesture', () => {
 
   it('captures a right click as a context menu, and keeps the native menu shut', async () => {
     const got = captureGesture(window, { kinds: ['click', 'contextMenu'] });
-    fire('pointerdown', { button: 2, clientX: 0, clientY: 0 });
+    fire('pointerdown', { button: 2, clientX: 0, clientY: 0, shiftKey: true });
     const menu = fire('contextmenu', { button: 2, shiftKey: true });
+    fire('pointerup', { button: 2, clientX: 0, clientY: 0, shiftKey: true });
     expect(await got).toEqual({ kind: 'contextMenu', mods: { shift: true } });
     expect(menu.defaultPrevented).toBe(true);
+  });
+
+  it('captures a secondary drag even when the menu event arrives at the press, as on macOS and Linux', async () => {
+    const got = captureGesture(window, { kinds: ['drag', 'contextMenu'] });
+    fire('pointerdown', { button: 2, clientX: 0, clientY: 0 });
+    const menu = fire('contextmenu', { button: 2, clientX: 0, clientY: 0 });
+    fire('pointermove', { button: 2, clientX: DRAG_THRESHOLD_PX + 1, clientY: 0 });
+    fire('pointerup', { button: 2, clientX: DRAG_THRESHOLD_PX + 1, clientY: 0 });
+    expect(await got).toEqual({ kind: 'drag', button: 'secondary' });
+    expect(menu.defaultPrevented).toBe(true);
+  });
+
+  it('captures a context menu opened from the keyboard, with no press', async () => {
+    const got = captureGesture(window, { kinds: ['click', 'contextMenu'] });
+    fire('contextmenu', { button: 0 });
+    expect(await got).toEqual({ kind: 'contextMenu' });
   });
 
   it('captures a middle or secondary drag with its button', async () => {
@@ -149,14 +166,14 @@ describe('captureGesture', () => {
     expect(heard).toEqual([]);
     expect(click.defaultPrevented).toBe(true);
 
-    // A right press settled by its menu, as macOS fires it at the press.
+    // A Control-click settled by its menu, as macOS fires it at the press.
     const menu = captureGesture(window, { kinds: ['contextMenu'] });
-    fire('pointerdown', { pointerId: 2, button: 2 });
-    fire('contextmenu', { pointerId: 2, button: 2 });
-    expect(await menu).toEqual({ kind: 'contextMenu' });
+    fire('pointerdown', { pointerId: 2, ctrlKey: true });
+    fire('contextmenu', { pointerId: 2, ctrlKey: true });
+    expect(await menu).toEqual({ kind: 'contextMenu', mods: { mod: true } });
     await new Promise((r) => setTimeout(r, 5));
-    document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 2, button: 2 }));
-    document.body.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 2 }));
+    document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 2 }));
+    document.body.dispatchEvent(new MouseEvent('auxclick', { bubbles: true }));
     expect(heard).toEqual([]);
 
     // Once the release is in, the page hears its pointer again.
