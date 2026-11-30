@@ -124,15 +124,21 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
       if (after === top) break;
       top = after;
     }
-    const next = topId(history.entries().redo);
-    if (next !== undefined && next >= firstEntryId) history.dropRedo();
+    // `entries().redo` lists the next redo first. Drop the mode's own entries from it, stepping over the
+    // entries from before the mode that come ahead of them so they stay to redo.
+    const ahead = history.entries().redo.findIndex((e) => e.id >= firstEntryId);
+    if (ahead >= 0) {
+      for (let k = 0; k < ahead; k++) history.redo();
+      history.dropRedo();
+      for (let k = 0; k < ahead; k++) history.undo();
+    }
     restoreTopAtEntry();
     const top = topId(history.entries().undo);
     const start = top === undefined ? 0 : entryIds.indexOf(top) + 1;
     if (start === 0 && top !== undefined) return;
     for (let k = start; k < entryIds.length; k++) {
       const id = entryIds[k]!;
-      if (topId(history.entries().redo) === id) {
+      if (history.entries().redo[0]?.id === id) {
         history.redo();
         continue;
       }
