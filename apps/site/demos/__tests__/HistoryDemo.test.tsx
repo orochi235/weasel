@@ -41,4 +41,14 @@ describe('HistoryDemo', () => {
     expect(screen.getByRole('button', { name: 'c2' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('button', { name: 'c1' })).not.toHaveAttribute('aria-current');
   });
+
+  it("wraps a new chip's hue into the slider's 0 to 359", () => {
+    render(<HistoryDemo />);
+    fireEvent.click(screen.getByRole('button', { name: 'c4' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'hue' }), { target: { value: '222' } });
+    fireEvent.click(screen.getByText('Add'));
+    expect(screen.getByRole('button', { name: 'c5' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.queryByText('360')).toBeNull();
+    expect(screen.getByRole('slider', { name: 'hue' })).toHaveValue('0');
+  });
 });

@@ -59,7 +59,7 @@ function recolorOp(id: string, from: number, to: number): Op {
 const GOLDEN = 137.5;
 function create() {
   let nextId = 1;
-  const mint = (hue: number): Chip => ({ id: `c${nextId++}`, hue: Math.round(hue % 360) });
+  const mint = (hue: number): Chip => ({ id: `c${nextId++}`, hue: Math.round(hue) % 360 });
   const b: Board = { chips: [20, 140, 210, 300].map(mint) };
   return { board: b, mint, history: createHistory(b, { coalesceWindowMs: 600 }) };
 }
