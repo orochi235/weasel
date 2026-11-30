@@ -66,6 +66,12 @@ export class TilePyramid<K, V, P> {
   private level: number | undefined;
   /** Bakes that answered null and may yet arrive, with the last frame an edit met each (or -1). */
   private readonly inFlight = new Map<string, { key: K; askedAt: number; dirtiedAt: number }>();
+  /** The earliest frame a bake was asked in whose record was dropped while it may still arrive. */
+  private forgottenAt = Infinity;
+  /** The last frame an edit was made in. */
+  private editedAt = -1;
+  /** Tiles held stale only because they arrived untracked after an edit: their next arrival is fresh. */
+  private readonly presumed = new Set<string>();
 
   constructor(private readonly opts: TilePyramidOptions<K, V, P>) {
     this.cache = new TileCache(opts.scheme as TileScheme<K, unknown>, opts);
@@ -77,6 +83,7 @@ export class TilePyramid<K, V, P> {
 
   /** Mark held tiles meeting `box` stale. */
   dirty(box: TileBox, padTexels = 1): number {
+    this.editedAt = this.frameNo;
     for (const b of this.inFlight.values()) {
       if (tileMeets(this.opts.scheme as TileScheme<K, unknown>, b.key, box, padTexels)) b.dirtiedAt = this.frameNo;
     }
@@ -84,6 +91,7 @@ export class TilePyramid<K, V, P> {
   }
 
   dirtyAll(): void {
+    this.editedAt = this.frameNo;
     for (const b of this.inFlight.values()) b.dirtiedAt = this.frameNo;
     this.cache.dirtyAll(this.frameNo);
   }
@@ -146,7 +154,8 @@ export class TilePyramid<K, V, P> {
   /** Free every tile. */
   clear(): void {
     this.cache.clear();
-    this.inFlight.clear();
+    this.forget([...this.inFlight.keys()]);
+    this.presumed.clear();
     this.level = undefined;
   }
 
@@ -162,19 +171,42 @@ export class TilePyramid<K, V, P> {
     const id = this.opts.scheme.idOf(key);
     const tile = this.cache.put(key, payload, frame, now);
     const b = this.inFlight.get(id);
-    if (b === undefined) return false;
-    this.inFlight.delete(id);
-    if (b.dirtiedAt < 0) return false;
+    let dirtiedAt: number;
+    if (b !== undefined) {
+      this.inFlight.delete(id);
+      this.presumed.delete(id);
+      dirtiedAt = b.dirtiedAt;
+    } else if (this.forgottenAt <= this.editedAt && !this.presumed.delete(id)) {
+      // It may be a dropped bake asked before the edit: rebake once to be sure.
+      this.presumed.add(id);
+      dirtiedAt = this.editedAt;
+    } else return false;
+    if (dirtiedAt < 0) return false;
     tile.stale = true;
-    tile.dirtiedAt = b.dirtiedAt;
+    tile.dirtiedAt = dirtiedAt;
     return true;
   }
 
-  /** Forget the bakes asked for longest ago past `max`. */
+  /** Forget the bakes asked for longest ago past `max`, and the oldest presumptions past it. */
   private trimInFlight(max: number): void {
-    if (this.inFlight.size <= max) return;
-    const old = [...this.inFlight].sort((a, b) => a[1].askedAt - b[1].askedAt);
-    for (const [id] of old.slice(0, this.inFlight.size - max)) this.inFlight.delete(id);
+    if (this.inFlight.size > max) {
+      const old = [...this.inFlight].sort((a, b) => a[1].askedAt - b[1].askedAt);
+      this.forget(old.slice(0, this.inFlight.size - max).map(([id]) => id));
+    }
+    for (const id of this.presumed) {
+      if (this.presumed.size <= max) break;
+      this.presumed.delete(id);
+    }
+  }
+
+  /** Stop tracking these bakes, remembering that one asked as early as the oldest may still arrive. */
+  private forget(ids: readonly string[]): void {
+    for (const id of ids) {
+      const b = this.inFlight.get(id);
+      if (b === undefined) continue;
+      this.forgottenAt = Math.min(this.forgottenAt, b.askedAt);
+      this.inFlight.delete(id);
+    }
   }
 
   private needs(key: K, frame: number): 'missing' | 'stale' | 'waiting' | null {
