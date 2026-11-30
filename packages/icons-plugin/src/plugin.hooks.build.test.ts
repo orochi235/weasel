@@ -1,0 +1,44 @@
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { weaselIcons, type WeaselIconsOptions } from './index';
+
+const src = fileURLToPath(new URL('./fixtures/app/src', import.meta.url));
+
+type Hook = (this: object, ...args: unknown[]) => unknown;
+const handler = (hook: unknown): Hook => (typeof hook === 'function' ? hook : (hook as { handler: Hook }).handler) as Hook;
+
+/** The rollup plugin's own hooks, called with a stand-in context. */
+function rollupHooks(options: WeaselIconsOptions = { mode: 'app' }) {
+  const [main] = weaselIcons.rollup(options) as unknown as Record<string, unknown>[];
+  const watched: string[] = [];
+  const ctx = (ids: string[] = []) => ({
+    getModuleIds: () => ids,
+    warn: () => {},
+    error: (message: string) => {
+      throw new Error(message);
+    },
+    addWatchFile: (file: string) => void watched.push(file),
+  });
+  return {
+    ctx,
+    watched,
+    transform: (code: string, id: string, c = ctx()) => handler(main!.transform).call(c, code, id),
+    buildEnd: (error?: unknown, c = ctx()) => handler(main!.buildEnd).call(c, error),
+    used: (c = ctx()) => String((handler(main!.renderChunk).call(c, `JSON.parse("${'__WEASEL_ICONS__:'}")`, { fileName: 'a.js' }) as { code: string }).code),
+  };
+}
+
+const naming = (ref: string) => `import { icon } from './icons.gen';\nexport const a = /* @icon */ '${ref}';\n`;
+
+describe('weaselIcons hooks', () => {
+  it('leaves a failed build its own error, and keeps what the modules it never reached named', async () => {
+    const hooks = rollupHooks();
+    const id = `${src}/hooks-a.ts`;
+    await hooks.transform(naming('fx:dot'), id);
+    await hooks.transform(naming('nope:x'), `${src}/hooks-b.ts`);
+    expect(() => hooks.buildEnd(new Error('a syntax error elsewhere'), hooks.ctx([`${src}/hooks-b.ts`]))).not.toThrow();
+    await hooks.transform(naming('fx:dot'), `${src}/hooks-b.ts`);
+    hooks.buildEnd(undefined, hooks.ctx([id, `${src}/hooks-b.ts`]));
+    expect(hooks.used()).toContain('fx-dot-body');
+  });
+});

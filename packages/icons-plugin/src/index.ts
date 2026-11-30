@@ -212,8 +212,9 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         if (variant === undefined) return null;
         return dev ? `export default ${JSON.stringify(catalog.variant(this, variant, dev))};` : moduleFor(variant);
       },
-      buildEnd() {
-        if (dev) return;
+      // A failed build's module graph is partial, and its own error is the one to report.
+      buildEnd(error?: unknown) {
+        if (dev || error) return;
         const live = liveModules(this);
         if (live) {
           catalog.keep(live);
