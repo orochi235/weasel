@@ -16,7 +16,7 @@ export interface PastedItems<TItem> {
 
 /** Options for `useClipboard`. */
 export interface UseClipboardOptions<TItem> {
-  /** The ids Copy takes. */
+  /** The ids Copy takes when it is not handed its own. */
   getSelection: () => readonly string[];
   /** The copyable form of `ids`, or `null` when they cannot be copied. */
   copy: (ids: readonly string[]) => readonly TItem[] | null;
@@ -49,9 +49,9 @@ export function useClipboard<TItem>(options: UseClipboardOptions<TItem>): Clipbo
   });
   const held = useRef<readonly TItem[]>([]);
 
-  const copy = useCallback(() => {
+  const copy = useCallback((only?: readonly string[]) => {
     const o = opts.current;
-    const ids = o.getSelection();
+    const ids = only ?? o.getSelection();
     if (ids.length === 0) return;
     const items = o.copy(ids);
     if (!items || items.length === 0) return;

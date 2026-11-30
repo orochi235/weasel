@@ -71,6 +71,18 @@ describe('useClipboardOps', () => {
     expect(result.current.isEmpty()).toBe(true);
   });
 
+  it('copy given ids copies those rather than the selection', () => {
+    const { adapter, seed, batches } = makeAdapter();
+    seed({ id: 'a', x: 0, y: 0 });
+    seed({ id: 'b', x: 5, y: 5 });
+    const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => ['b'] }));
+    act(() => { result.current.copy(['a']); });
+    act(() => { result.current.paste(); });
+    const inserted = batches[0]!.ops.filter((op) => op.name === 'insert');
+    expect(inserted).toHaveLength(1);
+    expect((inserted[0]!.args as { node: Obj }).node).toMatchObject({ x: 1, y: 1 });
+  });
+
   it('paste with empty clipboard no-ops; no batch emitted', () => {
     const { adapter, batches } = makeAdapter();
     const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => [] }));

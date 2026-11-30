@@ -1,5 +1,5 @@
 import { ActionDisabledReason, defineAction, type Action, type ActionDeps, BETWEEN_GESTURES } from '@weasel-js/routing';
-import { requiresOperands } from '@weasel-js/core';
+import { requiresOperands, withoutPageStructure } from '@weasel-js/core';
 import { kitWeaselJsonHandler } from '../../ingest/weaselJsonHandler';
 import type { NodeId } from '@weasel-js/core';
 import { claimable, INGEST_REQUIRES, ingestFromEvent } from '../edit/ingest';
@@ -62,9 +62,11 @@ export const clipboardCutAction: Action & { requires: string[] } = {
       if (!deps.clipboard || !deps.operands || !deps.scene) return;
       const ids = deps.operands.get() as readonly NodeId[];
       if (ids.length === 0 || deleteEnabled(deps) !== true) return;
+      // What the delete takes: page structure stays, so it is not copied either.
+      const taken = withoutPageStructure(deps.scene, ids);
       // Snapshot before removal — `snapshotSelection` reads live nodes.
-      deps.clipboard.copy();
-      commitDeleteToScene(ids, deps, 'Cut');
+      deps.clipboard.copy(taken);
+      commitDeleteToScene(taken, deps, 'Cut');
     },
   },
   enabled: withClipboard(deleteEnabled),

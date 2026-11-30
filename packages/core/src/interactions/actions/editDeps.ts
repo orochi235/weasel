@@ -12,7 +12,8 @@ import type { WorldPoint } from '@weasel-js/routing';
  * an adapter and a selection reader that only the consumer can supply.
  */
 export interface ClipboardDep {
-  copy(): void;
+  /** Copies `ids`, or the selection when no ids are given. */
+  copy(ids?: readonly string[]): void;
   paste(at?: WorldPoint): void;
   isEmpty(): boolean;
 }

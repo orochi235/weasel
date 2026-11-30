@@ -29,7 +29,7 @@ function makeStubScene(ids: string[]) {
 }
 
 function makeClipboard() {
-  const copy = vi.fn<() => void>();
+  const copy = vi.fn<(ids?: readonly string[]) => void>();
   const clipboard: ClipboardDep = { copy, paste: vi.fn(), isEmpty: () => false };
   return Object.assign(clipboard, { copy });
 }
@@ -87,6 +87,19 @@ describe('clipboardCutAction (descriptor)', () => {
       clipboard: makeClipboard(), scene, operands: makeSelection(['a']),
     } as never);
     expect(applyBatchLog.map((e) => e.label)).toEqual(['Cut']);
+  });
+
+  it('copies only what it deletes, leaving a selected page out of both', () => {
+    const { scene } = makeStubScene(['page', 'a']);
+    (scene.get('page' as NodeId) as { page?: unknown }).page = {};
+    const clipboard = makeClipboard();
+    const applyOps = vi.fn();
+    (clipboardCutAction.invoker as ImmediateInvoker).run({
+      clipboard, scene, operands: makeSelection(['page', 'a']), applyOps,
+    } as never);
+    expect(clipboard.copy).toHaveBeenCalledWith(['a']);
+    const deleted = (applyOps.mock.calls[0]![0] as Op[]).filter((op) => op.name === 'delete');
+    expect(deleted).toHaveLength(1);
   });
 
   it('does not copy an empty selection', () => {
