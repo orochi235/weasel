@@ -16,6 +16,7 @@ import type { LensSource } from '../sources/lensSource';
 import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
 import { liteSourceOf } from './liteSource';
+import { useSecondLoupeWarning } from './secondLoupe';
 import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, useLitePlacement } from './useLitePlacement';
@@ -103,6 +104,10 @@ function useResolvedLite(options: LiteOptions, onLens: LoupeOptions['onLens']): 
  * One hover lens over a host, and nothing else: no lens scene, no lens actions, no history. Its interior is a
  * `LensSource`, the same sources `<LensOverlay>` draws through, and it renders out of the host (into the lab body
  * around it, or else the nearest portal host) so `place` can put it anywhere.
+ *
+ * It is for a host outside a lab. Inside a lab that mounts a loupe it is a second magnifier beside the lab's, and warns
+ * once in development: pass `loupe={LOUPE_LITE}` for a lite lab lens, and declare what a lens shows with
+ * `<LensRegion>`. Under `loupe={false}` it works, peek-only, since the trial offers no Loupe toggle.
  */
 export function LiteLoupe({
   source,
@@ -116,6 +121,7 @@ export function LiteLoupe({
   const camera = useContext(CameraContext);
   const loupeSwitch = useContext(LoupeSwitchContext);
   const regions = useContext(LensRegionsContext);
+  useSecondLoupeWarning();
   const { host, own, wraps } = useLiteHost(hostRef, camera);
   const hostLatest = useLatest(host);
   const reportLens = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);

@@ -30,6 +30,7 @@ This directory binds that model to a labkit trial and draws it.
 | `lite/useLiteSlot.ts` | Attaches a source to the lite lens's slot once, and sends it each new request |
 | `lite/liteSource.ts` | The lite lens's source over a lab's regions: the routed Live source, falling back to the routed Pixels one |
 | `lite/LabLiteLoupe.tsx` | `LOUPE_LITE`, the lab preset mounting `<LiteLoupe>` over the lab body on the lab's loupe switch |
+| `lite/secondLoupe.ts` | The dev warning a bare `<LiteLoupe>` gives inside a lab that mounts a loupe; `LOUPE_LITE`'s own lens is exempt |
 | `lite/noOverlay.test.ts` | Fails when the lite entry's import graph reaches `lens/` or the `@weasel-js/core` barrel |
 | `lens/` | Lenses as scene objects, their sources, actions and rim zoom ("Lenses" below) |
 
@@ -147,7 +148,12 @@ both, it tracks `hostRef`, or failing that wraps its `children` in a
 The toolbar toggle is `LoupeSwitchContext` (`src/trial/loupeSwitch.ts`, main
 bundle). A `<LiteLoupe>` with no `enabled` prop follows `on`; the trial offers
 its Loupe toggle while the lab mounts a loupe (`LabLoupeSwitch.mount`, which
-only a lab preset calls). `enabled` opts a lens out of the switch entirely. Because the lens mounts after the trial's first
+only a lab preset calls). `enabled` opts a lens out of the switch entirely.
+
+A bare `<LiteLoupe>` is for a host outside a lab. Inside a lab that mounts a
+loupe it is a second magnifier beside the lab's, and warns once in development;
+the lab path is `loupe={LOUPE_LITE}` for a lite lens and `<LensRegion>` for what
+a lens shows. Under `loupe={false}` it stays silent and works peek-only. Because the lens mounts after the trial's first
 render, `loupe`, `eyedropper` and `picked-color` are in `TRANSIENT_BUILTINS`, so suppressing them before then is
 not a typo.
 

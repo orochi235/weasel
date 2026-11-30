@@ -5,6 +5,7 @@ import type { LoupePreset } from '../presets';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import { LiteLoupe } from './LiteLoupe';
 import { liteSourceOf } from './liteSource';
+import { LabOwnedLiteContext } from './secondLoupe';
 
 const NO_SWITCH = { subscribe: () => () => {}, on: () => false };
 
@@ -33,7 +34,11 @@ export function LabLiteLoupe() {
   return (
     <>
       <span hidden className="lk-lite-loupe" ref={attachMarker} />
-      {body && <LiteLoupe hostRef={bodyRef} enabled={on} />}
+      {body && (
+        <LabOwnedLiteContext.Provider value={true}>
+          <LiteLoupe hostRef={bodyRef} enabled={on} />
+        </LabOwnedLiteContext.Provider>
+      )}
     </>
   );
 }
