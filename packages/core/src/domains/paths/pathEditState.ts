@@ -46,6 +46,8 @@ export interface PathEditState {
    * moment to write the id back.
    */
   getEditingId(): string;
+  /** The stored id, or the host's, whether or not `PathEditSource` lets it stand; `''` when none. */
+  getStoredId(): string;
   /** `getEditingId()` as the set the selection overlay skips. */
   getEditingIds(): ReadonlySet<string>;
   setEditingId(id: string | null): void;
@@ -99,9 +101,12 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
   const notify = changed.emit;
 
   const next = (id: string | null): string => id ?? '';
-  const getEditingId = (): string => {
+  const getStoredId = (): string => {
     const host = source.host?.();
-    const id = host ? host.editingId() ?? '' : ownId;
+    return host ? host.editingId() ?? '' : ownId;
+  };
+  const getEditingId = (): string => {
+    const id = getStoredId();
     if (!id) return '';
     if (source.isAllowed && !source.isAllowed()) return '';
     if (source.isSelectedNode && !source.isSelectedNode(id)) return '';
@@ -110,6 +115,7 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
 
   return {
     getEditingId,
+    getStoredId,
     getEditingIds() {
       const id = getEditingId();
       if (!id) return NO_IDS;
