@@ -127,17 +127,14 @@ describe('selectFromLasso', () => {
     expect(setTo).toEqual([]);
   });
 
-  it('tiny lasso with shift held preserves selection', () => {
+  it('a Shift-click lasso changes nothing and answers null, as the default commit does', () => {
     const beh = selectFromLasso();
     const c = ctx({
       vertices: [{ x: 0, y: 0 }],
       selection: ['old'],
       shiftHeld: true,
     });
-    const ops = beh.onEnd!(c, { answered: false })!;
-    let setTo: string[] = [];
-    ops[0].apply({ setSelection: (ids: string[]) => { setTo = ids; } });
-    expect(setTo).toEqual(['old']);
+    expect(beh.onEnd!(c, { answered: false })).toBeNull();
   });
 
   it('a lasso of two vertices hit-tests what it crosses', () => {

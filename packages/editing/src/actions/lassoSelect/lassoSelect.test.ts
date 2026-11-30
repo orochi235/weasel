@@ -475,4 +475,18 @@ describe('lassoSelectAction closing point', () => {
     expect(dep.calls.setSelection).toEqual([['a']]);
   });
 
+  it('settles a Shift-click as not committed with or without selectFromLasso spelled out', () => {
+    const settledWith = (behaviors: LassoSelectBehavior[]): boolean | undefined => {
+      const dep = makeLassoSelectDep(['a'], ['held']);
+      let settled: boolean | undefined;
+      const spy: LassoSelectBehavior = { onSettled: (_g, committed) => { settled = committed; } };
+      const press = { ...makeCtx(dep, { x: 0, y: 0 }), modifiers: { alt: false, ctrl: false, meta: false, shift: true } };
+      const handle = getOngoingInvoker(lassoSelectAction).start(press, { behaviors: [...behaviors, spy] });
+      handle.onEnd!(makeCtx(dep, { x: 0, y: 0 }), 'commit');
+      expect(dep.getSelection()).toEqual(['held']);
+      return settled;
+    };
+    expect(settledWith([])).toBe(false);
+    expect(settledWith([selectFromLasso()])).toBe(false);
+  });
 });
