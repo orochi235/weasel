@@ -36,7 +36,7 @@ export interface TimelineFramesOptions<TData, TLayer extends string, TPose> {
   to?: number;
   /** Whether a frame lands on `to` itself. Default false: frame `i` is at `from + i / fps`, and the
    *  frames cover `[from, to)` as a video of the span plays them, each lasting `1 / fps`. True adds
-   *  the last pose, for a sequence that ends where the animation does. */
+   *  the last pose, for a sequence that ends where the animation does. An empty span renders its one pose. */
   includeEnd?: boolean;
   /** What each frame renders: the same args every frame, the scene's poses being what the timeline
    *  moves, or a function of the frame for a render that changes with it. */
