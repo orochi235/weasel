@@ -203,12 +203,11 @@ export function buildSceneTree<
   const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
   const carry: Carriers = { clip: clipCarrier(planes), copy: copyCarrier(planes) };
 
-  /** The children of `node`, as authored and under each copy it draws. */
+  /** The children of `node`, as authored and under each copy it draws, computed from `drawn` as its paint is. */
   function visitBelow(
     id: string,
     node: TNode,
     pose: TPose,
-    /** Where it is drawn, which its copies are computed from as its paint and clip are. */
     drawn: TPose,
     ancestorClips: readonly ChainEntry[],
     ownClip: ChainEntry | null,
