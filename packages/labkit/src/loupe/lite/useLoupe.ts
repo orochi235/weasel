@@ -1,4 +1,3 @@
-import { useLatest } from '@weasel-js/core';
 import {
   createEyedropperModel,
   LOUPE_WHEEL_RATE,
@@ -7,7 +6,7 @@ import {
   type LoupeModel,
   type LoupePoint,
 } from '@weasel-js/loupe';
-import { useKitSetting } from '@weasel-js/react';
+import { useKitSetting, useLatest } from '@weasel-js/react';
 import { type RefObject, useCallback, useEffect, useReducer, useRef } from 'react';
 import {
   createHostLoupeInput,

@@ -1,10 +1,11 @@
 import { type LoupePoint, type LoupeSize, loupeExtent } from '@weasel-js/loupe';
-import type { CSSProperties, ReactNode, RefObject } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
+import { createPortal } from 'react-dom';
 import type { LoupeShape } from './types';
 
 /** Props for `<LoupeBubble>`. */
 export interface LoupeBubbleProps {
-  /** Where the lens is centered, in its container's own pixels. */
+  /** Where the lens is centered, in its container's own pixels: `into`'s when given. */
   aim: LoupePoint;
   /** One number for a round or square lens, or a width and a height. */
   diameter: LoupeSize;
@@ -12,7 +13,10 @@ export interface LoupeBubbleProps {
   shape?: LoupeShape;
   /** Only the ring and shadow: the inside is left clear for what is under it. */
   hollow?: boolean;
-  hostRef?: RefObject<HTMLDivElement | null>;
+  hostRef?: Ref<HTMLDivElement>;
+  /** Renders the lens into this element instead of in place, so no ancestor clips it. On the document's body it
+   *  is fixed to the viewport, and `aim` is in client px. */
+  into?: HTMLElement | null;
   children?: ReactNode;
 }
 
@@ -30,6 +34,7 @@ export function LoupeBubble({
   shape = 'circle',
   hollow,
   hostRef,
+  into,
   children,
 }: LoupeBubbleProps) {
   const { width, height } = loupeExtent(diameter);
@@ -37,18 +42,22 @@ export function LoupeBubble({
   const style = {
     '--lk-loupe-width': `${width}px`,
     '--lk-loupe-height': `${height}px`,
-    transform: `translate(${aim.x - width / 2}px, ${aim.y - height / 2}px)`,
+    '--lk-loupe-x': `${aim.x - width / 2}px`,
+    '--lk-loupe-y': `${aim.y - height / 2}px`,
   } as CSSProperties;
-  return (
-    <div
-      ref={hostRef}
-      className={['lk-loupe', square && 'lk-loupe--square', hollow && 'lk-loupe--hollow']
-        .filter(Boolean)
-        .join(' ')}
-      style={style}
-      aria-hidden="true"
-    >
+  const className = [
+    'lk-loupe',
+    square && 'lk-loupe--square',
+    hollow && 'lk-loupe--hollow',
+    into && 'lk-loupe--portaled',
+    into && into === into.ownerDocument.body && 'lk-loupe--fixed',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const lens = (
+    <div ref={hostRef} className={className} style={style} aria-hidden="true">
       {children}
     </div>
   );
+  return into ? createPortal(lens, into) : lens;
 }

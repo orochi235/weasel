@@ -1,10 +1,10 @@
-import { clientToCanvas } from '@weasel-js/core';
 import {
   createLoupeModel,
   type LoupeInputApi,
   type LoupeModel,
   type LoupePoint,
 } from '@weasel-js/loupe';
+import { clientToCanvas } from '@weasel-js/routing';
 import type { LoupeLens, ResolvedLoupe } from './types';
 
 /** What the model asks of the host, each read live: the lens's box, the host's pixels, and whether the lens is

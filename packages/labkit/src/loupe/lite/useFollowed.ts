@@ -1,5 +1,4 @@
-import { useLatest } from '@weasel-js/core';
-import { useVisibleRaf } from '@weasel-js/react';
+import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
 import { useEffect, useRef, useState } from 'react';
 

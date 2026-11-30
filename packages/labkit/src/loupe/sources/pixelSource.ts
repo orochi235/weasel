@@ -1,4 +1,3 @@
-import { layoutBoxOf } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import {
   type CanvasSource,
@@ -7,6 +6,7 @@ import {
   type LoupePoint,
   sourceRegion,
 } from '@weasel-js/loupe';
+import { layoutBoxOf } from '@weasel-js/routing';
 import type { LensCapture, LensSource } from '../lens/lensSource';
 import { drawSourceLens, type LoupeSource, resolveLoupeSource, sourceBoxIn } from '../sourceLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';

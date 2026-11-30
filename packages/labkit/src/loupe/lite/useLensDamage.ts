@@ -1,4 +1,5 @@
-import { layoutBoxOf, useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import { layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import type { Box } from '../../surface/rect';
 import { useSurfaceOptional } from '../../surface/useSurfaceTile';

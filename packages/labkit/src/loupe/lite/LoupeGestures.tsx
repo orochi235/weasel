@@ -2,10 +2,11 @@
  * Registers the loupe's actions through `<HostActions>`, so the aim, the peek key, the wheel and, while the
  * eyedropper is on, the click route the way every other weasel binding does.
  */
-import type { ActionsRegistry } from '@weasel-js/core';
+
 import { createLoupeActions, type LoupeInputApi } from '@weasel-js/loupe';
 import { isDev } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import { type RefObject, useMemo } from 'react';
 import { HostActions } from '../../canvas/HostActions';
 

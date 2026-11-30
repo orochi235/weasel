@@ -1,9 +1,11 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { expect, it, vi } from 'vitest';
 import type { LabContribution } from '../chrome/labTypes';
 import type { Instrument } from '../instrument/types';
+import { LOUPE_LITE } from '../loupe/lite';
 import type { LoupePreset } from '../loupe/presets';
 import { Lab } from './Lab';
 
@@ -36,4 +38,16 @@ it('drops the full loupe’s entry from `labChrome` under another preset too, wi
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"lk-loupe" in `labChrome` is dropped/));
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"mine" in `labChrome` is dropped/));
   warn.mockRestore();
+});
+
+it('mounts the lite loupe under `LOUPE_LITE`, which the trial toolbar’s Loupe toggle turns on', async () => {
+  const user = userEvent.setup();
+  await renderSettled(<Lab title="T" instruments={[bare]} loupe={LOUPE_LITE} />, {
+    wrapper: withIcons,
+  });
+  expect(document.querySelector('.lk-lite-loupe')).not.toBeNull();
+  const toggle = await screen.findByRole('button', { name: 'Loupe' });
+  expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute('aria-pressed', 'true');
 });

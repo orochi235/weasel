@@ -2,6 +2,7 @@
   position: absolute;
   top: 0;
   left: 0;
+  transform: translate(var(--lk-loupe-x), var(--lk-loupe-y));
   // The ring sits outside the box the painters fill, centered on the aim;
   // border-box here too, so `.lk-root`'s resets cannot squeeze that box.
   box-sizing: border-box;
@@ -19,6 +20,15 @@
   // lens leaves the gaps between marks transparent. This is the trial's own
   // ground, for the part of a DOM lens its stage does not reach.
   background: var(--wzl-surface-raised);
+}
+
+// Rendered out of its host, over whatever the host sits in.
+.lk-loupe--portaled {
+  z-index: var(--wzl-z-overlay);
+}
+
+.lk-loupe--fixed {
+  position: fixed;
 }
 
 .lk-loupe--square {

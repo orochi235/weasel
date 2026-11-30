@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useCallback, useEffect, useRef } from 'react';
 import type { LoupeLens } from './types';
 

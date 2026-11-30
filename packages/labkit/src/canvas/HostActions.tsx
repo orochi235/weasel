@@ -8,16 +8,10 @@
  * opens a gesture on every press and captures the pointer, taking clicks from the content under the host;
  * `contextMenu` suppresses the native menu unconditionally and `ingest` makes the host a file-drop target.
  */
-import {
-  type Action,
-  type ActionsRegistry,
-  InputScope,
-  type Tool,
-  useActionsRegistry,
-  useGestureDispatcher,
-} from '@weasel-js/core';
+import type { Action, ActionsRegistry, Tool } from '@weasel-js/routing';
+import { InputScope, useActionsRegistry, useGestureDispatcher } from '@weasel-js/routing/react';
 import { type RefObject, useContext, useEffect, useState } from 'react';
-import { CameraContext, type CameraContextValue } from './CameraInput';
+import { CameraContext, type CameraContextValue } from './cameraScope';
 
 /** Props for `<HostActions>`. */
 export interface HostActionsProps {
