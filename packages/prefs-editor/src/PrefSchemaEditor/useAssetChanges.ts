@@ -62,10 +62,13 @@ export function useAssetChanges(
   const track = tracked.base === base ? tracked : { base, origins: trackOrigins(base) };
   if (track !== tracked) setTracked(track);
   const { origins } = track;
+  const each = useMemo(() => assetSetChanges(base, current, origins), [base, current, origins]);
+  // Keyed on which assets are sent, not on `sends` itself, so a host passing it inline keeps what the panes are handed.
+  const sentIds = sends ? JSON.stringify(each.filter(({ id }) => sends(assetOf(current, id)!)).map(({ id }) => id)) : null;
   const changes = useMemo<AssetSetChanges>(() => {
-    const each = assetSetChanges(base, current, origins);
     const by = new Map(each.map((c) => [c.id, c.changes]));
-    const sent = sends ? each.filter(({ id }) => sends(assetOf(current, id)!)) : each;
+    const picked: ReadonlySet<string> | null = sentIds === null ? null : new Set(JSON.parse(sentIds) as string[]);
+    const sent = picked ? each.filter(({ id }) => picked.has(id)) : each;
     return {
       ids: new Set(by.keys()),
       of: (id) => by.get(id) ?? NO_CHANGES,
@@ -78,7 +81,7 @@ export function useAssetChanges(
       exported: (id, types) => exportOf(assetOf(current, id)!, base, origins.of(id), types),
       follow: origins.follow,
     };
-  }, [base, current, origins, sends]);
+  }, [base, current, origins, each, sentIds]);
   const reported = useLatest(report);
   const { ids } = changes;
   useEffect(() => {
