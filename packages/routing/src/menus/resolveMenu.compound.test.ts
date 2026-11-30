@@ -261,3 +261,15 @@ describe('resolveSchemaMenu: an app-defined leaf', () => {
     expect(onChange).toHaveBeenLastCalledWith('box', { dial: 7 });
   });
 });
+
+describe('resolveSchemaMenu: reading a compound leaf', () => {
+  it('hands a field of an unstored object the defaulted object as its siblings', () => {
+    const read = vi.fn((stored: unknown) => stored === 'on');
+    const box = leafOf<PrefObject>({
+      kind: 'object', name: 'Box', default: { on: 'off', size: 2 },
+      children: { on: { ...pref.boolean('On', false), encoding: { read, write: (v: boolean) => (v ? 'on' : 'off') } } as PrefLeaf },
+    });
+    resolveSchemaMenu(menu({ box }), store({}).src);
+    expect(read).toHaveBeenCalledWith('off', { on: 'off', size: 2 });
+  });
+});

@@ -48,6 +48,7 @@ function below(outer: MenuAccess, path: string, held: () => unknown, writable: b
   const inside = (p: string) => p.startsWith(`${path}.`);
   const rel = (p: string) => p.slice(path.length + 1);
   const values = (p: string): unknown => {
+    if (p === path) return held();
     if (!inside(p)) return outer.values(p);
     let cur = held();
     for (const seg of pathSegments(rel(p))) cur = cur !== null && typeof cur === 'object' ? getOwn(cur as Record<string, unknown>, seg) : undefined;
