@@ -56,3 +56,10 @@ describe('parseBoxShadow on lengths it cannot read', () => {
     expect(parseBoxShadow('INSET 2PX 1Px red')).toEqual([{ inset: true, x: 2, y: 1, blur: 0, spread: 0, color: 'red' }]);
   });
 });
+
+describe('parseBoxShadow of none in any case', () => {
+  it('reads None and NONE as no layers, as CSS does', () => {
+    expect(parseBoxShadow('None')).toEqual([]);
+    expect(parseBoxShadow(' NONE ')).toEqual([]);
+  });
+});

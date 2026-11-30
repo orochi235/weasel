@@ -72,7 +72,7 @@ const MATH = /^(?:calc|min|max|clamp|round|mod|rem|abs|sign)\(/i;
 
 /** A `box-shadow` value's layers, first (topmost) first; `none` has none. Lengths must be px or a bare 0. */
 export function parseBoxShadow(value: string): BoxShadow[] {
-  if (value.trim() === 'none') return [];
+  if (value.trim().toLowerCase() === 'none') return [];
   return splitTop(value, /,/).map((layer) => {
     let inset = false;
     const lengths: number[] = [];
