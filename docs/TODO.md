@@ -845,15 +845,6 @@ these entries are what is left of them.
   Not gating (compat checks never do), but a red CI hides a real failure behind them. Closes when a push to `main`
   passes CI, or when `ci.yml` drops the step with the reason written beside it.
 
-- **(P2) [waiting] The lab's ResizeObserver loop (`LabFullChrome.stories.tsx › Undockable Panels`,
-  `presentation.browser.test.tsx`, `AnnotationOptions.stories.tsx`) waits on a windease release** (2026-11-30).
-  Cause, found by a probe at 8x CDP CPU throttle (10 of 10 runs looped, 0 of 10 unthrottled): windease dropped a
-  container's settle transition only on the render whose viewport changed, and a second render in the same frame put
-  it back before the browser styled the first. So the lab's inner split eased 160 → 640 px, the workspace measured
-  the in-between widths, and the final jump landed inside a deeper observer's delivery, which Chrome skips. Fixed in
-  windease `a5e424c` (2026-11-30, unpushed): the transition stays off for two frames; the probe then passed 6 of 6
-  with that file swapped in. Closes when weasel's windease pin carries it and the browser project passes.
-
 ---
 
 ## weaselchart

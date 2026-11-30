@@ -20,9 +20,6 @@ For the session picking this up: what is in flight and what has no other home. O
     `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
     opens a lab's loupe with lenses parked.
 
-- **The lab's ResizeObserver loop is fixed in windease, unreleased** (2026-11-30): windease `a5e424c` on its local
-  `main`, unpushed. Cause and closing condition are in `docs/TODO.md`, "LabFullChrome … Undockable Panels". Next: a
-  windease release, then bump weasel's pin and run the browser project.
 - **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
   in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
   stubs as thick as the S's stroke from 500; a comma or period after `1`, `4` or `7` shifted left by half that digit's
