@@ -17,3 +17,14 @@ describe('insertPreviewExtent', () => {
     expect(e.geometry).toEqual({ kind: 'line', a: { x: 10, y: 20 }, b: { x: 40, y: 60 } });
   });
 });
+
+describe('insertPreviewExtent with lands', () => {
+  it('reports no extent on an axis its geometry has none on', () => {
+    const e = insertPreviewExtent({
+      shape: 'line', bounds, extras: { a: { x: 10, y: 20 }, b: { x: 40, y: 20 } },
+      lands: { x: 0, y: 0, width: 60, height: 50 },
+    });
+    expect(e.geometry).toEqual({ kind: 'line', a: { x: 0, y: 0 }, b: { x: 60, y: 0 } });
+    expect(e.bounds).toEqual({ x: 0, y: 0, width: 60, height: 0 });
+  });
+});
