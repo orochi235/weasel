@@ -1,0 +1,169 @@
+{
+ "run": 63,
+ "area": "apps.draw.src.dev_1",
+ "commit": "2882af9d2df7f07a6a24abe732ee0bcf09f25b25",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T00:58:29.920Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2882af9d2df7f07a6a24abe732ee0bcf09f25b25",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/badgeTokens.ts",
+      "apps/draw/src/dev/registryEntries.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/badgeTokens.ts",
+      "apps/draw/src/dev/detail/KindDetail.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/badgeTokens.ts",
+      "apps/draw/src/dev/detail/KindDetail.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/draw/src/dev/badgeTokens.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/detail/RouteBadge.tsx",
+      "apps/draw/src/dev/detail/MetaDetail.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/detail/RouteBadge.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/RegistryInspector.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/RegistryInspector.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/detail/GestureDetail.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/dev/detail/sourceLinks.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Tokens gesture set listed only 7 of the grammar's gestures (scour): fixed 2a5bafb52d",
+     "sha": "2a5bafb52d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Entry-kind token set listed kinds the inspector no longer draws (scour): fixed d27f6e6d57",
+     "sha": "d27f6e6d57"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Entry-kind token set left out `properties-kind` and the trait values (scour): fixed d27f6e6d57",
+     "sha": "d27f6e6d57"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Route token set described the obsolete `phase.gesture.target[:modifiers]` grammar and named the wrong renderer file (scour): fixed 6b5cea6de6",
+     "sha": "6b5cea6de6"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] RouteBadge copied devtools' route renderer and had drifted from it (scour): fixed 5a6c3812ce (changeset title shortened in 95a213b5da)",
+     "sha": "5a6c3812ce"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] RouteBadge drew a wildcard key arg as a `*` keycap (scour): fixed 5a6c3812ce",
+     "sha": "5a6c3812ce"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Navigating while a filter was active dropped the selection (scour): fixed da524bd9ac",
+     "sha": "da524bd9ac"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] The hash mirror cleared a pending deep link from the URL before it resolved (scour): fixed b440e66e13",
+     "sha": "b440e66e13"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] `toolNameColumn`'s docstring promised an EntryLink it doesn't render (scour): fixed c2505f0ca4",
+     "sha": "c2505f0ca4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] `vscode://file/` links put the checkout path in unescaped (scour): fixed d3b2ee46d2",
+     "sha": "d3b2ee46d2"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour63-apps.draw.src.dev_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 247,
+     "total": 247
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.6127594,
+   "minutes": 17.125
+  }
+ ]
+}

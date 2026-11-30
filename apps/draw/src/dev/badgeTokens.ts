@@ -1,3 +1,4 @@
+import { GESTURE_DESCRIPTORS } from '@weasel-js/gestures';
 import type { BadgeProps } from '@weasel-js/ui/components/Badge';
 
 /** A single value within a token set, paired with the props its renderer
@@ -20,9 +21,8 @@ export interface BadgeTokenSet extends TokenSetBase {
   entries: readonly TokenSetEntry<Omit<BadgeProps, 'children'>>[];
 }
 
-/** Compound token — entries are raw `phase.gesture.target[:modifiers]`
- *  strings the inspector decomposes into per-segment badges. The renderer
- *  lives in `RegistryDetail.tsx` so this file stays View-free. */
+/** Compound token: entries are route strings (`[phase] gesture(arg) => target +mod`)
+ *  that devtools' `GestureRoute` decomposes into segments, drawn by `detail/MetaDetail.tsx`. */
 export interface RouteTokenSet extends TokenSetBase {
   kind: 'route';
   entries: readonly TokenSetEntry<{ route: string }>[];
@@ -32,10 +32,8 @@ export type TokenSet = BadgeTokenSet | RouteTokenSet;
 
 // ── gesture ────────────────────────────────────────────────────────────────
 
-/** Gesture badge family — `RegistryDetail` uses these props whenever it
- *  needs to render a gesture-channel name (e.g. on a tool's phase row).
- *  One consistent style across every gesture so the family reads as a
- *  group at a glance. */
+/** Gesture badge family, worn by a gesture page's heading. One style for
+ *  every gesture so the family reads as a group at a glance. */
 export const GESTURE_BADGE_PROPS: Omit<BadgeProps, 'children'> = {
   shape: 'ribbon',
   shapeParams: { left: 'inward', right: 'outward' },
@@ -44,8 +42,6 @@ export const GESTURE_BADGE_PROPS: Omit<BadgeProps, 'children'> = {
   variant: 'outline',
 };
 
-const GESTURE_VALUES = ['click', 'pointerDown', 'doubleClick', 'drag', 'wheel', 'keyDown', 'keyUp'] as const;
-
 const gestureTokenSet: BadgeTokenSet = {
   kind: 'badge',
   id: 'gesture',
@@ -53,44 +49,7 @@ const gestureTokenSet: BadgeTokenSet = {
   description:
     'One consistent style for every gesture channel. Used wherever a gesture '
     + 'name appears in the Bundle Inspector so the family reads at a glance.',
-  entries: GESTURE_VALUES.map((value) => ({ value, props: GESTURE_BADGE_PROPS })),
-};
-
-// ── phase ──────────────────────────────────────────────────────────────────
-
-/** Phase badge family — applied wherever the inspector names a lifecycle
- *  phase (`initial`, `engaged`). Ribbons with a flat left edge and an
- *  outward-pointing right edge — reads as a "phase leading into something",
- *  visually mirroring how routes are read left-to-right (phase → gesture → target). */
-export const PHASE_BADGE_PROPS: Omit<BadgeProps, 'children'> = {
-  shape: 'ribbon',
-  shapeParams: { left: 'flat', right: 'outward' },
-  size: 'sm',
-  emphasis: 'high',
-  variant: 'subtle',
-};
-
-/** Channel badge — leading chip when a phase atom names a tool/wildcard
- *  channel other than the implicit `&` ("this tool's own phase"). Low
- *  emphasis so it reads as context for the phase chip that follows it. */
-export const CHANNEL_BADGE_PROPS: Omit<BadgeProps, 'children'> = {
-  shape: 'ribbon',
-  shapeParams: { left: 'flat', right: 'flat' },
-  size: 'sm',
-  emphasis: 'low',
-  variant: 'subtle',
-};
-
-const PHASE_VALUES = ['initial', 'engaged'] as const;
-
-const phaseTokenSet: BadgeTokenSet = {
-  kind: 'badge',
-  id: 'phase',
-  label: 'Phase',
-  description:
-    'Lifecycle phases a `ToolDef` may declare routes in. One consistent style '
-    + 'wherever a phase name appears (per-tool phase rows, gesture / phase-output details).',
-  entries: PHASE_VALUES.map((value) => ({ value, props: PHASE_BADGE_PROPS })),
+  entries: GESTURE_DESCRIPTORS.map(({ name }) => ({ value: name, props: GESTURE_BADGE_PROPS })),
 };
 
 // ── boolean ────────────────────────────────────────────────────────────────
@@ -146,28 +105,26 @@ export const KIND_BADGE_PROPS: Omit<BadgeProps, 'children'> = {
   variant: 'outline',
 };
 
-const KIND_VALUES = [
-  'tool', 'action', 'shape', 'bundle', 'icon', 'op factory', 'public export',
-  'phase', 'gesture', 'phase output', 'op kind', 'slot',
-  'route target', 'modifier set', 'group',
-] as const;
+/** The kind labels detail panels badge: their own entry kind, and a kind's trait. */
+export const KIND_VALUES = ['shape', 'properties-kind', 'op factory', 'properties'] as const;
+
+export type KindLabel = (typeof KIND_VALUES)[number];
 
 const kindTokenSet: BadgeTokenSet = {
   kind: 'badge',
   id: 'entry-kind',
   label: 'Entry kind',
   description:
-    'Identifies what kind of catalog entry a detail panel is describing. One '
-    + 'consistent style across every kind so the "kind" row reads uniformly.',
+    'Identifies what kind of catalog entry a detail panel is describing, and the '
+    + 'trait a shape or properties kind belongs to. One consistent style so the '
+    + '"kind" and "trait" rows read uniformly.',
   entries: KIND_VALUES.map((value) => ({ value, props: KIND_BADGE_PROPS })),
 };
 
 // ── route ──────────────────────────────────────────────────────────────────
 
-/** Sample routes used by the Tokens panel to preview the compound renderer.
- *  Routes are the `phase.gesture.target[:modifiers]` strings emitted by
- *  `buildActionRegistry` — they don't live in a closed set, so this is just
- *  a representative slice. */
+/** Sample routes the Tokens panel previews. Routes don't form a closed set,
+ *  so this is a representative slice of the dispatcher's grammar. */
 const ROUTE_SAMPLES = [
   '[initial] click => empty',
   '[initial] drag => node',
@@ -182,14 +139,13 @@ const routeTokenSet: RouteTokenSet = {
   id: 'route',
   label: 'Route',
   description:
-    'Compound `phase.gesture.target[:modifiers]` signature decomposed into its '
-    + 'sub-tokens. Used in tool / route-target / modifier-set detail panels.',
+    'Compound `[phase] gesture(arg) => target +mod` route decomposed into its '
+    + 'segments: phase, gesture and its arg, modifiers, and target.',
   entries: ROUTE_SAMPLES.map((value) => ({ value, props: { route: value } })),
 };
 
 export const TOKEN_SETS: readonly TokenSet[] = [
   gestureTokenSet,
-  phaseTokenSet,
   routeTokenSet,
   booleanTokenSet,
   bundleTokenSet,

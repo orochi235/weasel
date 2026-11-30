@@ -1,9 +1,7 @@
 import { screen } from '@testing-library/react';
-import { keyLegendFromKey } from '@weasel-js/gestures';
 import { renderWithIcons } from '../testIcons';
 import { RegistryDetail } from './RegistryDetail';
 import { icon } from '../icons.gen';
-import { RouteBadge } from './detail/RouteBadge';
 import type { ActionEntry, ToolEntry, TreeEntry } from './registryEntries';
 import { collectShapeTrait } from './registryData';
 
@@ -79,63 +77,6 @@ describe('RegistryDetail', () => {
 
 });
 
-describe('RouteBadge v3', () => {
-  it('renders bracketed phase + gesture + target + modifier', () => {
-    renderWithIcons(<RouteBadge route="[initial] click => empty +shift" />);
-    expect(screen.getByText('initial')).toBeTruthy();
-    expect(screen.getByText('click')).toBeTruthy();
-    expect(screen.getByText('empty')).toBeTruthy();
-    expect(screen.getByText('⇧')).toBeTruthy();
-  });
-
-  it('renders multi-phase list', () => {
-    renderWithIcons(<RouteBadge route="[initial,engaged] contextMenu => empty" />);
-    expect(screen.getByText('initial')).toBeTruthy();
-    expect(screen.getByText('engaged')).toBeTruthy();
-  });
-
-  it('renders [*] as the wildcard phase', () => {
-    renderWithIcons(<RouteBadge route="[*] click => empty" />);
-    expect(screen.getByText('*')).toBeTruthy();
-  });
-
-  it('renders optional modifier inverted', () => {
-    const { container } = renderWithIcons(<RouteBadge route="[initial] keyDown(ArrowDown) ?shift" />);
-    const cap = container.querySelector('[data-inverted]');
-    expect(cap?.textContent).toBe('⇧');
-  });
-
-  it('renders "*" target as a muted tag — wildcards stay visible so the route reads as the full wiring', () => {
-    const { container } = renderWithIcons(<RouteBadge route="[initial] click" />);
-    const tag = container.querySelector('code');
-    expect(tag?.textContent).toBe('*');
-    expect(tag?.className).toMatch(/routeMuted/);
-  });
-
-  it('renders keyDown arg as a default KeyCap with the canonical label (no parens)', () => {
-    const { container } = renderWithIcons(<RouteBadge route="[initial] keyDown(Escape)" />);
-    const cap = container.querySelector('kbd:not([data-variant])');
-    // Compare against keyLegendFromKey rather than a literal glyph — the label
-    // is platform-dependent (⎋ on macOS, Esc elsewhere), and the detected
-    // platform follows the host OS via jsdom's user agent. The contract under
-    // test is that the arg routes through keyLegendFromKey into a KeyCap.
-    expect(cap?.textContent).toBe(keyLegendFromKey('Escape').label);
-    // No parenthesized fallback rendering when arg is a key.
-    expect(container.textContent).not.toMatch(/\(Escape\)/);
-  });
-
-  it('keeps parens for non-key args (e.g. wheel direction)', () => {
-    const { container } = renderWithIcons(<RouteBadge route="[initial] wheel(up)" />);
-    expect(container.textContent).toMatch(/wheel\(up\)/);
-  });
-
-  it('renders keyHeld arg as a default KeyCap (same path as keyDown)', () => {
-    const { container } = renderWithIcons(<RouteBadge route="[initial] keyHeld(Space)" />);
-    const cap = container.querySelector('kbd:not([data-variant])');
-    expect(cap?.textContent).toBe(keyLegendFromKey(' ').label);
-  });
-});
-
 describe('op kind detail', () => {
   it('names the factory that builds `transform`, not one named after the kind', () => {
     const entry: TreeEntry = { kind: 'opKind', id: 'transform', label: 'transform' };
@@ -209,17 +150,5 @@ describe('op kind detail for a kind with no ops export', () => {
     const { container } = renderWithIcons(<RegistryDetail entry={entry} tools={[]} actions={[]} onNavigate={() => {}} />);
     expect(container.textContent).not.toMatch(/ops\.myapp:stamp/);
     expect(container.textContent).not.toMatch(/undefined/);
-  });
-});
-
-describe('RouteBadge held', () => {
-  it('tells a hover that needs a held button from one that allows it and from plain hover', () => {
-    const text = (route: string) => renderWithIcons(<RouteBadge route={route} />).container.textContent;
-    const plain = text('[*] hover');
-    const required = text('[*] hover +held');
-    const optional = text('[*] hover ?held');
-    expect(new Set([plain, required, optional]).size).toBe(3);
-    expect(required).toMatch(/held/);
-    expect(optional).toMatch(/held/);
   });
 });

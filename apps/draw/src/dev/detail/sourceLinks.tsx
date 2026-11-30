@@ -15,7 +15,7 @@ export function CallbackList({ callbacks }: { callbacks: readonly CallbackRef[] 
           <Code>{cb.label}</Code>
           <a
             className={s.callbackLink}
-            href={`vscode://file/${cb.source.file}:${cb.source.line}:${cb.source.col + 1}`}
+            href={vscodeFileHref(cb.source.file, cb.source.line, cb.source.col + 1)}
           >
             {relSourcePath(cb.source)}:{cb.source.line}
           </a>
@@ -23,6 +23,12 @@ export function CallbackList({ callbacks }: { callbacks: readonly CallbackRef[] 
       ))}
     </ul>
   );
+}
+
+/** A `vscode://file/` link to a line and 1-based column of an absolute path, each path segment
+ *  escaped so a `#`, `?` or `%` in it stays part of the path. */
+export function vscodeFileHref(file: string, line: number, col: number): string {
+  return `vscode://file/${file.split('/').map(encodeURIComponent).join('/')}:${line}:${col}`;
 }
 
 declare const __WEASEL_REPO_ROOT__: string | undefined;
@@ -56,7 +62,7 @@ export function SourceRefLink({ source }: { source: CallbackSource }) {
   return (
     <a
       className={s.callbackLink}
-      href={`vscode://file/${source.file}:${source.line}:${source.col + 1}`}
+      href={vscodeFileHref(source.file, source.line, source.col + 1)}
       title={`${rel}:${source.line}`}
     >
       {base}:{source.line}
@@ -72,7 +78,7 @@ export function SourceLink({ match }: { match: { path: string; line: number } })
   if (!root) return <code>{match.path}:{match.line}</code>;
   const abs = `${root}${match.path}`;
   return (
-    <a className={s.callbackLink} href={`vscode://file/${abs}:${match.line}:1`}>
+    <a className={s.callbackLink} href={vscodeFileHref(abs, match.line, 1)}>
       {match.path}:{match.line}
     </a>
   );
