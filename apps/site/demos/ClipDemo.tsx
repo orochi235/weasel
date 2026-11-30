@@ -72,12 +72,17 @@ export function ClipDemo() {
   };
   const save = () => {
     if (!handle) return;
-    const { loop, ranges, duration } = clip;
-    const saved = toClip({
-      tracks: [...handle.tracks()], loop, ranges,
-      duration: duration === undefined ? undefined : handle.duration(),
-    });
-    setText(JSON.stringify(saved, null, 2));
+    try {
+      const { loop, ranges, duration } = clip;
+      const saved = toClip({
+        tracks: [...handle.tracks()], loop, ranges,
+        duration: duration === undefined ? undefined : handle.duration(),
+      });
+      setText(JSON.stringify(saved, null, 2));
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
   };
 
   return (
