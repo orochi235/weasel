@@ -170,7 +170,6 @@ export const PACKAGES = framed({
   // Two sliders.
   prefs: `${slider(7.2, 8.6)}${slider(12.8, 11.4)}`,
 
-  // A ruler: numbers with units.
   // Vernier calipers: the beam with its fixed jaw, the slider riding it with the moving jaw, and the scale.
   quantity: `<g stroke-width="1.25">
     <path d="M9 5.6H5.4a1 1 0 0 0-1 1V7.8L6.6 14.6V7.8H9M12.4 5.6h3.2v2.2h-3.2"/>
@@ -199,8 +198,7 @@ export const PACKAGES = framed({
   // A marquee: a dashed box centered in the frame.
   select: `<rect x="5" y="5" width="10" height="10" stroke-dasharray="2.5 1.5"/>`,
 
-  // A body, the orbit it keeps, and the satellite on it.
-  // A planet, lit from its moon's side, and the moon's orbit.
+  // A planet, a tilted orbit around it, and the moon on that orbit.
   simulation: planet(),
 
   // diagram's database, drawn by its own `cylinder` at the frame's inner size.
@@ -217,7 +215,6 @@ export const PACKAGES = framed({
     <rect x="13.6" y="4.4" width="2.4" height="2.4" fill="currentColor" stroke="none"/>
     <path d="M5.2 8.4h0" stroke-width="2.5"/>`,
 
-  // Two halves mirrored across an axis.
   // A square split on its diagonal into two mirrored halves, each with its own border. The halves' long
   // sides sit 5.05 apart, 2.52 either side of the dashed axis (x + y = 20).
   symmetry: `<path stroke-width="1.25" d="M3.7 3.7h9.03L3.7 12.73zM16.3 7.27v9.03H7.27z"/><path stroke-width="1" stroke-dasharray="1.5 2.5" d="M5.23 14.77L14.77 5.23"/>`,
@@ -231,7 +228,6 @@ export const PACKAGES = framed({
   // A joined, cursive run with a dot set below it.
   textShaping: `<path d="M4.4 11.2c1.4 0 1.6-2.8 3-2.8s1.4 2.8 2.8 2.8 1.4-4.4 2.8-4.4c.9 0 1.2 1 1.2 2.2v2.2"/><path d="M7.4 14h0" stroke-width="2.5"/>`,
 
-  // Light and dark halves of one disc.
   // A painter's palette: its thumb hole, and wells of paint, one full, two empty.
   theme: `
     <path d="M10 4.6c3.2 0 5.4 2.1 5.4 4.6 0 1.7-1.2 2.6-2.6 2.6-1 0-1.6.5-1.6 1.3 0 .5.4.9.4 1.4 0 .7-.7 .9-1.6.9-3 0-5.4-2.3-5.4-5.4s2.4-5.4 5.4-5.4z"/>
