@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EASINGS, type EasingName } from '@weasel-js/geom';
+import { EASINGS, lerp, type EasingName } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import { SceneCanvas, linePath, polylineFromPoints, useScene, scenePoseTarget, textCommandFromRuns } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
@@ -41,7 +41,7 @@ export const EASED_RANGE = (() => {
 
 /** A marker's x at eased value `v`: 0 and 1 are inset so the lowest and highest values reach the lane's ends. */
 export const markerX = (v: number) =>
-  LANE_LEFT + ((v - EASED_RANGE.low) / (EASED_RANGE.high - EASED_RANGE.low)) * (LANE_RIGHT - MARKER_SIZE - LANE_LEFT);
+  lerp(LANE_LEFT, LANE_RIGHT - MARKER_SIZE, (v - EASED_RANGE.low) / (EASED_RANGE.high - EASED_RANGE.low));
 const TRACK_LEFT = markerX(0);
 const TRACK_RIGHT = markerX(1) + MARKER_SIZE;
 const TRACK_WIDTH = TRACK_RIGHT - TRACK_LEFT;
