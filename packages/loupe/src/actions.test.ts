@@ -2,6 +2,7 @@ import { heldKeySpec } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import {
   createLoupeActions,
+  createLoupePickAction,
   LOUPE_AIM_ID,
   LOUPE_LEAVE_ID,
   LOUPE_PEEK_ID,
@@ -97,5 +98,14 @@ describe('the eyedropper click', () => {
     if (pick.invoker?.timing !== 'immediate') throw new Error('pick is not immediate');
     pick.invoker.run({} as never, {});
     expect(picks).toBe(1);
+  });
+
+  it('hands its own pick the click’s client point, or null when the click carries none', () => {
+    const at: ({ x: number; y: number } | null)[] = [];
+    const pick = createLoupePickAction({ dropping: () => true, pick: (client) => at.push(client) });
+    if (pick.invoker?.timing !== 'immediate') throw new Error('pick is not immediate');
+    pick.invoker.run({} as never, { clientX: 12, clientY: 34 });
+    pick.invoker.run({} as never, {});
+    expect(at).toEqual([{ x: 12, y: 34 }, null]);
   });
 });

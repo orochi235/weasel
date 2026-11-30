@@ -34,12 +34,14 @@ const Glyphs = defineInstrument<Record<string, never>, Record<string, never>>({
   ),
 });
 
-function mount() {
+/** Mounts the lab and waits for its loupe, which loads lazily: a pointer that moves before it is up goes unseen. */
+async function mount() {
   renderWithIcons(<Lab instruments={[Glyphs]} addTrial={false} />);
+  await waitFor(() => expect(document.querySelector('.lk-lab-loupe')).not.toBeNull());
 }
 
 test('a lab opens a lens on Alt+L, L that shows a copy of the trial under it', async () => {
-  mount();
+  await mount();
   const art = await waitFor(() => {
     const el = document.querySelector('.lk-trial__body .lk-loupe-test-art');
     expect(el).not.toBeNull();
@@ -68,7 +70,7 @@ test('a lab told `loupe={false}` has no lens layer', async () => {
 });
 
 test('F2 opens a lens over the pointer, carries it while held, and a tap closes it', async () => {
-  mount();
+  await mount();
   const text = await waitFor(() => {
     const el = document.querySelector('.lk-trial__body .lk-loupe-test-probe');
     expect(el).not.toBeNull();

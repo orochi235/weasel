@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type Action, useActionsRegistry } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
@@ -93,16 +94,73 @@ describe('the trial toolbar’s Loupe toggle', () => {
   });
 });
 
+/** A press and release at one point: the click a dispatcher hears. */
+function clickAt(el: Element, altKey = false): void {
+  const at = { button: 0, pointerId: 1, clientX: 20, clientY: 20, altKey };
+  fireEvent.pointerDown(el, at);
+  fireEvent.pointerUp(el, at);
+  fireEvent.click(el, at);
+}
+
+const tapped = vi.fn();
+const TAP: Action = {
+  id: 'test.tap',
+  label: 'Tap',
+  // Alt-only, so it outranks the camera's own plain tap.
+  defaultBinding: [
+    { spec: { kind: 'click', mods: { alt: true } }, opts: { id: 'test.tap.click' } },
+  ],
+  invoker: { timing: 'immediate', run: () => tapped() },
+};
+
+/** Binds a click on the camera around it, as an instrument's own interaction would. */
+function TapBinding() {
+  const registry = useActionsRegistry();
+  useEffect(() => registry?.register(TAP), [registry]);
+  return null;
+}
+
+const drawn = defineInstrument<Record<string, never>, Record<string, never>>({
+  name: 'Drawn',
+  initialState: () => ({}),
+  render: () => (
+    <>
+      <TapBinding />
+      <RedRegion />
+    </>
+  ),
+  canvas: { layers: [{ id: 'main', draw: () => undefined }] },
+});
+
 describe('the trial’s eyedropper', () => {
-  it('picks the color the region under the click shows', async () => {
+  afterEach(() => tapped.mockClear());
+
+  it('picks the color the region under a click on the body shows', async () => {
     const user = userEvent.setup();
     await renderSettled(<Lab instruments={[painted]} />, { wrapper: withIcons });
     await user.click(await screen.findByRole('button', { name: 'Eyedropper' }));
     const region = document.querySelector('.lk-test-red') as HTMLElement;
     vi.spyOn(document, 'elementsFromPoint').mockReturnValue([region, document.body]);
-    await act(async () => {
-      fireEvent.click(region, { clientX: 20, clientY: 20 });
-    });
+    await act(async () => clickAt(region));
+    expect(screen.getByRole('button', { name: '#ff0000' })).toBeInTheDocument();
+  });
+
+  it('takes a click in a camera from the instrument’s own binding, and picks', async () => {
+    const user = userEvent.setup();
+    await renderSettled(<Lab instruments={[drawn]} />, { wrapper: withIcons });
+    const region = (await waitFor(() => {
+      const el = document.querySelector('.lk-canvas-stack .lk-test-red');
+      expect(el).not.toBeNull();
+      return el;
+    })) as HTMLElement;
+    const stack = document.querySelector('.lk-canvas-stack') as HTMLElement;
+    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([region, stack, document.body]);
+    await act(async () => clickAt(stack, true));
+    expect(tapped).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Eyedropper' }));
+    await act(async () => clickAt(stack, true));
+    expect(tapped).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: '#ff0000' })).toBeInTheDocument();
   });
 
@@ -112,9 +170,7 @@ describe('the trial’s eyedropper', () => {
     await user.click(await screen.findByRole('button', { name: 'Eyedropper' }));
     const text = screen.getByText('the content');
     vi.spyOn(document, 'elementsFromPoint').mockReturnValue([text, document.body]);
-    await act(async () => {
-      fireEvent.click(text, { clientX: 20, clientY: 20 });
-    });
+    await act(async () => clickAt(text));
     expect(screen.getByRole('button', { name: 'No color picked' })).toBeInTheDocument();
   });
 });

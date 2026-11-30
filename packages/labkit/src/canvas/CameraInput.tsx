@@ -31,6 +31,7 @@ import {
 } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import {
+  type ContextType,
   createContext,
   type ReactNode,
   type RefObject,
@@ -44,6 +45,7 @@ import type {} from '../actionParamSchema';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { as2DView, normalize2DView } from '../state/view';
+import { useDropperPickOn } from '../trial/dropperPick';
 import { useCameraWheelSlot } from './CameraWheelContext';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
@@ -238,6 +240,16 @@ export function CameraInput(props: CameraInputProps) {
   return <CameraDispatch {...props} registry={registry} />;
 }
 
+/** The camera as the `view` and `rootView` deps, and the lab's context menus as `menuHost`. */
+function useCameraDeps(
+  camera: CameraView,
+  labMenu: ContextType<typeof LabContextMenusContext>,
+): void {
+  useDepSource('view', () => camera);
+  useDepSource('rootView', () => camera);
+  useDepSource('menuHost', () => labMenu ?? undefined);
+}
+
 function CameraDispatch({
   hostRef,
   camera,
@@ -261,10 +273,8 @@ function CameraDispatch({
   } = resolveGestures(gestures);
   const homes = home && onHome !== undefined;
   const labMenu = useContext(LabContextMenusContext);
-
-  useDepSource('view', () => camera);
-  useDepSource('rootView', () => camera);
-  useDepSource('menuHost', () => labMenu ?? undefined);
+  useCameraDeps(camera, labMenu);
+  useDropperPickOn(registry);
 
   // In the host's layout px, which an ancestor transform's scale is taken out of.
   const clientToLocal = useMemo(
