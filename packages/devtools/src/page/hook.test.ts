@@ -123,6 +123,22 @@ describe('the devtools hook', () => {
     await drain();
   });
 
+  it('reports the changes of a root registered under an id another root held', () => {
+    const hook = createDevtoolsHook({ schedule: (f) => f() });
+    const first = root();
+    hook.register(first);
+    const { page, panel } = createInPageTransports();
+    hook.connect(page);
+    const heard: PageMessage[] = [];
+    panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    const second = { ...root(), id: first.id };
+    hook.register(second);
+    heard.length = 0;
+    second.notify('selection');
+    expect(heard).toContainEqual(expect.objectContaining({ type: 'changed', rootId: first.id }));
+  });
+
   it('stops listening to a transport once its panel says bye', () => {
     const hook = createDevtoolsHook();
     const { page, panel } = createInPageTransports();

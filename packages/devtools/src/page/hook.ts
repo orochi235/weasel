@@ -18,7 +18,7 @@ export interface WeaselDevtoolsHook {
   roots(): DevtoolsRootInfo[];
   /** The root registered under `id`, for in-page readers such as the test hook. */
   root(id: string): DevtoolsRoot | undefined;
-  /** Add a canvas's root. Returns its removal. */
+  /** Add a canvas's root, replacing any registered under its id. Returns its removal. */
   register(root: DevtoolsRoot): () => void;
   /** Serve a panel over `transport` until the panel says `bye` or the returned close is called.
    *  `opening` is a message that arrived before the transport was listened to — the `yo` that
@@ -54,6 +54,8 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
     roots: () => [...live.values()].map((r) => r.info()),
     root: (id) => live.get(id),
     register(root) {
+      // A root taking another's id replaces it, so a session drops what it held on the old one.
+      if (live.has(root.id) && live.get(root.id) !== root) rootEvents.emit({ removed: root.id });
       live.set(root.id, root);
       rootEvents.emit({ added: root });
       return () => {
