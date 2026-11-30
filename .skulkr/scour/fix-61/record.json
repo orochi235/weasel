@@ -1,0 +1,193 @@
+{
+ "run": 61,
+ "area": "apps.site.demos.part2_1",
+ "commit": "ff047efeb4c81778563ea94e4d0a4bf6acdbc759",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T00:22:48.939Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ff047efeb4c81778563ea94e4d0a4bf6acdbc759",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DitherDemo.tsx",
+      "apps/site/demos/ditherDemoScene.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DitherDemo.tsx",
+      "apps/site/demos/ditherDemoExport.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "apps/site/demos/DitherDemo.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "apps/site/demos/DitherDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/EasingsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/EasingsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "apps/site/demos/ExportDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ExportDemo.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DiagramOverlaysDemo.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DitherDemo.module.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DrapeLabDemo.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/EditingDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] Visiting the Screen grid fattens the snapped marks (scour): fixed c072f9ef68",
+     "sha": "c072f9ef68"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Every threshold step starts a full export that is never canceled (scour): fixed 3a70f0bf3a",
+     "sha": "3a70f0bf3a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Export CSS size goes stale when devicePixelRatio changes (scour): fixed c036260d15",
+     "sha": "c036260d15"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Failed export leaves a blank white box at the old size (scour): fixed 3dd771f7bb",
+     "sha": "3dd771f7bb"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Back and Elastic markers overshoot off the canvas and over the labels (scour): fixed 28e8b90cfd",
+     "sha": "28e8b90cfd"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Curve plot clamps the easings to 0–1, cutting the overshoot flat (scour): fixed f297e973bf",
+     "sha": "f297e973bf"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Failed export leaves the previous download link showing; no guard against a stale result (scour): fixed 2480337433",
+     "sha": "2480337433"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] A slower earlier export overwrites the download with a stale file (scour): fixed 2480337433, in the same commit as D3 because they share one cause and one fix.",
+     "sha": "2480337433"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] \"+\" overlay can insert a duplicate edge from stale data (scour): fixed ba9a131239",
+     "sha": "ba9a131239"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Threshold readout's `min-width: 3ch` has no effect on an inline span (scour): fixed 2514c0bf78",
+     "sha": "2514c0bf78"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] Scrubbed radius lands off the Radius slider's 5 px step (scour): fixed e531dc7d92",
+     "sha": "e531dc7d92"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] EditingDemo's line for `arrange` leaves out swap (scour): fixed 11524b0ef5",
+     "sha": "11524b0ef5"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour61-apps.site.demos.part2_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 23,
+     "total": 23
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.3960691999999995,
+   "minutes": 23.205416666666668
+  }
+ ]
+}
