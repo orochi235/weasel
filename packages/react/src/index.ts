@@ -15,6 +15,7 @@ export { watchElementMove } from './watchElementMove';
 export { watchResize, type ResizeTargets } from './watchResize';
 export { matchesMedia, useMediaQuery, watchMedia } from './media';
 export type { MediaQueryOptions } from './media';
+export { watchDevicePixelRatio } from './watchDevicePixelRatio';
 export { prefersReducedMotion, usePrefersReducedMotion } from './reducedMotion';
 export { useWindowEvent } from './useWindowEvent';
 export type { WindowEventOptions } from './useWindowEvent';

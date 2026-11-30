@@ -1,6 +1,7 @@
 import { fixedSeat } from '@weasel-js/gestures';
+import { watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvas } from '@weasel-js/routing';
-import { type RefObject, useLayoutEffect, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
 
@@ -24,11 +25,17 @@ export function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoi
   return { x, y };
 }
 
-/** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn. */
-function placementOf(host: HTMLElement, center: LoupePoint, shows: LoupePoint): LitePlacement {
+/** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn, at `density`, the last
+ *  one the display reported, or the host window's own before any report. */
+function placementOf(
+  host: HTMLElement,
+  center: LoupePoint,
+  shows: LoupePoint,
+  density: number | null,
+): LitePlacement {
   const client = clientPointIn(host, center);
   const reticle = clientPointIn(host, shows);
-  const dpr = host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+  const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
   const body = labBodyOf(host);
   if (body) {
     const [x, y] = clientToCanvas(body, client.x, client.y);
@@ -39,7 +46,8 @@ function placementOf(host: HTMLElement, center: LoupePoint, shows: LoupePoint): 
   return { into: seat.host, fixed: true, aim, reticle, dpr };
 }
 
-/** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state. */
+/** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
+ *  when the display's density changes under a still lens. */
 export function useLitePlacement(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
@@ -47,11 +55,23 @@ export function useLitePlacement(
   shows: LoupePoint,
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
+  const [density, setDensity] = useState<number | null>(null);
   const { x: cx, y: cy } = center;
   const { x: sx, y: sy } = shows;
+  useEffect(() => {
+    if (!visible) return;
+    const view = host.current?.ownerDocument.defaultView;
+    const off = watchDevicePixelRatio(setDensity, view);
+    return () => {
+      off();
+      setDensity(null);
+    };
+  }, [host, visible]);
   useLayoutEffect(() => {
     const el = host.current;
-    setPlacement(visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }) : null);
-  }, [host, visible, cx, cy, sx, sy]);
+    const placed =
+      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density) : null;
+    setPlacement(placed);
+  }, [host, visible, cx, cy, sx, sy, density]);
   return placement;
 }

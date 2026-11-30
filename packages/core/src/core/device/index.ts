@@ -13,4 +13,4 @@ export {
   useDeviceProfile,
   type DeviceProfileProviderProps,
 } from './useDeviceProfile';
-export { watchDevicePixelRatio } from './watchDevicePixelRatio';
+export { watchDevicePixelRatio } from '@weasel-js/react';
