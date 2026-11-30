@@ -14,3 +14,13 @@ export function usePruneCardEffects(
     }
   }), [scene, effects]);
 }
+
+/** Applies `write` to the card's entry if it still has one, so a tween outliving its card leaves nothing behind. */
+export function updateCardEffect(
+  effects: Map<string, CardEffect>,
+  id: string,
+  write: (e: CardEffect) => void,
+): void {
+  const e = effects.get(id);
+  if (e) write(e);
+}

@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useRef } from 'react';
 import { asNodeId, useScene } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
-import { usePruneCardEffects, type CardEffect } from '../animation/cardEffects';
+import { updateCardEffect, usePruneCardEffects, type CardEffect } from '../animation/cardEffects';
 
 interface Card { id: string; x: number; y: number; width: number; height: number }
 
@@ -24,5 +24,13 @@ describe('usePruneCardEffects', () => {
     });
     act(() => { scene.remove(asNodeId('n1')); });
     expect([...effects.current.keys()]).toEqual(['n2']);
+  });
+
+  it('leaves a pruned card’s entry gone when a tween still ticks for it', () => {
+    const effects = new Map<string, CardEffect>([['n2', { scale: 1, alpha: 0.3 }]]);
+    updateCardEffect(effects, 'n1', (e) => { e.alpha = 0.5; });
+    updateCardEffect(effects, 'n2', (e) => { e.alpha = 0.5; });
+    expect([...effects.keys()]).toEqual(['n2']);
+    expect(effects.get('n2')!.alpha).toBe(0.5);
   });
 });
