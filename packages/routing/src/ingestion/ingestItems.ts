@@ -96,8 +96,8 @@ export function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
     }
   }
 
-  // Some sources populate `files` without `items` (older engines, jsdom).
-  if (files.length === 0 && reads.length === 0) {
+  // Some sources list files only in `files`, not `items` (older engines, jsdom).
+  if (files.length === 0) {
     for (const file of Array.from(dt.files ?? [])) {
       files.push({ kind: 'file', mime: normalizeMime(file.type), file });
     }
@@ -133,11 +133,12 @@ export function itemTypesFromDataTransfer(dt: DataTransfer): readonly IngestItem
       if (keepsString(mime)) pending.push({ pending: 'string', mime });
     }
   }
-  // As in `itemsFromDataTransfer`: a source with `files` but no `items`.
-  if (pending.length === 0) {
+  // As in `itemsFromDataTransfer`: a source listing files only in `files`.
+  const hasFile = () => pending.some((p) => p.pending === 'file');
+  if (!hasFile()) {
     for (const file of Array.from(dt.files ?? [])) pending.push({ pending: 'file', mime: file.type ? normalizeMime(file.type) : UNKNOWN_MIME });
   }
-  if (pending.length === 0 && Array.from(dt.types ?? []).includes('Files')) pending.push({ pending: 'file', mime: UNKNOWN_MIME });
+  if (!hasFile() && Array.from(dt.types ?? []).includes('Files')) pending.push({ pending: 'file', mime: UNKNOWN_MIME });
   return pending as unknown as IngestItem[];
 }
 

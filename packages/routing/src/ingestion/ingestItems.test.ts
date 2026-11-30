@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UNKNOWN_MIME } from '@weasel-js/gestures';
 import { admitIngestMime, itemsFromDataTransfer, itemTypesFromDataTransfer } from './ingestItems';
 
 const untyped = { kind: 'string' as const, type: '', getAsFile: () => null, getAsString: (cb: (s: string) => void) => cb('x') };
@@ -23,5 +24,17 @@ describe('a source with files but no items', () => {
     const filesOnly = { items: [], files: [file] } as unknown as DataTransfer;
     expect((await itemsFromDataTransfer(filesOnly)).map((i) => i.mime)).toEqual(['image/png']);
     expect(itemTypesFromDataTransfer(filesOnly)).toEqual([{ pending: 'file', mime: 'image/png' }]);
+  });
+});
+
+describe('a source with string items and files only in its file list', () => {
+  it('materializes and offers the files beside the strings', async () => {
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    const plain = { ...untyped, type: 'text/plain' };
+    const mixed = { items: [plain], files: [file], types: ['text/plain', 'Files'] } as unknown as DataTransfer;
+    expect((await itemsFromDataTransfer(mixed)).map((i) => i.mime)).toEqual(['image/png', 'text/plain']);
+    expect(itemTypesFromDataTransfer(mixed)).toEqual([{ pending: 'string', mime: 'text/plain' }, { pending: 'file', mime: 'image/png' }]);
+    const named = { items: [plain], files: [], types: ['text/plain', 'Files'] } as unknown as DataTransfer;
+    expect(itemTypesFromDataTransfer(named)).toEqual([{ pending: 'string', mime: 'text/plain' }, { pending: 'file', mime: UNKNOWN_MIME }]);
   });
 });
