@@ -50,7 +50,7 @@ describe('a tiled scene layer\'s damage', () => {
     expect(front.damage.since()).toEqual([]);
 
     scene.setLayer(a, 'front');
-    const boxes = (since: () => Float64Array[] | 'all') => (since() as Float64Array[]).map((b) => Array.from(b));
+    const boxes = (since: () => readonly ArrayLike<number>[] | 'all') => (since() as readonly ArrayLike<number>[]).map((b) => Array.from(b));
     expect(boxes(back.damage.since)).toEqual([[10, 10, 30, 30]]);
     expect(boxes(front.damage.since)).toContainEqual([10, 10, 30, 30]);
   });
