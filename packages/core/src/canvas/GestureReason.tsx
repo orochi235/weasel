@@ -28,7 +28,7 @@ export interface GestureReasonProps {
   /** The canvas whose paints re-place the tag, so it follows a camera that moves with no gesture
    *  publishing: the surface's or a `<CanvasView>`'s. */
   canvasApi?: Pick<CanvasExtensionApi, 'subscribeFrame'> | null;
-  /** Place the surface's reason beside the pointer's own client point rather than through `viewRef`: for a
+  /** Place every reason beside the pointer's own client point rather than through a camera: for a
    *  canvas that converts client points through a `clientToWorld` of its own, which has no inverse. */
   atPointer?: boolean;
 }
@@ -66,13 +66,16 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPoi
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);
   useEffect(() => {
     const sources: Source[] = [];
+    // A view's map to the canvas goes through the surface's clientToWorld too, so it has no inverse either.
+    const toClient = (toCanvas: (x: number, y: number) => { x: number; y: number }): Source['toClient'] =>
+      atPointer ? () => pointerRef.current : throughCanvas(toCanvas);
     if (dispatcher) {
-      sources.push({ dispatcher, toClient: atPointer ? () => pointerRef.current : throughCanvas((x, y) => {
+      sources.push({ dispatcher, toClient: toClient((x, y) => {
         const [sx, sy] = worldToScreen(x, y, viewToTransform(viewRef.current));
         return { x: sx, y: sy };
       }) });
     }
-    for (const r of registry?.list() ?? []) sources.push({ dispatcher: r.target.dispatcher, toClient: throughCanvas(r.worldToCanvas) });
+    for (const r of registry?.list() ?? []) sources.push({ dispatcher: r.target.dispatcher, toClient: toClient(r.worldToCanvas) });
     if (sources.length === 0) return;
     const read = () => {
       const canvas = canvasRef.current;
