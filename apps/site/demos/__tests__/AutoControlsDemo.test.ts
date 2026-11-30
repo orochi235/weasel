@@ -15,4 +15,10 @@ describe('AutoControlsDemo', () => {
     expect(bars[1]!.x - (bars[0]!.x + bars[0]!.width)).toBe(12);
     expect(bars[5]!.x + bars[5]!.width).toBeCloseTo(640);
   });
+
+  it('draws a typed fractional column count as whole columns filling the width', () => {
+    const bars = gridBars(640, 6.5, 12);
+    expect(bars).toHaveLength(7);
+    expect(bars[6]!.x + bars[6]!.width).toBeCloseTo(640);
+  });
 });
