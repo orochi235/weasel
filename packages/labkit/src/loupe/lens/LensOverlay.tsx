@@ -356,6 +356,7 @@ export function LensOverlay<C>({
             inputElement={input}
             actions={actions}
             selectTool={selectTool}
+            testHook={false}
           >
             <ScopeOf onScope={setLensActions} />
           </SceneCanvas>

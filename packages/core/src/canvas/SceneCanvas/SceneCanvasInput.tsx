@@ -203,7 +203,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     getView: () => viewState.viewRef.current,
     getActiveToolId: () => p.tools.tools.active ?? null,
     probes: inspection.probes,
-  });
+  }, props.testHook ?? true);
 
   // Mounted only when passed: an empty default registered with the deps above would land
   // after, and over, a dep it registered (child effects run first). Absent

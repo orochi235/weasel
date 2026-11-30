@@ -12,6 +12,7 @@ export type { SceneCanvasIngestion } from './ingestionProps';
 export type { SceneCanvasSelectTool } from './selectToolProps';
 import type { SceneCanvasLongPress } from './longPressProps';
 import type { SceneCanvasSampleProps } from './sampleProps';
+import type { SceneCanvasDevProps } from './devProps';
 export type { SceneCanvasLongPress } from './longPressProps';
 import { Yoke } from '@weasel-js/routing/react';
 import type { Op } from 'core/ops/types';
@@ -27,7 +28,6 @@ import type { PoseTransitionSeat } from '../../animation/poseTransition';
 import { HANDLE_BASE_PX } from '../../core/device/targets';
 import type { DeviceProfile } from '../../core/device/types';
 import type { NodeRoutingEntry } from '../../core/scene/NodeRouting';
-import type { DebugFlags } from '../../debug/types';
 import type { ReflowTransition } from '../../layout/types';
 import type { FlattenTolerance, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { SceneSlotConfig } from '../buildSceneLayer';
@@ -351,25 +351,6 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
     /** Fill for the full canvas behind the scene, drawn as a screen-space layer slotted
      *  before `'scene'` — independent of pan / zoom. */
     backgroundFill?: Paint;
-    /** Dev HUD: a fixed-position widget showing live cursor coords in both viewport
-     *  (client) and canvas (world) frames. */
-    cursorCoordsHud?: boolean;
-    /** Dev HUD: a fixed-position widget listing the ids `pickEvery(world)` returns under
-     *  the cursor. */
-    pickHud?: boolean;
-    /**
-     * The debug overlay: `<Canvas debug>`'s config, plus `slops: true` for
-     * translucent halos at every affordance hit zone. `false` turns it off;
-     * absent reads `?debug=…` from the URL, as `<Canvas>` does.
-     */
-    debug?: (DebugFlags & { slops?: boolean }) | false;
-    /**
-     * Dev HUD: when true (or object), mounts a fixed-position widget below
-     * the pick HUD showing the active modality mode, active-slot tool, and
-     * hotkey stack. Pass `{ modeId }` to populate the mode line.
-     */
-    modalityHud?: boolean | { modeId?: string };
-
     /**
      * Per-id alpha multiplier for the scene-render slot: each node's draw output is wrapped
      * in a group with the returned alpha, and 1 emits no wrapper. Typical use: dimming
@@ -397,4 +378,4 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * nor picked here. See `CanvasProps.layerOrder`.
      */
     layerOrder?: string[];
-  } & SceneCanvasPointerProps & SceneCanvasActionProps & SceneCanvasToolProps & SceneCanvasPaintedBy & SceneCanvasSampleProps;
+  } & SceneCanvasPointerProps & SceneCanvasActionProps & SceneCanvasToolProps & SceneCanvasPaintedBy & SceneCanvasSampleProps & SceneCanvasDevProps;
