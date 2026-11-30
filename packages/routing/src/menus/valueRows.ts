@@ -85,7 +85,7 @@ export function numberRows(src: RowAccess, given: PrefNumber, key: string, path:
     ...(endless ? { endless } : {}),
     ...(leaf.infinity === undefined ? {} : { infinity: leaf.infinity }),
     ...(unit ? { accepts: prefUnitAccepts(unit) } : {}),
-    set: (shown) => onChange(path, unit ? unit.fromDisplay(shown) : shown),
+    set: leaf.readout ? noop : (shown) => onChange(path, unit ? unit.fromDisplay(shown) : shown),
   }];
 }
 

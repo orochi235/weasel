@@ -58,6 +58,12 @@ describe('resolveSchemaMenu: number leaves', () => {
     expect(es[1]).not.toHaveProperty('disabled', true);
   });
 
+  it('writes nothing when a readout is set', () => {
+    const src = valued({ b: 1 });
+    (only(resolveSchemaMenu(menu({ b: pref.number('B', 1, { readout: true }) }), src)) as MenuNumberEntry).set(5);
+    expect(src.onChange).not.toHaveBeenCalled();
+  });
+
   it('carries the display its leaf shows the value in', () => {
     const display = percent();
     const e = only(resolveSchemaMenu(menu({ a: pref.number('A', 0.5, { display }) }), valued({ a: 0.5 })));
