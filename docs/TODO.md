@@ -839,7 +839,10 @@ these entries are what is left of them.
   (chromium) run, logging `ResizeObserver loop completed with undelivered notifications`** (2026-11-30). It failed
   the gate of skulkr's scour fix 78 batch (`fleet-fail: forge-stories:chromium packages/labkit/src/lab/LabFullChrome.stories.tsx
   :: Undockable Panels`) on a tree that passed the same gate minutes earlier and differed only in `.md` and `.skulkr/`
-  files, so it red-lit a landing for nothing. Likely the same loop as `presentation.browser.test.tsx` above. Closes when
+  files, so it red-lit a landing for nothing. Likely the same loop as `presentation.browser.test.tsx` above.
+  `AnnotationOptions.stories.tsx › Text Tool` tripped the same loop on test-ledger's fleet run of 2c44dc49c8, a branch
+  touching only scripts and docs; its trace runs through `lk-lab__panes`, `lk-trial__panes`, `AnnotationTargets.tsx`
+  and `useLensRemeasure.ts` (log `/private/tmp/claude-501/tl/fleet-tip.log`). Closes when
   the story's play function or the panel's resize handling stops tripping the loop, seen passing across repeated runs.
 
 ---
