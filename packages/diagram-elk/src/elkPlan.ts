@@ -26,7 +26,7 @@ import {
 } from '@weasel-js/diagram/layout';
 import { nearestOnSegment } from '@weasel-js/geom';
 import type { ELK } from 'elkjs/lib/elk-api.js';
-import { fromElk, type ElkPlacement } from './fromElk';
+import { dedupe, fromElk, type ElkPlacement } from './fromElk';
 import { drawnEdges, portPoints, toElk, type DrawnEdge } from './toElk';
 
 /** Anything with ELK's `layout`: the bundled instance, or one on a worker. */
@@ -186,11 +186,11 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
     if (edge.authored || elkRoute === undefined || elkRoute.length < 2 || drawnBySelfLoop(edge)) continue;
     if (displaced.has(edge.from) || displaced.has(edge.to)) continue;
     const shifted = elkRoute.map(shift);
-    const route = [
-      pulledOnto(shifted[0]!, shifted[1]!, boxOf(edge.from)),
+    const route = dedupe([
+      ...pulledOnto(shifted[0]!, shifted[1]!, boxOf(edge.from)),
       ...shifted.slice(1, -1),
-      pulledOnto(shifted.at(-1)!, shifted.at(-2)!, boxOf(edge.to)),
-    ];
+      ...pulledOnto(shifted.at(-1)!, shifted.at(-2)!, boxOf(edge.to)).reverse(),
+    ]);
     routes.set(edge.id, route);
     if (route.length > 2) waypoints.set(edge.id, route.slice(1, -1));
     const box = placed.labels.get(edge.id);
@@ -252,14 +252,37 @@ function endPorts(
   return { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) };
 }
 
-/** A route's `end` moved along its last leg, toward `next`, onto `box`: ELK ends a route at a node's footprint, which
- *  a margin keeps clear of the box. */
-function pulledOnto(end: Vec2, next: Vec2, box: Bounds | undefined): Vec2 {
-  if (box === undefined) return end;
+/** A route's `end` carried onto `box`, as the points from the box back to `end`: ELK ends a route at a node's
+ *  footprint, which a margin keeps clear of the box. A straight last leg runs on along its line; an axis-aligned one
+ *  that would miss the box jogs across the margin to the box's nearest edge, and any other ends with a leg to the box. */
+function pulledOnto(end: Vec2, next: Vec2, box: Bounds | undefined): Vec2[] {
+  if (box === undefined) return [end];
   const clamp = (v: number, lo: number, size: number) => Math.min(Math.max(v, lo), lo + size);
-  if (end.x === next.x) return { x: end.x, y: clamp(end.y, box.y, box.height) };
-  if (end.y === next.y) return { x: clamp(end.x, box.x, box.width), y: end.y };
-  return end;
+  const onBox = { x: clamp(end.x, box.x, box.width), y: clamp(end.y, box.y, box.height) };
+  if (end.x === next.x) return onBox.x === end.x ? [onBox] : [onBox, { x: onBox.x, y: end.y }, end];
+  if (end.y === next.y) return onBox.y === end.y ? [onBox] : [onBox, { x: end.x, y: onBox.y }, end];
+  const hit = entryOnto(next, end, box);
+  return hit !== undefined ? [hit] : [onBox, end];
+}
+
+/** Where the line from `from` through `to`, carried on past `to`, first meets `box`, if it does. */
+function entryOnto(from: Vec2, to: Vec2, box: Bounds): Vec2 | undefined {
+  const d = { x: to.x - from.x, y: to.y - from.y };
+  let enter = 0;
+  let leave = Infinity;
+  for (const [p, dp, lo, hi] of [
+    [to.x, d.x, box.x, box.x + box.width],
+    [to.y, d.y, box.y, box.y + box.height],
+  ] as const) {
+    if (dp === 0) {
+      if (p < lo || p > hi) return undefined;
+      continue;
+    }
+    const [a, b] = [(lo - p) / dp, (hi - p) / dp];
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  }
+  return enter <= leave ? { x: to.x + d.x * enter, y: to.y + d.y * enter } : undefined;
 }
 
 /** The side of `box` nearest `p`. */
