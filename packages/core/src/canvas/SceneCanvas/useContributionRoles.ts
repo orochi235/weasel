@@ -29,6 +29,8 @@ export type VersionCheck = 'warn' | 'strict' | 'off';
 
 const NO_DEPS = { get: () => undefined };
 const warnedRequirements = new WeakSet<object>();
+// By message too, so a `requires` written inline, a new object each render, is still warned about once.
+const warnedMessages = new Set<string>();
 
 function describeMismatch(m: RequirementMismatch): string {
   switch (m.reason) {
@@ -49,6 +51,8 @@ function checkEntryRequirements(entries: readonly SurfaceContribution[], mode: V
     const message = `[weasel] contribution "${entry.id}" requires ${mismatches.map(describeMismatch).join('; ')}.`;
     if (mode === 'strict') throw new Error(message);
     warnedRequirements.add(requires);
+    if (warnedMessages.has(message)) continue;
+    warnedMessages.add(message);
     console.warn(message);
   }
 }
