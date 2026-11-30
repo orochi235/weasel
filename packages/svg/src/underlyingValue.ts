@@ -1,4 +1,5 @@
 /** The value an animated property shows where no animation sets it, as an animation reads it. */
+import { getOwn } from '@weasel-js/registry';
 import { declaredOf, keepsParent } from './cascade';
 
 const INHERITS = new Set([
@@ -23,5 +24,5 @@ export function underlyingValueOf(el: Element, prop: string): string | null {
     if (own.trim().toLowerCase() === 'initial') break;
     return own;
   }
-  return INITIAL[prop] ?? null;
+  return getOwn(INITIAL, prop) ?? null;
 }
