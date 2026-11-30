@@ -1,8 +1,25 @@
 /**
- * The parsing and rendering behind `gen-brand-colors.mjs`, kept apart from its
- * fetches and writes so it can be tested on fixed input.
+ * The fetching, parsing, rendering and writing behind `gen-brand-colors.mjs`,
+ * kept apart from its run so it can be tested on fixed input.
  */
+import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+/**
+ * A fetch that fails on a non-2xx answer, so a block page is never parsed as
+ * the source, and on no answer within `ms`, so a stalled source cannot hang the run.
+ */
+export async function get(url, init = {}, ms = 30_000) {
+  let r;
+  try {
+    r = await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
+  } catch (e) {
+    if (e?.name === 'TimeoutError') throw new Error(`gen-brand-colors: ${url} gave no answer in ${ms} ms`);
+    throw e;
+  }
+  if (!r.ok) throw new Error(`gen-brand-colors: ${url} answered ${r.status} ${r.statusText}`);
+  return r;
+}
 
 /** Where the tables go, from this file rather than the cwd, so the script runs from anywhere. */
 export const PALETTE_FILES = {
@@ -46,9 +63,15 @@ const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0'
  */
 export function decodeEntities(text) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (ref, body) => {
-    if (body[0] === '#') return String.fromCodePoint(body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1)));
-    if (Object.hasOwn(NAMED, body)) return NAMED[body];
-    throw new Error(`gen-brand-colors: no decoding for ${ref} in ${JSON.stringify(text)}`);
+    const fail = () => new Error(`gen-brand-colors: no decoding for ${ref} in ${JSON.stringify(text)}`);
+    if (body[0] === '#') {
+      const cp = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1));
+      if (cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) throw fail();
+      return String.fromCodePoint(cp);
+    }
+    const name = body.toLowerCase();
+    if (Object.hasOwn(NAMED, name)) return NAMED[name];
+    throw fail();
   });
 }
 
@@ -66,6 +89,7 @@ export function parseLego(html) {
     // and one flat hex says nothing useful about it.
     const solid = /\/colours\/type-Solid'/.test(block);
     if (!name || !rgb || !solid) continue;
+    if (rgb.slice(1).some((c) => Number(c) > 255)) throw new Error(`gen-brand-colors: LEGO ${name}'s colour ${rgb[0].slice(17)} has a channel past 255`);
     const hex = `#${hex2(rgb[1])}${hex2(rgb[2])}${hex2(rgb[3])}`;
     if (isNeutral(hex)) continue;
     if (rows.some((r) => r.name === name)) continue;
@@ -93,10 +117,13 @@ export function copicCodeOrder(a, b) {
 
 /** meodai/copic-colors' `colors.json` to the marker rows, in code order. */
 export function parseCopic(all) {
+  const seen = new Set();
   return all
-    .filter((c) => c.extractedColor && c.number)
+    .filter((c) => c.extractedColor && c.number != null && c.number !== '')
     .map((c) => {
       const code = String(c.number);
+      if (seen.has(code)) throw new Error(`gen-brand-colors: Copic ${code} appears twice`);
+      seen.add(code);
       // A row the generated file's types reject is an upstream change to look at, not one to write.
       if (typeof c.name !== 'string' || !c.name) throw new Error(`gen-brand-colors: Copic ${code} has no name`);
       const hex = String(c.extractedColor).toLowerCase();
@@ -163,4 +190,24 @@ export const COPIC_COLORS: readonly CopicColor[] = [
 ${rows.map((r) => `  { name: ${JSON.stringify(r.name)}, code: ${JSON.stringify(r.code)}, hex: '${r.hex}' },`).join('\n')}
 ];
 `;
+}
+
+/**
+ * Write each `[path, text]` beside its target first and move them all into
+ * place only once every write has succeeded, so a failed write (a full disk, a
+ * missing directory) leaves every target as it was rather than some new and some old.
+ */
+export function writeTogether(files) {
+  const staged = [];
+  try {
+    for (const [path, text] of files) {
+      const tmp = `${path}.${process.pid}.tmp`;
+      writeFileSync(tmp, text);
+      staged.push([tmp, path]);
+    }
+  } catch (e) {
+    for (const [tmp] of staged) rmSync(tmp, { force: true });
+    throw e;
+  }
+  for (const [tmp, path] of staged) renameSync(tmp, path);
 }

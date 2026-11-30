@@ -1,7 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPIC_COLORS } from '../src/palette/copicColors';
-import { PALETTE_FILES, copicCodeOrder, decodeEntities, parseCopic, parseLego, renderCopic, renderLego } from './brand-colors.mjs';
+import { PALETTE_FILES, copicCodeOrder, decodeEntities, get, parseCopic, parseLego, renderCopic, renderLego, writeTogether } from './brand-colors.mjs';
 
 const legoBlock = (name: string, rgb: string, type = 'Solid') =>
   `<article class='set'><a title="${name}"></a><div style="background-color:rgb(${rgb})"></div><a href='/colours/type-${type}'></a></article>`;
@@ -25,9 +27,25 @@ describe('decodeEntities', () => {
     expect(() => decodeEntities('Caf&eacute;')).toThrow(/&eacute;/);
   });
 
+  it('decodes a named reference written in capitals, as HTML allows', () => {
+    expect(decodeEntities('Sand &AMP; Blue &QUOT;x&QUOT; &LT;&GT;')).toBe('Sand & Blue "x" <>');
+  });
+
+  it('throws its own error on a numeric reference that names no character', () => {
+    for (const ref of ['&#x110000;', '&#99999999;', '&#0;', '&#xD800;']) {
+      expect(() => decodeEntities(`Blue ${ref}`)).toThrow(/gen-brand-colors: no decoding for &#/);
+    }
+  });
+
   it('decodes a LEGO name before deduping and sorting it', () => {
     const html = legoBlock('Sand &amp; Blue', '90,113,132') + legoBlock('Sand & Blue', '90,113,132');
     expect(parseLego(html)).toEqual([{ name: 'Sand & Blue', hex: '#5a7184' }]);
+  });
+});
+
+describe('parseLego channels', () => {
+  it('throws on an RGB channel past 255 rather than writing a 7-digit hex', () => {
+    expect(() => parseLego(legoBlock('Coral', '256,128,102'))).toThrow(/Coral.*rgb\(256,128,102\)/);
   });
 });
 
@@ -64,6 +82,14 @@ describe('parseCopic', () => {
     expect(() => parseCopic([{ ...marker, name: undefined }])).toThrow(/B00 has no name/);
   });
 
+  it('keeps a marker whose number is 0', () => {
+    expect(parseCopic([{ ...marker, number: 0 }])).toEqual([{ name: 'Frost Blue', code: '0', hex: '#c4fafe' }]);
+  });
+
+  it('throws on a code that two markers share', () => {
+    expect(() => parseCopic([marker, { ...marker, name: 'Other' }])).toThrow(/Copic B00 appears twice/);
+  });
+
   it('throws on a sampled colour that is not a 6-digit hex', () => {
     expect(() => parseCopic([{ ...marker, extractedColor: 'rgb(1,2,3)' }])).toThrow(/B00.*not a #rrggbb hex/);
     expect(() => parseCopic([{ ...marker, extractedColor: '#fff' }])).toThrow(/not a #rrggbb hex/);
@@ -94,5 +120,40 @@ describe('copicCodeOrder', () => {
   it('is the order the committed table is in', () => {
     const codes = COPIC_COLORS.map((c) => c.code);
     expect(codes).toEqual([...codes].sort(copicCodeOrder));
+  });
+});
+
+describe('get', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives up on a source that never answers', async () => {
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))));
+    await expect(get('https://example.test/', {}, 10)).rejects.toThrow(/gen-brand-colors: https:\/\/example.test\/ gave no answer in 10 ms/);
+  });
+});
+
+describe('writeTogether', () => {
+  it('leaves every file as it was when one of the writes fails', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    try {
+      const lego = join(dir, 'lego.ts');
+      writeFileSync(lego, 'old');
+      expect(() => writeTogether([[lego, 'new'], [join(dir, 'missing', 'copic.ts'), 'new']])).toThrow();
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      expect(readdirSync(dir).sort()).toEqual(['lego.ts']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('writes every file when all succeed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    try {
+      writeTogether([[join(dir, 'a.ts'), 'a'], [join(dir, 'b.ts'), 'b']]);
+      expect([readFileSync(join(dir, 'a.ts'), 'utf8'), readFileSync(join(dir, 'b.ts'), 'utf8')]).toEqual(['a', 'b']);
+      expect(readdirSync(dir).sort()).toEqual(['a.ts', 'b.ts']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 });
