@@ -134,6 +134,30 @@ describe('createStackSource', () => {
     });
   });
 
+  it('captures the patch of the stack’s presented pixels in pixel mode, and only there', async () => {
+    const made: number[][] = [];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async (_src: unknown, ...args: number[]) => {
+        made.push(args);
+        return { close() {} };
+      }),
+    );
+    const stack = stackAt(100, 50);
+    const pixels = createStackSource<null>({
+      onFrame: () => {},
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    // 80×60 CSS px at 4× is 20×15 CSS px around (30, 20): 40..80 by 25..55 at the stack's 2 px per CSS px.
+    const got = await pixels.capture?.(request);
+    expect(made[0]).toEqual([40, 25, 40, 30]);
+    expect(got).toMatchObject({ dpr: 2, box: { width: 20, height: 15 }, at: { x: 10, y: 7.5 } });
+    vi.unstubAllGlobals();
+    const live = createStackSource<null>({ onFrame: () => {}, stack: () => stack, mode: 'vector' });
+    expect(live.capture).toBeUndefined();
+  });
+
   it('says why when there is no stack', () => {
     const source = createStackSource<null>({
       onFrame: () => {},

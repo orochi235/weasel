@@ -99,6 +99,8 @@ export type { SourceLoupeProps } from './SourceLoupe';
 export { SourceLoupe } from './SourceLoupe';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
 export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+export type { PixelSourceOptions } from './sources/pixelSource';
+export { createPixelSource } from './sources/pixelSource';
 export type { DomLensOptions, RenderSource } from './sources/renderSource';
 export { createRenderSource, domLensContent, RenderSourcePortals } from './sources/renderSource';
 export type { SceneSourceOptions, SceneViewSource } from './sources/sceneSource';

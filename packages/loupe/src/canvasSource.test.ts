@@ -3,7 +3,7 @@ import { createCanvasSource, sourceRegion } from './canvasSource';
 
 // jsdom has no canvas to draw into, so the snapshot and probe canvases are a
 // stand-in that records what was copied. What the copied pixels look like is
-// `SourceLoupe.browser.test.tsx`'s job, in labkit.
+// `pixelSource.browser.test.tsx`'s job, in labkit.
 
 interface FakeCtx {
   globalCompositeOperation: string;

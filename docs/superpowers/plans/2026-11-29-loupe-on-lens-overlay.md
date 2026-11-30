@@ -283,7 +283,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
 **Files:** Create `sources/pixelSource.ts`, `sources/pixelSource.test.ts`. Modify `sources/stackSource.ts` to add
 `capture` to the `pixels` kind.
 
-- [ ] **Step 1: Failing tests.**
+- [x] **Step 1: Failing tests.**
   - `createPixelSource({ source, host, onFrame })` attaches a canvas and paints it with `drawSourceLens`.
   - `aim` is the reticle in `host`'s px.
   - It calls `retain()` on the resolved `CanvasSource` while at least one cell is attached, and releases it once the
@@ -292,13 +292,13 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
     or `{ reason }` with no frame.
   - Run `SourceLoupe.browser.test.tsx`'s WebGL case against the source instead, by moving that file to
     `sources/pixelSource.browser.test.tsx`.
-- [ ] **Step 2: Run** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/pixelSource.test.ts --maxWorkers=1`.
+- [x] **Step 2: Run** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/pixelSource.test.ts --maxWorkers=1`.
   Expected: FAIL.
-- [ ] **Step 3: Implement** on `attachFrameCell` with `continuous: () => true`. Retain and release work the way
+- [x] **Step 3: Implement** on `attachFrameCell` with `continuous: () => true`. Retain and release work the way
   `holdIn` in `SourceLoupe.tsx` does them, but counted per cell. `capture` crops with `createImageBitmap(frame, sx,
   sy, sw, sh)` and closes the previous bitmap per lens side, per the `LensCapture` contract in `lens/lensSource.ts`.
-- [ ] **Step 4: Run.** Expected: PASS. The browser file goes to the fleet with the branch's run, not locally.
-- [ ] **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. The browser file goes to the fleet with the branch's run, not locally.
+- [x] **Step 5: Commit.**
 
 ### Task 4: The render source
 

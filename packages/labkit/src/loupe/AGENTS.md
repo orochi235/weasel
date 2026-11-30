@@ -204,7 +204,7 @@ drawing still green.
 **jsdom cannot see magnification.** Everything assertable there is state — aim
 moved, factor clamped, mode switched, the lens raised and put away. That the
 lens shows the right region is a screenshot, or a pixel read in a browser test
-(`SourceLoupe.browser.test.tsx`).
+(`sources/pixelSource.browser.test.tsx`).
 
 **Retain a source by its resolved identity, not the prop.** An inline
 `source={() => ref.current}` is a new function every render, and every aim

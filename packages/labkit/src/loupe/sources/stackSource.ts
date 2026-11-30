@@ -1,7 +1,9 @@
 import { layoutBoxOf } from '@weasel-js/core';
+import type { LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
-import { drawCanvasLens } from '../canvasLens';
-import type { LensSource } from '../lens/lensSource';
+import { drawCanvasLens, lensSourceRect } from '../canvasLens';
+import type { LensCapture, LensSource, LensSourceRequest } from '../lens/lensSource';
+import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell } from './frameCell';
 
 /** Options for {@link createStackSource}. */
@@ -17,13 +19,48 @@ export interface StackSourceOptions {
 /** Why a stack source cannot answer: nothing has registered a stack with it. */
 export const NO_STACK = 'no canvas stack here';
 
+/** The reticle in `el`'s own px. */
+function aimIn(el: HTMLElement, reticle: LoupePoint): LoupePoint {
+  const box = layoutBoxOf(el);
+  return { x: (reticle.x - box.left) / box.scale.x, y: (reticle.y - box.top) / box.scale.y };
+}
+
+/** The stack's presented pixels under a lens's patch, every visible layer composited, as a `LensCapture`. */
+async function captureStack<C>(
+  s: CanvasStackContextValue | null,
+  request: LensSourceRequest<C>,
+  sides: ReturnType<typeof createCaptureSides>,
+): Promise<LensCapture | { reason: string }> {
+  const surface = s?.surface;
+  const el = surface?.element.current;
+  const canvases = surface?.canvases.current;
+  if (!surface || !el || !canvases) return { reason: NO_STACK };
+  const dpr = surface.size.dpr;
+  const aim = aimIn(el, request.reticle);
+  const rect = wholePixels(lensSourceRect(aim, request.factor, request.size, dpr));
+  const images = surface.layers
+    .filter((l) => l.visible)
+    .map((l) => canvases.get(l.id))
+    .filter((c): c is HTMLCanvasElement => !!c && c.width > 0 && c.height > 0);
+  const bitmap = await captureRect(el.ownerDocument, images, rect);
+  if (!bitmap) return { reason: 'the stack could not be read' };
+  sides.keep(sideOf(request), bitmap);
+  return {
+    bitmap,
+    dpr,
+    box: { width: rect.sw / dpr, height: rect.sh / dpr },
+    at: { x: aim.x - rect.sx / dpr, y: aim.y - rect.sy / dpr },
+  };
+}
+
 /**
  * A `<CanvasStack>` as a lens source: `vector` is a Live source re-rendering its layers sharp at any factor, `pixel`
  * a Pixels source enlarging what it presented, at the density it presented it.
  */
 export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOptions): LensSource<C> {
   const vector = mode === 'vector';
-  return {
+  const sides = createCaptureSides();
+  const source: LensSource<C> = {
     kind: vector ? 'live' : 'pixels',
     produces: vector ? 'dom' : 'pixels',
     label: () => (vector ? 'Live' : `Pixels ${stack()?.surface?.size.dpr ?? 1}×`),
@@ -40,13 +77,8 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
           const el = surface?.element.current;
           const canvases = surface?.canvases.current;
           if (!s || !surface || !el || !canvases) return;
-          const box = layoutBoxOf(el);
-          const aim = {
-            x: (r.reticle.x - box.left) / box.scale.x,
-            y: (r.reticle.y - box.top) / box.scale.y,
-          };
           drawCanvasLens(ctx, {
-            aim,
+            aim: aimIn(el, r.reticle),
             factor: r.factor,
             diameter: r.size,
             dpr: r.dpr,
@@ -63,4 +95,6 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
       );
     },
   };
+  if (!vector) source.capture = (request) => captureStack(stack(), request, sides);
+  return source;
 }
