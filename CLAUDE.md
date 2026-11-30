@@ -246,8 +246,8 @@ agent's arc and a quick fix finish on the test files their diff touches, `typech
 packages, eslint on their named files, `check:size`, and `npm run check:unnameable -- --build <their package dirs>`
 (it reads `dist`, so unrun it waits for the batch's postbuild), then report ready. Only a short file runs locally, one at a
 time with `--maxWorkers=1` and only while the machine is quiet; several files, or any that take minutes, go to the
-fleet as one `onto do --kind test` job or as `npm run test:fleet` on the branch, which runs only the files whose
-imports reach what it changed (never with `--full`; it does not stand in for the batch run). On 2026-11-26 a stream
+fleet as one `onto do --kind test` job or as `npm run test:fleet` on the branch, which runs only the files that use
+what it changed, by imported name, less those the pass ledger has seen pass unchanged (`docs/fleet.md`; never with `--full`; it does not stand in for the batch run). On 2026-11-26 a stream
 of single-file local runs, with agents briefed to do the same, took the controller to a load average of 500. Every
 brief to an agent says this up front.
 Quick fixes from a `docs/TODO.md` pass go in as one commit each; grouping them is the agent's call,

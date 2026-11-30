@@ -3,8 +3,12 @@
 How branch and `main` runs on the fleet work, past the rules in `CLAUDE.md` ("Worktrees and the
 fleet"). For anyone running or reading a fleet job.
 
-**On a branch, a fleet run tests only what the branch reaches.** The test files whose imports lead to
-a changed path run, and the gate runs all but the slow checks whose inputs the branch leaves alone
+**On a branch, a fleet run tests only what the branch reaches.** A test file runs when a changed path
+holds something it uses by imported name (`scripts/lib/test-deps.mjs`): `import { hasStroke } from
+'@weasel-js/core'` depends on the barrels it passes through and the module defining `hasStroke`, not on
+the rest of the barrel. A namespace import, a bare `import '…'`, a literal `import()` and anything not
+read statically keep the whole module. Over 14 fix commits this picks 5,667 test files where following
+whole imports picked 15,762 (`scripts/bench-test-select.runs.jsonl`). The gate runs all but the slow checks whose inputs the branch leaves alone
 (below); `main` and a bare commit run everything, and so does `--full`. A change to a root manifest or
 tsconfig, a setup file, or anything `vitest.config.ts` loads runs everything too — `TRIGGERS` in
 `scripts/lib/fleet-triggers.mjs`, whose test fails on a file the config loads that no glob there covers
@@ -22,6 +26,22 @@ A changed path is one the branch adds to local `main`, or to `origin/main` when 
 node builds on the pushed merge-base, but unpushed `main` commits are not the branch's changes.
 `--since <ref>` selects from what the branch adds past `<ref>` instead, for a branch stacked on one
 whose own run was green.
+
+**A file that already passed under the same fingerprint is skipped, on any branch and on `main`.** The
+pass ledger (`scripts/lib/test-ledger.mjs`) records each test file a fleet run passed, under a hash of
+everything the pass rests on: every file it depends on by name, the triggers, the manifests and configs of
+each workspace it reaches, and the lockfile's external packages (`scripts/lib/test-fingerprint.mjs`). It
+lives on the controller in `~/.cache/weasel-test-ledger/` (`WEASEL_LEDGER_DIR` moves it), one file per
+ISO week, and each run prunes weeks older than two. Only a run part that held its tree from start to end
+records passes. `--no-ledger` runs the ledger's files too, `--full` runs everything, and both still record;
+`--dry` prints the files a run would send and runs nothing. Files the tracing is known to miss go in
+`scripts/fleet-always.json` with a reason, and run every time.
+
+**GitHub CI's full run of `main` is the safety net; there is no daily fleet run (ruled 2026-11-30).**
+Each `test:fleet` reads CI's latest finished run of `main` once per run id (`scripts/lib/ci-misses.mjs`).
+A jsdom or node file that failed there while the ledger held a pass for it under the same fingerprint is a
+miss: the run prints it and sends it every time until someone moves it to `scripts/fleet-always.json`. CI's
+browser, story, smoke and e2e steps don't count, since GitHub's runners fail those for reasons of their own.
 
 **Every failure prints one `fleet-fail:` line the moment it happens**, on a line of its own, once, while
 the run goes on: `fleet-fail: <project> <file> :: <test name>` for a test (a browser instance's project
