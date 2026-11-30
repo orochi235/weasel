@@ -32,6 +32,105 @@
    "at": "2026-11-26T23:10:01.821Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.1167894,
+   "minutes": 2.803466666666667,
+   "at": "2026-11-29T05:50:58.260Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6251405999999999,
+   "minutes": 2.399366666666667,
+   "at": "2026-11-29T05:53:22.494Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7846054,
+   "minutes": 3.1685666666666665,
+   "at": "2026-11-29T05:56:32.846Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.746323,
+   "minutes": 2.9292499999999997,
+   "at": "2026-11-29T05:59:28.834Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.9034306000000001,
+   "minutes": 3.6064000000000003,
+   "at": "2026-11-29T06:03:05.525Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8673692,
+   "minutes": 3.5437,
+   "at": "2026-11-29T06:06:38.465Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8914782,
+   "minutes": 3.678233333333333,
+   "at": "2026-11-29T06:10:19.385Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.7074076,
+   "minutes": 2.64215,
+   "at": "2026-11-29T06:12:58.177Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.9640784000000001,
+   "minutes": 3.99655,
+   "at": "2026-11-29T06:16:58.354Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -98,6 +197,407 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Reconcile compares a record read back after a contested write by structured-clone equality even on JSON substrates, so it reports a remote change nobody made",
+   "where": "packages/storage/src/remote.ts:79 (reconcile)",
+   "severity": "low",
+   "scenario": "a cache over `localStorageAdapter` (or `urlHashAdapter`) holds `{ a: 1, b: undefined }`, or a value with a `Date`, or `-0`. Another tab writes the record while our write is on its way, so the name is contested; once ours lands, `reconcile` reads storage back, gets the JSON form (`{ a: 1 }`, an ISO string, `0`), and `cloneEqual` calls it different. The cache replaces its value with the lossy read and emits a `remote` change, though storage holds exactly what this cache wrote. The package already answers \"is this what a JSON store keeps\" with `sameStored` (json.ts); remote answers it a second way with `cloneEqual` whatever the substrate.",
+   "fix": [
+    "packages/storage/src/remote.ts",
+    "packages/storage/src/records.ts",
+    "packages/storage/src/types.ts"
+   ],
+   "size": "function",
+   "cause": "one equality for every substrate",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "cloneEqual treats every Blob, File, boxed primitive or Error as unequal to its own clone",
+   "where": "packages/storage/src/cloneEqual.ts:31 (cloneEqual)",
+   "severity": "low",
+   "scenario": "the IndexedDB adapter advertises storing `Blob`s. A record holding a `Blob` (or `{ file: File }`) that becomes contested is read back after our write lands; the tag matches but `isPlainObject` fails, so `cloneEqual` returns false, and `reconcile` emits a spurious `remote` change and swaps the value for a new object with the same bytes. Should either compare these types or treat an unknown type as \"cannot tell\" rather than \"different\".",
+   "fix": [
+    "packages/storage/src/cloneEqual.ts",
+    "packages/storage/src/remote.ts"
+   ],
+   "size": "function",
+   "cause": "unhandled clonable types fall to identity",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "cloneEqual's listEqual skips holes in the first array, so a sparse held array compares equal to a filled read",
+   "where": "packages/storage/src/cloneEqual.ts:36 (listEqual)",
+   "severity": "low",
+   "scenario": "`cloneEqual([, 1], [2, 1])` — `Array.prototype.every` never visits the hole at index 0, so it returns true. structuredClone keeps holes, so a held sparse array read back after another writer filled the slot is judged equal and `reconcile` drops the other writer's value. Should compare by index (`for` loop) so a hole reads as `undefined` versus `2`, and a hole versus `undefined` by `in`.",
+   "size": "line",
+   "cause": "`every` skips holes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/storage/src/cloneEqual.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "pickFile never settles and leaves its input element in the page when the file dialog does not open",
+   "where": "packages/storage/src/fileIO.ts:52 (pickFile)",
+   "severity": "low",
+   "scenario": "a caller awaits something (a confirm dialog, a fetch) and then calls `pickFile`, so `input.click()` runs without transient user activation. The browser opens no picker, fires no `change` or `cancel`, and the window never loses or regains focus, so the promise hangs forever, the hidden `<input>` stays in `document.body`, and the `focus` listener stays on `window` until the user next refocuses it (when it then resolves null long after). Should detect the no-open case (e.g. `navigator.userActivation?.isActive === false`, or `showPicker()` throwing `NotAllowedError`) and settle null.",
+   "size": "function",
+   "cause": "no settle path when the picker never opens",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     8
+    ]
+   },
+   "fix": [
+    "packages/storage/src/fileIO.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "pickFile's focus fallback races the change event even in browsers that fire cancel, so a slow pick is lost",
+   "where": "packages/storage/src/fileIO.ts:46 (pickFile, onFocus)",
+   "severity": "medium",
+   "scenario": "Chrome on Android (which fires `cancel`), the user picks a file from a cloud provider; the window regains focus, the provider downloads the file, and `change` arrives more than 500 ms later → the focus timer has already settled with `input.files?.[0] ?? null` = null, so the pick resolves null and the chosen file is dropped. The focus fallback is meant only for browsers with no `cancel`, but it is armed unconditionally, so it overrides a browser that would report the real outcome.",
+   "size": "function",
+   "cause": "fallback armed regardless of `cancel` support",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/storage/src/fileIO.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "defaultStorage hangs forever when the IndexedDB open is blocked",
+   "where": "packages/storage/src/defaultStorage.ts:13 (fallbackStorage)",
+   "severity": "low",
+   "scenario": "the 'weasel' database exists without the 'records' store, and another tab holds a connection that does not close on `versionchange` (an older build, or other code using the same database) → `request` in indexedDb.ts only warns on `onblocked`, `preferred.list(' ')` never settles, so `fallbackStorage` neither returns IndexedDB nor falls back to localStorage, and every `defaultStorage()` caller (cached promise) waits forever instead of falling back.",
+   "fix": [
+    "packages/storage/src/defaultStorage.ts",
+    "packages/storage/src/indexedDb.ts"
+   ],
+   "size": "function",
+   "cause": "probe has no timeout / blocked open not treated as failure",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The remote taker's per-name taken counter is never pruned, so it grows without bound",
+   "where": "packages/storage/src/remote.ts:50 (createRemote, apply)",
+   "severity": "low",
+   "scenario": "a long-lived cache hearing another writer create and delete many transient record names (e.g. per-session or per-item keys) → `taken` gains one entry per name ever heard and never drops it, even after the record is deleted and no read is contested; memory grows without bound for the cache's life.",
+   "size": "function",
+   "cause": "counter map with no eviction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A leave-flush queued behind a batch already in flight does not complete in the current tick",
+   "where": "packages/storage/src/writeQueue.ts:82 (flush)",
+   "severity": "low",
+   "scenario": "an IndexedDB batch is on its way when the user edits again and closes the tab → `onLeave` calls `flush`, which chains `sending.then(send)`; the newer write is only taken once the in-flight batch's IDB transaction completes, a later task the unloading page never runs, so the newest edit is lost. The comment relies on \"nothing on its way\", which this path does not hold.",
+   "size": "function",
+   "cause": "pagehide flush serialized behind in-flight batch",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A memory-adapter change notified during a first read's handoff is lost",
+   "where": "packages/storage/src/firstRead.ts:84 (attempt), with packages/storage/src/memory.ts:20 (notify)",
+   "severity": "low",
+   "scenario": "memory's `notify` snapshots the subscribers when the write happens and queues one microtask per subscriber that delivers only if that subscriber is still registered. A peer write landing after `list` took its snapshot but before `attempt` resumes queues delivery to the early subscription only; `attempt` then adds the `listen` subscription (not in the snapshot) and removes the early one (so its microtask drops the change). `take` gets a `listed` that lacks the write and no early entry for it, so the cache misses that peer change for good. The handoff assumes a change not yet delivered reaches whichever listener is registered at delivery, which BroadcastChannel and `storage` events satisfy but memory does not.",
+   "fix": [
+    "packages/storage/src/memory.ts",
+    "packages/storage/src/firstRead.ts"
+   ],
+   "size": "function",
+   "cause": "early/late listener handoff vs per-subscriber delivery snapshot",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A clear() in another tab does not report keys this tab wrote to localStorage outside the adapter",
+   "where": "packages/storage/src/webStorage.ts:78 (subscribe handler, e.key === null branch)",
+   "severity": "low",
+   "scenario": "a subscription learns which keys exist only at subscribe time and from `note` (adapter / `writeLocal` without `area`) and `storage` events. `writeLocal(key, v, localStorage)` (the documented `area` form, pointed at localStorage itself) or a direct `localStorage.setItem` adds a key under the prefix without `note`; another tab's `localStorage.clear()` then reports no delete for it, and a record cache keeps the cleared value. Should derive what went from the cache's own known keys, or note writes made through `writeLocal`'s `area` when it is localStorage.",
+   "size": "function",
+   "cause": "known-key set misses writes outside writeNow",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Deleting the last record from the URL fragment leaves #e30= in the link",
+   "where": "packages/storage/src/urlHashAdapter.ts:31 (writeHashMap)",
+   "severity": "low",
+   "scenario": "a page holding one fragment record deletes it; `writeHashMap` encodes `{}` and writes `#e30=`, so the shared or bookmarked link still carries an (empty) state fragment instead of no fragment. Should drop the fragment (replaceState to the URL without hash) when the map is empty.",
+   "size": "line",
+   "cause": "empty map encoded instead of cleared",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A stopped cache keeps its leave listeners attached until it is closed",
+   "where": "packages/storage/src/records.ts:231 (stopWriting)",
+   "severity": "low",
+   "scenario": "`stopWriting` discards the queue and unsubscribes, but leaves the `onLeave` `pagehide`/`visibilitychange` listeners registered; a stopped cache an opener drops without `close()` (it is read-only for good, so nothing prompts a close) stays reachable from `window`/`document` for the page's life, one pair per cache. Should call `stopFlushingOnLeave()` in `stopWriting` as `close` does.",
+   "size": "line",
+   "cause": "teardown split between close and stopWriting",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/storage/src/records.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A cross-tab change heard after this cache's own later write has landed overwrites that write, so the cache disagrees with storage",
+   "where": "packages/storage/src/remote.ts:47 (createRemote → apply)",
+   "severity": "medium",
+   "scenario": "tabs A and B share a record on `localStorageAdapter` or `indexedDbAdapter`. A writes `x = 1`; B writes `x = 2` just after, so storage ends at 2. A's notification (the `storage` event, or the BroadcastChannel message posted from A's `oncomplete`) is delivered to B only after B's own write has resolved, so B's queue no longer `owns('x')`. `apply` takes `1` into B's cache as a remote change. B now shows 1 while storage and A hold 2, and nothing ever reads storage back to correct it. The `contested` read-back only covers a change heard while our write is still in flight; a change that arrives after our write lands is never contested. It should be: a change heard for a name we wrote recently, or any change, is checked against storage (or ordered by a version) before it is taken.",
+   "fix": [
+    "packages/storage/src/remote.ts",
+    "packages/storage/src/writeQueue.ts"
+   ],
+   "size": "design",
+   "cause": "notification order taken as write order",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A first read landing on a seeded cache reports every seeded record as a remote change, even unchanged ones",
+   "where": "packages/storage/src/firstRead.ts:91 (attempt → take), packages/storage/src/records.ts:146 (take)",
+   "severity": "low",
+   "scenario": "an opener `seed()`s records into an unread cache, and the read lands holding the same values. `remote.apply` sets each one again and emits `{ origin: 'remote' }` for every record, though nothing changed. A listener that reacts to remote edits (a reload, a \"changed in another tab\" prompt) fires for the whole set. Unchanged values should be skipped (the `cloneEqual` check `reconcile` already does).",
+   "fix": [
+    "packages/storage/src/remote.ts"
+   ],
+   "size": "function",
+   "cause": "apply has no unchanged-value check",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A URL-hash cache drops every record when the fragment changes to an ordinary anchor",
+   "where": "packages/storage/src/urlHashAdapter.ts:66 (subscribe handler), packages/storage/src/urlHashAdapter.ts:9 (readHashMap)",
+   "severity": "medium",
+   "scenario": "a page persisting through `urlHashAdapter` has an in-page link `<a href=\"#section\">`; clicking it fires `hashchange`, `readHashMap` reads the non-record fragment as an empty map, and the handler reports every subscribed key as deleted → the record cache deletes all its records as remote changes, and the next `set` writes a fragment holding only that one record. `delete` already treats a foreign fragment (\"an anchor say\") as something to leave alone; the subscription instead reads it as \"everything was deleted\".",
+   "fix": [
+    "packages/storage/src/urlHashAdapter.ts"
+   ],
+   "size": "function",
+   "cause": "unparseable fragment read as empty record map",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "claude": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "onLeave registers the caller's fn itself as the pagehide listener, so two registrations of one function share it and the first stop removes both",
+   "where": "packages/storage/src/onLeave.ts:22 (onLeave)",
+   "severity": "low",
+   "scenario": "`onLeave(save)` twice with the same function and `capture`. `addEventListener('pagehide', save, capture)` dedupes, so only one listener exists. The visibility listener is a fresh closure per call, so there are two of those. Calling the first stop removes the shared pagehide listener, and the second registration, still live, no longer runs on `pagehide`, only on hidden. Before any stop, `fn` also runs once on pagehide where two registrations expect two calls. Expected: each call owns its own listeners. Wrap `fn` in a closure as the visibility path already does.",
+   "size": "line",
+   "cause": "caller's function used directly as the listener identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
     ]
    }
   }
