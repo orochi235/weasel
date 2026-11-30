@@ -168,8 +168,11 @@ export function GesturesDemo() {
   });
 
   // ── pointer routing on the canvas ───────────────────────────────────────────
+  // The pointer the gesture in flight follows: a second button or finger mid-drag is not a new drag.
+  const pointer = useRef<number | null>(null);
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || pointer.current !== null) return;
+    pointer.current = e.pointerId;
     const m = modeRef.current;
     const p = dragPointOf(e, e.currentTarget);
     if (m === 'drag') { e.currentTarget.setPointerCapture(e.pointerId); drag.start(p, modsOf(e)); }
@@ -201,7 +204,7 @@ export function GesturesDemo() {
     }
   };
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!(e.buttons & 1)) return;
+    if (e.pointerId !== pointer.current || !(e.buttons & 1)) return;
     const m = modeRef.current;
     const p = dragPointOf(e, e.currentTarget);
     if (m === 'drag') drag.move(p, modsOf(e));
@@ -209,14 +212,18 @@ export function GesturesDemo() {
     else if (m === 'rect') rect.move(p.worldX, p.worldY, modsOf(e));
     else if (m === 'radial') radial.move(p.worldX, p.worldY, modsOf(e));
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerId !== pointer.current) return;
+    pointer.current = null;
     const m = modeRef.current;
     if (m === 'drag') drag.end();
     else if (m === 'click') click.end();
     else if (m === 'rect') rect.end();
     else if (m === 'radial') radial.end();
   };
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: React.PointerEvent) => {
+    if (e.pointerId !== pointer.current) return;
+    pointer.current = null;
     const m = modeRef.current;
     if (m === 'drag') drag.cancel();
     else if (m === 'click') click.cancel();
@@ -227,6 +234,7 @@ export function GesturesDemo() {
   const selectMode = (id: ModeId) => {
     for (const g of [drag, click, rect, radial, thresholdDrag.current]) g?.cancel();
     thresholdDrag.current = null;
+    pointer.current = null;
     modeRef.current = id;
     setMode(id);
     ov.current = { ...NO_OVERLAYS };
@@ -256,6 +264,7 @@ export function GesturesDemo() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
+          onLostPointerCapture={onPointerCancel}
         />
         {mode === 'handle' && (
           // Transparent hit-target overlaying the drawn rect; useHandleDrag
