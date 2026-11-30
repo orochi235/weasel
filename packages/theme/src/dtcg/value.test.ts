@@ -38,6 +38,11 @@ describe('parseTokenValue', () => {
     expect(parseTokenValue('cubicBezier', 'cubic-bezier(0.1, 0.2')).toBe('cubic-bezier(0.1, 0.2');
   });
 
+  it('keeps a bezier with a blank part as text rather than reading the blank as 0', () => {
+    expect(parseTokenValue('cubicBezier', '0.32, 0, 0.67, ')).toBe('0.32, 0, 0.67,');
+    expect(parseTokenValue('cubicBezier', 'cubic-bezier(,,,)')).toBe('cubic-bezier(,,,)');
+  });
+
   it('strips the quotes a font stack carries', () => {
     expect(parseTokenValue('fontFamily', "Inter, 'Helvetica Neue', sans-serif")).toEqual([
       'Inter',
