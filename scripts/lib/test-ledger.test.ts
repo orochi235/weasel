@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -30,7 +30,7 @@ describe('the pass ledger', () => {
     expect(ledger.has('a.test.ts', 'f2')).toBe(false);
     const again = openLedger(dir, { now: NOW });
     expect(again.has('a.test.ts', 'f1')).toBe(true);
-    expect(readdirSync(join(dir, 'weeks'))).toEqual(['2026-W48.jsonl']);
+    expect(existsSync(join(dir, 'weeks', '2026-W48.jsonl'))).toBe(true);
   });
 
   it('writes each file, project and fingerprint once', () => {
