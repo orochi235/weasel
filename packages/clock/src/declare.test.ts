@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createClock, declaredSpeed } from './clock';
+import type { ClockHandle } from './types';
 
 describe('clock origin, speed and declare', () => {
   it('shows elapsed 0 at its origin', () => {
@@ -42,6 +43,18 @@ describe('clock origin, speed and declare', () => {
     h.clock.seek(5000);
     h.declare({ duration: 2000 });
     expect(h.clock.elapsed).toBe(2000);
+  });
+  it('places an endless looping run made finite where a duration write does', () => {
+    const byWrite = createClock({ loop: true });
+    byWrite.clock.seek(7000);
+    byWrite.clock.duration = 3000;
+    for (const make of [(h: ClockHandle) => h.declare({ duration: 3000, loop: true }), (h: ClockHandle) => h.override({ duration: 3000 })]) {
+      const h = createClock({ loop: true });
+      h.clock.seek(7000);
+      make(h);
+      expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([byWrite.clock.elapsed, byWrite.clock.pass, byWrite.clock.phase]);
+      expect([h.clock.elapsed, h.clock.pass]).toEqual([7000, 2]);
+    }
   });
   it('declare leaves speeds and seekable alone', () => {
     const h = createClock({ speeds: [1, 3], seekable: false });
