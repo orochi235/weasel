@@ -18,7 +18,7 @@ import {
   type FeatureBindingOptions,
   type FeaturePreset,
 } from './features';
-import type { SceneCanvasProps } from './props';
+import { BUILTIN_TOOL_IDS, type SceneCanvasProps } from './props';
 import type { ToolsPatch } from './toolRegistry';
 import { useBuiltinTools } from './useBuiltinTools';
 
@@ -131,11 +131,13 @@ export function useCanvasTools(args: {
   return { tools, internal, takeover, surface, painted };
 }
 
-/** `defaultActiveTool`, or none when it names a preset's own tool the registry left out because it inserts nothing. */
+/** `defaultActiveTool`, or none when it names a tool this canvas offers, a built-in or a preset's own, that the
+ *  registry left out: by `tools[id] = false`, or because it inserts nothing. An id the canvas never offers is kept. */
 function seedOf(
   id: string | undefined, registry: Readonly<Record<string, Tool>>, enabled: EnabledPresets, warned: Set<string>,
 ): string | undefined {
-  if (id === undefined || Object.hasOwn(registry, id) || !Object.hasOwn(presetOwnTools(enabled), id)) return id;
+  if (id === undefined || Object.hasOwn(registry, id)) return id;
+  if (!(BUILTIN_TOOL_IDS as readonly string[]).includes(id) && !Object.hasOwn(presetOwnTools(enabled), id)) return id;
   if (isDev() && !warned.has(id)) {
     warned.add(id);
     console.warn(`[SceneCanvas] defaultActiveTool "${id}" is left out of this canvas's tools; starting without it`);

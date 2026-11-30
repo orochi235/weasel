@@ -34,6 +34,23 @@ describe('useCanvasTools', () => {
     warn.mockRestore();
   });
 
+  it('starts without a defaultActiveTool naming a built-in the tools patch leaves out, and says so', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const scene = createScene<unknown, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+    let tools: ToolsApi | null = null;
+    expect(() => render(
+      <WeaselProvider>
+        <SceneCanvas
+          scene={scene} layers={{}} width={400} height={300} defaultTools={['hand']} tools={{ hand: false }}
+          defaultActiveTool="hand" onToolsCreated={(t) => { tools = t; }}
+        />
+      </WeaselProvider>,
+    )).not.toThrow();
+    expect(tools!.active).not.toBe('hand');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('defaultActiveTool "hand"'));
+    warn.mockRestore();
+  });
+
   it("does not say a takeover's canvas starts without a defaultActiveTool it ignores", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const widget = {
