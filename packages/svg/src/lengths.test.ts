@@ -258,4 +258,18 @@ describe('a length too large to hold', () => {
     expect(stroke.width).toBe(1);
     expect(stroke.dash).toBeUndefined();
   });
+
+  it('ignores a length with junk after it, with a warning, and reads rem against a 16 px root', () => {
+    const junk = parseSvg(`<svg ${NS}><rect width="10px garbage" height="5"/></svg>`);
+    expect(junk.warnings.some((w) => w.includes('10px garbage'))).toBe(true);
+    expect(junk.nodes.map((n) => boundsOfPath((n as SvgPathNode).path).width)).not.toContain(10);
+    const rem = parseSvg(`<svg ${NS}><rect width="2rem" height="1rem"/></svg>`);
+    expect(boundsOfPath((rem.nodes[0] as SvgPathNode).path)).toMatchObject({ width: 32, height: 16 });
+    expect(rem.warnings).toEqual([]);
+  });
+
+  it('sets text in rem against a 16 px root, and its em lengths against that', () => {
+    const { nodes } = parseSvg(`<svg ${NS}><text style="font-size: 1.5rem" stroke="#000" stroke-width="0.5em">a</text></svg>`);
+    expect(nodes[0]).toMatchObject({ style: { fontSize: 24 }, stroke: { width: 12 } });
+  });
 });

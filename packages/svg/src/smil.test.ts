@@ -126,3 +126,12 @@ describe('SMIL as a clip', () => {
     ]));
   });
 });
+
+describe('SMIL against the computed value', () => {
+  it('animates to a value from the computed one, where the target sets none of its own', () => {
+    const { tracks, warnings } = read('<g fill-opacity="0.4"><rect id="r" width="10" height="10">'
+      + '<animate attributeName="fill-opacity" to="1" dur="1s"/><animate attributeName="opacity" to="0" dur="1s"/></rect></g>');
+    expect(tracks.map(keys)).toEqual([[[0, 0.4], [1000, 1], [1000, 0.4]], [[0, 1], [1000, 0], [1000, 1]]]);
+    expect(warnings).toEqual([]);
+  });
+});

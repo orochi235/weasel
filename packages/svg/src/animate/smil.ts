@@ -24,7 +24,7 @@ const spanOf = (ease: readonly number[] | undefined): Span => (ease ? { mode: 's
  * SMIL has no form for, each eased as its point says, held from 0 and to 1 where they start or end
  * inside.
  */
-function spanPoints(prop: string, from: Frame, to: Frame): Point[] {
+function spanPoints(prop: string, from: Frame, to: Frame, lossy: () => void): Point[] {
   if (from.text === to.text || from.t === to.t) return [{ frame: to, into: { mode: 'hold' } }];
   const timing = smilTimingOf(to.easing);
   if (!timing.expand) return [{ frame: to, into: { mode: timing.calcMode, keySpline: timing.keySpline } }];
@@ -36,16 +36,19 @@ function spanPoints(prop: string, from: Frame, to: Frame): Point[] {
   const held = [...(pts[0].t > 0 ? [{ t: 0, v: pts[0].v }] : []), ...(ends ? pts.slice(0, -1) : pts), ...(last.t < 1 ? [{ t: 1, v: last.v }] : [])];
   for (const p of held) {
     const value = lerpFor(from.value, to.value, p.v);
-    if (value === null) return [{ frame: to, into: { mode: 'linear' } }];
+    if (value === null) {
+      lossy();
+      return [{ frame: to, into: { mode: 'linear' } }];
+    }
     inserted.push({ frame: frameAt(prop, from.t + p.t * span, value), into: spanOf('ease' in p ? p.ease : undefined) });
   }
   return [...inserted, { frame: to, into: spanOf(ends ? last.ease : undefined) }];
 }
 
 /** A track's points, a discrete span among others written as a hold and a jump, and its calcMode. */
-function pointsOf(prop: string, frames: readonly Frame[]): { points: Point[]; mode: Exclude<Mode, 'hold'> } {
+function pointsOf(prop: string, frames: readonly Frame[], lossy: () => void): { points: Point[]; mode: Exclude<Mode, 'hold'> } {
   let points: Point[] = [{ frame: frames[0], into: { mode: 'hold' } }];
-  for (let i = 1; i < frames.length; i++) points.push(...spanPoints(prop, frames[i - 1], frames[i]));
+  for (let i = 1; i < frames.length; i++) points.push(...spanPoints(prop, frames[i - 1], frames[i], lossy));
   points = points.filter((p, i) => i === 0 || p.frame.t !== points[i - 1].frame.t || p.frame.text !== points[i - 1].frame.text);
   const modes = new Set(points.map((p) => p.into.mode).filter((m) => m !== 'hold'));
   if (modes.has('discrete') && modes.size > 1) {
@@ -59,9 +62,11 @@ function pointsOf(prop: string, frames: readonly Frame[]): { points: Point[]; mo
 }
 
 /** One track as an `<animate>`, or a `<set>` where it never moves. */
-function animateOf({ prop, still, frames }: PlannedTrack, duration: number, timing: string): string {
+function animateOf({ id, prop, still, frames }: PlannedTrack, duration: number, timing: string, warn: Warn): string {
   if (still !== undefined) return `<set attributeName="${escapeAttr(prop)}" to="${escapeAttr(still.text)}"${timing}/>`;
-  const { points, mode } = pointsOf(prop, frames);
+  let lossy = false;
+  const { points, mode } = pointsOf(prop, frames, () => { lossy = true; });
+  if (lossy) warn(`${id}.${prop} eases between values SMIL cannot blend by an easing it has no form for; it is written as a linear tween`);
   const attrs: [string, string][] = [['attributeName', prop]];
   if (mode !== 'linear') attrs.push(['calcMode', mode]);
   attrs.push(['values', points.map((p) => p.frame.text).join(';')], ['keyTimes', points.map((p) => numText(p.frame.t / duration)).join(';')]);
@@ -80,7 +85,7 @@ function animationsOf({ duration, passes, tracks }: ClipPlan, warn: Warn): Map<s
       warn(`${track.id}.${track.prop} holds a value with a ";", which a SMIL values list cannot; it is skipped`);
       continue;
     }
-    out.set(track.id, (out.get(track.id) ?? '') + animateOf(track, duration, timing));
+    out.set(track.id, (out.get(track.id) ?? '') + animateOf(track, duration, timing, warn));
   }
   return out;
 }

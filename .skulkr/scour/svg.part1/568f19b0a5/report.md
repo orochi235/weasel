@@ -1,11 +1,11 @@
 # svg.part1: saturation
 
 Repeated blind reviews of the area `svg.part1` (39 files, 3989 lines) at the frozen commit
-`568f19b0a5`, with no fixes between them, from `codex`.
+`568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
-Not stopped yet. `skulkr scour report svg.part1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (17.1%). The next defect should cost about $1.09. `skulkr scour report svg.part1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,23 +16,44 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        3 |   3 |        3 |   3 |   0 |          – |      – |        – | $0.23 |    $0.08 |     0.2 |
+|   2 | claude |        6 |   6 |        9 |   9 |   0 |       27.0 |   18.0 |    80.0% | $1.84 |    $0.23 |     3.8 |
+|   3 | claude |        8 |   4 |       13 |   9 |   4 |       19.8 |    6.8 |    36.7% | $1.23 |    $0.25 |     4.4 |
+|   4 | claude |        8 |   2 |       15 |   9 |   2 |       30.2 |   15.2 |    31.4% | $1.30 |    $0.31 |     4.7 |
+|   5 | claude |        9 |   3 |       18 |   8 |   6 |       22.3 |    4.3 |    17.1% | $1.36 |    $0.33 |     5.6 |
 
 ## Estimates
 
 Chao2 over one source is a floor for what that reviewer can find: its reviews resemble each other, so it misses
 the same things every time. Chapman between two sources is better while they find different kinds of defect.
 
-| over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
-|-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         1 |        3 |          – |      – |        – |       – |
-| all sources | Chao2     |         1 |        3 |          – |      – |        – |       – |
+| over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
+|----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
+| codex          | Chao2     |         1 |        3 |          – |      – |        – |       – |
+| claude         | Chao2     |         4 |       15 |       16.6 |    1.6 |     9.0% |       – |
+| all sources    | Chao2     |         5 |       18 |       22.3 |    4.3 |    17.1% |       – |
+| codex × claude | Chapman   |         – |       18 |       63.0 |   45.0 |        – |       0 |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                                                                     | where                                | first | codex | severity |
-|-----|--------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|------:|------:|----------|
-| D1  | Opacity on the outer SVG element is dropped on import; no opacity group is made for the root as one is for a nested svg                    | packages/svg/src/parse.ts:107        |     1 |     1 | medium   |
-| D2  | Hidden-text precheck inspects only immediate tspans, so a visible grandchild tspan is dropped with the whole text                          | packages/svg/src/hiddenElement.ts:17 |     1 |     1 | medium   |
-| D3  | Length reader falls back to parseFloat on a malformed length, accepting its numeric prefix and bypassing the fallback and unit diagnostics | packages/svg/src/lengths.ts:101      |     1 |     1 | low      |
+| id  | defect                                                                                                                                       | where                                                                                                           | first | codex | claude | severity |
+|-----|----------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|------:|------:|-------:|----------|
+| D1  | Opacity on the outer SVG element is dropped on import; no opacity group is made for the root as one is for a nested svg                      | packages/svg/src/parse.ts:107                                                                                   |     1 |     1 |      0 | medium   |
+| D2  | Hidden-text precheck inspects only immediate tspans, so a visible grandchild tspan is dropped with the whole text                            | packages/svg/src/hiddenElement.ts:17                                                                            |     1 |     1 |      0 | medium   |
+| D3  | Length reader falls back to parseFloat on a malformed length, accepting its numeric prefix and bypassing the fallback and unit diagnostics   | packages/svg/src/lengths.ts:101                                                                                 |     1 |     1 |      0 | low      |
+| D4  | A keyframe's own animation-timing-function: linear is replaced by the animation's easing                                                     | packages/svg/src/cssAnimation.ts:93 (passKeys)                                                                  |     2 |     0 |      3 | medium   |
+| D5  | An infinite CSS animation that moves more than one property never imports as a looping clip                                                  | packages/svg/src/cssAnimation.ts:205 (readCssAnimations), packages/svg/src/animations.ts:20 (readAnimations)    |     2 |     0 |      3 | high     |
+| D6  | Merging finite CSS tracks into a looping SMIL clip silently drops the SMIL clip's loop and duration                                          | packages/svg/src/animations.ts:16 (readAnimations)                                                              |     2 |     0 |      4 | medium   |
+| D7  | In the animation shorthand, fill-mode none overwrites the animation name, so `animation: spin 1s none` loses the animation                   | packages/svg/src/cssTiming.ts:85 (readShorthand)                                                                |     2 |     0 |      2 | low      |
+| D8  | A transform-origin with one unreadable component rotates about the wrong point, contradicting its warning                                    | packages/svg/src/cssAnimation.ts:128 (tracksOf)                                                                 |     2 |     0 |      1 | low      |
+| D9  | font-size in rem, vw or vh reads as that bare number of user units                                                                           | packages/svg/src/fontSize.ts:71 (fontSizeOf), packages/svg/src/fontSize.ts:53 (computedFontSize)                |     2 |     0 |      4 | medium   |
+| D10 | A @keyframes rule missing its 0% or 100% stop never animates from or to the element's value when the property is not declared on the element | packages/svg/src/cssAnimation.ts:136 (tracksOf)                                                                 |     3 |     0 |      2 | high     |
+| D11 | The SMIL writer silently writes steps or a sampled easing between non-numeric values as a plain linear tween                                 | packages/svg/src/animate/smil.ts:50 (spanPoints)                                                                |     3 |     0 |      2 | low      |
+| D12 | A finite CSS animation with iteration-count 0 and a delay throws                                                                             | packages/svg/src/cssAnimation.ts:162 (tracksOf)                                                                 |     3 |     0 |      2 | low      |
+| D13 | Keyframe offsets closer than 0.0001% merge into one selector after rounding                                                                  | packages/svg/src/animate/css.ts:57 (offsetsOf)                                                                  |     3 |     0 |      1 | low      |
+| D14 | SMIL writer emits keySplines with control points outside 0..1, which SMIL rejects                                                            | packages/svg/src/animate/easing.ts:124 (smilTimingOf)                                                           |     4 |     0 |      2 | medium   |
+| D15 | A negative animation-delay lays out keys before 0 and loses the loop                                                                         | packages/svg/src/cssAnimation.ts:103 (laidOut), packages/svg/src/cssAnimation.ts:172 (tracksOf)                 |     4 |     0 |      2 | medium   |
+| D16 | An invalid animation-iteration-count longhand is imported as an infinite loop instead of being rejected or defaulting to 1                   | packages/svg/src/cssTiming.ts:131 (animationsOf)                                                                |     5 |     0 |      1 | low      |
+| D17 | Fill and stroke animations on a text node with an inner or outer aligned stroke silently have no effect                                      | packages/svg/src/alignedTextStroke.ts:121 (alignedTextXml), via packages/svg/src/animate/plan.ts:139 (planClip) |     5 |     0 |      1 | low      |
+| D18 | steps(n, jump-none\|jump-both) and linear(...) easings are flattened on import although clip easings can carry them                          | packages/svg/src/cssTiming.ts:63 (cssEasing)                                                                    |     5 |     0 |      1 | low      |

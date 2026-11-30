@@ -6,8 +6,7 @@
  * inch. An `em` or `ex` is of the element's computed font size.
  */
 
-import { absolutePx } from './absoluteUnits';
-import { emsPer, fontSizeOf } from './fontSize';
+import { emsPer, fixedPx, fontSizeOf } from './fontSize';
 import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
 
@@ -94,6 +93,19 @@ export function readLength(
   return resolveLength(el.getAttribute(name), el, name, axis, fallback, onWarn, fontSize);
 }
 
+/** {@link readLength} for a glyph positioning attribute (`x`, `y`, `dx`, `dy` on text), read to
+ *  its first value: the one that places the run. */
+export function readFirstLength(
+  el: Element,
+  name: 'x' | 'y' | 'dx' | 'dy',
+  fallback: number,
+  onWarn: (m: string) => void,
+  fontSize?: number,
+): number {
+  const first = el.getAttribute(name)?.trim().split(/[\s,]+/)[0];
+  return resolveLength(first ?? null, el, name, name.endsWith('x') ? 'x' : 'y', fallback, onWarn, fontSize);
+}
+
 /** {@link readLength} for a value already in hand: one inherited from another
  *  element, or a default. `el` is where a percentage is resolved from. */
 export function resolveLength(
@@ -114,15 +126,18 @@ function lengthOf(
   raw: string, el: Element, name: string, axis: LengthAxis, onWarn: (m: string) => void, fontSize?: number,
 ): number {
   const m = LENGTH.exec(raw);
-  if (!m) return parseFloat(raw);
+  const tag = el.tagName.toLowerCase();
+  if (!m) {
+    if (!/^\s*(?:auto)?\s*$/i.test(raw)) onWarn(`<${tag} ${name}="${raw}"> is not a length; it is ignored`);
+    return NaN;
+  }
   const n = Number(m[1]);
   const unit = m[2].toLowerCase();
   if (unit === '') return n;
-  const scale = absolutePx(unit);
+  const scale = fixedPx(unit);
   if (scale != null) return n * scale;
   const ems = emsPer(unit);
   if (ems != null) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
-  const tag = el.tagName.toLowerCase();
   if (unit !== '%') {
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;

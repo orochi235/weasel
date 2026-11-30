@@ -112,6 +112,9 @@ function readDocument(
     throw e;
   }
 
+  // The root's opacity applies to its content as one, as a nested <svg>'s does.
+  const rootOpacity = ownValue(root, 'opacity');
+  if (rootOpacity != null && nodes.length > 0) nodes = [{ kind: 'group', children: nodes, opacity: rootOpacity }];
   const result: ParseResult = { nodes, warnings };
   if (markers.length > 0) result.markers = markers;
   if (clip) result.clip = clip;
