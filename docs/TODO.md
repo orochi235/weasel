@@ -842,7 +842,9 @@ these entries are what is left of them.
   files, so it red-lit a landing for nothing. Likely the same loop as `presentation.browser.test.tsx` above.
   `AnnotationOptions.stories.tsx › Text Tool` tripped the same loop on test-ledger's fleet run of 2c44dc49c8, a branch
   touching only scripts and docs; its trace runs through `lk-lab__panes`, `lk-trial__panes`, `AnnotationTargets.tsx`
-  and `useLensRemeasure.ts` (log `/private/tmp/claude-501/tl/fleet-tip.log`). Closes when
+  and `useLensRemeasure.ts` (log `/private/tmp/claude-501/tl/fleet-tip.log`). Its `Drawing Tool` story tripped it on
+  skulkr's scour fix 92 verify run (teitou, same trace), against a change only to core's `insertPreviewExtent.ts`; the
+  file passed 3 of 3 runs locally right after. Closes when
   the story's play function or the panel's resize handling stops tripping the loop, seen passing across repeated runs.
 
 ---
