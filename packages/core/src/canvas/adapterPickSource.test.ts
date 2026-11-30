@@ -27,6 +27,30 @@ describe('adapterPickSource', () => {
     expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['a']);
   });
 
+  it("reads hidden and locked through a node's own accessors", () => {
+    class Flagged {
+      constructor(readonly layer: string, private readonly flags: { hidden?: boolean; locked?: boolean }) {}
+      get hidden() { return this.flags.hidden === true; }
+      get locked() { return this.flags.locked === true; }
+    }
+    const nodes: Record<string, Flagged> = { gone: new Flagged('main', { hidden: true }), held: new Flagged('main', { locked: true }) };
+    const src = adapterPickSource<Pose>({
+      getNode: (id) => nodes[id],
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['gone', 'held'] : []),
+    });
+    const order = src.order();
+    expect(order.map((n) => n.id)).toEqual(['held']);
+    expect(src.isLocked?.(order[0]!)).toBe(true);
+  });
+
+  it('hands back the same candidate for an unchanged node across walks, so its memoized shape is kept', () => {
+    const nodes: Record<string, object> = { a: { layer: 'main', data: {} } };
+    const adapter = { getNode: (id: string) => nodes[id], getPose: () => POSE, getChildren: (id: string | null) => (id === null ? ['a'] : []) };
+    const first = adapterPickSource<Pose>(adapter).order()[0];
+    expect(adapterPickSource<Pose>(adapter).order()[0]).toBe(first);
+  });
+
   it('lets the asking view say which layers it paints', () => {
     const src = adapterPickSource<Pose>({
       getLayers: () => [{ id: 'off', visible: false }],

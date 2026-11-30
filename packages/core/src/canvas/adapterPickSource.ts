@@ -1,3 +1,4 @@
+import { createPart } from '@weasel-js/registry';
 import { hidesSubtree } from 'core/scene/nodeGates';
 import { adapterDerivedPathOf } from './adapterDerivedPath';
 import type { AdapterPickGates, PickCandidate, PickSource } from './pickWalk';
@@ -14,6 +15,12 @@ export interface PickAdapter<TPose> {
   /** The scene layers, when the adapter has them: a node on one `visible: false` is not painted, so not picked. */
   getLayers?(): readonly { id: string; visible: boolean }[];
 }
+
+/** The flags the gates read, off the adapter's own node so its accessors run on it. */
+interface GateFlags { hidden?: boolean; locked?: boolean; consumesChildren?: boolean; layer?: string; page?: unknown; pageRun?: unknown }
+
+/** Each adapter's candidates, one per node object, so a node's memoized shape outlives a walk. */
+const candidatesOf = createPart((_adapter: object) => new WeakMap<object, PickCandidate<unknown>>());
 
 /**
  * A source over a bare `SelectAdapter`, for consumers with no `Scene`.
@@ -42,11 +49,21 @@ export function adapterPickSource<TPose>(
     (typeof adapter.getWorldPose === 'function' ? adapter.getWorldPose(id) : adapter.getPose(id));
 
   const derived = adapterDerivedPathOf(adapter);
-  /** `id` as a candidate, or null for an id the adapter has no node for, which painting skips with its subtree. */
-  const nodeOf = (id: string): PickCandidate<TPose> | null => {
-    const raw = adapter.getNode(id) as Partial<PickCandidate<TPose>> | null | undefined;
-    return raw == null ? null : { ...raw, id, pose: worldPose(id) } as PickCandidate<TPose>;
+  const candidates = candidatesOf(adapter) as WeakMap<object, PickCandidate<TPose>>;
+
+  /** `raw` as a candidate at `pose`: the same object every walk while `raw` is, its reads falling through to `raw`. */
+  const candidateOf = (raw: object, id: string, pose: TPose): PickCandidate<TPose> => {
+    const found = candidates.get(raw);
+    if (found === undefined) {
+      const made = Object.create(raw, { id: { value: id, writable: true, enumerable: true }, pose: { value: pose, writable: true, enumerable: true } });
+      candidates.set(raw, made);
+      return made;
+    }
+    found.id = id;
+    found.pose = pose;
+    return found;
   };
+
 
   return {
     order() {
@@ -55,13 +72,14 @@ export function adapterPickSource<TPose>(
       const nextLocked = new Set<string>();
       const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, lockedAbove: boolean): void => {
         for (const childId of adapter.getChildren(parentId)) {
-          const node = nodeOf(childId) as (PickCandidate<TPose> & { hidden?: boolean; locked?: boolean; consumesChildren?: boolean }) | null;
-          if (node === null || hidesSubtree(node)) continue;
+          const raw = adapter.getNode(childId) as (object & GateFlags) | null | undefined;
+          if (raw == null || hidesSubtree(raw)) continue;
+          const node = candidateOf(raw, childId, worldPose(childId));
           if (parent) next.set(childId, parent);
-          const isLocked = lockedAbove || node.locked === true;
+          const isLocked = lockedAbove || raw.locked === true;
           if (isLocked) nextLocked.add(childId);
           out.push(node);
-          if (node.consumesChildren !== true) visit(childId, node, isLocked);
+          if (raw.consumesChildren !== true) visit(childId, node, isLocked);
         }
       };
       visit(null, null, false);
