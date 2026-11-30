@@ -41,6 +41,25 @@ export interface ColorSourceContext extends ColorContext {
   readonly palette?: Palette;
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function isSerializableItem(item: unknown): boolean {
+  if (typeof item === 'string') return true;
+  if (!isRecord(item)) return false;
+  if ('ref' in item) return typeof item.ref === 'string' && (item.index === undefined || (Number.isInteger(item.index) && (item.index as number) >= 0));
+  return typeof item.space === 'string' && Array.isArray(item.coords) && item.coords.every((c) => typeof c === 'number')
+    && (item.alpha === undefined || typeof item.alpha === 'number');
+}
+
+/** Whether `raw` is a `SerializableColorList`: items that are CSS strings, refs, or literals; a ramp by name; or a generator's count. */
+export function isSerializableColorList(raw: unknown): raw is SerializableColorList {
+  if (Array.isArray(raw)) return raw.every(isSerializableItem);
+  if (!isRecord(raw)) return false;
+  if ('ramp' in raw) return typeof raw.ramp === 'string';
+  return isRecord(raw.generate) && Number.isInteger(raw.generate.count) && (raw.generate.count as number) > 0
+    && (raw.generate.gates === undefined || isRecord(raw.generate.gates));
+}
+
 const wrap = (i: number, n: number) => ((Math.trunc(i) % n) + n) % n;
 
 const GENERATED_KEPT = 16;
