@@ -138,6 +138,10 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     if (start === 0 && top !== undefined) return;
     for (let k = start; k < entryIds.length; k++) {
       const id = entryIds[k]!;
+      if (id === topAtEntryId && coalesced) {
+        reapplyTopAtEntry(coalesced);
+        continue;
+      }
       if (history.entries().redo[0]?.id === id) {
         history.redo();
         continue;
@@ -153,9 +157,15 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
    *  whose undo returns to where that entry's did. */
   function restoreTopAtEntry(): void {
     if (!coalesced || topId(history.entries().undo) !== topAtEntryId) return;
-    const { label, ops, added } = coalesced;
     history.undo();
     history.dropRedo();
+    reapplyTopAtEntry(coalesced);
+  }
+
+  /** Apply the entry on top at entry as it was before the mode coalesced into it, with it undone. Its
+   *  redo carries what the mode added, so it is applied anew rather than redone. */
+  function reapplyTopAtEntry({ label, ops, added }: NonNullable<typeof coalesced>): void {
+    history.seal();
     history.applyOps([...ops, ...added.map((op) => op.invert()).reverse()], label);
   }
 

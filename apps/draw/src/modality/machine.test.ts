@@ -201,6 +201,23 @@ describe('soft modes with journalSoftModes off', () => {
     expect(state.n).toBe(1);
   });
 
+  it('discardMode brings back an entry the mode coalesced into and then undid without the mode\'s edit', () => {
+    const { state, history, m } = counter(() => false);
+    const add = (by: number): Op => ({ apply: () => { state.n += by; }, invert: () => add(-by) });
+    const nudge = (by: number): void => {
+      state.n += by;
+      history.recordEntry([add(by)], 'nudge', { coalesceKey: 'nudge' });
+    };
+    nudge(1);
+    m.enterMode('path-edit', { targetId: 'p' });
+    nudge(10);
+    history.undo();
+    m.discardMode();
+    expect(state.n).toBe(1);
+    history.undo();
+    expect(state.n).toBe(0);
+  });
+
   it('discardMode returns to the state at entry when the mode undid entries made before it', () => {
     const { state, m, bump, history } = counter(() => false);
     bump(1);
