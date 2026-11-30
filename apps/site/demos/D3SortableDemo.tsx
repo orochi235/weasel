@@ -72,8 +72,11 @@ function poseFor(d: Item, i: number): RectPose {
 
 function D3SortableDemoInner() {
   const [sortKey, setSortKey] = useState<SortKey>('index');
+  // Counts presses on `shuffle`, so pressing it again deals a new order.
+  const [deal, setDeal] = useState(0);
   const [animating, setAnimating] = useState(false);
-  const items = useMemo(() => sortItems(INITIAL, sortKey), [sortKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `deal` asks for a fresh shuffle
+  const items = useMemo(() => sortItems(INITIAL, sortKey), [sortKey, deal]);
 
   const scene = useScene<BarData, LayerId, RectPose>({
     systemLayers: [{ id: 'bars' }],
@@ -115,7 +118,11 @@ function D3SortableDemoInner() {
           <SegmentedBar
             items={SORT_KEYS.map((k) => ({ value: k, label: k, disabled: animating && sortKey === k }))}
             value={sortKey}
-            onChange={(k) => setSortKey(k ?? 'index')}
+            onChange={(k) => {
+              // A press on the order already chosen reports null: it keeps that order, and deals `shuffle` again.
+              if (k !== null) setSortKey(k);
+              if ((k ?? sortKey) === 'shuffle') setDeal((n) => n + 1);
+            }}
             allowDeselect
             size="sm"
           />

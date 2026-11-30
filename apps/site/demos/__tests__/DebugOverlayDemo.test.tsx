@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 
 let finish!: () => void;
+let warm: () => Promise<void> = async () => {};
+const rendered = vi.hoisted(() => [] as { view: unknown }[]);
+const warmed = vi.hoisted(() => [] as { camera: unknown }[]);
 vi.mock('@weasel-js/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/core')>()),
-  warmRender: async () => {},
-  renderDebugSnapshot: () => ({}),
+  warmRender: (opts: { render: { camera: unknown } }) => { warmed.push({ camera: structuredClone(opts.render.camera) }); return warm(); },
+  renderDebugSnapshot: (args: { view: unknown }) => { rendered.push(structuredClone({ view: args.view })); return {}; },
   rasterToPng: () => new Promise((resolve) => { finish = () => resolve(new Blob(['png'])); }),
 }));
 
@@ -38,5 +41,19 @@ describe('DebugOverlayDemo', () => {
     expect(pressed()).toEqual(segments.map((_, i) => String(i === 1)));
     fireEvent.click(segments[1]!, { altKey: true });
     expect(pressed()).toEqual(segments.map(() => 'true'));
+  });
+
+  it('draws the snapshot through the view it shows once its loads finish, not the one it was asked at', async () => {
+    let loaded!: () => void;
+    warm = () => new Promise((resolve) => { loaded = resolve; });
+    warmed.length = 0;
+    rendered.length = 0;
+    const { container, getByRole } = render(<DebugOverlayDemo />);
+    await act(async () => { fireEvent.click(getByRole('button', { name: 'snapshot' })); });
+    act(() => { fireEvent.wheel(container.querySelector('canvas')!, { deltaX: 40, deltaY: 30 }); });
+    await act(async () => { loaded(); });
+    warm = async () => {};
+    expect(rendered).toHaveLength(1);
+    expect(rendered[0]!.view).not.toEqual(warmed[0]!.camera);
   });
 });

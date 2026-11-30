@@ -14,6 +14,11 @@ const setRate = (clock: Clock, rate: number) => {
   clock.rate = rate;
 };
 
+/** Seek to `ms` into the current pass; its right end stays in this pass rather than starting the next. */
+const seekInPass = (clock: Clock, ms: number) => {
+  clock.seek(clock.pass * PASS_MS + ms, ms >= PASS_MS ? 'end' : 'start');
+};
+
 export function ClockDemo() {
   const [registry] = useState(() => createClockRegistry());
   const [handle] = useState(() => createClock({ duration: PASS_MS, loop: true, rate: 1 }));
@@ -54,7 +59,7 @@ export function ClockDemo() {
           max={PASS_MS}
           step={1}
           thumbs={[{ value: inPass }]}
-          onInput={(ts) => clock.seek(clock.pass * PASS_MS + ts[0]!.value)}
+          onInput={(ts) => seekInPass(clock, ts[0]!.value)}
           readoutPlacement="none"
         />
       </div>
