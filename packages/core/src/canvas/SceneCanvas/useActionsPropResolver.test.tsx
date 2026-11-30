@@ -110,6 +110,17 @@ describe('useActionsPropResolver', () => {
     warn.mockRestore();
   });
 
+  it('registers a complete entry with no id under its slot, with no warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { id: _id, ...full } = action('ignored', 'Go');
+    void _id;
+    const { reg } = mount({ 'my.action': full } as ActionsProp, action('tool.sides', 'Adjust sides'));
+    expect(reg().list().find((a) => a.id === 'my.action')?.label).toBe('Go');
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('mutes exactly the defaults under actions={null}, whenever they register', () => {
     const Early = () => {
       const reg = useActionsRegistry()!;

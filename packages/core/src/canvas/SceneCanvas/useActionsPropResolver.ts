@@ -121,13 +121,14 @@ function applyActionsProp(
         `Ignoring the id field; the action is at id="${slotId}".`,
       );
     }
-    const isFull = (e: Partial<Action>): e is Action =>
-      typeof e.id === 'string' && typeof e.label === 'string' && !!e.invoker;
+    // The slot supplies the id, so a descriptor is complete without one.
+    const isFull = (e: Partial<Action>): e is Omit<Action, 'id'> & { id?: string } =>
+      typeof e.label === 'string' && !!e.invoker;
     const existing = reg.list().find((a) => a.id === slotId);
 
     if (!existing) {
       if (isFull(entry)) {
-        const own = entry.id === slotId ? entry : { ...entry, id: slotId };
+        const own = (entry.id === slotId ? entry : { ...entry, id: slotId }) as Action;
         releases.push(reg.register(own));
         live.set(slotId, own);
       } else if (!warnedIds.has(slotId)) {
@@ -137,7 +138,7 @@ function applyActionsProp(
           if (reg.list().some((a) => a.id === slotId)) return;
           console.warn(
             `weasel actions resolver: actions["${slotId}"] is a partial Action but no default ` +
-            `with this id exists. Pass a complete {id, label, invoker} descriptor.`,
+            `with this id exists. Pass a complete {label, invoker} descriptor.`,
           );
         });
       }
