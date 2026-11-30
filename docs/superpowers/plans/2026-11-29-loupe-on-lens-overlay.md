@@ -1,6 +1,6 @@
 # Loupe on LensOverlay Implementation Plan
 
-> **Partly built (2026-11-30).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Tasks 0–8 are built; Task 9 onward is not.
+> **Partly built (2026-11-30).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Tasks 0–9 are built; Task 10 onward is not.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -508,14 +508,14 @@ export function createLensRegions<C>(): LensRegions<C> {
 **Files:** Modify `src/loupe/lens/LensOverlay.tsx`. Test: `src/loupe/lens/LensOverlay.surfaceless.test.tsx`
 (create).
 
-- [ ] **Step 1: Failing test.** `<LensOverlay>` rendered with no surface provider, with a `container` prop naming an
+- [x] **Step 1: Failing test.** `<LensOverlay>` rendered with no surface provider, with a `container` prop naming an
   element, portals its layer into that element and paints into a `<canvas>` of its own that fills the container.
-- [ ] **Step 2: Run.** Expected: FAIL (today it returns null: `if (!container) return null`).
-- [ ] **Step 3: Implement.** Add the prop `container?: HTMLElement | null`. When `useSurfaceOptional()` is null,
+- [x] **Step 2: Run.** Expected: FAIL (today it returns null: `if (!container) return null`).
+- [x] **Step 3: Implement.** Add the prop `container?: HTMLElement | null`. When `useSurfaceOptional()` is null,
   `useLensTile` measures `container` with `useElementSize`. `useSurfaceCanvas('top')` is replaced, through a small
   `useLensCanvasTarget(container)` hook, by an owned `<canvas class="lk-lens-own-canvas">` in the portal. With a
   surface, behavior is unchanged: `LentTopBuffer.browser.test.tsx` must still pass, on the fleet.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 10: The lite loupe
 
