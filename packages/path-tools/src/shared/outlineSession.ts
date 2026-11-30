@@ -16,7 +16,8 @@ import { leavesOf } from './scenePaths';
 export interface OutlineSession {
   /** Convert each text node still waiting that `reaches` accepts; answers the
    *  paths that took their place. A node whose face is still loading waits for
-   *  a later call; one that cannot be converted is dropped, and the first such
+   *  a later call; one that cannot be converted, even once its face has
+   *  loaded or failed to, is dropped, and the first such
    *  in the gesture is reported through the `notices` dep. */
   convert(reaches?: (id: NodeId, scene: AnyScene) => boolean): PathNode[];
   /** Whether text is left that a later {@link convert} may still take, such as text whose face is loading. */
@@ -37,6 +38,7 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
   const history = deps.history;
   const waiting = new Set(adapter && scene && history ? texts : []);
   const loading = new Set<NodeId>();
+  const loaded = new Set<NodeId>();
   let journal: Journal | null = null;
   let warned = false;
 
@@ -57,11 +59,13 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
       waiting.delete(id);
       return pathNodesOf(scene!, leavesOf(scene!, result.resultIds));
     }
-    if (result.kind === 'failed' && result.error.pending) {
-      // A face is parsed on first use: try again once it has been.
+    if (result.kind === 'failed' && result.error.pending && !loaded.has(id)) {
+      // A face is parsed on first use: try again once it has been. A load that
+      // settles without it landing leaves the next try to fail for good.
       const outline = adapter!.getOutline(id);
       loading.add(id);
-      void (outline ? outline.load() : Promise.resolve()).finally(() => loading.delete(id));
+      const settle = () => { loading.delete(id); loaded.add(id); };
+      void (outline ? outline.load() : Promise.resolve()).then(settle, settle);
       return [];
     }
     waiting.delete(id);
