@@ -121,4 +121,14 @@ describe('DemoFrame', () => {
     fireEvent.keyDown(corner(container), { key: 'ArrowUp' });
     expect([dw(stage(container)), dh(stage(container))]).toEqual(['0px', '0px']);
   });
+
+  it('leaves arrows with Alt, Ctrl or Meta held to the browser', () => {
+    const { container } = render(<DemoFrame><DemoStage width={400} height={300}><i /></DemoStage></DemoFrame>);
+    for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+      const ev = new KeyboardEvent('keydown', { key: 'ArrowLeft', [mod]: true, bubbles: true, cancelable: true });
+      corner(container).dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(false);
+    }
+    expect(dw(stage(container))).toBe('');
+  });
 });

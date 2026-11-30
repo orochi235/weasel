@@ -131,7 +131,7 @@ function ResizeHandle({ axis, el, delta, apply }: ResizeScope & { axis: Axis }) 
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = ARROWS[e.key];
-    if (!step) return;
+    if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     e.stopPropagation();
     const start = { ...delta.current };
