@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-Picking over a bare adapter with `composePose` and no `getWorldPose` hits a framed child, and reads a derived node's dependencies, where the canvas draws them.
+Picking over a bare adapter with `composePose` and no `getWorldPose` hits a framed child where the canvas draws it. A derived node's dependencies are read there too.
 
 <!-- entry: fix -->
