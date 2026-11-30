@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
 import { tablesFrom } from './catalog';
-import { declaredTables, genFile, namespaceIn, packageDirFinder, reachableTables, sourceTablesUnder } from './tables';
+import { declaredTables, genFile, namespaceIn, packageDirFinder, reachableTables, sourceTablesUnder, workspacePackageDirs } from './tables';
 
 const temps: string[] = [];
 afterAll(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -88,6 +88,37 @@ it("serves a worktree's own workspace tables, not the enclosing checkout's", () 
   workspace(inner, { kept: { body: 'new' }, added: { body: '' } });
   const fx = reachableTables(join(inner, 'apps', 'app')).filter((t) => t.namespace === 'fx');
   expect(fx.map((t) => t.icons)).toEqual([{ kept: { body: 'new' }, added: { body: '' } }]);
+});
+
+it('reads every workspace glob, a pnpm workspace file, and negated patterns', () => {
+  const root = temp();
+  const pkg = (...path: string[]) => {
+    mkdirSync(join(root, ...path), { recursive: true });
+    writeFileSync(join(root, ...path, 'package.json'), '{}');
+    return join(root, ...path);
+  };
+  const deep = pkg('packages', 'group', 'deep');
+  const app = pkg('apps', 'app');
+  pkg('packages', 'group', 'deep', 'node_modules', 'dep');
+  pkg('packages', 'skipped');
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ workspaces: ['packages/**', 'apps/*/', '!packages/skipped'] }));
+  expect(workspacePackageDirs(root)?.sort()).toEqual([app, deep].sort());
+
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'repo' }));
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), `packages:\n  - 'packages/**'\n  - "apps/*" # apps\n  - '!packages/skipped'\ncatalog:\n  x: 1\n`);
+  expect(workspacePackageDirs(root)?.sort()).toEqual([app, deep].sort());
+});
+
+it('stops its upward walk at a pnpm workspace root', () => {
+  const outer = temp();
+  mkdirSync(join(outer, 'node_modules', 'stray'), { recursive: true });
+  writeFileSync(join(outer, 'node_modules', 'stray', 'package.json'), JSON.stringify({ name: 'stray', weaselIcons: { table: './t.json' } }));
+  writeFileSync(join(outer, 'node_modules', 'stray', 't.json'), JSON.stringify({ namespace: 'stray', owner: 'stray', icons: {} }));
+  const root = join(outer, 'repo');
+  mkdirSync(join(root, 'apps', 'app'), { recursive: true });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'repo' }));
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n');
+  expect(reachableTables(join(root, 'apps', 'app')).map((t) => t.namespace)).not.toContain('stray');
 });
 
 it('finds the icons.gen source a .js specifier names, as a TypeScript importer writes it', () => {

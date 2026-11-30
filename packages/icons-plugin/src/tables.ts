@@ -1,5 +1,5 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, parse, resolve } from 'node:path';
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, join, parse, resolve } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 
 const read = (file: string): IconTable => JSON.parse(readFileSync(file, 'utf8')) as IconTable;
@@ -82,18 +82,41 @@ function packageTables(pkg: string): IconTable[] {
   return declaredTables(pkg);
 }
 
-/** The package directories a workspace root's `workspaces` field names: plain paths, and `dir/*`. */
-export function workspacePackageDirs(rootDir: string): string[] | undefined {
+/** The workspace patterns a `pnpm-workspace.yaml` lists under `packages:`. */
+function pnpmWorkspacePatterns(file: string): string[] {
+  const out: string[] = [];
+  let inPackages = false;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    if (/^\S/.test(line)) inPackages = /^packages\s*:/.test(line);
+    const item = inPackages ? /^\s+-\s*(['"]?)(.*?)\1\s*(?:#.*)?$/.exec(line) : null;
+    if (item?.[2]) out.push(item[2]);
+  }
+  return out;
+}
+
+/** The workspace patterns a root declares: its `package.json` `workspaces` field, else its `pnpm-workspace.yaml`. */
+function workspacePatterns(rootDir: string): string[] | undefined {
   const file = join(rootDir, 'package.json');
-  if (!existsSync(file)) return undefined;
-  const field = (JSON.parse(readFileSync(file, 'utf8')) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
-  const patterns = Array.isArray(field) ? field : field?.packages;
+  if (existsSync(file)) {
+    const field = (JSON.parse(readFileSync(file, 'utf8')) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
+    const patterns = Array.isArray(field) ? field : field?.packages;
+    if (patterns) return patterns;
+  }
+  const pnpm = join(rootDir, 'pnpm-workspace.yaml');
+  return existsSync(pnpm) ? pnpmWorkspacePatterns(pnpm) : undefined;
+}
+
+/** The package directories a workspace root declares, by any glob, less those a `!` pattern excludes. */
+export function workspacePackageDirs(rootDir: string): string[] | undefined {
+  const patterns = workspacePatterns(rootDir);
   if (!patterns) return undefined;
-  return patterns.flatMap((pattern) => {
-    if (!pattern.endsWith('/*')) return [join(rootDir, pattern)];
-    const parent = join(rootDir, pattern.slice(0, -2));
-    return existsSync(parent) ? readdirSync(parent).map((d) => join(parent, d)) : [];
-  }).filter((d) => existsSync(join(d, 'package.json')));
+  const expand = (pattern: string) =>
+    globSync(pattern.replace(/\/+$/, ''), { cwd: rootDir, exclude: (p) => basename(p) === 'node_modules' }).map((d) =>
+      join(rootDir, d),
+    );
+  const excluded = new Set(patterns.filter((p) => p.startsWith('!')).flatMap((p) => expand(p.slice(1))));
+  const dirs = patterns.filter((p) => !p.startsWith('!')).flatMap(expand);
+  return [...new Set(dirs)].filter((d) => !excluded.has(d) && existsSync(join(d, 'package.json')));
 }
 
 /**
