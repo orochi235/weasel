@@ -1,6 +1,6 @@
 import type { BooleanShapeOp, AnyScene } from '@weasel-js/core/engine';
 import { booleanGroupFields, followerMoveOps, followerMoves, requiresContent, rootsAmong, inPaintOrder, slotAbove } from '@weasel-js/core';
-import { groupingSite, pageIdOf, commitOps, defaultCommitAdapter, AUTO_POSE_DESCRIPTOR, unionBounds, scenePoseFrame } from '@weasel-js/core/engine';
+import { asNodeId, groupingSite, pageIdOf, commitOps, defaultCommitAdapter, AUTO_POSE_DESCRIPTOR, unionBounds, scenePoseFrame } from '@weasel-js/core/engine';
 import type { Op, SceneNode as Node, NodeId } from '@weasel-js/core';
 import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
@@ -19,12 +19,14 @@ const PAINT_KEYS = ['fill', 'stroke'] as const;
  * operand's `fill` and `stroke`. The operands are the outermost of `ids`, so a selected node's selected
  * descendant stays where it is. Null when fewer than two operands are nodes on one layer, or when one would land in
  * a singular frame. `locked` when an operand, the container it lands in, or a follower it moves is locked, as Group.
+ * The group takes the id `group`, minted from the scene when it is not given.
  */
 export function booleanGroupOps(
   scene: AnyScene,
   ids: readonly string[],
   op: BooleanShapeOp = 'union',
   label = 'Make Boolean Group',
+  group?: NodeId,
 ): { ops: Op[]; group: NodeId; locked: boolean } | null {
   const nodes = inPaintOrder(scene, rootsAmong(scene, ids)
     .map((id) => scene.get(id))
@@ -48,7 +50,7 @@ export function booleanGroupOps(
     locals.set(n.id, local);
   }
   if (followers === null) return null;
-  const group = scene.mintId();
+  group ??= scene.mintId();
   const ops: Op[] = [
     coreOps.insert({
       node: { ...booleanGroupFields(), id: group, layer: front.layer, pose: front.pose, data, parent } as Node<unknown, string, unknown>,
@@ -100,7 +102,8 @@ export const makeBooleanGroupAction: Action & { requires: string[] } = {
     const scene = deps.scene as AnyScene;
     const operands = deps.operands!.get();
     if (rootsAmong(scene, operands).length < 2) return ActionDisabledReason.SelectionRequired;
-    const made = booleanGroupOps(scene, operands);
+    // A placeholder id: asking must not spend one of the scene's.
+    const made = booleanGroupOps(scene, operands, 'union', 'Make Boolean Group', asNodeId(''));
     if (made === null) return ActionDisabledReason.NotApplicable;
     return made.locked ? ActionDisabledReason.Locked : true;
   },

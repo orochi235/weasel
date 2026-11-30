@@ -441,3 +441,52 @@ describe('the lasso behaviors\' gesture context', () => {
     expect(seen).toEqual([first, kitSettings, plane]);
   });
 });
+
+describe('lassoSelectAction release point', () => {
+  it('closes the lasso through where the pointer was released, past the last move', () => {
+    const dep = makeLassoSelectDep(['a']);
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), undefined);
+    handle.onMove!(makeCtx(dep, { x: 40, y: 0 }));
+    handle.onMove!(makeCtx(dep, { x: 40, y: 40 }));
+    const release = { ...makeCtx(dep, { x: 0, y: 40 }), drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 40 }, delta: { x: 0, y: 40 } } };
+    handle.onEnd!(release as InvocationCtx, 'commit');
+    const { polygon } = dep.calls.hitTestLasso[0] as { polygon: { x: number; y: number }[] };
+    expect(polygon.at(-1)).toEqual({ x: 0, y: 40 });
+  });
+});
+
+describe('lassoSelectAction closing point', () => {
+  it('commits the last pointer position the overlay drew, though it falls inside the vertex spacing', () => {
+    const dep = makeLassoSelectDep(['a']);
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), undefined);
+    for (const [x, y] of [[40, 0], [40, 40], [0, 40], [0, 41]]) handle.onMove!(makeCtx(dep, { x, y }));
+    expect(handle.overlay!()).toMatchObject({ current: { x: 0, y: 41 } });
+    handle.onEnd!(makeCtx(dep, { x: 0, y: 41 }), 'commit');
+    const { polygon } = dep.calls.hitTestLasso[0] as { polygon: { x: number; y: number }[] };
+    expect(polygon.at(-1)).toEqual({ x: 0, y: 41 });
+  });
+
+  it('lasso-selects a drag that reported a single far move, rather than reading it as a click', () => {
+    const dep = makeLassoSelectDep(['a'], ['held']);
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), undefined);
+    handle.onMove!(makeCtx(dep, { x: 40, y: 40 }));
+    handle.onEnd!(makeCtx(dep, { x: 40, y: 40 }), 'commit');
+    expect(dep.calls.hitTestLasso).toHaveLength(1);
+    expect(dep.calls.setSelection).toEqual([['a']]);
+  });
+
+  it('settles a Shift-click as not committed with or without selectFromLasso spelled out', () => {
+    const settledWith = (behaviors: LassoSelectBehavior[]): boolean | undefined => {
+      const dep = makeLassoSelectDep(['a'], ['held']);
+      let settled: boolean | undefined;
+      const spy: LassoSelectBehavior = { onSettled: (_g, committed) => { settled = committed; } };
+      const press = { ...makeCtx(dep, { x: 0, y: 0 }), modifiers: { alt: false, ctrl: false, meta: false, shift: true } };
+      const handle = getOngoingInvoker(lassoSelectAction).start(press, { behaviors: [...behaviors, spy] });
+      handle.onEnd!(makeCtx(dep, { x: 0, y: 0 }), 'commit');
+      expect(dep.getSelection()).toEqual(['held']);
+      return settled;
+    };
+    expect(settledWith([])).toBe(false);
+    expect(settledWith([selectFromLasso()])).toBe(false);
+  });
+});

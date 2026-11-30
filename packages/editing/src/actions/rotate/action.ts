@@ -50,10 +50,15 @@ export const rotateAction: Action = inPlane(defineAction({
           frame = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx, frame.swept), (f) => f.previews);
           hold.set(preview.poses());
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           let committed = false;
           try {
             if (reason === 'commit') {
+              // A release past the last move gets a frame of its own, so the turn lands where it let go.
+              if (endCtx.drag && (endCtx.world.x !== pointer.x || endCtx.world.y !== pointer.y)) {
+                pointer = endCtx.world;
+                frame = finiteFrame(frame, endCtx, () => nextFrame(session, readers, endCtx, frame.swept), (f) => f.previews);
+              }
               const commit = commitRotate(session, frame);
               committed = commit.committed;
               if (commit.own) {

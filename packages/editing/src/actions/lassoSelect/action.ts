@@ -131,32 +131,34 @@ export const lassoSelectAction = defineAction({
         gesture,
       };
 
+      const sample = (moveCtx: InvocationCtx): void => {
+        if (!finiteThroughout(moveCtx.world)) return;
+        const { x, y } = moveCtx.world;
+        scratch.currentX = x;
+        scratch.currentY = y;
+        const last = scratch.vertices[scratch.vertices.length - 1];
+        const dx = x - last.x;
+        const dy = y - last.y;
+        const t = screenTolerance(scratch.minVertexSpacing, { view: readView(), plane: readPlane() });
+        if (t.x === 0 || t.y === 0 || (dx / t.x) ** 2 + (dy / t.y) ** 2 >= 1) {
+          scratch.vertices.push({ x, y });
+        }
+        const g = scratch.gesture;
+        if (g) {
+          g.modifiers = { ...moveCtx.modifiers };
+          g.pointer = pointerStateOf(moveCtx.world, moveCtx);
+          g.view = readView();
+          g.plane = readPlane();
+          g.current.set('gesture', { worldX: x, worldY: y, shiftHeld: scratch.shiftHeld });
+          const proposed = { vertices: scratch.vertices, shiftHeld: scratch.shiftHeld };
+          for (const b of scratch.behaviors) b.onMove?.(g, proposed);
+        }
+      };
+
       return {
         kind: 'lasso',
         autoPan: true,
-        onMove(moveCtx: InvocationCtx): void {
-          if (!finiteThroughout(moveCtx.world)) return;
-          const { x, y } = moveCtx.world;
-          scratch.currentX = x;
-          scratch.currentY = y;
-          const last = scratch.vertices[scratch.vertices.length - 1];
-          const dx = x - last.x;
-          const dy = y - last.y;
-          const t = screenTolerance(scratch.minVertexSpacing, { view: readView(), plane: readPlane() });
-          if (t.x === 0 || t.y === 0 || (dx / t.x) ** 2 + (dy / t.y) ** 2 >= 1) {
-            scratch.vertices.push({ x, y });
-          }
-          const g = scratch.gesture;
-          if (g) {
-            g.modifiers = { ...moveCtx.modifiers };
-            g.pointer = pointerStateOf(moveCtx.world, moveCtx);
-            g.view = readView();
-            g.plane = readPlane();
-            g.current.set('gesture', { worldX: x, worldY: y, shiftHeld: scratch.shiftHeld });
-            const proposed = { vertices: scratch.vertices, shiftHeld: scratch.shiftHeld };
-            for (const b of scratch.behaviors) b.onMove?.(g, proposed);
-          }
-        },
+        onMove: sample,
         overlay(): OngoingOverlay | null {
           if (!scratch.open) return null;
           return {
@@ -166,9 +168,12 @@ export const lassoSelectAction = defineAction({
             shiftHeld: scratch.shiftHeld,
           };
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           let committed = false;
           try {
+            // A release past the last move is a sample of its own, so the lasso closes where it let go.
+            const moved = endCtx.world.x !== scratch.currentX || endCtx.world.y !== scratch.currentY;
+            if (reason === 'commit' && endCtx.drag && moved) sample(endCtx);
             committed = endLasso(scratch, reason);
           } finally {
             if (scratch.gesture) runBehaviorSettled(scratch.behaviors, scratch.gesture, committed);
@@ -180,6 +185,14 @@ export const lassoSelectAction = defineAction({
   enabled: () => true,
 });
 
+/** Add the pointer's last position to a real lasso's vertices, so the commit hit-tests the outline the
+ *  overlay drew; a move inside the spacing adds no vertex. A click's lone vertex is left alone. */
+function closeAtPointer(scratch: LassoScratch): void {
+  const { vertices, currentX: x, currentY: y } = scratch;
+  const last = vertices[vertices.length - 1];
+  if (vertices.length > 1 && (last.x !== x || last.y !== y)) vertices.push({ x, y });
+}
+
 /** Close the lasso. Returns whether it committed: a behavior's ops were
  *  applied, or the lasso set the selection. */
 function endLasso(scratch: LassoScratch, reason: 'commit' | 'cancel'): boolean {
@@ -190,6 +203,7 @@ function endLasso(scratch: LassoScratch, reason: 'commit' | 'cancel'): boolean {
   }
 
   const { dep: d, mode, view, vertices, shiftHeld, gesture: g } = scratch;
+  closeAtPointer(scratch);
 
   if (g) {
     const r = reduceBehaviorEnd(scratch.behaviors, g);

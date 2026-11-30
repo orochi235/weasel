@@ -83,9 +83,14 @@ export const areaSelectAction: Action & { requires: string[] } = {
             shiftHeld: scratch.shiftHeld,
           };
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           scratch.open = false;
           if (reason === 'cancel') return;
+          // A release past the last move takes the rectangle to where it let go.
+          if (endCtx.drag && finiteThroughout(endCtx.world)) {
+            scratch.currentX = endCtx.world.x;
+            scratch.currentY = endCtx.world.y;
+          }
 
           const { dep: d, view, startX, startY, currentX, currentY, shiftHeld } = scratch;
 

@@ -115,10 +115,10 @@ describe('selectFromLasso', () => {
     expect(fn).toHaveBeenCalledWith(expect.anything(), 'intersect');
   });
 
-  it('tiny lasso (< 3 vertices) clears selection', () => {
+  it('a lasso of only the press clears selection', () => {
     const beh = selectFromLasso();
     const c = ctx({
-      vertices: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+      vertices: [{ x: 0, y: 0 }],
       selection: ['old'],
     });
     const ops = beh.onEnd!(c, { answered: false })!;
@@ -127,17 +127,22 @@ describe('selectFromLasso', () => {
     expect(setTo).toEqual([]);
   });
 
-  it('tiny lasso with shift held preserves selection', () => {
+  it('a Shift-click lasso changes nothing and answers null, as the default commit does', () => {
     const beh = selectFromLasso();
     const c = ctx({
       vertices: [{ x: 0, y: 0 }],
       selection: ['old'],
       shiftHeld: true,
     });
-    const ops = beh.onEnd!(c, { answered: false })!;
-    let setTo: string[] = [];
-    ops[0].apply({ setSelection: (ids: string[]) => { setTo = ids; } });
-    expect(setTo).toEqual(['old']);
+    expect(beh.onEnd!(c, { answered: false })).toBeNull();
+  });
+
+  it('a lasso of two vertices hit-tests what it crosses', () => {
+    const beh = selectFromLasso();
+    const c = ctx({ vertices: [{ x: 0, y: 0 }, { x: 40, y: 40 }], hitTestLasso: () => ['crossed'], selection: ['old'] });
+    let setTo: string[] = ['sentinel'];
+    beh.onEnd!(c, { answered: false })![0].apply({ setSelection: (ids: string[]) => { setTo = ids; } });
+    expect(setTo).toEqual(['crossed']);
   });
 
   it('a lasso of three vertices hit-tests however small its box, as the box is in world units', () => {

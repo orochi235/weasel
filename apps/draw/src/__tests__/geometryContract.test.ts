@@ -131,8 +131,9 @@ function driveRotate(scene: StubScene, id: string, radians: number): void {
     drag: { start, current: start, delta: { x: 0, y: 0 } },
   } as unknown as InvocationCtx;
   const handle = ongoing(rotateAction).start(ctx, undefined);
-  handle.onMove!({ ...ctx, world: end } as unknown as InvocationCtx);
-  handle.onEnd!(ctx, 'commit');
+  const release = { ...ctx, world: end } as unknown as InvocationCtx;
+  handle.onMove!(release);
+  handle.onEnd!(release, 'commit');
 }
 
 function worldCoords(path: Path): number[] {

@@ -257,9 +257,14 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
           show(moveCtx);
         },
         subscribe: (changed) => shown.subscribe(changed),
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           let committed = false;
           try {
+            // A release past the last move gets a frame of its own, so the copies land where it let go.
+            if (reason === 'commit' && endCtx.drag && (endCtx.world.x !== lastMove?.world.x || endCtx.world.y !== lastMove?.world.y)) {
+              lastMove = endCtx;
+              show(endCtx);
+            }
             const { dx, dy } = scratch.currentDelta;
             // A zero-delta drag makes no clone, so its behaviors are canceled.
             if (reason === 'commit' && (dx !== 0 || dy !== 0)) {

@@ -49,18 +49,24 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
         const hold = session.scene.overrides.hold();
         const preview = createTransformPreview(ctx.deps, session.scene, () => frame.previews);
         let frame: ResizeFrame = { previews: new Map() };
+        let pointer = ctx.world;
         session.lifecycle.start(session.writeIds as readonly string[]);
+        const sample = (moveCtx: InvocationCtx): void => {
+          pointer = moveCtx.world;
+          frame = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          hold.set(preview.poses());
+        };
         return {
           kind: 'resize',
           autoPan: true,
           onMove(moveCtx: InvocationCtx): void {
-            if (!moveCtx.drag) return;
-            frame = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
-            hold.set(preview.poses());
+            if (moveCtx.drag) sample(moveCtx);
           },
-          onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+          onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             let committed = false;
             try {
+              // A release past the last move gets a frame of its own, so the box lands where it let go.
+              if (reason === 'commit' && endCtx.drag && (endCtx.world.x !== pointer.x || endCtx.world.y !== pointer.y)) sample(endCtx);
               if (reason === 'commit' && commit !== undefined) {
                 committed = frame.previews.size > 0;
                 if (committed) commit(new Map(frame.previews), ctx.deps);

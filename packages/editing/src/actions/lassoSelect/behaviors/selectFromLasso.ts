@@ -14,10 +14,10 @@ import type { Rect } from '@weasel-js/geom';
  *  selection write under this same key. */
 export const LASSO_VERTICES = scratchKey<ReadonlyArray<{ x: number; y: number }>>('lassoSelect.vertices');
 
-/** Whether a lasso through `vertices` reads as a click: fewer than three vertices, so the pointer never moved two
- *  vertex spacings. A lasso flat on one axis still crosses what lies along it, as a marquee does. */
+/** Whether a lasso through `vertices` reads as a click: only the press, so the pointer never got a vertex spacing
+ *  away from it. A lasso flat on one axis still crosses what lies along it, as a marquee does. */
 export function isTinyLasso(vertices: ReadonlyArray<{ x: number; y: number }>): boolean {
-  return vertices.length < 3;
+  return vertices.length < 2;
 }
 
 /** The axis-aligned bounds of `pts`, or null for none: the rect a lasso falls back to when its host has no
@@ -44,7 +44,7 @@ export interface SelectFromLassoOptions {
 /** A lasso behavior (`useLassoTool({ behaviors })`): replace selection with
  *  polygon hits in its own `mode`, or extend the existing selection when shift
  *  is held at gesture start. Tiny / degenerate lassos behave like a click —
- *  clear (or preserve, with shift). Hits come from the gesture adapter's
+ *  clear, or with shift change nothing and answer `null`, as the default commit does. Hits come from the gesture adapter's
  *  `hitTestLasso`, which under `lassoSelectAction` is the `lassoSelect` dep, or
  *  from its `hitTestArea` over the polygon's bounds when it has no polygon test.
  *  An adapter with neither, or with no `getSelection`, leaves a real lasso to the next behavior. */
@@ -61,11 +61,9 @@ export function selectFromLasso(opts?: SelectFromLassoOptions): LassoSelectBehav
       const shiftHeld = startPose ? (startPose as { shiftHeld?: boolean }).shiftHeld === true : false;
       const from = adapter.getSelection();
 
-      // Tiny / degenerate lassos behave like a click: clear (or preserve on shift).
       if (isTinyLasso(vertices)) {
-        const to = shiftHeld ? from : [];
-        const op: Op = ops.setSelection({ from: from as NodeId[], to: to as NodeId[] });
-        return [op];
+        if (shiftHeld) return null;
+        return [ops.setSelection({ from: from as NodeId[], to: [] })];
       }
 
       let hits: string[];

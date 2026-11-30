@@ -69,7 +69,8 @@ function shapeDelta(
   for (const b of behaviors) {
     const r = b.onMove?.(gctx, proposed);
     if (!r || (r.rotation === undefined && r.pose === undefined)) continue;
-    const rotation = r.rotation ?? turn.descriptorOf(primary).getRotation?.(r.pose) ?? 0;
+    // A pose whose rotation the descriptor cannot read leaves the angle as proposed.
+    const rotation = r.rotation ?? turn.descriptorOf(primary).getRotation?.(r.pose) ?? proposed.rotation;
     delta = rotation - originRotation;
     proposed = { pose: syncGestureCurrent(gctx, turn, delta).get(primary), rotation };
   }
