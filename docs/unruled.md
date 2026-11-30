@@ -4542,3 +4542,9 @@ Calls the lanes made without a ruling:
   attribute can be what a theme's selector matches (`data-theme`, `data-mode`), except `width`, `height`, `title`,
   `tabindex` and `aria-*`, which change often and restyle nothing a theme reads. It used to hear only `class` and
   `data-wzl-*`.
+
+## Audit scour fix one hundred eleven (2026-11-30): routing
+
+- 2026-11-30 (the fixer's call): when the selection publisher that wrote the ambient slot unmounts, the slot goes to
+  the live publisher that published most recently before it, rather than being cleared until that one next changes.
+  Clearing it was the alternative; the slot is still cleared when no publisher is left.

@@ -6,7 +6,7 @@ import {
   usePublishSelection,
 } from './SelectionContext';
 import type { NodeId } from '../vocabulary';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 const asNodeId = (id: string): NodeId => id as NodeId;
 
@@ -219,5 +219,48 @@ describe('usePublishSelection — unmount', () => {
     const { rerender } = render(tree(true));
     rerender(tree(false));
     expect(seen).toEqual(['n1']);
+  });
+
+  it('hands the slot back to a canvas still holding a selection when the latest publisher goes away', () => {
+    let seen: readonly NodeId[] = [];
+    const tree = (second: boolean) => (
+      <SelectionContextProvider>
+        <Publisher ids={[asNodeId('n1')]} />
+        {second ? <Publisher ids={[asNodeId('n2')]} /> : null}
+        <Reader onRead={(ids) => { seen = ids; }} />
+      </SelectionContextProvider>
+    );
+    const { rerender } = render(tree(true));
+    expect(seen).toEqual(['n2']);
+    rerender(tree(false));
+    expect(seen).toEqual(['n1']);
+  });
+
+  it('keeps a selection published in the commit that removes the canvas that held the slot before', () => {
+    let seen: readonly NodeId[] = [];
+    let hideFirst: () => void = () => {};
+    let selectLate: () => void = () => {};
+    function Late(): ReactNode {
+      const [ids, setIds] = useState<readonly NodeId[]>([]);
+      useEffect(() => { if (ids.length) hideFirst(); }, [ids]);
+      selectLate = () => setIds([asNodeId('y')]);
+      usePublishSelection(ids);
+      return null;
+    }
+    function Page(): ReactNode {
+      const [first, setFirst] = useState(true);
+      hideFirst = () => setFirst(false);
+      return (
+        <SelectionContextProvider>
+          <Late />
+          {first ? <Publisher ids={[asNodeId('x')]} /> : null}
+          <Reader onRead={(ids) => { seen = ids; }} />
+        </SelectionContextProvider>
+      );
+    }
+    render(<Page />);
+    expect(seen).toEqual(['x']);
+    act(() => selectLate());
+    expect(seen).toEqual(['y']);
   });
 });
