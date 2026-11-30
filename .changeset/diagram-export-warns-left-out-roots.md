@@ -1,9 +1,9 @@
 ---
-'@weasel-js/diagram-formats': patch
+'@weasel-js/diagram-formats': minor
 ---
 
-`documentFromScene` takes a `warn` callback, and tells it of each plot or sequence the document leaves out: one inside a group or container, or a second on its page.
+`documentFromScene` warns of each plot or sequence it leaves out, through a new `warn` option.
 
-weaselchart's File › Export lists these with the format's own warnings.
+It leaves out one inside a group or container, and a second on its page. weaselchart's File › Export lists these with the format's own warnings.
 
 <!-- entry: api fix -->
