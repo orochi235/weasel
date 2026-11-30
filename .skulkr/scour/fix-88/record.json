@@ -1,0 +1,49 @@
+{
+ "run": 88,
+ "area": "geom.paths.part2",
+ "commit": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T17:33:00.476Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "packages/geom/src/paths/pathToD.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] pathToD writes no moveto for a subpath that opens without one (scour): fixed 0cae574d71. A path whose first command is not `M` now starts with `M` at the path's origin, or `M0 0` when it has none. Its SVG data now draws, and `pathFromD` reads it back as the same commands. A path that already opens with `M` gets nothing added. A drawing command right after `Z` was already valid SVG, so that case is unchanged.",
+     "sha": "0cae574d71"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour88-geom.paths.part2-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5002,
+     "total": 5002
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6084899999999999,
+   "minutes": 31.205133333333333
+  }
+ ]
+}
