@@ -66,4 +66,11 @@ describe('animationsOf', () => {
     expect(animationsFor('animation: none 1s spin').map((a) => [a.name, a.fill])).toEqual([['spin', 'none']]);
     expect(animationsFor('animation: none')).toEqual([]);
   });
+
+  it('keeps the shorthand\'s value over an invalid longhand', () => {
+    const [a] = animationsFor('animation: spin 1s 3 linear alternate forwards; animation-iteration-count: auto; '
+      + 'animation-timing-function: bouncy; animation-direction: sideways; animation-fill-mode: always; animation-duration: -1s');
+    expect(a).toMatchObject({ iterations: 3, easing: undefined, direction: 'alternate', fill: 'forwards', duration: 1000 });
+    expect(animationsFor('animation: spin 1s; animation-iteration-count: -2')[0].iterations).toBe(1);
+  });
 });
