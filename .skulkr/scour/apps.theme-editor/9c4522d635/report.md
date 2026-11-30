@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.theme-editor` (5 files, 266 lines) at t
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
-Stopped: ready to fix: 26.3 known defects per thousand lines, at least 5. The next defect should cost about $1.08. `skulkr scour report apps.theme-editor` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.15, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (14.8%). The next defect should cost about $1.08. `skulkr scour report apps.theme-editor` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,10 +16,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.16 |    $0.08 |     0.1 |
-|   2 | claude |        2 |   2 |        4 |   4 |   0 |        7.0 |    3.0 |   100.0% | $0.64 |    $0.20 |     0.9 |
+|   2 | claude |        2 |   2 |        4 |   4 |   0 |        7.0 |    3.0 |    60.0% | $0.64 |    $0.20 |     0.9 |
 |   3 | claude |        2 |   0 |        4 |   2 |   2 |        4.7 |    0.7 |    16.7% | $0.32 |    $0.28 |     0.6 |
 |   4 | claude |        3 |   2 |        6 |   3 |   2 |        7.7 |    1.7 |    20.8% | $0.36 |    $0.25 |     0.9 |
-|   5 | claude |        3 |   1 |        7 |   4 |   1 |       13.4 |    6.4 |    27.4% | $0.33 |    $0.26 |     0.6 |
+|   5 | claude |        3 |   1 |        7 |   4 |   1 |        9.4 |    2.4 |    27.4% | $0.33 |    $0.26 |     0.6 |
 |   6 | claude |        3 |   0 |        7 |   3 |   2 |        8.9 |    1.9 |    14.8% | $0.36 |    $0.31 |     0.8 |
 
 ## Estimates
@@ -30,7 +30,7 @@ the same things every time. Chapman between two sources is better while they fin
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |         5 |        7 |       13.4 |    6.4 |    25.4% |       – |
+| claude         | Chao2     |         5 |        7 |        9.4 |    2.4 |    25.4% |       – |
 | all sources    | Chao2     |         6 |        7 |        8.9 |    1.9 |    14.8% |       – |
 | codex × claude | Chapman   |         – |        7 |        7.0 |    0.0 |        – |       2 |
 
