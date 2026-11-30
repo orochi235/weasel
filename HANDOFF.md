@@ -8,12 +8,12 @@ For the session picking this up: what is in flight and what has no other home. O
 
 - **Batch `batch/2026-11-30-loupe` is in flight (2026-11-30)** (worktree `.worktrees/batch-2026-11-30-loupe`): `main`
   with `loupe-on-lens`, `list-cuts` and `segmented-after-slot` merged, plus this handoff. Next, in order:
-  1. The preflight `npm run test:fleet -- HEAD --since 97cbd45a75` was started detached; its log is
-     `/private/tmp/claude-501/-Users-mike-src-weasel/cdb177c9-35c5-4afb-9d13-32f5455e99b8/scratchpad/fleet-batch-2026-11-30-loupe-pre.log`.
-     If that log is gone, rerun the preflight. Read its verdict (exit line, `^fleet-fail`, per-part
-     passed/failed, the `fleet-tree: … match <sha>` line), not its tail. Fix every failure locally on the batch
-     branch, file by file with `--maxWorkers=1` (or alone on the fleet for a `browser` file).
-  2. Green, `npm run test:batch` on the tip. Green, fast-forward `main` to it. Pushing needs Mike's OK.
+  1. The preflight's seven failures are fixed in `d5162cb9db` and each was seen passing. `npm run test:batch` on
+     that tip was started detached; its log is
+     `/private/tmp/claude-501/-Users-mike-src-weasel/cdb177c9-35c5-4afb-9d13-32f5455e99b8/scratchpad/fleet-batch-2026-11-30-loupe.log`.
+     If that log is gone, rerun it. Read its verdict (exit line, `^fleet-fail`, per-part passed/failed, the
+     `fleet-tree` line), not its tail.
+  2. Green, fast-forward `main` to the tip. Pushing needs Mike's OK.
   3. Tell the `list-cuts-7c` session how the batch went (it asked to be folded in); then delete the merged branches
      `loupe-on-lens`, `list-cuts` and `segmented-after-slot` with their worktrees, and this batch's.
   4. `emilia down dev:forge` for the server started from `.worktrees/loupe-on-lens`, if it is still up.
