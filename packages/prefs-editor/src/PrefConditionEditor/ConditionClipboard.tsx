@@ -31,10 +31,13 @@ export function ConditionClipboard({ clipboard, value, onPaste }: { clipboard: C
   const key = keyOf(value);
   const latest = useRef(key);
   const presses = useRef(0);
-  useEffect(() => {
-    latest.current = key;
-    setSaid((prev) => (prev && prev.of !== key ? null : prev));
-  }, [key]);
+  useEffect(() => { latest.current = key; }, [key]);
+  // A status said for another condition is cleared as the condition changes, so changing it back does not say it again.
+  const [keyed, setKeyed] = useState(key);
+  if (keyed !== key) {
+    setKeyed(key);
+    if (said && said.of !== key) setSaid(null);
+  }
   const copy = (): void => {
     if (value === undefined) return;
     const press = ++presses.current;
