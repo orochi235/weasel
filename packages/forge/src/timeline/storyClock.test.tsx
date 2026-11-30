@@ -126,6 +126,12 @@ describe('a story clock', () => {
     expect(hook.result.current).toMatchObject({ time: 600, span: { start: 0, end: 1000 } });
   });
 
+  it('keeps the declared start through a span set at runtime with no start', () => {
+    const { hook } = timeline({ start: -1000, duration: 3000 });
+    act(() => hook.result.current.setSpan({ duration: 5000 }));
+    expect(hook.result.current.span).toEqual({ start: -1000, end: 4000 });
+  });
+
   it('keeps a span set at runtime across a redeclare, and takes the redeclared one once the override is lifted', () => {
     const { handle, hook } = timeline({ duration: 1000 });
     act(() => hook.result.current.setSpan({ start: -500, duration: 4000 }));

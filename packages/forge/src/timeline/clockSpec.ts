@@ -23,7 +23,9 @@ export function clockSpecOf(spec: TimelineSpec): ClockSpec {
   };
 }
 
-/** The clock override a story's `setSpan` asks for. */
-export function spanOverrideOf(span: SpanOverride): { duration: number; origin: number } {
-  return { duration: lengthOf(span.duration), origin: startOf(span.start) };
+/** The clock override a story's `setSpan` asks for. One with no `start` keeps the clock's origin. */
+export function spanOverrideOf(span: SpanOverride): { duration: number; origin?: number } {
+  return span.start === undefined
+    ? { duration: lengthOf(span.duration) }
+    : { duration: lengthOf(span.duration), origin: startOf(span.start) };
 }

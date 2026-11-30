@@ -64,7 +64,7 @@ describe('clockSpecOf', () => {
         const span = spanOverrideOf({ duration, ...(start === undefined ? {} : { start }) });
         handle.override(span);
         expect(handle.clock.duration).toBe(span.duration);
-        expect(handle.clock.origin).toBe(span.origin);
+        expect(handle.clock.origin).toBe(span.origin ?? spec.origin);
       }),
       runs(RUNS),
     );
