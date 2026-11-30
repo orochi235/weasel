@@ -122,6 +122,13 @@ describe('PrefConditionEditor', () => {
     expect(seen.value).toEqual({ path: 'view.step', atMost: 12 });
   });
 
+  it('keeps a clause\'s controls mounted when its comparison changes, so the picker just used keeps focus', () => {
+    open({ path: 'view.step', atLeast: 4 });
+    const picker = within(row(1)).getByRole('button', { name: /Condition 1 comparison/ });
+    pick(row(1), /comparison/, 'is above');
+    expect(within(row(1)).getByRole('button', { name: /Condition 1 comparison/ })).toBe(picker);
+  });
+
   it('refuses an endless end as the number a row compares with, which a condition cannot be written with', () => {
     const schema: PrefGroup = { name: 'Root', children: {
       size: { kind: 'number', name: 'Size', description: '', default: 12, min: 0, endless: 'max' } as PrefLeaf,

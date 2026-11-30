@@ -116,7 +116,8 @@ export function ConditionRow({ name, row, scope, onChange, onRemove }: Condition
         // A value sits beside its comparison, but for the options one of which it may be, which take a line of their own.
         const beside = operatorOf(comparison) !== undefined && operatorOf(comparison) !== 'in';
         return (
-          <Fragment key={comparison}>
+          // Keyed by place, so a clause whose comparison changes keeps its controls, and the focus in them.
+          <Fragment key={i}>
             {i > 0 && <span className={s.and}>and</span>}
             <Select className={beside ? s.comparison : s.comparisonAlone} aria-label={`${name} comparison${nth(i)}`} selectedKey={comparison}
               options={clauseChoices(found.leaf, clauses, i).map((c) => ({ value: c, label: COMPARISON_LABEL[c] }))}
