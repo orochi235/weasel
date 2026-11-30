@@ -25,8 +25,8 @@ function rollupHooks(options: WeaselIconsOptions = { mode: 'app' }) {
   return {
     ctx,
     watched,
-    transform: (code: string, id: string, c = ctx()) => handler(main!.transform).call(c, code, id),
-    buildEnd: (error?: unknown, c = ctx()) => handler(main!.buildEnd).call(c, error),
+    transform: (code: string, id: string, c: object = ctx()) => handler(main!.transform).call(c, code, id),
+    buildEnd: (error?: unknown, c: object = ctx()) => handler(main!.buildEnd).call(c, error),
     /** A chunk holding `code` beside the default variant's module, once rendered. */
     render: (code = '', c = ctx()) => {
       const variant = String(handler(main!.load).call(c, '\0virtual:weasel-icons'));
