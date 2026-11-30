@@ -9,6 +9,13 @@ describe('libraryAnnotations', () => {
     expect(out?.code).toContain(`/* @icon */ 'lib:star'`);
   });
 
+  it('keeps an annotation right after a slash from forming a line comment', () => {
+    const library = libraryAnnotations();
+    library.record('a.ts', ['lib:star']);
+    const out = library.renderChunk(`var s=n/'lib:star';g();`, { fileName: 'b.js' });
+    expect(out?.code).toBe(`var s=n/ /* @icon */ 'lib:star';g();`);
+  });
+
   it('reports a literal that lost its annotation while another kept one', () => {
     const library = libraryAnnotations();
     library.record('a.ts', ['lib:star', 'lib:moon']);

@@ -1,5 +1,6 @@
 import MagicString, { type SourceMap } from 'magic-string';
 import { qualify } from '../../icons/src/names.ts';
+import { annotationAt } from './collect.ts';
 import { parseModule } from './parse.ts';
 import { unshadowedUses } from './scope.ts';
 import { walk } from './walk.ts';
@@ -99,7 +100,7 @@ export function rewriteIconCalls(
     }
     // A lone surrogate written bare reaches the bundler's UTF-8 output as U+FFFD, naming another glyph.
     const ref = qualify(locals.get(callee)!, name).replace(LONE_SURROGATE, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
-    s.overwrite(node.start as number, node.end as number, `/* @icon */ '${ref}'`);
+    s.overwrite(node.start as number, node.end as number, `${annotationAt(code, node.start as number)}'${ref}'`);
   }, () => others++);
   if (others > 0) {
     warn?.(`${id}: icon from an icons.gen module is used other than as a direct call in ${others} place(s), which are not rewritten, so their glyphs can miss a trimmed build`);

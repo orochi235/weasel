@@ -187,6 +187,11 @@ describe('rewriteIconCalls on syntax a hand lexer misreads', () => {
     expect(refs(src, 'q.ts')).toEqual(['core:afterDivide']);
   });
 
+  it('keeps a rewrite right after a slash from forming a line comment', () => {
+    const src = `import { icon } from './icons.gen';\nconst r = n/icon('x'); g();\n`;
+    expect(rewriteIconCalls(src, 'r.ts', ns)!.code).toContain(`n/ /* @icon */ 'core:x'; g();`);
+  });
+
   it('rewrites a call passed to a function with a type argument', () => {
     const src = `${head}declare function f<T>(x: unknown): void;\ntype T = 1;\nf<T>(icon('generic'));\n`;
     expect(refs(src, 'r.ts')).toEqual(['core:generic']);

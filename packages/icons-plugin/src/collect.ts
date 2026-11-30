@@ -15,6 +15,9 @@ const unescape = (raw: string) =>
   });
 const ANNOTATION = /^\s*@icon\s*$/;
 
+/** The `@icon` comment to insert at `at` in `code`, spaced off a `/` before it, which would make it a line comment. */
+export const annotationAt = (code: string, at: number) => (code[at - 1] === '/' ? ' /* @icon */ ' : '/* @icon */ ');
+
 /** Every string literal in a parsed module, a template with no substitution included, by start offset. */
 export function stringLiterals(parsed: ParseResult): Map<number, string> {
   const literals = new Map<number, string>();

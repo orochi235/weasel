@@ -1,5 +1,5 @@
 import MagicString from 'magic-string';
-import { annotatedLiterals, stringLiterals } from './collect.ts';
+import { annotatedLiterals, annotationAt, stringLiterals } from './collect.ts';
 import { parseModule } from './parse.ts';
 
 const ESCAPE = /\\[ux]/;
@@ -24,7 +24,7 @@ export function annotateRefs(code: string, id: string, refs: ReadonlySet<string>
   const bare = unannotated(code, id, refs);
   if (bare.length === 0) return null;
   const s = new MagicString(code);
-  for (const [start] of bare) s.prependLeft(start, '/* @icon */ ');
+  for (const [start] of bare) s.prependLeft(start, annotationAt(code, start));
   return { code: s.toString(), map: s.generateMap({ hires: true }).toString() };
 }
 
