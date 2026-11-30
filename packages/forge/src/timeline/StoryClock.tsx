@@ -41,7 +41,7 @@ export function useOwnClock(spec: TimelineSpec | null): ClockHandle | null {
   return current;
 }
 
-function OwnClock({ spec, children }: { spec: TimelineSpec; children: ReactNode }) {
+function OwnClock({ spec, children }: { spec: TimelineSpec | null; children: ReactNode }) {
   const handle = useOwnClock(spec);
   const registry = useMemo(() => createClockRegistry(handle), [handle]);
   useClockLoop(registry);

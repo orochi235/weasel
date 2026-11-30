@@ -89,4 +89,51 @@ describe('ConditionClipboard', () => {
     await act(async () => { held.reads[0]!.reject(new DOMException('denied', 'NotAllowedError')); });
     expect(screen.getByRole('status')).toHaveTextContent('The clipboard could not be read.');
   });
+
+  it('keeps a later Copy\'s status over an earlier paste that fails', async () => {
+    const held = slowClipboard();
+    renderWithIcons(<Live start={{ path: 'view.grid', is: true }} seen={{}} />);
+    press('Paste condition');
+    press('Copy condition');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied.'));
+    await act(async () => { held.reads[0]!.reject(new DOMException('denied', 'NotAllowedError')); });
+    expect(screen.getByRole('status')).toHaveTextContent('Copied.');
+  });
+
+  it('keeps a later paste\'s failure over an earlier Copy that settles after it', async () => {
+    let finish = (): void => {};
+    vi.stubGlobal('navigator', { ...navigator, clipboard: {
+      writeText: () => new Promise<void>((resolve) => { finish = resolve; }),
+      readText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')),
+    } });
+    renderWithIcons(<Live start={{ path: 'view.grid', is: true }} seen={{}} />);
+    press('Copy condition');
+    press('Paste condition');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The clipboard could not be read.'));
+    await act(async () => { finish(); });
+    expect(screen.getByRole('status')).toHaveTextContent('The clipboard could not be read.');
+  });
+
+  it('does not say a status again when the condition changes back to the one it was said for', async () => {
+    slowClipboard();
+    renderWithIcons(<Live start={{ path: 'view.grid', is: true }} seen={{}} />);
+    press('Copy condition');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied.'));
+    pickComparison('is off');
+    pickComparison('is on');
+    expect(screen.queryByText('Copied.')).toBeNull();
+  });
+
+  it('keeps its status region mounted, and clears it on a press so a repeated status is said again', async () => {
+    slowClipboard();
+    renderWithIcons(<Live start={{ path: 'view.grid', is: true }} seen={{}} />);
+    const region = screen.getByRole('status');
+    expect(region).toHaveTextContent('');
+    press('Copy condition');
+    await waitFor(() => expect(region).toHaveTextContent('Copied.'));
+    press('Copy condition');
+    expect(region).toHaveTextContent('');
+    await waitFor(() => expect(region).toHaveTextContent('Copied.'));
+    expect(screen.getByRole('status')).toBe(region);
+  });
 });

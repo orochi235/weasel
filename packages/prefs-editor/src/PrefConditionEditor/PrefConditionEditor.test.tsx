@@ -70,6 +70,13 @@ describe('PrefConditionEditor', () => {
     expect(seen.value).toBeUndefined();
   });
 
+  it('keeps each row\'s controls with its condition when the parent turns a removal down', () => {
+    renderWithIcons(<PrefConditionEditor aria-label="Shown if" schema={SCHEMA} value={{ all: [{ path: 'view.grid' }, { path: 'view.author' }, { path: 'view.grid', is: true }] }} onChange={() => {}} />);
+    const second = within(row(2)).getByRole('button', { name: /pref/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove condition 1' }));
+    expect(within(row(2)).getByRole('button', { name: /pref/ })).toBe(second);
+  });
+
   it('combines a second row under all of, and under any of once that is picked', () => {
     const seen = open({ path: 'view.grid', is: true });
     expect(screen.queryByRole('button', { name: /Which rows must hold/ })).toBeNull();
@@ -138,6 +145,17 @@ describe('PrefConditionEditor', () => {
     fireEvent.change(box, { target: { value: 'Infinity' } });
     fireEvent.blur(box);
     expect(seen.value).toEqual({ path: 'size', atMost: 4 });
+  });
+
+  it('keeps a number a row compares with past the pref\'s own bounds', () => {
+    const schema: PrefGroup = { name: 'Root', children: {
+      size: { kind: 'number', name: 'Size', description: '', default: 12, min: 1, max: 10 } as PrefLeaf,
+    } };
+    const seen = open({ path: 'size', above: 4 }, schema);
+    const box = within(row(1)).getByRole('spinbutton', { name: 'Condition 1 value' });
+    fireEvent.change(box, { target: { value: '0' } });
+    fireEvent.blur(box);
+    expect(seen.value).toEqual({ path: 'size', above: 0 });
   });
 
   it('types the number a row compares a readout pref with', () => {
@@ -483,7 +501,7 @@ describe('PrefConditionEditor copy and paste', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy condition' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied.'));
     pick(row(1), /comparison/, 'is off');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('');
   });
 
   it('says the clipboard could not be read where reading it is refused', async () => {

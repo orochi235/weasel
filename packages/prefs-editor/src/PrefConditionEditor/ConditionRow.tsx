@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import {
   checkPrefCondition, type PrefCondition, prefConditionInGroup, type PrefConditionSite, type PrefEnum, type PrefGroup,
-  type PrefLeaf, type PrefSection, type PrefTest,
+  type PrefLeaf, type PrefNumber, type PrefSection, type PrefTest,
 } from '@weasel-js/prefs';
 import {
   Button, CheckboxGroup, CLOSE_BUTTON_PROPS, Code, type ListOption, prefFieldProps, PropertyControl, Select,
@@ -55,8 +55,10 @@ function ValueControl({ label, row, leaf, comparison, onChange }: {
   const op = operatorOf(comparison);
   if (op === undefined) return null;
   if (leaf.kind === 'number') {
-    // The form's own number control: the stored number shown and typed in the leaf's unit.
-    const field = prefFieldProps(leaf, {
+    // The form's own number control: the stored number shown and typed in the leaf's unit. A compared number is no
+    // value of the pref, so the pref's bounds do not hold it: `above 0` is a fair test of a pref whose min is 1.
+    const { min: _min, max: _max, ...unbounded } = leaf as PrefNumber;
+    const field = prefFieldProps(unbounded, {
       value: row.test[op],
       // An endless end's ±Infinity is no number a condition can be written with.
       setValue: (value) => { if (typeof value === 'number' && Number.isFinite(value)) onChange(withValue(row, comparison, value)); },
