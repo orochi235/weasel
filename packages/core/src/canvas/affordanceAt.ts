@@ -101,7 +101,7 @@ export function anchorStateFrom(
     const dep = getRegistry()?.get('editAnchors');
     if (!dep) return null;
     return {
-      editingId: dep.editingId ?? null,
+      editingId: dep.editingId || null,
       // The hit-test reads world-coord anchor positions, so route through
       // `getEditablePath`: both pose-as-polygon and `data.path` consumers
       // resolve correctly.
