@@ -27,6 +27,13 @@ describe('a page holding both a plot root and a sequence root', () => {
     expect([...scenePageKinds(scene, { page: 'p1' })]).toEqual(['plot']);
     expect([...scenePageKinds(scene)].sort()).toEqual(['graph', 'plot']);
   });
+
+  it('warns that the sequence was left out', () => {
+    const warnings: string[] = [];
+    documentFromScene(bothOnOnePage(), { warn: (m) => warnings.push(m) });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/^The sequence "[^"]+" on page "p1" was left out: its page exports another plot or sequence\.$/);
+  });
 });
 
 describe('scenePageKinds on a scene with no page list', () => {

@@ -1,6 +1,6 @@
 /** A diagram scene as a {@link DiagramDocument}: what every format writes from. */
 import {
-  isPageStructure, pageIdOf, placedPagesOf, worldPoses,
+  contentRoots, isPageStructure, pageIdOf, placedPagesOf, worldPoses,
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
@@ -8,6 +8,7 @@ import {
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PlotPage } from './document';
+import { plotRootOf } from '@weasel-js/plot';
 import { getOwn } from '@weasel-js/registry';
 import { graphPageSettingsOf } from './graphPageMeta';
 import { plotPageOf } from './plotPages';
@@ -19,6 +20,8 @@ import { pageRootsOf } from './pageRoots';
 export interface DocumentFromSceneOptions {
   /** The theme colors are read against when the scene's `diagram:theme` names none. Default the night theme. */
   theme?: DiagramTheme;
+  /** Hears, one sentence each, of a plot or sequence the document leaves out. */
+  warn?: (message: string) => void;
 }
 
 type AnyScene = ReadScene & {
@@ -58,6 +61,7 @@ function contentPage(scene: AnyScene): PlacedPage {
  * where the scene's theme would not give them: the author's own, and any a
  * theme never set. A page holding a sequence's root is a sequence page holding
  * its data; the parts drawn from it, and anything else on that page, are not read.
+ * A plot or sequence that is not its page's root is left out, with a `warn`.
  * A graph page takes the notation, layout, and direction its scene page keeps; with no notation there, the one the
  * scene's diagram type writes (`diagramNotationOf`).
  */
@@ -85,12 +89,24 @@ export function documentFromScene<TData, TLayer extends string>(
     if (page !== null) plots.set(pageId, page);
   }
 
+  const topLevel = new Set<string>(contentRoots(scene));
+  const warnLeftOut = (node: ReadNode, kind: 'plot' | 'sequence') => {
+    const page = pageOf(node);
+    if (roots.get(page.id)?.id === node.id) return;
+    const where = `on page "${page.name ?? page.id}"`;
+    opts.warn?.(topLevel.has(node.id)
+      ? `The ${kind} "${node.id}" ${where} was left out: its page exports another plot or sequence.`
+      : `The ${kind} "${node.id}" inside a group or container ${where} was left out: only one at a page's top level exports.`);
+  };
+
   const labels = new Map<string, ReadNode>();
   const endLabels = new Map<string, EndLabelNodes>();
   const edges: ReadNode[] = [];
   const itemPage = new Map<string, PlacedPage>();
   for (const node of s.renderOrderNodes()) {
     const kind = kindOf(node);
+    if (plotRootOf(node) !== null) warnLeftOut(node, 'plot');
+    else if (sequenceRootOf(node) !== null) warnLeftOut(node, 'sequence');
     if (kind === null) {
       const deps = node.dependsOn;
       if (diagramLabelOf(node) === null || !Array.isArray(deps) || deps.length !== 1) continue;
