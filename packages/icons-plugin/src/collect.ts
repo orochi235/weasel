@@ -2,7 +2,7 @@ import type { ParseResult } from 'oxc-parser';
 import { parseModule } from './parse.ts';
 import { walk } from './walk.ts';
 
-const ANNOTATED = /\/\*\s*@icon\s*\*\/\s*(['"`])((?:\\[^]|(?!\1)[^\\\n])*)\1/g;
+const ANNOTATED = /\/\*\s*@icon\s*\*\/\s*(['"`])((?:\\(?:\r\n|[^])|(?!\1)[^\\\n])*)\1/g;
 const ESCAPE = /\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(\r\n|[^]))/g;
 const SINGLE: Record<string, string> = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0', '\n': '', '\r': '', '\r\n': '', '\u2028': '', '\u2029': '' };
 
