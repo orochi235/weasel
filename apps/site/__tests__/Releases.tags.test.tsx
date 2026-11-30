@@ -62,6 +62,18 @@ describe('the tag filter', () => {
     expect(await titles()).toEqual(['core new api', 'geom faster']);
   });
 
+  it('counts each chip among the entries the other kind of chip leaves', async () => {
+    render(<Releases />);
+    await userEvent.click(kind('fix'));
+    const packages = within(screen.getByRole('group', { name: 'Filter by package' })).getAllByRole('button');
+    expect(packages.map((b) => b.textContent)).toEqual(['All', 'core1', 'geom1']);
+    await userEvent.click(kind('fix'));
+    await userEvent.click(pkg('geom'));
+    expect(within(kinds()).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'api0', 'new0', 'visual1', 'perf1', 'fix1',
+    ]);
+  });
+
   it('intersects with the package filter', async () => {
     render(<Releases />);
     await userEvent.click(pkg('geom'));

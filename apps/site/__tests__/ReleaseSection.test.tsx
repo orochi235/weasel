@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_FILTER, type ReleaseIndexEntry } from '@shared/releases';
 import type { ReloadStore } from '@shared/chunkReload';
@@ -59,5 +59,33 @@ describe('a release whose entries fail to load', () => {
     );
     expect((await findByRole('alert')).textContent).toContain('network down');
     expect(queryByText('Loading…')).toBeNull();
+  });
+});
+
+describe('a release closed before its entries arrive', () => {
+  it('shows them at once when reopened, without fetching again', async () => {
+    let resolve!: (list: Awaited<ReturnType<ReleaseIndexEntry['load']>>) => void;
+    const load = vi.fn(() => new Promise<Awaited<ReturnType<ReleaseIndexEntry['load']>>>((r) => (resolve = r)));
+    const release: ReleaseIndexEntry = {
+      version: '1.9.4',
+      date: '2026-09-14T00:00:00Z',
+      shape: [{ packages: ['core'], tags: ['new'], group: 'new' }],
+      highlights: [],
+      curated: false,
+      load,
+    };
+    const { container } = render(
+      <ReleaseSection release={release} lead target={false} filter={NO_FILTER} onTogglePackage={() => {}} onToggleTag={() => {}} />,
+    );
+    const details = container.querySelector('details')!;
+    const toggle = (open: boolean) => act(() => {
+      details.open = open;
+      fireEvent(details, new Event('toggle'));
+    });
+    toggle(false);
+    await act(async () => resolve([{ id: 'a', packages: ['core'], titleHtml: 'the change', bodyHtml: '', tags: ['new'], rank: 0, pick: false }]));
+    toggle(true);
+    expect(screen.getByText('the change')).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

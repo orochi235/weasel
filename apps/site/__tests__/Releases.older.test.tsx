@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Before anything is published from 2.0 on, the releases page has nothing to list.
@@ -44,11 +44,29 @@ describe('moving between the two release pages', () => {
     expect(window.location.search).toBe('?pkg=core');
   });
 
+  it('keeps a package it does not list in the URL, so going back to the other page restores it', () => {
+    window.history.replaceState(null, '', '/?pkg=newpkg,core#__older_releases');
+    render(<OlderReleases />);
+    expect(new URLSearchParams(window.location.search).get('pkg')).toBe('newpkg,core');
+  });
+
   it('leaves the arriving entry of the other page alone on Back', () => {
     window.history.replaceState(null, '', '/?pkg=core#__older_releases');
     render(<OlderReleases />);
     window.history.replaceState(null, '', '/?v=2.1.0&pkg=text-tools#__releases');
     act(() => window.dispatchEvent(new PopStateEvent('popstate')));
     expect(window.location.search).toBe('?v=2.1.0&pkg=text-tools');
+  });
+
+  it('leaves a modified click on the link to the browser, to open a new tab', () => {
+    window.history.replaceState(null, '', '/?pkg=core#__releases');
+    render(<Releases />);
+    const link = screen.getByRole('link', { name: 'Releases before 2.0 →' });
+    for (const mods of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }]) {
+      expect(fireEvent.click(link, mods), JSON.stringify(mods)).toBe(true);
+    }
+    expect(window.location.hash).toBe('#__releases');
+    expect(fireEvent.click(link)).toBe(false);
+    expect(window.location.hash).toBe('#__older_releases');
   });
 });

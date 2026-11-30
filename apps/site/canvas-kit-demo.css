@@ -236,12 +236,12 @@ a:hover { text-decoration: underline; }
 .ckd-stage-group { display: contents; }
 
 /* A demo's canvas box: its natural size plus however far its handles were
- * dragged, never below 120px unless it started smaller. */
+ * dragged, never below --demo-stage-min (DemoFrame's MIN_STAGE) unless it started smaller. */
 .ckd-stage {
   position: relative;
   flex: none;
-  width: max(min(var(--demo-stage-w), 120px), calc(var(--demo-stage-w) + var(--demo-stage-dw, 0px)));
-  height: max(min(var(--demo-stage-h), 120px), calc(var(--demo-stage-h) + var(--demo-stage-dh, 0px)));
+  width: max(min(var(--demo-stage-w), var(--demo-stage-min)), calc(var(--demo-stage-w) + var(--demo-stage-dw, 0px)));
+  height: max(min(var(--demo-stage-h), var(--demo-stage-min)), calc(var(--demo-stage-h) + var(--demo-stage-dh, 0px)));
 }
 
 /* Outside the demo's box, so no handle takes a press meant for the canvas. */

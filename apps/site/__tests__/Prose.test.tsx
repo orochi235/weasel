@@ -26,6 +26,12 @@ describe('a fenced block in prose', () => {
     for (const language of ['html', 'xml', 'svg']) expect(colored(language, '<a href="x">y</a>'), language).toBe(true);
   });
 
+  it('reads the language from the first word of the info string, in any case', () => {
+    for (const language of ['TypeScript', 'TS', 'ts title="x"', ' tsx {1,3}']) {
+      expect(colored(language, 'const a = 1;'), language).toBe(true);
+    }
+  });
+
   it('stays plain for a language CodeBlock does not read', () => {
     expect(colored('sh', 'npm install')).toBe(false);
     expect(colored('toString', 'x')).toBe(false);
