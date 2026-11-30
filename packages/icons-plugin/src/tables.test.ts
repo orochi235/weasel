@@ -202,3 +202,17 @@ it('reads the namespace of a compiled icons.gen whatever its compiler named the 
   writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
   expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
 });
+
+it('stops its upward walk at the root of the repository holding a project with no workspace', () => {
+  const outer = temp();
+  mkdirSync(join(outer, '.git'));
+  mkdirSync(join(outer, 'node_modules', 'stray'), { recursive: true });
+  writeFileSync(join(outer, 'node_modules', 'stray', 'package.json'), JSON.stringify({ name: 'stray', weaselIcons: { table: './t.json' } }));
+  writeFileSync(join(outer, 'node_modules', 'stray', 't.json'), JSON.stringify({ namespace: 'stray', owner: 'stray', icons: {} }));
+  const worktree = join(outer, 'worktrees', 'branch');
+  mkdirSync(worktree, { recursive: true });
+  writeFileSync(join(worktree, '.git'), 'gitdir: ../../.git/worktrees/branch\n');
+  writeFileSync(join(worktree, 'package.json'), JSON.stringify({ name: 'app' }));
+  expect(reachableTables(worktree).map((t) => t.namespace)).not.toContain('stray');
+  expect(reachableTables(outer).map((t) => t.namespace)).toContain('stray');
+});

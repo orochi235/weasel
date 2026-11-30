@@ -4539,3 +4539,9 @@ Calls the lanes made without a ruling:
   attribute can be what a theme's selector matches (`data-theme`, `data-mode`), except `width`, `height`, `title`,
   `tabindex` and `aria-*`, which change often and restyle nothing a theme reads. It used to hear only `class` and
   `data-wzl-*`.
+
+## Audit scour fix 116 (2026-11-30): icons-plugin
+
+- 2026-11-30 (my call, scour fix 116): a dev server's walk for icon tables stops at the root of the git repository
+  holding the app (a `.git` file or directory) when no workspace root comes first, rather than at the app's own
+  package root, which would drop the `node_modules` of an enclosing project the app genuinely resolves from.

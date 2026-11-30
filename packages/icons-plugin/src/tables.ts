@@ -163,8 +163,9 @@ export function workspacePackageDirs(rootDir: string): string[] | undefined {
  * dependencies with esbuild, skipping the plugin, and a virtual module can load before the modules
  * that would reveal a table are transformed.
  *
- * The walk stops at that workspace root. Past it lies another checkout's `node_modules` (a git
- * worktree nests inside its main checkout), whose packages are not the ones the app is served from.
+ * The walk stops at that workspace root, or at the root of the repository holding `root` when that
+ * comes first. Past either lies another checkout's `node_modules` (a git worktree nests inside its
+ * main checkout), whose packages are not the ones the app is served from.
  */
 export function reachableTables(root: string, unreadable?: Unreadable): IconTable[] {
   const out = sourceTablesUnder(root, unreadable);
@@ -181,7 +182,8 @@ export function reachableTables(root: string, unreadable?: Unreadable): IconTabl
       for (const pkg of workspace) out.push(...packageSourceTables(pkg, unreadable));
       return out;
     }
-    if (dir === parse(dir).root) return out;
+    // A worktree's `.git` is a file, a main checkout's a directory.
+    if (dir === parse(dir).root || existsSync(join(dir, '.git'))) return out;
   }
 }
 
