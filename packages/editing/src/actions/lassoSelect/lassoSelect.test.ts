@@ -466,4 +466,13 @@ describe('lassoSelectAction closing point', () => {
     expect(polygon.at(-1)).toEqual({ x: 0, y: 41 });
   });
 
+  it('lasso-selects a drag that reported a single far move, rather than reading it as a click', () => {
+    const dep = makeLassoSelectDep(['a'], ['held']);
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), undefined);
+    handle.onMove!(makeCtx(dep, { x: 40, y: 40 }));
+    handle.onEnd!(makeCtx(dep, { x: 40, y: 40 }), 'commit');
+    expect(dep.calls.hitTestLasso).toHaveLength(1);
+    expect(dep.calls.setSelection).toEqual([['a']]);
+  });
+
 });
