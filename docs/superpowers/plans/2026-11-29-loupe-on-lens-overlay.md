@@ -73,7 +73,7 @@ Each new file stays well under `check:size`'s 400 lines.
 **Files:** Create `packages/labkit/scripts/loupe-weight.mjs`, and `packages/labkit/scripts/loupe-weight.runs.jsonl`
 (appended by the script).
 
-- [ ] **Step 1: Write the script.** It builds labkit once (`npm run build -w @weasel-js/labkit`), then for each entry in
+- [x] **Step 1: Write the script.** It builds labkit once (`npm run build -w @weasel-js/labkit`), then for each entry in
   `['dist/loupe/index.js', 'dist/loupe/lite/index.js']` that exists, bundles it alone with esbuild
   (`external: ['react', 'react-dom']`, minify) and gzips it. Each run appends one record to `loupe-weight.runs.jsonl`:
   `{ sha, entry, bytes, gzip, at }`. It prints `1/2 dist/loupe/index.js 123456 B, 34567 B gz` as each entry finishes.
@@ -98,9 +98,9 @@ for (const entry of present) {
 }
 ```
 
-- [ ] **Step 2: Run it on the branch's base.** `npm run build -w @weasel-js/labkit && node packages/labkit/scripts/loupe-weight.mjs`
+- [x] **Step 2: Run it on the branch's base.** `npm run build -w @weasel-js/labkit && node packages/labkit/scripts/loupe-weight.mjs`
   from `packages/labkit`. Record the `loupe/index` figure: it is the "before" for both the full and the lite loupe.
-- [ ] **Step 3: Commit** `scripts/loupe-weight.mjs` and its first record.
+- [x] **Step 3: Commit** `scripts/loupe-weight.mjs` and its first record.
 
 ### Task 1: The frame cell and the stack source
 
