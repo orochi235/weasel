@@ -1,4 +1,4 @@
-import { axisScheme, fullAxisChoice, wzlAttr, wzlValue, type AxisDefs, type AxisChoice } from './axes';
+import { axisScheme, fullAxisChoice, valuesOf, wzlAttr, wzlValue, type AxisDefs, type AxisChoice } from './axes';
 import { blendTheme, type AxisWeights } from './blendTheme';
 import { resolveTheme, themeAxes } from './resolveTheme';
 import type { Theme } from './theme';
@@ -56,10 +56,10 @@ function warnUnknownAxisChoice(theme: Theme, axes: AxisDefs, selection: AxisChoi
         `axis-name\0${theme.name}\0${axis}`,
         `applyTheme: theme "${theme.name}" declares no axis "${axis}", so it is ignored. Its axes: ${Object.keys(axes).join(', ') || 'none'}. Pass \`ignoreUnknownAxes\` where one selection is shared across themes on purpose.`,
       );
-    } else if (!Object.hasOwn(def.values, value)) {
+    } else if (!Object.hasOwn(valuesOf(def), value)) {
       warnThemeOnce(
         `axis\0${theme.name}\0${axis}\0${value}`,
-        `applyTheme: theme "${theme.name}" has no ${axis} "${value}"; using "${def.default}". Its ${axis} values: ${Object.keys(def.values).join(', ')}.`,
+        `applyTheme: theme "${theme.name}" has no ${axis} "${value}"; using "${def.default}". Its ${axis} values: ${Object.keys(valuesOf(def)).join(', ') || 'none'}.`,
       );
     }
   }
