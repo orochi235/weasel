@@ -2,6 +2,8 @@
 '@weasel-js/devtools': patch
 ---
 
-A devtools panel shows a canvas's new name as soon as its `<DevtoolsLabel>` value or its own or an ancestor's `aria-label` or `id` changes, with no other change needed.
+A devtools panel shows a renamed canvas's new name at once, with no other change needed.
+
+That covers a change to its `<DevtoolsLabel>` value, or to an `aria-label` or `id` on the canvas or an ancestor.
 
 <!-- entry: fix -->
