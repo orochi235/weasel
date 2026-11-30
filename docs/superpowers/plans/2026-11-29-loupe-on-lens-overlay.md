@@ -1,6 +1,6 @@
 # Loupe on LensOverlay Implementation Plan
 
-> **Partly built (2026-11-30).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Tasks 0–9 are built; Task 10 onward is not.
+> **Partly built (2026-11-30).** Branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`. Tasks 0–10 are built; Task 11 onward is not.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -525,7 +525,7 @@ export function createLensRegions<C>(): LensRegions<C> {
 `LoupeBubble.tsx`, `types.ts`, `useLensReport.ts`, `useLensDamage.ts` and `useFollowed.ts` under `lite/`, with their
 tests.
 
-- [ ] **Step 1: Failing tests.**
+- [x] **Step 1: Failing tests.**
   - `<LiteLoupe source={pixelSource} hostRef={ref} enabled />`: hovering the host shows a bubble whose slot holds
     the source's canvas.
   - With `place` returning a center outside the host, the bubble's box lies outside the host. It portals to
@@ -535,8 +535,8 @@ tests.
   - `noOverlay.test.ts` walks the import graph of `src/loupe/lite/index.ts` with `scripts/lib/module-links.mjs`, if
     present on main; otherwise a regex walk of relative imports. It fails if any module under `src/loupe/lens/`, or
     `@weasel-js/core`'s `SceneCanvas`, is reached.
-- [ ] **Step 2: Run** each with `--maxWorkers=1`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** each with `--maxWorkers=1`. Expected: FAIL.
+- [x] **Step 3: Implement.**
   - `LiteLoupe` is `TrialLoupe` with `LoupePainter` replaced by one slot element. A `useEffect` attaches the given
     `source` (a `LensSource`, from `createPixelSource`, `createStackSource`, or the region under the pointer when
     `source` is omitted and a `LensRegionsContext` exists), and `update`s it with
@@ -544,7 +544,9 @@ tests.
   - `LoupeBubble` renders through `createPortal` into the portal target above, positioned in client px.
   - `LOUPE_LITE` (in `lite/index.ts`) is the lab preset: it mounts one `<LiteLoupe>` over the lab body, reading the
     regions, driven by the trial toolbar's Loupe and Eyedropper toggles. Outside a lab, `<LiteLoupe>` mounts directly.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.** Landed 2026-11-30 (232542808f moves, e6673bf68d the
+  loupe). The core barrel was reached through the lite modules, `HostActions` and `CameraInput`; `CameraContext` and
+  `CameraScope` moved to `canvas/cameraScope.tsx` so it is not.
 
 ### Task 11: Delete the old painters
 
