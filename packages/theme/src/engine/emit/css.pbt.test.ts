@@ -58,6 +58,8 @@ function match(selector: string, attrs: Readonly<Record<string, string>>): numbe
     rest = rest.slice(5);
     n += 1;
   }
+  const where = /^:where\((.*)\)$/.exec(rest);
+  if (where) return match(where[1]!, attrs) < 0 ? -1 : n;
   for (const m of rest.matchAll(/\[data-wzl-([\w-]+)='([^'\\]*)'\]/g)) {
     if (attrs[m[1]!] !== m[2]) return -1;
     n += 1;
