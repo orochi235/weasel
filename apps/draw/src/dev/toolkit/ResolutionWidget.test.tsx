@@ -189,6 +189,13 @@ describe('ResolutionWidget', () => {
     expect(screen.getByRole('row', { name: /text\.edit/ }).textContent).toContain('fires');
   });
 
+  it('falls back to the default target when the tool set stops offering the picked one', () => {
+    const { rerender } = renderWidget('select');
+    choose('target', 'chrome: anchor');
+    rerender(<ResolutionWidget tools={TOOLS.filter((t) => t.id !== 'pen')} actions={ACTIONS} activeToolId="select" apple={false} />);
+    expect(screen.getByRole('row', { name: /move/ }).textContent).toContain('fires');
+  });
+
   it('says so when nothing matches', () => {
     renderWidget();
     choose('gesture', 'contextMenu');

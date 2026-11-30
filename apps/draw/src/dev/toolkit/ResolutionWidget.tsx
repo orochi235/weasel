@@ -57,6 +57,8 @@ const STUB_DEP_REGISTRY: DepRegistry = {
 
 const NO_OVERRIDES: ResolvedBindingOverrides = new Map();
 
+const DEFAULT_TARGET: string = 'selected-body' satisfies (typeof RESOLUTION_BODY_TARGETS)[number];
+
 export function ResolutionWidget({
   tools,
   actions,
@@ -76,7 +78,7 @@ export function ResolutionWidget({
   bindingOverrides?: ResolvedBindingOverrides | undefined;
 }): ReactElement {
   const [gesture, setGesture] = useState<ResolutionGesture>('drag');
-  const [target, setTarget] = useState<string>('selected-body');
+  const [pickedTarget, setTarget] = useState<string>(DEFAULT_TARGET);
   const [mods, setMods] = useState<ResolutionMods>({});
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const [direction, setDirection] = useState<ResolutionWheelDirection>('down');
@@ -126,6 +128,7 @@ export function ResolutionWidget({
     ...affordanceKinds.map((k) => ({ value: `${AFFORDANCE_PREFIX}${k}`, label: `chrome: ${k}` })),
     ...nodeKinds.map((k) => ({ value: `${KIND_PREFIX}${k}`, label: `node: ${k}` })),
   ];
+  const target = targetOptions.some((o) => o.value === pickedTarget) ? pickedTarget : DEFAULT_TARGET;
 
   // `wheel` and `key` events carry no target for the matcher to read, so the
   // picker would be a control with no effect.
