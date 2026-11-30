@@ -41,7 +41,10 @@ export function ConditionClipboard({ clipboard, value, onPaste }: { clipboard: C
     setSaid(null);
     const text = conditionJson(value);
     // Said a tick after the clear, so a second identical status still changes the region's text.
-    if (text === undefined) return queueMicrotask(() => { if (press === presses.current) setSaid({ text: UNWRITABLE, of: key }); });
+    if (text === undefined) {
+      queueMicrotask(() => { if (press === presses.current) setSaid({ text: UNWRITABLE, of: key }); });
+      return;
+    }
     void copyText(text).then((took) => {
       if (press === presses.current && latest.current === key) setSaid({ text: took ? 'Copied.' : 'The clipboard took nothing.', of: key });
     });
