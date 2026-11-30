@@ -83,6 +83,16 @@ describe('RoutePlayhead', () => {
     expect(location.hash).toBe('#/a');
   });
 
+  it('applies a time still waiting for its span to the clock that replaces the trial\'s', () => {
+    history.replaceState(null, '', '#/a?t=8');
+    const { rerender } = render(<RoutePlayhead />);
+    const b = createClock({ duration: 10000 });
+    lab.handles = new Map([['ta', b]]);
+    rerender(<RoutePlayhead />);
+    expect(b.clock.elapsed).toBe(8000);
+    expect(location.hash).toBe('#/a?t=8');
+  });
+
   it('never writes its playhead into another story’s hash', () => {
     history.replaceState(null, '', '#/a');
     render(<RoutePlayhead />);

@@ -66,6 +66,8 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
     window.addEventListener('hashchange', onHashChange);
     return () => {
       off?.();
+      // A `t` still waiting for its span is applied again by whatever clock takes this one's place.
+      if (hold && hold.pending() !== null && appliedRef.current === route) appliedRef.current = null;
       hold?.release();
       window.removeEventListener('hashchange', onHashChange);
     };
