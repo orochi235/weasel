@@ -1,0 +1,49 @@
+{
+ "run": 117,
+ "area": "routing.keymaps",
+ "commit": "fd1f083c9106b11515c0a9278b2b49f8d59247eb",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T22:22:29.151Z",
+ "batches": [
+  {
+   "n": 3,
+   "on": "fd1f083c9106b11515c0a9278b2b49f8d59247eb",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/routing/src/keymaps/capturePointer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] A right-button drag couldn't be captured on macOS or Linux because the menu event at the press settled it as a context menu (scour): fixed dc98281daf. While a right-button press is held, the capture still blocks the browser's menu event but no longer finishes on it. On release it records a context menu if the press stayed put, or a drag that keeps `button: 'secondary'` if it moved. A menu opened from the keyboard, or by Control-click, still finishes the capture as before. I added a test for the drag case; it failed before the fix and passes after. One existing test now releases the button before expecting a context menu. Another test, which checks what happens to a press still held once the capture finishes, used a right-click menu at the press to finish it. It now uses a Control-click instead.",
+     "sha": "dc98281daf"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour117-routing.keymaps-b3",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3456,
+     "total": 3456
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6850759999999999,
+   "minutes": 20.42395
+  }
+ ]
+}

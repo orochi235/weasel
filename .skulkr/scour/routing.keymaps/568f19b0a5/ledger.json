@@ -24,6 +24,72 @@
    "at": "2026-11-26T23:09:00.985Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.3899532,
+   "minutes": 2.9775666666666667,
+   "at": "2026-11-28T23:57:43.366Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.3724808000000004,
+   "minutes": 2.8812333333333333,
+   "at": "2026-11-29T00:00:36.384Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.29654,
+   "minutes": 3.7236833333333337,
+   "at": "2026-11-29T00:04:20.021Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.94796,
+   "minutes": 3.1161166666666666,
+   "at": "2026-11-29T00:07:27.138Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8588484000000001,
+   "minutes": 2.54365,
+   "at": "2026-11-29T00:09:59.958Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8971998,
+   "minutes": 2.75875,
+   "at": "2026-11-29T00:12:45.627Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -36,16 +102,24 @@
    "fix": [
     "packages/routing/src/keymaps/capturePointer.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "release/cancel listeners don't match pointerId",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     4,
+     5,
+     7
     ]
    }
   },
@@ -63,11 +137,364 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A secondary-button drag can never be captured on macOS or Linux because the browser's press-time contextmenu event settles the capture first",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:166 (capturePointer, TRAILING listener)",
+   "severity": "medium",
+   "scenario": "`captureGesture(el)` with the default kinds (which include `drag` and `contextMenu`) on macOS or Linux; the user presses the right button to record a right-drag (orbit, pan). On these platforms the browser fires `contextmenu` right after `mousedown`, before any movement, so the TRAILING listener calls `done(specOf('contextMenu', …))` and the capture resolves `{ kind: 'contextMenu' }` while the button is still down. The docstring promises \"a middle or secondary drag keeps its `button`\", and on Windows (where `contextmenu` follows `mouseup`) it does. The recognizer already dispatches `contextmenu` itself on the release of a secondary press that never crossed the drag threshold (pointerRecognizer.ts:281), so the DOM event is redundant whenever the recognizer holds a secondary press.",
+   "fix": [
+    "packages/routing/src/keymaps/capturePointer.ts"
+   ],
+   "size": "function",
+   "cause": "DOM contextmenu taken as the gesture while the recognizer still holds the press",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A click held back to wait for a double click is dropped when a drag or right-click follows inside the double-click window",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:142 (capturePointer, pointerup handler) and :166 (contextmenu listener)",
+   "severity": "low",
+   "scenario": "default kinds (`click` and `doubleClick` both on). The user clicks once (the click goes into `pendingClick`, with the double-click timer running), then within `doubleClickMs` presses again and drags, or right-clicks. The pointerup handler calls `done(drag spec)` (or the contextmenu path calls `done(contextMenu)`), so the capture resolves to the second gesture and the click that came first is lost. A keystroke in the same window settles on the pending click instead (`capture?.flush()` in captureGesture.ts:69), so the two paths answer \"what came first\" differently. The drag/contextmenu paths should flush the pending click first, as the key path does.",
+   "fix": [
+    "packages/routing/src/keymaps/capturePointer.ts"
+   ],
+   "size": "function",
+   "cause": "only the key path flushes pendingClick",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A dead key is captured as the literal key 'Dead' instead of being ignored or resolved",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:66 (captureGesture, keydown listener)",
+   "severity": "medium",
+   "scenario": "on a German layout `^` and `´`, and on US-International `` ` `` `'` `\"` `~` `^`, are dead keys: keydown reports `key: 'Dead'`. Capture is told apart from a bare modifier only by `MODIFIER_KEYS`, so it resolves `{ kind: 'key', key: 'Dead' }`. That binding then matches every dead key on the layout, and its chip draws \"Dead\". The same applies to `key: 'Process'` / `isComposing` keydowns while an IME is composing. These should be waited past, like a bare modifier (or read by `code`).",
+   "fix": [
+    "packages/routing/src/keymaps/captureGesture.ts"
+   ],
+   "size": "function",
+   "cause": "non-character key values not filtered",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An autorepeat keydown from a key held down before capture started is captured as the shortcut",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:66 (captureGesture, keydown listener)",
+   "severity": "low",
+   "scenario": "a binding editor's \"Record\" button is activated with Enter (a button fires `click` on Enter's keydown), and that click starts `captureKey`. If Enter is still held past the autorepeat delay, the next keydown (`repeat: true`) is taken as the captured key, so the binding becomes Enter without the user pressing anything new. `k.repeat` is never checked, so a keydown whose press predates the capture counts as the capture's.",
+   "fix": [
+    "packages/routing/src/keymaps/captureGesture.ts"
+   ],
+   "size": "line",
+   "cause": "repeat keydown not ignored",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Captured key is the raw KeyboardEvent.key rather than the key the dispatcher matches on, so a Mac Option chord records a composed character like 'å' that the binding never matches",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:72 (captureGesture, keydown listener)",
+   "severity": "medium",
+   "scenario": "on a US Mac the user presses Option+E (or Option+U/I/N/`), a dead key: `e.key` is `'Dead'`, so the capture resolves `{ kind: 'key', key: 'Dead', mods: { alt: true } }`. That binding matches every Option dead key alike and its chip reads \"Dead\". Option+A captures `key: 'å'`, which works only on that layout, and Ctrl+я on a Russian layout captures `'я'`, which no longer matches once the user switches to a Latin layout. The matcher reads a chord's key through `chordKey` (gestures `ui/keyLetter.ts`: Option+Z and a dead key read as `Z`, Ctrl+я as `Z`), so capture and matching answer \"what key is this\" two different ways. Capture should write `chordKey(k)`.",
+   "fix": [
+    "packages/routing/src/keymaps/captureGesture.ts"
+   ],
+   "size": "function",
+   "cause": "capture bypasses chordKey",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "describeKeymap labels a middle- or right-button drag as plain \"Drag\", omitting the button",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:58 (gestureWords)",
+   "severity": "low",
+   "scenario": "a keymap binds `{ kind: 'drag' }` to one action and `{ kind: 'drag', button: 'middle' }` (the shape `captureGesture` produces for a middle drag) to another: the hint lists two rows both reading \"Drag\", with nothing telling them apart. `DragSpec.button` is never read.",
+   "fix": [
+    "packages/routing/src/keymaps/describeKeymap.ts"
+   ],
+   "size": "function",
+   "cause": "button ignored in gesture words",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A held keymap level is not marked used when an input opens a level above it, so releasing its leader leaves the level open",
+   "where": "packages/routing/src/keymaps/keymapStack.ts:118 (settle)",
+   "severity": "low",
+   "scenario": "keymap H is open, held by its leader; while holding, the user presses a key that opens keymap T (a binding naming T's leader, or T's hotkey leader cascading through H). `settle` returns early because T was opened in this input, so `markUsed` never runs and H's `usedWhileHeld` stays false, though that key was input H was held for. The user lets go of H's leader: `release` turns H into a tapped level that stays open for one more input instead of closing it. The exemption should cover only closing, not the used mark on held levels below the new one.",
+   "fix": [
+    "packages/routing/src/keymaps/keymapStack.ts"
+   ],
+   "size": "line",
+   "cause": "early return skips markUsed",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An AltGr-typed character is captured as a Ctrl+Alt chord, which never fires inside a keymap",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:69 (captureGesture keydown) → captureSpec.ts:13 (modSpecOf)",
+   "severity": "medium",
+   "scenario": "Windows with a German or Polish layout: capturing `@` (AltGr+Q) or `[` resolves `{ key: '@', mods: { mod: true, alt: true } }`, since AltGr reports `ctrlKey` and `altKey`. The dispatcher's `typedWithAltGraph` (`dispatcher/channels/keyboard.ts:21`) decides those modifiers belong to the character. Inside an open keymap it dispatches the key with Ctrl and Alt cleared (`keyboard.ts:122`), so a keymap binding captured this way never matches, and its chip reads Ctrl+Alt+@. Outside a keymap it matches only through the as-reported fallback. Capture should apply the same AltGraph rule: drop `mod`/`ctrl` and `alt` when `typedWithAltGraph` holds. That keeps the decision in one place.",
+   "fix": [
+    "packages/routing/src/keymaps/captureGesture.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "function",
+   "cause": "AltGr rule answered in dispatcher only",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Escape pressed during the double-click wait cancels the capture and discards the click already made",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:66 (captureGesture keydown)",
+   "severity": "low",
+   "scenario": "kinds include `click` and `doubleClick`. Click once, then press Escape inside the double-click window. `!escape && capture?.flush()` skips the flush for Escape, so the capture resolves `null` and drops a click that has already finished. The doc says \"a key pressed meanwhile settles on it\", and every other key does settle it. Only Escape cancels a gesture the user already completed.",
+   "fix": [
+    "packages/routing/src/keymaps/captureGesture.ts"
+   ],
+   "size": "line",
+   "cause": "escape checked before flush",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A close queued while batch applies its pending ops is left unapplied until the next input arrives",
+   "where": "packages/routing/src/keymaps/keymapStack.ts:178 (createKeymapStack batch)",
+   "severity": "low",
+   "scenario": "At the outer batch's end, `pending` is emptied, `depth` is set to 1 and the queued ops run. Each op calls `notify`, which runs subscribers synchronously. If a subscriber calls `closeInnermost` / `inputSeen` / `cascaded`, or a nested `batch` that does, `later` sees `depth > 0` and pushes onto the fresh `pending`. Nothing drains it, since the nested batch ends at depth 1 and the loop iterates the old array. The close then applies at the end of some unrelated later input, against that input's serial and exemptions. The drain should loop until `pending` stays empty.",
+   "size": "function",
+   "cause": "single-pass drain of a queue that can refill",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A keyHeld override of a keymap leader is not read as its key form, so the leader binding is not derived from it",
+   "where": "packages/routing/src/keymaps/createKeymapContribution.ts:42 (leaderBindings)",
+   "severity": "low",
+   "scenario": "`leader` is documented as \"a `keyHeld` spec is read as its `key` form\". `leaderBindings` converts only the def's own specs. A binding override written for the leader binding id (`keymap.<id>.leader`), for example from `captureKey({ held: true })`, replaces the spec after the conversion has already run (ActionsProvider `overrideActionBindings` and `keymapShortcuts`' `overriddenBindings`). The leader then binds a real `keyHeld` and opens only after the hold delay, not on keydown. The conversion should apply after overrides too.",
+   "fix": [
+    "packages/routing/src/keymaps/createKeymapContribution.ts",
+    "packages/routing/src/keymaps/describeKeymap.ts"
+   ],
+   "size": "function",
+   "cause": "normalization applied before overrides",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A second click outside the double-click distance replaces the first click as the captured gesture",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:97 (capturePointer, click case)",
+   "severity": "low",
+   "scenario": "with `click` and `doubleClick` in the kinds, the user clicks, then within `doubleClickMs` clicks again more than `doubleClickPx` away, for example Shift-clicking somewhere else. The recognizer reports a second `click`, not a `doubleclick`. The handler cancels the first click's timer, sets `pendingClick` to the second click and restarts the timer, so the capture resolves the second click's spec (here with `shift`). It should resolve the first click, which was already a finished gesture of a kind that was asked for.",
+   "size": "line",
+   "cause": "a pending click is overwritten instead of settled",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "describeKeymap names a binding's variant from its raw params, so tuning params change the label, unlike actionShortcuts",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:84 (describeKeymap, labelOf)",
+   "severity": "low",
+   "scenario": "an action is wrapped by a tuning that supplies a param its variants are keyed on, and a keymap binding gives only part of the params. `bindingShortcuts` (actionShortcuts.ts:76) matches variants against `invokedParams(action, resolveParams(opts.params))`, which includes the tuning's params. `labelOf` matches against `resolveParams(b.opts?.params)` alone, so the hint row shows the action's generic label (or no variant) while a menu shows the variant's key under the variant. Two places answer the same question differently.",
+   "size": "line",
+   "cause": "variant matching duplicated without invokedParams",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "keymapShortcuts assigns every variant's key to one action id, so a variant's menu row can't show its own key",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:118 (keymapShortcuts)",
+   "severity": "low",
+   "scenario": "a keymap binds `h` to `flip` with `{ axis: 'x' }` and `v` to `flip` with `{ axis: 'y' }`. `keymapShortcuts` returns `flip → [Loupe ▸ H, Loupe ▸ V]` with no params attached. A menu item for \"Flip Horizontal\" that reads this map shows both chips. Outside a keymap, `actionShortcuts(action, params)` filters by variant (\"each variant of `flip` gets its own key\"), so keymap keys break that rule. `describeKeymap` in the same file does resolve variants.",
+   "fix": [
+    "packages/routing/src/keymaps/describeKeymap.ts",
+    "packages/forge/src/shell/keys/keyRows.ts"
+   ],
+   "size": "function",
+   "cause": "chips keyed by action id without params",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "describeKeymap gives wheel-up and wheel-down the same label, dropping the wheel direction",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:62 (gestureWords)",
+   "severity": "low",
+   "scenario": "a keymap binds `{ kind: 'drag' }` to pan and `{ kind: 'drag', button: 'middle' }` to orbit, which is the spec `captureGesture` itself produces for a middle drag. `describeKeymap` gives both rows the gesture word \"Drag\", so the hint lists two different actions under the same gesture. The same thing happens with `{ kind: 'wheel', direction: 'up' }` and `'down'`, which both read \"Scroll\". `GESTURE_WORDS` is keyed by kind alone, and the spec's `button` / `direction` is never read.",
+   "size": "function",
+   "cause": "words keyed by kind only, distinguishing fields dropped",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
     ]
    }
   }
