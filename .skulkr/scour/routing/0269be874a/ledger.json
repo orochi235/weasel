@@ -48,6 +48,160 @@
    "minutes": 0.19578333333333334,
    "at": "2026-11-26T05:23:33.919Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.7970317999999998,
+   "minutes": 3.4746333333333332,
+   "at": "2026-11-29T13:34:06.548Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8973696000000002,
+   "minutes": 2.6725499999999998,
+   "at": "2026-11-29T13:36:47.141Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.2355488,
+   "minutes": 4.070316666666667,
+   "at": "2026-11-29T13:40:51.575Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0725342,
+   "minutes": 3.6311333333333335,
+   "at": "2026-11-29T13:44:29.664Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.1290208000000002,
+   "minutes": 4.0966000000000005,
+   "at": "2026-11-29T13:48:35.747Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8341916,
+   "minutes": 2.84085,
+   "at": "2026-11-29T13:51:26.443Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.0650274,
+   "minutes": 3.918083333333333,
+   "at": "2026-11-29T13:55:21.759Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.9043024,
+   "minutes": 3.04465,
+   "at": "2026-11-29T13:58:24.671Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.8831898,
+   "minutes": 2.9833,
+   "at": "2026-11-29T14:01:23.875Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.7117008,
+   "minutes": 2.5648833333333334,
+   "at": "2026-11-29T14:03:58.083Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.7070568,
+   "minutes": 2.6194666666666664,
+   "at": "2026-11-29T14:06:35.488Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.8222166,
+   "minutes": 2.6672166666666666,
+   "at": "2026-11-29T14:09:15.753Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.8603394000000001,
+   "minutes": 2.8115666666666663,
+   "at": "2026-11-29T14:12:04.729Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 2.1800417999999997,
+   "minutes": 5.0604499999999994,
+   "at": "2026-11-29T14:17:08.803Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -114,6 +268,360 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Clicking a union's already-checked variant row resets the union to that variant's default, wiping its fields",
+   "where": "packages/routing/src/menus/compoundRows.ts:162 (unionRows)",
+   "severity": "medium",
+   "scenario": "a menu draws a `union` leaf whose stored value is variant `a` with edited fields (`{ kind: 'a', size: 7 }`). The user opens the submenu and clicks the checked \"A\" radio row (an ordinary thing to do in a menu, e.g. to confirm or close). `run` calls `onChange(path, prefVariantDefault(leaf, 'a'))`, replacing the value with `{ kind: 'a', size: <default> }`. Choosing the variant already held should change nothing; the Prefs form's `UnionPicker` (a select) never fires for re-picking the current key, so the two surfaces answer \"re-choose the current variant\" differently.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "line",
+   "cause": "run does not skip the current variant",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    15
+   ],
+   "sources": {
+    "claude": [
+     2,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A debug flag set to 0 or false turns tracing on for the no-argument check instead of off",
+   "where": "packages/routing/src/dlog.ts:39 (read)",
+   "severity": "low",
+   "scenario": "`localStorage.setItem('weasel.debug', 'false')` (or `'0'`), the usual way to switch a flag off → `read()` treats the value as a namespace list `{'false'}`, so `isDebugEnabled()` (no namespace, the legacy global check) returns `true` because `set.size > 0`. The value also stops the loop, so a `weaseldraw.debug` value set alongside is never read. Should read as off.",
+   "fix": [
+    "packages/routing/src/dlog.ts"
+   ],
+   "size": "line",
+   "cause": "off-values not recognized",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    9,
+    11,
+    14
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7,
+     9,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "mergeMenuDefs takes `when` from a later def, though its doc says it comes from the first def",
+   "where": "packages/routing/src/menus/pickMenu.ts:44 (mergeMenuDefs)",
+   "severity": "low",
+   "scenario": "an ambient def `{ id: 'ctx', menu }` with no `when` (opened only by id from chrome) plus a tool's def `{ id: 'ctx', when: { bodyTarget: 'node' }, menu }` → while that tool is active, the merged menu adopts the tool's `when`, so a right-click on a node opens the ambient chrome menu as well. The doc says \"The first def of an id supplies the schema's name and the def's `when`\", so either the code or the doc has the wrong answer to which def decides.",
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts"
+   ],
+   "size": "line",
+   "cause": "code and doc disagree",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    10,
+    11,
+    12,
+    15
+   ],
+   "sources": {
+    "claude": [
+     3,
+     6,
+     10,
+     11,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "When two useContributions callers mount together, the last to mount seeds focus, though the first should",
+   "where": "packages/routing/src/contributions/useContributions.ts:76 (useContributions, first-mount sync)",
+   "severity": "medium",
+   "scenario": "two components under one `ActiveToolContext`, each calling `useContributions` with a different `focused`, mount in the same commit → both renders see `ctx.active === null`, so both record `sync: true`, and both mount effects call `ctx.setActive(opts.focused)`. Effects run children-first then in sibling order, so the last effect's id wins. The option's doc promises \"First-mount-wins against the shared `ActiveToolContext`\". The effect never rechecks `ctx.active` before writing.",
+   "fix": [
+    "packages/routing/src/contributions/useContributions.ts",
+    "ctx.active/seed",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx)"
+   ],
+   "size": "function",
+   "cause": "unseeded check made at render, not rechecked when the effect writes",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    10
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A publisher unmounting in the same render that delivers another publisher's selection clears that selection",
+   "where": "packages/routing/src/ambient/SelectionContext.tsx:126 (usePublishSelection, unmount cleanup)",
+   "severity": "low",
+   "scenario": "publisher A has published X. Publisher B publishes Y from its effect, which schedules the provider's `setState(Y)`. If the render that commits Y also removes A, A never re-renders, so `ctxRef.current` still holds the context value from A's last render, whose `selection` is X. The cleanup compares that stale `slot.selection` with A's own serialization, finds them equal, sees no other holder of X, and calls `publishSelection([])`. The slot that held B's live Y ends up empty. The doc says the slot is cleared \"unless another publisher has written it since\". The cleanup should compare against the provider's current state (for example, a ref the provider keeps beside `lastSerializedRef`), not against a context value captured at A's last render.",
+   "fix": [
+    "packages/routing/src/ambient/SelectionContext.tsx"
+   ],
+   "size": "function",
+   "cause": "cleanup reads a render-time snapshot of the slot",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "claude": [
+     4,
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Changing beforePaint or the ref object renders the caller at 0 × 0 before it measures again",
+   "where": "packages/routing/src/viewport/useElementSize.ts:77 (useElementSize)",
+   "severity": "low",
+   "scenario": "a caller toggles `options.beforePaint`. `useMemo` builds a new store whose `size` starts at `UNMEASURED`; `useSyncExternalStore` reads `store.get()` during that render and returns `{ width: 0, height: 0 }` for an element that is still mounted and sized. Only after the new subscription's `follow()` measures does it re-render with the real size, so a canvas sized from this hook is cleared/collapsed for a frame. Expected: the size carries over (or the new store measures the ref's current element on creation).",
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts"
+   ],
+   "size": "function",
+   "cause": "store state reset on option change",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "useElementSize renders 0 × 0 on first mount even when beforePaint is set, before the first measurement lands",
+   "where": "packages/routing/src/viewport/useElementSize.ts:71 (useElementSize / elementSizeStore)",
+   "severity": "low",
+   "scenario": "a caller flips `options.beforePaint`, or passes a fresh `RefObject` (e.g. a callback-built ref object) → `useMemo` builds a new store whose `size` starts at `UNMEASURED`; `useSyncExternalStore` reads the new store's `get` during render and commits `{0, 0}`. The layout-effect `sync()` is a no-op because `changed` is still null (subscribe runs in the passive phase), so the element is measured only after subscribe, a commit (and usually a paint) later. A canvas sized from this draws at 0 × 0 for a frame although the element never changed size. The same path makes the first mount paint 0 × 0 even with `beforePaint: true`, which promises the frame it resized in paints it. Expected: measure in `get`/`sync` when the ref already holds an element, or carry the previous size into the new store.",
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts"
+   ],
+   "size": "function",
+   "cause": "store starts unmeasured; layout-time sync gated on subscription",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Releasing a menu def leaves its open menu on screen showing stale rows",
+   "where": "packages/routing/src/menus/menuHost.ts:96 (hostOver → define / release)",
+   "severity": "low",
+   "scenario": "a component calls `useMenus(defs, toolId)` and the user opens that menu; the component unmounts (or `defs` changes identity) while the menu is open → the release splices the def out of `defs` but neither closes `store.open` nor emits, so the renderer keeps showing entries whose `run` closures trigger actions of a scope that is gone. `define` likewise adds without notifying. Expected: a release whose def produced the open menu closes it (or re-resolves and emits).",
+   "fix": [
+    "packages/routing/src/menus/menuHost.ts"
+   ],
+   "size": "function",
+   "cause": "define/release never touch the open menu or listeners",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    12
+   ],
+   "sources": {
+    "claude": [
+     6,
+     7,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A multi-variant action leaf and an `actions` leaf drop the leaf's `access` from the rows they build",
+   "where": "packages/routing/src/menus/resolveMenu.ts:156 (actionRows), packages/routing/src/menus/resolveMenu.ts:169 (rowsOf, `actions` case)",
+   "severity": "low",
+   "scenario": "a `PrefAction` leaf with `access: 'x'` naming an action that has two variants → each variant row is built by `itemOf(ctx, it, …, off)` with no `access`, so neither row carries it; a single-variant action passes `leaf.access` and its row does. Same leaf, different output by variant count. An `actions` leaf with `access` likewise passes none to its rows.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "line",
+   "cause": "option passed on one path only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    13
+   ],
+   "sources": {
+    "claude": [
+     7,
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A list row reads the stored list raw and ignores the read rules of `minItems`/`maxItems`",
+   "where": "packages/routing/src/menus/compoundRows.ts:91 (listRows, `held`)",
+   "severity": "low",
+   "scenario": "`PrefList` documents that a stored list shorter than `minItems` reads as the default and one longer than `maxItems` reads cut to it (prefs-schema `repair.ts:122`). `held` returns any stored array as-is, so a stored list of 5 under `maxItems: 3` draws 5 entry rows and a Remove submenu of 5, and Add/Remove write back from the uncut list; a list under `minItems` draws its short entries rather than the default. Holds wherever `values` is not already repaired (e.g. an action's settings form, read through `readActionSettings`).",
+   "size": "function",
+   "cause": "list bounds not applied on read",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A compound leaf's own path reads the raw stored value, but every path below it reads the defaulted held() value, so the two disagree",
+   "where": "packages/routing/src/menus/compoundRows.ts:45 (below → values)",
+   "severity": "low",
+   "scenario": "an `object` leaf with no stored value, or with a scalar that `fromScalar` lifts, holds a boolean or enum field that has an `encoding`. `objectRows` builds `held = prefObjectBase(leaf, stored)`, which applies defaults and lifts the scalar, and `values('obj.x')` walks through it. `valueRows.siblingsOf` asks for `values('obj')`, the parent path itself. `inside('obj')` is false, so that call goes to `outer.values('obj')` and gets `undefined` or the raw scalar. `siblingsOf` then returns `undefined`, so `encoding.read` and `encoding.write` get no siblings even though the field's own value came from the defaulted object. The same mismatch shows up inside `listRows`, `mapRows` and `unionRows`, whose `held()` also substitutes defaults. `values(path)` should return `held()` when `p === path`.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "line",
+   "cause": "`inside` excludes the compound's own path",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    14
+   ],
+   "sources": {
+    "claude": [
+     8,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A readout number row still carries a working set, though every other value row withholds writes from a readout",
+   "where": "packages/routing/src/menus/valueRows.ts:94 (numberRows)",
+   "severity": "low",
+   "scenario": "a `pref.number(..., { readout: true })` leaf drawn in a menu with `values` and `onChange` → the row is `disabled` but its `set` still calls `onChange(path, …)`; any renderer path that calls `set` (typed entry, scrub, a renderer that doesn't gate on `disabled`) writes a readout value. `colorRows`, `stringRows`, `paintRows` and `booleanRows` all drop the write on `readout`; numbers answer the same question the other way.",
+   "fix": [
+    "packages/routing/src/menus/valueRows.ts"
+   ],
+   "size": "line",
+   "cause": "readout not checked before attaching `set`",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "describeRule renders an { in: [...] } list with the AND joiner '+', though in means any-of",
+   "where": "packages/routing/src/eligibility/rule.ts:132 (describeValue)",
+   "severity": "low",
+   "scenario": "`{ capability: { in: ['edits-page', 'edits-anchors'] } }` → `capability:in(edits-page+edits-anchors)`, the same `+` that `{ capability: ['edits-page','edits-anchors'] }` (which requires both) renders as `capability:edits-page+edits-anchors`. An inspector reader is told an OR rule needs both tags; `mode: { in: [...] }` gets the same.",
+   "fix": [
+    "packages/routing/src/eligibility/rule.ts"
+   ],
+   "size": "line",
+   "cause": "array joiner not chosen by the enclosing operator",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Unmounting the most recent selection publisher clears the shared slot instead of falling back to a selection another still-mounted canvas holds",
+   "where": "packages/routing/src/ambient/SelectionContext.tsx:127 (usePublishSelection cleanup)",
+   "severity": "low",
+   "scenario": "two canvases under one provider; A publishes `[n1]`, then B publishes `[n2]` (slot = B's). B unmounts: the slot still equals B's serialization, `held` now holds only A's `[n1]` (≠ B's), so the cleanup publishes `[]`. A never republishes, because its effect keys on its own serialization, which did not change, so the command palette and status bar read an empty selection while A still has `n1` selected, until A's selection next changes. The cleanup should hand the slot to a remaining live publisher (it already has every live one's serialization in `held`, but only the string, not the ids) rather than clear it.",
+   "fix": [
+    "packages/routing/src/ambient/SelectionContext.tsx"
+   ],
+   "size": "function",
+   "cause": "held map keeps serializations, not republishable values",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
     ]
    }
   }
