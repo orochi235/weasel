@@ -140,6 +140,19 @@ describe('useActionsPropResolver', () => {
     warn.mockRestore();
   });
 
+  it('merges onto the registered descriptor, not the wrapped copy the registry lists, and leaves it be', () => {
+    const run = () => {};
+    const withForm = { ...action('tool.sides', 'Adjust sides'), params: { fields: [] }, invoker: { kind: 'immediate', run } } as unknown as Action;
+    const { reg } = mount({ 'tool.sides': { label: 'Sides' } }, withForm);
+    const register = vi.spyOn(reg(), 'register');
+    const entry = reg().reflection!.entries().find((e) => e.key === 'tool.sides')!;
+    expect(entry.live.value.label).toBe('Sides');
+    expect((entry.live.value.invoker as { run: unknown }).run).toBe(run);
+    const off = reg().register(action('unrelated', 'U'));
+    expect(register).toHaveBeenCalledTimes(1);
+    off();
+  });
+
   it('registers a full entry whose id differs from its slot under the slot, and leaves it be', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const full = action('elsewhere', 'Mine');
