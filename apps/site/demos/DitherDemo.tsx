@@ -166,9 +166,12 @@ export function DitherDemo() {
       })
       .catch(() => {
         if (!live) return;
-        const canvas = out.current;
-        if (canvas) canvas.width = canvas.height = 0;
         setExported(null);
+        const canvas = out.current;
+        if (!canvas) return;
+        canvas.width = canvas.height = 0;
+        canvas.style.removeProperty('--print-w');
+        canvas.style.removeProperty('--print-h');
       });
     return () => { live = false; };
   }, [scene, version, printGrid, method, threshold, crisp]);
