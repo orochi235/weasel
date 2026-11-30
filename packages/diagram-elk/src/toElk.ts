@@ -108,8 +108,11 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
   }
   const transposed = minimumTransposed(layoutOptions);
   const inherited = inheritedOf(layoutOptions);
+  const ordered = clusters.some((g) => g.ordered !== undefined);
   const boxOf = (g: GraphCluster): ElkNode => {
     const children = [...clusters.filter((c) => parentOf.get(c.id) === g.id).map(boxOf), ...(leaves.get(g.id) ?? [])];
+    if (g.ordered !== undefined) inOrder(children, g.ordered.map((id) => elkIdOf.get(id)));
+    else if (ordered) for (const child of children) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
     // A cluster holding nothing is a leaf to ELK, which reads a leaf's minimum the right way round.
     const own = clusterOptions(g, transposed && children.length > 0);
     return { id: elkIdOf.get(g.id)!, layoutOptions: { ...inherited, ...own }, children };
@@ -130,10 +133,13 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     };
   });
 
+  const top = [...clusters.filter((g) => parentOf.get(g.id) === undefined).map(boxOf), ...(leaves.get(undefined) ?? [])];
+  if (ordered) for (const child of top) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
   const root: ElkNode = {
     id: 'root',
-    layoutOptions,
-    children: [...clusters.filter((g) => parentOf.get(g.id) === undefined).map(boxOf), ...(leaves.get(undefined) ?? [])],
+    // ELK fails reading model order from a compound node's own options, so the root's carry it for every ordered cluster.
+    layoutOptions: ordered ? { ...MODEL_ORDER, ...layoutOptions } : layoutOptions,
+    children: top,
     edges: elkEdges,
   };
   return { root, index };
@@ -173,6 +179,23 @@ function inheritedOf(options: Readonly<Record<string, string>>): Record<string, 
   const rootOnly = /(^|\.)(json\.\w+|shapeCoords|edgeCoords|hierarchyHandling)$/;
   const held = /(^|\.)(spacing|nodePlacement)\./;
   return Object.fromEntries(Object.entries(options).filter(([k]) => (separate ? !rootOnly.test(k) : held.test(k))));
+}
+
+/** Members kept in the order a layered layout keeps them across every rank. */
+const MODEL_ORDER = {
+  'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+  'elk.layered.crossingMinimization.forceNodeModelOrder': 'true',
+};
+/** A node outside every ordered cluster, which ELK is free to reorder. */
+const FREE_ORDER = { 'elk.layered.considerModelOrder.noModelOrder': 'true' };
+
+/** `children` sorted in place into the order `ids` gives them, those it leaves out after the rest as they were. */
+function inOrder(children: ElkNode[], ids: readonly (string | undefined)[]): void {
+  const rank = (child: ElkNode) => {
+    const at = ids.indexOf(child.id);
+    return at < 0 ? ids.length : at;
+  };
+  children.sort((a, b) => rank(a) - rank(b));
 }
 
 function clusterOptions(g: GraphCluster, transposed: boolean): Record<string, string> {

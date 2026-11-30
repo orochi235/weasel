@@ -52,6 +52,19 @@ describe('toElk laying clusters out separately', () => {
   });
 });
 
+describe('toElk ordered clusters', () => {
+  it('keeps a reordering cluster\'s members in the order it gives', async () => {
+    const graph = graphOf([node('a', { cluster: 'G' }), node('b', { cluster: 'G' }), node('c'), node('d')], [
+      { id: 'ca', from: 'c', to: 'a' },
+      { id: 'db', from: 'd', to: 'b' },
+    ], [{ id: 'G', members: ['a', 'b'], inset: INSET, ordered: ['b', 'a'] }]);
+    const { root, index } = toElk(graph, elkRootOptions());
+    const laid = await new ELK().layout(root);
+    const x = new Map(laid.children![0]!.children!.map((n) => [index.nodes.get(n.id)!.id, n.x!]));
+    expect(x.get('b')!).toBeLessThan(x.get('a')!);
+  });
+});
+
 describe('toElk cluster minimums', () => {
   for (const algorithm of ['layered', 'org.eclipse.elk.layered', 'mrtree', 'rectpacking']) {
     it(`holds a cluster to its minWidth across x under ${algorithm}`, async () => {
