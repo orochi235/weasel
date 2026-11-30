@@ -1,0 +1,51 @@
+{
+ "run": 78,
+ "area": "editing.actions",
+ "commit": "66c8c2ded3c30ac45a4bb0290e7fd888a881dd06",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-30T16:10:08.366Z",
+ "batches": [
+  {
+   "n": 3,
+   "on": "66c8c2ded3c30ac45a4bb0290e7fd888a881dd06",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/editing/src/actions/lassoSelect/behaviors/selectFromLasso.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] selectFromLasso cancels the whole lasso when the adapter has no getSelection (scour): fixed e0c18365bc",
+     "sha": "e0c18365bc"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour78-editing.actions-b3",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1456,
+     "total": 1456
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.37996300000000005,
+   "minutes": 19.429933333333334
+  }
+ ],
+ "finished": "2026-11-30T17:07:22.628Z",
+ "stopped": true,
+ "relanded": "2026-11-30T17:07:44.487Z"
+}
