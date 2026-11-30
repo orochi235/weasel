@@ -487,6 +487,11 @@ describe('createClock', () => {
       expect(() => createClock({ duration: 100, loop: true, start: 'end' })).toThrow(RangeError);
     });
 
+    it("has no 'end' for a run that never ends, reopened from a position", () => {
+      expect(() => createClock({ start: 'end' }, { elapsed: 500, rate: 0 })).toThrow(RangeError);
+      expect(() => createClock({ start: 'end' }, { elapsed: 50, rate: 0, duration: 100 })).toThrow(RangeError);
+    });
+
     it('is where Reset goes, and gives way to a reopened position', () => {
       const c = createClock({ duration: 100, start: 'end' });
       c.clock.seek(10);
