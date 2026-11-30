@@ -12,8 +12,8 @@ export interface PickAdapter<TPose> {
   getPose(id: string): TPose;
   getNode(id: string): unknown;
   getChildren(parentId: string | null): readonly string[];
-  /** The scene layers, when the adapter has them: a node on one `visible: false` is not painted, so not picked,
-   *  and one on a `locked` layer is out of reach. */
+  /** The scene layers, when the adapter has them, in paint order: a node on one not `visible`
+   *  is not painted, so not picked, and one on a `locked` layer is out of reach. */
   getLayers?(): readonly { id: string; visible: boolean; locked?: boolean }[];
 }
 
@@ -26,8 +26,8 @@ const candidatesOf = createPart((_adapter: object) => new WeakMap<object, PickCa
 /**
  * A source over a bare `SelectAdapter`, for consumers with no `Scene`.
  *
- * The adapter's tree is walked depth-first, parents before children — the
- * same back-to-front order `renderOrderNodes` produces for a single layer.
+ * The adapter's tree is walked depth-first, parents before children, one layer after
+ * another in `getLayers` order — the back-to-front order `renderOrderNodes` produces.
  *
  * A hidden subtree and the children a node consumes are not walked, and a node
  * is locked when it, a node above it, or its layer says so, as `buildSceneTree` paints and
@@ -70,7 +70,9 @@ export function adapterPickSource<TPose>(
     order() {
       const layers = adapter.getLayers?.() ?? [];
       const lockedLayers = new Set(layers.filter((l) => l.locked === true).map((l) => l.id));
-      const out: PickCandidate<TPose>[] = [];
+      const rank = new Map(layers.map((l, i) => [l.id, i]));
+      const byLayer: PickCandidate<TPose>[][] = layers.map(() => []);
+      const elsewhere: PickCandidate<TPose>[] = [];
       const next = new Map<string, PickCandidate<TPose>>();
       const nextLocked = new Set<string>();
       const seen = new Set<string>();
@@ -86,7 +88,8 @@ export function adapterPickSource<TPose>(
           const isLocked = lockedAbove || raw.locked === true
             || (raw.layer !== undefined && lockedLayers.has(raw.layer) && !isPageStructure(raw));
           if (isLocked) nextLocked.add(childId);
-          out.push(node);
+          const at = raw.layer === undefined ? undefined : rank.get(raw.layer);
+          (at === undefined ? elsewhere : byLayer[at]).push(node);
           if (raw.consumesChildren !== true) visit(childId, node, isLocked);
         }
       };
@@ -94,7 +97,7 @@ export function adapterPickSource<TPose>(
       parents = next;
       locked = nextLocked;
       hiddenLayers = new Set(layers.filter((l) => !l.visible).map((l) => l.id));
-      return out;
+      return [...byLayer.flat(), ...elsewhere];
     },
     ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),
     ...(adapter.getLayers || gates.layerIsPainted

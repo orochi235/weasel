@@ -50,6 +50,17 @@ describe('adapterPickSource', () => {
     expect(Object.fromEntries(order.map((n) => [n.id, src.isLocked?.(n)]))).toEqual({ a: true, kid: true, page: false, free: false });
   });
 
+  it('orders candidates back-to-front by layer, as the canvas paints them', () => {
+    const nodes: Record<string, object> = { a: { layer: 'ui' }, b: { layer: 'base' } };
+    const src = adapterPickSource<Pose>({
+      getLayers: () => [{ id: 'base', visible: true }, { id: 'ui', visible: true }],
+      getNode: (id) => nodes[id],
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['a', 'b'] : []),
+    });
+    expect(src.order().map((n) => n.id)).toEqual(['b', 'a']);
+  });
+
   it('walks each node once when the tree reports a cycle', () => {
     const src = adapterPickSource<Pose>({
       getNode: () => ({ layer: 'main' }),
