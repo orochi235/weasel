@@ -37,3 +37,4 @@
 {"area":"core.canvas.renderWorker","commit":"9c4522d63555ec5f264441bcef4cd6a1917eac02","id":"D6","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): warn once, drop the uncloneable value, resend next frame","date":"2026-11-30T23:09:21.997Z"}
 {"area":"core.canvas.renderWorker","commit":"9c4522d63555ec5f264441bcef4cd6a1917eac02","id":"D10","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): forward the scene slot's lod options to the worker","date":"2026-11-30T23:09:22.882Z"}
 {"area":"core.core.layers","commit":"9c4522d63555ec5f264441bcef4cd6a1917eac02","id":"D5","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): tiled layers share one canvas-wide byte budget","date":"2026-11-30T23:09:23.550Z"}
+{"area":"cursor","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D12","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): a px ring keeps chrome weight, like a world-unit ring","date":"2026-11-30T23:09:24.178Z"}
