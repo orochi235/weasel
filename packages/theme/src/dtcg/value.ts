@@ -66,7 +66,7 @@ export function parseTokenValue(type: string, text: string): TokenValue {
   const raw = text.trim();
   if (type === 'cubicBezier') {
     const inner = BEZIER.exec(raw)?.[1] ?? raw;
-    const parts = inner.split(',').map((p) => Number(p.trim()));
+    const parts = inner.split(',').map((p) => (p.trim() === '' ? Number.NaN : Number(p)));
     return parts.length === 4 && parts.every((n) => Number.isFinite(n)) ? parts : raw;
   }
   if (type === 'fontFamily') {
