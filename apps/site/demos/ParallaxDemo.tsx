@@ -17,6 +17,7 @@ interface Pose { x: number; y: number; width: number; height: number }
 
 const W = 600, H = 400;
 const ZOOM_MIN = 0.5, ZOOM_MAX = 3;
+const ZOOM = { min: ZOOM_MIN, max: ZOOM_MAX };
 
 // Every view keeps the stage's bottom edge on world y = H, whatever moved it, so
 // no zoom or pan can sink the ground off the stage.
@@ -154,7 +155,7 @@ function ParallaxDemoInner() {
     });
   };
   const onViewChange = (v: View) => setView(pinGround(v));
-  const zoomTo = (z: number) => onViewChange(zoomAt(view, { x: W / 2, y: H }, z / view.scale.x, { min: ZOOM_MIN, max: ZOOM_MAX }));
+  const zoomTo = (z: number) => onViewChange(zoomAt(view, { x: W / 2, y: H }, z / view.scale.x, ZOOM));
   const playIntro = () => animator.tween({
     from: INTRO_FROM, to: 0, ms: 1400, easing: 'easeOutCubic',
     onTick: (x) => apply(written.current.zoom, x), cancelKey: 'intro',
@@ -197,6 +198,7 @@ function ParallaxDemoInner() {
           scene={scene}
           view={view}
           onViewChange={onViewChange}
+          viewport={{ zoom: ZOOM, touchZoom: ZOOM }}
           selectionOptions={{ mode: 'multiple' }}
           layers={{
             paraSky: { layer: sky, before: 'scene:hills' },
