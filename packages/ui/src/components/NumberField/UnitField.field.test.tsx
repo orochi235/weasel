@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NumberField } from './NumberField';
 import { UnitField } from './UnitField';
+import { Disabled } from '../Disabled';
 
 const none = (): void => {};
 
@@ -65,6 +66,24 @@ describe('UnitField, as NumberField', () => {
       </form>,
     );
     expect(new FormData(container.querySelector('form')!).get('width')).toBe('');
+  });
+
+  it.each([
+    ['disabled', <UnitField key="d" name="width" aria-label="Width" value={2} disabled onChange={none} />],
+    ['disabled for a reason', <UnitField key="r" name="width" aria-label="Width" value={2} disabled disabledReason="Locked." onChange={none} />],
+    ['inside a disabled scope', <Disabled key="s"><UnitField name="width" aria-label="Width" value={2} onChange={none} /></Disabled>],
+  ] as const)('submits nothing while %s', (_, el) => {
+    const { container } = render(<form>{el}</form>);
+    expect(new FormData(container.querySelector('form')!).has('width')).toBe(false);
+  });
+
+  it('still submits its value while read-only', () => {
+    const { container } = render(
+      <form>
+        <UnitField name="width" aria-label="Width" value={2} readOnly onChange={none} />
+      </form>,
+    );
+    expect(new FormData(container.querySelector('form')!).get('width')).toBe('2');
   });
 
   it('calls onBlur after committing what was typed', () => {
