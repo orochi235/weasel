@@ -86,3 +86,16 @@ test('a long code listing grows to its full height, so only the page scrolls', (
   expect(source.maxHeight).toBe('none');
   expect(el?.scrollHeight).toBe(el?.clientHeight);
 });
+
+test.each([0, 40])("a curve lab panel's stage stays inside its border with the stage dragged %ipx wider", (dw) => {
+  el = document.createElement('div');
+  el.className = 'curve-lab-grid';
+  el.style.setProperty('--demo-stage-dw', `${dw}px`);
+  el.innerHTML = '<div class="curve-lab-panel"><div class="curve-lab-panel-title">Bezier</div><div class="ckd-stage"></div></div>';
+  el.querySelector<HTMLElement>('.ckd-stage')!.style.cssText = '--demo-stage-w: 360px; --demo-stage-h: 360px; --demo-stage-min: 120px';
+  document.body.append(el);
+  const panel = el.querySelector('.curve-lab-panel')!.getBoundingClientRect();
+  const stage = el.querySelector('.ckd-stage')!.getBoundingClientRect();
+  expect(stage.width).toBe(360 + dw);
+  expect(panel.width).toBe(stage.width + 2);
+});
