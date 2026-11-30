@@ -1,6 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ExportDemo } from '../ExportDemo';
+import type * as Export from '@weasel-js/export';
+
+const exportRegions = vi.hoisted(() => vi.fn());
+vi.mock('@weasel-js/export', async (actual) => {
+  const real = await actual<typeof Export>();
+  exportRegions.mockImplementation(real.exportRegions);
+  return { ...real, exportRegions };
+});
+
+const { ExportDemo } = await import('../ExportDemo');
 
 describe('ExportDemo', () => {
   beforeEach(() => {
@@ -30,5 +39,30 @@ describe('ExportDemo', () => {
     render(<ExportDemo />);
     fireEvent.click(screen.getByRole('radio', { name: 'Selection' }));
     expect(screen.getByRole('button', { name: 'Export' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('drops the last download when the next export fails', async () => {
+    render(<ExportDemo />);
+    fireEvent.click(screen.getByRole('radio', { name: 'SVG Document' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await screen.findByRole('link', { name: /Download page\.svg/ }, { timeout: 10_000 });
+
+    exportRegions.mockRejectedValueOnce(new Error('no encoder'));
+    fireEvent.click(screen.getByRole('radio', { name: 'PNG Image' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export' })); });
+    expect(screen.getByRole('alert').textContent).toBe('no encoder');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('offers the latest export when an earlier one settles after it', async () => {
+    let finishFirst!: (b: Blob) => void;
+    exportRegions.mockImplementationOnce(() => new Promise<Blob>((r) => { finishFirst = r; }));
+    exportRegions.mockImplementationOnce(async () => new Blob(['<svg/>'], { type: 'image/svg+xml' }));
+    render(<ExportDemo />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export' })); });
+    fireEvent.click(screen.getByRole('radio', { name: 'SVG Document' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export' })); });
+    await act(async () => { finishFirst(new Blob(['png'], { type: 'image/png' })); });
+    expect(screen.getByRole('link').getAttribute('download')).toBe('page.svg');
   });
 });
