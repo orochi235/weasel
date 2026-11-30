@@ -6,36 +6,19 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight (2026-11-30)
 
-- **The kit's loupe moves onto `LensOverlay`, Tasks 0–11 built and reviewed; Mike asked to get it merged
-  (2026-11-30)** (branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`). The plan is
-  `docs/superpowers/plans/2026-11-29-loupe-on-lens-overlay.md` on that branch; its "Decisions" section and Task 11's
-  Step 1 hold the rulings, and each deviation is in its commit body (`git log main..loupe-on-lens`). Next, in order:
-  1. Task 13 (changesets, docs, the weight rerun, delete the plan) and Task 12b (stories). Task 13's changesets also
-     state: a lab that mounts its own `LensOverlay` needs `loupe={false}`; every lab gains Loupe and Eyedropper
-     buttons and, under a host-owned surface, a lent top buffer; the lens passes the wheel through (the old
-     wheel-to-lens case is retired); `<LiteLoupe>` takes density from the nearest themed ancestor. Reword or drop
-     `.changeset/loupe-color-follows-animating-stack.md` and `.changeset/source-loupe-holds-its-source.md`, which name
-     deleted components. Commit `6c8dd3985a`'s body lists a density gap that `de3542da0c` closed.
-  2. A batch with `segmented-after-slot` (and `list-cuts` if it is ready): `npm run test:fleet -- HEAD --since <green
-     sha>` first, since this branch has had no suite-sized run since `48d25113e6`, then `npm run test:batch`. Green,
-     `main` fast-forwards. Pushing needs Mike's OK.
-  3. After the merge, Task 12's outside consumers: agnew `apps/lab/src/ArtLoupe.tsx` and transom
-     `src/lightbox/Loupe.tsx`. They pin weasel from npm, so the merge doesn't break them until they upgrade. A session
-     inside a weasel worktree may not be able to write there.
+- **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:
+  - Task 12's outside consumers: agnew `apps/lab/src/ArtLoupe.tsx` becomes a `<LensRegion source>` inside its
+    `<Lab>`, or `<LiteLoupe>` without one; transom `src/lightbox/Loupe.tsx` becomes
+    `<LiteLoupe source={createPixelSource(...)}>`. They pin weasel from npm, so nothing breaks until they upgrade; run
+    each against this checkout and typecheck it.
+  - Not seen in a browser by a person: the default lab loupe over a canvas stack, a DOM trial, and a WebGL canvas, and
+    the lite loupe placed outside its host. Every `labkit/Loupe/*` story was screenshotted headless (wall zone
+    `weasel`); the parked-lens coordinates in `LensOverlay.stories.tsx` fit a lab body about 900 px wide.
   - Rulings made in this arc (2026-11-30), my calls: `SceneCanvas` gained `testHook` (the lens canvas opts out of
     `__weaselTest`); the trial eyedropper is a dispatcher action contributed to every camera, Orbit included;
     `watchDevicePixelRatio` moved to `@weasel-js/react`, core re-exporting it; the lite loupe portals through
-    `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev.
-  - Typecheck is refused locally by a hook; agents send it as `onto do --kind typecheck`, and `typecheck:packages`
-    there takes directory names (`labkit`, `ui ui-logic`), not `@weasel-js/…`. Write a multi-file `onto do` command
-    into a bash script: zsh passes the file list as one argument.
-
-- **`SegmentedBar`'s per-item `after` slot is built and fleet-green** (branch `segmented-after-slot`, worktree
-  `.worktrees/segmented-after-slot`), with `packages/ui/docs/concepts.md`, a primer for building UIs on the kit. Mike
-  asked for composition over a compound-strip control (2026-11-29): `[queue { delve | fix } | history]` is two
-  `SegmentedBar`s, the inner one in the outer item's `after`, and the concepts doc leads with that principle. The run
-  passed on `dba10444a4`; the one commit after it is Markdown. Ready for the next batch. Known gaps, not filed: an
-  icon-only segment inside a cell gets text padding, and the slot on a curved `Along` row is unchecked.
+    `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
+    opens a lab's loupe with lenses parked.
 
 - **The test-gate rework is unfinished on `test-ledger`** (branch only: its worktree is gone; session
   `test-ledger-39`, which stopped at a usage limit; a fresh session picks it up). What is left is in that branch's `HANDOFF.md`, "test-ledger

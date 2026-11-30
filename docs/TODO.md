@@ -494,7 +494,9 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   browser. Measured in Chromium 2026-10-13, three text segments, each variant at `md` and `sm`:
   every segment sits inside its track at one height, none clips its label, and a focused segment
   draws a 2px outline, so nothing measured is known to be off. Since then `minimal` takes its font
-  size from `size`, where both sizes drew at the `sm` font; nobody has looked at its `md`.
+  size from `size`, where both sizes drew at the `sm` font; nobody has looked at its `md`. The per-item `after`
+  slot (2026-11-30) adds two: an icon-only segment inside a cell gets text padding, and the slot on a curved
+  `Along` row is unchecked.
   Closes when the maintainer has looked at every variant at `md` and `sm` in a browser and called it
   done.
 
