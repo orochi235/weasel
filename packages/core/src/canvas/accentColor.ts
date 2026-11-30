@@ -42,7 +42,7 @@ function themeChanged(r: MutationRecord): boolean {
 
 const isSheet = (n: Node): boolean => n.nodeName === 'STYLE' || n.nodeName === 'LINK';
 
-/** Whether `r`, under `<head>`, added, removed, rewrote or repointed a stylesheet. */
+/** Whether `r` added, removed, rewrote or repointed a stylesheet. */
 function sheetChanged(r: MutationRecord): boolean {
   if (r.type === 'characterData') return r.target.parentNode !== null && isSheet(r.target.parentNode);
   if (isSheet(r.target)) return true;
@@ -60,45 +60,59 @@ function themeScopeOf(el: Element): Element[] {
   return out;
 }
 
+const sameNodes = (a: readonly Node[], b: readonly Node[]): boolean =>
+  a.length === b.length && a.every((n, i) => n === b[i]);
+
+const ATTRS = { attributes: true, attributeOldValue: true } as const;
+const SHEETS = {
+  childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href', 'media', 'disabled'],
+} as const;
+
 /**
  * Hear that the colors read off an element may have changed: an attribute a selector could match
  * changing on it or anything above it, a custom property or `color-scheme` set in an inline `style` there, a
- * `<style>` or `<link>` added to, removed from, rewritten or repointed in `<head>`, or the system color
- * scheme flipping, across the shadow roots it sits in. `el` is read when this is called and, while it
- * answers none, at each attribute change in the document, which is watched whole until then. Not heard: a rule changed through the CSSOM (`insertRule`, `adoptedStyleSheets`) and
- * a `<link>` finishing its load. Returns the stop.
+ * `<style>` or `<link>` added, removed, rewritten or repointed in `<head>` or in a shadow root it sits in,
+ * the element itself replaced or moved under other ancestors, or the system color scheme flipping.
+ * `el` is reread at each change to the document's tree; while it answers none, the whole document's
+ * attributes are watched. Not heard: a rule changed through the CSSOM (`insertRule`, `adoptedStyleSheets`)
+ * and a `<link>` finishing its load. Returns the stop.
  */
 export function watchThemeOf(el: () => Element | null | undefined, fn: () => void): () => void {
   if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return () => {};
-  const attrs = { attributes: true, attributeOldValue: true } as const;
-  let target = el() ?? null;
-  const watchScope = (of: Element) => { for (const node of themeScopeOf(of)) observer.observe(node, attrs); };
-  const observer = new MutationObserver((records) => {
-    let heard: (r: MutationRecord) => boolean = themeChanged;
-    if (target === null) {
-      // Watching the whole document: keep the records on the element's scope, once it has mounted, else the root's.
-      target = el() ?? null;
-      const scope = new Set<Node>(target ? themeScopeOf(target) : [document.documentElement]);
-      heard = (r) => scope.has(r.target) && themeChanged(r);
-      if (target) {
-        observer.disconnect();
-        watchScope(target);
-      }
-    }
-    if (records.some(heard)) fn();
+  // The element's scope, or null while there is no element and the whole document is watched.
+  let scope: Element[] | null = null;
+  let watching = false;
+  const attrs = new MutationObserver((records) => {
+    const was = scope;
+    const moved = rescope();
+    const within = new Set<Node>(was ?? scope ?? [document.documentElement]);
+    if (moved || records.some((r) => within.has(r.target) && themeChanged(r))) fn();
   });
-  if (target) watchScope(target);
-  else observer.observe(document.documentElement, { ...attrs, subtree: true });
-  const sheets = new MutationObserver((records) => {
-    if (records.some(sheetChanged)) fn();
+  const tree = new MutationObserver((records) => {
+    if (rescope() || records.some(sheetChanged)) fn();
   });
-  if (document.head) sheets.observe(document.head, {
-    childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href', 'media', 'disabled'],
-  });
+  /** Watch the scope `el()` answers now; whether it differs from the one watched, so colors may have changed. */
+  function rescope(): boolean {
+    const target = el() ?? null;
+    const next = target ? themeScopeOf(target) : null;
+    if (watching && (next === null ? scope === null : scope !== null && sameNodes(next, scope))) return false;
+    watching = true;
+    const was = scope;
+    scope = next;
+    attrs.disconnect();
+    tree.disconnect();
+    if (scope) for (const node of scope) attrs.observe(node, ATTRS);
+    else attrs.observe(document.documentElement, { ...ATTRS, subtree: true });
+    tree.observe(document.documentElement, { childList: true, subtree: true });
+    if (document.head) tree.observe(document.head, SHEETS);
+    for (const node of scope ?? []) if (node.parentNode instanceof ShadowRoot) tree.observe(node.parentNode, SHEETS);
+    return was !== null || scope !== null;
+  }
+  rescope();
   const stopScheme = watchColorScheme(fn);
   return () => {
-    observer.disconnect();
-    sheets.disconnect();
+    attrs.disconnect();
+    tree.disconnect();
     stopScheme();
   };
 }

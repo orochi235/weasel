@@ -179,4 +179,47 @@ describe('watchThemeOf', () => {
     stop();
     el.remove();
   });
+
+  it('follows the element when it is replaced by one under other ancestors', async () => {
+    const first = document.createElement('div');
+    const el = document.createElement('div');
+    first.append(el);
+    document.body.append(first);
+    const ref: { current: Element | null } = { current: el };
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => ref.current, fn);
+    const second = document.createElement('div');
+    const next = document.createElement('div');
+    second.append(next);
+    document.body.append(second);
+    el.remove();
+    ref.current = next;
+    await Promise.resolve();
+    const heard = fn.mock.calls.length;
+    second.setAttribute('data-wzl-mode', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(heard + 1);
+    first.setAttribute('data-wzl-mode', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(heard + 1);
+    stop();
+    first.remove();
+    second.remove();
+  });
+
+  it('hears a stylesheet rewritten inside a shadow root the element sits in', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    const sheet = document.createElement('style');
+    const el = document.createElement('div');
+    root.append(sheet, el);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    sheet.textContent = ':host { --wzl-accent: #f00; }';
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    stop();
+    host.remove();
+  });
 });
