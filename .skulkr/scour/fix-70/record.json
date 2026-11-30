@@ -1,0 +1,87 @@
+{
+ "run": 70,
+ "area": "apps.site.demos.part3_1",
+ "commit": "7ec870b44856056c08631afdfc794fa7d297b3c7",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T02:38:22.870Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7ec870b44856056c08631afdfc794fa7d297b3c7",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/LabLoupeDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/LayoutDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/LoupeDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/LoupeModelDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] ForeignGl never recovers from a lost WebGL context (scour): fixed 1b372c62c4",
+     "sha": "1b372c62c4"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] LayoutDemo's pose ledger walks only one level below the roots (scour): fixed b617bf4e44",
+     "sha": "b617bf4e44"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] LoupeDemo's mode and scale controls drift from the lens's own ring, and toggling edit-through undoes it (scour): fixed d74810c615",
+     "sha": "d74810c615"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] A sideways-only wheel shrinks LoupeModelDemo's factor (scour): fixed 39434d85cd",
+     "sha": "39434d85cd"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour70-apps.site.demos.part3_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 18,
+     "total": 18
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8748575999999999,
+   "minutes": 7.047
+  }
+ ]
+}
