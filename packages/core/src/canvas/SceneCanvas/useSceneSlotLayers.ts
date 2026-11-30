@@ -5,6 +5,7 @@
  */
 import { useMemo } from 'react';
 import { useLatest, useStableByContent } from '@weasel-js/react';
+import { getOwn } from '@weasel-js/registry';
 import type { PaintOverrides } from '../paintOverrides';
 import type { Node, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -82,7 +83,7 @@ function useTilesByContent(
   const stable = useStableByContent(tiles, sameTiles);
   return useMemo(() => stable && Object.fromEntries(Object.entries(stable).map(([key, opts]) => [
     key,
-    opts.bounds ? { ...opts, bounds: () => latest.current?.[key]?.bounds?.() ?? null } : opts,
+    opts.bounds ? { ...opts, bounds: () => (latest.current && getOwn(latest.current, key))?.bounds?.() ?? null } : opts,
   ])), [stable, latest]);
 }
 
@@ -90,7 +91,10 @@ function sameTiles(a: Readonly<Record<string, TileOptions>> | undefined, b: Read
   if (!a || !b) return a === b;
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return false;
-  return keys.every((key) => b[key] !== undefined && sameTileOptions(a[key], b[key]));
+  return keys.every((key) => {
+    const y = getOwn(b, key);
+    return y !== undefined && sameTileOptions(a[key]!, y);
+  });
 }
 
 /** Every field the same value, with `bounds` compared only by whether it is given. */
