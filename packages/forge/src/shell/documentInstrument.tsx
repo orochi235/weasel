@@ -59,7 +59,10 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
       : {}),
     ...(timeline
       ? {
-          clock: (c: unknown) => clockSpecOf(timeline(storyConfig(c))),
+          clock: (c: unknown) => {
+            const spec = timeline(storyConfig(c));
+            return spec ? clockSpecOf(spec) : null;
+          },
           chrome: [{ id: 'fg-transport', region: 'status', render: (c) => <TrialTransport trialId={c.trialId} className="fg-transport" /> }],
         }
       : {}),

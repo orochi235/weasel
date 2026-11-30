@@ -5,8 +5,6 @@ import { toolIdsOf, type GestureBinding, type ToolEntry } from '@weasel-js/routi
 import { BUILTIN_TOOL_IDS, type BuiltinToolId } from './props';
 import { setOwn, getOwn } from '@weasel-js/registry';
 
-const warnedUnbuildable = new WeakSet<Tool>();
-
 /** The patch form of `<SceneCanvas tools>`: per id, `true` mounts that
  *  built-in, `false` leaves it out, and a tool adds or replaces one. */
 export type ToolsPatch = Record<string, Tool | true | false>;
@@ -29,7 +27,7 @@ export interface ResolveToolRegistryArgs {
   insertBuilds?: (kind: string) => boolean;
   /** Whether to warn about a patch entry that is probably a mistake. */
   dev?: boolean;
-  /** The patch warnings already given, by message, so a caller resolving on every render says each once. */
+  /** The warnings already given, by message, so a caller resolving on every render says each once. */
   warned?: Set<string>;
 }
 
@@ -70,10 +68,7 @@ export function resolveToolRegistry(args: ResolveToolRegistryArgs): Record<strin
     const tool = typeof patched === 'object' ? patched
       : args.offered && Object.hasOwn(args.offered, id) ? args.offered[id]! : own;
     if (args.insertBuilds && insertsNothing(tool, args.insertBuilds)) {
-      if (dev && !warnedUnbuildable.has(tool)) {
-        warnedUnbuildable.add(tool);
-        console.warn(`[SceneCanvas] tool "${id}" is left out: no insert factory on this canvas builds the kind it inserts`);
-      }
+      if (dev) warn(`[SceneCanvas] tool "${id}" is left out: no insert factory on this canvas builds the kind it inserts`);
       // `defaultTools` naming it mounted it among the built-ins above.
       if (Object.hasOwn(registry, id)) delete registry[id];
       leftOut.add(id);

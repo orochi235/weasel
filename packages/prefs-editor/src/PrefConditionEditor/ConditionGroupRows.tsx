@@ -13,17 +13,25 @@ const rowKeys = (count: number): number[] => Array.from({ length: count }, () =>
 
 /**
  * A key for each of `count` rows that stays with its row when one before it is removed, so a control's draft and
- * focus stay with their condition. `drop(i)` is called as row `i` is removed; any other change in count keeps the
- * first keys and mints the rest.
+ * focus stay with their condition. `drop(i)` is called as row `i` is asked to be removed: its key goes only once the
+ * count falls by one, so a parent that turns the removal down keeps every key where it was. Any other change in count
+ * keeps the first keys and mints the rest.
  */
 function useRowKeys(count: number): { keys: readonly number[]; drop(i: number): void } {
   const [keys, setKeys] = useState(() => rowKeys(count));
+  const [dropping, setDropping] = useState<{ index: number; of: readonly number[] } | null>(null);
+  const drop = (i: number): void => setDropping({ index: i, of: keys });
   if (keys.length !== count) {
-    const next = keys.length > count ? keys.slice(0, count) : [...keys, ...rowKeys(count - keys.length)];
+    const next = dropping && dropping.of === keys && count === keys.length - 1
+      ? keys.filter((_, j) => j !== dropping.index)
+      : keys.length > count ? keys.slice(0, count) : [...keys, ...rowKeys(count - keys.length)];
     setKeys(next);
+    if (dropping) setDropping(null);
     return { keys: next, drop: () => {} };
   }
-  return { keys, drop: (i) => setKeys(keys.filter((_, j) => j !== i)) };
+  // The count held, so a removal asked for was turned down.
+  if (dropping && dropping.of !== keys) setDropping(null);
+  return { keys, drop };
 }
 
 const QUANTIFIERS = (Object.keys(QUANTIFIER_LABEL) as Quantifier[]).map((value) => ({ value, label: QUANTIFIER_LABEL[value] }));
