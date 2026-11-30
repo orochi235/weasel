@@ -32,7 +32,7 @@ export interface PickReach {
  */
 export function trimmedOutline(local: Path, world: Path, pose: unknown, trim: StrokeTrim): TrimmedOutline {
   // A rect goes through as a polygon: a mirrored rect would come out restarted.
-  const drawn = poseFrameOf(pose) === null ? world : pathThroughPoseFrame(asPolygonPath(local), pose);
+  const drawn = poseFrameOf(pose) === null && local.kind !== 'rect' ? world : pathThroughPoseFrame(asPolygonPath(local), pose);
   return { drawn, span: trimSpan(local, trim) };
 }
 
