@@ -13,6 +13,8 @@ import { buildSceneLayers, type SceneSlotConfig } from '../buildSceneLayer';
 import type { HierarchicalAdapter } from '../buildSceneTree';
 import { isCustomEntry, type LayersMap, type SceneSlotLayers } from '../layerSlots';
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
+import { createSceneTileSources } from '../reach/tileDamage';
+import { defaultPaintBounds } from '../defaultDrawOne';
 import { useSceneLayersKey } from '../useSceneLayersKey';
 import type { LodState } from '../lod/lodState';
 import type { TileOptions } from 'core/layers/tiles';
@@ -45,17 +47,27 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   const { slot, scene, adapter, alphaFor, paintOverrides, boundsOf, previewIds, lodState } = args;
   const tiles = useTilesByContent(args.tiles);
 
+  const own = slot && !isCustomEntry(slot) ? slot as SceneSlotConfig<Node<TData, TLayer, TPose>, TPose> : null;
+  const paintBounds = own?.paintBounds ?? defaultPaintBounds;
+  const toPose = own?.toPose;
+  // Kept apart from the wiring so a new `alphaFor` or override does not box the whole scene again.
+  const tiled = own?.tiles !== undefined || tiles !== undefined;
+  const tileSources = useMemo(
+    () => (tiled ? createSceneTileSources(scene, paintBounds, toPose) : undefined),
+    [tiled, scene, paintBounds, toPose],
+  );
+
   const config = useMemo(() => {
-    if (!slot || isCustomEntry(slot)) return slot;
-    const own = slot as SceneSlotConfig<Node<TData, TLayer, TPose>, TPose>;
+    if (!own) return slot;
     return wireSceneSlotToScene(
       tiles ? { ...own, tiles: { ...own.tiles, ...tiles } } : own,
       scene,
       alphaFor,
       paintOverrides,
       lodState,
+      tileSources,
     );
-  }, [slot, alphaFor, scene, paintOverrides, lodState, tiles]);
+  }, [slot, own, alphaFor, scene, paintOverrides, lodState, tiles, tileSources]);
 
   const sceneLayersKey = useSceneLayersKey(adapter);
   const layers = useMemo<SceneSlotLayers | undefined>(() => {
