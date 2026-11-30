@@ -81,6 +81,72 @@
    "at": "2026-11-26T23:44:53.743Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.5919554000000002,
+   "minutes": 3.0875,
+   "at": "2026-11-30T22:45:59.990Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.3018154,
+   "minutes": 3.9427166666666666,
+   "at": "2026-11-30T22:49:58.850Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8258144000000001,
+   "minutes": 2.4173833333333334,
+   "at": "2026-11-30T22:52:25.908Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.7637426,
+   "minutes": 2.2408,
+   "at": "2026-11-30T22:54:40.682Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.7909884,
+   "minutes": 2.280683333333333,
+   "at": "2026-11-30T22:56:58.043Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.3496222,
+   "minutes": 4.361116666666666,
+   "at": "2026-11-30T23:01:20.023Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -360,7 +426,246 @@
      5
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Release and point actions deliver to a widget taken off the HUD since the press",
+   "where": "packages/hud/src/tool.ts:85 (releaseAction), packages/hud/src/tool.ts:140 (pointAction)",
+   "severity": "medium",
+   "scenario": "a press lands on a kit button; between `down` and the release (the press handler, a timer, or a React effect) the consumer calls `hud.remove(button)`, which disposes it. The click arrives with the affordance captured at press time and `hud.release` sends `{ type: 'up' }` to the disposed widget, which can run its click handler after disposal. Same for a `doubleclick`/`longpress`/`contextmenu` resolved from a stale affordance. `hud.drag` checks `live(widget, hud)` before every `move`/`up`, and the open-press sweep checks `onHud`, so the HUD answers \"does a removed widget still hear the pointer\" both ways. Expected: release and the point actions skip a widget for which `live(widget, payload.hud)` is false (release still calls `presses.closed`).",
+   "fix": [
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "function",
+   "cause": "missing liveness check on the click/point paths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     6,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "useHud never attaches when the ref is still empty on the effect's first run",
+   "where": "packages/hud/src/react/useHud.ts:28 (useHud)",
+   "severity": "low",
+   "scenario": "the HUD owner renders `<SceneCanvas ref={ref}>` conditionally (for example after data loads, or behind a Suspense boundary that resolves later). On the first effect run `canvasRef.current` is null, so the effect returns. When the canvas mounts later, `hud`, `canvasRef` (the same object) and `attachOptions` are all unchanged, so the effect never runs again and the HUD is never attached. The doc says it \"attaches in an effect after the canvas ref populates\", which reads as if it waits for the ref. Expected: either attach once the ref fills in (for example a callback ref or a state flag), or document that the canvas must mount in the same commit as the hook's first effect.",
+   "fix": [
+    "packages/hud/src/react/useHud.ts"
+   ],
+   "size": "function",
+   "cause": "ref read once in an effect whose deps can't change when the ref fills in",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "claude": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Unwatching on contribution detach discards pending press sweeps, so pressed widgets stay lit",
+   "where": "packages/hud/src/openPresses.ts:72 (watch's unwatch), packages/hud/src/tool.ts:213 (createHudContribution attach)",
+   "severity": "low",
+   "scenario": "a long-press spends a press on a stepper chip (its `up` never comes), and the finger lifts. `pointerup` schedules the sweep on a 0 ms timeout. In that same task the canvas unmounts or the contribution is replaced (`useHudContribution`'s memo changes when the theme changes, which re-attaches). The unwatch clears the pending timeout and nothing else sends `cancel`, so the chip stays pressed and a held stepper keeps repeating on the HUD, which outlives the attachment. The same happens to any press still open at detach. Expected: on unwatch, send `cancel` to the presses this window still holds open (as the blur sweep does), rather than dropping them.",
+   "fix": [
+    "packages/hud/src/openPresses.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "function",
+   "cause": "teardown clears the timers without closing what they would have closed",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11
+   ],
+   "sources": {
+    "claude": [
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A focused widget that becomes hidden keeps HUD focus, so IME text, the accessibility mirror and the live region still go to it",
+   "where": "packages/hud/src/textInputHost.ts:105 (onUpdate / onEnd / onInput via target())",
+   "severity": "medium",
+   "scenario": "a HUD text row is editing (the hidden `<input>` holds DOM focus) and the app hides its widget with `setHidden(true)` (a menu or window closed from code). Nothing in `hud.ts` blurs on hide. `domFocus.liveFocused` drops focus only on the next key that reaches `onKeyDown`, and an IME's keys are keyCode 229, which `imeKey` filters out before `on.keydown`. So a Japanese/Chinese composition, or a character from the platform's emoji picker, goes through `target()` to `compose`/`insert` on the hidden widget's edit. Meanwhile `mirrorFocusedTree` keeps the hidden widget's tree in the DOM with the canvas's `aria-activedescendant` pointing into it. The expected result: once its widget hides, the edit stops getting text and the mirror clears, as `isFocusable` (`!w.hidden`) says it should.",
+   "fix": [
+    "packages/hud/src/textInputHost.ts",
+    "packages/hud/src/accessibleMirror.ts",
+    "packages/hud/src/hud.ts"
+   ],
+   "size": "function",
+   "cause": "focus liveness is checked lazily, only on the keydown/keyup path",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Clearing the accessibility mirror restores the canvas's aria-owns / aria-activedescendant from a snapshot taken at attach, so it overwrites any change the host made to them later",
+   "where": "packages/hud/src/accessibleMirror.ts:66 (mirrorFocusedTree, restore in clear)",
+   "severity": "low",
+   "scenario": "the host sets its own `aria-owns` or `aria-activedescendant` on the canvas after `attachHud` (for example, owning a popup it opened). The next time the focused widget changes, loses its tree, or the HUD detaches, `clear()` writes back the values read at attach time, erasing the host's attribute. Also, while a mirror is up, `aria-owns` is set to `ownOwns + root.id` from the old snapshot, dropping whatever the host added since.",
+   "size": "function",
+   "cause": "host attributes snapshotted once instead of removing only the mirror's own token",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A printable key that the focused text-editing widget declines runs as a canvas shortcut and is also typed into the edit",
+   "where": "packages/hud/src/textInputHost.ts:116 (onInput), packages/hud/src/domFocus.ts:42 (onKeyDown)",
+   "severity": "low",
+   "scenario": "while a widget's `textInput` edit runs, the hidden input holds DOM focus. A key the widget's `onKey` returns `false` for is not `preventDefault`ed, so per `Widget.onKey` it falls through to the dispatcher's key bindings; the browser also inserts the character into the hidden input, and `onInput` hands it to `textInput.insert`. One key press does two things: e.g. `v` switches tool and inserts \"v\".",
+   "fix": [
+    "packages/hud/src/textInputHost.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "function",
+   "cause": "the hidden input's default text insertion is not tied to whether the key fell through",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "openPresses keeps the last pointerdown's window and pointer id indefinitely, so a press with no watched pointerdown inherits stale ones",
+   "where": "packages/hud/src/openPresses.ts:51 (createOpenPresses, down)",
+   "severity": "low",
+   "scenario": "`down` is set on every watched `pointerdown` and cleared only on unwatch. A `hud.press` that no watched `pointerdown` preceded (the case the `Press` doc says leaves window and pointer unknown) instead records the previous press's `pointerId` and window, so a release of the real pointer does not sweep it, and a stuck button stays lit until a window blur.",
+   "size": "line",
+   "cause": "`down` not cleared once the press it belongs to is recorded or its pointer ends",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "claude": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "glyphCommands drops a shape's or group's opacity attribute",
+   "where": "packages/hud/src/glyph.ts:128 (frameFor)",
+   "severity": "low",
+   "scenario": "a glyph body with `<g opacity=\"0.4\">…</g>` or `<path opacity=\"0.5\" …/>`: `frameFor` copies only `INHERITED` attributes and `shapeCommands` reads only `fill-opacity`/`stroke-opacity`, so the element draws at full alpha where `<Icon>` in the DOM draws it faded. No icon in `packages/icons` uses `opacity=` today, so only a consumer registry reaches it.",
+   "fix": [
+    "packages/hud/src/glyph.ts"
+   ],
+   "size": "function",
+   "cause": "non-inherited `opacity` never applied as group alpha",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The accessibility mirror never marks the root node as the active descendant",
+   "where": "packages/hud/src/accessibleMirror.ts:21 (activeIn)",
+   "severity": "low",
+   "scenario": "a widget whose `accessibleTree.read()` returns a root with `active: true` (e.g. a single-node tree, or a list where the container itself has the keyboard) gets no `aria-activedescendant` on the canvas. `activeIn` only tests children, so the active root is ignored and the canvas's own value is restored.",
+   "size": "line",
+   "cause": "recursion starts at children, skips root",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Pressing a modifier key alone after a pointer press turns on the focus ring",
+   "where": "packages/hud/src/domFocus.ts:46 (wireFocus → onKeyDown)",
+   "severity": "low",
+   "scenario": "the user clicks a focusable widget, which focuses it with `visible: false`, so no ring shows. They then press Shift or Cmd to start a Shift-click, or hit a Cmd-Z shortcut. `onKeyDown` runs `hud.focus(f, { visible: true })` for any key, so the ring appears. `HudDrawCtx.focusVisible` says it follows `:focus-visible`, and browsers do not switch to focus-visible on a modifier-only press or a Ctrl/Meta/Alt chord. This ordinary sequence leaves a keyboard ring on a widget the user is driving with the pointer.",
+   "size": "line",
+   "cause": "any keydown counts as keyboard modality",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
   }
  ],
- "lines": 2269
+ "lines": 2269,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "a254a566143356220823a18baeb4fe84125e793b"
+  }
+ ],
+ "reviewAt": "a254a566143356220823a18baeb4fe84125e793b"
 }
