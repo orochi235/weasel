@@ -94,6 +94,11 @@ describe("useScenePickers, geometry.picking: 'pixels'", () => {
     expect(pick.routedTo('gone', 50, 50)).toEqual(['back']);
   });
 
+  it('reads the frame for a view id on a canvas with no view registry, which asks with the surface camera', () => {
+    const pick = harness({ paint: [['back', { x: 0, y: 0, width: 100, height: 100 }], ['front', { x: 0, y: 0, width: 10, height: 10 }]] });
+    expect(pick.routedTo('inset', 50, 50)).toEqual(['back']);
+  });
+
   it('finds what was painted at the point, not what the poses cover', () => {
     // Both poses cover (50, 50); only `back` painted there.
     const pick = harness({ paint: [['back', { x: 0, y: 0, width: 100, height: 100 }], ['front', { x: 0, y: 0, width: 10, height: 10 }]] });
@@ -156,8 +161,6 @@ describe("useScenePickers, geometry.picking: 'pixels'", () => {
     expect(pick(50, 50, { scale: { x: 1, y: 1 }, layerIsPainted: () => true })).toEqual(['back', 'front']);
     expect(pick(50, 50, { scale: { x: 3, y: 3 } })).toEqual(['back', 'front']);
     expect(pick(50, 50, { scale: { x: 1, y: 1 }, x: 0, y: 0 })).toEqual([]);
-    // A declared view reads its own drawing, not the surface's id frame, whatever its camera.
-    expect(pick(50, 50, { scale: { x: 1, y: 1 }, x: 0, y: 0, viewId: 'inset' })).toEqual(['back', 'front']);
   });
 
   it('draws one frame past the last node it finds', () => {

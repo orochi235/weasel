@@ -373,7 +373,7 @@ function askedOwnView(
   view: PickView | null | undefined, own: Pick<PickView, 'scale' | 'x' | 'y'>, registry: Pick<ViewRegistry, 'get'> | null,
 ): boolean {
   if (!view) return true;
-  if (view.viewId != null && (!registry || registry.get(view.viewId))) return false;
+  if (view.viewId != null && registry?.get(view.viewId)) return false;
   if (view.alphaOf || view.layerIsPainted) return false;
   return view.scale.x === own.scale.x && view.scale.y === own.scale.y
     && (view.x === undefined || view.x === own.x) && (view.y === undefined || view.y === own.y);
