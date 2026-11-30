@@ -511,6 +511,11 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
 
+- **(P3) [agent] The HUD's list widget draws no cuts.** `ItemList` splits its rows into groups with cuts (bars a
+  drag or a key moves, model in `packages/ui-logic/src/cuts.ts`); `packages/hud/src/widgets/list/` lays its rows
+  out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
+  (2026-11-30). Closes when the HUD list takes `cuts` and draws, drags and keys them from the same model.
+
 ### WeaselDraw app follow-ups (defer)
 
 - **(P3) [maintainer] draw's SVG Save drops the measurements.** A saved file keeps paper size, title, groups,
