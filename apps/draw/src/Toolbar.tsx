@@ -78,9 +78,10 @@ export function Toolbar({
   // the buttons do — `copy` is wrapped rather than passed raw so the Paste
   // button's enabled state updates on the keyboard route too.
   const clipboardDep = useMemo<ClipboardDep>(() => ({
-    copy: () => {
-      clipboard.copy();
+    copy: (ids) => {
+      const copied = clipboard.copy(ids);
       setClipboardEmpty(clipboard.isEmpty());
+      return copied;
     },
     paste: clipboard.paste,
     isEmpty: clipboard.isEmpty,
