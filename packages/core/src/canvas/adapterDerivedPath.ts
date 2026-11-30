@@ -42,6 +42,7 @@ export function adapterDerivedPathOf<TPose>(
       node: node as Node<unknown, string, TPose>,
       pose: poseOf(id),
       get path(): Path | null { return pathOf(id); },
+      get children(): readonly (DerivedDep<TPose> | undefined)[] { return childrenOf(id).map(depOf); },
     };
   };
   const pathOf = (id: string): Path | null => {
