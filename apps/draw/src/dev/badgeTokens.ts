@@ -145,19 +145,19 @@ export const KIND_BADGE_PROPS: Omit<BadgeProps, 'children'> = {
   variant: 'outline',
 };
 
-const KIND_VALUES = [
-  'tool', 'action', 'shape', 'bundle', 'icon', 'op factory', 'public export',
-  'phase', 'gesture', 'phase output', 'op kind', 'slot',
-  'route target', 'modifier set', 'group',
-] as const;
+/** The kind labels detail panels badge: their own entry kind, and a kind's trait. */
+export const KIND_VALUES = ['shape', 'properties-kind', 'op factory', 'properties'] as const;
+
+export type KindLabel = (typeof KIND_VALUES)[number];
 
 const kindTokenSet: BadgeTokenSet = {
   kind: 'badge',
   id: 'entry-kind',
   label: 'Entry kind',
   description:
-    'Identifies what kind of catalog entry a detail panel is describing. One '
-    + 'consistent style across every kind so the "kind" row reads uniformly.',
+    'Identifies what kind of catalog entry a detail panel is describing, and the '
+    + 'trait a shape or properties kind belongs to. One consistent style so the '
+    + '"kind" and "trait" rows read uniformly.',
   entries: KIND_VALUES.map((value) => ({ value, props: KIND_BADGE_PROPS })),
 };
 

@@ -2,10 +2,10 @@ import { Badge, type BadgeProps } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import s from '../RegistryInspector.module.css';
-import { BUNDLE_BADGE_PROPS, KIND_BADGE_PROPS } from '../badgeTokens';
+import { BUNDLE_BADGE_PROPS, KIND_BADGE_PROPS, type KindLabel } from '../badgeTokens';
 import type { ActionEntry, ToolEntry, TreeCategoryNode, TreeEntry } from '../registryEntries';
 
-export function KindBadge({ label }: { label: string }) {
+export function KindBadge({ label }: { label: KindLabel }) {
   return <Badge {...(KIND_BADGE_PROPS as BadgeProps)}>{label}</Badge>;
 }
 

@@ -9,3 +9,9 @@ describe('TOKEN_SETS', () => {
     expect(valuesOf('gesture')).toEqual(GESTURE_DESCRIPTORS.map((d) => d.name));
   });
 });
+
+describe('entry-kind token set', () => {
+  it('lists the kind and trait labels the detail panels badge', () => {
+    expect(valuesOf('entry-kind')).toEqual(['shape', 'properties-kind', 'op factory', 'properties']);
+  });
+});
