@@ -454,3 +454,16 @@ describe('lassoSelectAction release point', () => {
     expect(polygon.at(-1)).toEqual({ x: 0, y: 40 });
   });
 });
+
+describe('lassoSelectAction closing point', () => {
+  it('commits the last pointer position the overlay drew, though it falls inside the vertex spacing', () => {
+    const dep = makeLassoSelectDep(['a']);
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), undefined);
+    for (const [x, y] of [[40, 0], [40, 40], [0, 40], [0, 41]]) handle.onMove!(makeCtx(dep, { x, y }));
+    expect(handle.overlay!()).toMatchObject({ current: { x: 0, y: 41 } });
+    handle.onEnd!(makeCtx(dep, { x: 0, y: 41 }), 'commit');
+    const { polygon } = dep.calls.hitTestLasso[0] as { polygon: { x: number; y: number }[] };
+    expect(polygon.at(-1)).toEqual({ x: 0, y: 41 });
+  });
+
+});

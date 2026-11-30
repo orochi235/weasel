@@ -185,6 +185,14 @@ export const lassoSelectAction = defineAction({
   enabled: () => true,
 });
 
+/** Add the pointer's last position to a real lasso's vertices, so the commit hit-tests the outline the
+ *  overlay drew; a move inside the spacing adds no vertex. A click's lone vertex is left alone. */
+function closeAtPointer(scratch: LassoScratch): void {
+  const { vertices, currentX: x, currentY: y } = scratch;
+  const last = vertices[vertices.length - 1];
+  if (vertices.length > 1 && (last.x !== x || last.y !== y)) vertices.push({ x, y });
+}
+
 /** Close the lasso. Returns whether it committed: a behavior's ops were
  *  applied, or the lasso set the selection. */
 function endLasso(scratch: LassoScratch, reason: 'commit' | 'cancel'): boolean {
@@ -195,6 +203,7 @@ function endLasso(scratch: LassoScratch, reason: 'commit' | 'cancel'): boolean {
   }
 
   const { dep: d, mode, view, vertices, shiftHeld, gesture: g } = scratch;
+  closeAtPointer(scratch);
 
   if (g) {
     const r = reduceBehaviorEnd(scratch.behaviors, g);
