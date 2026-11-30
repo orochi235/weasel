@@ -47,9 +47,6 @@ a:hover { text-decoration: underline; }
   text-align: center;
 }
 
-/* Warm gradient on the "easel" half of the wordmark — green → yellow → red,
-   drawn from the divide-colors palette already used elsewhere
-   (see BooleanOpsDemo). */
 .ckd-sidebar-home:hover { text-decoration: none; }
 
 .ckd-sidebar-header p {
