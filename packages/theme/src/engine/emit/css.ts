@@ -122,8 +122,9 @@ const unset = (names: readonly string[]) => names.map((n) => `  --wzl-${n}: init
 /**
  * Every axis-varying token of the theme at the default selection, for an element stamping the theme and no axis: it
  * would otherwise inherit what an outer element's axis attributes chose. `:where()` so any axis block outranks it.
+ * A non-default theme also needs `:root:where()`, emitted right after `:root`, to outrank the default theme there.
  */
-function defaultsBlock(lines: string[], plan: Plan, names: readonly string[]): void {
+function defaultsBlock(lines: string[], plan: Plan, names: readonly string[], onRoot = false): void {
   const decls = names.flatMap((n) => {
     const token = plan.all(n).length > 0 ? plan.value(n, {}) : undefined;
     return token ? [`  --wzl-${n}: ${cssValue(n, token)};`] : [];
@@ -132,7 +133,9 @@ function defaultsBlock(lines: string[], plan: Plan, names: readonly string[]): v
     const scheme = axisScheme(plan.schemes, a, d.default);
     return scheme ? [`  color-scheme: ${scheme};`] : [];
   });
-  if (decls.length + schemes.length > 0) lines.push(`:where(${wzlAttr('theme', plan.theme)}) {`, ...schemes, ...decls, '}', '');
+  if (decls.length + schemes.length === 0) return;
+  const where = `:where(${wzlAttr('theme', plan.theme)})`;
+  lines.push(...(onRoot ? [`:root${where},`] : []), `${where} {`, ...schemes, ...decls, '}', '');
 }
 
 function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string[]): void {
@@ -226,6 +229,7 @@ export function emitCss(themes: readonly EmitInput[]): string {
     lines.push(`  --wzl-${name}: ${cssValue(name, token)};`);
   }
   lines.push('}', '');
+  for (const [i, plan] of others.entries()) defaultsBlock(lines, plan, diffed[i].resolved.names, true);
 
   const reset = Object.keys(rootValues).filter((n) => redeclared.has(n) && (getOwn(def.deps, n)?.all.length ?? 0) === 0);
   const defaultLacks = [...redeclared].filter((n) => !Object.hasOwn(def.baked.tokens, n));
@@ -252,8 +256,7 @@ export function emitCss(themes: readonly EmitInput[]): string {
   defaultsBlock(lines, defPlan, defPlan.names);
   blocks(lines, defPlan, (attrs) => [`${wzlAttr('theme', theme)}${attrs},`, `${attrs} {`]);
 
-  for (const [i, plan] of others.entries()) {
-    defaultsBlock(lines, plan, diffed[i].resolved.names);
+  for (const plan of others) {
     const invariant = plan.names.filter((n) => plan.all(n).length === 0);
     const lacks = [...redeclared].filter((n) => !plan.has(n));
     if (invariant.length + lacks.length > 0) {
