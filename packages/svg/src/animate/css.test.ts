@@ -176,4 +176,10 @@ describe('serializeCssAnimatedSvg', () => {
     expect([at(jump, 499.99), at(jump, 500.01)]).toEqual([0, 1]);
     expect(parsed.warnings).toEqual([]);
   });
+
+  it('keeps two keys apart that differ only below the written precision', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }, { t: 1000.01, value: 0.5 }, { t: 20000, value: 0 }] }));
+    const offsets = [...keyframes(out, 'a-opacity').matchAll(/([\d.]+)% \{/g)].map((m) => m[1]);
+    expect(new Set(offsets).size).toBe(offsets.length);
+  });
 });

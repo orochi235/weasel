@@ -6,7 +6,7 @@ import type { Clip } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
 import type { SerializeOptions } from '../serializeOptions';
 import type { SvgNode } from '../types';
-import { cssTimingOf, exactPointsOf, numText } from './easing';
+import { cssTimingOf, exactPointsOf, numText, rounded } from './easing';
 import { frameAt, lerpFor, serializeAnimated, type ClipPlan, type Frame } from './plan';
 
 interface Rule { statics: string[]; animations: string[]; ends: string[] }
@@ -69,14 +69,14 @@ function framesOf(prop: string, given: readonly Frame[], duration: number): stri
 const NUDGE = 0.0001;
 
 /**
- * Percent offsets with each jump, two keys at one offset, pulled apart: the later key moves
+ * Percent offsets, as written, with each jump, two keys at one written offset, pulled apart: the later key moves
  * `NUDGE` on, or at 100% the earlier moves `NUDGE` back.
  */
 function offsetsOf(given: readonly number[]): number[] {
-  const out = [...given];
-  for (let i = 1; i < out.length; i++) if (out[i] <= out[i - 1]) out[i] = out[i - 1] + NUDGE;
+  const out = given.map(rounded);
+  for (let i = 1; i < out.length; i++) if (out[i] <= out[i - 1]) out[i] = rounded(out[i - 1] + NUDGE);
   for (let i = out.length - 1; i >= 0 && out[i] > 100; i--) out[i] = 100;
-  for (let i = out.length - 2; i >= 0; i--) if (out[i] >= out[i + 1]) out[i] = out[i + 1] - NUDGE;
+  for (let i = out.length - 2; i >= 0; i--) if (out[i] >= out[i + 1]) out[i] = rounded(out[i + 1] - NUDGE);
   return out;
 }
 
