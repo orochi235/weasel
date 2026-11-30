@@ -104,6 +104,12 @@
 
 .text { overflow-wrap: anywhere; }
 
+/* A value that is no condition has no pref picker: its JSON takes the pref's column too, and the clipboard tools a
+   line of their own under it. */
+.invalid { grid-column: 1 / 4; min-inline-size: 0; overflow-wrap: anywhere; }
+.row[data-invalid] > .clipboard { grid-column: 1 / -1; }
+@container (max-width: 24rem) { .invalid { grid-column: 1 / 3; } }
+
 .foot {
   display: flex;
   align-items: center;
