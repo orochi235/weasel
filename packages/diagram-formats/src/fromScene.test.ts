@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { composeWorldPose, createPageRun, createScene, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
-import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row } from '@weasel-js/diagram';
+import { composeWorldPose, contentRoots, createPageRun, createScene, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, sequenceRootOf, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row, type SequenceData } from '@weasel-js/diagram';
+import { plotRootOf } from '@weasel-js/plot';
 import { documentFromScene } from './fromScene';
 import { documentSpecs } from './toScene';
 import { DOC_DATA, MEASURE, THEME, docScene, drawnScene, pagedDocScene, type DocScene } from './testing/docScene';
@@ -296,5 +297,42 @@ describe('documentFromScene', () => {
     const id = DOC_DATA.edges[0]!.id!;
     expect(edgeOf(scene, id).endLabels).toEqual({ from: '1', to: '0..*' });
     expect(edgeOf(scene, id).label).toBe(DOC_DATA.edges[0]!.label);
+  });
+});
+
+describe('documentFromScene leaving out a plot or sequence', () => {
+  const sequence: SequenceData = { participants: [{ id: 'a' }, { id: 'b' }], steps: [] };
+  /** A sequence's root and a plot's root on page `p1`, each then moved into a group of its own. */
+  function nestedRoots() {
+    const doc: DiagramDocument = {
+      pages: [
+        { kind: 'sequence', id: 's', width: 200, height: 200, data: sequence },
+        { kind: 'plot', id: 'c', width: 200, height: 150, data: { kind: 'pie', slices: [{ label: 'A', value: 1 }] } },
+      ],
+    };
+    const scene = pagedDocScene(documentSpecs(doc, { theme: THEME, measure: MEASURE }).specs);
+    const roots = contentRoots(scene).filter((id) => sequenceRootOf(scene.get(id)!) !== null || plotRootOf(scene.get(id)!) !== null);
+    for (const id of roots) {
+      const node = scene.get(id)!;
+      const group = scene.add({ kind: 'group', layer: 'main', pose: node.pose, parent: node.parent ?? undefined, data: {} });
+      scene.move(id, group);
+    }
+    return scene;
+  }
+
+  it('warns once for each nested in a group, and exports their pages as graphs', () => {
+    const warnings: string[] = [];
+    const doc = documentFromScene(nestedRoots(), { warn: (m) => warnings.push(m) });
+    expect(doc.pages.map((p) => p.kind)).toEqual(['graph', 'graph']);
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toMatch(/^The sequence "[^"]+" inside a group or container on page "p1" was left out/);
+    expect(warnings[1]).toMatch(/^The plot "[^"]+" inside a group or container on page "p1" was left out/);
+  });
+
+  it('says nothing of a plot or sequence that is its page', () => {
+    const warnings: string[] = [];
+    const doc: DiagramDocument = { pages: [{ kind: 'sequence', id: 's', width: 200, height: 200, data: sequence }] };
+    documentFromScene(pagedDocScene(documentSpecs(doc, { theme: THEME, measure: MEASURE }).specs), { warn: (m) => warnings.push(m) });
+    expect(warnings).toEqual([]);
   });
 });

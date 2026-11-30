@@ -63,3 +63,12 @@ function Stages({ args }: { args: Story['args'] }): ReactElement {
 export const Default: Story = {
   render: (args) => <Stages args={args} />,
 };
+
+/** Names that are not edited in place, and a tag of the consumer's own after each, open or not. */
+export const FixedNames: Story = {
+  args: {
+    renamable: false,
+    renderHeaderEnd: (st: EffectListItem) => <span className={s.tag}>{st.kind === 'weld' ? 'modifier' : 'source'}</span>,
+  },
+  render: (args) => <Stages args={args} />,
+};

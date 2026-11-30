@@ -37,9 +37,12 @@ export async function importChart(scene: ChartScene, file: { name: string; text(
 
 /** The chart in `format`: the whole chart, or for a one-page format the page in view, named for what it holds. */
 export function exportChart(scene: ChartScene, format: DiagramFormat, pages: ChartPages): { blob: Blob; name: string; warnings: readonly string[] } {
-  const doc = documentFromScene(scene, { theme: chartThemeOf(scene) });
+  const leftOut: string[] = [];
+  const doc = documentFromScene(scene, { theme: chartThemeOf(scene), warn: (m) => leftOut.push(m) });
   const page = pages.shown?.id;
-  const { text, warnings } = format.write!(doc, page !== undefined ? { page } : {});
+  const out = format.write!(doc, page !== undefined ? { page } : {});
+  const { text } = out;
+  const warnings = [...leftOut, ...out.warnings];
   const written = format.onePage ? writtenPage(doc, page !== undefined ? { page } : {}) : null;
   const index = written === null ? -1 : doc.pages.indexOf(written);
   const base = written === null ? 'chart' : pageName(written, index);

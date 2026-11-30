@@ -4,6 +4,7 @@ import {
   type CommandPaintUnits,
   gradientGeometry,
   isGradientPaint,
+  type ResolvedGradientStop,
   resolveGradientStops,
   sampleResolvedStops,
 } from '@weasel-js/paint';
@@ -29,6 +30,8 @@ export interface PaintShading {
 
 /** A non-rgb `interpolate` is sampled into this many stops, which PDF then blends in RGB. */
 const SAMPLED_STOPS = 64;
+/** A span between stops of different nonzero alphas is sampled into this many pieces. */
+const ALPHA_SPAN_SAMPLES = 16;
 const CONIC_WEDGES = 360;
 
 /**
@@ -86,14 +89,54 @@ function paintBox(path: Path, toPaint: GlMat3): Box {
   return { x0: minOf(xs) - 1, y0: minOf(ys) - 1, x1: maxOf(xs) + 1, y1: maxOf(ys) + 1 };
 }
 
+/**
+ * The ramp as stops PDF can blend piecewise in straight RGB with alpha in its own mask.
+ * Stops blend premultiplied (`sampleResolvedStops`), whose color is linear only where both
+ * ends share an alpha or one is transparent, so other spans are sampled.
+ */
 function stopsOf(paint: Gradient, state: DrawState): Stop[] {
   const resolved = resolveGradientStops(paint.stops);
   const space = paint.interpolate ?? 'rgb';
   if (resolved.length === 0) return [{ offset: 0, rgba: colorFor([0, 0, 0, 0], state) }];
-  if (space === 'rgb') return resolved.map((s) => ({ offset: s.offset, rgba: colorFor(s.rgba, state) }));
-  return Array.from({ length: SAMPLED_STOPS }, (_, i) => {
-    const t = i / (SAMPLED_STOPS - 1);
-    return { offset: t, rgba: colorFor(sampleResolvedStops(resolved, t, space), state) };
+  const ramp = space === 'rgb'
+    ? sampleAlphaSpans(resolved)
+    : Array.from({ length: SAMPLED_STOPS }, (_, i) => {
+      const t = i / (SAMPLED_STOPS - 1);
+      return { offset: t, rgba: sampleResolvedStops(resolved, t, space) };
+    });
+  return lendTransparentStops(ramp.map((s) => ({ offset: s.offset, rgba: colorFor(s.rgba, state) })));
+}
+
+function sampleAlphaSpans(stops: readonly ResolvedGradientStop[]): ResolvedGradientStop[] {
+  const out: ResolvedGradientStop[] = [stops[0]];
+  for (let i = 1; i < stops.length; i++) {
+    const lo = stops[i - 1];
+    const hi = stops[i];
+    const [a0, a1] = [lo.rgba[3], hi.rgba[3]];
+    if (a0 !== a1 && a0 > 0 && a1 > 0 && hi.offset > lo.offset) {
+      for (let k = 1; k < ALPHA_SPAN_SAMPLES; k++) {
+        const t = lerp(lo.offset, hi.offset, k / ALPHA_SPAN_SAMPLES);
+        out.push({ offset: t, rgba: sampleResolvedStops(stops, t) });
+      }
+    }
+    out.push(hi);
+  }
+  return out;
+}
+
+/**
+ * A transparent stop lends no color, so each side of it wears its neighbor's: split at its
+ * offset, the left half in the previous stop's color and the right in the next's.
+ */
+function lendTransparentStops(stops: Stop[]): Stop[] {
+  if (stops.length < 2) return stops;
+  return stops.flatMap((s, i) => {
+    if (s.rgba[3] !== 0) return [s];
+    const prev = stops[i - 1] ?? stops[i + 1];
+    const next = stops[i + 1] ?? stops[i - 1];
+    const left: Stop = { offset: s.offset, rgba: [prev.rgba[0], prev.rgba[1], prev.rgba[2], 0] };
+    const right: Stop = { offset: s.offset, rgba: [next.rgba[0], next.rgba[1], next.rgba[2], 0] };
+    return prev === next ? [left] : [left, right];
   });
 }
 

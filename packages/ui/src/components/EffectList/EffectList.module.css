@@ -99,6 +99,19 @@
   padding: 0 var(--wzl-field-pad-x);
 }
 
+.nameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headEnd {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wzl-space-1);
+}
+
 .action {
   flex: none;
   display: inline-flex;

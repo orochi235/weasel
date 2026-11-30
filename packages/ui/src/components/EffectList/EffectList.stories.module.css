@@ -3,3 +3,8 @@
   max-inline-size: 100%;
   font-size: var(--wzl-font-size);
 }
+
+.tag {
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-sm);
+}

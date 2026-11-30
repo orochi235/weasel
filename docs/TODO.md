@@ -417,12 +417,6 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   on; Window disabled without `preferCurrentTab`. Waits on whether the share prompt is acceptable. Closes when
   draw's loupe has the toggle, or the prompt is ruled out.
 
-- **(P2) [agent] `EffectList` can't turn off renaming a card, or put anything else in its header** (2026-11-22).
-  Every card's name is an in-place field, and the header has no slot for a consumer's own content. agnew's block
-  stack (agnew `b785d8b`, porting to 2.0) needed both: its blocks have no names, so it shows the kind's label
-  and drops the edits, and the source/modifier tag it showed in the header had nowhere to go. Closes when
-  `EffectListProps` has an option that draws the name as plain text and a header slot, each with a test.
-
 - **(P3) [maintainer] Trials in one labkit workspace have no way to share params.** Each trial owns its own
   settings, so two trials meant to show one setting from different angles each get their own copy, and editing it
   in one leaves the other behind. Wants a way for trials to declare that a param is shared, and a decision on where
@@ -698,13 +692,6 @@ these entries are what is left of them.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
   on 2027-01-01 with none, delete it.
 
-- **(P2) [agent] Gradient stops blend straight alpha, so a ramp to `transparent` grays in the middle**
-  (ruled 2026-11-28: blend premultiplied, as CSS and canvas 2D do). `sampleResolvedStops`
-  (`packages/paint/src/gradient.ts`) lerps straight RGBA, and the GL ramp atlas, the preview and PDF shading
-  (`packages/pdf/src/shading.ts`) all sample through it, so they change together. PDF interpolates color apart from
-  its soft mask, so its export gives a fully transparent stop its neighbor's color. Closes when `#f00` → `transparent`
-  samples `rgba(255, 0, 0, 0.5)` at its midpoint on canvas and in PDF, with tests beside both samplers.
-
 - **(P2) [agent] WebGPU premultiplies a bitmap uploaded with `premultiply: false`** (ruled 2026-11-28:
   `premultiply: false` means straight texels on both backends). WebGL honors it (`glResources.ts`); WebGPU's `upload`
   (`wgpuResources.ts`) passes `premultipliedAlpha: data.premultiply` to `copyExternalImageToTexture`, which
@@ -756,12 +743,6 @@ these entries are what is left of them.
   excess-property checked, so the renamed field (`speeds`, clock 2.0.0) was dropped without an error and found
   only by grep. Other 1.x names removed in 2.0 can slip through the same way. Closes when a `ClockSpec` carrying
   `rates` fails to typecheck in that position (e.g. `rates?: never`), with a type test.
-
-- **(P2) [agent] Three ui renames a 1.11 consumer hits have no changelog migration** (2026-11-23, found porting
-  lbx-editor from 1.11 to 2.0). `Callout`'s `stance="danger" | "important"` is `grade="danger" | "warn"`
-  (15e4bd4fe5); `Button`'s `variant="primary"` is `stance="confirm"` (a093c8c109); `toast.error` and
-  `toast.warning` are `toast.danger` and `toast.warn` (3e6389fd3d). `packages/ui/CHANGELOG.md` mentions none of them.
-  Closes when each has a breaking entry with a before/after snippet in the changelog of the release that made it.
 
 - **(P3) [maintainer] Without rolldown's native binding, vite 8.3.8 writes a lazy import's preload list as `[]`
   and a stray hash, and the bundle does not parse** (2026-11-21). Not weasel's: nothing here installs without
@@ -848,12 +829,9 @@ these entries are what is left of them.
   fields, has nowhere in the scene that holds it, and `readShape` (`diagram-formats/src/sceneReaders.ts`) cannot read
   it back; expanding the shape after a round trip shows the theme's text color. Needs the trait to carry the own text
   color (as `folded` carries hidden rows). Closes when `documentFromScene` returns `colors.text` for such a shape.
-- **(P2) [agent] Export drops a sequence or plot nested in a group or container, silently** (ruled 2026-11-28: warn
-  now; holding an embedded chart in a graph page is a separate format change). `documentFromScene`
-  (`diagram-formats/src/fromScene.ts`) skips a sequence that is not its page's root, and a nested plot reads as no
-  kind, so the diagram is in no page and no writer can report it; `documentFromScene` has no warnings channel.
-  Closes when exporting a page with a nested sequence and a nested plot warns once for each, in a test beside
-  `fromScene.ts`.
+- **(P2) [agent] A graph page can't hold a plot or sequence nested in a group or container** (ruled 2026-11-28 a
+  format change of its own). Export leaves one out and says so through `documentFromScene`'s `warn`. Closes when a
+  Diagram JSON graph page round-trips a nested plot and a nested sequence, in a test beside `toScene.ts`.
 - **(P2) [agent] A cross-page connector's bends and label land away from its ends after import** (ruled 2026-11-28:
   store them relative to the page the connector leaves from, as its ends are). `documentFromScene` writes
   `crossPageEdges` waypoints and label point in the scene's world while the ends are page-relative, and
