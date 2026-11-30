@@ -1,0 +1,82 @@
+/* A cut: a thin row between two groups. The line runs either side of its label rather than under it, so the label
+   needs no fill of its own to read over whatever the list sits on. */
+.cut {
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-space-2);
+  flex: none;
+  min-height: 9px;
+  padding: 0 var(--wzl-space-4) 0 var(--wzl-space-1);
+  color: var(--wzl-fg-subtle);
+  border-radius: var(--wzl-radius-sm);
+  font-size: var(--wzl-font-size-xs);
+  line-height: 1;
+  touch-action: none;
+}
+
+.cut[data-movable] {
+  cursor: row-resize;
+}
+
+.cut[data-axis='x'] {
+  flex-direction: column;
+  min-height: 0;
+  min-width: 9px;
+  padding: var(--wzl-space-1) 0 var(--wzl-space-4);
+}
+
+.cut[data-axis='x'][data-movable] {
+  cursor: col-resize;
+}
+
+.cut:hover,
+.cut[data-dragging] {
+  color: var(--wzl-fg-muted);
+}
+
+.cut:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: -2px;
+}
+
+.grip {
+  flex: none;
+  transform: rotate(90deg);
+}
+
+.cut[data-axis='x'] .grip {
+  transform: none;
+}
+
+.line {
+  flex: 1 1 0;
+  height: 1px;
+  background: currentColor;
+}
+
+.cut[data-axis='x'] .line {
+  height: auto;
+  width: 1px;
+}
+
+.cut[data-dragging] .line {
+  background: var(--wzl-accent);
+}
+
+.label {
+  flex: none;
+  white-space: nowrap;
+  color: var(--wzl-fg-muted);
+}
+
+.cut[data-axis='x'] .label {
+  writing-mode: vertical-rl;
+}
+
+/* A group's head, from the list's `renderGroup`. */
+.head {
+  flex: none;
+  padding: var(--wzl-space-2) var(--wzl-space-4) 0;
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+}

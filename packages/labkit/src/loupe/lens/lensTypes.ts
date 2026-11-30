@@ -1,6 +1,6 @@
 import type { NodeId, RectPose, Scene } from '@weasel-js/core';
 import type { LoupePoint } from '@weasel-js/loupe';
-import type { LoupeShape } from '../types';
+import type { LoupeShape } from '../lite/types';
 
 /** Where a reticle aims: where it was put, at the pointer, or at the body's own center. */
 export type LensAim = 'pinned' | 'follow' | 'glass';

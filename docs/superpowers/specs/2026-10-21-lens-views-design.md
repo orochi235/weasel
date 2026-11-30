@@ -67,7 +67,7 @@ any weasel app can use, not only forge.
 - The Loupes asset, toolbar/panel/menu switching, and moving draw's loupe UI onto lenses (arc 4).
 - New lens features from the forge loupe spec's unbuilt half (Glass action, more readouts, Revision
   and Reference sources).
-- labkit's `TrialLoupe` and its painters: they stay in labkit. They may adopt the model's types; they
+- labkit's `TrialLoupe` and its painters (replaced on 2026-11-30 by `<LensRegion>` and `<LiteLoupe>`): they stay in labkit. They may adopt the model's types; they
   are not rebuilt here.
 
 ## Anti-goals

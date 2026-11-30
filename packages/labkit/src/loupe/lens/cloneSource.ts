@@ -1,8 +1,8 @@
 import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
+import { LENS_COPY_ATTR, probeUnderLens } from '../regions/probeUnderLens';
+import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { copyFrameDocument, type FramedRoot, framedRootAt, stillLoads } from './frameCopy';
-import type { LensSource, LensSourceHandle, LensSourceRequest } from './lensSource';
 import type { LoupePoint } from './lensTypes';
-import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
 import type { Remeasurable } from './useLensRemeasure';
 
 /** Options for {@link createCloneSource}. */

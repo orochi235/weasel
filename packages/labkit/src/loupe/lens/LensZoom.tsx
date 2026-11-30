@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } from 'react';
-import type { LoupeShape } from '../types';
+import type { LoupeShape } from '../lite/types';
 import { FACTOR_MAX, FACTOR_MIN, FACTOR_STOPS } from './lensActionDefs';
 import { applyLensOps, setLensOps, settingsOf } from './lensScene';
 import type { LensScene } from './lensTypes';

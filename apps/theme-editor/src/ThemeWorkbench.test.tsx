@@ -190,8 +190,8 @@ describe('<ThemeWorkbench>', () => {
     const put = vi.fn(async () => ({ status: 'conflict', hash: 'h9' }) as PutResult);
     const props = renderBench({ api: apiWith(put), start: { definition: edited, baseHash: 'h0' } });
     await userEvent.click(screen.getByRole('button', { name: 'Save, with unsaved changes' }));
-    const status = await screen.findByRole('status');
-    expect(status).toHaveTextContent('changed on disk');
+    const status = (await screen.findByText(/changed on disk/)).closest<HTMLElement>('[role="status"]')!;
+    expect(status).not.toBeNull();
     await userEvent.click(within(status).getByRole('button', { name: 'Reload from disk' }));
     expect(props.onReload).toHaveBeenCalled();
   });

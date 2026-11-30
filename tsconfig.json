@@ -136,6 +136,7 @@
       "@weasel-js/labkit/weasel-canvas": ["./packages/labkit/src/passthrough/weasel-canvas.ts"],
       "@weasel-js/labkit/styles.css": ["./packages/labkit/src/styles.dev.ts"],
       "@weasel-js/labkit/loupe": ["./packages/labkit/src/loupe/index.ts"],
+      "@weasel-js/labkit/loupe/lite": ["./packages/labkit/src/loupe/lite/index.ts"],
       "@weasel-js/labkit/vite": ["./packages/labkit/src/vite/index.ts"],
       "@weasel-js/labkit/testing/*": ["./packages/labkit/src/testing/*"],
       "@weasel-js/lottie": ["./packages/lottie/src/index.ts"],

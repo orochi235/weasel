@@ -1,11 +1,15 @@
 import { useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import { isInControlWithin } from '@weasel-js/gestures';
+import { isInControlWithin, modHeld } from '@weasel-js/gestures';
 import type { ListMode } from '@weasel-js/ui-logic';
 import { modsOf } from '../../useReorderDragList';
 import { useRowNavigation } from '../../useRowNavigation';
 import { walkControls } from '../../rowControls';
 import type { ItemListProps, ItemListRow } from './ItemList';
 import s from './ItemList.module.css';
+
+const ROW_KEYS_Y = ['ArrowUp', 'ArrowDown'] as const;
+const ROW_KEYS_X = ['ArrowLeft', 'ArrowRight'] as const;
+const WALK_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape']);
 
 /** What a list's row input reads, as of this render. */
 export interface RowInputs extends Pick<ItemListProps, 'onAction' | 'onNudge' | 'onSelectRange'> {
@@ -17,6 +21,10 @@ export interface RowInputs extends Pick<ItemListProps, 'onAction' | 'onNudge' | 
   moves: boolean;
   /** Shift+Up/Down and Shift+Home/End report a range, in a multi-select list. */
   ranges: boolean;
+  /** Which way the rows run: `x` moves between rows with Left and Right, and into a grid row's controls with Down. */
+  axis: 'x' | 'y';
+  /** Mod+Enter on a row: start a group at it. Unset, the key activates as Enter does. */
+  onCutAbove?(id: string): void;
 }
 
 /**
@@ -24,7 +32,7 @@ export interface RowInputs extends Pick<ItemListProps, 'onAction' | 'onNudge' | 
  * controls by key, and activating a row by click or key with the modifiers held. A row's own handler runs first, and
  * `preventDefault()` in it keeps the list out.
  */
-export function useRowInput({ rows, mode, looks, moves, ranges, onAction, onNudge, onSelectRange }: RowInputs) {
+export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, onNudge, onSelectRange, onCutAbove }: RowInputs) {
   /** The element of each row that takes focus: the row itself, or in a grid its label cell. */
   const targets = useRef(new Map<string, HTMLElement>());
   const indexOf = (id: string): number => rows.findIndex((r) => r.id === id);
@@ -33,6 +41,7 @@ export function useRowInput({ rows, mode, looks, moves, ranges, onAction, onNudg
     isSelected: (id) => !!rows.find((r) => r.id === id)?.selected,
     target: (id) => targets.current.get(id),
     anchorOnFocus: true,
+    orientation: axis === 'x' ? 'horizontal' : 'vertical',
     ...(ranges && onSelectRange ? {
       onExtend: (to: string, from: string) => {
         let at = rows.findIndex((r) => r.id === nav.anchor.current);
@@ -62,21 +71,20 @@ export function useRowInput({ rows, mode, looks, moves, ranges, onAction, onNudg
       : null;
     if (!onTarget && !controlCell?.contains(e.target as Node)) return;
 
-    if (onTarget && nav.onKeyDown(row.id, e)) return;
-    switch (e.key) {
-      case 'ArrowDown':
-      case 'ArrowUp':
-        // From a row's controls, Up and Down still move between rows.
-        e.preventDefault();
-        nav.go(row.id, i + (e.key === 'ArrowDown' ? 1 : -1), e.shiftKey);
-        return;
-      case 'ArrowRight':
-      case 'ArrowLeft':
-      case 'Escape':
-        if (controlCell) walkControls(e, controlCell, target, onTarget);
-        return;
-      default:
+    if (onTarget && onCutAbove && e.key === 'Enter' && modHeld(e) && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      onCutAbove(row.id);
+      return;
     }
+    if (onTarget && nav.onKeyDown(row.id, e)) return;
+    const [back, on] = axis === 'x' ? ROW_KEYS_X : ROW_KEYS_Y;
+    if (e.key === back || e.key === on) {
+      // From a row's controls, the keys along the list still move between rows.
+      e.preventDefault();
+      nav.go(row.id, i + (e.key === on ? 1 : -1), e.shiftKey);
+      return;
+    }
+    if (controlCell && (WALK_KEYS.has(e.key))) walkControls(e, controlCell, target, onTarget, axis === 'x' ? 'vertical' : 'horizontal');
   };
 
   const onClick = (row: ItemListRow, i: number) => (e: MouseEvent<HTMLDivElement>) => {
@@ -96,5 +104,5 @@ export function useRowInput({ rows, mode, looks, moves, ranges, onAction, onNudg
     else targets.current.delete(id);
   };
 
-  return { targets: targets.current, tabStop: nav.tabStop, rowRef: nav.rowRef, targetRef, onKeyDown, onClick, onFocus };
+  return { nav, targets: targets.current, tabStop: nav.tabStop, rowRef: nav.rowRef, targetRef, onKeyDown, onClick, onFocus };
 }

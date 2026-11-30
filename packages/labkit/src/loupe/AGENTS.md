@@ -1,10 +1,15 @@
 # Loupe — Agent Guide
 
-`src/loupe/` is `@weasel-js/labkit/loupe`: `<TrialLoupe>`, a magnifier the
-instrument mounts in its own content, painted by whichever painter suits it,
-and `<LensOverlay>`, lenses a host parks over a whole lab ("Lenses" below).
-Its own bundle entry; nothing in the main bundle imports it, so a lab that
-mounts no lens never loads it.
+`src/loupe/` is `@weasel-js/labkit/loupe`: `<LensOverlay>`, lenses a host parks
+over a whole lab ("Lenses" below), and `<LensRegion>`, which says what a lens
+over part of a trial shows. `@weasel-js/labkit/loupe/lite` is `<LiteLoupe>`, one
+hover lens and nothing else ("Lite" below).
+
+Both are bundle entries of their own. The main bundle carries only what a trial
+needs to declare itself (the regions registry, `LensRegionsContext`, and the
+stack source `<CanvasStack>` registers) and `LOUPE_FULL`, whose `<LabLoupe>` is
+loaded lazily, so a lab under `loupe={false}` or `LOUPE_LITE` never loads the
+lens overlay.
 
 The magnifier itself is not here. `@weasel-js/loupe` holds the model — aim,
 factor, mode, color, picking — over a `LoupeSurface` it asks five questions,
@@ -15,21 +20,36 @@ This directory binds that model to a labkit trial and draws it.
 
 | File | Role |
 |---|---|
-| `types.ts` | `LoupeOptions`, and `resolveLoupe` filling in every default |
-| `useLoupe.ts` | The model over a host element, and the input its actions drive |
-| `hostLoupe.ts` | That model's surface over the host, and the input's pointer tracking, with no React in it |
-| `useLensReport.ts` | Tells `onLens` the shown lens, once per change in value |
-| `useLensDamage.ts` | The `onLens` a loupe reports through, dirtying the tiles a hollow lens moves across |
-| `LoupeGestures.tsx` | Registers `@weasel-js/loupe`'s actions over that input, and mounts a dispatcher on the host when no camera has one there |
-| `TrialLoupe.tsx` | Finds its host and the trial's switch, mounts the gestures and the lens |
-| `LoupePainter.tsx` | Picks the one painter a resolved loupe calls for |
-| `LoupeBubble.tsx` | The circle or square clip, positioned on the lens's center |
-| `CanvasLoupe.tsx` | Painter for a `<CanvasStack>` |
-| `canvasLens.ts` | That painter's geometry and drawing, with no React in it |
-| `DomLoupe.tsx` | Painter for DOM content |
-| `SceneLoupe.tsx` | Painter for a bare `@weasel-js/core` scene named by `sceneView` |
-| `SourceLoupe.tsx` | Painter for any canvas named by `source` |
-| `sourceLens.ts` | That painter's source resolution, box measurement and drawing |
+| `lite/types.ts` | `LoupeOptions`, and `resolveLoupe` filling in every default |
+| `lite/useLoupe.ts` | The model over a host element, and the input its actions drive |
+| `lite/hostLoupe.ts` | That model's surface over the host, and the input's pointer tracking, with no React in it |
+| `lite/useLensReport.ts` | Tells `onLens` the shown lens, once per change in value |
+| `lite/useLensDamage.ts` | The `onLens` a loupe reports through, dirtying the tiles a hollow lens moves across |
+| `lite/LoupeGestures.tsx` | Registers `@weasel-js/loupe`'s actions over that input, and mounts a dispatcher on the host when no camera has one there |
+| `lite/LoupeBubble.tsx` | The circle or square clip, positioned on the lens's center; with `into`, portaled out of its host, and with `fixed` fixed to the viewport |
+| `presets.tsx` | `LoupePreset` and `LOUPE_FULL`, the lab's default loupe, loaded lazily |
+| `sources/lensSource.ts` | `LensSource`, the contract every source meets, and `resolveSource` |
+| `sources/frameCell.ts` | A `<canvas>` in a lens slot, redrawn each visible frame; shared by the canvas-backed sources |
+| `sources/stackSource.ts` | `createStackSource`: a `<CanvasStack>`'s layers re-run through `lensCamera` (`vector`), or its presented pixels (`pixel`) |
+| `sources/pixelSource.ts` | `createPixelSource`: any canvas's pixels, with `capture` |
+| `sources/renderSource.tsx` | `createRenderSource` and `<RenderSourcePortals>`: React content portaled into each slot inside its owner's tree; `domLensContent` |
+| `sources/sceneSource.tsx` | `createSceneSource`: a bare core scene re-rendered through a zoomed view |
+| `sources/sampling.ts` | `sampleOf(source)`: the color under a client point, for the eyedropper |
+| `sources/captureRect.ts` | The capture crop the stack and pixel sources share |
+| `regions/lensRegions.ts` | `createLensRegions`: what each registered element offers a lens |
+| `regions/lensRegionContext.ts` | `LensRegionsContext` and `useLensRegion`, with no source imported, so `<CanvasStack>` can register |
+| `regions/LensRegion.tsx` | `<LensRegion>`: declares a render, scene, pixel or stack source over its children |
+| `regions/routedSource.ts` | `createRoutedSource`: per lens, the innermost region under the reticle offering the kind, else a fallback |
+| `regions/probeUnderLens.ts` | Hit tests under the lens layer, standing its hit boxes down or its interiors up |
+| `canvasLens.ts` | The stack source's geometry and drawing, with no React in it |
+| `sourceLens.ts` | The pixel source's source resolution, box measurement and drawing |
+| `lite/LiteLoupe.tsx` | `@weasel-js/labkit/loupe/lite`'s one hover lens: `useLoupe` and the gestures, with a `LensSource` in its slot, portaled out of the host |
+| `lite/useLitePlacement.ts` | Where the lite lens is drawn: into the lab body, else `fixedSeat`'s portal host, measured in a layout effect |
+| `lite/useLiteSlot.ts` | Attaches a source to the lite lens's slot once, and sends it each new request |
+| `lite/liteSource.ts` | The lite lens's source over a lab's regions: the routed Live source, falling back to the routed Pixels one |
+| `lite/LabLiteLoupe.tsx` | `LOUPE_LITE`, the lab preset mounting `<LiteLoupe>` over the lab body on the lab's loupe switch |
+| `lite/secondLoupe.ts` | The dev warning a bare `<LiteLoupe>` gives inside a lab that mounts a loupe; `LOUPE_LITE`'s own lens is exempt |
+| `lite/noOverlay.test.ts` | Fails when the lite entry's import graph reaches `lens/` or the `@weasel-js/core` barrel |
 | `lens/` | Lenses as scene objects, their sources, actions and rim zoom ("Lenses" below) |
 
 ## Lenses
@@ -92,7 +112,7 @@ The canvas overrides `delete`: deleting any node of a lens deletes all three
 (`lensClosure`). Core's delete cascades only down from a deleted body, so a
 lone selected reticle would otherwise be deleted and strand its body.
 
-What a lens shows is a `LensSource` (`lens/lensSource.ts`), one per kind —
+What a lens shows is a `LensSource` (`sources/lensSource.ts`), one per kind —
 `live`, `pixels`, and the reserved `revision` and `reference`. A source says
 whether it `produces` DOM or pixels; `attach` gives it the lens interior to
 render into and a handle that takes each new `LensSourceRequest` (reticle in
@@ -117,27 +137,98 @@ on the seam reaches that dispatcher and not the lab's.
 
 ### A lab's own lenses
 
-`labLoupe` (`lens/LabLoupe.tsx`) is the lab chrome that gives any lab lenses:
-`<Lab labChrome={[labLoupe]} />`. It is a lens host like forge's `ForgeLoupe`,
-sharing its API (`createLensApi`, `useLensFocus` in `lens/lensApi.ts`) and its
-re-measuring (`useLensRemeasure`), with one source: `createCloneSource`
-(`lens/cloneSource.ts`), a Live source that copies the trial body under each
-reticle into the lens and scales it about that point. SVG and text stay sharp;
-a canvas is copied pixel for pixel on every frame, so it magnifies blocky. A
-plain lab compares nothing, so the opposite preset clears a comparison.
+Every `<Lab>` mounts `<LabLoupe>` (`lens/LabLoupe.tsx`) over its body, as the
+preset `LOUPE_FULL` (`presets.tsx`), which loads it lazily; `loupe={preset}` mounts
+another `LoupePreset` in its place and `loupe={false}` none. It is a lens host like
+forge's `ForgeLoupe`, sharing its API (`createLensApi`, `useLensFocus` in
+`lens/lensApi.ts`) and its re-measuring (`useLensRemeasure`). Its sources are routed
+(`createLabLoupeSources`): a lens shows whatever region its trial declared under the
+reticle (`regions/`, which `<Lab>` provides as `LensRegionsContext`), and where none is
+declared `createCloneSource` (`lens/cloneSource.ts`), a Live source that copies the
+trial body under the reticle and scales it about that point. A plain lab compares
+nothing, so the opposite preset clears a comparison.
 
-## How it reads the trial
+The trial toolbar's Loupe toggle is the lab's `LabLoupeSwitch` (`trial/loupeSwitch.ts`),
+one for the whole lab: `<LabLoupe>` mounts itself there, and turns `api.latchGlass(on)`
+as it flips: a Glass lens opened the way the quick key opens one, which `loupe.follow`
+carries with the pointer until the toggle goes off. Closing that lens another way turns
+the toggle off. The eyedropper (`trial/LoupeDropper.tsx`) picks what the routed sources
+sample under a click.
 
-Only through context, the way `<TrialOverview>` does. `CanvasStackContext`'s
-`surface` gives the canvas painter the stack's layers, pixels and `worldSpec`;
-`CameraContext` gives a lens in a `<Stage>` its element and camera. Outside
-both, it tracks `hostRef`, or failing that wraps its `children` in a
-`.lk-loupe-host` box of its own.
+## Sources and regions
+
+Every lens, the overlay's and the lite one's, draws through a `LensSource`. A
+trial says which source a lens over it uses by declaring regions: `<Lab>`
+provides a registry (`createLensRegions`) as `LensRegionsContext`, and each
+region registers an element with the sources it offers, by kind. Inside a
+`<LabBoundary>` no enclosing lab's regions are visible.
+
+| Content | Declared by | `live` | `pixels` |
+|---|---|---|---|
+| A `<CanvasStack>` | the stack itself, inside a lab | `createStackSource` `vector`: its layers re-run through `lensCamera`, sharp at any factor | `createStackSource` `pixel`: what the stack presented, smoothing off |
+| The same, enlarged | `<LensRegion mode="pixel">` inside the stack | the stack's `pixel` | the stack's `pixel` |
+| DOM content | `<LensRegion render>` | `createRenderSource` over `domLensContent`: `render` is handed a camera at the lens's factor | — |
+| A bare `@weasel-js/core` scene | `<LensRegion sceneView>` | `createSceneSource`: `SceneViewCanvas` through a zoomed view, in a `<canvas>` of its own | — |
+| A canvas labkit need not own | `<LensRegion source>` | — | `createPixelSource` |
+| Nothing declared | — | the lab loupe's `createCloneSource` | none |
+
+`source` beside `render` or `sceneView` is the region's `pixels` source, and
+what its `live` source's `sample` reads, so the eyedropper picks real pixels
+under DOM or scene content. A render source portals its content into each slot inside
+the region's own React tree (`<RenderSourcePortals>`), so the content keeps its
+contexts. A render region with no `view` follows the stack's or camera's camera
+around it, and draws again when that camera pans under a still lens. The WebGL
+capture rule (`preserveDrawingBuffer`, `capture()` after each frame) lives with
+`createCanvasSource` in `@weasel-js/loupe`.
+
+A lens finds its source through `createRoutedSource(regions, kind, fallback)`:
+the innermost region under the reticle that offers `kind`, walking out past
+regions that offer only the other kind, and `fallback` where none does. The
+region under the reticle is the topmost element there that is not a lens copy,
+found with `probeUnderLens(…, 'beneath')`. A region mounting or leaving under a
+still lens re-routes it, and the label, `sample` and `capture` follow the
+region chosen. `sampleOf(source)` is the color under a client point, or `null`
+for a source that cannot sample.
+
+`<CanvasStack>` imports only `regions/lensRegionContext.ts` and the stack
+source, so the main and canvas entries carry neither the render nor the scene
+source, nor `SceneViewCanvas` with them.
+
+## Lite
+
+`<LiteLoupe>` (`@weasel-js/labkit/loupe/lite`) is one hover lens over a host:
+`useLoupe`, `<LoupeGestures>` and `<LoupeBubble>`, with no lens scene, no lens
+actions and no undo history. Its slot takes one `LensSource`, sent
+`{ reticle, factor, width, height, dpr }` on each change: the `source` prop, or
+inside a lab the routed `live` source falling back to the routed `pixels` one
+(`liteSource.ts`), the same order the full loupe uses. `createPixelSource` is
+re-exported from the lite entry, so a host needs nothing from
+`@weasel-js/labkit/loupe` to give it a source. `noOverlay.test.ts` fails the
+build if the lite entry's import graph reaches `lens/` or the
+`@weasel-js/core` barrel.
+
+The lens renders out of its host, so `place` can put it past the host's edge:
+inside a lab into the lab body, otherwise through `fixedSeat` into the nearest
+portal host (a themed element, or one marked `data-wzl-portal-host`) or else the
+body, fixed and placed in that containing block's px. So a lite lens outside a
+lab takes its theme, mode and density from the nearest themed ancestor; a
+`data-wzl-density` set alone on an inner element does not reach it. Placement,
+the reticle in client px and the DPR are measured in a layout effect
+(`useLitePlacement`), and a lens that is up re-measures when the display's
+density changes.
+
+It tracks `hostRef`, else the element of the camera around it
+(`CameraContext`), else a `.lk-loupe-host` box it wraps around `children`.
 
 The toolbar toggle is `LoupeSwitchContext` (`src/trial/loupeSwitch.ts`, main
-bundle). A lens with no `enabled` prop calls `mount` and follows `on`; the
-trial offers its Loupe toggle while any lens is mounted. `enabled` opts a lens
-out of the switch entirely. Because the lens mounts after the trial's first
+bundle). A `<LiteLoupe>` with no `enabled` prop follows `on`; the trial offers
+its Loupe toggle while the lab mounts a loupe (`LabLoupeSwitch.mount`, which
+only a lab preset calls). `enabled` opts a lens out of the switch entirely.
+
+A bare `<LiteLoupe>` is for a host outside a lab. Inside a lab that mounts a
+loupe it is a second magnifier beside the lab's, and warns once in development;
+the lab path is `loupe={LOUPE_LITE}` for a lite lens and `<LensRegion>` for what
+a lens shows. Under `loupe={false}` it stays silent and works peek-only. Because the lens mounts after the trial's first
 render, `loupe`, `eyedropper` and `picked-color` are in `TRANSIENT_BUILTINS`, so suppressing them before then is
 not a typo.
 
@@ -148,54 +239,26 @@ on, `loupe.pick` takes a click on the host (the loupe's own dispatcher opens its
 (`LoupeModel.pick`), elsewhere the host's own color through
 `createEyedropperModel`. Both report to `LoupeSwitch.pick`, so the readout is
 shared. The click reads the pointer the hover last reported; a click carries
-only world points.
+only world points. The color under the aim, and every pick, are the source's
+`sample`.
 
-The color under the aim, and every pick, come from `@weasel-js/loupe`'s
-`createSampler`: over the stack's layers (`stackSources`, translucent layers
-composited onto what lies beneath) or over `source`'s canvas.
-
-## Which painter
-
-`render`/`sceneView` decide. A bare `@weasel-js/core` scene — a host with no
-`<CanvasStack>` of its own — wants `sceneView`, not `<LensOverlay>`, unless it
-needs several lenses, pinning or comparing; collego's `BoardLoupe.tsx` is the
-worked example.
-
-Absent both, the lens re-runs the stack's canvas layers through
-`lensCamera` — sharp at any factor, and `mode: 'pixel'` enlarges the presented
-pixels with smoothing off instead. `render` is handed a camera and draws DOM
-content again; `sceneView` is handed the scene, the camera, `drawOne` and
-optional `extraCommands`/`paintBounds`, and re-renders through
-`SceneViewCanvas` (`@weasel-js/core`) into its own `<canvas>` element — which
-is *why* it clips to a true circle via `LoupeBubble`'s CSS, unlike a view
-painted onto a host's own main surface (rect-only clip; see `addView`'s
-`bounds`). Both are always `vector`: neither has a framebuffer of presented
-pixels to enlarge. The canvas painter needs the stack's own pixels, which is
-why a drawing instrument mounts the lens in its `render`, inside
-`<CanvasStack>`.
-
-`source` names a canvas labkit need not own, and wins over the stack: the lens
-enlarges that canvas's pixels (`SourceLoupe`), or, beside `render`/`sceneView`,
-only samples its color. The capture rule for WebGL lives with
-`createCanvasSource` in `@weasel-js/loupe`.
-
-## Where the lens goes
+### Where the lite lens goes
 
 By default a lens is a `diameter` box centered on the aim. `place` lets the
 host put it elsewhere per aim — a box of any size at `center`, showing what is
 around `shows` at its own `factor` — and `placeBand` (from `@weasel-js/loupe`)
 is the stock fit of a region shown whole. `useLoupe` resolves the result into
-`loupe.lens`; the bubble is drawn at `lens.center` and the painters are aimed at
+`loupe.lens`; the bubble is drawn at `lens.center` and the source is aimed at
 `lens.shows`, which are different points once a lens is moved to stay on the
 host. `onColorChange` still reports the aim.
 
-`hollow` runs no painter and leaves the bubble's inside clear, for a host that
-draws the magnified view itself; `onLens` tells it the box, on each change in
-value and with `null` once a lens that was up goes away.
+`hollow` attaches no source and leaves the bubble's inside clear, for a host
+that draws the magnified view itself; `onLens` tells it the box, on each change
+in value and with `null` once a lens that was up goes away.
 
 ## Traps
 
-**A placed lens must reach the model, not only the painters.** `pick` maps a
+**A placed lens must reach the model, not only its source.** `pick` maps a
 point inside the lens back to the page through `LoupeSurface.lens()`; the rect
 it returns carries `shows` and `factor`, and a lens drawn somewhere the model
 does not know about picks colors from the wrong place with every test of the
@@ -204,7 +267,7 @@ drawing still green.
 **jsdom cannot see magnification.** Everything assertable there is state — aim
 moved, factor clamped, mode switched, the lens raised and put away. That the
 lens shows the right region is a screenshot, or a pixel read in a browser test
-(`SourceLoupe.browser.test.tsx`).
+(`sources/pixelSource.browser.test.tsx`).
 
 **Retain a source by its resolved identity, not the prop.** An inline
 `source={() => ref.current}` is a new function every render, and every aim
@@ -216,8 +279,9 @@ StrictMode mounts / unmounts / mounts every effect — so disposing in the
 cleanup leaves a magnifier that draws but silently ignores every aim. It owns
 no resources; unmounting only reports the lens gone.
 
-**The wheel is taken from the camera by rank, and handed back by declining.**
-In a trial the loupe's actions join the camera's dispatcher (`CameraInput`).
+**The lite lens takes the wheel from the camera by rank, and hands it back by
+declining.** The lab's own lenses take no wheel (`useWheelPassThrough`, above).
+In a trial a lite loupe's actions join the camera's dispatcher (`CameraInput`).
 `loupe.magnify` sits in the hotkey tier, so while the lens is up it outranks
 the camera's wheel zoom; while it is down its `enabled` returns a disabled
 reason and the dispatcher falls through to the zoom. Outside a camera — the DOM

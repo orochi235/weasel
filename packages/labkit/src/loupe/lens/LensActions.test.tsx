@@ -56,6 +56,7 @@ async function mount(overrides?: BindingOverrides): Promise<HTMLElement> {
   const { container } = await renderSettled(
     <Lab
       instruments={[Story]}
+      loupe={false}
       labChrome={[
         {
           id: 'loupe',

@@ -1,6 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { useLatest } from '@weasel-js/react';
-import { watchDevicePixelRatio } from '../core/device/watchDevicePixelRatio';
+import { useLatest, watchDevicePixelRatio } from '@weasel-js/react';
 import { getProgramSource, programSourceRegistry, warmPrograms, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { leaseCanvasRenderer, shaderKeyOf, type CanvasRendererLease } from './canvasRenderer';
 import type { CanvasBackend } from './canvasBackend';

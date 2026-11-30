@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveControlSize } from './controlSize';
+import { controlSizeBelow, resolveControlSize } from './controlSize';
 
 describe('resolveControlSize', () => {
   it("takes the control's own size over the scope", () => {
@@ -14,5 +14,15 @@ describe('resolveControlSize', () => {
   it("falls back to md, or the control's own default, with neither", () => {
     expect(resolveControlSize(undefined, undefined)).toBe('md');
     expect(resolveControlSize(undefined, undefined, 'sm')).toBe('sm');
+  });
+});
+
+describe('controlSizeBelow', () => {
+  it('steps md down to sm', () => {
+    expect(controlSizeBelow('md')).toBe('sm');
+  });
+
+  it('keeps the smallest size', () => {
+    expect(controlSizeBelow('sm')).toBe('sm');
   });
 });

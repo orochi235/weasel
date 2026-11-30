@@ -243,7 +243,8 @@ itself; the next batch's run covers the result.
 
 **Everything ready to merge shares one fleet run: the batch's (2026-10-30).** A feature branch, an
 agent's arc and a quick fix finish on the test files their diff touches, `typecheck:packages` for their
-packages, eslint on their named files and `check:size`, then report ready. Only a short file runs locally, one at a
+packages, eslint on their named files, `check:size`, and the postbuild's `dist` checks on the fleet
+(`onto do --kind lint -- node scripts/check-dist.mjs`, a full build and six checks), then report ready. Only a short file runs locally, one at a
 time with `--maxWorkers=1` and only while the machine is quiet; several files, or any that take minutes, go to the
 fleet as one `onto do --kind test` job or as `npm run test:fleet` on the branch, which runs only the files whose
 imports reach what it changed (never with `--full`; it does not stand in for the batch run). On 2026-11-26 a stream

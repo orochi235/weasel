@@ -219,6 +219,7 @@ export function Workshop(props: WorkshopProps) {
                 storageKey={storageKey ?? 'weaselforge'}
                 {...(storage ? { storage } : {})}
                 labChrome={labChrome}
+                loupe={false}
                 addTrial={false}
                 marks={false}
                 {...(menus ? { menus } : {})}

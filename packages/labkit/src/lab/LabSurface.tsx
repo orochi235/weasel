@@ -15,6 +15,7 @@ import { SurfaceCanvasContext, SurfaceContext } from '../surface/SurfaceContext'
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { type SurfaceFrame, useTiledSurface } from '../surface/useTiledSurface';
 import { LentTopBuffer } from './LentTopBuffer';
+import { LAB_BODY_CLASS } from './labBody';
 
 /** Props for `LabSurface`. */
 export interface LabSurfaceProps {
@@ -133,7 +134,7 @@ export function LabSurface({ bodyRef, children, contributions }: LabSurfaceProps
   const above = useMemo(() => [overLayer], [overLayer]);
 
   const body = (
-    <div className="lk-lab__body" ref={bodyRef}>
+    <div className={LAB_BODY_CLASS} ref={bodyRef}>
       {outerSurface ? null : (
         <div className="lk-lab__layer lk-lab__layer--under" ref={setUnderLayer}>
           <canvas

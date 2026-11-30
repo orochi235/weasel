@@ -1,0 +1,169 @@
+import '@weasel-js/theme/tokens.css';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+import { useState } from 'react';
+import { ItemList, type ItemListProps } from '@weasel-js/ui/components/ItemList';
+import { useReorderDragList, type ReorderItem } from '@weasel-js/ui';
+
+// What the cut stories show, checked where layout and hit-testing are real.
+
+afterEach(cleanup);
+
+const IDS = ['draft', 'outline', 'sketch', 'ink', 'color', 'letter', 'proof', 'ship'];
+const rowsOf = (ids: readonly string[]) => ids.map((id) => ({ id, label: id }));
+
+function Cuts(props: Partial<ItemListProps> & { initial?: string[]; seen?(cuts: string[]): void }) {
+  const { initial = ['sketch', 'letter'], seen, ...rest } = props;
+  const [cuts, setCuts] = useState<string[]>(initial);
+  return (
+    <ItemList
+      rows={rowsOf(IDS)}
+      selectionMode="single"
+      onAction={() => {}}
+      containerProps={{ 'aria-label': 'Tasks' }}
+      cuts={cuts}
+      onCutsChange={(next) => { setCuts(next); seen?.(next); }}
+      {...rest}
+    />
+  );
+}
+
+const bars = () => screen.getAllByRole('separator');
+const option = (name: string) => screen.getByRole('option', { name });
+const mid = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+const fire = (type: string, at: { x: number; y: number }, init: PointerEventInit = {}) => act(() => {
+  const el = document.elementFromPoint(at.x, at.y) ?? document.body;
+  el.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, composed: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1,
+    clientX: at.x, clientY: at.y, ...init,
+  }));
+});
+/** Presses `bar`'s middle and drags it through `path`, without releasing. */
+const dragFrom = (bar: Element, ...path: { x: number; y: number }[]) => {
+  const start = mid(bar);
+  fire('pointerdown', start);
+  for (const at of path) fire('pointermove', at);
+};
+const release = (at: { x: number; y: number }) => fire('pointerup', at, { buttons: 0 });
+const order = () => Array.from(screen.getByRole('listbox').children)
+  .map((el) => (el.getAttribute('role') === 'separator' ? '|' : el.textContent))
+  .join(' ');
+
+const below = (name: string) => ({ x: mid(option(name)).x, y: mid(option(name)).y + 2 });
+
+test('a dragged cut follows the pointer gap to gap and reports once, at the release', () => {
+  const seen = vi.fn();
+  render(<Cuts seen={seen} />);
+  dragFrom(bars()[0]!, below('outline'), below('sketch'));
+  expect(order()).toBe('draft outline sketch | ink color | letter proof ship');
+  expect(seen).not.toHaveBeenCalled();
+  release(below('sketch'));
+  expect(seen).toHaveBeenCalledTimes(1);
+  expect(seen).toHaveBeenLastCalledWith(['ink', 'letter']);
+});
+
+test('a dragged cut stops at its neighbor', () => {
+  const seen = vi.fn();
+  render(<Cuts seen={seen} />);
+  dragFrom(bars()[0]!, below('ink'), below('ship'));
+  release(below('ship'));
+  expect(seen).toHaveBeenLastCalledWith(['color', 'letter']);
+  expect(order()).toBe('draft outline sketch ink | color | letter proof ship');
+});
+
+test('Escape mid-drag puts the cut back and reports nothing', () => {
+  const seen = vi.fn();
+  render(<Cuts seen={seen} />);
+  dragFrom(bars()[0]!, below('ink'));
+  act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+  expect(order()).toBe('draft outline | sketch ink color | letter proof ship');
+  release(below('ink'));
+  expect(seen).not.toHaveBeenCalled();
+});
+
+test('minGroup holds a dragged cut that many rows from either end', () => {
+  const seen = vi.fn();
+  render(<Cuts initial={['color']} minGroup={3} seen={seen} />);
+  const top = { x: mid(option('draft')).x, y: mid(option('draft')).y - 30 };
+  dragFrom(bars()[0]!, top);
+  release(top);
+  expect(seen).toHaveBeenLastCalledWith(['ink']);
+  dragFrom(bars()[0]!, below('ship'));
+  release(below('ship'));
+  expect(seen).toHaveBeenLastCalledWith(['letter']);
+});
+
+test('a label sits on the cut, its line running either side of it at its middle', () => {
+  render(<Cuts cutLabel={(g) => `Stage ${g.index + 1}`} />);
+  const bar = bars()[0]!;
+  const label = screen.getByText('Stage 2');
+  const [left, right] = Array.from(bar.children).filter((el) => el.tagName === 'SPAN' && el !== label);
+  const l = label.getBoundingClientRect();
+  expect(left!.getBoundingClientRect().right).toBeLessThanOrEqual(l.left);
+  expect(right!.getBoundingClientRect().left).toBeGreaterThanOrEqual(l.right);
+  expect(Math.abs(mid(left!).y - mid(label).y)).toBeLessThanOrEqual(1);
+  expect(bar).toHaveAccessibleName('Stage 2');
+});
+
+test('each group head sits above its first row', () => {
+  render(<Cuts renderGroup={(g) => `Head ${g.index}`} />);
+  expect(screen.getByText('Head 1').getBoundingClientRect().bottom).toBeLessThanOrEqual(option('sketch').getBoundingClientRect().top);
+  expect(bars()[0]!.getBoundingClientRect().bottom).toBeLessThanOrEqual(screen.getByText('Head 1').getBoundingClientRect().top);
+});
+
+test('a horizontal list lays its rows in a line, stands its cuts upright, and drags them sideways', () => {
+  const seen = vi.fn();
+  render(<Cuts axis="x" initial={['ink']} seen={seen} />);
+  expect(option('ship').getBoundingClientRect().top).toBe(option('draft').getBoundingClientRect().top);
+  const bar = bars()[0]!.getBoundingClientRect();
+  expect(bar.height).toBeGreaterThan(bar.width);
+  const to = { x: mid(option('color')).x + 2, y: mid(option('color')).y };
+  dragFrom(bars()[0]!, to);
+  release(to);
+  expect(seen).toHaveBeenLastCalledWith(['letter']);
+});
+
+function Reorder() {
+  const [items, setItems] = useState<ReorderItem[]>(rowsOf(IDS));
+  const [cuts, setCuts] = useState<string[]>(['sketch', 'letter']);
+  const drag = useReorderDragList({
+    items,
+    selectedIds: [],
+    onPress: () => {},
+    onReorder: (ids, target) => setItems((cur) => {
+      const moving = cur.filter((it) => ids.includes(it.id));
+      return [...cur.slice(0, target).filter((it) => !ids.includes(it.id)), ...moving, ...cur.slice(target).filter((it) => !ids.includes(it.id))];
+    }),
+  });
+  return (
+    <ItemList
+      ref={drag.containerProps.ref}
+      selectionMode="single"
+      onAction={() => {}}
+      onNudge={drag.nudge}
+      containerProps={{ 'aria-label': 'Tasks' }}
+      cuts={cuts}
+      onCutsChange={setCuts}
+      rows={items.map((it, i) => ({ id: it.id, label: it.label, rowProps: drag.rowProps(it.id, i) }))}
+    />
+  );
+}
+
+test('a group\'s first row moved carries the cut with it', () => {
+  render(<Reorder />);
+  act(() => { option('sketch').focus(); });
+  act(() => { option('sketch').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true })); });
+  expect(order()).toBe('draft outline ink | sketch color | letter proof ship');
+});
+
+test('a read-only list\'s cuts do not drag', () => {
+  const seen = vi.fn();
+  render(<Cuts readOnly seen={seen} />);
+  dragFrom(bars()[0]!, below('ink'));
+  release(below('ink'));
+  expect(seen).not.toHaveBeenCalled();
+  expect(order()).toBe('draft outline | sketch ink color | letter proof ship');
+});

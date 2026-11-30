@@ -1,6 +1,6 @@
 import { useElapsedRaf } from '@weasel-js/react';
 import { defineInstrument, f, Lab, type ViewTransform2D } from '@weasel-js/labkit';
-import { type CanvasSource, createCanvasSource, TrialLoupe } from '@weasel-js/labkit/loupe';
+import { type CanvasSource, createCanvasSource, LensRegion } from '@weasel-js/labkit/loupe';
 import { useEffect, useRef, useState } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
@@ -41,17 +41,12 @@ function drawDetail(ctx: CanvasRenderingContext2D, zoom: number): void {
   ctx.fillText('eleven pixel type, legible only under the lens', 80, 280);
 }
 
+// A canvas stack declares itself to the lab's loupe, so this instrument needs nothing for its lens.
 const drawn = defineInstrument({
   name: 'Drawn detail',
-  config: f.schema({
-    mode: f
-      .enum('vector', ['vector', 'pixel'])
-      .label('Lens')
-      .describe('vector re-draws the layers magnified; pixel enlarges what was presented'),
-  }),
+  config: f.schema({}),
   initialState: () => ({}),
-  // Inside the canvas stack, so the lens re-draws the stack's own layers.
-  render: ({ config }) => <TrialLoupe mode={config.mode} />,
+  render: () => null,
   canvas: {
     initialView: { zoom: 1, pan: { x: 24, y: 24 } },
     layers: [{ id: 'detail', draw: (ctx, { zoom }) => drawDetail(ctx, zoom) }],
@@ -65,8 +60,8 @@ interface CardProps {
 }
 
 /** The whole DOM instrument, and the whole of what its lens draws. Rendering
- *  the same component through the camera the lens hands over is the DOM
- *  painter's entire contract. */
+ *  the same component through the camera the lens hands over is all a
+ *  `<LensRegion render>` asks. */
 function Card({ view, lines }: CardProps) {
   const style = {
     transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.zoom})`,
@@ -91,9 +86,9 @@ const written = defineInstrument({
   config: f.schema({ lines: f.number(20).range(4, 60).slider().label('Lines') }),
   initialState: () => ({}),
   render: ({ config }) => (
-    <TrialLoupe diameter={220} render={({ view }) => <Card view={view} lines={config.lines} />}>
+    <LensRegion render={({ view }) => <Card view={view} lines={config.lines} />}>
       <Card view={IDENTITY} lines={config.lines} />
-    </TrialLoupe>
+    </LensRegion>
   ),
 });
 
@@ -228,9 +223,9 @@ export function ForeignGl() {
   }, [loop, source, restored]);
 
   return (
-    <TrialLoupe source={source ?? undefined} factor={8}>
+    <LensRegion source={source ?? undefined}>
       <canvas ref={canvasRef} className="lab-loupe-gl" />
-    </TrialLoupe>
+    </LensRegion>
   );
 }
 

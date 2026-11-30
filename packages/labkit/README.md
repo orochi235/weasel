@@ -514,6 +514,18 @@ while the lab's chrome keeps the lab's, so one trial can sit in Dark beside a
 clone in Light; Auto follows the lab. The trial keeps its mode through Clone and
 Reset, and switching it never remounts the instrument.
 
+Every `<Lab>` mounts a loupe over its body, and while it does, each trial's
+toolbar carries a Loupe toggle (contribution id `loupe`), an Eyedropper toggle
+(`eyedropper`) and the picked color (`picked-color`). The Loupe toggle opens a
+lens that follows the pointer; Alt+L then L, or F2 held, opens one too. A lens
+shows a live copy of the trial's DOM unless the trial declares otherwise: a
+`<CanvasStack>` declares itself, and `<LensRegion>` from
+`@weasel-js/labkit/loupe` declares DOM content drawn again, a bare core scene, or
+a canvas labkit did not create (`src/loupe/AGENTS.md`). `loupe={LOUPE_LITE}`
+(from `@weasel-js/labkit/loupe/lite`) mounts one hover lens instead, and
+`loupe={false}` mounts none; a lab that mounts its own `<LensOverlay>` passes
+`loupe={false}`.
+
 `sidebar="float"` takes each trial's sidebar sections out of the pane beside its
 body and puts them in a panel over the body, opened and closed from a Trial
 settings toggle in the title bar (contribution id `panel`). Escape or a press
@@ -691,8 +703,11 @@ whole body, it hands that pane to `useOrbitView().viewportRef`: gestures land
 there, and the dolly anchors there. An instrument running a dispatcher of its
 own over the pane — tools that select or draw in 3D — keeps the press for them
 with `gestures: { drag: false, home: false, pinch: 'trackpad' }` and moves the
-trial's camera from its own tools; `examples/3d-lab` does both. The loupe, the
-overview and the linked cursor are 2D, and stay out of an orbit trial.
+trial's camera from its own tools; `examples/3d-lab` does both. The overview
+and the linked cursor are 2D, and stay out of an orbit trial. The lab's lens
+shows one as a copy of its DOM, where a WebGL canvas made without
+`preserveDrawingBuffer` is blank unless the trial wraps it in a
+`<LensRegion source>`.
 
 The renderer is the instrument's: `CanvasStack` draws 2D layers, and for three.js
 or raw WebGL you take rects and dirtiness from labkit and keep the GL yourself:
@@ -713,7 +728,7 @@ directly. Several expose more than the root does, `/state` most of all.
 
 | Subpath | |
 | --- | --- |
-| `@weasel-js/labkit` | Everything but `/loupe`, `/overview`, `/dragdrop`, `/weasel-canvas`, and `/vite` |
+| `@weasel-js/labkit` | Everything but `/loupe`, `/loupe/lite`, `/overview`, `/dragdrop`, `/weasel-canvas`, and `/vite` |
 | `/styles.css` | The one stylesheet |
 | `/primitives` | PersistedFloatingPanel, Split, JobProgress |
 | `/chrome` | Regions, contribution types, built-in contributions |
@@ -722,7 +737,8 @@ directly. Several expose more than the root does, `/state` most of all.
 | `/theme` | `interstellarTheme` alone, for an app that themes its chrome as labkit does without loading the rest |
 | `/canvas` | `<CanvasStack>`, `<Stage>`, `<Orbit>`, `<CameraInput>`, coordinate helpers |
 | `/layers` | `<LayerList>` from `@weasel-js/ui`, and the layers capability types |
-| `/loupe` | `<TrialLoupe>`, the magnifier an instrument mounts in its content; the trial offers a Loupe toggle while one is mounted. `labLoupe`, lab chrome giving any lab lenses (`<Lab labChrome={[labLoupe]} />`, Alt+L then L). Not in the root barrel |
+| `/loupe` | `<LensRegion>`, which says what a lens over part of an instrument's content shows (a `<CanvasStack>` declares itself). `LOUPE_FULL`, the lens overlay every `<Lab>` mounts unless told `loupe={false}` or another `LoupePreset` (Alt+L then L, F2, or the trial's Loupe toggle). Not in the root barrel |
+| `/loupe/lite` | `<LiteLoupe>`, one hover lens over a host with no lens scene or lens actions, and `LOUPE_LITE`, the preset mounting it over a lab. Loads neither `/loupe` nor `@weasel-js/core`'s barrel. Not in the root barrel |
 | `/overview` | `<TrialOverview>`, a floating panel showing a trial's whole content. Not in the root barrel |
 | `/surface` | Tiled surface hooks for your own renderer |
 | `/job` | `useJob` and the job capability types |

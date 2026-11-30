@@ -7,6 +7,9 @@ Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic
 scene-graph engine for React. See the
 [API reference](https://orochi235.github.io/weasel/#pkg/ui).
 
+New to the kit? [The concepts doc](https://github.com/orochi235/weasel/blob/main/packages/ui/docs/concepts.md) introduces the ideas a UI built on it leans on: composing
+with slots, the appearance props, sizing, motifs, scopes, edit callbacks, `Along` and `Sequence`.
+
 ## Install
 
 ```sh

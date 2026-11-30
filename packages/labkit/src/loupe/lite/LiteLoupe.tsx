@@ -1,0 +1,195 @@
+import { useLatest } from '@weasel-js/react';
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { CameraContext, type CameraContextValue, CameraScope } from '../../canvas/cameraScope';
+import { LoupeSwitchContext } from '../../trial/loupeSwitch';
+import type { LoupePoint } from '../lens/lensTypes';
+import { LensRegionsContext } from '../regions/lensRegionContext';
+import type { LensSource } from '../sources/lensSource';
+import { LoupeBubble } from './LoupeBubble';
+import { LoupeGestures } from './LoupeGestures';
+import { liteSourceOf } from './liteSource';
+import { useSecondLoupeWarning } from './secondLoupe';
+import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
+import { useLensDamage } from './useLensDamage';
+import { clientPointIn, useLitePlacement } from './useLitePlacement';
+import { useLiteSlot } from './useLiteSlot';
+import { useLoupe } from './useLoupe';
+
+/** Props for `<LiteLoupe>`. */
+export interface LiteLoupeProps extends LoupeOptions {
+  /** What the lens shows: a `LensSource` such as `createPixelSource`'s. Omitted, the region under the reticle's,
+   *  inside a lab's regions. */
+  source?: LensSource<unknown>;
+  /** Whether the lens is on. Omitted, it follows the trial's toolbar toggle, and is off outside a trial.
+   *  Hold-to-peek shows it either way. */
+  enabled?: boolean;
+  /** Whether a click on the host picks the color under it. Omitted, the trial's eyedropper toggle. */
+  dropping?: boolean;
+  /** Told each picked color. Omitted, the trial's readout. */
+  onPick?: (hex: string) => void;
+  /** The element the lens tracks. Defaults to the camera around it, and outside one to a box wrapped around
+   *  `children`. */
+  hostRef?: RefObject<HTMLElement | null>;
+  children?: ReactNode;
+}
+
+/** The element the lens tracks: `hostRef`'s, the camera's, or else `own`, a box wrapped around the children. */
+function useLiteHost(
+  hostRef: RefObject<HTMLElement | null> | undefined,
+  camera: CameraContextValue | null,
+) {
+  const own = useRef<HTMLDivElement | null>(null);
+  const cameraHost = useMemo<RefObject<HTMLElement | null> | null>(
+    () =>
+      camera
+        ? {
+            get current() {
+              return camera.element();
+            },
+          }
+        : null,
+    [camera],
+  );
+  const host = hostRef ?? cameraHost ?? own;
+  return { host, own, wraps: host === own };
+}
+
+/** `options` with every default filled in, reporting through `onLens`; the same object until one changes. */
+function useResolvedLite(options: LoupeOptions, onLens: LoupeOptions['onLens']): ResolvedLoupe {
+  const { factor, minFactor, maxFactor, mode, diameter, shape, place, hollow, peekKey } = options;
+  const { onColorChange } = options;
+  return useMemo(
+    () =>
+      resolveLoupe({
+        factor,
+        minFactor,
+        maxFactor,
+        mode,
+        diameter,
+        shape,
+        place,
+        hollow,
+        onLens,
+        peekKey,
+        onColorChange,
+      }),
+    [
+      factor,
+      minFactor,
+      maxFactor,
+      mode,
+      diameter,
+      shape,
+      place,
+      hollow,
+      onLens,
+      peekKey,
+      onColorChange,
+    ],
+  );
+}
+
+/**
+ * One hover lens over a host, and nothing else: no lens scene, no lens actions, no history. Its interior is a
+ * `LensSource`, the same sources `<LensOverlay>` draws through, and it renders out of the host (into the lab body
+ * around it, or else the nearest portal host) so `place` can put it anywhere.
+ *
+ * It is for a host outside a lab. Inside a lab that mounts a loupe it is a second magnifier beside the lab's, and warns
+ * once in development: pass `loupe={LOUPE_LITE}` for a lite lab lens, and declare what a lens shows with
+ * `<LensRegion>`. Under `loupe={false}` it works, peek-only, since the trial offers no Loupe toggle.
+ */
+export function LiteLoupe({
+  source,
+  enabled,
+  dropping,
+  onPick,
+  hostRef,
+  children,
+  ...liteOptions
+}: LiteLoupeProps) {
+  const camera = useContext(CameraContext);
+  const loupeSwitch = useContext(LoupeSwitchContext);
+  const regions = useContext(LensRegionsContext);
+  useSecondLoupeWarning();
+  const { host, own, wraps } = useLiteHost(hostRef, camera);
+  const hostLatest = useLatest(host);
+  const reportLens = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
+  const options = useResolvedLite(liteOptions, reportLens);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const shows = source ?? (regions ? liteSourceOf(regions) : null);
+
+  const sample = useCallback(
+    (p: LoupePoint) => {
+      const client = clientPointIn(hostLatest.current.current, p);
+      return shows?.sample?.(client) ?? null;
+    },
+    [shows, hostLatest],
+  );
+  const subscribeResample = useMemo(
+    () => (shows ? (fn: () => void) => shows.subscribe(fn) : undefined),
+    [shows],
+  );
+
+  const loupe = useLoupe({
+    options,
+    hostRef: host,
+    enabled: enabled ?? loupeSwitch?.on ?? false,
+    sample,
+    subscribeResample,
+    dropping: dropping ?? loupeSwitch?.dropper,
+    onPick: onPick ?? loupeSwitch?.pick,
+  });
+
+  const { center, width, height, factor, shape } = loupe.lens;
+  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
+  const reticle = placement?.reticle ?? loupe.lens.shows;
+  const dpr = placement?.dpr ?? 1;
+  useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, width, height, dpr });
+
+  // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
+  const gestures = (
+    <CameraScope>
+      <LoupeGestures
+        hostRef={host}
+        input={loupe.input}
+        peekKey={options.peekKey}
+        dropping={dropping ?? loupeSwitch?.dropper}
+      />
+    </CameraScope>
+  );
+  const lens = placement ? (
+    <LoupeBubble
+      aim={placement.aim}
+      diameter={{ width, height }}
+      shape={shape}
+      hollow={options.hollow}
+      into={placement.into}
+      fixed={placement.fixed}
+      hostRef={setSlot}
+    />
+  ) : null;
+
+  if (wraps)
+    return (
+      <div ref={own} className="lk-loupe-host">
+        {children}
+        {gestures}
+        {lens}
+      </div>
+    );
+  return (
+    <>
+      {children}
+      {gestures}
+      {lens}
+    </>
+  );
+}

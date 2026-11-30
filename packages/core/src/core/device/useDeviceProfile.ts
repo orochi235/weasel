@@ -9,8 +9,7 @@ import {
 } from 'react';
 import type { DetectedDeviceFacts, DeviceProfile } from './types';
 import { DEFAULT_DEVICE_PROFILE, resolveDeviceProfile } from '@weasel-js/routing';
-import { useMediaQuery } from '@weasel-js/react';
-import { watchDevicePixelRatio } from './watchDevicePixelRatio';
+import { useMediaQuery, watchDevicePixelRatio } from '@weasel-js/react';
 
 const COARSE_QUERY = '(pointer: coarse)';
 const HOVER_QUERY = '(hover: hover)';

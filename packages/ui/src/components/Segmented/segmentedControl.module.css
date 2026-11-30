@@ -45,7 +45,9 @@
   /* Equal widths when there is room, never narrower than the label. The
      segment clips its gloss, which otherwise drops its flex minimum to 0. */
   min-width: max-content;
-  padding: 0 var(--wzl-space-6);
+  /* A custom property, so a cell's button takes the padding its cell would have had. */
+  --_segment-pad: var(--wzl-space-6);
+  padding: 0 var(--_segment-pad);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,7 +70,7 @@
 
 /* 8px around a 14px glyph is most of a segment. */
 .segment:has(> svg) {
-  padding: 0 5px;
+  --_segment-pad: 5px;
 }
 
 .segment:first-of-type {
@@ -198,13 +200,13 @@
 }
 
 .size_sm .segment {
-  padding: 0 var(--wzl-space-4);
+  --_segment-pad: var(--wzl-space-4);
   font-size: var(--wzl-field-font-size, var(--wzl-font-size-sm));
 }
 
 /* `.size_sm .segment` outranks the glyph rule above on specificity. */
 .size_sm .segment:has(> svg) {
-  padding: 0 3px;
+  --_segment-pad: 3px;
 }
 
 /* Minimal variant — strips the pill track, glass selected state, inset
@@ -221,7 +223,7 @@
 
 /* No font size here: the bar's `size` sets it, as under every variant. */
 .variant_minimal .segment {
-  padding: 0 var(--wzl-space-2);
+  --_segment-pad: var(--wzl-space-2);
   font-weight: var(--wzl-font-weight-medium);
   line-height: 1.4;
   border-radius: var(--wzl-radius-sm);
@@ -403,6 +405,49 @@
 
 .variant_flat[data-orientation='vertical'] .segment:only-of-type {
   border-radius: var(--wzl-radius-sm);
+}
+
+/* A segment with a slot (`SegmentedBarItem.after`) is a cell: the cell wears the segment's look, place and state, and
+   holds its button and, beside it, the slot, so a lit segment reads as one pill around both. */
+.segment.cell {
+  padding: 0;
+  gap: var(--wzl-space-1);
+}
+
+.cellButton {
+  align-self: stretch;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 var(--_segment-pad);
+  border: none;
+  border-radius: inherit;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+}
+
+.cellButton:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: -2px;
+}
+
+.segmentSelected > .cellButton:focus-visible {
+  outline-color: var(--wzl-fg-on-accent);
+}
+
+.variant_minimal .segmentSelected > .cellButton:focus-visible {
+  outline-color: var(--wzl-focus-ring);
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  padding-inline-end: var(--_segment-pad);
+  cursor: auto;
 }
 
 /* Forced colors drop the selected segment's gradient and shadow, so no segment would read as on. */

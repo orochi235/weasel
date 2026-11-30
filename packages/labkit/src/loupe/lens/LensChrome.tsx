@@ -1,8 +1,9 @@
 import { useActionsRegistry } from '@weasel-js/core';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
+import { useCallback, useSyncExternalStore } from 'react';
+import { type LensSlotProps, readoutStatus, requestsOf } from '../sources/lensSource';
 import { useLensResolution, useShownSource } from './LensSlot';
 import { LENS_ACTION_IDS } from './lensActionDefs';
-import { type LensSlotProps, readoutStatus, requestsOf } from './lensSource';
 import type { LensReadout, LensSourceKind, LensView } from './lensTypes';
 import { GRID_NEEDS, gridFits } from './pixelGrid';
 
@@ -49,7 +50,14 @@ export function LensChrome<C>({
   const shown = useShownSource(settings, sources);
   const difference = settings.compare !== null && settings.view === 'difference';
   const shownRequests = shown.source ? requestsOf(shown.source, lens, settings, reticle, size) : [];
-  const labels = shownRequests.map((r) => shown.source?.label(r) ?? '');
+  const labelsOf = () => shownRequests.map((r) => shown.source?.label(r) ?? '');
+  // A routed source can hand a still lens to another region, which changes the label and nothing else.
+  const subscribeShown = useCallback(
+    (fn: () => void) => shown.source?.subscribe(fn) ?? (() => {}),
+    [shown.source],
+  );
+  useSyncExternalStore(subscribeShown, () => labelsOf().join('\n'));
+  const labels = labelsOf();
   // The grid has no meaning over a render of the DOM, or below 8× a captured pixel; each DPR's cell decides alone.
   const gridOk =
     !difference && shownRequests.some((r) => gridFits(shown.source?.kind ?? null, r.factor, r.dpr));

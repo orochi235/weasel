@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { beforeAll, expect, test, vi } from 'vitest';
+import type { LensSource, LensSourceRequest } from '../sources/lensSource';
 import { GridCanvas } from './GridCanvas';
-import type { LensSource, LensSourceRequest } from './lensSource';
 import { drawPixelGrid } from './pixelGrid';
 
 vi.mock('./pixelGrid', async (load) => ({

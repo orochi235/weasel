@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '../../styles.less';
 import './LensOverlay.browser.test.less';
 import { afterEach, expect, test } from 'vitest';
-import { probeUnderLens } from './probeUnderLens';
+import { probeUnderLens } from '../regions/probeUnderLens';
 
 afterEach(() => {
   document.body.replaceChildren();

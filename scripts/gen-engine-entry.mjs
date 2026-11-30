@@ -45,6 +45,16 @@ const HEADER = `// \`@weasel-js/core/engine\` — the half of core a host of any
 // \`node scripts/gen-engine-entry.mjs\` from core's main entry; do not edit by hand.
 `;
 
+/** The `name` of the package.json nearest above `file`. */
+function packageNameOf(file) {
+  for (let dir = dirname(file); dir !== dirname(dir); dir = dirname(dir)) {
+    try {
+      return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name;
+    } catch {}
+  }
+  throw new Error(`gen-engine-entry: no package.json above ${file}`);
+}
+
 function generate() {
   const engine = engineFiles();
   const config = ts.getParsedCommandLineOfConfigFile(join(SRC, '../tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
@@ -59,11 +69,15 @@ function generate() {
     if (!decl) continue;
     const file = resolve(decl.getSourceFile().fileName);
     if (!engine.has(file) && !HOST.includes(sym.name)) continue;
-    if (!file.startsWith(SRC)) continue;
+    // A host export core re-exports from a sibling package is re-exported from that package by name.
+    const outside = !file.startsWith(SRC);
+    if (outside && !HOST.includes(sym.name)) continue;
     missing.delete(sym.name);
     const own = String(target.escapedName);
     const spec = own === sym.name ? sym.name : `${own} as ${sym.name}`;
-    const mod = relative(dirname(OUT), file).replace(/\.tsx?$/, '').replace(/^(?!\.)/, './');
+    const mod = outside
+      ? packageNameOf(file)
+      : relative(dirname(OUT), file).replace(/\.tsx?$/, '').replace(/^(?!\.)/, './');
     if (!byModule.has(mod)) byModule.set(mod, { values: [], types: [] });
     byModule.get(mod)[target.flags & ts.SymbolFlags.Value ? 'values' : 'types'].push(spec);
   }

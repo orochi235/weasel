@@ -1,7 +1,6 @@
 import {
   type ActionsRegistry,
   contextMenuAction,
-  type Tool,
   useActionsRegistry,
   useDepSource,
   useGestureDispatcher,
@@ -32,6 +31,7 @@ import { LabContextMenusContext } from '../lab/labContextMenus';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { CameraScope } from './CameraInput';
 import { useCameraWheelSlot } from './CameraWheelContext';
+import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { usePublishCamera } from './cameraRegistry';
 import { clientSize } from './hostBox';
@@ -172,7 +172,6 @@ function OrbitInput(props: OrbitInputProps) {
   return <OrbitDispatch {...props} registry={registry} />;
 }
 
-const NO_TOOLS: ReadonlyMap<string, Tool> = new Map();
 const NO_LIMITS: Partial<OrbitLimits> = {};
 /** A 3D host's world is its client space; kernel3d's deps cast rays from it. */
 const IDENTITY = (x: number, y: number) => ({ x, y });
@@ -252,18 +251,21 @@ function OrbitDispatch({
     };
   }, [registry, actions]);
 
+  // Only what its host passes down: a 3D camera has no 2D contributions of its own.
+  const routed = useCameraContributions(undefined, registry, zoomView, hostRef);
+  const contributed = routed.entriesById.size > 0;
   useGestureDispatcher({
     canvasRef: hostRef,
     actions: registry,
-    entriesById: NO_TOOLS,
+    ...routed,
     clientToWorld: IDENTITY,
     channels: useMemo(
       () => ({
-        pointer: drag || homes || touchPinch,
+        pointer: drag || homes || touchPinch || contributed,
         ingest: false,
         contextMenu: labMenu !== null,
       }),
-      [drag, homes, touchPinch, labMenu],
+      [drag, homes, touchPinch, labMenu, contributed],
     ),
   });
 

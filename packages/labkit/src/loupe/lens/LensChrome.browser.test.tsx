@@ -4,8 +4,8 @@ import { type Action, ActionsProvider, useActionsRegistry } from '@weasel-js/cor
 import { sweepAcross } from '@weasel-js/ui/testing/sweep';
 import { useEffect, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
+import type { LensSources } from '../sources/lensSource';
 import { LensChrome } from './LensChrome';
-import type { LensSources } from './lensSource';
 import { LENS_DEFAULTS, type LensIds, type LensReadout } from './lensTypes';
 
 // Which readout toggles a drag crosses is a hit test against the laid-out strip.

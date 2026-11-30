@@ -494,7 +494,9 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   browser. Measured in Chromium 2026-10-13, three text segments, each variant at `md` and `sm`:
   every segment sits inside its track at one height, none clips its label, and a focused segment
   draws a 2px outline, so nothing measured is known to be off. Since then `minimal` takes its font
-  size from `size`, where both sizes drew at the `sm` font; nobody has looked at its `md`.
+  size from `size`, where both sizes drew at the `sm` font; nobody has looked at its `md`. The per-item `after`
+  slot (2026-11-30) adds two: an icon-only segment inside a cell gets text padding, and the slot on a curved
+  `Along` row is unchecked.
   Closes when the maintainer has looked at every variant at `md` and `sm` in a browser and called it
   done.
 
@@ -510,6 +512,11 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   bundled; a bundled lookalike needs a face whose license allows it.
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
+
+- **(P3) [agent] The HUD's list widget draws no cuts.** `ItemList` splits its rows into groups with cuts (bars a
+  drag or a key moves, model in `packages/ui-logic/src/cuts.ts`); `packages/hud/src/widgets/list/` lays its rows
+  out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
+  (2026-11-30). Closes when the HUD list takes `cuts` and draws, drags and keys them from the same model.
 
 ### WeaselDraw app follow-ups (defer)
 

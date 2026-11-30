@@ -1,0 +1,90 @@
+/**
+ * Registers a set of actions for input over a host element, and mounts the gesture dispatcher there when no camera
+ * already has one. When the host is a camera's own element (`<CanvasStack>`, `<Stage>`) the actions join that
+ * camera's registry, whose dispatcher already listens there; on any other host, inside a camera or not, they get a
+ * dispatcher of their own, in an input scope of their own.
+ *
+ * Of the dispatcher's element channels only `hover` and `wheel` are on, and `pointer` only when asked for: `pointer`
+ * opens a gesture on every press and captures the pointer, taking clicks from the content under the host;
+ * `contextMenu` suppresses the native menu unconditionally and `ingest` makes the host a file-drop target.
+ */
+import type { Action, ActionsRegistry, Tool } from '@weasel-js/routing';
+import { InputScope, useActionsRegistry, useGestureDispatcher } from '@weasel-js/routing/react';
+import { type RefObject, useContext, useEffect, useState } from 'react';
+import { CameraContext, type CameraContextValue } from './cameraScope';
+
+/** Props for `<HostActions>`. */
+export interface HostActionsProps {
+  /** The element the dispatcher listens on. */
+  hostRef: RefObject<HTMLElement | null>;
+  /** Registered while mounted; pass a stable list. */
+  actions: readonly Action[];
+  /** Whether a press on the host is the actions' to take. Default false. */
+  pointer?: boolean;
+  /** Told the registry the actions join, and whether it is a camera's, while they are registered. */
+  onRegistry?: (registry: ActionsRegistry, onCamera: boolean) => (() => void) | undefined;
+}
+
+const NO_TOOLS: ReadonlyMap<string, Tool> = new Map();
+const CHANNELS = { pointer: false, hover: true, contextMenu: false, ingest: false } as const;
+const POINTER_CHANNELS = { ...CHANNELS, pointer: true } as const;
+
+function HostDispatch({
+  hostRef,
+  actions,
+  pointer = false,
+  onRegistry,
+  registry,
+  ownDispatcher,
+}: HostActionsProps & { registry: ActionsRegistry; ownDispatcher: boolean }) {
+  useEffect(() => onRegistry?.(registry, !ownDispatcher), [onRegistry, registry, ownDispatcher]);
+  useEffect(() => {
+    const offs = actions.map((a) => registry.register(a));
+    return () => {
+      for (const off of offs) off();
+    };
+  }, [registry, actions]);
+  useGestureDispatcher({
+    canvasRef: hostRef,
+    actions: registry,
+    entriesById: NO_TOOLS,
+    channels: pointer ? POINTER_CHANNELS : CHANNELS,
+    enabled: ownDispatcher,
+  });
+  return null;
+}
+
+/** The host's own scope's registry, so two hosts under one provider do not stack their actions on one id. */
+function OwnDispatch(props: HostActionsProps) {
+  const registry = useActionsRegistry();
+  if (!registry) return null;
+  return <HostDispatch {...props} registry={registry} ownDispatcher />;
+}
+
+/** Whether `hostRef` is the camera's own element, read after commit, when both refs are attached; `null` until
+ *  then, so nothing registers on the camera for a host that turns out not to be its element. */
+function useOnCameraElement(
+  hostRef: RefObject<HTMLElement | null>,
+  camera: CameraContextValue | null,
+): boolean | null {
+  const [on, setOn] = useState<boolean | null>(camera === null ? false : null);
+  useEffect(() => {
+    setOn(camera !== null && hostRef.current === camera.element());
+  }, [camera, hostRef]);
+  return on;
+}
+
+/** Routes `actions` for input over `hostRef`, through the camera there or a dispatcher of their own. With no
+ *  registry in scope it renders nothing rather than registering actions that could never fire. */
+export function HostActions(props: HostActionsProps) {
+  const registry = useActionsRegistry();
+  const camera = useContext(CameraContext);
+  const onCamera = useOnCameraElement(props.hostRef, camera);
+  if (!registry || onCamera === null) return null;
+  if (onCamera) return <HostDispatch {...props} registry={registry} ownDispatcher={false} />;
+  return (
+    <InputScope>
+      <OwnDispatch {...props} />
+    </InputScope>
+  );
+}

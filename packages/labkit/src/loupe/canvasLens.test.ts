@@ -199,6 +199,15 @@ describe('drawCanvasLens', () => {
     expect(draw?.slice(2)).toEqual([75, 25, 50, 50, 0, 0, 200, 200]);
   });
 
+  it('copies from the stack at its own density when the lens draws at another', () => {
+    const canvases = new Map([['only', fakeCanvas([0, 0, 0, 255])]]);
+    const layers: CanvasLayerDescriptor[] = [{ id: 'only', visible: true, render: vi.fn() }];
+    const ctx = recordingContext();
+    drawCanvasLens(ctx, { ...base, dpr: 1, sourceDpr: 2, mode: 'pixel', layers, canvases });
+    const draw = ctx.calls.find((c) => c[0] === 'drawImage');
+    expect(draw?.slice(2)).toEqual([150, 50, 100, 100, 0, 0, 200, 200]);
+  });
+
   it('does not re-run a layer draw in pixel mode', () => {
     const render = vi.fn();
     const canvases = new Map([['only', fakeCanvas([0, 0, 0, 255])]]);

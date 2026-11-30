@@ -7,7 +7,7 @@
 export type { FocusScope, FocusScopeOptions } from './focus';
 export { UNBOUNDED, exactly, fixedWidth, envPx, envNumber, envFontWeight, envFamily, centeredBaseline, offsetRect } from './measure';
 export type { Constraints, FontSpec, TextExtent, MeasureEnv, Measured, HeadlessComponent } from './measure';
-export { resolveControlSize } from './controlSize';
+export { controlSizeBelow, resolveControlSize } from './controlSize';
 export type { ControlSize } from './controlSize';
 export { buttonParts, buttonMetrics, measureButton, BUTTON_SPINNER_SIZE } from './button';
 export type { ButtonFace, ButtonPart, ButtonMetrics, ButtonLayout, ButtonSize } from './button';
@@ -15,6 +15,8 @@ export { listMode, LIST_ROLES, ROW_GAP, rowListMetrics, measureRowList, rowAtY }
 export type {
   ListMode, ListModeInput, RowFace, RowListFace, RowListMetrics, RowBox, RowListLayout,
 } from './rowList';
+export { cutPlacesIn, groupsOf, cutRangeIn, withCutMoved, withCut, withoutCut, gapAt } from './cuts';
+export type { CutRules, CutPlace, CutGroup, CutRange, RowSpan } from './cuts';
 export {
   MENU_MIN_WIDTH, MENU_BORDER_WIDTH, MENU_ICON_SIZE, MENU_CARET_SIZE, menuPanelMetrics, menuRowSpans, menuRowAtY, measureMenuPanel,
 } from './menuPanel';

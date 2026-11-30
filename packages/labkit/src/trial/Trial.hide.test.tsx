@@ -21,9 +21,12 @@ const grid = () => screen.getByRole('checkbox', { name: 'Show grid' });
 
 describe('hiding a trial button', () => {
   it('drops the undo row and still undoes and redoes from the keys', async () => {
-    await renderSettled(<Lab instruments={[Gridded]} hide={['undo', 'redo', 'mode']} />, {
-      wrapper: withIcons,
-    });
+    await renderSettled(
+      <Lab instruments={[Gridded]} hide={['undo', 'redo', 'mode']} loupe={false} />,
+      {
+        wrapper: withIcons,
+      },
+    );
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Redo' })).toBeNull();
     expect(screen.queryByRole('toolbar', { name: 'Trial actions' })).toBeNull();

@@ -11,5 +11,6 @@ declare module '@weasel-js/routing' {
   interface ActionParamSchema {
     'loupe.aim': LoupeAimParams;
     'loupe.magnify': Pick<ImmediateParams, 'deltaY'>;
+    'loupe.pick': Pick<ImmediateParams, 'clientX' | 'clientY'>;
   }
 }

@@ -6,54 +6,40 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight (2026-11-30)
 
-- **The kit's loupe moves onto `LensOverlay`, Tasks 0–11 built and reviewed; Mike asked to get it merged
-  (2026-11-30)** (branch `loupe-on-lens`, worktree `.worktrees/loupe-on-lens`). The plan is
-  `docs/superpowers/plans/2026-11-29-loupe-on-lens-overlay.md` on that branch; its "Decisions" section and Task 11's
-  Step 1 hold the rulings, and each deviation is in its commit body (`git log main..loupe-on-lens`). Next, in order:
-  1. Task 13 (changesets, docs, the weight rerun, delete the plan) and Task 12b (stories). Task 13's changesets also
-     state: a lab that mounts its own `LensOverlay` needs `loupe={false}`; every lab gains Loupe and Eyedropper
-     buttons and, under a host-owned surface, a lent top buffer; the lens passes the wheel through (the old
-     wheel-to-lens case is retired); `<LiteLoupe>` takes density from the nearest themed ancestor. Reword or drop
-     `.changeset/loupe-color-follows-animating-stack.md` and `.changeset/source-loupe-holds-its-source.md`, which name
-     deleted components. Commit `6c8dd3985a`'s body lists a density gap that `de3542da0c` closed.
-  2. A batch with `segmented-after-slot` (and `list-cuts` if it is ready): `npm run test:fleet -- HEAD --since <green
-     sha>` first, since this branch has had no suite-sized run since `48d25113e6`, then `npm run test:batch`. Green,
-     `main` fast-forwards. Pushing needs Mike's OK.
-  3. After the merge, Task 12's outside consumers: agnew `apps/lab/src/ArtLoupe.tsx` and transom
-     `src/lightbox/Loupe.tsx`. They pin weasel from npm, so the merge doesn't break them until they upgrade. A session
-     inside a weasel worktree may not be able to write there.
+- **Batch `batch/2026-11-30-loupe` is in flight (2026-11-30)** (worktree `.worktrees/batch-2026-11-30-loupe`): `main`
+  with `loupe-on-lens`, `list-cuts` and `segmented-after-slot` merged. Session `list-cuts-7c` took it over from
+  `weasel-07`, which ended. Its earlier runs failed on real defects, each fixed and seen passing: three types
+  `check:unnameable` found unexported (ui's `ItemListCutProps`, labkit's `LabBodyMarker` and `ClientPoint`), and two
+  tests that took "the" `role="status"` once every lab mounted the loupe's `KeymapHint`. The last run's one failure
+  was a load timeout in `prefs-editor/src/storyArgs.test.tsx`, which passes alone in 8 s. Next, in order:
+  1. `npm run test:batch` on `aa849a7c51` was rerun detached; its log is
+     `/private/tmp/claude-501/-Users-mike-src-weasel--worktrees-list-cuts/8380bb66-ba1d-4ff1-b0d3-adcbca4634dd/scratchpad/fleet-batch-loupe-full2.log`,
+     and `onto jobs --since 1h | grep batch-2026-11-30-loupe` shows its parts. Read the verdict (exit line,
+     `^fleet-fail`, per-part passed/failed, `fleet-tree … match aa849a7c51…`), not the tail. If it is gone or red,
+     fix what failed (the failing file says whose) and rerun.
+  2. Green, fast-forward `main` to `aa849a7c51`, then to the tip: the commits after it add `scripts/check-dist.mjs`
+     and point CLAUDE.md's ready list at it, which no test reads and no fleet trigger covers (my call, 2026-11-30;
+     revert those two commits to keep `main` at the tested commit instead). Pushing needs Mike's OK.
+  3. Delete the merged branches `loupe-on-lens`, `list-cuts` and `segmented-after-slot` with their worktrees, and
+     this batch's; `emilia down dev:forge` for the server started from `.worktrees/loupe-on-lens`, if still up.
+  4. `scripts/check-dist.mjs` has not been run yet: run it once on the fleet
+     (`onto do --kind lint -- node scripts/check-dist.mjs`) to see it pass on `main`.
+- Ruled with Mike (2026-11-30): a branch runs the postbuild's cheap `dist` checks before reporting ready (the
+  build and six checks in `scripts/check-dist.mjs`); app builds, consumer smokes and e2e stay with the batch.
+
+- **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:
+  - Task 12's outside consumers: agnew `apps/lab/src/ArtLoupe.tsx` becomes a `<LensRegion source>` inside its
+    `<Lab>`, or `<LiteLoupe>` without one; transom `src/lightbox/Loupe.tsx` becomes
+    `<LiteLoupe source={createPixelSource(...)}>`. They pin weasel from npm, so nothing breaks until they upgrade; run
+    each against this checkout and typecheck it.
+  - Not seen in a browser by a person: the default lab loupe over a canvas stack, a DOM trial, and a WebGL canvas, and
+    the lite loupe placed outside its host. Every `labkit/Loupe/*` story was screenshotted headless (wall zone
+    `weasel`); the parked-lens coordinates in `LensOverlay.stories.tsx` fit a lab body about 900 px wide.
   - Rulings made in this arc (2026-11-30), my calls: `SceneCanvas` gained `testHook` (the lens canvas opts out of
     `__weaselTest`); the trial eyedropper is a dispatcher action contributed to every camera, Orbit included;
     `watchDevicePixelRatio` moved to `@weasel-js/react`, core re-exporting it; the lite loupe portals through
-    `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev.
-  - Typecheck is refused locally by a hook; agents send it as `onto do --kind typecheck`, and `typecheck:packages`
-    there takes directory names (`labkit`, `ui ui-logic`), not `@weasel-js/…`. Write a multi-file `onto do` command
-    into a bash script: zsh passes the file list as one argument.
-
-- **`SegmentedBar`'s per-item `after` slot is built and fleet-green** (branch `segmented-after-slot`, worktree
-  `.worktrees/segmented-after-slot`), with `packages/ui/docs/concepts.md`, a primer for building UIs on the kit. Mike
-  asked for composition over a compound-strip control (2026-11-29): `[queue { delve | fix } | history]` is two
-  `SegmentedBar`s, the inner one in the outer item's `after`, and the concepts doc leads with that principle. The run
-  passed on `dba10444a4`; the one commit after it is Markdown. Ready for the next batch. Known gaps, not filed: an
-  icon-only segment inside a cell gets text padding, and the slot on a curved `Along` row is unchecked.
-
-- **A list-cut control, designed (2026-11-29), being built (2026-11-30)** by its own session in worktree
-  `.worktrees/list-cuts` (branch `list-cuts`); that session reports when ready for a batch. Bars between `ItemList` rows that split it into groups,
-  dragged gap to gap, like a checkout divider. Settled with Mike:
-  - the model is `packages/ui-logic/src/cuts.ts`, beside `rowList.ts` (`groupsOf`, `withCutMoved`, `withCut`, `withoutCut`)
-  - a cut is anchored to the id of the first row of the group below it, not to a gap index, so inserts and removals
-    elsewhere leave groups alone, and moving that row carries the boundary
-  - it surfaces as `ItemList` props `cuts`/`onCutsChange`; dragging is an ongoing action `list.cut.move` on the list's
-    dispatcher, one undo step per drag; arrows, Home/End and Delete on a focused cut; `Mod+Enter` adds one above a row
-  - each cut is its own thin row with a grip, `role="separator"` with `aria-valuenow`; `renderGroup` heads a group
-  - defaults: `minGroup: 1`, no cut at either end, a dragged cut stops at its neighbor; `axis` for horizontal lists
-  - stories: `packages/ui/src/components/ItemList/ItemList.cuts.stories.tsx`, titled as `docs/conventions.md` ("Story
-    titles") says and `npm run check:forge-titles` checks. One story per thing a reader would come to see: three
-    groups split by two cuts; group headers through `renderGroup`; a row reordered across a cut; a horizontal `axis`
-    list of chips; `minGroup` holding a cut back; cuts beside selection and hold. Each story shows only its own
-    point, with `onCutsChange` kept in local state. Stories show; what they show is checked in
-    `ItemList.cuts.browser.test.tsx`, never in a story `play`.
-  Drawing cuts in `ui-canvas` is left for later.
+    `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
+    opens a lab's loupe with lenses parked.
 
 - **The test-gate rework is unfinished on `test-ledger`** (branch only: its worktree is gone; session
   `test-ledger-39`, which stopped at a usage limit; a fresh session picks it up). What is left is in that branch's `HANDOFF.md`, "test-ledger

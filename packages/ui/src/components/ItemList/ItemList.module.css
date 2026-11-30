@@ -12,6 +12,17 @@
   width: 100%;
 }
 
+/* Rows laid along a line, each as wide as its content. */
+.list[data-axis='x'] {
+  flex-direction: row;
+  align-items: stretch;
+  overflow-x: auto;
+}
+
+.list[data-axis='x'] > .row {
+  flex: none;
+}
+
 .row {
   display: flex;
   align-items: center;

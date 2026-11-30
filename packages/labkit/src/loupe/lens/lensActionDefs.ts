@@ -65,6 +65,8 @@ export interface LensActionApi<C> {
   readoutAvailable?(readout: LensReadout): true | string;
   /** Opens the host's compare menu on a lens; a host with none leaves it out, and `loupe.compare.menu` is disabled. */
   openCompareMenu?(lensId: string): void;
+  /** The lens latched on to follow the pointer, while it is up; absent or null, none is. */
+  latched?(): string | null;
 }
 
 /** Each Live lens is a whole second render, so the count is capped. */
@@ -196,6 +198,29 @@ function pinOps<C>(scene: LensScene<C>, lensId: string, from: LensSettings<C>): 
   return ops;
 }
 
+/** Opens a Glass lens at the pointer, as one undo step: the add, and the move onto its reticle. The quick key's
+ *  lens and a latched one both open here. */
+export function openGlass<C>(api: LensActionApi<C>): string | null {
+  const { scene } = api;
+  const label = 'open quick lens';
+  return scene.batch(label, () => {
+    const lensId = api.add();
+    const ids = lensId === null ? null : lensIdsOf(scene, `${lensId}:body`);
+    const body = ids && scene.get(ids.body);
+    const reticle = ids && scene.get(ids.reticle);
+    if (lensId === null || !body || !reticle) return lensId;
+    const at = {
+      x: reticle.pose.x + reticle.pose.width / 2,
+      y: reticle.pose.y + reticle.pose.height / 2,
+    };
+    api.apply([
+      coreOps.setPose({ id: body.id, from: body.pose, to: patchAt(body.pose, 1, at), label }),
+      ...setAimOps(scene, lensId, 'glass'),
+    ]);
+    return lensId;
+  });
+}
+
 /** Closes a lens: its leader, reticle and body as one undo step, and any pose a Follow reticle holds. */
 export function closeLens<C>(api: LensActionApi<C>, lensId: string): void {
   const { scene } = api;
@@ -268,7 +293,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
       },
     ],
     enabled: () => {
-      if (carried !== null) return true;
+      if (carried !== null || (api.latched?.() ?? null) !== null) return true;
       const lensId = api.current();
       const aim = lensId === null ? null : settingsOf(scene, lensId)?.aim;
       return aim === 'follow' ? true : ActionDisabledReason.NotApplicable;
@@ -277,31 +302,15 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
       timing: 'immediate',
       run(_deps, params) {
         if (params?.clientX === undefined || params.clientY === undefined) return;
-        api.follow({ x: params.clientX, y: params.clientY }, carried ?? undefined);
+        api.follow(
+          { x: params.clientX, y: params.clientY },
+          carried ?? api.latched?.() ?? undefined,
+        );
       },
     },
   });
   // The lens the quick key opened, which a tap of it closes; one per host.
   let quickLens: string | null = null;
-  const label = 'open quick lens';
-  // One undo step: the add, and the move onto its reticle as Glass.
-  const openGlass = (): string | null =>
-    scene.batch(label, () => {
-      const lensId = api.add();
-      const ids = lensId === null ? null : lensIdsOf(scene, `${lensId}:body`);
-      const body = ids && scene.get(ids.body);
-      const reticle = ids && scene.get(ids.reticle);
-      if (lensId === null || !body || !reticle) return lensId;
-      const at = {
-        x: reticle.pose.x + reticle.pose.width / 2,
-        y: reticle.pose.y + reticle.pose.height / 2,
-      };
-      api.apply([
-        coreOps.setPose({ id: body.id, from: body.pose, to: patchAt(body.pose, 1, at), label }),
-        ...setAimOps(scene, lensId, 'glass'),
-      ]);
-      return lensId;
-    });
   const quick: Action = {
     id: LENS_ACTION_IDS.quick,
     label: 'Quick lens',
@@ -313,7 +322,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
       start() {
         const pressed = performance.now();
         const open = quickLens !== null && settingsOf(scene, quickLens) ? quickLens : null;
-        const lensId = open ?? openGlass();
+        const lensId = open ?? openGlass(api);
         if (lensId === null) return {};
         quickLens = lensId;
         carried = lensId;

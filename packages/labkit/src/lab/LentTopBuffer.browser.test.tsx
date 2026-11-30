@@ -76,6 +76,7 @@ async function mount(): Promise<HTMLElement> {
     <Host>
       <Lab
         instruments={[Story]}
+        loupe={false}
         labChrome={[
           { id: 'loupe', region: 'overlay', render: () => <LensOverlay scene={scene} /> },
         ]}
