@@ -200,29 +200,19 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
     if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
     return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
   };
+  const walked = adapter && cfg.toPose ? withPoses(adapter, toPose) : adapter;
   return {
     id: slot?.id ?? 'scene',
     label: slot ? `Scene: ${slot.forLayer}` : 'Scene',
     draw: (data, view, dims) => {
       const debugSink = debugSinkFrom(data);
       const hidden = hideIds();
-      const a = adapter;
-      if (a && cfg.objects === undefined) {
+      if (walked && cfg.objects === undefined) {
         const filteredDrawOne = (obj: TNode, pose: TPose, v: View, rung?: string): DrawCommand[] =>
           (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink));
-        // Honor cfg.toPose on the hierarchical path by shimming getPose on the adapter,
-        // over the adapter rather than a copy of it, so a class's prototype methods stay reachable.
-        const hierarchicalAdapter = cfg.toPose
-          ? Object.assign(Object.create(a) as typeof a, {
-              getPose: (id: string) => {
-                const obj = a.getNode(id);
-                return obj ? toPose(obj) : a.getPose(id);
-              },
-            })
-          : a;
         // World-space commands; drawLayers wraps in viewToMat3 automatically.
         const tree = buildSceneTree(
-          hierarchicalAdapter as unknown as Parameters<typeof buildSceneTree>[0],
+          walked as unknown as Parameters<typeof buildSceneTree>[0],
           filteredDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
           view,
           slot?.forLayer,
@@ -253,6 +243,26 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
       return finish(postProcess ? postProcess(children, view, dims) : children, view, dims);
     },
+  };
+}
+
+/** `a` with `getPose` answering `toPose`, every other call forwarded to `a` itself, so a class
+ *  adapter's methods keep their own receiver. */
+function withPoses<TNode extends { id: string }, TPose>(
+  a: HierarchicalAdapter<TNode, TPose>,
+  toPose: (obj: TNode) => TPose,
+): HierarchicalAdapter<TNode, TPose> {
+  return {
+    getLayers: () => a.getLayers(),
+    getNode: (id) => a.getNode(id),
+    getChildren: (id) => a.getChildren(id),
+    getPose: (id) => {
+      const obj = a.getNode(id);
+      return obj ? toPose(obj) : a.getPose(id);
+    },
+    ...(a.composePose ? { composePose: a.composePose.bind(a) } : {}),
+    ...(a.childFrame ? { childFrame: a.childFrame.bind(a) } : {}),
+    ...(a.pickIdOf ? { pickIdOf: a.pickIdOf.bind(a) } : {}),
   };
 }
 

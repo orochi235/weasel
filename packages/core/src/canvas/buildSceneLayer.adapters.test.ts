@@ -42,6 +42,29 @@ describe('buildSceneLayer over a class-based adapter', () => {
   });
 });
 
+describe('buildSceneLayer with a toPose over a class with private state', () => {
+  class PrivateAdapter implements HierarchicalAdapter<N, Pose> {
+    readonly #node: N = { id: 'only', kind: 'mark', layer: 'main', parent: null };
+    asked = 0;
+    getLayers() { return [{ id: 'main', visible: true }]; }
+    getNode(id: string) { this.asked++; return id === 'only' ? this.#node : undefined; }
+    getChildren(id: string | null) { return id === null ? ['only'] : []; }
+    getPose(): Pose { return { x: 0, y: 0, width: 10, height: 10 }; }
+  }
+
+  it('calls its methods on the adapter itself', () => {
+    const adapter = new PrivateAdapter();
+    const painted: string[] = [];
+    const layer = buildSceneLayer<N, Pose>(
+      { toPose: () => ({ x: 5, y: 0, width: 10, height: 10 }), drawOne: (n) => { painted.push(n.id); return []; } },
+      adapter, undefined, () => null,
+    );
+    expect(() => layer.draw(null, VIEW, DIMS)).not.toThrow();
+    expect(painted).toEqual(['only']);
+    expect(adapter.asked).toBeGreaterThan(0);
+  });
+});
+
 describe('buildSceneLayer resolving a derived path off a bare adapter', () => {
   /** A frame at (50, 0) holding `child`, and a root `edge` whose path starts at its dependency. */
   function composingAdapter(): HierarchicalAdapter<N, Pose> {
