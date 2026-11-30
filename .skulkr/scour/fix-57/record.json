@@ -1,0 +1,345 @@
+{
+ "run": 57,
+ "area": "core.canvas.part1_2",
+ "commit": "4645815d5e2349b993b5716a0063223555cd7c3d",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-29T22:42:29.252Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4645815d5e2349b993b5716a0063223555cd7c3d",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneTree.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneTree.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneTree.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneTree.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/buildSceneTree.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/defaultDrawOne.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/defaultDrawOne.ts",
+      "packages/core/src/canvas/buildSceneTree.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/canvasBackend.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/canvasBackend.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/commandRasterizer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/commandRasterizer.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/canvasRenderer.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/derivedPath.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] copy transform not carried into the child's parallax plane (scour): fixed 2f9fb4d8b0. The pick walk had the same mistake (`pickReach.ts`), and the same commit fixes it.",
+     "sha": "2f9fb4d8b0"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] LOD rung picked from the world pose rather than the drawn pose (scour): fixed 3608ff6370.",
+     "sha": "3608ff6370"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] skipping LOD rung on a group on a hidden layer drops its visible children (scour): fixed fb0479823b. The rung now runs only for a node on a visible layer. A `forLayer` pass still applies the skip for a group whose layer is visible but painted in another pass, so split-layer renders match the full render.",
+     "sha": "fb0479823b"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] copies lost when a LOD rung skips children (scour): fixed 9668488b74.",
+     "sha": "9668488b74"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] container clip built from the undrawn pose while paint uses `drawnPose` (scour): fixed 3608ff6370.",
+     "sha": "3608ff6370"
+    },
+    {
+     "id": "D6",
+     "verdict": "not a defect",
+     "line": "[D6] a rung that falls back to the full paint drops the label overlay (scour): not a defect. Commit 90847471d3 made every non-full rung drop the kit's `data.label` overlay on purpose. A rung with no `paint` draws the painter's own paint, and the overlay is not part of that. Unknown rung names already resolve to `full`, which does draw the label.",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] cull bounds ignore the LOD rung (scour): fixed 93b903233d. The walk now culls only a full paint, so `defaultPaintBounds` is never asked to bound a coarser rung.",
+     "sha": "93b903233d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a failed WebGPU device request is cached as \"none\" for good (scour): fixed 5b47cf2a07. The renderer's `requestRendererDevice` never rejects; the live case was its `null` answer (no adapter, or a caught failure), which was cached forever. \"None\" now stands for 1 s, then the next request asks again.",
+     "sha": "5b47cf2a07"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] a lost device can be rebuilt on before its loss handler clears the cache (scour): fixed 828147b474. The window opens when another renderer watched the device before the canvas backend did. A test reproduces it.",
+     "sha": "828147b474"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] flipped view gives negative source extents (scour): fixed afb6a436cd.",
+     "sha": "afb6a436cd"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] commandRasterizer assumes an axis-aligned view (scour): fixed afb6a436cd. It now draws through `renderCommands` with the full world-to-raster matrix.",
+     "sha": "afb6a436cd"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a refusal on one backend blocks every other backend on the canvas (scour): fixed 5d06fd22ef. Refusals are now kept per backend asked for, in the new `canvasRefusals.ts`.",
+     "sha": "5d06fd22ef"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] override path handed to the painter in the local frame beside the world pose (scour): fixed 4eaa1911df. The same mistake sat in the cull (`withOverridePathBounds`), the container clip and the pick walk (`scenePickSource`, `scenePickIndex`); this commit carries the path into the painted pose's box for all of them.",
+     "sha": "4eaa1911df"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour57-core.canvas.part1_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2705,
+     "total": 2705
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 6.464140800000001,
+   "minutes": 44.989133333333335
+  },
+  {
+   "n": 2,
+   "on": "5db5a1b47d118130fccff6078874e009b1a79b4b",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/centersBetween.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/centersBetween.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/drawnBounds.ts",
+      "packages/core/src/canvas/centersBetween.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/drawnBounds.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] range skips nodes on a parallax layer (scour): fixed 4cd814367f. `centersAmong`'s query now has `inPlane`, and each box it records is mapped back to the camera's world. The canvas's own range passes its camera too, so plane nodes are measured where they are painted.",
+     "sha": "4cd814367f"
+    },
+    {
+     "id": "D17",
+     "verdict": "not a defect",
+     "line": "[D17] range returns a group with its own members (scour): not a defect. Every select-tool range goes through `rangeAmong` (`usePickerSelectTool.ts:239`, `useScenePickers.ts` `selectRange`), which keeps only ids that `pressSelects` allows, so a group and its member never both survive.",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] derived box not turned by the node's frame (scour): fixed 288ed18b26. The box is now turned about the pose box, the way painting turns it. Where frames compose, a new optional `DrawnBoundsScene.derivedFrameOf` hook takes out the turns a node inherits from its containers, as `derivedFramePose` already does for picks.",
+     "sha": "288ed18b26"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] derived box leaves out the node's children (scour): fixed 44aa84b93d. The derived branch now grows the box by the children it paints, using `membersExtents`, as the pose branch does.",
+     "sha": "44aa84b93d"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour57-core.canvas.part1_2-b2",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2679,
+     "total": 2679
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.7008103999999997,
+   "minutes": 14.24595
+  },
+  {
+   "n": 3,
+   "on": "257c58621a85798ca680b4c1dbd49f476a8afd1c",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/contentBounds.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/contentBounds.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/contentBounds.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] own paint carried through copies, scour: fixed f6f21ae38a",
+     "sha": "f6f21ae38a"
+    },
+    {
+     "id": "D10",
+     "verdict": "not a defect",
+     "line": "[D10] copies under a hidden ancestor counted, scour: not a defect (no longer applies). `flags.hidden` comes from `nodeGates`, and its ancestor climb (`hiddenAbove`) already skips a copier with a hidden ancestor. A new test, \"leaves out the copies of a group under a hidden ancestor\", passed before any fix and stays in as a guard.",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] consuming copier on a hidden layer copies its operands, scour: fixed 33e7e25707",
+     "sha": "33e7e25707"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour57-core.canvas.part1_2-b3",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2527,
+     "total": 2527
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7236174,
+   "minutes": 14.310833333333333
+  }
+ ]
+}
