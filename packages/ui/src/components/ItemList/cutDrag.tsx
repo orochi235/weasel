@@ -43,7 +43,9 @@ const NO_ENTRIES = new Map();
 
 function slotAt(surface: Element, at: { x: number; y: number } | undefined): number | null {
   if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return null;
-  const hit = surface.ownerDocument.elementFromPoint(at.x, at.y)?.closest(`[${CUT_SLOT_ATTR}]`);
+  const doc = surface.ownerDocument;
+  // jsdom has no elementFromPoint; `enabled` must not throw where it is missing.
+  const hit = typeof doc.elementFromPoint === 'function' ? doc.elementFromPoint(at.x, at.y)?.closest(`[${CUT_SLOT_ATTR}]`) : null;
   if (!hit || !surface.contains(hit)) return null;
   const slot = Number(hit.getAttribute(CUT_SLOT_ATTR));
   return Number.isInteger(slot) ? slot : null;
