@@ -14,6 +14,7 @@ import s from './LoupeDemo.module.css';
 import * as presets from '@weasel-js/editing/presets';
 
 const W = 600, H = 400;
+const ZOOM_STOPS = [2, 4, 8, 16];
 const MODES: SegmentedBarItem<LoupeMode>[] = [{ value: 'vector', label: 'vector' }, { value: 'pixel', label: 'pixel' }];
 
 /** Painted into the framebuffer, not just onto the CSS box behind it: pixel
@@ -134,6 +135,10 @@ function Demo() {
       requestRedraw: () => api.requestRedraw(),
       titlebar: false,
       background: PAPER,
+      // The ring's stops are the scale slider's range, and its changes reach the controls above.
+      zoomStops: ZOOM_STOPS,
+      onFactorChange: setFactor,
+      onModeChange: setMode,
       onColorChange: setColor,
       onPick: setPicked,
     });
@@ -153,7 +158,7 @@ function Demo() {
           size="sm"
         />
         <Field orientation="row" className="ckd-field" label="scale" output={<span className={s.factor}>{factor}×</span>}>
-          <InlineRange min={2} max={16} step={1} value={factor}
+          <InlineRange min={ZOOM_STOPS[0]} max={ZOOM_STOPS.at(-1)} step={1} value={factor}
             onChange={(e) => {
               const f = Number(e.target.value);
               setFactor(f); loupeRef.current?.setFactor(f);
