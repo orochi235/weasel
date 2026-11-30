@@ -52,6 +52,12 @@ function Panels({ controller, dismiss }: { controller: MenuController; dismiss: 
           <ul
             key={level}
             id={levelId(level)}
+            ref={(el) => {
+              if (!el) return;
+              const r = el.getBoundingClientRect();
+              controller.setPanel(level, { x: r.left, y: r.top, width: r.width, height: r.height });
+            }}
+            onPointerLeave={(e) => controller.hover(level, null, { x: e.clientX, y: e.clientY })}
             className={s.panel}
             role={level === 0 ? 'none' : 'menu'}
             aria-label={opener && opener.kind === 'submenu' ? opener.label : undefined}
@@ -70,7 +76,7 @@ function Panels({ controller, dismiss }: { controller: MenuController; dismiss: 
                   aria-owns={open ? levelId(level + 1) : undefined}
                   aria-disabled={'disabled' in entry && entry.disabled ? true : undefined}
                   className={index === highlight ? `${s.row} ${s.at}` : s.row}
-                  onPointerEnter={() => controller.hover(level, index)}
+                  onPointerMove={(e) => controller.hover(level, index, { x: e.clientX, y: e.clientY })}
                   onPointerDown={(e) => {
                     e.preventDefault();
                     controller.press(level, index);

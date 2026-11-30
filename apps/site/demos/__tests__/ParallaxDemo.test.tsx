@@ -84,4 +84,38 @@ describe('ParallaxDemo', () => {
     expect(screenY(320)).toBeLessThan(400);
     expect(screenY(400)).toBeCloseTo(400);
   });
+
+  const groundOnStage = (view: View) => {
+    const screenY = (y: number) => (y - view.y) * view.scale.y;
+    expect(screenY(320)).toBeLessThan(400);
+    expect(screenY(400)).toBeCloseTo(400);
+  };
+
+  it('keeps the ground on the stage when the wheel zooms in over the sky', () => {
+    const { container } = render(<ParallaxDemo />);
+    const canvas = container.querySelector('canvas')!;
+    for (let i = 0; i < 5; i++) fireEvent.wheel(canvas, { deltaY: -100, ctrlKey: true, clientX: 300, clientY: 20 });
+    expect(held.view!.scale.x).toBeGreaterThan(1);
+    groundOnStage(held.view!);
+  });
+
+  it('holds wheel zoom to the zoom control\'s range', () => {
+    const { container } = render(<ParallaxDemo />);
+    const canvas = container.querySelector('canvas')!;
+    for (let i = 0; i < 60; i++) fireEvent.wheel(canvas, { deltaY: 200, ctrlKey: true, clientX: 300, clientY: 200 });
+    expect(held.view!.scale.x).toBeCloseTo(0.5);
+    for (let i = 0; i < 120; i++) fireEvent.wheel(canvas, { deltaY: -200, ctrlKey: true, clientX: 300, clientY: 200 });
+    expect(held.view!.scale.x).toBeCloseTo(3);
+  });
+
+  it('keeps the ground on the stage through a middle-drag downward', () => {
+    const { container } = render(<ParallaxDemo />);
+    const canvas = container.querySelector('canvas')!;
+    const at = (x: number, y: number) => ({ pointerId: 1, button: 1, buttons: 4, clientX: x, clientY: y, pointerType: 'mouse' });
+    fireEvent.pointerDown(canvas, at(300, 100));
+    for (let y = 120; y <= 300; y += 20) fireEvent.pointerMove(canvas, at(300 + (y - 100) / 4, y));
+    fireEvent.pointerUp(canvas, at(345, 300));
+    expect(held.view!.x).not.toBe(0);
+    groundOnStage(held.view!);
+  });
 });

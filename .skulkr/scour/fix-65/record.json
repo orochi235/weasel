@@ -1,0 +1,153 @@
+{
+ "run": 65,
+ "area": "apps.site.demos.part3_2",
+ "commit": "69da5d18fd3c94bfdb96d092454f430da6be07f1",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T01:28:36.224Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "69da5d18fd3c94bfdb96d092454f430da6be07f1",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "apps/site/demos/ParallaxDemo.tsx",
+      "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ParallaxDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ParallaxDemo.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/PaintKindsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/PaintKindsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/MenuDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ModesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/PathConstraintsLabDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "apps/site/demos/PTouchLabelDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] ParallaxDemo's wheel and pinch zoom sank the ground off the stage (scour): fixed a4834371c6",
+     "sha": "a4834371c6"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] ParallaxDemo still panned vertically by middle-drag and the hand tool (scour): fixed a4834371c6",
+     "sha": "a4834371c6"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] ParallaxDemo's wheel and pinch zoom range (0.1–8) disagreed with its ZoomControl (0.5–3) (scour): fixed ac002baac4",
+     "sha": "ac002baac4"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] PaintKindsDemo resolved its fill by hand and could emit a fill with an undefined paint (scour): fixed a7e0e7d552",
+     "sha": "a7e0e7d552"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] PaintKindsDemo's \"Load mesh gradient\" failed silently (scour): fixed 4ed34c709d",
+     "sha": "4ed34c709d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] MenuDemo hovered rows with no pointer point, so the diagonal submenu aiming never engaged (scour): fixed 5f0c0e1d2a",
+     "sha": "5f0c0e1d2a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] ModesDemo's focus outline read the committed pose, not the pose shown mid-drag (scour): fixed 7a3b0e2c91",
+     "sha": "7a3b0e2c91"
+    },
+    {
+     "id": "D6",
+     "verdict": "not a defect",
+     "line": "[D6] The path constraints and path direction lab demos lack undo/redo (scour): not a defect. Labkit's `undo` capability is on by default (`packages/labkit/src/instrument/types.ts:284`), and its default `snapshotOn` includes `config.change`, so config edits already undo without declaring `undo: {}`.",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] PTouchLabelDemo left a preview-render error on the status line after later renders succeeded (scour): fixed 2b8d4f6e13",
+     "sha": "2b8d4f6e13"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour65-apps.site.demos.part3_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 18,
+     "total": 18
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.2929098000000003,
+   "minutes": 13.466566666666667
+  }
+ ]
+}

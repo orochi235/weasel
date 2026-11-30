@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, SceneCanvas, useScene, createModeDecorationLayer, createWorkspaceTintLayer, type DrawCommand, WeaselProvider, textCommandFromRuns } from '@weasel-js/core';
+import { asNodeId, effectivePose, SceneCanvas, useScene, createModeDecorationLayer, createWorkspaceTintLayer, type DrawCommand, WeaselProvider, textCommandFromRuns, type PosedNode } from '@weasel-js/core';
 import {
   SHIPPED_TAGS,
   IMPLICIT_TAGS,
@@ -99,10 +99,12 @@ export function ModesDemo() {
 
   const decorations = useMemo(() => {
     const d = createModeDecorations({ registry });
-    const boundsOf = (id: string) => scene.get(asNodeId(id))?.pose as Rect | undefined;
+    // As shown, so a decoration follows a shape mid-drag rather than its last committed pose.
+    const shown = (node: PosedNode<unknown>) => effectivePose(scene, node) as Rect;
     d.register('focus', () => [...target.current].flatMap((id) => {
-      const r = boundsOf(id);
-      if (!r) return [];
+      const node = scene.get(asNodeId(id));
+      if (!node) return [];
+      const r = shown(node);
       return [{
         kind: 'path',
         path: { kind: 'rect', x: r.x - 8, y: r.y - 8, width: r.width + 16, height: r.height + 16 },
@@ -110,7 +112,7 @@ export function ModesDemo() {
       } satisfies DrawCommand];
     }));
     d.register('review', () => scene.nodesOnLayer('default').map((node) => {
-      const r = node.pose as Rect;
+      const r = shown(node);
       return textCommandFromRuns(
         r.x, r.y + r.height + 6,
         [{ text: `${Math.round(r.width)} × ${Math.round(r.height)}`, fill: { paint: solid(INK) } }],

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MenuDemo } from '../MenuDemo';
 
 afterEach(cleanup);
@@ -69,5 +69,35 @@ describe('MenuDemo', () => {
     fireEvent.keyDown(screen.queryByRole('menu') ?? menu, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('keeps a submenu open while the pointer heads into it across the next row', () => {
+    const rects: Record<string, DOMRect> = {
+      0: new DOMRect(0, 0, 160, 200),
+      1: new DOMRect(168, 60, 160, 100),
+    };
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const level = /-level-(\d+)$/.exec(this.id)?.[1];
+      return level !== undefined && rects[level] ? rects[level] : new DOMRect();
+    });
+    try {
+      render(<MenuDemo />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+      const menu = screen.getByRole('menu', { name: 'File' });
+      fireEvent.keyDown(menu, { key: 'ArrowDown' });
+      fireEvent.keyDown(menu, { key: 'ArrowDown' });
+      fireEvent.keyDown(menu, { key: 'ArrowRight' });
+      // A real pointer crossing onto a row fires an enter and then a move.
+      const cross = (row: HTMLElement, clientX: number, clientY: number) => {
+        fireEvent.pointerEnter(row, { clientX, clientY });
+        fireEvent.pointerMove(row, { clientX, clientY });
+      };
+      cross(screen.getByRole('menuitem', { name: /Export/ }), 100, 70);
+      cross(screen.getByRole('menuitemcheckbox', { name: 'Show grid' }), 130, 90);
+      expect(screen.getByRole('menuitem', { name: /Export/ }).getAttribute('aria-expanded')).toBe('true');
+      expect(screen.getByRole('menuitem', { name: 'PNG' })).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
