@@ -20,15 +20,6 @@ For the session picking this up: what is in flight and what has no other home. O
     `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
     opens a lab's loupe with lenses parked.
 
-- **The test-gate rework (`test-ledger`) is finished and waits on its batch** (2026-11-30). `batch/2026-11-30-test-ledger`
-  (local only, `test-ledger` merged onto `main` of 12:48) ran red on one test outside the branch: `Trial.loupe.test.tsx`
-  "shows in every trial while the lab's loupe is mounted, off at first", `Unable to find role="button" and name
-  "Loupe"`, rest part on studio at 17.3 min (msb-uai took 8.2 on the branch tip, where the file passed; labkit and
-  react are identical between the two trees). Log `/private/tmp/claude-501/tl/fleet-batch.log`. kouhai t-758 asks the
-  same question. Once the batch is green (rebuild it on current `main` first): fast-forward `main`, delete
-  `bench/before-booking`, `bench/before-edgepan`, `bench/after-edgepan`, the batch branch and `.worktrees/test-ledger`.
-  Measurements and rulings are in the branch's `HANDOFF.md`, "test-ledger branch".
-
 - **The lab's ResizeObserver loop survives `observeLater` (`e5499ed6ca`, 13:10)** — `docs/TODO.md`, "LabFullChrome
   … Undockable Panels". Of 69 fleet test jobs from 13:10 to 16:00, one loop: `presentation.browser.test.tsx` "entering
   and leaving keeps every trial's canvas element" (`weasel-verify-gui-fc1e92ee44`, studio, 14:11; read it with
@@ -217,18 +208,3 @@ Passed its tests and was never looked at by a person. Delete a line when someone
 
 - The animator's frame-cost and churn numbers are single runs on a busy machine.
   `node tests/perf/target-reads/run.mjs` on a quiet one is the check.
-
-## test-ledger branch (pass ledger + name-level selection), unfinished as of 2026-11-30
-
-Worktree `.worktrees/test-ledger`, rebased onto the `main` it had merged (9cca0dcd, 2026-11-30); the `wip:` commits
-are squashed. Docs (`docs/fleet.md`, CLAUDE.md), eslint and `check:size` are done. Ruled with Mike (2026-11-30):
-**no daily fleet run**; GitHub CI's full run of `main` is the safety net (`scripts/lib/ci-misses.mjs`).
-
-Measured, `useEdgePan.ts` touched: by import, rest 2,295 files 5.3 min (msb-uai), browser 223 files 1.9 min (teitou);
-by imported name with no ledger, rest 522 files 3.9 min (teitou), browser 98 files 3.1 min (studio). Different nodes,
-so the minutes are not a clean comparison. Logs: `/private/tmp/claude-501/tl/fleet-{before,after}-edgepan.log`.
-A timing run of a bench branch needs `--since <its parent>`, or the branch's own tooling changes select everything.
-Left, in order:
-- One `npm run test:fleet` on the tip.
-- It touches build tooling, so its batch takes a full run. Then delete `bench/before-booking`, `bench/before-edgepan`,
-  `bench/after-edgepan` (and `.worktrees/bench-before` if it exists) and this worktree.
