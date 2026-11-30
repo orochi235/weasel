@@ -48,6 +48,7 @@ function below(outer: MenuAccess, path: string, held: () => unknown, writable: b
   const inside = (p: string) => p.startsWith(`${path}.`);
   const rel = (p: string) => p.slice(path.length + 1);
   const values = (p: string): unknown => {
+    if (p === path) return held();
     if (!inside(p)) return outer.values(p);
     let cur = held();
     for (const seg of pathSegments(rel(p))) cur = cur !== null && typeof cur === 'object' ? getOwn(cur as Record<string, unknown>, seg) : undefined;
@@ -90,7 +91,9 @@ function removeRows(key: string, name: string, labels: readonly string[], off: b
 export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: string, off: boolean): MenuEntry[] {
   const held = (): readonly unknown[] => {
     const v = draw.access.values(path);
-    return Array.isArray(v) ? v : Array.isArray(leaf.default) ? leaf.default : [];
+    const fallback = Array.isArray(leaf.default) ? leaf.default : [];
+    if (!Array.isArray(v) || (leaf.minItems !== undefined && v.length < leaf.minItems)) return fallback;
+    return leaf.maxItems !== undefined && v.length > leaf.maxItems ? v.slice(0, leaf.maxItems) : v;
   };
   const frozen = off || leaf.readout === true;
   const access = below(draw.access, path, held, true);
@@ -151,7 +154,7 @@ export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string
 }
 
 /** A union as a submenu: its variants as radio rows, then the fields of the variant it holds. Choosing a variant
- *  writes that variant's default. */
+ *  writes that variant's default; choosing the variant it holds changes nothing. */
 export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: string, off: boolean): MenuEntry[] {
   const frozen = off || leaf.readout === true;
   const current = prefVariantOf(leaf, draw.access.values(path)) ?? prefVariantOf(leaf, leaf.default);
@@ -159,7 +162,9 @@ export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: st
   const choices = Object.entries(leaf.variants).map(([v, variant]): MenuEntry => ({
     kind: 'item', key: `${path}/${v}`, label: variant.name, checked: v === current?.[0], radio: true,
     disabled: frozen || !onChange,
-    run: onChange ? () => onChange(path, prefVariantDefault(leaf, v)) : noop,
+    run: onChange ? () => {
+      if (prefVariantOf(leaf, draw.access.values(path))?.[0] !== v) onChange(path, prefVariantDefault(leaf, v));
+    } : noop,
   }));
   if (!current) return submenu(key, leaf, choices);
   const [v, variant] = current;
@@ -204,7 +209,10 @@ export function paintRows(draw: MenuDraw, leaf: PrefPaint, key: string, path: st
     value: solid ? (held as { color: string }).color : undefined,
     ...(leaf.alpha ? { alpha: true } : {}),
     ...(leaf.readout || !onChange ? {} : {
-      set: (color: string) => onChange(path, { ...(isPlainObject(held) ? held : {}), color }),
+      set: (color: string) => {
+        const now = draw.access.values(path);
+        onChange(path, { ...(isPlainObject(now) ? now : {}), color });
+      },
     }),
   }];
 }

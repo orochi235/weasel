@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
+import { type RefObject, useLayoutEffect, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { watchResize } from '@weasel-js/react';
 import { layoutBoxOf } from './clientToCanvas';
 
@@ -19,18 +19,18 @@ export interface ElementSizeOptions {
 
 const UNMEASURED: ElementSize = { width: 0, height: 0 };
 
-/** `useSyncExternalStore`'s view of an element's size: measured when subscribed, on each resize, and whenever
- *  `sync` finds the ref holding another element than the one it watches. */
-function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePaint: boolean) {
-  let size = UNMEASURED;
+/** `useSyncExternalStore`'s view of an element's size, starting at `initial`: measured when subscribed, on each
+ *  resize, and whenever `sync` finds the ref holding another element than the one it watches. */
+function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePaint: boolean, initial: ElementSize) {
+  let size = initial;
   let el: HTMLElement | null = null;
   let unwatch: (() => void) | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let changed: (() => void) | null = null;
-  const measure = (): boolean => {
+  const measure = (target = el): boolean => {
     // The layout box, not the client rect: an ancestor transform shows the element larger or smaller without
     // resizing what it lays out or paints in, and changes without the observer hearing of it.
-    const rect = el ? layoutBoxOf(el) : UNMEASURED;
+    const rect = target ? layoutBoxOf(target) : UNMEASURED;
     if (rect.width === size.width && rect.height === size.height) return false;
     size = { width: rect.width, height: rect.height };
     return true;
@@ -62,22 +62,34 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
         pending = undefined;
       };
     },
-    /** After a commit: an element mounted, swapped or gone since the subscription is watched from here. */
-    sync(): void {
-      if (changed && follow()) changed();
+    /** After a commit: an element mounted, swapped or gone since the subscription is watched from here. Before
+     *  the subscription, which comes after paint, measures what the ref holds; true when the caller must render
+     *  again to paint it. */
+    sync(): boolean {
+      if (changed) {
+        if (follow()) changed();
+        return false;
+      }
+      return containerRef.current !== null && measure(containerRef.current);
     },
     get: () => size,
   };
 }
 
-/** An element's CSS-pixel size, `0 × 0` until it is mounted and measured.
+/** An element's CSS-pixel size, `0 × 0` until it is mounted, and measured before the first frame that shows it.
  *  Re-measured whenever a `ResizeObserver` reports it resized, and when the ref
  *  comes to hold another element. */
 export function useElementSize(containerRef: RefObject<HTMLElement | null>, options?: ElementSizeOptions): ElementSize {
   const beforePaint = options?.beforePaint ?? false;
-  const store = useMemo(() => elementSizeStore(containerRef, beforePaint), [containerRef, beforePaint]);
+  const last = useRef(UNMEASURED);
+  // A new store starts from the size last rendered, so changing an option does not render 0 × 0 meanwhile.
+  const store = useMemo(() => elementSizeStore(containerRef, beforePaint, last.current), [containerRef, beforePaint]);
   const size = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
   // No dependency array: a ref says nothing when it changes, so every commit asks.
-  useLayoutEffect(() => store.sync());
+  useLayoutEffect(() => {
+    last.current = size;
+    if (store.sync()) rerender();
+  });
   return size;
 }

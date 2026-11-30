@@ -261,3 +261,42 @@ describe('resolveSchemaMenu: an app-defined leaf', () => {
     expect(onChange).toHaveBeenLastCalledWith('box', { dial: 7 });
   });
 });
+
+describe('resolveSchemaMenu: reading a compound leaf', () => {
+  it('hands a field of an unstored object the defaulted object as its siblings', () => {
+    const read = vi.fn((stored: unknown) => stored === 'on');
+    const box = leafOf<PrefObject>({
+      kind: 'object', name: 'Box', default: { on: 'off', size: 2 },
+      children: { on: { ...pref.boolean('On', false), encoding: { read, write: (v: boolean) => (v ? 'on' : 'off') } } as PrefLeaf },
+    });
+    resolveSchemaMenu(menu({ box }), store({}).src);
+    expect(read).toHaveBeenCalledWith('off', { on: 'off', size: 2 });
+  });
+
+  it('reads a list past its bounds as its schema does: cut to maxItems, or its default under minItems', () => {
+    const caps = leafOf<PrefList>({ kind: 'list', name: 'Caps', default: [7, 8], item: pref.number('Cap', 0), minItems: 2, maxItems: 3 });
+    const long = rowsOf(only(resolveSchemaMenu(menu({ caps }), store({ caps: [1, 2, 3, 4, 5] }).src)));
+    expect(long.filter((r) => r.kind === 'number').map((r) => (r as MenuNumberEntry).value)).toEqual([1, 2, 3]);
+    const short = rowsOf(only(resolveSchemaMenu(menu({ caps }), store({ caps: [1] }).src)));
+    expect(short.filter((r) => r.kind === 'number').map((r) => (r as MenuNumberEntry).value)).toEqual([7, 8]);
+  });
+
+  it('leaves a union as it is when the variant it holds is chosen again', () => {
+    const shape = leafOf<PrefUnion>({
+      kind: 'union', name: 'Shape', tag: 'kind', default: { kind: 'a', size: 1 },
+      variants: { a: leafOf<PrefObject>({ kind: 'object', name: 'A', default: { size: 1 }, children: { size: pref.number('Size', 1) } }) },
+    });
+    const { src, onChange } = store({ s: { kind: 'a', size: 7 } });
+    (rowsOf(only(resolveSchemaMenu(menu({ s: shape }), src)))[0] as MenuItemEntry).run();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('writes a paint color over the paint held when it is set, not when the menu was drawn', () => {
+    const fill = leafOf<PrefPaint>({ kind: 'paint', name: 'Fill', default: null });
+    const { src, held, onChange } = store({ fill: { color: '#336699', opacity: 0.5 } });
+    const e = only(resolveSchemaMenu(menu({ fill }), src)) as MenuColorEntry;
+    held.fill = { color: '#336699', opacity: 0.2 };
+    e.set!('#ff0000');
+    expect(onChange).toHaveBeenLastCalledWith('fill', { color: '#ff0000', opacity: 0.2 });
+  });
+});

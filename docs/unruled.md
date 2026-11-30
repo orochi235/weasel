@@ -4548,3 +4548,8 @@ Calls the lanes made without a ruling:
 - 2026-11-30 (the fixer's call): `get-history`'s `position` describes the scene's own stack while an ongoing edit holds
   a journal open, `canUndo` and `canRedo` included, to agree with `index`, `total`, the stack listing and the recorded
   steps. Reading all four from the journal, which `scene.canUndo()` answers from, was the alternative.
+## Audit scour fix one hundred eleven (2026-11-30): routing
+
+- 2026-11-30 (the fixer's call): when the selection publisher that wrote the ambient slot unmounts, the slot goes to
+  the live publisher that published most recently before it, rather than being cleared until that one next changes.
+  Clearing it was the alternative; the slot is still cleared when no publisher is left.

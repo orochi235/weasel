@@ -1,7 +1,7 @@
 // src/contributions/useContributions.ts
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { activeModeOf, type ModeRegistry } from '@weasel-js/modes';
-import { useActiveToolContext } from '../interactions/actions/activeToolContext';
+import { ActiveToolNodeContext, useActiveToolContext } from '../interactions/actions/activeToolContext';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import {
   buildToolOffhandBindings,
@@ -69,6 +69,7 @@ export function useContributions<TOverlay = KernelOverlay>(
   opts: UseContributionsOptions<TOverlay>,
 ): ContributionsApi<TOverlay> {
   const ctx = useActiveToolContext();
+  const toolNode = useContext(ActiveToolNodeContext);
 
   // First-mount sync: if the context's slot is still unseeded and the caller
   // wants a tool, push it. Captured at first render; the setState runs in a
@@ -80,7 +81,9 @@ export function useContributions<TOverlay = KernelOverlay>(
     const first = firstMountRef.current;
     if (!first?.sync) return;
     first.sync = false;
-    ctx.setActive(opts.focused);
+    // Another caller mounting in this commit may have seeded it since this one rendered: read the slot as it is now.
+    const now = toolNode?.snapshot() ?? ctx;
+    if (now.active === null) now.setActive(opts.focused);
     // First-mount sync only — deliberately runs once after mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

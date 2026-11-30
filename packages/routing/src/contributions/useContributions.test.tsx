@@ -394,3 +394,25 @@ describe('a declared offhand trigger engages its entry', () => {
     ]);
   });
 });
+
+describe('useContributions: first-mount seeding', () => {
+  it('lets the first of two callers mounting in one commit seed the shared tool', () => {
+    let active: string | null = 'unread';
+    function Caller({ focused }: { focused: string }): ReactNode {
+      useContributions({ entries: [], focused });
+      return null;
+    }
+    function Probe(): ReactNode {
+      active = useActiveToolContext().active;
+      return null;
+    }
+    render(
+      <ActiveToolContextProvider>
+        <Caller focused="first" />
+        <Caller focused="second" />
+        <Probe />
+      </ActiveToolContextProvider>,
+    );
+    expect(active).toBe('first');
+  });
+});

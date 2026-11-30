@@ -152,7 +152,7 @@ describe('describeRule', () => {
   it('unwraps not / in selector values', () => {
     expect(describeRule({ mode: { not: 'path-edit' } })).toBe('mode:not(path-edit)');
     expect(describeRule({ mode: { in: ['normal', 'path-edit'] } }))
-      .toBe('mode:in(normal+path-edit)');
+      .toBe('mode:in(normal|path-edit)');
     expect(describeRule({ capability: { not: 'edits-page' } }))
       .toBe('capability:not(edits-page)');
   });
@@ -160,6 +160,11 @@ describe('describeRule', () => {
   it('renders a capability array, which ANDs, as a join', () => {
     expect(describeRule({ capability: ['edits-page', 'navigation'] }))
       .toBe('capability:edits-page+navigation');
+  });
+
+  it('joins an in list, which matches any one, apart from an array, which needs all', () => {
+    expect(describeRule({ capability: { in: ['edits-page', 'edits-anchors'] } }))
+      .toBe('capability:in(edits-page|edits-anchors)');
   });
 
   it('spells out the fields of a selection selector', () => {

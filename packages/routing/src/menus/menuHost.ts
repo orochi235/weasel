@@ -52,6 +52,8 @@ interface MenuStore {
   readonly defs: OwnedMenuDef[];
   readonly listeners: ReturnType<typeof createEmitter>;
   open: OpenMenu | null;
+  /** The id of the menu open and how to resolve it again, so a def of that id coming or going redraws it. */
+  shown: { id: string; resolve(): readonly MenuEntry[] } | null;
   seq: number;
 }
 
@@ -61,7 +63,7 @@ const STORES = new WeakMap<MenuHost, MenuStore>();
 
 /** Creates the host that decides which context menu is open, from the menus registered to it. */
 export function createMenuHost(src: MenuSources & { activeTool(): string | null }): MenuHost {
-  return hostOver({ defs: [], listeners: createEmitter(), open: null, seq: 0 }, src);
+  return hostOver({ defs: [], listeners: createEmitter(), open: null, shown: null, seq: 0 }, src);
 }
 
 /** @internal A view of `host` that resolves and runs its rows against `src`: the same declared menus and the same open
@@ -82,34 +84,51 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
   const emit = () => listeners.emit();
 
   const close = () => {
+    store.shown = null;
     if (!store.open) return;
     store.open = null;
     emit();
   };
 
-  const resolve = (req: MenuOpenRequest): readonly MenuEntry[] => {
+  const pick = (req: MenuOpenRequest): MenuDef | undefined => {
     const live = mergeMenuDefs(defs, src.activeTool());
-    const def = req.menu !== undefined
-      ? live.find((d) => d.id === req.menu)
-      : req.hit ? pickMenu(live, req.hit) : undefined;
+    return req.menu !== undefined ? live.find((d) => d.id === req.menu) : req.hit ? pickMenu(live, req.hit) : undefined;
+  };
+  const resolve = (req: MenuOpenRequest): readonly MenuEntry[] => {
+    const def = pick(req);
     return def ? resolveMenu(def, src, req.world, req.params) : [];
+  };
+
+  /** Redraws the open menu when a def of its id comes or goes, closing it when nothing is left to show. */
+  const changed = (id: string) => {
+    const { open, shown } = store;
+    if (!open || shown?.id !== id) return;
+    const entries = shown.resolve();
+    if (!entries.length) return close();
+    store.open = { ...open, entries };
+    emit();
   };
 
   const host: MenuHost = {
     define(def, owner = null) {
       const entry = { def, owner };
       defs.push(entry);
+      changed(def.id);
       return () => {
         const i = defs.indexOf(entry);
-        if (i >= 0) defs.splice(i, 1);
+        if (i < 0) return;
+        defs.splice(i, 1);
+        changed(def.id);
       };
     },
     open(req) {
-      const entries = resolve(req);
-      if (!entries.length) {
+      const def = pick(req);
+      const entries = def ? resolveMenu(def, src, req.world, req.params) : [];
+      if (!def || !entries.length) {
         close();
         return false;
       }
+      store.shown = { id: def.id, resolve: () => resolve({ ...req, menu: def.id }) };
       store.open = {
         seq: ++store.seq, entries, client: req.client, world: req.world,
         ...(req.under ? { under: req.under } : {}),
