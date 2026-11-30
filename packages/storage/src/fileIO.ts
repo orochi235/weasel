@@ -20,10 +20,14 @@ export function downloadBlob(blob: Blob, filename: string): void {
 /** How long after the window regains focus a pick may still report its file. */
 const PICK_SETTLE_MS = 500;
 
+/** Set once a pick sees `cancel`: this browser reports its outcome, so focus is not read as one. */
+let firesCancel = false;
+
 /**
  * Pop a hidden file input; resolve with the chosen file, or null if the user
- * canceled. The input is created and removed per call. Where the browser
- * fires no `cancel`, the window regaining focus with no file chosen counts as one.
+ * canceled. The input is created and removed per call. Until the browser has
+ * been seen to fire `cancel`, the window regaining focus with no file chosen
+ * counts as one; after that, a pick waits for its `change` or `cancel`.
  */
 export function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
@@ -44,10 +48,14 @@ export function pickFile(accept: string): Promise<File | null> {
     };
     // Some browsers deliver `change` a moment after the focus returns.
     const onFocus = (): void => {
+      if (firesCancel) return;
       timer = setTimeout(() => settle(input.files?.[0] ?? null), PICK_SETTLE_MS);
     };
     input.addEventListener('change', () => settle(input.files?.[0] ?? null));
-    input.addEventListener('cancel', () => settle(null));
+    input.addEventListener('cancel', () => {
+      firesCancel = true;
+      settle(null);
+    });
     window.addEventListener('focus', onFocus, { once: true });
     input.click();
   });

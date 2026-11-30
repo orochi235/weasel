@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { downloadBlob, pickFile } from './fileIO';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { downloadBlob } from './fileIO';
 
 describe('downloadBlob', () => {
   afterEach(() => {
@@ -37,6 +37,12 @@ describe('downloadBlob', () => {
 });
 
 describe('pickFile', () => {
+  let pickFile: typeof import('./fileIO').pickFile;
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ pickFile } = await import('./fileIO'));
+  });
+
   it('resolves null and removes its input when the picker is canceled', async () => {
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
       this.dispatchEvent(new Event('cancel'));
@@ -71,6 +77,26 @@ describe('pickFile', () => {
     Object.defineProperty(input!, 'files', { value: [file] });
     input!.dispatchEvent(new Event('change'));
     await expect(picked).resolves.toBe(file);
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('waits past the focus fallback for a slow change once the browser has been seen to fire cancel', async () => {
+    let input: HTMLInputElement | null = null;
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      this.dispatchEvent(new Event('cancel'));
+    });
+    await expect(pickFile('.json')).resolves.toBeNull();
+    click.mockImplementation(function (this: HTMLInputElement) { input = this; });
+    vi.useFakeTimers();
+    const file = new File(['x'], 'a.json');
+    const picked = pickFile('.json');
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(2000);
+    Object.defineProperty(input!, 'files', { value: [file] });
+    input!.dispatchEvent(new Event('change'));
+    await expect(picked).resolves.toBe(file);
+    expect(document.querySelector('input[type=file]')).toBeNull();
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
