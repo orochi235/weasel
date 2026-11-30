@@ -3,6 +3,7 @@ import { solid } from '@weasel-js/paint';
 import {
   OUTPUT_GRID_KEY,
   SceneCanvas,
+  useDeviceProfile,
   useScene,
   type DrawCommand,
   type LayerGroup,
@@ -31,15 +32,14 @@ import s from './DitherDemo.module.css';
 const W = 640;
 const H = 300;
 const STAGE = { width: W, height: H };
-const dpr = () => (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
 
 /** The kit's default zoom stops at 8, and 300 dpi opens at 12.5 on a 1× screen. */
 const ZOOM_RANGE = { zoom: { min: 0.5, max: 48 }, touchZoom: { min: 0.5, max: 48 } };
 
 type GridChoice = 'screen' | 180 | 300;
 /** Where a grid opens: on whole dots for a printer's, the whole page for the screen's. */
-const openingView = (grid: GridChoice): View =>
-  (grid === 'screen' ? fitPage(STAGE) : wholeDots(outputGrid(grid), STAGE, dpr()));
+const openingView = (grid: GridChoice, dpr: number): View =>
+  (grid === 'screen' ? fitPage(STAGE) : wholeDots(outputGrid(grid), STAGE, dpr));
 
 const GRIDS = [
   { value: 'screen' as const, label: 'Screen' },
@@ -92,10 +92,11 @@ export function DitherDemo() {
   const scene = snap === 'on' ? onDots : asDrawn;
   const version = scene.getVersion();
   const [grid, setGrid] = useState<GridChoice>(180);
-  const [view, setView] = useState<View>(() => openingView(180));
+  const { dpr: ratio } = useDeviceProfile();
+  const [view, setView] = useState<View>(() => openingView(180, ratio));
   const pickGrid = (next: GridChoice) => {
     setGrid(next);
-    setView(openingView(next));
+    setView(openingView(next, ratio));
     onDots.doc.set(OUTPUT_GRID_KEY, snapGridFor(next));
   };
   const [method, setMethod] = useState<DitherMethod>('bayer');
@@ -147,7 +148,7 @@ export function DitherDemo() {
   }, [crisp, gpuMethod, threshold, printGrid, masked, held]);
 
   const out = useRef<HTMLCanvasElement>(null);
-  const [exported, setExported] = useState<string | null>(null);
+  const [print, setPrint] = useState<{ width: number; height: number } | null>(null);
   useEffect(() => {
     let live = true;
     exportPage(scene, { grid: printGrid ?? SCREEN_GRID, method, threshold, crisp })
@@ -158,23 +159,31 @@ export function DitherDemo() {
         if (!canvas || !ctx) return;
         canvas.width = image.width;
         canvas.height = image.height;
-        // One export pixel per device pixel: any other size drops or doubles rows.
-        canvas.style.setProperty('--print-w', `${image.width / dpr()}px`);
-        canvas.style.setProperty('--print-h', `${image.height / dpr()}px`);
         ctx.putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
-        setExported(`${image.width} × ${image.height} px`);
+        setPrint({ width: image.width, height: image.height });
       })
       .catch(() => {
         if (!live) return;
-        setExported(null);
+        setPrint(null);
         const canvas = out.current;
-        if (!canvas) return;
-        canvas.width = canvas.height = 0;
-        canvas.style.removeProperty('--print-w');
-        canvas.style.removeProperty('--print-h');
+        if (canvas) canvas.width = canvas.height = 0;
       });
     return () => { live = false; };
   }, [scene, version, printGrid, method, threshold, crisp]);
+
+  useEffect(() => {
+    const style = out.current?.style;
+    if (!style) return;
+    if (!print) {
+      style.removeProperty('--print-w');
+      style.removeProperty('--print-h');
+      return;
+    }
+    // One export pixel per device pixel: any other size drops or doubles rows.
+    style.setProperty('--print-w', `${print.width / ratio}px`);
+    style.setProperty('--print-h', `${print.height / ratio}px`);
+  }, [print, ratio]);
+  const exported = print ? `${print.width} × ${print.height} px` : null;
 
   const notes = [
     gpuMethod === method
