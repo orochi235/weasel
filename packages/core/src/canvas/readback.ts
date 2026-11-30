@@ -76,7 +76,8 @@ export function createCanvasReader(canvas: HTMLCanvasElement): CanvasReader {
     // Before its first renderer the canvas has chosen no context kind, and getContext would choose one for it.
     if (canvasPaintsWith(canvas) !== 'webgl2') return null;
     const gl = canvas.getContext('webgl2');
-    return gl ? readGl(gl, canvas.height, rect) : null;
+    // The buffer can be smaller than the canvas, when the canvas is past the GPU's largest.
+    return gl ? readGl(gl, gl.drawingBufferHeight, rect) : null;
   };
   return {
     region(rect: Rect): ImageData | Promise<ImageData> | null {
