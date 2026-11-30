@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
-import { ActionsProvider } from '@weasel-js/core';
+import { act, render, waitFor } from '@testing-library/react';
+import { ActionsProvider, useActionsRegistry, type Action, type ActionsRegistry } from '@weasel-js/core';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { DRAW_MENU_BAR } from '../menuBar';
 import { EDITOR_CONTEXT_MENUS } from '@weasel-js/editor';
 import { DRAW_MENUS } from '../menus';
-import { RegistryProbe, summarizeSurface } from './registryProbe';
+import { RegistryProbe, summarizeSurface, type RegistrySnapshot } from './registryProbe';
 import { GESTURE_CATALOG_KEYS } from './registryEntries';
 
 // jsdom doesn't implement getContext or pointer capture; stub minimally so
@@ -192,6 +192,27 @@ describe('RegistryProbe', () => {
       const registered = new Set(snapshots.at(-1)?.actions.map((a) => a.id));
       expect(named.filter((id) => !registered.has(id))).toEqual([]);
     });
+  });
+
+  it('reports an action registered, and one redefined under its id, after the tools settle', async () => {
+    const snapshots: RegistrySnapshot[] = [];
+    let registry: ActionsRegistry | null = null;
+    const Grab = () => { registry = useActionsRegistry(); return null; };
+    render(
+      <ActionsProvider>
+        <Grab />
+        <RegistryProbe onSnapshot={(s) => { snapshots.push(s); }} />
+      </ActionsProvider>,
+    );
+    await waitFor(() => expect(snapshots.at(-1)?.tools.length).toBeGreaterThan(3));
+    const settled = snapshots.length;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(snapshots.length).toBe(settled);
+    const late = (label: string): Action => ({ id: 'probe.late', label, invoker: { timing: 'immediate', run: () => {} } }) as unknown as Action;
+    act(() => { registry!.register(late('First')); });
+    await waitFor(() => expect(snapshots.at(-1)?.actions.find((a) => a.id === 'probe.late')?.label).toBe('First'));
+    act(() => { registry!.register(late('Second')); });
+    await waitFor(() => expect(snapshots.at(-1)?.actions.find((a) => a.id === 'probe.late')?.label).toBe('Second'));
   });
 });
 

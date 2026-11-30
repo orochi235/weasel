@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { actionBindings, actionItems, keySpecShortcut, SceneCanvas, defaultNodeRouting, useActionsRegistry, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
+import { actionBindings, actionItems, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';
@@ -15,6 +15,8 @@ import s from './RegistryInspector.module.css';
 import { KIT_TOOL_IDS } from '@weasel-js/editing';
 import { slottedTools, toolSetSignature } from './toolkit/useToolReflection';
 import { getOwn, hasOwnKey } from '@weasel-js/registry';
+import { useLatest } from '@weasel-js/react';
+import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';
 
 export interface RegistrySnapshot {
   readonly tools: readonly ToolEntry[];
@@ -62,25 +64,13 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     const sig = toolSetSignature(api);
     setToolsRegistrySig((prev) => (prev === sig ? prev : sig));
   };
-  const tools = toolsRef.current;
-  const reg = useActionsRegistry();
-
-  // `reg.list()` returns a new array each call; re-rendering when tools change is enough to
-  // refresh the action list.
-  const actionsList = reg ? reg.list() : [];
-
-  // Action object identity is unstable, so memoization keys on the sorted ids instead.
-  const actionsSig = actionsList.map((a) => a.id).sort().join(',');
-  const actionsByID = useMemo(() => {
-    const m = new Map<string, unknown>();
-    for (const a of actionsList) m.set(a.id, a);
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionsSig]);
+  const actionsList = useRegisteredActions();
+  const actionsByID = useMemo(() => new Map<string, unknown>(actionsList.map((a) => [a.id, a])), [actionsList]);
 
   const toolEntries: readonly ToolEntry[] = useMemo(() => {
-    if (!tools) return [];
     void toolsRegistrySig;
+    const tools = toolsRef.current;
+    if (!tools) return [];
     // Registry and ambient slots both — ambient holds resize / rotate / wheel-zoom.
     return slottedTools(tools)
       .map(({ slot, tool: t }): ToolEntry => {
@@ -124,9 +114,9 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
           callbacks,
         };
       });
-  }, [tools, toolsRegistrySig, actionsByID]);
+  }, [toolsRegistrySig, actionsByID]);
 
-  const actionEntries: readonly ActionEntry[] = actionsList.map((a): ActionEntry => ({
+  const actionEntries: readonly ActionEntry[] = useMemo(() => actionsList.map((a): ActionEntry => ({
     kind: 'action',
     id: a.id,
     label: a.label ?? a.id,
@@ -138,18 +128,12 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     enabled: snapshotEnabled(a.enabled),
     callbacks: collectActionCallbacks(a),
     defaultBinding: a.defaultBinding,
-  }));
+  })), [actionsList]);
 
-  const lastRef = useRef<string>('');
+  const onSnapshotRef = useLatest(onSnapshot);
   useEffect(() => {
-    const sig = JSON.stringify({
-      t: toolEntries.map((t) => t.id),
-      a: actionEntries.map((a) => a.id),
-    });
-    if (sig === lastRef.current) return;
-    lastRef.current = sig;
-    onSnapshot({ tools: toolEntries, actions: actionEntries, properties: DRAW_NODE_PROPERTIES });
-  });
+    onSnapshotRef.current({ tools: toolEntries, actions: actionEntries, properties: DRAW_NODE_PROPERTIES });
+  }, [toolEntries, actionEntries, onSnapshotRef]);
 
   return (
     <div aria-hidden="true" className={s.hidden}>
