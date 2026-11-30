@@ -1,0 +1,364 @@
+{
+ "run": 110,
+ "area": "editing.actions",
+ "commit": "2f68714e73b1aee024584fa8753a62930f36ac3d",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-30T20:07:35.516Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2f68714e73b1aee024584fa8753a62930f36ac3d",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clone/action.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clone/action.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clone/action.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clone/action.ts",
+      "packages/editing/src/actions/clone/behaviors.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clone/behaviors.ts",
+      "packages/editing/src/actions/rotate/session.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/rotate/frame.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/rotate/session.ts",
+      "packages/editing/src/actions/rotate/frame.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/flip/action.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/flip/action.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/pathfinder/action.tsx",
+      "packages/editing/src/booleans/booleans.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/pathfinder/action.tsx",
+      "packages/editing/src/booleans/booleans.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/pathfinder/booleanGroupAction.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/select/areaSelect.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/transformAgain/action.ts",
+      "packages/editing/src/actions/edit/duplicate.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "not a defect",
+     "line": "[D20] clone records its offset in the edited plane but replays it in world (scour): not a defect (no longer applies). `inPlane` makes the edited plane the first selected node's own layer, so the recorded delta is already the offset `duplicateSelection` applies in that layer.",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "not a defect",
+     "line": "[D9] a clone committed through `applyOps` always counts as committed (scour): not a defect. `applyOps` returns nothing by design, and every action takes it at its word; `commitRunOps` documents this (\"a consumer's `applyOps` may keep the document elsewhere\").",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "not a defect",
+     "line": "[D8] an empty behavior claim counts as committed and forgets Transform Again (scour): not a defect. `ActionBehavior.onSettled` documents that a behavior claiming the commit with no ops counts as committed, and `behaviorSettled.test.ts` asserts it; a commit that can't be repeated forgets the last transform. My first fix failed that test, so I dropped it.",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "not a defect",
+     "line": "[D5] clone behaviors get `draggedIds` that aren't keys of origin/current (scour): not a defect (no longer applies). `translateTargets` always keeps each root, because a root's frame is never itself moving; a test on a derived group found the group keyed.",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] clone and rotate hand behaviors world origin poses beside `frames` (scour): fixed d55c33ba79. Clone already documented world poses, and `clampMove`'s clone slot honors that. Rotate's were undocumented, so `GestureContext.origin` and `RotateBehavior` now say which frame each action uses. This is a doc-only change with no test.",
+     "sha": "d55c33ba79"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] a rotate behavior returning only a pose turns the selection to angle 0 when the descriptor has no `getRotation` (scour): fixed ec35a1197c",
+     "sha": "ec35a1197c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] a lone node turns about its pose center while the pointer and chrome use its drawn-box center (scour): fixed db30fcf4fe",
+     "sha": "db30fcf4fe"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] flip's mirror probe uses a unit step, which is lost far from the origin (scour): fixed 2a8ffc780b",
+     "sha": "2a8ffc780b"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] flip dedupes shape sources with `Array.includes`, which is quadratic (scour): fixed f563d9d12e. There is no repro test and no timing; the gain is estimated from the complexity change.",
+     "sha": "f563d9d12e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] Pathfinder stays enabled when an operand is locked (scour): fixed 44788fe0ac",
+     "sha": "44788fe0ac"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] Pathfinder `enabled` answers true where `run` would change nothing (scour): fixed 44788fe0ac. `enabled` now runs the same plan as `run`, so each poll computes the boolean geometry, the same cost as the preview; the unused internal `countOperands` is removed.",
+     "sha": "44788fe0ac"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] `makeBooleanGroupAction.enabled` mints a node id on every poll (scour): fixed 10ac50f8a4. `booleanGroupOps` takes the group id as an optional fifth argument, so the changeset is `minor`.",
+     "sha": "10ac50f8a4"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] the marquee uses the last move sample and ignores the release point (scour): fixed ff538f6a9f. The lasso had the same gap and is fixed in the same commit.",
+     "sha": "ff538f6a9f"
+    },
+    {
+     "id": "D23",
+     "verdict": "not a defect",
+     "line": "[D23] Transform Again's duplicate replay copies page structure (scour): not a defect (no longer applies). `copyOps` copies from `rootsAmong`, which drops page structure first.",
+     "sha": null
+    }
+   ],
+   "commits": 10,
+   "branch": "scour110-editing.actions-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1525,
+     "total": 1525
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 6.830008200000003,
+   "minutes": 30.738
+  },
+  {
+   "n": 2,
+   "on": "0b88aa9a71e3d309942a5efff6d1daa161288119",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clipboard/action.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clipboard/action.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clipboard/action.ts",
+      "packages/editing/src/actions/delete/delete.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/clipboard/action.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] Copy and Cut showed as enabled with no clipboard wired (scour): fixed 8861aab908.",
+     "sha": "8861aab908"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] Cut copied a selected page that its delete left in place (scour): fixed b33b8aace8, plus e6b4b14e14. `copy` now takes the ids to copy, and Cut passes it the same page-free ids it deletes.",
+     "sha": "b33b8aace8"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Cut ignored the `commit` a host gave `createDeleteAction` (scour): fixed 7edd8ac035. The new `createClipboardCutAction({ commit })` takes the same option, and `clipboardCutAction` is built from it. No in-repo host that overrides Delete's commit wires a clipboard (diagram, labkit's lens, and chart), so Cut stays disabled there.",
+     "sha": "7edd8ac035"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Cut deleted the selection even when nothing was copied (scour): fixed f31b751d4a, plus e6b4b14e14 for WeaselDraw's own clipboard wrapper. The clipboard dep's `copy` now returns whether it copied anything, and Cut deletes only on `true`. Because hand-written clipboard deps must now return that answer, the change carries a `major` changeset for `@weasel-js/core` and `@weasel-js/editing` (`.changeset/clipboard-copy-returns-copied.md`).",
+     "sha": "f31b751d4a"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour110-editing.actions-b2",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1469,
+     "total": 1469
+    },
+    "gui": true,
+    "repairs": 2
+   },
+   "repairs": 2,
+   "costUsd": 2.83318,
+   "minutes": 29.78255
+  },
+  {
+   "n": 3,
+   "on": "de6227379d1bf6df41a85ee5b075a05f8987f3eb",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/lassoSelect/action.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/lassoSelect/action.ts",
+      "packages/editing/src/actions/lassoSelect/behaviors/selectFromLasso.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/lassoSelect/action.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] lasso commit drops the release point when it lies within the vertex spacing (scour): fixed f8065df138",
+     "sha": "f8065df138"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] a lasso drag reporting only one move is judged a click (scour): fixed 114679bad7. A lasso now counts as a click only when the pointer never moved one vertex spacing away from the press. Before, the test was fewer than three vertices.",
+     "sha": "114679bad7"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] a Shift-click lasso reported committed with `selectFromLasso` installed but not without it (scour): fixed ad1de9e5d6. `selectFromLasso` now answers `null` for a Shift-click, so both paths report it as not committed.",
+     "sha": "ad1de9e5d6"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour110-editing.actions-b3",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1466,
+     "total": 1466
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 1.4749056,
+   "minutes": 14.3576
+  }
+ ]
+}
