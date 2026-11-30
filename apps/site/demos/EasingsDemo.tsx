@@ -16,13 +16,13 @@ interface Marker { id: string; x: number; y: number; width: number; height: numb
 const ALL_EASINGS = Object.keys(EASINGS) as EasingName[];
 
 const W = 600;
-const TRACK_LEFT = 110;
-const TRACK_RIGHT = W - 24;
+/** Where a lane runs, labels to its left; the markers' overshoot stays inside it. */
+const LANE_LEFT = 110;
+const LANE_RIGHT = W - 24;
 const ROW_HEIGHT = 22;
 const TOP_PAD = 16;
 const H = TOP_PAD * 2 + ALL_EASINGS.length * ROW_HEIGHT;
 const MARKER_SIZE = 14;
-const TRACK_WIDTH = TRACK_RIGHT - TRACK_LEFT;
 const PLOT_SAMPLES = 32;
 const STRIP_HEIGHT = 8;
 
@@ -39,6 +39,13 @@ export const EASED_RANGE = (() => {
   return { low, high };
 })();
 
+/** A marker's x at eased value `v`: 0 and 1 are inset so the lowest and highest values reach the lane's ends. */
+export const markerX = (v: number) =>
+  LANE_LEFT + ((v - EASED_RANGE.low) / (EASED_RANGE.high - EASED_RANGE.low)) * (LANE_RIGHT - MARKER_SIZE - LANE_LEFT);
+const TRACK_LEFT = markerX(0);
+const TRACK_RIGHT = markerX(1) + MARKER_SIZE;
+const TRACK_WIDTH = TRACK_RIGHT - TRACK_LEFT;
+
 /** How far down the curve strip an eased value `v` sits, `EASED_RANGE` spanning the strip. */
 export const plotOffset = (v: number) => ((EASED_RANGE.high - v) / (EASED_RANGE.high - EASED_RANGE.low)) * STRIP_HEIGHT;
 
@@ -50,7 +57,7 @@ const colorOf = (i: number) => VARIANT_COLORS[i === 0 ? 0 : (i - 1) % VARIANT_CO
 function buildInitial(): Marker[] {
   return ALL_EASINGS.map((name, i) => ({
     id: name,
-    x: TRACK_LEFT,
+    x: markerX(0),
     y: TOP_PAD + i * ROW_HEIGHT + (ROW_HEIGHT - MARKER_SIZE) / 2,
     width: MARKER_SIZE,
     height: MARKER_SIZE,
@@ -74,8 +81,8 @@ export function EasingsDemo() {
       if (!target || !pose) continue;
       animator.tween({
         target,
-        from: { ...pose, x: TRACK_LEFT },
-        to: { ...pose, x: TRACK_RIGHT - MARKER_SIZE },
+        from: { ...pose, x: markerX(0) },
+        to: { ...pose, x: markerX(1) },
         ms: duration,
         easing: EASINGS[pose.easing],
         cancelKey: `easing-${pose.id}`,
@@ -92,7 +99,7 @@ export function EasingsDemo() {
         const top = TOP_PAD + i * ROW_HEIGHT;
         const y = top + ROW_HEIGHT / 2;
         cmds.push(textCommandFromRuns(
-          TRACK_LEFT - 8, top,
+          LANE_LEFT - 8, top,
           [{ text: name, fill: { paint: { kind: 'solid', color: '#a89878' } } }],
           { fontFamily: 'sans-serif', fontSize: 11, align: 'right' },
           undefined, ROW_HEIGHT, 'center',

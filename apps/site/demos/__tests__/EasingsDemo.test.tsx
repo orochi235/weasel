@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Scene } from '@weasel-js/core';
 import { EASINGS } from '@weasel-js/geom';
-import { EasingsDemo, plotOffset } from '../EasingsDemo';
+import { EasingsDemo, markerX, plotOffset } from '../EasingsDemo';
 
 const held = vi.hoisted(() => ({ scene: null as Scene<unknown, string, { x: number }> | null }));
 vi.mock('@weasel-js/core', async (importOriginal) => {
@@ -56,7 +56,7 @@ describe('EasingsDemo', () => {
     expect(scene.canUndo()).toBe(false);
     const end = ids.map((id) => (scene.get(id)!.pose as { x: number }).x);
     expect(new Set(end)).toEqual(new Set([end[0]]));
-    expect(end[0]).toBeGreaterThan(500);
+    expect(end[0]).toBeCloseTo(markerX(1), 6);
   });
 
   it('plots the overshoot of the Back and Elastic curves rather than flattening it', () => {
@@ -67,6 +67,17 @@ describe('EasingsDemo', () => {
     for (const fn of Object.values(EASINGS)) {
       expect(plotOffset(peak(fn))).toBeGreaterThanOrEqual(0);
       expect(plotOffset(dip(fn))).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('keeps every marker between the lane labels and the canvas edge, overshoot included', () => {
+    for (const fn of Object.values(EASINGS)) {
+      for (let i = 0; i <= 1000; i++) {
+        const x = markerX(fn(i / 1000));
+        // The labels end 8 px left of the lane, at 102; a marker is 14 px on a 600 px canvas.
+        expect(x).toBeGreaterThanOrEqual(110 - 1e-6);
+        expect(x + 14).toBeLessThanOrEqual(600);
+      }
     }
   });
 });
