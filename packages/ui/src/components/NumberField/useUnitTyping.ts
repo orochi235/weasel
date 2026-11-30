@@ -91,7 +91,7 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
     const typedText = canceled.current ? null : draft;
     const by = typedText === null ? null : offsetIn(typedText, read);
     const began = typing.current?.from ?? value;
-    if (typedText?.trim() === '' && !Number.isNaN(value) && onClear) onClear();
+    if (typedText?.trim() === '' && !Number.isNaN(began) && onClear) onClear();
     else if (by !== null && Number.isFinite(by) && onOffset) {
       if (typing.current?.sent && !Number.isNaN(began)) onInput?.(began);
       onOffset(by);

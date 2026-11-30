@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { UnitField } from './UnitField';
@@ -45,5 +46,22 @@ describe('UnitField onClear', () => {
     fireEvent.change(field, { target: { value: 'abc' } });
     fireEvent.blur(field);
     expect(onClear).not.toHaveBeenCalled();
+  });
+
+  it('is not called for a field that began empty, though an onInput preview filled its value', () => {
+    const onClear = vi.fn();
+    const onCancel = vi.fn();
+    function Previewed() {
+      const [value, setValue] = useState(Number.NaN);
+      return <UnitField value={value} onChange={setValue} onInput={setValue} onCancel={onCancel} onClear={onClear} aria-label="Width" />;
+    }
+    render(<Previewed />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    fireEvent.change(field, { target: { value: '5' } });
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.blur(field);
+    expect(onClear).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
