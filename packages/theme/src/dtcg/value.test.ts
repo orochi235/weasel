@@ -25,6 +25,12 @@ describe('serializeTokenValue', () => {
     );
   });
 
+  it('emits a family already quoted whole as it is', () => {
+    const css = serializeTokenValue('fontFamily', ["'Helvetica Neue'", '"Joe\\"s"', 'sans-serif']);
+    expect(css).toBe(`'Helvetica Neue', "Joe\\"s", sans-serif`);
+    expect(parseTokenValue('fontFamily', css)).toEqual(['Helvetica Neue', 'Joe"s', 'sans-serif']);
+  });
+
   it('joins any other list with commas', () => {
     expect(serializeTokenValue('string', ['a', 'b'])).toBe('a, b');
   });

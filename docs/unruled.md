@@ -4546,3 +4546,10 @@ Calls the lanes made without a ruling:
   attribute can be what a theme's selector matches (`data-theme`, `data-mode`), except `width`, `height`, `title`,
   `tabindex` and `aria-*`, which change often and restyle nothing a theme reads. It used to hear only `class` and
   `data-wzl-*`.
+
+## Audit scour fix one hundred thirteen (2026-11-30): theme's token values
+
+- 2026-11-30 (the fixer's call): `serializeTokenValue` writes a `fontFamily` item already quoted whole (`'Helvetica
+  Neue'`) as it is, and one spelled as a `var()` or `env()` bare, since token files written by hand carry both. A
+  family whose real name is wrapped in quotes or reads as such a call can no longer be stored; quoting it was the
+  alternative, and that names a family nobody installs.
