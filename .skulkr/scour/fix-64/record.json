@@ -1,0 +1,166 @@
+{
+ "run": 64,
+ "area": "apps.site.demos.part1_1",
+ "commit": "b403f14d24cbc3bc92c137cc8d0b2837fc7e2f21",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T01:22:03.075Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b403f14d24cbc3bc92c137cc8d0b2837fc7e2f21",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ClipDemo.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ClipDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ClipDemo.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ClipDemo.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/site/demos/AnnotationCaptureDemo.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/AnnotationCaptureDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/AnimationDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/AutoControlsDemo.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/BendAlongLabDemo.tsx",
+      "apps/site/demos/pathEffectLab.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CanvasViewDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] ClipDemo forces `loop: true` over the clip's own loop (scour): fixed 387d664430",
+     "sha": "387d664430"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] a toClip throw in save escapes the click handler (scour): fixed 86ef21b826",
+     "sha": "86ef21b826"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] save drops the clip's `ranges` and `duration` (scour): fixed 387d664430",
+     "sha": "387d664430"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] a failed load's error stays after a later save succeeds (scour): fixed 86ef21b826",
+     "sha": "86ef21b826"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] a capture resolving after unmount leaks its URL and shows on the next visit (scour): fixed 1972f1d04c",
+     "sha": "1972f1d04c"
+    },
+    {
+     "id": "D10",
+     "verdict": "not a defect",
+     "line": "[D10] base() returns empty markup when the pane is unmounted (scour): not a defect. `base`'s type (`() => CaptureSource | Promise<CaptureSource>`) has no \"no base\" return. labkit's doc says a capture with no base comes out on transparency, which is the failure it warns about. So when the picture is missing, the capture failing loudly is the intended behavior, and the demo's existing test \"keeps the last good capture when a later one fails\" depends on it.",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] the stagger and breathing onTick recreate effect entries for removed cards (scour): fixed c5ffb70590",
+     "sha": "c5ffb70590"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] a typed fractional column count draws a short grid and a \"6.5 across\" caption (scour): fixed a6655ca427",
+     "sha": "a6655ca427"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] the Bend lab's opening and reset scene ignores the trial's config (scour): fixed 2303b8e59e",
+     "sha": "2303b8e59e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] the overview inset cuts off about a third of the nodes (scour): fixed 535c7cb4a4",
+     "sha": "535c7cb4a4"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour64-apps.site.demos.part1_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 21,
+     "total": 21
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.5147445999999996,
+   "minutes": 10.86345
+  }
+ ]
+}
