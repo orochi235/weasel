@@ -6,7 +6,7 @@ import type { DebugFeature } from '@weasel-js/core';
 import type { SerializedValue } from './serialize';
 
 /** Bumped on any change a panel built against the previous number would misread. */
-export const DEVTOOLS_PROTOCOL = 1;
+export const DEVTOOLS_PROTOCOL = 2;
 
 /** The areas of a root a `changed` notice reports. */
 export type DevtoolsArea = 'scene' | 'selection' | 'view' | 'tool' | 'trace' | 'registry' | 'history';
@@ -190,7 +190,7 @@ export interface DevtoolsHistoryRecord {
   ts: number;
   step: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore';
   /** The entries the step pushed, merged into or walked across, in the order it touched them. */
-  entries: { id: number; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
+  entries: { id: string; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
   /** How many entries the step touched, and ops among them: `entries` and each entry's `ops` may hold fewer. */
   entryCount: number;
   opCount: number;

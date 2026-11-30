@@ -20,7 +20,7 @@ function recordOf(step: HistoryStep, history: Pick<History, 'undoDepth' | 'redoD
     ts: Date.now(),
     step: step.kind,
     entries: step.entries.slice(0, HISTORY_RECORD_LIMITS.entries).map((e) => ({
-      id: e.id,
+      id: String(e.id),
       label: e.label,
       opCount: e.ops.length,
       ops: e.ops.slice(0, HISTORY_RECORD_LIMITS.ops).map(opOf),

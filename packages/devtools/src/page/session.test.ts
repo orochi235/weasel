@@ -279,4 +279,14 @@ describe('devtools session', () => {
     t.scene.redo();
     expect((t.root.source.history!.since(2)).entries).toEqual([]);
   });
+
+  it('names a recorded step\'s entries by the same ids as the stack listing', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.scene.setPose(t.group as NodeId, { x: 4, y: 0, width: 10, height: 10 });
+    const slice = t.result({ type: 'get-history', cursor: 0, historyEntries: true }) as {
+      entries: { entries: { id: unknown }[] }[]; historyEntries: { id: unknown }[];
+    };
+    expect(slice.entries[0]!.entries[0]!.id).toBe(slice.historyEntries.at(-1)!.id);
+  });
 });
