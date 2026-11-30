@@ -144,6 +144,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
       }
       const lost = undoneBeforeEntry.get(id);
       if (!lost) break;
+      history.seal();
       history.applyOps([...lost.ops], lost.label);
     }
   }
