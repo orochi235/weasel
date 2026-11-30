@@ -1,16 +1,15 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import type { IconTable } from '@weasel-js/icons';
+import { existsSync } from 'node:fs';
+import { extname, isAbsolute } from 'node:path';
 import MagicString from 'magic-string';
-import type { ViteDevServer } from 'vite';
 import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance, type UnpluginOptions } from 'unplugin';
 import { libraryAnnotations } from './annotate.ts';
 import { assertBundler } from './bundlers.ts';
-import { fail, iconCatalog, tablesFrom } from './catalog.ts';
+import { fail, iconCatalog } from './catalog.ts';
+import { createDevTables, unreadableBy } from './dev.ts';
 import { collectIconRefs } from './collect.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { genFile, namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
-import { MARKER, PREFIX, markedVariant, moduleFor, variantOf, type VariantFilter } from './virtual.ts';
+import { PREFIX, markedVariant, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
 export { collectIconRefs } from './collect.ts';
@@ -30,7 +29,7 @@ export interface WeaselIconsOptions {
 const SOURCE = /\.[cm]?[jt]sx?$/;
 const GEN_SPECIFIER = /(['"])([^'"\n]*icons\.gen(?:\.[cm]?[jt]sx?)?)\1/g;
 
-/** The icons.gen file each specifier in `code` names: relative ones from disk, the rest, such as a path alias, through the bundler. */
+/** The icons.gen file each specifier in `code` names: a relative or absolute one from disk, a bare one, such as a path alias, through the bundler. */
 async function genFiles(ctx: object, code: string, file: string, id: string): Promise<Map<string, string | undefined>> {
   const out = new Map<string, string | undefined>();
   if (!code.includes('icons.gen')) return out;
@@ -39,51 +38,15 @@ async function genFiles(ctx: object, code: string, file: string, id: string): Pr
   for (const m of code.matchAll(GEN_SPECIFIER)) {
     const spec = m[2]!;
     if (out.has(spec)) continue;
-    let gen = genFile(spec, file);
-    if (!gen && resolve && !spec.startsWith('.')) {
-      const hit = await resolve.call(ctx, spec, id).catch(() => null);
-      const path = hit && !hit.external ? hit.id.split('?')[0]! : undefined;
-      gen = path && SOURCE.test(path) && existsSync(path) ? path : undefined;
+    if (!resolve || spec.startsWith('.') || isAbsolute(spec)) {
+      out.set(spec, genFile(spec, file));
+      continue;
     }
-    out.set(spec, gen);
+    const hit = await resolve.call(ctx, spec, id).catch(() => null);
+    const path = hit && !hit.external ? hit.id.split('?')[0]! : undefined;
+    out.set(spec, path && SOURCE.test(path) && existsSync(path) ? path : undefined);
   }
   return out;
-}
-
-const TABLE = 'icons.table.json';
-const GEN_FILE = /^icons\.gen\.[cm]?[jt]sx?$/;
-
-/** Drop every loaded `virtual:weasel-icons` module, so the next request reads the catalog afresh. */
-function invalidateVariants(server: ViteDevServer): void {
-  for (const env of Object.values(server.environments)) {
-    let hit = false;
-    for (const [id, mod] of env.moduleGraph.idToModuleMap) {
-      if (variantOf(id) === undefined) continue;
-      env.moduleGraph.invalidateModule(mod);
-      hit = true;
-    }
-    if (hit) env.hot.send({ type: 'full-reload' });
-  }
-}
-
-/**
- * Takes each table regenerated while serving in through `add`, so its new glyphs reach the next load.
- * A glyph it drops stays until a restart.
- */
-function watchTables(server: ViteDevServer, add: (table: IconTable) => boolean): void {
-  const reread = (file: string) => {
-    if (basename(file) !== TABLE) return;
-    try {
-      if (!readdirSync(dirname(file)).some((n) => GEN_FILE.test(n))) return;
-      if (add(JSON.parse(readFileSync(file, 'utf8')) as IconTable)) invalidateVariants(server);
-    } catch (error) {
-      // Removed before the event was handled, as a clean step or a branch switch does.
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
-      server.config.logger.warn(`weasel-icons: ${file} was not read: ${(error as Error).message}`);
-    }
-  };
-  server.watcher.on('change', reread);
-  server.watcher.on('add', reread);
 }
 
 type PluginBuild = Parameters<NonNullable<NonNullable<UnpluginOptions['esbuild']>['setup']>>[0];
@@ -98,6 +61,26 @@ function guardEsbuild(build: PluginBuild): void {
     const format = build.initialOptions.format ?? (bundle && platform === 'browser' ? 'iife' : undefined);
     return minifyWhitespace && !finished(format) ? { errors: [{ text: MINIFIED }] } : undefined;
   });
+}
+
+// esbuild's own loader for each source extension the plugin transforms.
+type Loader = NonNullable<PluginBuild['initialOptions']['loader']>[string];
+const ESBUILD_LOADERS: Record<string, Loader> = { '.jsx': 'jsx', '.ts': 'ts', '.mts': 'ts', '.cts': 'ts', '.tsx': 'tsx' };
+
+/**
+ * The loader a build gives a module, for unplugin to hand back with the code: its own default guesses
+ * from the extension and would override the build's `loader` option.
+ */
+function buildLoaders() {
+  let given: Record<string, Loader> | undefined;
+  return {
+    config: (options: PluginBuild['initialOptions']) => void (given = options.loader),
+    loader: (_code: string, id: string) => {
+      const ext = extname(id.split('?')[0]!).toLowerCase();
+      const own = (map: Record<string, Loader> | undefined) => (map && Object.hasOwn(map, ext) ? map[ext] : undefined);
+      return own(given) ?? own(ESBUILD_LOADERS) ?? 'js';
+    },
+  };
 }
 
 /** An IIFE is a finished script no bundler reads again, so its annotations have no reader to lose. */
@@ -138,17 +121,17 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   const app = options.mode === 'app';
   const catalog = iconCatalog(variants);
   const packageDir = packageDirFinder();
-  const seenPackages = new Set<string>();
+  const devTables = createDevTables(catalog);
   const library = libraryAnnotations();
+  const marker = variantMarker();
   let dev = false;
-  let server: ViteDevServer | undefined;
 
   // Runs after every module is transformed, so `refs` and `tables` are complete.
   function renderChunk(this: object, code: string, chunk: { fileName: string }) {
     if (!app) return library.renderChunk(code, chunk);
-    if (!code.includes('__WEASEL_ICONS__')) return null;
+    if (!code.includes(marker.tag)) return null;
     const s = new MagicString(code);
-    for (const m of code.matchAll(MARKER)) {
+    for (const m of code.matchAll(marker.pattern)) {
       const json = JSON.stringify(JSON.stringify(catalog.variant(this, markedVariant(m), dev)));
       s.overwrite(m.index!, m.index! + m[0].length, json);
     }
@@ -171,7 +154,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       code,
       file,
       (spec) => {
-        const gen = found.get(spec) ?? genFile(spec, file);
+        const gen = found.has(spec) ? found.get(spec) : genFile(spec, file);
         if (gen) gens.push(gen);
         return gen && namespaceIn(gen);
       },
@@ -185,15 +168,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       library.record(id, named);
     } else {
       const pkg = packageDir(file);
-      if (!dev) {
-        catalog.record(id, { file, gens, pkg, refs: named });
-      } else {
-        const fresh = pkg && !seenPackages.has(pkg) ? [pkg] : [];
-        fresh.forEach((d) => seenPackages.add(d));
-        const changed = tablesFrom(gens, fresh, catalog.holds).map((t) => catalog.add(this, t)).includes(true);
-        server?.watcher.add(gens.map((g) => join(dirname(g), TABLE)));
-        if (changed && server) invalidateVariants(server);
-      }
+      if (dev) devTables.take(this, gens, pkg);
+      else catalog.record(id, { file, gens, pkg, refs: named });
     }
     return out ? { code: out.code, map: out.map } : null;
   }
@@ -210,34 +186,38 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       load(id) {
         const variant = variantOf(id);
         if (variant === undefined) return null;
-        return dev ? `export default ${JSON.stringify(catalog.variant(this, variant, dev))};` : moduleFor(variant);
+        // JSON.parse, as a build's module does: in an object literal a glyph named __proto__ would set the prototype.
+        return dev ? `export default JSON.parse(${JSON.stringify(JSON.stringify(catalog.variant(this, variant, dev)))});` : marker.moduleFor(variant);
       },
-      buildEnd() {
-        if (dev) return;
+      // A failed build's module graph is partial, and its own error is the one to report.
+      buildEnd(error?: unknown) {
+        if (dev || error) return;
         const live = liveModules(this);
         if (live) {
           catalog.keep(live);
           library.keep(live);
         }
-        if (app) catalog.settle(this);
+        // A watch build reruns when a table changes, though no module in its graph did.
+        if (app) for (const file of catalog.settle(this)) this.addWatchFile(file);
       },
       vite: {
         configResolved(config) {
           dev = config.command === 'serve';
-          if (app && dev) for (const t of reachableTables(config.root)) catalog.add(this, t);
+          const unreadable = unreadableBy((message) => config.logger.warn(`weasel-icons: ${message}`));
+          // Farthest first, since a later table of one namespace and owner wins each glyph both hold.
+          if (app && dev) for (const t of reachableTables(config.root, unreadable).reverse()) catalog.add(this, t);
         },
         configureServer(devServer) {
-          if (!app) return;
-          server = devServer;
-          watchTables(devServer, (table) => catalog.add({}, table));
+          if (app) devTables.watch(devServer);
         },
         renderChunk: lastRenderChunk,
         generateBundle,
       },
-      esbuild: { setup: (build) => (app ? undefined : guardEsbuild(build)) },
+      esbuild: { ...buildLoaders(), setup: (build) => (app ? undefined : guardEsbuild(build)) },
       rollup: { renderChunk: lastRenderChunk, generateBundle },
       rolldown: { renderChunk: lastRenderChunk, generateBundle },
     },
-    compiledPlugin(transform),
+    // Under esbuild no plugin compiles a module to JS first, and a pass here would hand every asset a JS loader.
+    ...(meta.framework === 'esbuild' ? [] : [compiledPlugin(transform)]),
   ];
 });

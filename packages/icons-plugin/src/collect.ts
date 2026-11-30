@@ -2,7 +2,7 @@ import type { ParseResult } from 'oxc-parser';
 import { parseModule } from './parse.ts';
 import { walk } from './walk.ts';
 
-const ANNOTATED = /\/\*\s*@icon\s*\*\/\s*(['"`])((?:\\[^]|(?!\1)[^\\\n])*)\1/g;
+const ANNOTATED = /\/\*\s*@icon\s*\*\/\s*(['"`])((?:\\(?:\r\n|[^])|(?!\1)[^\\\n])*)\1/g;
 const ESCAPE = /\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(\r\n|[^]))/g;
 const SINGLE: Record<string, string> = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0', '\n': '', '\r': '', '\r\n': '', '\u2028': '', '\u2029': '' };
 
@@ -14,6 +14,9 @@ const unescape = (raw: string) =>
     return code <= 0x10ffff ? String.fromCodePoint(code) : all;
   });
 const ANNOTATION = /^\s*@icon\s*$/;
+
+/** The `@icon` comment to insert at `at` in `code`, spaced off a `/` before it, which would make it a line comment. */
+export const annotationAt = (code: string, at: number) => (code[at - 1] === '/' ? ' /* @icon */ ' : '/* @icon */ ');
 
 /** Every string literal in a parsed module, a template with no substitution included, by start offset. */
 export function stringLiterals(parsed: ParseResult): Map<number, string> {

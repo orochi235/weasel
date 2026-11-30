@@ -62,6 +62,22 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warned(`import g from './icons.gen';\ng('x');\n`)).toMatch(/w\.ts.*default import/);
   });
 
+  it('warns on a dynamic import, at any depth', () => {
+    expect(warned(`const { icon } = await import('./icons.gen');\nicon('undo');\n`)).toMatch(/w\.ts.*dynamic import/);
+    expect(warned(`async function f() { return (await import(\`./icons.gen\`)).icon('x'); }\n`)).toMatch(/w\.ts.*dynamic import/);
+    expect(warned(`const m = import('./other');\n// icons.gen\n`)).toBe('');
+  });
+
+  it('warns on a require, at any depth', () => {
+    expect(warned(`const { icon } = require('./icons.gen');\nicon('undo');\n`)).toMatch(/w\.ts.*require/);
+    expect(warned(`function f() { return require(\`./icons.gen\`).icon('x'); }\n`)).toMatch(/w\.ts.*require/);
+  });
+
+  it('says nothing of a require that is shadowed or a call to another function', () => {
+    expect(warned(`function f(require) { return require('./icons.gen'); }\n`)).toBe('');
+    expect(warned(`load('./icons.gen');\n`)).toBe('');
+  });
+
   it('warns on a re-export of icon, from the module or through a local', () => {
     expect(warned(`export { icon } from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
     expect(warned(`export * from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
@@ -179,6 +195,11 @@ describe('rewriteIconCalls on syntax a hand lexer misreads', () => {
   it('rewrites a call after a division that follows an increment', () => {
     const src = `${head}let i = 0;\nconst h = i++ / 2, k = icon('afterDivide'), z = h / 3;\n`;
     expect(refs(src, 'q.ts')).toEqual(['core:afterDivide']);
+  });
+
+  it('keeps a rewrite right after a slash from forming a line comment', () => {
+    const src = `import { icon } from './icons.gen';\nconst r = n/icon('x'); g();\n`;
+    expect(rewriteIconCalls(src, 'r.ts', ns)!.code).toContain(`n/ /* @icon */ 'core:x'; g();`);
   });
 
   it('rewrites a call passed to a function with a type argument', () => {

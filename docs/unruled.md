@@ -4563,3 +4563,8 @@ Calls the lanes made without a ruling:
   Neue'`) as it is, and one spelled as a `var()` or `env()` bare, since token files written by hand carry both. A
   family whose real name is wrapped in quotes or reads as such a call can no longer be stored; quoting it was the
   alternative, and that names a family nobody installs.
+## Audit scour fix 116 (2026-11-30): icons-plugin
+
+- 2026-11-30 (my call, scour fix 116): a dev server's walk for icon tables stops at the root of the git repository
+  holding the app (a `.git` file or directory) when no workspace root comes first, rather than at the app's own
+  package root, which would drop the `node_modules` of an enclosing project the app genuinely resolves from.

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { parseModule } from './parse.ts';
-import { MARKER, RESOLVED, markedVariant, moduleFor, variantOf } from './virtual.ts';
+import { RESOLVED, markedVariant, variantMarker, variantOf } from './virtual.ts';
 import { runs, timeoutFor } from './pbt.fixture.ts';
 
 const name = fc.oneof(
@@ -14,6 +14,8 @@ const name = fc.oneof(
   fc.array(fc.constantFrom('a', '"', "'", '`', '\\', '\n', ' ', '%', '%22', '%u0022', '\ud800', 'é', '😀', '$', '{', '}', '/'), { maxLength: 6 }).map((a) => a.join('')),
   fc.constantFrom('__proto__', 'constructor', 'toString', 'core', 'shape-tools'),
 );
+
+const { moduleFor, pattern: MARKER } = variantMarker();
 
 describe('the virtual module marker', () => {
   it('reads back the name the module was written for, under any quote', () => {

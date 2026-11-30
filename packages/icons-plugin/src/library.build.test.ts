@@ -1,7 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build as esbuild } from 'esbuild';
 import { build as tsup } from 'tsup';
 import { build, type Rollup } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -81,5 +82,45 @@ describe('weaselIcons on a root that draws nothing', () => {
     expect(entry).toContain('fx-ring-body');
     expect(entry).toContain('fx-dot-body');
     expect(entry).not.toContain('lib-moon-body');
+  });
+});
+
+describe('weaselIcons under esbuild', () => {
+  const dir = () => {
+    const d = mkdtempSync(join(tmpdir(), 'weasel-icons-esbuild-'));
+    outDirs.push(d);
+    return d;
+  };
+
+  it('leaves an imported asset to the loader the build gives it', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'logo.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00]));
+    writeFileSync(join(d, 'main.js'), `import logo from './logo.png';\nexport { logo };\n`);
+    const out = await esbuild({
+      entryPoints: [join(d, 'main.js')],
+      bundle: true,
+      write: false,
+      outdir: join(d, 'out'),
+      format: 'esm',
+      logLevel: 'silent',
+      loader: { '.png': 'file' },
+      plugins: [weaselIcons.esbuild({ mode: 'library' })],
+    });
+    expect(out.outputFiles.some((f) => f.path.endsWith('.png'))).toBe(true);
+  });
+
+  it('parses a module it passes over with the loader the build gives its extension', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'main.js'), `const React = { createElement: (t) => t };\nexport const el = <div />;\n`);
+    const out = await esbuild({
+      entryPoints: [join(d, 'main.js')],
+      bundle: true,
+      write: false,
+      format: 'esm',
+      logLevel: 'silent',
+      loader: { '.js': 'jsx' },
+      plugins: [weaselIcons.esbuild({ mode: 'library' })],
+    });
+    expect(out.outputFiles[0]!.text).toContain('createElement("div"');
   });
 });

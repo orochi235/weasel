@@ -168,3 +168,51 @@ it('follows an extensionless specifier to any icons.gen source extension', () =>
     expect(genFile('./icons.gen', join(root, ext, 'a.ts'))).toBe(join(root, ext, `icons.gen.${ext}`));
   }
 });
+
+it('reads a package.json and a table that start with a byte-order mark', () => {
+  const root = temp();
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'package.json'), '\uFEFF' + JSON.stringify({ name: 'pkg', workspaces: [], weaselIcons: {} }));
+  writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('fx');\n`);
+  writeFileSync(join(root, 'src', 'icons.table.json'), '\uFEFF' + JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
+  expect(declaredTables(root).map((t) => t.namespace)).toEqual(['fx']);
+  expect(packageDirFinder()(join(root, 'src', 'a.ts'))).toBe(root);
+  expect(reachableTables(root).map((t) => t.namespace)).toContain('fx');
+});
+
+it('reads a pnpm packages list at column 0, around comments, or as a flow sequence', () => {
+  const root = temp();
+  for (const d of ['a', 'b']) {
+    mkdirSync(join(root, d));
+    writeFileSync(join(root, d, 'package.json'), '{}');
+  }
+  for (const yaml of ['packages:\n- a\n# between\n\n- "b"\ncatalog:\n  x: 1\n', "packages: ['a', b] # both\n"]) {
+    writeFileSync(join(root, 'pnpm-workspace.yaml'), yaml);
+    expect(workspacePackageDirs(root)?.sort()).toEqual([join(root, 'a'), join(root, 'b')]);
+  }
+});
+
+it('reads the namespace of a compiled icons.gen whatever its compiler named the call', () => {
+  const root = temp();
+  for (const code of [`exports.icon = (0, icons_1.scopedIcon)('fx');\n`, `const icon = scopedIcon$1('fx');\n`]) {
+    writeFileSync(join(root, 'icons.gen.js'), code);
+    expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+  }
+  writeFileSync(join(root, 'icons.gen.js'), `const icon = a('fx');\n`);
+  writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
+  expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+});
+
+it('stops its upward walk at the root of the repository holding a project with no workspace', () => {
+  const outer = temp();
+  mkdirSync(join(outer, '.git'));
+  mkdirSync(join(outer, 'node_modules', 'stray'), { recursive: true });
+  writeFileSync(join(outer, 'node_modules', 'stray', 'package.json'), JSON.stringify({ name: 'stray', weaselIcons: { table: './t.json' } }));
+  writeFileSync(join(outer, 'node_modules', 'stray', 't.json'), JSON.stringify({ namespace: 'stray', owner: 'stray', icons: {} }));
+  const worktree = join(outer, 'worktrees', 'branch');
+  mkdirSync(worktree, { recursive: true });
+  writeFileSync(join(worktree, '.git'), 'gitdir: ../../.git/worktrees/branch\n');
+  writeFileSync(join(worktree, 'package.json'), JSON.stringify({ name: 'app' }));
+  expect(reachableTables(worktree).map((t) => t.namespace)).not.toContain('stray');
+  expect(reachableTables(outer).map((t) => t.namespace)).toContain('stray');
+});

@@ -1,7 +1,9 @@
 import MagicString, { type SourceMap } from 'magic-string';
 import { qualify } from '../../icons/src/names.ts';
+import { annotationAt } from './collect.ts';
 import { parseModule } from './parse.ts';
 import { unshadowedUses } from './scope.ts';
+import { walk } from './walk.ts';
 
 const ICONS_GEN = /icons\.gen(?:\.[cm]?[jt]sx?)?$/;
 const NAME = /^[^'"`\s\\]+$/;
@@ -73,6 +75,16 @@ export function rewriteIconCalls(
       if (nameOf(spec.imported) === 'icon') locals.set(spec.local.name, namespace);
     }
   }
+  walk(parsed.program, {
+    ImportExpression(node) {
+      const source = literalArg([node.source as unknown as Node]);
+      if (source !== undefined && fromGen({ value: source })) unfollowed('dynamic import');
+    },
+  });
+  unshadowedUses(parsed.program, new Set(['require']), (node) => {
+    const source = literalArg(node.arguments as Node[]);
+    if (source !== undefined && fromGen({ value: source })) unfollowed('require');
+  }, () => {});
   for (const node of parsed.program.body) {
     const local =
       node.type === 'ExportNamedDeclaration' && !node.source && node.exportKind !== 'type'
@@ -92,7 +104,7 @@ export function rewriteIconCalls(
     }
     // A lone surrogate written bare reaches the bundler's UTF-8 output as U+FFFD, naming another glyph.
     const ref = qualify(locals.get(callee)!, name).replace(LONE_SURROGATE, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
-    s.overwrite(node.start as number, node.end as number, `/* @icon */ '${ref}'`);
+    s.overwrite(node.start as number, node.end as number, `${annotationAt(code, node.start as number)}'${ref}'`);
   }, () => others++);
   if (others > 0) {
     warn?.(`${id}: icon from an icons.gen module is used other than as a direct call in ${others} place(s), which are not rewritten, so their glyphs can miss a trimmed build`);

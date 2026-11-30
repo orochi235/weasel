@@ -18,4 +18,8 @@ describe('collectIconRefs', () => {
     expect(parsed.sort()).toEqual(['core:caf\u00e9', 'core:tick', 'core:\ud800'].sort());
     expect(collectIconRefs(`${literals} const = ;`).sort()).toEqual(parsed.sort());
   });
+
+  it('keeps a ref holding a CRLF line continuation in a module that does not parse', () => {
+    expect(collectIconRefs("a(/* @icon */ 'core:a\\\r\nb'); const = ;")).toEqual(['core:ab']);
+  });
 });

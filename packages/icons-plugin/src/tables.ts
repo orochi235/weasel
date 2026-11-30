@@ -2,38 +2,66 @@ import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSyn
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 
-const read = (file: string): IconTable => JSON.parse(readFileSync(file, 'utf8')) as IconTable;
+/** A JSON file's value, less the byte-order mark some editors write and npm tolerates. */
+export const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+/**
+ * Hears a table that would not read, such as one caught mid-rewrite, which is then skipped. Without
+ * one, the error throws.
+ */
+export type Unreadable = (file: string, error: Error) => void;
+
+function read(file: string, unreadable?: Unreadable): IconTable | undefined {
+  if (!unreadable) return readJson(file) as IconTable;
+  try {
+    return readJson(file) as IconTable;
+  } catch (error) {
+    unreadable(file, error as Error);
+    return undefined;
+  }
+}
+
+/** Where the table beside a generated icons.gen module sits. */
+export const tableFileBeside = (genFile: string) => join(dirname(genFile), 'icons.table.json');
 
 /** The table beside a generated icons.gen module. */
-export function tableBeside(genFile: string): IconTable | undefined {
-  const file = join(dirname(genFile), 'icons.table.json');
-  return existsSync(file) ? read(file) : undefined;
+export function tableBeside(genFile: string, unreadable?: Unreadable): IconTable | undefined {
+  const file = tableFileBeside(genFile);
+  return existsSync(file) ? read(file, unreadable) : undefined;
 }
-
-/** The namespace a generated icons.gen module binds, read from its scopedIcon call, whose type argument a
- *  compiled `.js` one has lost. */
-export function namespaceIn(genFile: string): string | undefined {
-  return /scopedIcon(?:<[^>]*>)?\(\s*['"]([^'"]+)['"]\s*\)/.exec(readFileSync(genFile, 'utf8'))?.[1];
-}
-
-/** Every source table beside an icons.gen under a package's `src`, or under the package itself when it has none. */
-const packageSourceTables = (pkgDir: string) => sourceTablesUnder(existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir);
 
 /**
- * The table a package directory declares through its `weaselIcons.table` field, or, for a package
- * with a `weaselIcons` field and no built table, every source table it holds.
+ * The namespace a generated icons.gen module binds, read from its scopedIcon call, however a compiler
+ * spelled it (`(0, icons_1.scopedIcon)('fx')`, `scopedIcon$1('fx')`), else from the table beside it.
  */
-export function declaredTables(pkgDir: string): IconTable[] {
-  const pkgFile = join(pkgDir, 'package.json');
-  if (!existsSync(pkgFile)) return [];
-  const field = (JSON.parse(readFileSync(pkgFile, 'utf8')) as { weaselIcons?: { table?: string } }).weaselIcons;
-  if (!field) return [];
-  if (field.table && existsSync(join(pkgDir, field.table))) return [read(join(pkgDir, field.table))];
-  return packageSourceTables(pkgDir);
+export function namespaceIn(genFile: string): string | undefined {
+  const call = /scopedIcon[\w$]*(?:<[^>]*>)?\)?\(\s*['"]([^'"]+)['"]\s*\)/.exec(readFileSync(genFile, 'utf8'));
+  return call?.[1] ?? tableBeside(genFile)?.namespace;
 }
 
+const readAll = (files: string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);
+
+/** Every source table file beside an icons.gen under a package's `src`, or under the package itself when it has none. */
+const packageSourceTableFiles = (pkgDir: string) => sourceTableFilesUnder(existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir);
+const packageSourceTables = (pkgDir: string, unreadable?: Unreadable) => readAll(packageSourceTableFiles(pkgDir), unreadable);
+
+/**
+ * The table file a package directory declares through its `weaselIcons.table` field, or, for a package
+ * with a `weaselIcons` field and no built table, every source table file it holds.
+ */
+export function declaredTableFiles(pkgDir: string): string[] {
+  const pkgFile = join(pkgDir, 'package.json');
+  if (!existsSync(pkgFile)) return [];
+  const field = (readJson(pkgFile) as { weaselIcons?: { table?: string } }).weaselIcons;
+  if (!field) return [];
+  if (field.table && existsSync(join(pkgDir, field.table))) return [join(pkgDir, field.table)];
+  return packageSourceTableFiles(pkgDir);
+}
+
+/** The tables of {@link declaredTableFiles}. */
+export const declaredTables = (pkgDir: string, unreadable?: Unreadable): IconTable[] => readAll(declaredTableFiles(pkgDir), unreadable);
+
 // A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package.
-const named = (file: string) => existsSync(file) && typeof (JSON.parse(readFileSync(file, 'utf8')) as { name?: unknown }).name === 'string';
+const named = (file: string) => existsSync(file) && typeof (readJson(file) as { name?: unknown }).name === 'string';
 
 /** Finds the package directory a file belongs to, caching by directory. */
 export function packageDirFinder() {
@@ -52,14 +80,15 @@ const GEN = /^icons\.gen\.[cm]?[jt]sx?$/;
 const SKIP = new Set(['node_modules', 'dist']);
 const OWN_FIXTURES = join(import.meta.dirname, 'fixtures');
 
-/** Every table sitting beside a generated icons.gen anywhere under `dir`, outside `node_modules`, `dist` and this plugin's test fixtures. */
-export function sourceTablesUnder(dir: string): IconTable[] {
-  const out: IconTable[] = [];
+/** The tables of {@link sourceTableFilesUnder}. */
+export const sourceTablesUnder = (dir: string, unreadable?: Unreadable): IconTable[] => readAll(sourceTableFilesUnder(dir), unreadable);
+
+/** Every table file sitting beside a generated icons.gen anywhere under `dir`, outside `node_modules`, `dist` and this plugin's test fixtures. */
+export function sourceTableFilesUnder(dir: string): string[] {
+  const out: string[] = [];
   const walk = (d: string) => {
     const entries = readdirSync(d, { withFileTypes: true });
-    if (entries.some((e) => e.isFile() && GEN.test(e.name)) && existsSync(join(d, 'icons.table.json'))) {
-      out.push(read(join(d, 'icons.table.json')));
-    }
+    if (entries.some((e) => e.isFile() && GEN.test(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
     for (const e of entries) {
       const path = join(d, e.name);
       if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES) walk(path);
@@ -73,22 +102,30 @@ export function sourceTablesUnder(dir: string): IconTable[] {
  * The tables a package ships, or, when it is a linked workspace package or its declared table
  * is not built, the source tables under its `src`.
  */
-function packageTables(pkg: string): IconTable[] {
+function packageTables(pkg: string, unreadable?: Unreadable): IconTable[] {
   // A linked package's code is served from source, so its built table can lag a glyph just added.
   if (lstatSync(pkg).isSymbolicLink()) {
-    const fromSource = packageSourceTables(realpathSync(pkg));
+    const fromSource = packageSourceTables(realpathSync(pkg), unreadable);
     if (fromSource.length > 0) return fromSource;
   }
-  return declaredTables(pkg);
+  return declaredTables(pkg, unreadable);
 }
 
-/** The workspace patterns a `pnpm-workspace.yaml` lists under `packages:`. */
+/** The workspace patterns a `pnpm-workspace.yaml` lists under `packages:`, as a block or a flow sequence. */
 function pnpmWorkspacePatterns(file: string): string[] {
   const out: string[] = [];
+  const unquote = (item: string) => item.trim().replace(/^(['"])(.*)\1$/, '$2');
   let inPackages = false;
-  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    if (/^\S/.test(line)) inPackages = /^packages\s*:/.test(line);
-    const item = inPackages ? /^\s+-\s*(['"]?)(.*?)\1\s*(?:#.*)?$/.exec(line) : null;
+  for (const line of readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    if (/^\s*(?:#.*)?$/.test(line)) continue;
+    // A block sequence may sit at the key's own indentation, column 0 included.
+    if (!inPackages || !/^\s*-/.test(line)) {
+      if (/^\S/.test(line)) inPackages = /^packages\s*:/.test(line);
+      const flow = /^packages\s*:\s*\[(.*)\]\s*(?:#.*)?$/.exec(line);
+      if (flow) out.push(...flow[1]!.split(',').map(unquote).filter(Boolean));
+      continue;
+    }
+    const item = /^\s*-\s*(['"]?)(.*?)\1\s*(?:#.*)?$/.exec(line);
     if (item?.[2]) out.push(item[2]);
   }
   return out;
@@ -98,7 +135,7 @@ function pnpmWorkspacePatterns(file: string): string[] {
 function workspacePatterns(rootDir: string): string[] | undefined {
   const file = join(rootDir, 'package.json');
   if (existsSync(file)) {
-    const field = (JSON.parse(readFileSync(file, 'utf8')) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
+    const field = (readJson(file) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
     const patterns = Array.isArray(field) ? field : field?.packages;
     if (patterns) return patterns;
   }
@@ -126,25 +163,27 @@ export function workspacePackageDirs(rootDir: string): string[] | undefined {
  * dependencies with esbuild, skipping the plugin, and a virtual module can load before the modules
  * that would reveal a table are transformed.
  *
- * The walk stops at that workspace root. Past it lies another checkout's `node_modules` (a git
- * worktree nests inside its main checkout), whose packages are not the ones the app is served from.
+ * Nearest first: where two tables share a namespace and owner, the earlier is the copy the app
+ * resolves, and a workspace's source tables come before its root's `node_modules`.
+ *
+ * The walk stops at that workspace root, or at the root of the repository holding `root` when that
+ * comes first. Past either lies another checkout's `node_modules` (a git worktree nests inside its
+ * main checkout), whose packages are not the ones the app is served from.
  */
-export function reachableTables(root: string): IconTable[] {
-  const out = sourceTablesUnder(root);
+export function reachableTables(root: string, unreadable?: Unreadable): IconTable[] {
+  const out = sourceTablesUnder(root, unreadable);
   for (let dir = root; ; dir = dirname(dir)) {
+    const workspace = workspacePackageDirs(dir);
+    for (const pkg of workspace ?? []) out.push(...packageSourceTables(pkg, unreadable));
     const nm = join(dir, 'node_modules');
     if (existsSync(nm)) {
       const dirs = readdirSync(nm).flatMap((d) =>
         d.startsWith('@') ? readdirSync(join(nm, d)).map((s) => join(nm, d, s)) : d.startsWith('.') ? [] : [join(nm, d)],
       );
-      for (const pkg of dirs) if (existsSync(join(pkg, 'package.json'))) out.push(...packageTables(pkg));
+      for (const pkg of dirs) if (existsSync(join(pkg, 'package.json'))) out.push(...packageTables(pkg, unreadable));
     }
-    const workspace = workspacePackageDirs(dir);
-    if (workspace) {
-      for (const pkg of workspace) out.push(...sourceTablesUnder(existsSync(join(pkg, 'src')) ? join(pkg, 'src') : pkg));
-      return out;
-    }
-    if (dir === parse(dir).root) return out;
+    // A worktree's `.git` is a file, a main checkout's a directory.
+    if (workspace || dir === parse(dir).root || existsSync(join(dir, '.git'))) return out;
   }
 }
 
