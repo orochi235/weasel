@@ -17,6 +17,7 @@ export interface ReloadStore {
 }
 
 const KEY = 'weasel-demos:chunk-reload';
+const ARMED = Symbol.for(KEY);
 
 /** How long after one reload for a missing chunk another is refused. */
 export const RELOAD_WINDOW_MS = 30_000;
@@ -48,9 +49,13 @@ export function sessionStore(): ReloadStore | undefined {
 
 /**
  * Reloads the page once when a chunk it preloads no longer exists, as in a tab opened before a deploy; a chunk still
- * missing after that reload is left to reject into whatever catches it.
+ * missing after that reload is left to reject into whatever catches it. Listens once per window, so an entry module
+ * that HMR re-evaluates can call it every time it runs.
  */
 export function reloadOnStaleChunks(): void {
+  const armed = window as Window & { [ARMED]?: true };
+  if (armed[ARMED]) return;
+  armed[ARMED] = true;
   window.addEventListener('vite:preloadError', (event) => {
     if (!reloadOnce(sessionStore(), Date.now())) return;
     event.preventDefault();

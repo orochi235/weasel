@@ -205,7 +205,7 @@ function DemoView({ entry }: { entry: DemoEntry }) {
       <header>
         <div className="ckd-eyebrow">
           {placeOf(entry)}
-          {entry.lastModified && (
+          {entry.lastModified && ageOf(entry.lastModified) && (
             <>
               <span className="ckd-eyebrow-sep" aria-hidden> · </span>
               <span className="ckd-eyebrow-date">

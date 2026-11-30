@@ -47,9 +47,6 @@ a:hover { text-decoration: underline; }
   text-align: center;
 }
 
-/* Warm gradient on the "easel" half of the wordmark — green → yellow → red,
-   drawn from the divide-colors palette already used elsewhere
-   (see BooleanOpsDemo). */
 .ckd-sidebar-home:hover { text-decoration: none; }
 
 .ckd-sidebar-header p {
@@ -678,7 +675,8 @@ a:hover { text-decoration: underline; }
 }
 .curve-lab-grid {
   display: grid;
-  grid-template-columns: repeat(2, calc(360px + var(--demo-stage-dw, 0px)));
+  /* Each column is its panel's stage and borders; the title and readout wrap to it. */
+  grid-template-columns: repeat(2, min-content);
   grid-auto-rows: min-content;
   gap: var(--wzl-space-4);
 }

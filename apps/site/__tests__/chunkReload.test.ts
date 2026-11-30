@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { isChunkLoadError, RELOAD_WINDOW_MS, reloadOnce, type ReloadStore } from '@shared/chunkReload';
+import { describe, expect, it, vi } from 'vitest';
+import { isChunkLoadError, RELOAD_WINDOW_MS, reloadOnce, reloadOnStaleChunks, type ReloadStore } from '@shared/chunkReload';
 
 const memory = (): ReloadStore => {
   const data = new Map<string, string>();
@@ -48,5 +48,18 @@ describe('reloadOnce', () => {
       setItem: () => {},
     };
     expect(reloadOnce(denied, 1_000)).toBe(false);
+  });
+});
+
+describe('reloadOnStaleChunks', () => {
+  it('listens once per window however often the entry module re-runs', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    try {
+      reloadOnStaleChunks();
+      reloadOnStaleChunks();
+      expect(add.mock.calls.filter(([type]) => type === 'vite:preloadError').length).toBeLessThanOrEqual(1);
+    } finally {
+      add.mockRestore();
+    }
   });
 });

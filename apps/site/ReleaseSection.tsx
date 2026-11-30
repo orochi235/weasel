@@ -114,7 +114,7 @@ export function ReleaseSection({
     >
       <summary className="ckd-release-summary">
         <h3 className={`ckd-release-version ${num.numeric}`}>{release.version}</h3>
-        {release.date ? (
+        {release.date && isoDay(release.date) ? (
           <time className={`ckd-release-date ${num.numeric}`} dateTime={release.date}>
             {isoDay(release.date)}
           </time>
