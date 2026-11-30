@@ -123,3 +123,41 @@ describe('a wide container', () => {
     expect(tree.childrenMeeting(null, ['k5', 'k2'], q)).toEqual(['k5', 'k2']);
   });
 });
+
+describe('a record moved up while its children change', () => {
+  it('recomputes once, after its children', () => {
+    const kids: Record<string, string[]> = { root: ['a'], a: ['b'], b: ['x'], x: ['y'], y: [], z: [] };
+    const parent: Record<string, string | null> = { a: null, b: 'a', x: 'b', y: 'x' };
+    let pending: { ids: Set<string>; parents: Set<string | null> } = { ids: new Set(), parents: new Set() };
+    let token = 0;
+    const asked = new Map<string | null, number>();
+    const source: ReachSource = {
+      dim: 2,
+      changesSince: () => {
+        const { ids, parents } = pending;
+        pending = { ids: new Set(), parents: new Set() };
+        return { token: ++token, ids: ids as Set<NodeId>, parents: parents as Set<NodeId | null>, structural: false };
+      },
+      childrenOf: (id) => {
+        asked.set(id, (asked.get(id) ?? 0) + 1);
+        return kids[id ?? 'root']!;
+      },
+      parentOf: (id) => parent[id],
+      ownBox: (id, out, at) => writeBounds({ x: id === 'z' ? 50 : 0, y: 0, width: 10, height: 10 }, null, out, at),
+      tagsOf: () => 1,
+    };
+    const tree = createReachTree(source);
+    tree.ensure();
+    // `x` leaves `b` for the roots, and takes a new child `z`.
+    kids.b = [];
+    kids.root = ['a', 'x'];
+    kids.x = ['y', 'z'];
+    parent.x = null;
+    parent.z = 'x';
+    pending = { ids: new Set(['x', 'y', 'z']), parents: new Set(['b', null, 'x']) };
+    asked.clear();
+    tree.ensure();
+    expect(asked.get('x')).toBe(1);
+    expect(tree.reachOf('x')).toEqual(Float64Array.of(0, 0, 60, 10));
+  });
+});

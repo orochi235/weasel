@@ -168,8 +168,6 @@ class Tree implements ReachTree {
         else joined.set(parent, [rec]);
       }
       rec.ownStale = true;
-      // A record queued at its old depth would drain out of order.
-      if (rec.queued) rec.queued = false;
     }
     for (const [parent, list] of joined) this.rankJoined(parent, list);
     for (const rec of live) boxes.enqueue(rec);

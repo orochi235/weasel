@@ -14,6 +14,8 @@ export class ReachRec {
   /** A change to its children may have reordered them, so a wide one re-ranks. */
   orderMoved = false;
   queued = false;
+  /** The depth it is queued at; an entry left at any other depth is stale. */
+  depth = 0;
   /** It joined its parent since it last drained, so a wide parent's index lacks it whether or not its reach moved. */
   joined = false;
   wide: WideChildren | null = null;
