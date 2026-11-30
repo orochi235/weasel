@@ -78,7 +78,7 @@ describe('describeRegistry', () => {
   });
 
   it('reads an action’s shortcut from its key bindings when it names none', () => {
-    const dup: Action = { id: 'duplicate', defaultBinding: [{ spec: { kind: 'key', key: 'd', mods: { mod: true } } as never }] };
+    const dup: Action = { id: 'duplicate', label: 'Duplicate', defaultBinding: [{ spec: { kind: 'key', key: 'd', mods: { mod: true } } as never }] };
     const out = describeRegistry({
       tools: { registry: {}, ambient: [], shortcuts: {} }, contributions: [], actions: { list: () => [dup] }, deps: null, routingKinds: [],
     });
@@ -86,7 +86,7 @@ describe('describeRegistry', () => {
   });
 
   it('describes an action whose deps throw when read, and the rest of the registry', () => {
-    const broken: Action = { id: 'broken', requires: ['selection' as DepName], enabled: () => true };
+    const broken: Action = { id: 'broken', label: 'Broken', requires: ['selection' as DepName], enabled: () => true };
     const deps = { get: () => { throw new Error('dep not ready'); }, list: () => [] } as unknown as DepRegistry;
     const out = describeRegistry({
       tools: { registry: { rect }, ambient: [], shortcuts: {} }, contributions: [], actions: { list: () => [broken, actions[1]!] },
