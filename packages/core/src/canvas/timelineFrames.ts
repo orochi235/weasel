@@ -2,8 +2,10 @@ import type { TimelineHandle } from '@weasel-js/animator';
 import { createRasterSession, type RasterRenderArgs, type RasterSession, type RasterSessionOptions } from './renderSceneToPixels';
 import type { RasterImage } from './renderSceneToPixelsTypes';
 
-/** The part of a timeline {@link renderTimelineFrames} drives. */
-export type SteppedTimeline = Pick<TimelineHandle, 'seek' | 'time' | 'duration' | 'pause' | 'resume' | 'isPaused'>;
+/** The part of a timeline {@link renderTimelineFrames} drives. `loop` and `setLoop`, when given, let a run
+ *  that seeks past `duration` give back the laps those seeks spent. */
+export type SteppedTimeline = Pick<TimelineHandle, 'seek' | 'time' | 'duration' | 'pause' | 'resume' | 'isPaused'>
+  & Partial<Pick<TimelineHandle, 'loop' | 'setLoop'>>;
 
 /** Where {@link renderTimelineFrames} has got to, reported as each frame is rendered. */
 export interface TimelineFrameProgress {
@@ -64,7 +66,7 @@ export function timelineFrameTimes(from: number, to: number, fps: number, includ
 /**
  * Render a timeline span frame by frame: pause it, `seek` to each frame's playhead in order, and
  * render through a raster session, yielding each frame as it is made. The timeline is put back
- * where it was, playing or paused, when the run ends, is aborted, throws, or the caller stops
+ * where it was, playing or paused and with the laps it had left, when the run ends, is aborted, throws, or the caller stops
  * iterating.
  *
  * ```ts
@@ -84,6 +86,7 @@ export async function* renderTimelineFrames<TData, TLayer extends string, TPose>
   signal?.throwIfAborted();
   const wasAt = timeline.time();
   const wasPaused = timeline.isPaused();
+  const wasLoop = timeline.loop?.();
   const session = opts.session ?? createRasterSession(opts.sessionOptions);
   timeline.pause();
   try {
@@ -98,6 +101,7 @@ export async function* renderTimelineFrames<TData, TLayer extends string, TPose>
     }
   } finally {
     if (!opts.session) session.dispose();
+    if (wasLoop !== undefined) timeline.setLoop?.(wasLoop);
     timeline.seek(wasAt);
     if (!wasPaused) timeline.resume();
   }
