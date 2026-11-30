@@ -147,6 +147,17 @@ describe('PrefConditionEditor', () => {
     expect(seen.value).toEqual({ path: 'size', atMost: 4 });
   });
 
+  it('keeps a number a row compares with past the pref\'s own bounds', () => {
+    const schema: PrefGroup = { name: 'Root', children: {
+      size: { kind: 'number', name: 'Size', description: '', default: 12, min: 1, max: 10 } as PrefLeaf,
+    } };
+    const seen = open({ path: 'size', above: 4 }, schema);
+    const box = within(row(1)).getByRole('spinbutton', { name: 'Condition 1 value' });
+    fireEvent.change(box, { target: { value: '0' } });
+    fireEvent.blur(box);
+    expect(seen.value).toEqual({ path: 'size', above: 0 });
+  });
+
   it('types the number a row compares a readout pref with', () => {
     const schema: PrefGroup = { name: 'Root', children: {
       size: { kind: 'number', name: 'Size', description: '', default: 12, readout: true } as PrefLeaf,
