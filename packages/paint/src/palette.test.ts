@@ -6,6 +6,7 @@ import {
   hexToColorLiteral,
   resolvePaletteColor,
   resolvePaletteColors,
+  sequenceItemAt,
   type ColorLiteral,
   type ExternalColors,
   type Palette,
@@ -270,5 +271,16 @@ describe('colorLiteralToCss', () => {
 
   it('is null for a space CSS has no notation for', () => {
     expect(colorLiteralToCss({ space: 'cmyk', coords: [0, 0, 0, 1] })).toBeNull();
+  });
+});
+
+describe('sequenceItemAt', () => {
+  const endless = function* () { for (let i = 0; ; i++) yield i; };
+
+  it('reads an endless sequence lazily, and answers undefined for an index it cannot hold', () => {
+    expect(sequenceItemAt(endless(), 3)).toBe(3);
+    expect(sequenceItemAt(endless(), -1)).toBeUndefined();
+    expect(sequenceItemAt(endless(), 1.5)).toBeUndefined();
+    expect(sequenceItemAt([1, 2], 2)).toBeUndefined();
   });
 });

@@ -128,6 +128,7 @@ export {
   colorLiteralToHex,
   cssColorLiteral,
   hexToColorLiteral,
+  sequenceItemAt,
   type ColorLiteral,
   type ColorRef,
   type ColorFn,

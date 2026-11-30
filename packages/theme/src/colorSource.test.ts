@@ -157,3 +157,16 @@ it('resolves against the built-in theme with no context', () => {
   expect(colorSourceCss({ ref: 'accent' })).toBe('var(--wzl-accent)');
   expect(colorSourceLiteral({ ref: 'accent' })).not.toBeNull();
 });
+
+describe('colorSourceCss into an endless palette sequence', () => {
+  const endless: Palette = {
+    entries: [{ name: 'seq', colors: function* () { for (;;) yield { ref: 'accent' }; } }],
+  };
+
+  it('answers a negative or fractional index without reading forever', () => {
+    const ctx = at('dark', { palette: endless });
+    expect(colorSourceCss({ ref: 'seq', index: -1 }, ctx)).toBeNull();
+    expect(colorSourceCss({ ref: 'seq', index: 1.5 }, ctx)).toBeNull();
+    expect(colorSourceCss({ ref: 'seq', index: 2 }, ctx)).toBe('var(--wzl-accent)');
+  });
+});
