@@ -21,8 +21,10 @@ import {
   KIND_PREFIX,
   RESOLUTION_BODY_TARGETS,
   RESOLUTION_GESTURES,
+  RESOLUTION_WHEEL_DIRECTIONS,
   type ResolutionGesture,
   type ResolutionMods,
+  type ResolutionWheelDirection,
   synthesizeInput,
 } from '../resolutionInput';
 import s from '../ToolkitBuilder.module.css';
@@ -88,6 +90,7 @@ export function ResolutionWidget({
   const [target, setTarget] = useState<string>('selected-body');
   const [mods, setMods] = useState<ResolutionMods>({});
   const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const [direction, setDirection] = useState<ResolutionWheelDirection>('down');
 
   // A key event matches only bindings naming its key, so the `key` gesture needs a key picked
   // from the ones the mounted tools and actions bind.
@@ -129,7 +132,7 @@ export function ResolutionWidget({
   const candidates = useMemo(() => {
     const dispatcher = createDispatcher();
     return dispatcher.resolveAll(
-      synthesizeInput({ gesture, target, mods, ...(key !== undefined ? { key } : {}) }),
+      synthesizeInput({ gesture, target, mods, direction, ...(key !== undefined ? { key } : {}) }),
       {
         actions: stubActionsRegistry(actions),
         depRegistry: STUB_DEP_REGISTRY,
@@ -142,7 +145,7 @@ export function ResolutionWidget({
       // winner distinguishes "outranked" from "outranked AND disabled".
       { evaluateShadowed: true },
     );
-  }, [gesture, target, mods, key, actions, activeToolId, tools]);
+  }, [gesture, target, mods, key, direction, actions, activeToolId, tools]);
 
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Resolution · ${candidates.length}`}>
@@ -163,6 +166,16 @@ export function ResolutionWidget({
             options={keyNames.map((k) => ({ value: k, label: k }))}
             selectedKey={key}
             onSelectionChange={setPickedKey}
+          />
+        )}
+        {gesture === 'wheel' && (
+          <Select<ResolutionWheelDirection>
+            label="direction"
+            orientation="row"
+            width="fit"
+            options={RESOLUTION_WHEEL_DIRECTIONS.map((d) => ({ value: d, label: d }))}
+            selectedKey={direction}
+            onSelectionChange={setDirection}
           />
         )}
         <span

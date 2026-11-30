@@ -33,12 +33,15 @@ const TOOLS: readonly Tool[] = [
   {
     id: 'viewport',
     eligibility: { always: true },
-    bindings: [{ spec: { kind: 'drag' }, actionId: 'viewport.dragPan' }],
+    bindings: [
+      { spec: { kind: 'drag' }, actionId: 'viewport.dragPan' },
+      { spec: { kind: 'wheel', direction: 'up' }, actionId: 'viewport.zoomIn' },
+    ],
   },
 ];
 
 const ACTIONS: readonly Action[] = [
-  'move', 'pen.adjust', 'pen.select', 'viewport.dragPan',
+  'move', 'pen.adjust', 'pen.select', 'viewport.dragPan', 'viewport.zoomIn',
 ].map((id) => ({
   id,
   label: id,
@@ -118,6 +121,14 @@ describe('ResolutionWidget', () => {
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
     choose('key', 'Delete');
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
+  });
+
+  it('resolves a directional wheel binding for the direction picked', () => {
+    renderWidget();
+    choose('gesture', 'wheel');
+    expect(screen.getByText('No binding matches this input.')).toBeTruthy();
+    choose('direction', 'up');
+    expect(screen.getByRole('row', { name: /viewport\.zoomIn/ }).textContent).toContain('fires');
   });
 
   it('says so when nothing matches', () => {
