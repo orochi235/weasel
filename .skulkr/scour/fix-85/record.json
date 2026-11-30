@@ -1,0 +1,49 @@
+{
+ "run": 85,
+ "area": "theme.engine",
+ "commit": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T17:28:22.377Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/theme/src/engine/emit/tokens.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] generateTokens throws on a set with no single root, or a theme extending an unknown one (scour): fixed f247339472. A set with zero or two default themes, a parent that isn't defined, or an `extends` cycle now comes back as `{ ok: false, problems }`, so `build-tokens.ts` prints those problems instead of a stack trace. Cycles were also covered because `mergeChain` threw on them from inside the same loop. I replaced the old test that expected a throw with one that checks each of these cases returns the problem.",
+     "sha": "f247339472"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour85-theme.engine-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 62,
+     "total": 62
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.47218639999999995,
+   "minutes": 13.138816666666667
+  }
+ ]
+}
