@@ -19,3 +19,4 @@
 {"area":"prefs-editor","commit":"f5f565054f8b9c8ec08e602d602b433cd64b3f56","id":"D9","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 6ba3f94b55","date":"2026-11-30T22:04:04.281Z"}
 {"area":"prefs-editor","commit":"f5f565054f8b9c8ec08e602d602b433cd64b3f56","id":"D6","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel bc2254a6b2","date":"2026-11-30T22:04:04.644Z"}
 {"area":"prefs-editor","commit":"f5f565054f8b9c8ec08e602d602b433cd64b3f56","id":"D1","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel f2c43699b9","date":"2026-11-30T22:04:04.967Z"}
+{"area":"forge.timeline","commit":"c06d1893cb74ebf02786bb0bb58d4425d1b41691","id":"D6","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 5fa2c4b390","date":"2026-11-30T22:04:05.339Z"}
