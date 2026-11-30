@@ -18,5 +18,11 @@ function paintedRungs(objects: O[], extra: Record<string, unknown> = {}): Record
   return out;
 }
 
+const LADDER = [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 50 }];
+
 describe("buildSceneLayer's objects path", () => {
+  it('picks a rung from the pose it draws at, as the tree walk does', () => {
+    const drawnPose = (_o: O, p: Pose) => ({ ...p, width: p.width * 10, height: p.height * 10 });
+    expect(paintedRungs([{ id: 'n', lod: LADDER }], { drawnPose })).toEqual({ n: 'full' });
+  });
 });

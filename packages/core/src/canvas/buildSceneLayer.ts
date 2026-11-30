@@ -232,10 +232,10 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const lod = lodFor(dims);
       for (const obj of cfg.objects ?? []) {
         if (hidden && hidden.has(obj.id)) continue;
-        const pose: TPose = toPose(obj);
-        const pick = lod.pick(obj as TNode & LadderNode, pose, view) ?? null;
+        // One pose for its rung, its cull and its paint, as the tree walk has.
+        const at = drawnAt(obj, toPose(obj));
+        const pick = lod.pick(obj as TNode & LadderNode, at, view) ?? null;
         if (pick?.rung === 'none') continue;
-        const at = drawnAt(obj, pose);
         if (culled?.(obj, at)) continue;
         for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink)) children.push(cmd);
       }
