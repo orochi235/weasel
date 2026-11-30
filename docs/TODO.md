@@ -835,6 +835,13 @@ these entries are what is left of them.
   Not gating (compat checks never do), but a red CI hides a real failure behind them. Closes when a push to `main`
   passes CI, or when `ci.yml` drops the step with the reason written beside it.
 
+- **(P2) [agent] `LabFullChrome.stories.tsx › Undockable Panels` fails now and then on the fleet's forge-stories
+  (chromium) run, logging `ResizeObserver loop completed with undelivered notifications`** (2026-11-30). It failed
+  the gate of skulkr's scour fix 78 batch (`fleet-fail: forge-stories:chromium packages/labkit/src/lab/LabFullChrome.stories.tsx
+  :: Undockable Panels`) on a tree that passed the same gate minutes earlier and differed only in `.md` and `.skulkr/`
+  files, so it red-lit a landing for nothing. Likely the same loop as `presentation.browser.test.tsx` above. Closes when
+  the story's play function or the panel's resize handling stops tripping the loop, seen passing across repeated runs.
+
 ---
 
 ## weaselchart
