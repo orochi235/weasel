@@ -3,13 +3,13 @@ import type { CanvasExtensionApi, CanvasInspection, ContributionDepReader } from
 import type { DevtoolsArea } from './protocol';
 
 /**
- * Run `use` on the canvas's inspection while it is published, again on each that replaces it, until the
- * returned stop. `use` returns its own teardown. `onReplace` runs when a later inspection takes the place
+ * Run `bind` on the canvas's inspection while it is published, again on each that replaces it, until the
+ * returned stop. `bind` returns its own teardown. `onReplace` runs when a later inspection takes the place
  * of none or of another.
  */
 export function bindInspection(
   deps: ContributionDepReader,
-  use: (inspection: CanvasInspection) => () => void,
+  bind: (inspection: CanvasInspection) => () => void,
   onReplace?: () => void,
 ): () => void {
   let bound: CanvasInspection | undefined;
@@ -19,12 +19,12 @@ export function bindInspection(
     if (next === bound) return;
     off?.();
     bound = next;
-    off = next ? use(next) : null;
+    off = next ? bind(next) : null;
     onReplace?.();
   };
   const next = deps.get('inspection');
   bound = next;
-  off = next ? use(next) : null;
+  off = next ? bind(next) : null;
   const offDeps = deps.subscribe?.(sync);
   return () => {
     offDeps?.();

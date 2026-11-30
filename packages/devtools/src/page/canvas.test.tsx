@@ -1,7 +1,7 @@
 /** A `<SceneCanvas>` that took the `devtools` contribution answers a panel through `window.__weaselDevtools__`. */
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { useState, type ReactNode } from 'react';
-import { render, act, cleanup } from '@testing-library/react';
+import { render, act, cleanup, waitFor } from '@testing-library/react';
 import type { DepName } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
 import { AmbientContributionsProvider, DevtoolsLabel, SceneCanvas, useScene, type NodeId, type Scene } from '@weasel-js/core';
@@ -213,7 +213,7 @@ describe('the devtools contribution on a SceneCanvas', () => {
     for (const f of flushes.splice(0)) f();
     expect(added()).toEqual(['Trial two']);
     container.querySelector('canvas')!.setAttribute('aria-label', 'Board');
-    await vi.waitFor(() => expect(flushes.length).toBeGreaterThan(0));
+    await waitFor(() => expect(flushes.length).toBeGreaterThan(0));
     for (const f of flushes.splice(0)) f();
     expect(added()).toEqual(['Trial two', 'Board']);
     close();
