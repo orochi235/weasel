@@ -135,3 +135,28 @@ it('hears a scroll in the window the lab body lives in', () => {
   unmount();
   frame.remove();
 });
+
+it('has each source look again when a story host above the lab stops pending', async () => {
+  const source = { remeasure: vi.fn() };
+  const host = document.createElement('div');
+  host.setAttribute('data-pending', '');
+  const body = document.createElement('div');
+  host.append(body);
+  document.body.append(host);
+  const sources = [source];
+  function Host() {
+    useLensRemeasure(sources, body, () => {});
+    return null;
+  }
+  const { unmount } = render(
+    <LabContext.Provider value={{ trials: [], mode: 'auto' } as unknown as LabContextValue}>
+      <Host />
+    </LabContext.Provider>,
+  );
+  source.remeasure.mockClear();
+  host.removeAttribute('data-pending');
+  await Promise.resolve();
+  expect(source.remeasure).toHaveBeenCalledTimes(1);
+  unmount();
+  host.remove();
+});

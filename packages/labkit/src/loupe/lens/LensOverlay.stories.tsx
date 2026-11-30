@@ -29,7 +29,7 @@ type Story = StoryObj<typeof LensOverlay>;
 const drawn = detailInstrument('Drawn detail');
 
 // Lab-body px: the reticle sits on the stack's single-pixel rules, the bodies to their right.
-const RULES = { x: 150, y: 190 };
+const RULES = { x: 465, y: 205 };
 
 /** A lens parked at 8× over a `<CanvasStack>`: the stack re-runs its layers through the lens's camera, so the
  *  one-pixel rules stay sharp edges rather than blurred blocks. */
@@ -38,7 +38,7 @@ export const OverCanvasStack: Story = {
     <Lab
       title="Sharp at 8×"
       loupe={createFullLoupe({
-        lenses: [{ id: 'a', body: { x: 460, y: 200 }, reticle: RULES, settings: { factor: 8 } }],
+        lenses: [{ id: 'a', body: { x: 700, y: 420 }, reticle: RULES, settings: { factor: 8 } }],
       })}
       instruments={[drawn]}
       opening={['Drawn detail']}
@@ -54,10 +54,10 @@ export const TwoLensesCompared: Story = {
       title="Live beside Pixels"
       loupe={createFullLoupe({
         lenses: [
-          { id: 'live', body: { x: 420, y: 200 }, reticle: RULES, settings: { factor: 8 } },
+          { id: 'live', body: { x: 600, y: 440 }, reticle: RULES, settings: { factor: 8 } },
           {
             id: 'pixels',
-            body: { x: 620, y: 200 },
+            body: { x: 790, y: 440 },
             reticle: RULES,
             settings: { factor: 8, source: 'pixels' },
           },

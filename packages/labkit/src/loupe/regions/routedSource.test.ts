@@ -101,6 +101,30 @@ describe('createRoutedSource', () => {
     expect(b.detached).toBe(1);
   });
 
+  it('routes a still lens again on remeasure, and tells subscribers when its source changed', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const stack = fakeSource('stack');
+    const clone = fakeSource('clone');
+    regions.register(left, { live: stack });
+    const routed = createRoutedSource(regions, 'live', clone);
+    // The region is registered but takes no pointer yet, so the first probe misses it.
+    const probe = vi.mocked(document.elementsFromPoint);
+    const laidOut = probe.getMockImplementation();
+    probe.mockImplementation(() => [document.body]);
+    routed.attach(slot, request(10, 10));
+    expect(clone.attached).toEqual([slot]);
+    const told = vi.fn();
+    routed.subscribe(told);
+    if (laidOut) probe.mockImplementation(laidOut);
+    routed.remeasure();
+    expect(clone.detached).toBe(1);
+    expect(stack.attached).toEqual([slot]);
+    expect(told).toHaveBeenCalledTimes(1);
+    routed.remeasure();
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
   it('uses the fallback over no region', () => {
     const { slot } = page();
     const regions = createLensRegions<null>();

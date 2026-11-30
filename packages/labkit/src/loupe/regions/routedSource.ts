@@ -1,4 +1,6 @@
+import { createEmitter } from '@weasel-js/registry';
 import type { LensSourceKind, LoupePoint } from '../lens/lensTypes';
+import type { Remeasurable } from '../lens/useLensRemeasure';
 import type {
   LensCapture,
   LensSource,
@@ -54,28 +56,32 @@ interface RoutedCell<C> {
 /**
  * A source of `kind` that hands each lens cell to whichever region lies under its reticle, and to `fallback` over
  * none: so a lab's lenses show each trial through the source the trial declared. Its label, sample and capture
- * follow the region chosen.
+ * follow the region chosen. `remeasure` routes each lens again, for when what lies under a still reticle changed.
  */
 export function createRoutedSource<C>(
   regions: LensRegions<C>,
   kind: LensSourceKind,
   fallback: LensSource<C> | null,
-): LensSource<C> {
+): LensSource<C> & Remeasurable {
   const cells = new Set<RoutedCell<C>>();
   const docOf = (slot: HTMLElement | null) => slot?.ownerDocument ?? document;
   const choose = (slot: HTMLElement | null, client: LoupePoint) =>
     chooseAt(regions, kind, docOf(slot), slot, client) ?? fallback;
 
-  const place = (cell: RoutedCell<C>) => {
+  /** Hands `cell` to the source under its reticle; true when that is a different source than before. */
+  const place = (cell: RoutedCell<C>): boolean => {
     const next = choose(cell.slot, cell.request.reticle);
     if (next === cell.chosen) {
       cell.handle?.update(cell.request);
-      return;
+      return false;
     }
     cell.handle?.detach();
     cell.chosen = next;
     cell.handle = next ? next.attach(cell.slot, cell.request) : null;
+    return true;
   };
+  // A remeasure that hands a lens to another source changes its label, which only a subscriber's render shows.
+  const rerouted = createEmitter();
   /** The source a lens shows now: its cell's, or what lies under its reticle when it has no cell attached. */
   const shownFor = (request: LensSourceRequest<C>) => {
     for (const cell of cells) if (cell.request.lensId === request.lensId) return cell.chosen;
@@ -85,15 +91,23 @@ export function createRoutedSource<C>(
   // A region mounting or leaving under a still lens changes what it shows.
   let unwatch: (() => void) | null = null;
   const watch = () => {
-    if (cells.size > 0) unwatch ??= regions.subscribe(() => cells.forEach(place));
+    if (cells.size > 0)
+      unwatch ??= regions.subscribe(() => {
+        for (const cell of cells) place(cell);
+      });
     else {
       unwatch?.();
       unwatch = null;
     }
   };
 
-  const source: LensSource<C> = {
+  const source: LensSource<C> & Remeasurable = {
     kind,
+    remeasure() {
+      let changed = false;
+      for (const cell of cells) changed = place(cell) || changed;
+      if (changed) rerouted.emit();
+    },
     produces: kind === 'live' ? 'dom' : 'pixels',
     label: (request) => shownFor(request)?.label(request) ?? '',
     status(): LensSourceStatus {
@@ -116,8 +130,10 @@ export function createRoutedSource<C>(
         rewatch();
         listener();
       });
+      const offRerouted = rerouted.subscribe(listener);
       return () => {
         offRegions();
+        offRerouted();
         for (const off of offs) off();
       };
     },

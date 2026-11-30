@@ -7,7 +7,7 @@ import { LOUPE_FULL } from '../presets';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import { createLensRegions, type LensRegions } from '../regions/lensRegions';
 import { createRoutedSource } from '../regions/routedSource';
-import type { LensSource, LensSources } from '../sources/lensSource';
+import type { LensSource } from '../sources/lensSource';
 import { createCloneSource } from './cloneSource';
 import { LensActions } from './LensActions';
 import { LensOverlay } from './LensOverlay';
@@ -17,7 +17,7 @@ import type { LensScene, LensSettings, LoupePoint } from './lensTypes';
 import { useFrameSchedule } from './useFrameSchedule';
 import { useLabBody } from './useLabBody';
 import { useLabSwitch } from './useLabSwitch';
-import { useLensRemeasure } from './useLensRemeasure';
+import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 
 /** A plain lab compares nothing, so the opposite preset clears a lens's comparison. */
 const NO_COMPARISON = () => null;
@@ -26,7 +26,7 @@ const NO_COMPARISON = () => null;
 export function createLabLoupeSources<C>(
   regions: LensRegions<C>,
   clone: LensSource<C>,
-): Required<Pick<LensSources<C>, 'live' | 'pixels'>> {
+): { live: LensSource<C> & Remeasurable; pixels: LensSource<C> & Remeasurable } {
   return {
     live: createRoutedSource(regions, 'live', clone),
     pixels: createRoutedSource(regions, 'pixels', null),
@@ -67,7 +67,7 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
   const regions = useContext(LensRegionsContext) as LensRegions<null> | null;
   const lab = useContext(LabLoupeSwitchContext);
   const [clone] = useState(() => createCloneSource<null>({ onFrame }));
-  const [sources] = useState<LensSources<null>>(() =>
+  const [sources] = useState(() =>
     createLabLoupeSources(regions ?? createLensRegions<null>(), clone),
   );
   const sourcesRef = useLatest(sources);
@@ -76,7 +76,8 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
   );
   useLabSwitch(lab, api, sources);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const remeasured = useMemo(() => [clone], [clone]);
+  // Routing comes first, so a lens handed to the clone source is placed before the clone looks again.
+  const remeasured = useMemo(() => [sources.live, sources.pixels, clone], [sources, clone]);
   useLensRemeasure(remeasured, body, rerender);
 
   return (
