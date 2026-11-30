@@ -204,23 +204,15 @@ Passed its tests and was never looked at by a person. Delete a line when someone
 
 ## test-ledger branch (pass ledger + name-level selection), unfinished as of 2026-11-30
 
-Worktree `.worktrees/test-ledger`, `main` merged in on 2026-11-30. Built: name-level selection
-(`scripts/lib/{module-links,test-deps,test-plan,fleet-plan}.mjs`), the pass ledger (`test-ledger`, `test-fingerprint`,
-`fleet-passes`), `--dry`/`--no-ledger` on `test:fleet`, and `scripts/lib/ci-misses.mjs`. Ruled with Mike (2026-11-30):
-**no daily fleet run.** The safety net is GitHub CI's full run of `main`: `test:fleet` reads CI's latest finished
-run once per run id and lists as misses the non-browser files it failed under a fingerprint the ledger had passed.
-Mike also ruled (2026-11-30) that anything added to a pipeline that repeats another stage's work, or slows it, gets
-a strong warning and waits for his go (`~/.claude/CLAUDE.md`).
+Worktree `.worktrees/test-ledger`, rebased onto the `main` it had merged (9cca0dcd, 2026-11-30); the `wip:` commits
+are squashed. Docs (`docs/fleet.md`, CLAUDE.md), eslint and `check:size` are done. Ruled with Mike (2026-11-30):
+**no daily fleet run**; GitHub CI's full run of `main` is the safety net (`scripts/lib/ci-misses.mjs`).
 
-Measured: selection over 14 fix commits picks 5,667 test files by imported name vs 15,762 by import
-(`scripts/bench-test-select.runs.jsonl`, msb-uai). The "before" wall-time run is
-`/private/tmp/claude-501/tl/fleet-before-edgepan.log` (bench/before-edgepan touching `useEdgePan.ts`: rest 2295
-files 5.3 min on msb-uai, browser 223 files 1.9 min on teitou). Left, in order:
-- One "after" run: cherry-pick `bench/before-edgepan`'s touch commit onto this tip in a throwaway branch, run
-  `npm run test:fleet -- HEAD --no-ledger` (selection alone), and note files and minutes per part and node.
-- `docs/fleet.md`'s first paragraph still describes selection by import; rewrite it for imported names, add the
-  ledger, `--no-ledger`/`--dry`, and the CI miss check, with the numbers above. Then CLAUDE.md's "Worktrees and the
-  fleet" lines that say a branch run selects "the files whose imports reach what it changed".
-- Squash the two `wip:` commits; eslint the branch's scripts, `check:size`, one `npm run test:fleet` on the tip.
-- It touches build tooling, so its batch takes a full run. Then delete `bench/before-booking`, `bench/before-edgepan`
-  (and `.worktrees/bench-before` if it exists) and this worktree.
+Measured, `useEdgePan.ts` touched: by import, rest 2,295 files 5.3 min (msb-uai), browser 223 files 1.9 min (teitou);
+by imported name with no ledger, rest 522 files 3.9 min (teitou), browser 98 files 3.1 min (studio). Different nodes,
+so the minutes are not a clean comparison. Logs: `/private/tmp/claude-501/tl/fleet-{before,after}-edgepan.log`.
+A timing run of a bench branch needs `--since <its parent>`, or the branch's own tooling changes select everything.
+Left, in order:
+- One `npm run test:fleet` on the tip.
+- It touches build tooling, so its batch takes a full run. Then delete `bench/before-booking`, `bench/before-edgepan`,
+  `bench/after-edgepan` (and `.worktrees/bench-before` if it exists) and this worktree.
