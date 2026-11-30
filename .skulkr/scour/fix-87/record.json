@@ -1,0 +1,49 @@
+{
+ "run": 87,
+ "area": "theme.part1",
+ "commit": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T17:29:39.654Z",
+ "batches": [
+  {
+   "n": 2,
+   "on": "302f6a14e1f9a54d2791fb9b4da9a426aba2778e",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/theme/src/fonts.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] themed subtree keeps the page's font-weight (scour): fixed 8d94834fdb. `fonts.css` now sets `font-weight: var(--wzl-font-weight-normal)` on `:where([data-wzl-theme])`, next to the `font-family` it already set. A new test, `packages/theme/src/fonts.test.ts`, checks that this rule declares the same properties as `:root`. It failed before the fix and passes after. The commit includes a patch changeset.",
+     "sha": "8d94834fdb"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour87-theme.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 29,
+     "total": 29
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6389172000000001,
+   "minutes": 15.19255
+  }
+ ]
+}
