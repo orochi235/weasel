@@ -20,6 +20,7 @@ import { LabOverContext } from '../config/over';
 import { FieldChoicesContext } from '../controls/fieldChoices';
 import { LightboxContext } from '../lightbox/LightboxContext';
 import { LightboxLayersContext } from '../lightbox/LightboxLayers';
+import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
 import { TrialGuidesContext } from '../rulers/trialGuides';
 import { LabStoreContext, TrialIdContext, TrialWritersContext } from '../state/context';
 import { PersistenceContext } from '../state/Persistence';
@@ -74,6 +75,7 @@ const ABSENT: readonly Absent[] = [
   absent(TrialOrbitContext, null),
   absent(OrbitViewContext, null),
   absent(CameraMissingContext, null),
+  absent(LensRegionsContext, null),
   absent(LoupeSwitchContext, null),
   absent(AnnotationsContext, null),
   absent(CameraPublishContext, null),

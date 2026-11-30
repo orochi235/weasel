@@ -1,4 +1,5 @@
 import { layoutBoxOf } from '@weasel-js/core';
+import { createEmitter } from '@weasel-js/registry';
 import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { labZoomAt } from '../../canvas/camera';
@@ -25,23 +26,18 @@ export function createRenderSource<C>(
   content: (request: LensSourceRequest<C>) => ReactNode,
 ): RenderSource<C> {
   const cells = new Map<HTMLElement, LensSourceRequest<C>>();
-  const listeners = new Set<() => void>();
+  const changes = createEmitter();
   let version = 0;
   const bump = () => {
     version++;
-    for (const fn of [...listeners]) fn();
+    changes.emit();
   };
   return {
     kind: 'live',
     produces: 'dom',
     label: () => 'Live',
     status: () => true,
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => {
-        listeners.delete(fn);
-      };
-    },
+    subscribe: (fn) => changes.subscribe(fn),
     attach(slot, request) {
       cells.set(slot, request);
       bump();

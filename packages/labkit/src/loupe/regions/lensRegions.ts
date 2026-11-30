@@ -1,3 +1,4 @@
+import { createEmitter } from '@weasel-js/registry';
 import type { LensSources } from '../lens/lensSource';
 
 /** A part of the page that says what a lens over it shows: its element, and the sources it offers. */
@@ -21,10 +22,8 @@ export interface LensRegions<C> {
 /** An empty set of regions, for a lab to provide to its trials. */
 export function createLensRegions<C>(): LensRegions<C> {
   const byElement = new Map<HTMLElement, LensSources<C>>();
-  const listeners = new Set<() => void>();
-  const changed = () => {
-    for (const fn of [...listeners]) fn();
-  };
+  const changes = createEmitter();
+  const changed = () => changes.emit();
   return {
     register(element, sources) {
       byElement.set(element, sources);
@@ -43,11 +42,6 @@ export function createLensRegions<C>(): LensRegions<C> {
       return null;
     },
     all: () => [...byElement].map(([element, sources]) => ({ element, sources })),
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => {
-        listeners.delete(fn);
-      };
-    },
+    subscribe: (fn) => changes.subscribe(fn),
   };
 }

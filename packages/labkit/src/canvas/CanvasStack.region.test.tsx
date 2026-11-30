@@ -40,10 +40,10 @@ describe('<CanvasStack> as a lens region', () => {
     const { container } = render(
       <>
         <LensRegionsContext.Provider value={regions}>{stack()}</LensRegionsContext.Provider>
-        <div className="outside">{stack()}</div>
+        <div className="lk-test-outside">{stack()}</div>
       </>,
     );
     expect(regions.all()).toHaveLength(1);
-    expect(regions.regionOf(container.querySelector('.outside .lk-canvas-stack'))).toBeNull();
+    expect(regions.regionOf(container.querySelector('.lk-test-outside .lk-canvas-stack'))).toBeNull();
   });
 });
