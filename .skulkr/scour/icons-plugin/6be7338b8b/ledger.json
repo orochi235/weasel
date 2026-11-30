@@ -157,6 +157,28 @@
    "at": "2026-11-29T07:34:09.981Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 2.7682965999999993,
+   "minutes": 8.629,
+   "at": "2026-11-30T18:14:51.292Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.8800056,
+   "minutes": 6.482866666666667,
+   "at": "2026-11-30T18:21:22.595Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -187,21 +209,24 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    12
+    12,
+    14
    ],
    "sources": {
     "codex": [
      1
     ],
     "claude": [
-     12
+     12,
+     14
     ]
    },
    "cause": "table files not added as watch dependencies",
    "fix": [
-    "packages/icons-plugin/src/index.ts"
+    "packages/icons-plugin/src/index.ts",
+    "packages/icons-plugin/src/catalog.ts"
    ],
-   "size": "line"
+   "size": "function"
   },
   {
    "id": "D3",
@@ -242,13 +267,17 @@
    "sightings": [
     2,
     3,
-    7
+    7,
+    14,
+    15
    ],
    "sources": {
     "claude": [
      2,
      3,
-     7
+     7,
+     14,
+     15
     ]
    }
   },
@@ -382,15 +411,22 @@
    "sightings": [
     3,
     6,
-    8
+    8,
+    14,
+    15
    ],
    "sources": {
     "claude": [
      3,
      6,
-     8
+     8,
+     14,
+     15
     ]
-   }
+   },
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ]
   },
   {
    "id": "D10",
@@ -448,11 +484,13 @@
    "confidence": "likely",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    15
    ],
    "sources": {
     "claude": [
-     6
+     6,
+     15
     ]
    }
   },
@@ -632,7 +670,84 @@
      11
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "Under esbuild, the post-order compiled-module plugin turns every non-JS asset into JS, breaking the library build",
+   "where": "packages/icons-plugin/src/index.ts:119 (compiledPlugin)",
+   "severity": "high",
+   "scenario": "`esbuild.build({ plugins: [weaselIcons.esbuild({ mode: 'library' })], bundle: true, loader: { '.png': 'file', '.svg': 'text' } })` on a module that does `import logo from './logo.png'`. `compiledPlugin`'s `transformInclude` accepts every id that is not a JS/TS source, so it accepts the `.png`. unplugin's esbuild adapter (node_modules/unplugin/dist/index.mjs:544-569) reads the file as UTF-8, calls `transform`, and when `transform` returns `null` it still returns `{ contents: <the UTF-8 text>, loader: guessLoader(path) }`. `guessLoader` maps every extension outside its table to `'js'`, so the PNG bytes, mangled by the UTF-8 decode, get parsed as JavaScript and the build fails. A `.svg`, `.woff2`, `.html` or `.wasm` import fails the same way. What should happen: under esbuild, no other plugin compiles a module to JS before this one, so the plugin is pointless there. It should not register at all (or its `transformInclude` should refuse every id), and the asset should keep the user's loader.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "a post plugin meant for vite/rollup is also handed to esbuild",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "claude": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Under esbuild, every source module the plugin passes over gets a loader guessed from its extension, overriding the build's `loader` option",
+   "where": "packages/icons-plugin/src/index.ts:229 (weasel-icons plugin object, esbuild key)",
+   "severity": "medium",
+   "scenario": "an esbuild library build with `loader: { '.js': 'jsx' }` (a common setup for JSX in `.js` files). The main plugin's `transformInclude` accepts every `.js` file. unplugin returns the file's contents whether or not `transform` changed it, with `loader: plugin.esbuild?.loader ?? guessLoader$1` (unplugin index.mjs:480 and 566), and `guessLoader` gives `'js'` for `.js`. esbuild then parses JSX as plain JS and fails on the first `<Tag>`, in files that never mention an icon. What should happen: a module the plugin does not change keeps the loader the build configured. The plugin's `esbuild` options could pass a `loader` that reads `build.initialOptions.loader` first.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "unplugin's default loader guess replaces the user's loader map",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "claude": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "pnpm-workspace.yaml parsing drops a `packages:` list written at column 0 or containing a column-0 comment",
+   "where": "packages/icons-plugin/src/tables.ts:91 (pnpmWorkspacePatterns)",
+   "severity": "low",
+   "scenario": "this valid YAML:",
+   "size": "function",
+   "cause": "line parser treats any unindented line as the end of the block",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "claude": [
+     14
+    ]
+   }
   }
  ],
- "lines": 1172
+ "lines": 1172,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": 81,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "e16ed8dc255a4972ad7d27329b35b70a117e1ef9"
+  }
+ ],
+ "reviewAt": "e16ed8dc255a4972ad7d27329b35b70a117e1ef9",
+ "spotTried": [
+  "D4"
+ ]
 }

@@ -1,0 +1,324 @@
+{
+ "run": 116,
+ "area": "icons-plugin",
+ "commit": "341542b0238ec27474d48545ccd7a97b2a20053a",
+ "on": "scour96-icons-plugin-b2",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-11-30T21:45:47.054Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "341542b0238ec27474d48545ccd7a97b2a20053a",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/catalog.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/tables.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/index.ts",
+      "packages/icons-plugin/src/catalog.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/tables.ts",
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/tables.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/tables.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/tables.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/tables.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/tables.ts",
+      "packages/icons-plugin/src/index.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/collect.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour) a ref with several colons was reported as an unknown namespace — fixed eb6bd8053d",
+     "sha": "eb6bd8053d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour) a bare icons.gen specifier was resolved as a path beside the importer — fixed e605153605",
+     "sha": "e605153605"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour) the dev table watcher took in tables of namespaces the app never uses — fixed 2a940284ec",
+     "sha": "2a940284ec"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour) under esbuild, the compiled-module pass turned assets into JS — fixed 368c0574c5",
+     "sha": "368c0574c5"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour) chunk substitution rewrote app strings that matched the marker — fixed aeb6138130",
+     "sha": "aeb6138130"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour) production watch builds did not watch table JSON — fixed 240343ecfc",
+     "sha": "240343ecfc"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour) buildEnd pruned and settled against a failed build's partial graph — fixed 99d7da89fc",
+     "sha": "99d7da89fc"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour) the dev variant was an object literal, so a glyph named `__proto__` was lost — fixed f7bcd0ef96",
+     "sha": "f7bcd0ef96"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour) under esbuild, a guessed loader overrode the build's `loader` option — fixed e9db2a7a72",
+     "sha": "e9db2a7a72"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour) a table caught mid-rewrite failed the dev transform — fixed accca6adb3",
+     "sha": "accca6adb3"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour) namespaceIn missed compiled or renamed `scopedIcon` calls — fixed 76b19393a6",
+     "sha": "76b19393a6"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour) a BOM in package.json or a table made every transform throw — fixed 5fe9b974ca",
+     "sha": "5fe9b974ca"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour) pnpm-workspace.yaml lost a column-0 list or a list holding a comment — fixed 9e532f0ff3",
+     "sha": "9e532f0ff3"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour) reachableTables walked past a project root that has no workspace — fixed d7d6d306e8. The pnpm half had already been fixed by an earlier commit. For a project with no workspace, the walk now stops at the git repository root (a `.git` file or directory). I chose that over the app's own package root, the reviewer's suggestion, because the package root would drop an enclosing `node_modules` the app really resolves from. This is my call, recorded in `docs/unruled.md`.",
+     "sha": "d7d6d306e8"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour) in the dev merge, an outer node_modules copy overrode the nearer copy — fixed 85ed3ef568",
+     "sha": "85ed3ef568"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour) the unparsed fallback dropped a ref with a CRLF line continuation — fixed 0e8111cc22",
+     "sha": "0e8111cc22"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour116-icons-plugin-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6451,
+     "total": 6451
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 4.0577706,
+   "minutes": 45.150816666666664
+  },
+  {
+   "n": 2,
+   "on": "9e08373fd4cadb2a713b933c5e837318d60d9f65",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/annotate.ts",
+      "packages/icons-plugin/src/parse.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/annotate.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/rewrite.ts",
+      "packages/icons-plugin/src/scope.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/icons-plugin/src/rewrite.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] Annotation check throws on a chunk that parses only as a script (scour): fixed ad874aef8b. oxc accepts most sloppy-mode syntax as a module, including `with`, legacy octal escapes and `<!--`, so those don't trigger it. I reproduced the failure with `await` used as a variable name. A chunk that fails to parse as a module is now retried as a script.",
+     "sha": "ad874aef8b"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] Library ref in a JSX attribute gets an annotation that breaks the JSX (scour): fixed ad874aef8b. Before the fix, a `.js` chunk holding JSX did not parse at all, so the build threw before it could annotate anything. A `.js` chunk now falls back to the JSX grammar, and a ref in an attribute is written as `icon={/* @icon */ \"x\"}`.",
+     "sha": "ad874aef8b"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] `require()` of an icons.gen module is neither rewritten nor warned about (scour): fixed 8b3ddc6b81. A dynamic `import()` already warned at this commit, but `require()` did not. It now warns unless a local `require` shadows the global one.",
+     "sha": "8b3ddc6b81"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] Rewritten call or library ref after a `/` forms `//` (scour): fixed 27a2332a5c",
+     "sha": "27a2332a5c"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour116-icons-plugin-b2",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6451,
+     "total": 6451
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.3382682,
+   "minutes": 30.479933333333335
+  }
+ ]
+}
