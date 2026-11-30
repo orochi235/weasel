@@ -1,0 +1,49 @@
+{
+ "run": 112,
+ "area": "ui.components.NumberField",
+ "commit": "9ec993ad8a7125ee35df688500fd48414ecd780a",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T20:23:25.844Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9ec993ad8a7125ee35df688500fd48414ecd780a",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/NumberField/useUnitTyping.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `onClear` fires for a field that began empty once an `onInput` preview has filled its value (scour): fixed 08707bb051. `leave` now checks where typing began, not the previewed `value`. When such a field is emptied and left, it calls `onCancel` instead, so the caller drops the preview. A new test in `UnitField.clear.test.tsx` failed before the fix and passes after it. Changeset: `.changeset/unitfield-clear-began-empty.md`.",
+     "sha": "08707bb051"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour112-ui.components.NumberField-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1112,
+     "total": 1112
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.4269126000000001,
+   "minutes": 12.045366666666666
+  }
+ ]
+}
