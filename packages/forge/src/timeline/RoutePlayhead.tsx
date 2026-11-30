@@ -25,15 +25,12 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
     // A `t` the URL names replaces any earlier one, met or absent alike. A new hold is made with `toUrl` unsubscribed
     // and subscribes it again after, so its placing seek never reaches `toUrl` and its listener runs before `toUrl`'s on
     // each later change: a seek or a play releases it before `toUrl` asks whether it still waits.
-    // On a hash change, a paused clock off its start with no `t` named goes to the start, which is what no `t` means.
-    const fromUrl = (navigated: boolean): void => {
+    const fromUrl = (): void => {
       const t = readPlayheadParam();
       hold?.release();
       hold = null;
-      const shown = shownTime(clock);
-      if (t === null && !(navigated && clock.rate === 0 && shown !== clock.origin)) return;
       // The URL holds the shown time rounded to the ms, so a `t` it rounds to is met.
-      if (t !== null && clock.rate === 0 && t === parseSeconds(formatSeconds(shown))) return;
+      if (t === null || (clock.rate === 0 && t === parseSeconds(formatSeconds(shownTime(clock))))) return;
       off?.();
       hold = holdAt(handle, t);
       if (off) off = clock.subscribe(toUrl);
@@ -52,7 +49,7 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
     };
     if (appliedRef.current !== route) {
       appliedRef.current = route;
-      fromUrl(false);
+      fromUrl();
     }
     toUrl();
     off = clock.subscribe(toUrl);
@@ -60,7 +57,7 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
       // A hash naming another story belongs to the trial that takes over; this one is about to unmount.
       if (readRoute() !== route) return;
       held = undefined;
-      fromUrl(true);
+      fromUrl();
       toUrl();
     };
     window.addEventListener('hashchange', onHashChange);
