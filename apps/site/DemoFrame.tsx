@@ -130,17 +130,20 @@ function ResizeHandle({ axis, el, delta, apply }: ResizeScope & { axis: Axis }) 
     }, { escape: true });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const step = ARROWS[e.key];
-    if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+    const reset = e.key === 'Enter' || e.key === ' ';
+    if (!step && !reset) return;
     e.preventDefault();
     e.stopPropagation();
+    if (!step) return apply(null);
     const start = { ...delta.current };
     moveTo(start, floorOf(el.current, start), step[0], step[1]);
   };
 
   // The corner is the one keyboard stop; the edges are wider pointer targets for the same thing.
   const a11y = axis === 'both'
-    ? { role: 'button', tabIndex: 0, 'aria-label': 'Resize the demo: drag, or use the arrow keys. Double-click to reset.' }
+    ? { role: 'button', tabIndex: 0, 'aria-label': 'Resize the demo: drag, or use the arrow keys. Double-click or press Enter to reset.' }
     : { 'aria-hidden': true };
   return (
     <div

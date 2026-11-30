@@ -131,4 +131,15 @@ describe('DemoFrame', () => {
     }
     expect(dw(stage(container))).toBe('');
   });
+
+  it('resets from the keyboard with Enter or Space', () => {
+    const { container } = render(<DemoFrame><DemoStage width={400} height={300}><i /></DemoStage></DemoFrame>);
+    for (const key of ['Enter', ' ']) {
+      fireEvent.keyDown(corner(container), { key: 'ArrowRight' });
+      expect(dw(stage(container))).toBe('16px');
+      fireEvent.keyDown(corner(container), { key });
+      expect([dw(stage(container)), dh(stage(container))]).toEqual(['', '']);
+    }
+    expect(corner(container).getAttribute('aria-label')).toMatch(/Enter/);
+  });
 });
