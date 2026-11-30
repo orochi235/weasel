@@ -398,6 +398,13 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
 
 ## Selection, actions & UI panels
 
+- **(P2) [agent] Discard in the draw app's history-recording soft modes mishandles history** (2026-11-30; scour
+  area apps.draw.src.modality, D1–D4). It can leave the mode's discarded edit on the redo stack, keep edits
+  coalesced into an undone entry, leave a pre-entry entry the mode redid applied, and merge lost pre-entry entries
+  into one on reapply. One fix covers all four: rewrite Discard to replay from the entry's own ops, which needs
+  `@weasel-js/history` to expose them (`entries()` has none today). Closes when each of the four cases has a test
+  beside the modality code and passes; then rule D1–D4 fixed in skulkr.
+
 - **(P3) [agent] `PlotDataPanel` can't unset an optional color or boolean field** (ruled 2026-11-28).
   `valueControl` (`packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts`) clears a number or enum through
   `onClear`; `@weasel-js/ui`'s color and boolean controls have no unset state. The color swatch gets the same clear

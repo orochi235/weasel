@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
-import { getPaintDrawKind, registerPaintDrawKind, warmPaintKinds } from '@weasel-js/renderer';
+import { getPaintDrawKind, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import { getPaintKind, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile, withPaintKind } from './paintKinds';
 import type { PaintKindEntry } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
@@ -82,6 +82,29 @@ describe('a paint kind loaded on demand', () => {
     registerPaintKindLoader('test-wash', load);
     expect(getPaintKind('test-wash')).toBeUndefined();
     expect(load).toHaveBeenCalledTimes(1);
+    await warmPaintKinds(['test-wash']);
+    expect(getPaintKind('test-wash')?.label).toBe('Wash');
+    warn.mockRestore();
+  });
+
+  it('starts no load on a lookup of a kind only the renderer loads', () => {
+    const load = vi.fn(() => new Promise<never>(() => {}));
+    registerPaintDrawKindLoader('test-wash', load);
+    expect(getPaintKind('test-wash')).toBeUndefined();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('registers once an override that held its id while it loaded is disposed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => { finish = resolve; });
+    registerPaintKindLoader('test-wash', async () => { await gate; return washEntry(); });
+    const warming = warmPaintKinds(['test-wash']);
+    const dropOverride = registerPaintKind(washEntry({ label: 'Override' }));
+    finish();
+    await warming;
+    dropOverride();
+    expect(getPaintKind('test-wash')).toBeUndefined();
     await warmPaintKinds(['test-wash']);
     expect(getPaintKind('test-wash')?.label).toBe('Wash');
     warn.mockRestore();

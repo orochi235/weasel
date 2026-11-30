@@ -93,7 +93,13 @@ export function chooseBackend(canvas: HTMLCanvasElement, asked: CanvasBackend, s
   const state = rendererDevice();
   if (state.status === 'pending') return { kind: 'wait', ready: state.ready };
   if (state.status === 'none') {
-    return want === 'auto' ? { kind: 'webgl2' } : { kind: 'refuse', reason: 'WebGPU is unavailable here' };
+    if (want === 'auto') return { kind: 'webgl2' };
+    // One that already painted with WebGPU lost its device, as in a GPU restart: it asks again once that answer lapses.
+    if (chosen === 'webgpu') {
+      const left = Math.max(0, NONE_RETRY_MS - (performance.now() - state.at));
+      return { kind: 'wait', ready: new Promise((resolve) => setTimeout(resolve, left)) };
+    }
+    return { kind: 'refuse', reason: 'WebGPU is unavailable here' };
   }
   if (want === 'auto' && !everyProgramHasWgsl()) return { kind: 'webgl2' };
   return { kind: 'webgpu', device: state.device, fallback: want === 'auto' };

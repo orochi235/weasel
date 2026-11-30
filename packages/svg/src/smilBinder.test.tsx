@@ -30,9 +30,15 @@ function play(svg: string) {
     clock += 16;
     act(() => { for (const cb of cbs.splice(0)) cb(clock); });
   };
+  // A paused timeline seeked to its end holds there until it plays; playing it finishes the clip and commits its end.
+  const end = (ms: number) => {
+    act(() => { timeline.seek(ms); timeline.resume(); });
+    clock += 16;
+    act(() => { for (const cb of cbs.splice(0)) cb(clock); });
+  };
   const idOf = (source: string) => drafts.find((d) => d.source === source)!.id as NodeId;
   const shown = (source: string) => nodeAsShown(scene.overrides, scene.get(idOf(source))!).data as Data;
-  return { scene, at, idOf, shown, binder };
+  return { scene, at, end, idOf, shown, binder };
 }
 
 const doc = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -41,7 +47,7 @@ const strokeOf = (d: Data) => d.stroke as { width: number; paint: { opacity?: nu
 
 describe('svgClipBinder', () => {
   it('fades a group in from 0 over every leaf under it, and leaves it where the clip ends', () => {
-    const { at, shown, scene, idOf } = play(doc(`
+    const { at, end, shown, scene, idOf } = play(doc(`
       <g id="g" opacity="0">
         <rect id="a" width="10" height="10" fill="#ff0000" stroke="#000" stroke-width="2"/>
         <rect id="b" x="20" width="10" height="10" fill="#00ff00" fill-opacity="0.5"/>
@@ -51,7 +57,7 @@ describe('svgClipBinder', () => {
     expect(fillOf(shown('a')).opacity).toBeCloseTo(0.5, 5);
     expect(strokeOf(shown('a')).paint.opacity).toBeCloseTo(0.5, 5);
     expect(fillOf(shown('b')).opacity).toBeCloseTo(0.25, 5);
-    at(1000);
+    end(1000);
     expect(fillOf(scene.get(idOf('b'))!.data as Data).opacity).toBeCloseTo(0.5, 5);
   });
 
@@ -70,7 +76,7 @@ describe('svgClipBinder', () => {
   });
 
   it('relowers an animated radius and commits the path and its box together', () => {
-    const { at, scene, idOf } = play(doc(`
+    const { at, end, scene, idOf } = play(doc(`
       <circle id="c" cx="10" cy="10" r="5" fill="#000">
         <animate attributeName="r" from="5" to="10" dur="1s" fill="freeze"/>
       </circle>`));
@@ -78,7 +84,7 @@ describe('svgClipBinder', () => {
     const id = idOf('c');
     const drawn = scene.overrides.read(id)!.path!;
     expect(boundsOfPath(drawn).width).toBeCloseTo(15, 3);
-    at(1000);
+    end(1000);
     const node = scene.get(id)!;
     expect(boundsOfPath((node.data as { path: Path }).path).width).toBeCloseTo(20, 3);
     expect(node.pose.width).toBeCloseTo(20, 3);
@@ -171,7 +177,7 @@ describe('svgClipBinder', () => {
   });
 
   it('replaces an element\'s own transform, and moves every shape under a group', () => {
-    const { at, scene, idOf } = play(doc(`
+    const { at, end, scene, idOf } = play(doc(`
       <g id="g" transform="translate(5 0)">
         <rect id="a" width="10" height="10"/>
         <rect id="b" y="20" width="10" height="10"/>
@@ -182,7 +188,7 @@ describe('svgClipBinder', () => {
     at(100);
     expect((scene.overrides.read(idOf('a'))!.pose as RectPose).x).toBeCloseTo(rest.a - 4, 5);
     expect((scene.overrides.read(idOf('b'))!.pose as RectPose).x).toBeCloseTo(rest.b - 4, 5);
-    at(1000);
+    end(1000);
     expect(scene.get(idOf('b'))!.pose.x).toBeCloseTo(rest.b + 5, 5);
   });
 });

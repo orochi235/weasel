@@ -109,6 +109,12 @@ describe('a story clock', () => {
     expect(hook.result.current.loop).toBe(2);
   });
 
+  it.each([Number.NaN, 0, -2])('loops a %s set at runtime without end, as a declared one does', (loop) => {
+    const { handle, hook } = timeline({ duration: 1000, loop: false });
+    act(() => hook.result.current.setLoop(loop));
+    expect(handle.clock.loop).toBe(true);
+  });
+
   it('shows a rate set while paused, and plays at it', () => {
     const { handle, hook } = timeline({ duration: 1000 });
     act(() => hook.result.current.setRate(3));
@@ -124,6 +130,12 @@ describe('a story clock', () => {
     expect(hook.result.current).toMatchObject({ time: 600, span: { start: -500, end: 3500 } });
     act(() => hook.result.current.setSpan(null));
     expect(hook.result.current).toMatchObject({ time: 600, span: { start: 0, end: 1000 } });
+  });
+
+  it('keeps the declared start through a span set at runtime with no start', () => {
+    const { hook } = timeline({ start: -1000, duration: 3000 });
+    act(() => hook.result.current.setSpan({ duration: 5000 }));
+    expect(hook.result.current.span).toEqual({ start: -1000, end: 4000 });
   });
 
   it('keeps a span set at runtime across a redeclare, and takes the redeclared one once the override is lifted', () => {

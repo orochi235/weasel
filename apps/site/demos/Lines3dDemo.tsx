@@ -44,13 +44,6 @@ export function Lines3dDemo() {
   const glCanvas = useRef<HTMLCanvasElement>(null);
   const pass = useRef<{ gl: WebGL2RenderingContext; lines: LinePass } | null>(null);
 
-  useEffect(() => {
-    const gl = glCanvas.current?.getContext('webgl2') ?? null;
-    if (!gl) return;
-    pass.current = { gl, lines: createLinePass(gl) };
-    return () => { pass.current?.lines.dispose(); pass.current = null; };
-  }, []);
-
   const loop = useElapsedRaf((elapsed, self) => {
     const target = pass.current;
     const canvas = glCanvas.current;
@@ -73,7 +66,26 @@ export function Lines3dDemo() {
     const frame = cameraFrame(cameraRef.current, width / height);
     target.lines.draw(packLines(lines, frame.origin), frame.viewProjection, size.current, { depthTest: false });
   }, { target: glCanvas });
+  const loopRef = useLatest(loop);
   useEffect(() => { loop.request(); }, [loop]);
+
+  useEffect(() => {
+    const canvas = glCanvas.current;
+    const gl = canvas?.getContext('webgl2') ?? null;
+    if (!canvas || !gl) return;
+    pass.current = { gl, lines: createLinePass(gl) };
+    // A page of GL demos can pass the browser's context cap, which drops the oldest; the pass is rebuilt on restore.
+    const onLost = (e: Event): void => { e.preventDefault(); pass.current = null; };
+    const onRestored = (): void => { pass.current = { gl, lines: createLinePass(gl) }; loopRef.current.request(); };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+      pass.current?.lines.dispose();
+      pass.current = null;
+    };
+  }, [loopRef]);
 
   const rig = useMemo(() => createCameraRigContribution({ get: () => cameraRef.current, set: setCamera, size: () => size.current }), [cameraRef]);
   const orbit = useOrbitTool();

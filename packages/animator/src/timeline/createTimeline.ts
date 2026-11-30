@@ -59,8 +59,8 @@ export function createTimeline(
     lastVirtual = virtualNow;
     const rate = scale ?? (entry.isPaused() ? 0 : entry.timeScale());
     crossings.frame(rate);
-    // A held playhead a seek left on the seam is the end of its lap until it plays.
-    const parked = rate === 0 && pos.onSeam();
+    // A held playhead a seek left on the seam, or at the end, has not reached it until it plays: what sits there fires then.
+    const parked = rate === 0 && (pos.onSeam() || pos.atEnd(false));
     if (!parked) pos.advance(virtualNow, crossings.wrapped);
 
     const finished = pos.atEnd(false) && !parked;

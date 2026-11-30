@@ -12,7 +12,7 @@ import { isPrimaryPress } from '@weasel-js/gestures';
  * The rim → contour curve of a beveled solid of revolution, as two function
  * layers on one plot: the bevel covers x ∈ [0, b] and the spline x ∈ [b, half].
  * The curves are held C0 continuous at the seam b — the bevel's last anchor and
- * the spline's first share their y, kept in sync in each layer's `onChange`. A third
+ * the spline's first share their y, kept in sync in each layer's `onInput`, during the drag. A third
  * layer is the draggable handle for b.
  */
 

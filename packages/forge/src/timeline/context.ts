@@ -2,7 +2,7 @@ import type { ClockHandle } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { useHeldClock, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
-import { spanOverrideOf } from './clockSpec';
+import { loopOf, spanOverrideOf } from './clockSpec';
 import { ownMoves, type PlayMoves, subscribeSpeed } from './moves';
 import { shownTime } from './shown';
 import type { TimelineSpan, SpanOverride } from './types';
@@ -117,7 +117,7 @@ export function useTimeline(): StoryTimeline {
       play: () => latest.current.moves.play(),
       pause: () => latest.current.moves.pause(),
       seek: (t: number) => latest.current.moves.seek(t),
-      setLoop: (next: boolean | number) => latest.current.moves.setLoop(next),
+      setLoop: (next: boolean | number) => latest.current.moves.setLoop(loopOf(next)),
       setRate: (next: number) => {
         if (validRate(next)) latest.current.moves.setSpeed(next);
       },

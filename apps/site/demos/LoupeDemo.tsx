@@ -144,7 +144,8 @@ function Demo() {
     });
     loupeRef.current = loupe;
     api.requestRedraw();
-    return () => { loupe.dispose(); loupeRef.current = null; };
+    // The readouts belong to this loupe's aim; the next one reports its own.
+    return () => { loupe.dispose(); loupeRef.current = null; setColor(null); setPicked(null); };
   }, [hud, editing, settings]);
 
   return (

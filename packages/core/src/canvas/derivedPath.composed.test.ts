@@ -3,7 +3,9 @@ import { wireSceneSlotToScene } from './sceneSlotWiring';
 import { defaultDrawOne } from './defaultDrawOne';
 import { buildSceneViewCommands } from './sceneViewRender';
 import { scenePickSource } from './pickWalk';
-import { sceneDepLookup } from './derivedPath';
+import { drawnBoundsScene, sceneDepLookup } from './derivedPath';
+import { drawnBoundsOf } from './drawnBounds';
+import { worldPoseOf } from '../interactions/actions/poseFrame';
 import { nodeShapesOf } from './nodeShapeRegistry';
 import { createScene } from 'core/scene/scene';
 import type { DerivedDep, Node, RectPose } from 'core/scene/types';
@@ -121,5 +123,11 @@ describe('a pose override path on a node nested in a translated container', () =
     const { scene, leaf } = sceneWithOverride();
     const src = scenePickSource(scene as never);
     expect(src.derivedPathOf?.(scene.get(leaf) as never, src.poseOf(scene.get(leaf) as never))).toEqual(WORLD_DRAG);
+  });
+
+  it('is boxed where it is painted', () => {
+    const { scene, leaf } = sceneWithOverride();
+    const world = worldPoseOf(scene, leaf)!;
+    expect(drawnBoundsOf(drawnBoundsScene(scene), leaf, world, { includeStroke: false })).toEqual({ x: 100, y: 100, width: 10, height: 10 });
   });
 });

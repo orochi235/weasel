@@ -94,6 +94,12 @@ async function passThrough(route: Route, reach: (origin: string) => boolean, fet
         url = next.href;
         continue;
       }
+      // Served at the URL it was asked for, a moved body would resolve its relative references from there; the
+      // browser follows a redirect to where it landed, and that request comes back through the route.
+      if (url !== request.url()) {
+        await response.body?.cancel().catch(() => {});
+        return await route.fulfill({ status: 302, headers: { location: url } });
+      }
       return await route.fulfill({
         status: response.status,
         headers: fulfilledHeaders(response.headers),
