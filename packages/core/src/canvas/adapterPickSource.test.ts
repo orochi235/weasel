@@ -27,6 +27,15 @@ describe('adapterPickSource', () => {
     expect(src.order().filter((n) => passesPickGates(src, n)).map((n) => n.id)).toEqual(['a']);
   });
 
+  it('walks each node once when the tree reports a cycle', () => {
+    const src = adapterPickSource<Pose>({
+      getNode: () => ({ layer: 'main' }),
+      getPose: () => POSE,
+      getChildren: (id) => (id === null ? ['a'] : id === 'a' ? ['b'] : ['a']),
+    });
+    expect(src.order().map((n) => n.id)).toEqual(['a', 'b']);
+  });
+
   it("reads hidden and locked through a node's own accessors", () => {
     class Flagged {
       constructor(readonly layer: string, private readonly flags: { hidden?: boolean; locked?: boolean }) {}

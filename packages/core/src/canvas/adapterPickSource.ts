@@ -70,10 +70,14 @@ export function adapterPickSource<TPose>(
       const out: PickCandidate<TPose>[] = [];
       const next = new Map<string, PickCandidate<TPose>>();
       const nextLocked = new Set<string>();
+      const seen = new Set<string>();
       const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, lockedAbove: boolean): void => {
         for (const childId of adapter.getChildren(parentId)) {
+          // A cycle mid-reparent paints each node once, so the walk takes each once.
+          if (seen.has(childId)) continue;
           const raw = adapter.getNode(childId) as (object & GateFlags) | null | undefined;
           if (raw == null || hidesSubtree(raw)) continue;
+          seen.add(childId);
           const node = candidateOf(raw, childId, worldPose(childId));
           if (parent) next.set(childId, parent);
           const isLocked = lockedAbove || raw.locked === true;
