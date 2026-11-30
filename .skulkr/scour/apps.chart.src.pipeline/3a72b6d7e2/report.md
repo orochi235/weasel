@@ -4,7 +4,7 @@ Repeated blind reviews of the area `apps.chart.src.pipeline` (10 files, 768 line
 `3a72b6d7e2`, with no fixes between them, from `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.14, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $2.13, or 40 occasions have run.
 Stopped: fewer than 1 defect per thousand lines estimated unseen (0.00). No new defect is expected. `skulkr scour report apps.chart.src.pipeline` rewrites this file from the ledger.
 
 ## Yield by occasion
