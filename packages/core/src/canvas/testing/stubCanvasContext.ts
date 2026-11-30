@@ -2,12 +2,18 @@ import { vi } from 'vitest';
 
 export const waitForFrame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
 
-/** jsdom doesn't implement getContext or pointer capture; stub minimally. */
-export function stubCanvasContext(): void {
+/** jsdom doesn't implement getContext or pointer capture; stub minimally. Returns what puts them back, so
+ *  `beforeAll(stubCanvasContext)` restores them after the file's tests. */
+export function stubCanvasContext(): () => void {
   const proto = HTMLCanvasElement.prototype as unknown as {
     getContext: (...args: unknown[]) => unknown;
     setPointerCapture: (...args: unknown[]) => void;
     releasePointerCapture: (...args: unknown[]) => void;
+  };
+  const was = {
+    getContext: proto.getContext,
+    setPointerCapture: proto.setPointerCapture,
+    releasePointerCapture: proto.releasePointerCapture,
   };
   proto.getContext = vi.fn(() => {
     return {
@@ -40,4 +46,5 @@ export function stubCanvasContext(): void {
   });
   proto.setPointerCapture = vi.fn();
   proto.releasePointerCapture = vi.fn();
+  return () => { Object.assign(proto, was); };
 }
