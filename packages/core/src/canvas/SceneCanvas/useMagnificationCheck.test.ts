@@ -55,6 +55,16 @@ describe('useMagnificationCheck', () => {
     expect(String(warn.mock.calls[0]![0])).toMatch(/at 1\.8×/);
   });
 
+  it('forgets a container once it stops offending, so it warns again when it starts', () => {
+    const scene = boardScene();
+    renderHook(() => useMagnificationCheck(scene as unknown as Scene<unknown, string, unknown>));
+    for (const transform of [[1.5, 0, 0, 1.5], [1, 0, 0, 1], [1.5, 0, 0, 1.5]] as const) {
+      act(() => scene.setPose(asNodeId('inset'), { ...BOX, transform: [...transform] }));
+      act(() => vi.advanceTimersByTime(300));
+    }
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
   it('stays quiet when the scale is declared', () => {
     const scene = boardScene();
     scene.setUnits(asNodeId('inset'), { ...IN, drawnAt: 1.5 });
