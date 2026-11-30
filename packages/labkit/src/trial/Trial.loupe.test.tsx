@@ -9,6 +9,7 @@ import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
 import type { LensSource } from '../loupe/lens/lensSource';
 import { useLensRegion } from '../loupe/regions/lensRegionContext';
+import { useTrialOrbit } from './useTrialOrbit';
 
 const realGetContext = HTMLCanvasElement.prototype.getContext;
 beforeAll(() => {
@@ -165,6 +166,23 @@ const drawn = defineInstrument<Record<string, never>, Record<string, never>>({
   canvas: { layers: [{ id: 'main', draw: () => undefined }] },
 });
 
+function OrbitBody() {
+  const orbit = useTrialOrbit();
+  return (
+    <div className="lk-test-pane" ref={orbit?.viewportRef}>
+      <TapBinding />
+      <RedRegion />
+    </div>
+  );
+}
+
+const orbited = defineInstrument<Record<string, never>, Record<string, never>>({
+  name: 'Orbited',
+  initialState: () => ({}),
+  orbit: { initialView: { distance: 20, pitch: 0.4 } },
+  render: () => <OrbitBody />,
+});
+
 describe('the trial’s eyedropper', () => {
   afterEach(() => tapped.mockClear());
 
@@ -193,6 +211,25 @@ describe('the trial’s eyedropper', () => {
 
     await user.click(screen.getByRole('button', { name: 'Eyedropper' }));
     await act(async () => clickAt(stack, true));
+    expect(tapped).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: '#ff0000' })).toBeInTheDocument();
+  });
+
+  it('takes a click in an orbit camera from the instrument’s own binding, and picks', async () => {
+    const user = userEvent.setup();
+    await renderSettled(<Lab instruments={[orbited]} />, { wrapper: withIcons });
+    const pane = (await waitFor(() => {
+      const el = document.querySelector('.lk-test-pane');
+      expect(el).not.toBeNull();
+      return el;
+    })) as HTMLElement;
+    const region = pane.querySelector('.lk-test-red') as HTMLElement;
+    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([region, pane, document.body]);
+    await act(async () => clickAt(pane, true));
+    expect(tapped).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Eyedropper' }));
+    await act(async () => clickAt(pane, true));
     expect(tapped).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: '#ff0000' })).toBeInTheDocument();
   });
