@@ -82,8 +82,9 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       for (const u of all) for (const ref of u.refs) if (!refs.has(ref)) refs.set(ref, u.file);
       for (const [ref, from] of refs) {
         const parts = splitIconRef(ref);
-        const table = parts && tables.get(parts.namespace);
-        if (!parts || !table) fail(ctx, `no package in this build provides the icon namespace "${parts?.namespace ?? ref}" (named in ${from})`);
+        if (!parts) fail(ctx, `"${ref}" is not an icon ref of the form namespace:name (named in ${from})`);
+        const table = tables.get(parts.namespace);
+        if (!table) fail(ctx, `no package in this build provides the icon namespace "${parts.namespace}" (named in ${from})`);
         if (!Object.hasOwn(table.icons, parts.name)) fail(ctx, `icon "${ref}" is not in ${table.owner}'s table (named in ${from})`);
       }
     },
