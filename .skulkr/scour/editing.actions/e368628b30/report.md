@@ -5,7 +5,7 @@ Repeated blind reviews of the area `editing.actions` (35 files, 3358 lines) at t
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D12 has been found 11 times, so it goes to a spot fix first. The next defect should cost about $1.73. `skulkr scour report editing.actions` rewrites this file from the ledger.
+Stopped: D11 has been found 7 times, so it goes to a spot fix first. The next defect should cost about $1.73. `skulkr scour report editing.actions` rewrites this file from the ledger.
 
 ## Yield by occasion
 

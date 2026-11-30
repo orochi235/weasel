@@ -1,0 +1,48 @@
+{
+ "run": 105,
+ "area": "editing.actions",
+ "commit": "5d846272dacfef65af0395d141e46a32e872d76a",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T19:25:04.834Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5d846272dacfef65af0395d141e46a32e872d76a",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": true,
+     "files": [
+      "packages/editing/src/actions/clone/action.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "not a defect",
+     "line": "[D11] alt-drag clone copies page structure (scour) | not a defect (no longer applies; it never applied at e368628b30 either): `rootsAmong` drops page structure through `withoutPageStructure` (`packages/core/src/interactions/actions/selectionSubtree.ts:14`). `translateTargets` and `copyOps` both read clone's ids through it: `copyOps` gets `scratch.ids = rootsAmong(...)`. The new test `clone.pageStructure.test.ts` passed without any code change. It covers selecting [page, shape] and committing, which copies only the shape, and selecting only a page, which hands the drag on. I committed the test as a regression guard in e59e3522a3, with no `Defect:` trailer.",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour105-editing.actions-b1",
+   "verify": {
+    "ok": true,
+    "files": 1,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2,
+     "total": 2
+    },
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.6123266,
+   "minutes": 12.208066666666667
+  }
+ ]
+}
