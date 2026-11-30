@@ -53,14 +53,17 @@ export function resolveToolRegistry(args: ResolveToolRegistryArgs): Record<strin
   const defaultTools = toolIdsOf(args.defaultTools ?? []);
   const registry: Record<string, Tool> = {};
   const preset = presetBuiltinTools(enabled);
+  const ownTools = presetOwnTools(enabled);
   const ids = [...new Set<string>([...BUILTIN_TOOL_IDS, ...Object.keys(offered)])];
   for (const id of ids) {
     const patched = patch ? getOwn(patch, id) : undefined;
     if (patched === false || !Object.hasOwn(offered, id)) continue;
-    const asked = patched === true || defaultTools.includes(id) || preset.has(id);
+    // A preset's own tool asked for otherwise mounts in preset order below.
+    const asked = Object.hasOwn(ownTools, id)
+      ? defaultTools.includes(id)
+      : patched === true || defaultTools.includes(id) || preset.has(id);
     if (asked) setOwn(registry, id, offered[id]);
   }
-  const ownTools = presetOwnTools(enabled);
   const leftOut = new Set<string>();
   for (const [id, own] of Object.entries(ownTools)) {
     const patched = patch ? getOwn(patch, id) : undefined;
