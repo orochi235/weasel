@@ -556,6 +556,18 @@ tests.
 
 - [ ] **Step 1:** For each deleted test, list its cases and point each one to the test that now covers it. Port any
   case without a new home before deleting. Put the mapping in the commit body.
+  - Carried from Task 8's review (2026-11-30). A `<TrialLoupe>` inside a default `<Lab>` gets two magnifiers from one
+    toggle: the lab-wide `on` raises every trial's `TrialLoupe` beside the lab's latched lens, and the camera's
+    dropper `loupe.pick` shadows `TrialLoupe`'s own pick. `apps/site/demos/LabLoupeDemo.tsx` hits it. Deleting
+    `TrialLoupe` here, with the trial switch's `mount` forwarding in `trial/loupeSwitch.ts`, and Task 12's demo
+    rewrite resolve it; check the demo once both land.
+  - Port the cases Task 8 dropped from `trial/Trial.loupe.test.tsx` onto the lab loupe. From "a lens the instrument
+    mounts": the toggle, the lens over a canvas stack, a DOM instrument re-rendered at the lens's factor, `enabled`
+    raising a lens without the toggle, and the toggle putting the lens away. From "the loupe and the trial camera
+    share one dispatcher": the camera zooming on the wheel while no lens is up is restored already; the wheel going
+    to the lens while one is up is not, since `LensOverlay` passes every wheel over a lens through to what lies
+    beneath (`useWheelPassThrough`) and binds none itself. Whether the lab's lens takes the wheel is a decision to make
+    before porting that case.
 - [ ] **Step 2:** Delete the files and fix the exports. `npm run typecheck:packages -- @weasel-js/labkit` and
   `npm run typecheck` must pass.
 - [ ] **Step 3:** `git grep -n "TrialLoupe\|LoupePainter\|CanvasLoupe\|DomLoupe\|SceneLoupe\|SourceLoupe" -- packages apps ':!**/CHANGELOG.md'`
