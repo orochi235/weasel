@@ -263,6 +263,8 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   // The end of the declared run, where a run made endless since (a loop toggle, a duration write, an override)
   // opens at `'end'`; `declare` refuses a declaration that has none.
   let declaredEnd = (spec.duration ?? Number.POSITIVE_INFINITY) * passesOf(loop);
+  if (spec.start === 'end' && !Number.isFinite(declaredEnd))
+    throw new RangeError("a clock that opens at its 'end' is declared a run that ends");
   const opening = (): number => {
     if (spec.start !== 'end') return clamp(run, spec.start ?? 0);
     const end = Number.isFinite(run.span) ? run.span : declaredEnd;
