@@ -32,6 +32,21 @@ describe('generateTokens', () => {
     expect(result).toEqual({ ok: false, problems: ['2 themes are named "ocean"; each theme needs a name of its own'] });
   });
 
+  it('refuses a set without exactly one root, or with a parent that is not defined, as problems', () => {
+    const lost: ThemeDefinition = { name: 'lost', extends: 'nowhere' };
+    expect(generateTokens([weasel, lost])).toEqual({ ok: false, problems: ['Theme "lost" extends "nowhere", which is not defined'] });
+    expect(generateTokens([weasel, { ...weasel, name: 'other' }])).toEqual({
+      ok: false,
+      problems: ['themes/ needs exactly one theme that extends nothing; found 2'],
+    });
+    const a: ThemeDefinition = { name: 'a', extends: 'b' };
+    const b: ThemeDefinition = { name: 'b', extends: 'a' };
+    expect(generateTokens([weasel, a, b])).toEqual({
+      ok: false,
+      problems: ['Theme "a" is part of an extends cycle', 'Theme "b" is part of an extends cycle'],
+    });
+  });
+
   it('refuses a definition with derive issues and names each one', () => {
     const probe = { ramp: 'gray', contrast: { min: 30, against: ['surface'] } };
     const result = generateTokens([{ ...weasel, semantics: { ...weasel.semantics, probe } }]);
@@ -64,9 +79,5 @@ describe('generateTokens', () => {
     if (result.ok) return;
     expect(result.problems.length).toBeGreaterThan(0);
     expect(result.problems.every((p) => p.startsWith(`${weasel.name} `) && p.includes('brand-x'))).toBe(true);
-  });
-
-  it('throws unless exactly one definition extends nothing', () => {
-    expect(() => generateTokens([weasel, { ...weasel, name: 'twin' }])).toThrow(/exactly one/);
   });
 });

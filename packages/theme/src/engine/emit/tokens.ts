@@ -23,7 +23,9 @@ export function generateTokens(definitions: readonly ThemeDefinition[]): Generat
   const lookup = (name: string) => byName.get(name);
 
   const roots = definitions.filter((d) => !d.extends);
-  if (roots.length !== 1) throw new Error(`themes/ needs exactly one theme that extends nothing; found ${roots.length}`);
+  const unrooted = roots.length === 1 ? [] : [`themes/ needs exactly one theme that extends nothing; found ${roots.length}`];
+  const setProblems = [...unrooted, ...definitions.flatMap((d) => chainProblem(d, lookup))];
+  if (setProblems.length > 0) return { ok: false, problems: setProblems };
   const ordered = [roots[0], ...definitions.filter((d) => d.extends)];
 
   const problems = ordered.flatMap((def) => {
@@ -47,4 +49,15 @@ export function generateTokens(definitions: readonly ThemeDefinition[]): Generat
     ok: true,
     files: { 'tokens.css': emitCss(themes), 'themes.ts': emitThemes(themes), 'manifest.ts': emitManifest(themes[0]) },
   };
+}
+
+/** Why `def`'s `extends` chain cannot be folded: a parent that is not defined, or a cycle `def` is part of. */
+function chainProblem(def: ThemeDefinition, lookup: (name: string) => ThemeDefinition | undefined): string[] {
+  if (def.extends && !lookup(def.extends)) return [`Theme "${def.name}" extends "${def.extends}", which is not defined`];
+  const seen = new Set<string>();
+  for (let cur = def.extends ? lookup(def.extends) : undefined; cur && !seen.has(cur.name); cur = cur.extends ? lookup(cur.extends) : undefined) {
+    if (cur.name === def.name) return [`Theme "${def.name}" is part of an extends cycle`];
+    seen.add(cur.name);
+  }
+  return [];
 }
