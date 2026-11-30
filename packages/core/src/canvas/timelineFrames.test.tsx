@@ -129,4 +129,16 @@ describe('renderTimelineFrames', () => {
     expect(tl.isPaused()).toBe(false);
     expect(tl.time()).toBe(0);
   });
+
+  it('gives back the laps a span past the duration spent', async () => {
+    const { result } = renderHook(() => useAnimator({ requestFrame: () => 1, cancelFrame: () => {}, now: () => 0 }));
+    let tl!: ReturnType<typeof result.current.timeline>;
+    act(() => {
+      tl = result.current.timeline({ tracks: [{ kind: 'sampled', target: createTarget<number>({ get: () => 0, set: () => {} }), keys: [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }], loop: 3 });
+    });
+    const { session } = fakeSession();
+    await collect(renderTimelineFrames({ timeline: tl, fps: 1, to: 2500, render: ARGS, session }));
+    expect(tl.loop()).toBe(3);
+    expect(tl.time()).toBe(0);
+  });
 });

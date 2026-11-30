@@ -21,7 +21,7 @@ import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
 import { withShownNode } from './shownNodes';
 import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { LodState } from './lod/lodState';
-import { createSceneTileSources } from './reach/tileDamage';
+import { createSceneTileSources, type SceneTileSource } from './reach/tileDamage';
 import { defaultPaintBounds } from './defaultDrawOne';
 
 /**
@@ -61,6 +61,8 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
   overrides?: PaintOverrides,
   /** What the view drew each node as last frame, for hysteresis and its picking. */
   lodState?: LodState,
+  /** A tiled layer's bounds and damage, kept by the caller so rewiring keeps its queues. Default made here. */
+  tileSources?: (layer: string) => SceneTileSource,
 ): WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> {
   const shown = shownLookup(scene);
   const derived = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, slot.drawOne)), slot.toPose);
@@ -82,6 +84,6 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     alphaFor: composeAlphaFor(scene, alphaFor),
     shapes: nodeShapesOf(scene),
     ...(lodState ? { lodState } : {}),
-    ...(slot.tiles ? { tileSourceFor: createSceneTileSources(scene, slot.paintBounds ?? defaultPaintBounds, slot.toPose) } : {}),
+    ...(slot.tiles ? { tileSourceFor: tileSources ?? createSceneTileSources(scene, slot.paintBounds ?? defaultPaintBounds, slot.toPose) } : {}),
   };
 }

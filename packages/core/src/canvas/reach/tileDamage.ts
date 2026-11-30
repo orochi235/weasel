@@ -10,12 +10,9 @@ import type { Node, Scene } from 'core/scene/types';
 import type { TileDamage } from 'core/layers/tiles';
 import type { PaintBoundsFn } from '../paintCull';
 import { createReachTree } from './reachTree';
-import { sceneReachSource } from './sceneVisibility';
+import { createLayerTags, sceneReachSource } from './sceneVisibility';
 
 type AnyNode = Node<unknown, string, unknown>;
-
-/** The tag bits a node's layer can take; the last is shared by every layer past it. */
-const TAG_BITS = 30;
 
 /** The scale paint is boxed at: a `{ px }` stroke is boxed as it draws 16 times zoomed out. */
 const BOX_SCALE = 1 / 16;
@@ -46,19 +43,13 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   const view: View = { x: 0, y: 0, scale: { x: BOX_SCALE, y: BOX_SCALE } };
   const octaves = new Map<string, View>(scene.layers.map((l) => [l.id, view]));
   const queues = new Map<string, (Float64Array | 'all')[]>();
-  // A bit per layer, kept for the tree's life so a node's tags still name the layer it was boxed on after the
-  // layers reorder; past the last bit, layers share one and take each other's damage.
-  const bits = new Map<string, number>();
-  const bitOf = (layer: string): number => {
-    let bit = bits.get(layer);
-    if (bit === undefined) bits.set(layer, (bit = Math.min(bits.size, TAG_BITS)));
-    return bit;
-  };
+  // Layers sharing the last bit take each other's damage.
+  const bitOf = createLayerTags(scene.layers);
   const source = sceneReachSource(scene as never, paintBounds as PaintBoundsFn<AnyNode, unknown>, toPose as never, octaves, bitOf);
   const tree = createReachTree(source, undefined, (box, _id, tags) => {
     for (const [l, q] of queues) if (tags === undefined || (tags & (1 << bitOf(l))) !== 0) enqueue(q, box);
   });
-  return (layer) => {
+  const sourceFor = (layer: string): SceneTileSource => {
     const queue: (Float64Array | 'all')[] = [];
     queues.set(layer, queue);
     return {
@@ -77,4 +68,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
       },
     };
   };
+  // One source per layer: a second queue for it would collect damage beside the first, which nothing drains.
+  const made = new Map<string, SceneTileSource>();
+  return (layer) => made.get(layer) ?? made.set(layer, sourceFor(layer)).get(layer)!;
 }

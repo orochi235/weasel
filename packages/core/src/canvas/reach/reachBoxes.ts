@@ -29,11 +29,13 @@ export class ReachBoxes {
     return id === null ? this.root : this.recs.get(id);
   }
 
+  /** Queue `rec` at its depth now, leaving any entry it has at a depth it was moved from to be skipped. */
   enqueue(rec: ReachRec): void {
-    if (rec.queued) return;
-    rec.queued = true;
     let d = 0;
     for (let p = rec.parent; p !== null; p = p.parent) d++;
+    if (rec.queued && rec.depth === d) return;
+    rec.queued = true;
+    rec.depth = d;
     (this.queue[d] ??= []).push(rec);
   }
 
@@ -72,6 +74,7 @@ export class ReachBoxes {
       if (level === undefined) continue;
       for (let i = 0; i < level.length; i++) {
         const rec = level[i]!;
+        if (!rec.queued || rec.depth !== d) continue;
         rec.queued = false;
         if (rec.id !== null && !this.recs.has(rec.id)) continue;
         const moved = this.recompute(rec);

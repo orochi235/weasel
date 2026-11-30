@@ -17,6 +17,7 @@ import { asNodeId } from 'core/scene/types';
 import { hasChildren } from 'core/scene/treeShape';
 import { sourcesOf } from 'core/scene/dependents';
 import { definesFrame } from 'core/scene/effectivePose';
+import { composesFrames } from 'core/scene/composePose';
 import { copiedRoots } from 'interactions/actions/selectionSubtree';
 import {
   NODE_FN_FIELDS, createNodeFnFields, fnFieldsOfNode, fnKeysOf, type FnBearingNode,
@@ -219,9 +220,11 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
   const isRoot = (item: Node<TData, TLayer, TPose>): boolean =>
     item.parent === null || !idMap.has(item.parent);
   // A node inside a pasted frame rides it, and offsetting it as well would
-  // move it twice.
+  // move it twice. A scene that does not compose stores every pose in world.
   const byId = new Map(src.map((item) => [item.id as string, item]));
+  const composes = composesFrames(env.scene.composition);
   const ridesPastedFrame = (item: Node<TData, TLayer, TPose>): boolean => {
+    if (!composes) return false;
     let p = item.parent === null ? undefined : byId.get(item.parent);
     while (p !== undefined) {
       if (definesFrame(p)) return true;
@@ -267,10 +270,16 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     if (!isRoot(item)) return null;
     return paged ? paged.get(item.id)!.site : into;
   };
-  // A root placed under a container takes its layer, as an insert there does: the scene refuses one below it.
+  // A root placed under a container takes its layer, as an insert there does, and a node below a lifted parent
+  // rises with it: the scene refuses a child below its parent's layer.
+  const stack = new Map(env.scene.layers.map((l, i) => [l.id as string, i]));
   const layerOf = (item: Item<TData, TLayer, TPose>): TLayer => {
-    const site = landing(item);
-    return site?.parent != null ? site.layer as TLayer : item.layer;
+    if (isRoot(item)) {
+      const site = landing(item);
+      return site?.parent != null ? site.layer as TLayer : item.layer;
+    }
+    const above = layerOf(byId.get(item.parent as string)!);
+    return (stack.get(item.layer) ?? 0) < (stack.get(above) ?? 0) ? above : item.layer;
   };
   const placed = (item: Item<TData, TLayer, TPose>): TPose => {
     if (ridesPastedFrame(item)) return copyField(item.pose);

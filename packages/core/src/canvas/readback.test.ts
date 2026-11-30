@@ -1,14 +1,21 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createCanvasReader, readGl, regionAround } from './readback';
 
-const core = vi.hoisted(() => ({ backend: 'webgl2' as 'webgl2' | 'webgpu' | undefined, reads: [] as unknown[] }));
+const core = vi.hoisted(() => ({
+  backend: 'webgl2' as 'webgl2' | 'webgpu' | undefined,
+  reads: [] as unknown[],
+  /** When set, each read waits for the test to settle it. */
+  held: null as Array<() => void> | null,
+}));
 vi.mock('./canvasBackend', () => ({ canvasPaintsWith: () => core.backend }));
 vi.mock('./readCanvasPixels', () => ({
-  readCanvasPixels: (_c: unknown, rect: { width: number; height: number }) => {
+  readCanvasPixels: (_c: unknown, rect: { x: number; width: number; height: number }) => {
     core.reads.push(rect);
     const bytes = new Uint8Array(rect.width * rect.height * 4);
-    for (let i = 0; i < bytes.length; i += 4) bytes.set([i / 4, 10, 20, 255], i);
-    return Promise.resolve(bytes);
+    for (let i = 0; i < bytes.length; i += 4) bytes.set([i / 4 + rect.x, 10, 20, 255], i);
+    if (!core.held) return Promise.resolve(bytes);
+    const held = core.held;
+    return new Promise<Uint8Array>((r) => held.push(() => r(bytes)));
   },
 }));
 
@@ -69,10 +76,44 @@ describe('createCanvasReader on WebGPU', () => {
     const data = await region!;
     expect([data.width, data.height]).toEqual([3, 2]);
     // (11, 21) is the region's fifth pixel: row 1, column 1.
-    expect(Array.from(reader.pixel({ x: 11, y: 21, width: 1, height: 1 })!)).toEqual([4, 10, 20, 255]);
+    expect(Array.from(reader.pixel({ x: 11, y: 21, width: 1, height: 1 })!)).toEqual([14, 10, 20, 255]);
     expect(reader.pixel({ x: 13, y: 21, width: 1, height: 1 })).toBeNull();
     expect(core.reads).toEqual([{ x: 10, y: 20, width: 3, height: 2 }]);
     core.backend = 'webgl2';
+  });
+});
+
+describe('createCanvasReader on WebGPU, reads settling out of order', () => {
+  it('keeps the later read when an earlier one settles after it', async () => {
+    core.backend = 'webgpu';
+    core.held = [];
+    const reader = createCanvasReader(document.createElement('canvas'));
+    const first = reader.region({ x: 0, y: 0, width: 4, height: 4 });
+    const second = reader.region({ x: 100, y: 0, width: 4, height: 4 });
+    const [settleFirst, settleSecond] = core.held;
+    settleSecond!();
+    await second;
+    settleFirst!();
+    await first;
+    expect(reader.pixel({ x: 1, y: 0, width: 1, height: 1 })).toBeNull();
+    expect(reader.pixel({ x: 101, y: 0, width: 1, height: 1 })?.[0]).toBe(101);
+    core.held = null;
+    core.backend = 'webgl2';
+  });
+});
+
+describe('createCanvasReader on WebGL', () => {
+  it("places the read by the drawing buffer's height, not the canvas's", () => {
+    const calls: number[][] = [];
+    const gl = {
+      RGBA: 0x1908, UNSIGNED_BYTE: 0x1401, drawingBufferHeight: 400,
+      readPixels: (x: number, y: number, w: number, h: number) => { calls.push([x, y, w, h]); },
+    };
+    const canvas = document.createElement('canvas');
+    canvas.height = 600;
+    vi.spyOn(canvas, 'getContext').mockReturnValue(gl as never);
+    createCanvasReader(canvas).region({ x: 0, y: 10, width: 2, height: 2 });
+    expect(calls[0]).toEqual([0, 400 - 10 - 2, 2, 2]);
   });
 });
 

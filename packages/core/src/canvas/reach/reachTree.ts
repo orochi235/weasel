@@ -168,8 +168,6 @@ class Tree implements ReachTree {
         else joined.set(parent, [rec]);
       }
       rec.ownStale = true;
-      // A record queued at its old depth would drain out of order.
-      if (rec.queued) rec.queued = false;
     }
     for (const [parent, list] of joined) this.rankJoined(parent, list);
     for (const rec of live) boxes.enqueue(rec);
@@ -208,7 +206,8 @@ class Tree implements ReachTree {
     const { data, dim } = slab;
     // A container wholly in view: every child that paints a wanted tag meets, and the walk culls the rest by node.
     if (boxWithin(rec.reach, rec.reachTags, data, slab.reachAt(rec), dim, q)) return children;
-    if (rec.wide === null) {
+    // The index answers for the source's children; for any other list, each child is asked alone.
+    if (rec.wide === null || !sameIds(children, this.source.childrenOf(parent))) {
       return children.filter((id) => {
         const c = boxes.recs.get(id);
         return c === undefined || boxMeets(c.reach, c.reachTags, data, slab.reachAt(c), dim, q);
@@ -239,6 +238,13 @@ class Tree implements ReachTree {
     for (const rec of this.boxes.recs.values()) if (rec.wide) wide++;
     return { builds: this.builds, records: this.boxes.recs.size, wide };
   }
+}
+
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** A reach tree over `source`'s nodes, built on its first {@link ReachTree.ensure}. */

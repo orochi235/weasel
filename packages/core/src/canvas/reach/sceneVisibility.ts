@@ -32,6 +32,19 @@ type ToPose = (node: AnyNode) => unknown;
 /** Layers past this share one tag, which meets everywhere. */
 const TAG_BITS = 30;
 
+/** A tag bit per layer, `layers` first in their order and any other as first asked, kept for the life of what the
+ *  bits tag: a node's tags then still name its layer after the stack changes. Layers past the last bit share it. */
+export function createLayerTags(layers: readonly { id: string }[]): (layer: string) => number {
+  const bits = new Map<string, number>();
+  const tagOf = (layer: string): number => {
+    let bit = bits.get(layer);
+    if (bit === undefined) bits.set(layer, (bit = Math.min(bits.size, TAG_BITS)));
+    return bit;
+  };
+  for (const l of layers) tagOf(l.id);
+  return tagOf;
+}
+
 /** Trees kept per index, one per zoom octave a view of it is drawn at. */
 const OCTAVES_KEPT = 3;
 
@@ -76,7 +89,12 @@ class SceneVisibility {
     private readonly scene: AnyScene,
     private readonly paintBounds: PaintBoundsFn<AnyNode, unknown>,
     private readonly toPose: ToPose | undefined,
-  ) {}
+  ) {
+    this.tagOf = createLayerTags(scene.layers);
+  }
+
+  /** The tag bit of `layer`, for every tree this index keeps. */
+  readonly tagOf: (layer: string) => number;
 
   /** The tree for views at these octaves, built when first asked for. With `coarser`, a kept tree at
    *  coarser octaves stands in rather than building one: its boxes are wider, so it prunes less but
@@ -98,17 +116,10 @@ class SceneVisibility {
   }
 
   private source(octaves: ReadonlyMap<string, View>): ReachSource {
-    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, (layer) => this.tagOf(layer));
+    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf);
   }
 
-  private bits: { layers: readonly unknown[]; of: Map<string, number> } | null = null;
 
-  /** The tag bit of `layer`: its place in the scene's stack, the last ones sharing one. */
-  tagOf(layer: string): number {
-    const { layers } = this.scene;
-    if (this.bits?.layers !== layers) this.bits = { layers, of: new Map(layers.map((l, i) => [l.id, Math.min(i, TAG_BITS)])) };
-    return this.bits.of.get(layer) ?? TAG_BITS;
-  }
 }
 
 /** A reach source over `scene`'s paint boxes, by `paintBounds` at each layer's view in `octaves`, its nodes tagged by
