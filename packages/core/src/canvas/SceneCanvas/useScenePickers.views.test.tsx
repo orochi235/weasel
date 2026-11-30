@@ -16,7 +16,7 @@ const INSET: View = { x: 7, y: 9, scale: { x: 2, y: 2 } };
 const DIMS = { width: 100, height: 100, dpr: 1 };
 const wrapper = ({ children }: { children: ReactNode }) => <ViewRegistryProvider>{children}</ViewRegistryProvider>;
 
-function declare(registry: ViewRegistry, layerIsPainted: (layer: string) => boolean) {
+function declare(registry: ViewRegistry, layerIsPainted: (layer: string) => boolean, gate?: object) {
   act(() => {
     registry.attachSurface({
       view: () => SURFACE, dims: () => DIMS, clientToWorld: (x: number, y: number) => [x, y], claimsAbove: () => false,
@@ -25,6 +25,7 @@ function declare(registry: ViewRegistry, layerIsPainted: (layer: string) => bool
       id: 'inset', order: 0, interactive: true, paint: true, held: 'camera',
       layer: { resolvable: () => ({ id: 'inset', view: INSET, rect: { x: 0, y: 0, width: 100, height: 100 } }) },
       layerIsPainted,
+      ...gate,
     } as never);
   });
 }
@@ -70,5 +71,44 @@ describe('useSceneCanvasChrome hover in a declared view', () => {
     result.current.chrome.trackHoverOn(el);
     fireEvent.pointerMove(el, { clientX: 5, clientY: 5 });
     expect(asked.at(-1)).toMatchObject({ x: 7, y: 9, scale: INSET.scale, viewId: 'inset' });
+  });
+
+  it('asks with the pick view a press routed to that view takes, gate included', () => {
+    const asked: { layerIsPainted?: (layer: string) => boolean }[] = [];
+    const el = document.createElement('div');
+    const { result } = renderHook(() => {
+      const scene = useScene<object, 'default' | 'notes', Pose>({
+        systemLayers: [{ id: 'default' }, { id: 'notes' }],
+        initial: [{ id: asNodeId('n'), kind: 'mark', layer: 'notes', pose: { x: 0, y: 0, width: 100, height: 100 }, data: {} }],
+      });
+      const adapter = useSceneAdapter(scene);
+      return {
+        registry: useOptionalViewRegistry()!,
+        pickers: useScenePickers({ scene, adapter, getView: () => SURFACE }),
+        chrome: useSceneCanvasChrome({
+          source: {
+            getMode: () => ({ id: 'default' }) as never, getFocused: undefined, resizable: undefined,
+            editingAnchors: () => false, device: { canHover: true } as never,
+          },
+          rules: { enabled: { presets: [] } as never, selectable: true, chromeVisibility: undefined },
+          hover: {
+            canvasApiRef: { current: { clientToWorld: (x: number, y: number) => [x, y] } as never },
+            nodeAtPointRef: { current: ((_w: unknown, view: never) => { asked.push(view); return null; }) as never },
+          },
+          selection: [] as readonly NodeId[],
+          viewRef: { current: SURFACE },
+          dispatcher: { getActiveAction: () => ({ kind: null, id: null }) },
+        }),
+      };
+    }, { wrapper });
+    // A registration whose gate is a method, as `ViewRegistration` declares it.
+    declare(result.current.registry, () => true, {
+      hidden: 'notes',
+      layerIsPainted(this: { hidden: string }, layer: string) { return layer !== this.hidden; },
+    });
+    expect(result.current.pickers.pickEveryIn({ x: 50, y: 50 }, 'inset')).toEqual([]);
+    result.current.chrome.trackHoverOn(el);
+    fireEvent.pointerMove(el, { clientX: 5, clientY: 5 });
+    expect(asked.at(-1)?.layerIsPainted?.('notes')).toBe(false);
   });
 });

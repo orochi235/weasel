@@ -23,7 +23,7 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { CanvasExtensionApi } from '../canvasExtension';
-import { useOptionalViewRegistry } from '../viewRegistry';
+import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
 import { cameraOf, usePointPick } from './usePointPick';
 
 /**
@@ -61,6 +61,14 @@ export function declaredPickView(
   if (!reg || !surface) return undefined;
   const { view } = reg.layer.resolvable(surface.view(), surface.dims());
   return { x: view.x, y: view.y, scale: view.scale, layerIsPainted: (layer) => reg.layerIsPainted(layer), viewId: id };
+}
+
+/** The pick view for input routed to view `viewId`: the declared view's, or the surface camera under that id for one
+ *  no view on this canvas holds. Press and hover both ask with it. */
+export function pickViewFor(
+  registry: Pick<ViewRegistry, 'get' | 'surface'> | null, viewId: string, surface: Pick<PickView, 'scale' | 'x' | 'y'> | null,
+): PickView {
+  return declaredPickView(registry, viewId) ?? { ...(surface ?? { scale: { x: 1, y: 1 } }), viewId };
 }
 
 export interface UseScenePickersArgs<TData, TLayer extends string, TPose> {
@@ -240,8 +248,7 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   // Input routed to a view names only its id; the pick takes that view's camera and layer gate,
   // as hover there does, or the surface's camera for an id no view on this canvas holds.
   const askedBy = useCallback((viewId?: string | null): PickView | undefined =>
-    (viewId == null ? undefined
-      : declaredPickView(viewRegistry, viewId) ?? { ...(getViewRef.current?.() ?? { scale: { x: 1, y: 1 } }), viewId }),
+    (viewId == null ? undefined : pickViewFor(viewRegistry, viewId, getViewRef.current?.() ?? null)),
   [getViewRef, viewRegistry]);
   const pressPick = useMemo(() => (world: WorldPoint, viewId?: string | null): string[] =>
     wiredHitBody(world, askedBy(viewId)), [wiredHitBody, askedBy]);
