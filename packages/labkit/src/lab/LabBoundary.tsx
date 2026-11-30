@@ -7,6 +7,7 @@ import { AnnotationPreloadContext } from '../annotations/preload';
 import { CameraContext } from '../canvas/CameraInput';
 import { CameraWheelContext } from '../canvas/CameraWheelContext';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
+import { CameraContributionsContext } from '../canvas/cameraContributions';
 import { CameraGesturesContext } from '../canvas/cameraGestures';
 import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraRegistry';
 import {
@@ -82,6 +83,7 @@ const ABSENT: readonly Absent[] = [
   absent(CameraPublishContext, null),
   absent(CameraWheelContext, null),
   absent(CameraContext, null),
+  absent(CameraContributionsContext, []),
   absent(CanvasStackContext, null),
   absent(TrialDragContext, null),
   absent(ThemeContext, null),

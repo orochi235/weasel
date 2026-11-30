@@ -1,6 +1,6 @@
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../../instrument/defineInstrument';
 import { Lab } from '../../lab/Lab';
 import { LensRegionsContext } from '../regions/lensRegionContext';
@@ -8,10 +8,14 @@ import { createLensRegions, type LensRegions } from '../regions/lensRegions';
 import { createLabLoupeSources } from './LabLoupe';
 import type { LensSource, LensSourceRequest } from './lensSource';
 
+const realGetContext = HTMLCanvasElement.prototype.getContext;
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
   // jsdom has no elementsFromPoint to spy on until one is defined.
   if (!document.elementsFromPoint) document.elementsFromPoint = () => [];
+});
+afterAll(() => {
+  HTMLCanvasElement.prototype.getContext = realGetContext;
 });
 afterEach(() => {
   vi.restoreAllMocks();

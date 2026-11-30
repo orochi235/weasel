@@ -1,12 +1,9 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 
-/** What a lab hands a loupe preset as it mounts it. */
-export type LoupeMountProps = Record<never, never>;
-
 /** A loupe a `<Lab>` mounts over its body: `<Lab loupe={preset} />`. `id` is its overlay contribution's. */
 export interface LoupePreset {
   id: string;
-  mount: (props: LoupeMountProps) => ReactNode;
+  mount: () => ReactNode;
 }
 
 // Loaded only when mounted, so a lab with another preset or none never loads the lens overlay.

@@ -4,16 +4,20 @@ import { type Action, useActionsRegistry } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect, useRef } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
 import type { LensSource } from '../loupe/lens/lensSource';
 import { useLensRegion } from '../loupe/regions/lensRegionContext';
 
+const realGetContext = HTMLCanvasElement.prototype.getContext;
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
   // jsdom has no elementsFromPoint to spy on until one is defined.
   if (!document.elementsFromPoint) document.elementsFromPoint = () => [];
+});
+afterAll(() => {
+  HTMLCanvasElement.prototype.getContext = realGetContext;
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -201,5 +205,64 @@ describe('the trial’s eyedropper', () => {
     vi.spyOn(document, 'elementsFromPoint').mockReturnValue([text, document.body]);
     await act(async () => clickAt(text));
     expect(screen.getByRole('button', { name: 'No color picked' })).toBeInTheDocument();
+  });
+});
+
+describe('the lab loupe and the trial camera', () => {
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  // A layer draws only into a context, so this case hands the canvases a 2D one that records nothing.
+  beforeEach(() => {
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+      save: vi.fn(),
+      restore: vi.fn(),
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      drawImage: vi.fn(),
+    })) as never;
+  });
+  afterEach(() => {
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
+  });
+
+  it('leave the wheel to the camera while no lens is up', async () => {
+    const zooms: number[] = [];
+    const zoomed = defineInstrument<Record<string, never>, Record<string, never>>({
+      name: 'Zoomed',
+      initialState: () => ({}),
+      render: () => null,
+      canvas: {
+        layers: [
+          {
+            id: 'main',
+            draw: (_ctx, { zoom }) => {
+              zooms.push(zoom);
+            },
+          },
+        ],
+      },
+    });
+    const { container } = await renderSettled(<Lab instruments={[zoomed]} />, {
+      wrapper: withIcons,
+    });
+    await waitFor(() => expect(document.querySelector('.lk-lab-loupe')).not.toBeNull());
+    const stack = container.querySelector('.lk-canvas-stack') as HTMLElement;
+    await act(async () => {
+      await frame();
+    });
+    await act(async () => {
+      stack.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -300,
+          clientX: 50,
+          clientY: 50,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await frame();
+    });
+    expect(zooms.at(-1)).toBeGreaterThan(1);
   });
 });

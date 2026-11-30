@@ -184,7 +184,13 @@ function LabRuntime({
   const presentation = useLabPresentation(start, focusedTrialId, labBody, clocks, store, options);
 
   const labMarks = useLabMarks(opened.records, marks);
-  const chromeAll = useLabChromeAll(instruments, labMarks.shown, tools, lone.labChrome, loupe);
+  const chromeAll = useLabChromeAll({
+    instruments,
+    marks: labMarks.shown,
+    tools,
+    labChrome: lone.labChrome,
+    loupe,
+  });
   const [lensRegions] = useState(createLensRegions<unknown>);
   const [loupeSwitch] = useState(createLabLoupeSwitch);
 

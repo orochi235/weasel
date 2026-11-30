@@ -77,6 +77,10 @@ export interface LoupeSwitch {
   mount: () => () => void;
   /** Whether the eyedropper is on: a click on the stage picks the color under it. */
   dropper: boolean;
+  /** Whether the lab has a loupe mounted, which the toolbar's toggles and the eyedropper's pick wait for. */
+  mounted: boolean;
+  /** The color the lab's loupe shows at a client point. */
+  sample: LoupeSampler;
   /** Report a picked color, from the eyedropper or a click inside a lens. The
    *  trial's readout shows it, and its Copy copies it. */
   pick: (hex: string) => void;
@@ -95,8 +99,8 @@ export function useLoupeSwitch(): { loupeSwitch: LoupeSwitch; loupeBindings?: Lo
   const [picked, setPicked] = useState<string | null>(null);
   const mount = useCallback(() => lab.mount(), [lab]);
   const loupeSwitch = useMemo(
-    () => ({ on, mount, dropper, pick: setPicked }),
-    [on, mount, dropper],
+    () => ({ on, mount, dropper, mounted, sample: lab.sample, pick: setPicked }),
+    [on, mount, dropper, mounted, lab],
   );
   const toggle = useCallback(() => lab.setOn(!lab.on()), [lab]);
   const toggleDropper = useCallback(() => setDropper((v) => !v), []);

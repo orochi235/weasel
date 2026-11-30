@@ -94,7 +94,7 @@ export type { LabBody } from './lens/useLabBody';
 export { useLabBody } from './lens/useLabBody';
 export type { Remeasurable } from './lens/useLensRemeasure';
 export { useLensRemeasure } from './lens/useLensRemeasure';
-export type { LoupeMountProps, LoupePreset } from './presets';
+export type { LoupePreset } from './presets';
 export { LOUPE_FULL } from './presets';
 export type { LensRegionProps } from './regions/LensRegion';
 export { LensRegion } from './regions/LensRegion';

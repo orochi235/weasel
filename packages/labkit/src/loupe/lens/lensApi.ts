@@ -146,6 +146,41 @@ export interface LensApi<C> extends LensActionApi<C> {
   latched(): string | null;
 }
 
+/**
+ * The latched lens: `open` puts one up, `close` takes it down. It is forgotten for good once it is gone, so a redo
+ * that brings it back brings it back unlatched.
+ */
+function createLatch<C>(
+  scene: LensScene<C>,
+  open: () => string | null,
+  close: (lensId: string) => void,
+): Pick<LensApi<C>, 'latched' | 'latchGlass'> {
+  let latched: string | null = null;
+  let unwatch: (() => void) | null = null;
+  const setLatched = (lensId: string | null) => {
+    unwatch?.();
+    unwatch = null;
+    latched = lensId;
+    if (lensId === null) return;
+    unwatch = scene.subscribe(() => {
+      if (latched !== null && !settingsOf(scene, latched)) setLatched(null);
+    });
+  };
+  // Read through the scene too: a listener told before the watch above still sees the lens gone.
+  const up = () => (latched !== null && settingsOf(scene, latched) ? latched : null);
+  return {
+    latched: up,
+    latchGlass(on) {
+      const lensId = up();
+      if (on && lensId === null) setLatched(open());
+      else if (!on && lensId !== null) {
+        setLatched(null);
+        close(lensId);
+      }
+    },
+  };
+}
+
 /** The lens API the lens actions drive, in client px at its edges and the scene's px, through its camera, inside. */
 export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensApi<C> {
   let next = 0;
@@ -199,8 +234,6 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     );
     return lensId;
   };
-  let latched: string | null = null;
-  const latchedUp = () => (latched !== null && settingsOf(scene, latched) ? latched : null);
   const current = () => {
     const focused = refs.focus.current;
     if (focused !== null && settingsOf(scene, focused)) return focused;
@@ -247,15 +280,11 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     ...(refs.compare && {
       openCompareMenu: (lensId: string) => refs.compare?.current?.(lensId),
     }),
-    latched: latchedUp,
-    latchGlass(on) {
-      const up = latchedUp();
-      if (on && up === null) latched = openGlass(api);
-      else if (!on && up !== null) {
-        latched = null;
-        closeLens(api, up);
-      }
-    },
+    ...createLatch(
+      scene,
+      () => openGlass(api),
+      (lensId) => closeLens(api, lensId),
+    ),
   };
   return api;
 }

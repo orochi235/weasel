@@ -1,21 +1,21 @@
 import { useLatest } from '@weasel-js/react';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
-import { useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { useContext, useMemo, useReducer, useState } from 'react';
 import type { LabContribution } from '../../chrome/labTypes';
-import { type LabLoupeSwitch, LabLoupeSwitchContext } from '../../trial/loupeSwitch';
+import { LabLoupeSwitchContext } from '../../trial/loupeSwitch';
 import { LOUPE_FULL } from '../presets';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import { createLensRegions, type LensRegions } from '../regions/lensRegions';
 import { createRoutedSource } from '../regions/routedSource';
-import { sampleOf } from '../sources/sampling';
 import { createCloneSource } from './cloneSource';
 import { LensActions } from './LensActions';
 import { LensOverlay } from './LensOverlay';
-import { createLensApi, type LensApi, useLensFocus } from './lensApi';
+import { createLensApi, useLensFocus } from './lensApi';
 import { createLensScene } from './lensScene';
 import type { LensSource, LensSources } from './lensSource';
 import { useFrameSchedule } from './useFrameSchedule';
 import { useLabBody } from './useLabBody';
+import { useLabSwitch } from './useLabSwitch';
 import { useLensRemeasure } from './useLensRemeasure';
 
 /** A plain lab compares nothing, so the opposite preset clears a lens's comparison. */
@@ -30,42 +30,6 @@ export function createLabLoupeSources<C>(
     live: createRoutedSource(regions, 'live', clone),
     pixels: createRoutedSource(regions, 'pixels', null),
   };
-}
-
-/** Reports the loupe to the lab's switch, and turns its latched Glass lens on and off as the switch does. */
-function useLabSwitch(
-  lab: LabLoupeSwitch | null,
-  api: LensApi<null>,
-  sources: LensSources<null>,
-): void {
-  useEffect(() => {
-    if (!lab) return;
-    const live = sampleOf(sources.live);
-    const pixels = sampleOf(sources.pixels);
-    return lab.mount((client) => live(client) ?? pixels(client));
-  }, [lab, sources]);
-  useEffect(() => {
-    if (!lab) return;
-    let latching = false;
-    const latch = () => {
-      latching = true;
-      try {
-        api.latchGlass(lab.on());
-      } finally {
-        latching = false;
-      }
-    };
-    latch();
-    const offSwitch = lab.subscribe(latch);
-    // A latched lens closed some other way, by its key or an undo, turns the switch off.
-    const offScene = api.scene.subscribe(() => {
-      if (!latching && lab.on() && api.latched() === null) lab.setOn(false);
-    });
-    return () => {
-      offSwitch();
-      offScene();
-    };
-  }, [lab, api]);
 }
 
 /**

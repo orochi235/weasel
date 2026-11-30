@@ -95,8 +95,9 @@ export function TrialBodyScope({
     <TrialScope pointer={pointer} actions={actions}>
       <CameraPublishContext.Provider value={publishCamera}>
         <LoupeSwitchContext.Provider value={loupeSwitch}>
-          <TrialHistoryProvider mounted={mounted}>{children}</TrialHistoryProvider>
-          <LoupeDropper />
+          <TrialHistoryProvider mounted={mounted}>
+            <LoupeDropper>{children}</LoupeDropper>
+          </TrialHistoryProvider>
         </LoupeSwitchContext.Provider>
       </CameraPublishContext.Provider>
     </TrialScope>

@@ -24,7 +24,7 @@ export interface LoupeGesturesProps {
 const loupesOn = createPart((_registry: ActionsRegistry) => new Set<object>());
 
 /** Warns when a second loupe joins a camera's registry: their actions share ids, so only the newest takes input. */
-function soleLoupe(registry: ActionsRegistry, onCamera: boolean): (() => void) | undefined {
+function claimSoleLoupe(registry: ActionsRegistry, onCamera: boolean): (() => void) | undefined {
   if (!onCamera) return undefined;
   const token = {};
   const loupes = loupesOn(registry);
@@ -43,6 +43,11 @@ function soleLoupe(registry: ActionsRegistry, onCamera: boolean): (() => void) |
 export function LoupeGestures({ hostRef, input, peekKey, dropping }: LoupeGesturesProps) {
   const actions = useMemo(() => createLoupeActions(input, peekKey), [input, peekKey]);
   return (
-    <HostActions hostRef={hostRef} actions={actions} pointer={dropping} onRegistry={soleLoupe} />
+    <HostActions
+      hostRef={hostRef}
+      actions={actions}
+      pointer={dropping}
+      onRegistry={claimSoleLoupe}
+    />
   );
 }

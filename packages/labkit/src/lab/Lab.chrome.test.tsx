@@ -162,5 +162,6 @@ describe('<Lab> chrome', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/"lk-loupe" in `labChrome` is dropped/),
     );
+    warn.mockRestore();
   });
 });

@@ -75,13 +75,17 @@ describe('a host’s lens API', () => {
     expect(api.latched()).toBeNull();
   });
 
-  it('forgets a latched lens closed some other way', () => {
+  it('forgets a latched lens closed some other way, even once a redo brings it back', () => {
     const { scene, api } = setup();
     api.latchGlass(true);
+    const lensId = api.latched();
     scene.history.undo();
     expect(api.latched()).toBeNull();
+    scene.history.redo();
+    expect(lensesOf(scene).map((l) => l.lensId)).toEqual([lensId]);
+    expect(api.latched()).toBeNull();
     api.latchGlass(true);
-    expect(lensesOf(scene)).toHaveLength(1);
+    expect(lensesOf(scene)).toHaveLength(2);
   });
 
   it('acts on the lens last reported focused, straight away', () => {

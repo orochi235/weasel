@@ -44,6 +44,8 @@ describe('<CanvasStack> as a lens region', () => {
       </>,
     );
     expect(regions.all()).toHaveLength(1);
-    expect(regions.regionOf(container.querySelector('.lk-test-outside .lk-canvas-stack'))).toBeNull();
+    expect(
+      regions.regionOf(container.querySelector('.lk-test-outside .lk-canvas-stack')),
+    ).toBeNull();
   });
 });
