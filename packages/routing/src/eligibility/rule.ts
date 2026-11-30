@@ -132,15 +132,16 @@ function evaluateSelector(s: Selector, ctx: RuleCtx): boolean {
  *  makes termination unconditional. */
 const MAX_RULE_DEPTH = 10;
 
-/** Render a selector's value side. Capability arrays AND, so they join with `+`. */
-function describeValue(value: unknown, depth: number): string {
+/** Render a selector's value side. Capability arrays AND, so they join with `+`; an `in` list matches any one of
+ *  its values, so it joins with `|`. */
+function describeValue(value: unknown, depth: number, joiner = '+'): string {
   if (depth > MAX_RULE_DEPTH) return '…';
   if (value === null || typeof value !== 'object') return String(value);
-  if (Array.isArray(value)) return value.map((v) => describeValue(v, depth + 1)).join('+');
+  if (Array.isArray(value)) return value.map((v) => describeValue(v, depth + 1)).join(joiner);
   const obj = value as Record<string, unknown>;
   const keys = Object.keys(obj);
   if (keys.length === 1 && keys[0] === 'not') return `not(${describeValue(obj.not, depth + 1)})`;
-  if (keys.length === 1 && keys[0] === 'in') return `in(${describeValue(obj.in, depth + 1)})`;
+  if (keys.length === 1 && keys[0] === 'in') return `in(${describeValue(obj.in, depth + 1, '|')})`;
   return keys.map((k) => `${k}=${describeValue(obj[k], depth + 1)}`).join(',');
 }
 
