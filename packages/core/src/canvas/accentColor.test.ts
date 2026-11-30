@@ -31,7 +31,7 @@ describe('watchThemeOf', () => {
     outer.setAttribute('data-wzl-mode', 'dark');
     await Promise.resolve();
     expect(fn).toHaveBeenCalledTimes(1);
-    el.setAttribute('data-unrelated', 'x');
+    el.setAttribute('aria-busy', 'true');
     await Promise.resolve();
     expect(fn).toHaveBeenCalledTimes(1);
     stop();
@@ -134,5 +134,49 @@ describe('watchThemeOf', () => {
     stop();
     outer.remove();
     aside.remove();
+  });
+
+  it('hears a theme attribute of any name on an element above, not only a data-wzl- one', async () => {
+    const outer = document.createElement('div');
+    const el = document.createElement('div');
+    outer.append(el);
+    document.body.append(outer);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    outer.setAttribute('data-theme', 'dark');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    el.setAttribute('width', '300');
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    stop();
+    outer.remove();
+  });
+
+  it('hears an inline color-scheme change, which light-dark() tokens follow', async () => {
+    const outer = document.createElement('div');
+    const el = document.createElement('div');
+    outer.append(el);
+    document.body.append(outer);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    outer.style.colorScheme = 'dark';
+    await Promise.resolve();
+    expect(fn).toHaveBeenCalledTimes(1);
+    stop();
+    outer.remove();
+  });
+
+  it('does not hear the surface size the canvas writes inline as it resizes', async () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const fn = vi.fn();
+    const stop = watchThemeOf(() => el, fn);
+    el.style.setProperty('--wzl-surface-width', '100px');
+    el.style.setProperty('--wzl-surface-height', '80px');
+    await Promise.resolve();
+    expect(fn).not.toHaveBeenCalled();
+    stop();
+    el.remove();
   });
 });

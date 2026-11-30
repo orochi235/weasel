@@ -4532,3 +4532,10 @@ Calls the lanes made without a ruling:
 - 2026-11-29 (the fixer's call): `elkPlan` rejects `elk.edgeRouting: SPLINES` under any id, since ELK's spline bend
   points are Bézier control points off the curve and a plan's route is a polyline. Sampling each Bézier into a polyline
   was the alternative. `POLYLINE` stays allowed, its end legs carried on along their line onto a margin node's box.
+
+## Audit scour fix seventy-five (2026-11-30): core's canvas
+
+- 2026-11-30 (the fixer's call): `watchThemeOf` hears a change to any attribute on the element or above it, since any
+  attribute can be what a theme's selector matches (`data-theme`, `data-mode`), except `width`, `height`, `title`,
+  `tabindex` and `aria-*`, which change often and restyle nothing a theme reads. It used to hear only `class` and
+  `data-wzl-*`.

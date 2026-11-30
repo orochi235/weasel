@@ -15,20 +15,29 @@ export function accentColorOf(el: Element | null | undefined): string {
   return chromeColorOf(el, '--wzl-accent', FALLBACK_ACCENT);
 }
 
-const THEME_ATTRIBUTE = /^(data-wzl-|class$)/;
+/** Attributes that restyle nothing a theme reads, though they may change each frame: size, state for assistive tech. */
+const INERT_ATTRIBUTE = /^(width|height|title|tabindex|aria-.*)$/;
 
-/** The custom properties an inline `style` attribute sets, in order: what a token override writes. */
-function customPropertiesOf(style: string | null): string {
-  return (style ?? '').match(/--[^:;\s]+\s*:[^;]*/g)?.map((d) => d.trim()).join(';') ?? '';
+/** Custom properties the canvas writes inline on itself as it resizes. */
+const SURFACE_SIZE = /^--wzl-surface-(width|height)$/;
+
+/** What an inline `style` attribute says that a color can depend on: the custom properties it sets,
+ *  other than the canvas's own size, and its `color-scheme`, which `light-dark()` follows. */
+function themeDeclarationsOf(style: string | null): string {
+  return (style ?? '').split(';').map((d) => d.trim()).filter((d) => {
+    const name = d.slice(0, d.indexOf(':')).trim();
+    return (name.startsWith('--') && !SURFACE_SIZE.test(name)) || name === 'color-scheme';
+  }).join(';');
 }
 
-/** Whether `r`, on an element the canvas sits under, can change a color read off it. An inline
- *  `style` counts only where its custom properties changed, so a transform written each frame does not. */
+/** Whether `r`, on an element the canvas sits under, can change a color read off it: any attribute a
+ *  selector could match, and an inline `style` only where `themeDeclarationsOf` it changed, so a
+ *  transform written each frame does not. */
 function themeChanged(r: MutationRecord): boolean {
   const name = r.attributeName;
   if (name === null) return false;
-  if (name === 'style') return customPropertiesOf(r.oldValue) !== customPropertiesOf((r.target as Element).getAttribute('style'));
-  return THEME_ATTRIBUTE.test(name);
+  if (name === 'style') return themeDeclarationsOf(r.oldValue) !== themeDeclarationsOf((r.target as Element).getAttribute('style'));
+  return !INERT_ATTRIBUTE.test(name);
 }
 
 const isSheet = (n: Node): boolean => n.nodeName === 'STYLE' || n.nodeName === 'LINK';
@@ -52,8 +61,8 @@ function themeScopeOf(el: Element): Element[] {
 }
 
 /**
- * Hear that the colors read off an element may have changed: a theme, mode or class attribute
- * changing on it or anything above it, a custom property set in an inline `style` there, a
+ * Hear that the colors read off an element may have changed: an attribute a selector could match
+ * changing on it or anything above it, a custom property or `color-scheme` set in an inline `style` there, a
  * `<style>` or `<link>` added to, removed from, rewritten or repointed in `<head>`, or the system color
  * scheme flipping, across the shadow roots it sits in. `el` is read when this is called and, while it
  * answers none, at each attribute change in the document, which is watched whole until then. Not heard: a rule changed through the CSSOM (`insertRule`, `adoptedStyleSheets`) and
