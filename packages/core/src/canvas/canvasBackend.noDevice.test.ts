@@ -22,7 +22,7 @@ describe('an answer of no WebGPU device', () => {
   });
 
   it('makes a canvas that painted with WebGPU wait for a device rather than refusing it for good', async () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(2_000_000);
+    vi.spyOn(performance, 'now').mockReturnValue(2_000_000);
     const canvas = document.createElement('canvas');
     rememberBackend(canvas, 'webgpu');
     let choice = chooseBackend(canvas, 'webgpu', false);

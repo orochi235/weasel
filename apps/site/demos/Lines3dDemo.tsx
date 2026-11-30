@@ -85,7 +85,7 @@ export function Lines3dDemo() {
       pass.current?.lines.dispose();
       pass.current = null;
     };
-  }, []);
+  }, [loopRef]);
 
   const rig = useMemo(() => createCameraRigContribution({ get: () => cameraRef.current, set: setCamera, size: () => size.current }), [cameraRef]);
   const orbit = useOrbitTool();

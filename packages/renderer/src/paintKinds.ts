@@ -342,10 +342,7 @@ function failed(id: string, err: unknown): never {
 function land(id: string, loader: Loader, entry: PaintDrawKind): void {
   if (entry.id !== id) failed(id, new Error(`weasel: the loader for paint kind "${id}" resolved to "${entry.id}".`));
   // Another registration holds the id: forget this load, so the kind loads again once that one is disposed.
-  if (loader.has(id)) {
-    loader.started = undefined;
-    return;
-  }
+  if (loader.has(id)) { loader.started = undefined; return; }
   try {
     loader.drop = loader.register(entry);
   } catch (err) {
