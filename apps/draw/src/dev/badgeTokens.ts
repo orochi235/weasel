@@ -1,5 +1,5 @@
-import { GESTURE_DESCRIPTORS } from '@weasel-js/gestures';
 import type { BadgeProps } from '@weasel-js/ui/components/Badge';
+import { GESTURE_CATALOG_KEYS } from './registryEntries';
 
 /** A single value within a token set, paired with the props its renderer
  *  needs. The shape of `props` depends on the set's `kind`. */
@@ -49,7 +49,7 @@ const gestureTokenSet: BadgeTokenSet = {
   description:
     'One consistent style for every gesture channel. Used wherever a gesture '
     + 'name appears in the Bundle Inspector so the family reads at a glance.',
-  entries: GESTURE_DESCRIPTORS.map(({ name }) => ({ value: name, props: GESTURE_BADGE_PROPS })),
+  entries: GESTURE_CATALOG_KEYS.map((name) => ({ value: name, props: GESTURE_BADGE_PROPS })),
 };
 
 // ── boolean ────────────────────────────────────────────────────────────────
