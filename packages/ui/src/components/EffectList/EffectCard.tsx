@@ -28,12 +28,16 @@ interface EffectCardProps {
   onSolo(): void;
   onDuplicate: (() => void) | undefined;
   onRemove: (() => void) | undefined;
+  /** The name is a field; otherwise plain text. */
+  renamable: boolean;
+  /** Drawn after the name. */
+  headerEnd: ReactNode;
   children: ReactNode;
 }
 
 /** One card of a `EffectList`: its header row, and its body when it is open. */
 export function EffectCard({
-  cardRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, children,
+  cardRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
 }: EffectCardProps) {
   // React Aria's switch reports only its new value; the click that changed it still carries the modifiers.
   const alt = useRef(false);
@@ -69,17 +73,20 @@ export function EffectCard({
             <KindLabel key={i} kind={k} sizer />
           ))}
         </span>
-        {nameHold.wrap(
-          <input
-            type="text"
-            className={`${f.frame} ${s.name}`}
-            aria-label={`Name of card ${index + 1}`}
-            {...nameHold.attrs}
-            readOnly={nameHold.refuses}
-            value={item.name}
-            onChange={(e) => onPatch({ name: e.target.value })}
-          />,
-        )}
+        {renamable
+          ? nameHold.wrap(
+            <input
+              type="text"
+              className={`${f.frame} ${s.name}`}
+              aria-label={`Name of card ${index + 1}`}
+              {...nameHold.attrs}
+              readOnly={nameHold.refuses}
+              value={item.name}
+              onChange={(e) => onPatch({ name: e.target.value })}
+            />,
+          )
+          : <span className={`${s.name} ${s.nameText}`}>{item.name}</span>}
+        {headerEnd !== undefined && headerEnd !== null && <span className={s.headEnd}>{headerEnd}</span>}
         {onDuplicate && duplicateHold.wrap(
           <button type="button" className={s.action} aria-label={`Duplicate ${item.name}`} {...duplicateHold.attrs} onClick={onDuplicate}>
             <Icon name={icon('clone')} size={16} />

@@ -41,6 +41,10 @@ export interface EffectListProps<T extends EffectListItem> extends HoldProps {
   onSelectionChange?(id: string | null): void;
   /** The open card's settings, drawn under its header. */
   renderBody?(item: T): ReactNode;
+  /** Drawn in each card's header after its name, open or not: a tag or readout of the consumer's own. */
+  renderHeaderEnd?(item: T): ReactNode;
+  /** A card's name is a field renamed in place. `false` draws it as plain text. Default `true`. */
+  renamable?: boolean;
   /** A copy of `item` with an id of its own, inserted after it. Unset, cards have no duplicate button. */
   onDuplicate?(item: T): T;
   /** Cards have a remove button. Default `true`. */
@@ -53,7 +57,7 @@ export interface EffectListProps<T extends EffectListItem> extends HoldProps {
  * An ordered list of effects or operations that run top to bottom, each drawn as a card
  * in its kind's color. A card is dragged by its number, or moved with Alt+Up / Alt+Down from anywhere in it;
  * a press on the number that does not drag opens or closes it. Each card switches on and off, is renamed in
- * place, and can be duplicated and removed; an Alt-click on a card's switch runs that card alone, or, when it
+ * place unless `renamable` is false, and can be duplicated and removed; an Alt-click on a card's switch runs that card alone, or, when it
  * already runs alone, every card again. Only the open card shows its body. Disabled or read-only, it takes no
  * move, switch, rename, duplicate or removal, and holds every control in the open card's body the same way; a
  * read-only list still opens and closes its cards.
@@ -65,6 +69,8 @@ export function EffectList<T extends EffectListItem>({
   selected = null,
   onSelectionChange,
   renderBody,
+  renderHeaderEnd,
+  renamable = true,
   onDuplicate,
   removable = true,
   'aria-label': ariaLabel,
@@ -155,6 +161,8 @@ export function EffectList<T extends EffectListItem>({
             onSolo={() => solo(item.id)}
             onDuplicate={duplicate && (() => duplicate(item, i))}
             onRemove={removable ? () => remove(item) : undefined}
+            renamable={renamable}
+            headerEnd={renderHeaderEnd?.(item)}
           >
             {selected === item.id ? renderBody?.(item) : undefined}
           </EffectCard>

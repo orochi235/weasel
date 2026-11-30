@@ -417,12 +417,6 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   on; Window disabled without `preferCurrentTab`. Waits on whether the share prompt is acceptable. Closes when
   draw's loupe has the toggle, or the prompt is ruled out.
 
-- **(P2) [agent] `EffectList` can't turn off renaming a card, or put anything else in its header** (2026-11-22).
-  Every card's name is an in-place field, and the header has no slot for a consumer's own content. agnew's block
-  stack (agnew `b785d8b`, porting to 2.0) needed both: its blocks have no names, so it shows the kind's label
-  and drops the edits, and the source/modifier tag it showed in the header had nowhere to go. Closes when
-  `EffectListProps` has an option that draws the name as plain text and a header slot, each with a test.
-
 - **(P3) [maintainer] Trials in one labkit workspace have no way to share params.** Each trial owns its own
   settings, so two trials meant to show one setting from different angles each get their own copy, and editing it
   in one leaves the other behind. Wants a way for trials to declare that a param is shared, and a decision on where

@@ -237,4 +237,21 @@ describe('EffectList', () => {
     expect(error.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
     error.mockRestore();
   });
+
+  it('draws each name as plain text, with no field to rename it, when not renamable', () => {
+    renderWithIcons(<Held renamable={false} />);
+    expect(screen.queryByRole('textbox', { name: 'Name of card 1' })).toBeNull();
+    const list = screen.getByRole('group', { name: 'Stages' });
+    expect(within(list).getByText('A').tagName).toBe('SPAN');
+    expect(handle('A')).toBeTruthy();
+  });
+
+  it("draws the consumer's own header content after each card's name, open or not", () => {
+    renderWithIcons(<Held renderHeaderEnd={(item) => <em>source of {item.name}</em>} />);
+    const [first] = screen.getAllByRole('textbox');
+    const tag = screen.getByText('source of A');
+    expect(first!.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('source of C')).toBeTruthy();
+    expect(screen.queryByText('Settings of A')).toBeNull();
+  });
 });
