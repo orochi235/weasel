@@ -56,7 +56,10 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
           ? pickEveryProp(world, { ...(view?.viewId != null ? { viewId: view.viewId } : {}), ...(gate ? { layerIsPainted: gate } : {}) })
           : pickEveryProp(world);
         if (r == null) return [];
-        return Array.isArray(r) ? r : [r];
+        const hits = Array.isArray(r) ? r : [r];
+        // The caller is handed the layer gate but not the alpha gate, so that one is applied here.
+        const alpha = view?.alphaOf ?? alphaOf;
+        return alpha ? hits.filter((id) => alpha(id) > 0) : hits;
       }
       const own = getView?.() ?? null;
       const asked = view ?? own;
