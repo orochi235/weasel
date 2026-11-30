@@ -4,7 +4,7 @@
  *
  * Anchors to the canvas's top-right corner like `CursorCoordsHud`, offset
  * downward so it sits just below that HUD. Updates on `document`
- * pointermove, and when the view moves under a still pointer. Refreshes its
+ * pointermove, and when the view or, given `version`, the scene changes under a still pointer. Refreshes its
  * position on scroll / resize so it tracks the canvas through layout changes.
  */
 import { useState } from 'react';
@@ -31,6 +31,9 @@ export interface PickHudProps {
   /** Optional single-best resolver — the id this point would select on a
    *  bare click. When supplied, that id is rendered bold in the list. */
   pickBest?: (world: WorldPoint) => string | null;
+  /** Read each frame; a new answer re-picks under a still pointer, as an edit, an undo or an
+   *  animation can move what lies there. Pass the scene's `getVersion`. */
+  version?: () => unknown;
   /** Inset from the canvas's top-right corner. Default `{ top: 76, right: 8 }`
    *  so the HUD clears `CursorCoordsHud` (~64 px tall in its 3-line form). */
   offset?: { top?: number; right?: number };
@@ -44,7 +47,7 @@ interface HudState {
 
 /** Debug overlay listing every node under the pointer, with the one a click
  *  would actually select shown in bold. */
-export function PickHud({ canvasRef, anchorRef, viewRef, toWorld, pickEvery, pickBest, offset }: PickHudProps) {
+export function PickHud({ canvasRef, anchorRef, viewRef, toWorld, pickEvery, pickBest, version, offset }: PickHudProps) {
   const [state, setState] = useState<HudState>({
     ids: [], best: null, inCanvas: false,
   });
@@ -72,7 +75,7 @@ export function PickHud({ canvasRef, anchorRef, viewRef, toWorld, pickEvery, pic
       try { best = pickBest(world); } catch { best = null; }
     }
     setState({ ids, best, inCanvas: true });
-  });
+  }, version);
 
   if (!style) return null;
 
