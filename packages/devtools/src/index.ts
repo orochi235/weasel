@@ -19,3 +19,5 @@ export type { DevtoolsTabId } from './tabs';
 export { createInPagePanelTransport } from './inPageTransport';
 export { RegistryBrowser } from './views/RegistryBrowser';
 export type { RegistryBrowserEntry, RegistryBrowserPick, RegistryBrowserProps, RegistryCategory } from './views/RegistryBrowser';
+export { GestureRoute, gestureRouteSegments } from './views/GestureRoute';
+export type { GestureRouteProps, RouteSegment } from './views/GestureRoute';
