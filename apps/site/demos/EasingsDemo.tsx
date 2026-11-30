@@ -24,6 +24,23 @@ const H = TOP_PAD * 2 + ALL_EASINGS.length * ROW_HEIGHT;
 const MARKER_SIZE = 14;
 const TRACK_WIDTH = TRACK_RIGHT - TRACK_LEFT;
 const PLOT_SAMPLES = 32;
+const STRIP_HEIGHT = 8;
+
+/** The lowest and highest values any easing reaches: Back and Elastic leave 0–1. */
+export const EASED_RANGE = (() => {
+  let low = 0, high = 1;
+  for (const fn of Object.values(EASINGS)) {
+    for (let s = 0; s <= 2000; s++) {
+      const v = fn(s / 2000);
+      low = Math.min(low, v);
+      high = Math.max(high, v);
+    }
+  }
+  return { low, high };
+})();
+
+/** How far down the curve strip an eased value `v` sits, `EASED_RANGE` spanning the strip. */
+export const plotOffset = (v: number) => ((EASED_RANGE.high - v) / (EASED_RANGE.high - EASED_RANGE.low)) * STRIP_HEIGHT;
 
 // One lane per easing, every lane the same length. After `linear`, the curves
 // come in In/Out/InOut triples, and each variant keeps one color.
@@ -89,7 +106,7 @@ export function EasingsDemo() {
         const fn = EASINGS[name];
         const plot = Array.from({ length: PLOT_SAMPLES + 1 }, (_, s) => {
           const t = s / PLOT_SAMPLES;
-          return { x: TRACK_LEFT + t * TRACK_WIDTH, y: y + 3 + (1 - Math.max(0, Math.min(1, fn(t)))) * 6 };
+          return { x: TRACK_LEFT + t * TRACK_WIDTH, y: y + 2 + plotOffset(fn(t)) };
         });
         cmds.push({
           kind: 'group',

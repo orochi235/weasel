@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Scene } from '@weasel-js/core';
-import { EasingsDemo } from '../EasingsDemo';
+import { EASINGS } from '@weasel-js/geom';
+import { EasingsDemo, plotOffset } from '../EasingsDemo';
 
 const held = vi.hoisted(() => ({ scene: null as Scene<unknown, string, { x: number }> | null }));
 vi.mock('@weasel-js/core', async (importOriginal) => {
@@ -56,5 +57,16 @@ describe('EasingsDemo', () => {
     const end = ids.map((id) => (scene.get(id)!.pose as { x: number }).x);
     expect(new Set(end)).toEqual(new Set([end[0]]));
     expect(end[0]).toBeGreaterThan(500);
+  });
+
+  it('plots the overshoot of the Back and Elastic curves rather than flattening it', () => {
+    const peak = (fn: (t: number) => number) => Math.max(...Array.from({ length: 101 }, (_, i) => fn(i / 100)));
+    const dip = (fn: (t: number) => number) => Math.min(...Array.from({ length: 101 }, (_, i) => fn(i / 100)));
+    expect(plotOffset(peak(EASINGS.easeOutBack))).toBeLessThan(plotOffset(1) - 0.1);
+    expect(plotOffset(dip(EASINGS.easeInBack))).toBeGreaterThan(plotOffset(0) + 0.1);
+    for (const fn of Object.values(EASINGS)) {
+      expect(plotOffset(peak(fn))).toBeGreaterThanOrEqual(0);
+      expect(plotOffset(dip(fn))).toBeLessThanOrEqual(8);
+    }
   });
 });
