@@ -10,9 +10,8 @@ For the session picking this up: what is in flight and what has no other home. O
   `.worktrees/loupe-on-lens`). The plan is `docs/superpowers/plans/2026-11-29-loupe-on-lens-overlay.md` on that branch;
   its "Decisions" section holds the rulings and its ticked boxes say what landed. Each deviation from the plan is in its
   commit body (`git log main..loupe-on-lens`). Next: Tasks 8–11, then 12, 12b and 13.
-  - A fleet run of `48d25113e6` (Task 7's tip) was started detached, logging to the previous session's scratchpad
-    (`/private/tmp/claude-501/-Users-mike-src-weasel/bfa365d5-383b-4f10-90f2-8695b8dc6bc9/scratchpad/fleet-loupe-on-lens.log`).
-    Read its verdict (exit line, `^fleet-fail`, per-part passed/failed) and fix every failure before Task 8 lands.
+  - The fleet run of `48d25113e6` failed three gate checks; all three are fixed in `234b6a2497` and their tests passed
+    on the fleet. The branch has had no suite-sized run since.
   - Task 0's weight script keeps every declared dependency external, as labkit's dist does, and records which
     `@weasel-js` packages an entry reaches; the baseline is in `packages/labkit/scripts/loupe-weight.runs.jsonl`.
     Task 7 put the stack source in the main bundle, so Task 13's rerun should measure the main entry too.
