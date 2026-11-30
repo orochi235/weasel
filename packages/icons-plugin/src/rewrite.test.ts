@@ -68,6 +68,16 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warned(`const m = import('./other');\n// icons.gen\n`)).toBe('');
   });
 
+  it('warns on a require, at any depth', () => {
+    expect(warned(`const { icon } = require('./icons.gen');\nicon('undo');\n`)).toMatch(/w\.ts.*require/);
+    expect(warned(`function f() { return require(\`./icons.gen\`).icon('x'); }\n`)).toMatch(/w\.ts.*require/);
+  });
+
+  it('says nothing of a require that is shadowed or a call to another function', () => {
+    expect(warned(`function f(require) { return require('./icons.gen'); }\n`)).toBe('');
+    expect(warned(`load('./icons.gen');\n`)).toBe('');
+  });
+
   it('warns on a re-export of icon, from the module or through a local', () => {
     expect(warned(`export { icon } from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
     expect(warned(`export * from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);

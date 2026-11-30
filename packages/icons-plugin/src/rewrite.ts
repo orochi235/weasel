@@ -81,6 +81,10 @@ export function rewriteIconCalls(
       if (source !== undefined && fromGen({ value: source })) unfollowed('dynamic import');
     },
   });
+  unshadowedUses(parsed.program, new Set(['require']), (node) => {
+    const source = literalArg(node.arguments as Node[]);
+    if (source !== undefined && fromGen({ value: source })) unfollowed('require');
+  }, () => {});
   for (const node of parsed.program.body) {
     const local =
       node.type === 'ExportNamedDeclaration' && !node.source && node.exportKind !== 'type'
