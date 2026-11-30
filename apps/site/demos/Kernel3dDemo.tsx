@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { byteHex, solid } from '@weasel-js/paint';
 import { IDENTITY_POSE_COMPOSITION, type CanvasSize, type DrawCommand, polygonFromPoints, polylineFromPoints, type RenderLayer, SceneCanvas, useLatest, useScene, WeaselProvider } from '@weasel-js/core';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
-import { RAD_TO_DEG, wrapAngle } from '@weasel-js/geom';
+import { lerp, RAD_TO_DEG, wrapAngle } from '@weasel-js/geom';
 import { dot, multiply, quatFromAxisAngle, sub, transformPoint4, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
 import {
   cameraEye, createCameraRigContribution, cameraViewProjection, createCamera, createCameraDep, createPickNearest, createPoseDescriptor,
@@ -56,7 +56,7 @@ const toScreen = (m: Mat4, pts: readonly Vec3[], closed: boolean, size: CanvasSi
     const db = nearSide(b);
     if ((da >= 0) !== (db >= 0)) {
       const t = da / (da - db);
-      kept.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]);
+      kept.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]);
     }
   });
   if (kept.length < (closed ? 3 : 2) || kept.some((p) => !(p[3] > 0))) return null;
