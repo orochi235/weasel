@@ -1,0 +1,49 @@
+{
+ "run": 100,
+ "area": "clock",
+ "commit": "6b18770bb012b24a3ad23f29e0843dc7e6b33622",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T18:53:12.268Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6b18770bb012b24a3ad23f29e0843dc7e6b33622",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/clock/src/clock.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] A clock declared `start: 'end'` with a run that never ends opened anyway when reopened from a saved position, and `reset()` then threw (scour): fixed 12608afbb7. `createClock` now runs the same check `declare` runs, whether or not it is given a saved position.",
+     "sha": "12608afbb7"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour100-clock-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 629,
+     "total": 629
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7924370000000001,
+   "minutes": 23.8076
+  }
+ ]
+}
