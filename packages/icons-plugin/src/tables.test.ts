@@ -191,3 +191,14 @@ it('reads a pnpm packages list at column 0, around comments, or as a flow sequen
     expect(workspacePackageDirs(root)?.sort()).toEqual([join(root, 'a'), join(root, 'b')]);
   }
 });
+
+it('reads the namespace of a compiled icons.gen whatever its compiler named the call', () => {
+  const root = temp();
+  for (const code of [`exports.icon = (0, icons_1.scopedIcon)('fx');\n`, `const icon = scopedIcon$1('fx');\n`]) {
+    writeFileSync(join(root, 'icons.gen.js'), code);
+    expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+  }
+  writeFileSync(join(root, 'icons.gen.js'), `const icon = a('fx');\n`);
+  writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
+  expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+});

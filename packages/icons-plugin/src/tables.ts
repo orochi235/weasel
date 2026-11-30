@@ -12,10 +12,13 @@ export function tableBeside(genFile: string): IconTable | undefined {
   return existsSync(file) ? read(file) : undefined;
 }
 
-/** The namespace a generated icons.gen module binds, read from its scopedIcon call, whose type argument a
- *  compiled `.js` one has lost. */
+/**
+ * The namespace a generated icons.gen module binds, read from its scopedIcon call, however a compiler
+ * spelled it (`(0, icons_1.scopedIcon)('fx')`, `scopedIcon$1('fx')`), else from the table beside it.
+ */
 export function namespaceIn(genFile: string): string | undefined {
-  return /scopedIcon(?:<[^>]*>)?\(\s*['"]([^'"]+)['"]\s*\)/.exec(readFileSync(genFile, 'utf8'))?.[1];
+  const call = /scopedIcon[\w$]*(?:<[^>]*>)?\)?\(\s*['"]([^'"]+)['"]\s*\)/.exec(readFileSync(genFile, 'utf8'));
+  return call?.[1] ?? tableBeside(genFile)?.namespace;
 }
 
 /** Every source table beside an icons.gen under a package's `src`, or under the package itself when it has none. */
