@@ -2,7 +2,7 @@
  * Tests for the `clipboard.copy` / `clipboard.cut` descriptors.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { clipboardCopyAction, clipboardCutAction, clipboardPasteAction } from './action';
+import { clipboardCopyAction, clipboardCutAction, clipboardPasteAction, createClipboardCutAction } from './action';
 import type { ClipboardDep } from '@weasel-js/core/engine';
 import { BETWEEN_GESTURES, type ImmediateInvoker } from '@weasel-js/routing';
 import type { NodeId, Op } from '@weasel-js/core';
@@ -110,6 +110,19 @@ describe('clipboardCutAction (descriptor)', () => {
     (clipboardCutAction.invoker as ImmediateInvoker).run({
       clipboard, scene, operands: makeSelection(['a']), applyOps,
     } as never);
+    expect(applyOps).not.toHaveBeenCalled();
+    expect(applyBatchLog).toHaveLength(0);
+  });
+
+  it('removes through the commit it is given, as createDeleteAction does', () => {
+    const { scene, applyBatchLog } = makeStubScene(['a']);
+    const clipboard = makeClipboard();
+    const commit = vi.fn();
+    const applyOps = vi.fn();
+    const operands = makeSelection(['a']);
+    (createClipboardCutAction({ commit }).invoker as ImmediateInvoker).run({ clipboard, scene, operands, applyOps } as never);
+    expect(clipboard.copy).toHaveBeenCalledWith(['a']);
+    expect(commit).toHaveBeenCalledWith(['a'], expect.objectContaining({ scene }));
     expect(applyOps).not.toHaveBeenCalled();
     expect(applyBatchLog).toHaveLength(0);
   });

@@ -103,7 +103,8 @@ export function deleteEnabled(deps?: ActionDeps): true | ActionDisabledReason {
 
 /** Options for {@link createDeleteAction}. */
 export interface DeleteActionOptions {
-  /** Runs in place of the default, {@link commitDeleteToScene}. */
+  /** Runs in place of the default, {@link commitDeleteToScene}. Give `createClipboardCutAction` the same one, so
+   *  Cut removes the way Delete does. */
   commit?: (ids: readonly NodeId[], deps: ActionDeps) => void;
 }
 

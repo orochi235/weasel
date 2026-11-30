@@ -6,7 +6,7 @@ import { claimable, INGEST_REQUIRES, ingestFromEvent } from '../edit/ingest';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { icon } from '../../icons.gen';
 import type {} from '@weasel-js/core';
-import { commitDeleteToScene, deleteEnabled } from '../delete/delete';
+import { commitDeleteToScene, deleteEnabled, type DeleteActionOptions } from '../delete/delete';
 import { CLIPBOARD_GROUP } from '../../actionGroups';
 
 /** `gate`, behind a check that a clipboard is wired: without one, Copy and Cut have nowhere to put the copy. */
@@ -41,36 +41,42 @@ export const clipboardCopyAction: Action & { requires: string[] } = {
 };
 
 /**
- * Static descriptor for the `clipboard.cut` Action (Cmd/Ctrl+X) — copy, then
- * the same batched delete `deleteAction` performs, as one undo entry: the
- * sources a path effect hid go too.
+ * The `clipboard.cut` Action (Cmd/Ctrl+X): copy, then the delete `delete` performs, through the same `commit`. A
+ * host that gives `createDeleteAction` a `commit` gives this one the same, so Cut removes what Delete would, the
+ * way Delete would. The default commit removes the sources a path effect hid too, as one undo entry.
  */
-export const clipboardCutAction: Action & { requires: string[] } = {
-  id: 'clipboard.cut',
-  label: 'Cut',
-  icon: icon('core:cut'),
-  group: CLIPBOARD_GROUP,
-  defaultBinding: [{
-    spec: { kind: 'key', key: 'x', mods: { mod: true }, phase: BETWEEN_GESTURES },
-    opts: { id: 'clipboard.cut.key' },
-  }],
-  eligible: { capability: 'edits-page' },
-  requires: ['clipboard', 'scene', 'operands', 'applyOps'],
-  invoker: {
-    timing: 'immediate',
-    run: (deps) => {
-      if (!deps.clipboard || !deps.operands || !deps.scene) return;
-      const ids = deps.operands.get() as readonly NodeId[];
-      if (ids.length === 0 || deleteEnabled(deps) !== true) return;
-      // What the delete takes: page structure stays, so it is not copied either.
-      const taken = withoutPageStructure(deps.scene, ids);
-      // Snapshot before removal — `snapshotSelection` reads live nodes.
-      if (!deps.clipboard.copy(taken)) return;
-      commitDeleteToScene(taken, deps, 'Cut');
+export function createClipboardCutAction(opts: DeleteActionOptions = {}): Action & { requires: string[] } {
+  const commit = opts.commit ?? ((ids: readonly NodeId[], deps: ActionDeps) => commitDeleteToScene(ids, deps, 'Cut'));
+  return {
+    id: 'clipboard.cut',
+    label: 'Cut',
+    icon: icon('core:cut'),
+    group: CLIPBOARD_GROUP,
+    defaultBinding: [{
+      spec: { kind: 'key', key: 'x', mods: { mod: true }, phase: BETWEEN_GESTURES },
+      opts: { id: 'clipboard.cut.key' },
+    }],
+    eligible: { capability: 'edits-page' },
+    requires: ['clipboard', 'scene', 'operands', 'applyOps'],
+    invoker: {
+      timing: 'immediate',
+      run: (deps) => {
+        if (!deps.clipboard || !deps.operands || !deps.scene) return;
+        const ids = deps.operands.get() as readonly NodeId[];
+        if (ids.length === 0 || deleteEnabled(deps) !== true) return;
+        // What the delete takes: page structure stays, so it is not copied either.
+        const taken = withoutPageStructure(deps.scene, ids);
+        // Snapshot before removal — `snapshotSelection` reads live nodes.
+        if (!deps.clipboard.copy(taken)) return;
+        commit(taken, deps);
+      },
     },
-  },
-  enabled: withClipboard(deleteEnabled),
-};
+    enabled: withClipboard(deleteEnabled),
+  };
+}
+
+/** `clipboard.cut` over the default commit. */
+export const clipboardCutAction = createClipboardCutAction();
 
 /**
  * Static descriptor for the `clipboard.paste` Action — what a Paste button or
