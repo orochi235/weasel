@@ -4,6 +4,7 @@
  * scene layer, so the list follows the scene's layers after mount.
  */
 import { useMemo } from 'react';
+import { useLatest, useStableByContent } from '@weasel-js/react';
 import type { PaintOverrides } from '../paintOverrides';
 import type { Node, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -40,7 +41,8 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   /** Absent when the slot is empty or carries no `drawOne`; a pre-built layer is the whole slot. */
   layers: SceneSlotLayers | undefined;
 } {
-  const { slot, scene, adapter, alphaFor, paintOverrides, boundsOf, previewIds, lodState, tiles } = args;
+  const { slot, scene, adapter, alphaFor, paintOverrides, boundsOf, previewIds, lodState } = args;
+  const tiles = useTilesByContent(args.tiles);
 
   const config = useMemo(() => {
     if (!slot || isCustomEntry(slot)) return slot;
@@ -69,4 +71,30 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   }, [config, adapter, boundsOf, previewIds, sceneLayersKey]);
 
   return { config, layers };
+}
+
+/** `tiles` kept while its values hold, so an inline literal keeps the tiled layers and the tiles they hold. Each
+ *  `bounds` is read from the latest render's, so a fresh closure neither rebuilds them nor goes stale. */
+function useTilesByContent(
+  tiles: Readonly<Record<string, TileOptions>> | undefined,
+): Readonly<Record<string, TileOptions>> | undefined {
+  const latest = useLatest(tiles);
+  const stable = useStableByContent(tiles, sameTiles);
+  return useMemo(() => stable && Object.fromEntries(Object.entries(stable).map(([key, opts]) => [
+    key,
+    opts.bounds ? { ...opts, bounds: () => latest.current?.[key]?.bounds?.() ?? null } : opts,
+  ])), [stable, latest]);
+}
+
+function sameTiles(a: Readonly<Record<string, TileOptions>> | undefined, b: Readonly<Record<string, TileOptions>> | undefined): boolean {
+  if (!a || !b) return a === b;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => b[key] !== undefined && sameTileOptions(a[key], b[key]));
+}
+
+/** Every field the same value, with `bounds` compared only by whether it is given. */
+function sameTileOptions(x: TileOptions, y: TileOptions): boolean {
+  const fields = new Set([...Object.keys(x), ...Object.keys(y)] as (keyof TileOptions)[]);
+  return [...fields].every((f) => (f === 'bounds' ? !x.bounds === !y.bounds : x[f] === y[f]));
 }
