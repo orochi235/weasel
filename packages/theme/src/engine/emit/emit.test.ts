@@ -155,6 +155,11 @@ describe('emitCss', () => {
     for (const attrs of [{ mode: 'light' }, { density: 'compact' }, { theme: 'e', mode: 'light' }] as Attrs[]) expect(wrong(css, E, [{}, attrs])).toEqual([]);
   });
 
+  it('declares every token in the theme’s defaults block, so its subtree inside another theme inherits none of that theme’s', () => {
+    const block = css.slice(css.indexOf(":where([data-wzl-theme='e']) {"));
+    expect(block.slice(0, block.indexOf('}'))).toContain('--wzl-ink: #111111;');
+  });
+
   it('emits a lone default theme exactly as before other themes were diffed against it', () => {
     expect(css).toBe(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'e.tokens.css'), 'utf8'));
   });

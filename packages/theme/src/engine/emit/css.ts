@@ -120,13 +120,14 @@ interface Plan {
 const unset = (names: readonly string[]) => names.map((n) => `  --wzl-${n}: initial;`);
 
 /**
- * Every axis-varying token of the theme at the default selection, for an element stamping the theme and no axis: it
- * would otherwise inherit what an outer element's axis attributes chose. `:where()` so any axis block outranks it.
- * A non-default theme also needs `:root:where()`, emitted right after `:root`, to outrank the default theme there.
+ * Every token of the theme at the default selection, for an element stamping the theme and no axis: it would
+ * otherwise inherit what an outer element's axis attributes, or an outer theme `applyTheme` wrote, chose.
+ * `:where()` so any axis block, and any consumer rule, outranks it. A non-default theme also needs `:root:where()`,
+ * emitted right after `:root`, to outrank the default theme there.
  */
 function defaultsBlock(lines: string[], plan: Plan, names: readonly string[], onRoot = false): void {
   const decls = names.flatMap((n) => {
-    const token = plan.all(n).length > 0 ? plan.value(n, {}) : undefined;
+    const token = plan.value(n, {});
     return token ? [`  --wzl-${n}: ${cssValue(n, token)};`] : [];
   });
   const schemes = Object.entries(plan.axes).flatMap(([a, d]) => {
