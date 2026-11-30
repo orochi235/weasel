@@ -528,6 +528,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   and `remapRotatedLeaf` share. The true factor is past the double range.
 
 ## Rendering, canvas, and paint
+- 2026-11-29 (the fixer's call, scour fix 67): `geometry.boundsOf` answers a node's box in its own layer's world, as
+  its pose is stored, and the canvas maps it through the node's parallax plane as it does the default box. Taking the
+  override's box as already drawn, in the camera's world, was the alternative.
 - Open (2026-11-11, audit round 16, errors lane): whether a node whose `drawOne` throws should cost only that node.
   Today it costs the frame, on the page and in the render worker alike (each retries once, then waits for a change),
   while a contribution's `beforePaint`/`afterPaint`, an outline glyph, and an ingest handler each cost only

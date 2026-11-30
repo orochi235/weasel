@@ -16,7 +16,7 @@ type Pose = { x: number; y: number; width: number; height: number };
 // has slid only 100: a node stored at x=0 paints under camera-world x=300.
 const CAMERA: View = { x: 400, y: 0, scale: { x: 1, y: 1 } };
 
-function harness(camera: View = CAMERA) {
+function harness(camera: View = CAMERA, boundsOf?: (id: string) => { x: number; y: number; width: number; height: number } | null) {
   const { result } = renderHook(() => {
     const scene = useScene<unknown, 'back' | 'main', Pose>({
       systemLayers: [{ id: 'back', parallax: { pan: 0.25 } }, { id: 'main' }],
@@ -26,7 +26,7 @@ function harness(camera: View = CAMERA) {
       ],
     });
     const adapter = useSceneAdapter(scene);
-    return useScenePickers({ scene, adapter, getView: () => camera });
+    return useScenePickers({ scene, adapter, getView: () => camera, ...(boundsOf ? { geometry: { boundsOf } } : {}) });
   });
   return result;
 }
@@ -51,6 +51,12 @@ describe('useScenePickers — parallax layers', () => {
     const r = harness();
     // At the origin camera the plane has not moved at all.
     expect(r.current.pickEvery({ x: 10, y: 10 }, { x: 0, y: 0, scale: { x: 1, y: 1 } })).toEqual(['hill']);
+  });
+
+  it('maps a geometry.boundsOf box through the plane, as the default box', () => {
+    const r = harness(CAMERA, (id) => (id === 'hill' ? { x: 0, y: 0, width: 40, height: 40 } : { x: 300, y: 100, width: 10, height: 10 }));
+    expect(r.current.boundsOf('hill')).toEqual({ x: 300, y: 0, width: 40, height: 40 });
+    expect(r.current.boundsOf('crate')).toEqual({ x: 300, y: 100, width: 10, height: 10 });
   });
 
   it('reports a plane node\'s bounds in the camera world, so chrome lands on the ink', () => {
