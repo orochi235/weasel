@@ -233,13 +233,17 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   // One range for the tool and for the `selectRange` dep, walking the scene as this view paints it and
   // passing over what a click there passes over.
   const between = useMemo(() => {
-    const centers = centersAmong<TPose>(() => scenePickSource<TData, TLayer, TPose>(scene, {
-      ...(alphaOf ? { alphaOf } : {}),
-      ...(layerIsPainted ? { layerIsPainted } : {}),
-    }), d);
+    const centers = centersAmong<TPose>(() => {
+      const camera = cameraOf(getViewRef.current?.() ?? null);
+      return scenePickSource<TData, TLayer, TPose>(scene, {
+        ...(alphaOf ? { alphaOf } : {}),
+        ...(layerIsPainted ? { layerIsPainted } : {}),
+        ...(camera ? { camera } : {}),
+      });
+    }, d);
     if (!isPointerInteractive) return centers;
     return (from: string, to: string) => centers(from, to).filter((id) => isPointerInteractive(id) !== false);
-  }, [scene, d, alphaOf, layerIsPainted, isPointerInteractive]);
+  }, [scene, d, alphaOf, layerIsPainted, isPointerInteractive, getViewRef]);
   const selectRange = useMemo<SelectRangeDep>(() => ({ at: (level) => rangeAmong(between, adapter, level) }), [between, adapter]);
 
   // Input routed to a view names only its id; the pick takes that view's camera and layer gate,

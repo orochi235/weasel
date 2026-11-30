@@ -167,7 +167,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   const derived = withPaintOverrides(overrides, derivedOnly);
   const derivedPathAt = sceneDerivedPathOf(scene);
   const drawnAt = drawnPoseOf(scene);
-  const derivedPathOf = (node: Node<TData, TLayer, TPose>) => derivedPathAt(nodeAsShown(scene.overrides, node));
+  const derivedPathOf = (node: Node<TData, TLayer, TPose>, pose: TPose) => derivedPathAt(nodeAsShown(scene.overrides, node), pose);
   const wrappedDrawOne = (
     node: Node<TData, TLayer, TPose>,
     pose: TPose,

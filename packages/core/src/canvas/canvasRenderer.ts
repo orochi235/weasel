@@ -14,19 +14,16 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from '../core/viewport/view';
 import { createEmitter } from '@weasel-js/registry';
 import { CANVAS_CONTEXT_ATTRIBUTES } from './contextAttributes';
-import { chooseBackend, rememberBackend, subscribeDeviceLost, type CanvasBackend } from './canvasBackend';
+import { chooseBackend, forgetLostDevice, rememberBackend, subscribeDeviceLost, type CanvasBackend } from './canvasBackend';
+import { isRefused, refuse, refuseTile } from './canvasRefusals';
 import { registerShaders } from './registerShaders';
 
 export type { CanvasBackend } from './canvasBackend';
 
 /** The live renderers painting into each element, across every lease. */
 const TENANTS: WeakMap<HTMLCanvasElement, Set<WeaselRenderer>> = new WeakMap();
-
-/** Canvases whose context the renderer refused, so a redraw does not rebuild
- *  and fail again, and the reason is reported once. */
-const REFUSED: WeakSet<HTMLCanvasElement> = new WeakSet();
-/** Canvases a tile was refused on, warned about once. */
-const TILE_REFUSED: WeakSet<HTMLCanvasElement> = new WeakSet();
+/** The device each WebGPU renderer was built on. */
+const DEVICE_OF: WeakMap<WeaselRenderer, GPUDevice> = new WeakMap();
 
 /** A renderer painting into the canvas, if any lease holds one. */
 export function cachedCanvasRenderer(canvas: HTMLCanvasElement): WeaselRenderer | undefined {
@@ -144,11 +141,13 @@ type RendererSetup = Pick<CanvasPaintOptions, 'flattenTolerance' | 'retainBudget
   & { width: number; height: number; dpr: number };
 
 /** A WebGL 2 renderer on `canvas`, or `null` where it has no usable context. */
-function createWebGL(canvas: HTMLCanvasElement, shared: boolean, setup: RendererSetup, arrivals: Arrivals): WeaselRenderer | null {
+function createWebGL(
+  canvas: HTMLCanvasElement, shared: boolean, setup: RendererSetup, arrivals: Arrivals, asked: CanvasBackend,
+): WeaselRenderer | null {
   const gl = canvas.getContext('webgl2', CANVAS_CONTEXT_ATTRIBUTES);
   if (!gl) {
     // jsdom has no WebGL at all; a browser that has it and still answers null will not open it on this canvas.
-    if (typeof WebGL2RenderingContext !== 'undefined') refuse(canvas, 'the browser would not open a WebGL 2 context on it');
+    if (typeof WebGL2RenderingContext !== 'undefined') refuse(canvas, asked, 'the browser would not open a WebGL 2 context on it');
     return null;
   }
   if (typeof (gl as Partial<WebGL2RenderingContext>).enable !== 'function') return null;
@@ -158,7 +157,7 @@ function createWebGL(canvas: HTMLCanvasElement, shared: boolean, setup: Renderer
     // A lost context fails to compile and may yet come back, with no renderer
     // listening to say so; anything else fails the same way next time.
     if ((gl as Partial<WebGL2RenderingContext>).isContextLost?.()) awaitRestore(canvas, arrivals);
-    else refuse(canvas, e);
+    else refuse(canvas, asked, e);
     return null;
   }
 }
@@ -182,20 +181,17 @@ function awaitRestore(canvas: HTMLCanvasElement, arrivals: Arrivals): void {
 }
 
 /** A WebGPU renderer on `canvas`, or `null` where the canvas will not open a WebGPU context. */
-function createWebGPU(canvas: HTMLCanvasElement, device: GPUDevice, setup: RendererSetup): WeaselRenderer | null {
+function createWebGPU(canvas: HTMLCanvasElement, device: GPUDevice, setup: RendererSetup, asked: CanvasBackend): WeaselRenderer | null {
   const context = canvas.getContext('webgpu') as GPUCanvasContext | null;
   if (!context) return null;
   try {
-    return new WeaselRenderer({ gpu: { device, canvas, context }, ...setup });
+    const renderer = new WeaselRenderer({ gpu: { device, canvas, context }, ...setup });
+    DEVICE_OF.set(renderer, device);
+    return renderer;
   } catch (e) {
-    refuse(canvas, e);
+    refuse(canvas, asked, e);
     return null;
   }
-}
-
-function refuse(canvas: HTMLCanvasElement, reason: unknown): void {
-  REFUSED.add(canvas);
-  console.warn('weasel: this canvas cannot be painted:', reason);
 }
 
 /** How a lease hears that a device it waited for, or lost, has moved on. */
@@ -222,30 +218,27 @@ function createRenderer(
     return null;
   }
   if (choice.kind === 'refuse') {
-    refuse(canvas, choice.reason);
+    refuse(canvas, asked, choice.reason);
     return null;
   }
   if (choice.kind === 'refuse-tile') {
     // Not `refuse`: the canvas painted whole can still use its WebGPU context.
-    if (!TILE_REFUSED.has(canvas)) {
-      TILE_REFUSED.add(canvas);
-      console.warn('weasel: this canvas cannot be painted as a tile:', choice.reason);
-    }
+    refuseTile(canvas, choice.reason);
     return null;
   }
   if (choice.kind === 'webgpu') {
-    const renderer = createWebGPU(canvas, choice.device, setup);
+    const renderer = createWebGPU(canvas, choice.device, setup, asked);
     if (renderer) {
       rememberBackend(canvas, 'webgpu');
       return renderer;
     }
-    if (REFUSED.has(canvas)) return null;
+    if (isRefused(canvas, asked)) return null;
     if (!choice.fallback) {
-      refuse(canvas, 'it would not open a WebGPU context');
+      refuse(canvas, asked, 'it would not open a WebGPU context');
       return null;
     }
   }
-  const renderer = createWebGL(canvas, shared, setup, arrivals);
+  const renderer = createWebGL(canvas, shared, setup, arrivals, asked);
   if (renderer) rememberBackend(canvas, 'webgl2');
   return renderer;
 }
@@ -265,18 +258,21 @@ export function leaseCanvasRenderer(defaults: { backend?: () => CanvasBackend } 
 
     // A lost WebGPU device does not come back: rebuild on the next one.
     const gone = held?.renderer.backend === 'webgpu' && held.renderer.isContextLost();
+    // The device's own loss reaction may not have run yet: drop it now, or the rebuild lands on it.
+    if (gone && held) forgetLostDevice(DEVICE_OF.get(held.renderer));
     if (held && (gone || held.canvas !== canvas || held.shared !== shared)) {
       free(held);
       held = null;
     }
     if (!held) {
-      if (REFUSED.has(canvas)) return null;
+      const asked = options.backend ?? defaults.backend?.() ?? 'webgl2';
+      if (isRefused(canvas, asked)) return null;
       const renderer = createRenderer(canvas, shared, {
         width, height, dpr,
         flattenTolerance: options.flattenTolerance,
         retainBudget: options.retainBudget,
         imageMinification: options.imageMinification,
-      }, options.backend ?? defaults.backend?.() ?? 'webgl2', arrivals);
+      }, asked, arrivals);
       if (!renderer) return null;
       arrivals.restoring?.off();
       // Added after the renderer's own listeners, so a subscriber runs against

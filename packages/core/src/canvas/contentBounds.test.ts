@@ -85,4 +85,29 @@ describe('sceneContentBounds', () => {
     const of = boxOf(scene as never) as (id: NodeId) => RectPose | null;
     expect(sceneContentBounds(scene, (id) => (scene.get(id)!.layer === 'off' && scene.get(id)!.kind === 'mark' ? null : of(id)))).toEqual(box(0, 0, 110, 10));
   });
+  it('carries only a copying group\'s children through its copies, not its own paint', () => {
+    const scene = make();
+    const g = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 50, 10), data: {}, copiesFromPose: () => [translate(100, 0)] });
+    scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: g });
+    expect(sceneContentBounds(scene, boxOf(scene))).toEqual(box(0, 0, 110, 10));
+  });
+
+  it('leaves out the copies of a group under a hidden ancestor', () => {
+    const scene = make();
+    scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {} });
+    const h = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {}, hidden: true });
+    const g = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {}, parent: h, copiesFromPose: () => [translate(100, 0)] });
+    scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: g });
+    expect(sceneContentBounds(scene, boxOf(scene))).toEqual(box(0, 0, 10, 10));
+  });
+
+  it('draws no copies of the operands of a copying node on a hidden layer that consumes them', () => {
+    const scene = createScene<unknown, 'off' | 'main', RectPose>({ systemLayers: [{ id: 'off', visible: false }, { id: 'main' }] });
+    scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {} });
+    const b = scene.add({
+      kind: 'mark', layer: 'off', pose: box(0, 0, 10, 10), data: {}, consumesChildren: true, copiesFromPose: () => [translate(100, 0)],
+    });
+    scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: b });
+    expect(sceneContentBounds(scene, boxOf(scene as never))).toEqual(box(0, 0, 10, 10));
+  });
 });

@@ -36,10 +36,10 @@ export function sceneParentsOf<TData, TLayer extends string, TPose>(
  *  path or the one it derives, at the poses the scene paints its dependencies. */
 export function sceneShownPathOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
-): (node: PickCandidate<TPose>) => Path | null {
+): (node: PickCandidate<TPose>, pose?: TPose) => Path | null {
   const derived = sceneDerivedPathOf(scene);
-  return (node) => {
+  return (node, pose) => {
     const n = node as unknown as Node<TData, TLayer, TPose>;
-    return showsComputedPath(scene, n) ? derived(n) : null;
+    return showsComputedPath(scene, n) ? derived(n, pose) : null;
   };
 }

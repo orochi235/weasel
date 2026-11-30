@@ -12,6 +12,8 @@ export interface ReachLookups<TPose> {
   copiesOf(ancestor: PickCandidate<TPose>): readonly Affine[];
   /** A clip carried from its container's plane into the node's. */
   carry(clip: Path, fromLayer: string | undefined, toLayer: string | undefined): Path;
+  /** A copy's map carried from its container's plane into the node's. */
+  carryCopy(copy: Affine, fromLayer: string | undefined, toLayer: string | undefined): Affine;
   /** The region every one of `clips` covers. */
   common(clips: readonly Path[]): Path;
 }
@@ -66,7 +68,8 @@ export function reaches<TPose>(
     const admits = (asked: PickQuery<TPose>): boolean => clip === null || asked.clipAdmits(clip, node, pose, derived);
     const met = keep && clip !== null ? [...clips, clip] : clips;
     if (admits(query) && from(i + 1, query, met)) return true;
-    for (const m of look.copiesOf(ancestor)) {
+    for (const made of look.copiesOf(ancestor)) {
+      const m = look.carryCopy(made, ancestor.layer, node.layer);
       const inCopy = query.inCopy?.(m);
       if (inCopy === undefined || !admits(inCopy)) continue;
       // The clips above the copy are in the frame it is drawn into; the query has moved to its source.

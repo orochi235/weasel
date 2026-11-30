@@ -1,7 +1,8 @@
-import { boundsOfPath } from '@weasel-js/geom';
-import { pickWalk, type AdapterPickGates, type PickCandidate, type PickSource } from 'canvas/pickWalk';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
+import { pickWalk, type AdapterPickGates, type PickCandidate, type PickQuery, type PickSource } from 'canvas/pickWalk';
 import { adapterPickSource, type PickAdapter } from 'canvas/adapterPickSource';
 import { poseDescriptorForNode, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 /**
@@ -18,20 +19,15 @@ export function centersBetween<TPose>(
 }
 
 /** {@link centersBetween} over any pick source, so a range passes over what that source's walk
- *  does: a scene's locked and hidden layers among them. */
+ *  does: a scene's locked and hidden layers among them. A node on a parallax plane is boxed
+ *  where it is painted, in the asking camera's world. */
 export function centersAmong<TPose>(
   source: () => PickSource<TPose>,
   descriptor: PoseDescriptor<TPose>,
 ): (from: string, to: string) => string[] {
   return (from, to) => {
     const boxes = new Map<string, Bounds>();
-    const ids = pickWalk<TPose>(source(), {
-      hits: (node: PickCandidate<TPose>, pose: TPose, derived) => {
-        boxes.set(node.id, derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, poseDescriptorForNode(descriptor, node)));
-        return true;
-      },
-      clipAdmits: () => true,
-    });
+    const ids = pickWalk<TPose>(source(), boxQuery(boxes, descriptor, null));
     const a = boxes.get(from);
     const b = boxes.get(to);
     if (!a || !b) return [];
@@ -42,5 +38,18 @@ export function centersAmong<TPose>(
       const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
       return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1;
     });
+  };
+}
+
+/** A query every node passes, recording each one's box into `boxes`, carried out of `plane` when it has one. */
+function boxQuery<TPose>(boxes: Map<string, Bounds>, descriptor: PoseDescriptor<TPose>, plane: PlaneMap | null): PickQuery<TPose> {
+  return {
+    hits: (node: PickCandidate<TPose>, pose: TPose, derived?: Path | null) => {
+      const box = derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, poseDescriptorForNode(descriptor, node));
+      boxes.set(node.id, plane === null ? box : rectFromPlane(plane, box));
+      return true;
+    },
+    clipAdmits: () => true,
+    inPlane: (map) => boxQuery(boxes, descriptor, map),
   };
 }

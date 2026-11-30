@@ -46,3 +46,23 @@ describe('a marquee over a node its clips leave nothing of', () => {
     expect(pickWalk(scenePickSource(nestedDisjointClips(false, true) as never), q)).toEqual(['leaf']);
   });
 });
+
+describe('a copy a container on a parallax plane draws of a child on another plane', () => {
+  it('is picked where it is painted: the copy\'s move seen from the child\'s plane', async () => {
+    const { createLayerPlaneLookup } = await import('./pickWalk');
+    const { planeMatrix, planeToPlane } = await import('core/viewport/parallax');
+    const { multiply } = await import('@weasel-js/geom');
+    const camera = { x: 200, y: 40, scale: { x: 2, y: 2 } };
+    const scene = createScene<null, 'sky' | 'main', Box>({
+      systemLayers: [{ id: 'sky', parallax: { pan: 0.25, zoom: 0.5 } }, { id: 'main' }],
+      composition: IDENTITY_POSE_COMPOSITION as never,
+    });
+    const shift = translate(100, 0);
+    scene.add({ id: asNodeId('g'), kind: 'group', layer: 'sky', data: null, pose: { x: 0, y: 0, width: 10, height: 10 }, copiesFromPose: () => [shift] } as never);
+    scene.add({ id: asNodeId('leaf'), kind: 'mark', layer: 'main', data: null, parent: asNodeId('g'), pose: { x: 0, y: 0, width: 10, height: 10 } } as never);
+    const sky = createLayerPlaneLookup(scene.layers as never, camera)!('sky');
+    const m = multiply(multiply(planeMatrix(planeToPlane(sky, null)!), shift), planeMatrix(planeToPlane(null, sky)!));
+    const q = marquee({ x: m[4] + 4, y: m[5] + 4, width: 2, height: 2 });
+    expect(pickWalk(scenePickSource(scene as never, { camera }), q)).toEqual(['leaf']);
+  });
+});

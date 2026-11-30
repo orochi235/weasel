@@ -23,7 +23,7 @@ import type { CopiesFromPoseFn } from 'core/scene/types';
 import { ownClipOf, type ClipBearing } from './ownClip';
 import { inheritedPaintOf, inheritsPaint, type InheritedPaint } from 'core/scene/inheritedPaint';
 import { rectToPlane, type PlaneMap } from 'core/viewport/parallax';
-import { clipCarrier } from './planeClips';
+import { clipCarrier, copyCarrier } from './planeClips';
 import type { NodeShapes } from './nodeShapeRegistry';
 import { reaches } from './pickReach';
 import type { LodState } from './lod/lodState';
@@ -70,8 +70,9 @@ export interface PickSource<TPose> {
   /** Whether the source hides the node, so nothing of it is on screen. Omit
    *  for a source that hides nothing. */
   isHidden?(node: PickCandidate<TPose>): boolean;
-  /** The path a node computes from its dependencies, or null for none. */
-  derivedPathOf?(node: PickCandidate<TPose>): Path | null;
+  /** The path a node computes from its dependencies, or null for none, in the unturned box of `pose`,
+   *  the pose it is picked at; without one, in its own box. */
+  derivedPathOf?(node: PickCandidate<TPose>, pose?: TPose): Path | null;
   /** The painters its nodes are drawn with — a scene's `nodeShapesOf(scene)` — which every shape
    *  test of the walk asks. Omit for `defaultNodeShapes`. */
   shapes?: NodeShapes;
@@ -189,8 +190,9 @@ export function pickWalk<TPose>(
     const cached = clipPath.get(ancestor.id);
     if (cached !== undefined) return cached;
     // Drawn in its own layer's plane, so sized at the scale the view reaches it with.
+    const at = src.poseOf(ancestor);
     const resolved = ownClipOf(
-      ancestor, src.poseOf(ancestor), () => src.derivedPathOf?.(ancestor), src.shapes,
+      ancestor, at, () => src.derivedPathOf?.(ancestor, at), src.shapes,
       (queryFor(ancestor.layer) ?? q).scale,
     );
     clipPath.set(ancestor.id, resolved);
@@ -235,7 +237,7 @@ export function pickWalk<TPose>(
     return at.path ??= pathIntersect(...clips);
   };
 
-  const lookups = { clipOf, copiesOf, carry, common };
+  const lookups = { clipOf, copiesOf, carry, carryCopy: copyCarrier(src.planeOf ?? null), common };
   const parentsOf = (node: PickCandidate<TPose>) => src.parentsOf(node);
   const order = src.order();
   const copying = order.some((n) => typeof n.copiesFromPose === 'function');
@@ -252,7 +254,7 @@ export function pickWalk<TPose>(
     const query = queryFor(node.layer);
     if (query === null) continue;
     const pose = src.poseOf(node);
-    const derived = src.derivedPathOf?.(node);
+    const derived = src.derivedPathOf?.(node, pose);
     const inherited = inheritsPaint(node) ? inheritedPaintOf(node, src.parentsOf(node)) : undefined;
     if (!reaches(node, pose, derived, inherited, query, parentsOf, copying, lookups, src.shapes)) continue;
     // Drawn as part of a collapsed ancestor, which answers for it as its own candidate.

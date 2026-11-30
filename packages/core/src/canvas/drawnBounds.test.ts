@@ -132,12 +132,13 @@ describe('inkExtentsOf', () => {
 
 describe('drawnBoundsOf a node showing a derived path', () => {
   /** Two anchors far from the origin, and an edge between them whose own pose is a 0x0 placeholder at the origin. */
-  function edgeScene(data: unknown) {
+  function edgeScene(data: unknown, parentPose?: RectPose) {
     const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const parent = parentPose && scene.add({ kind: 'group', layer: 'main', data: {}, pose: parentPose });
     const a = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 300, y: 200, width: 10, height: 10 } });
     const b = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 500, y: 260, width: 10, height: 10 } });
     const edge = scene.add({
-      kind: 'mark', layer: 'main', data, pose: { x: 0, y: 0, width: 0, height: 0 }, dependsOn: [a, b],
+      kind: 'mark', layer: 'main', data, pose: { x: 0, y: 0, width: 0, height: 0 }, dependsOn: [a, b], ...(parent ? { parent } : {}),
       derivePath: (_n, deps): Path | null => {
         const [from, to] = [deps[0]?.pose, deps[1]?.pose];
         return from && to ? polylineFromPoints([{ x: from.x, y: from.y }, { x: to.x, y: to.y }]) : null;
@@ -158,6 +159,29 @@ describe('drawnBoundsOf a node showing a derived path', () => {
     expect(box.x).toBeGreaterThan(290);
     expect(box.y + box.height).toBeGreaterThan(260);
     expect(box.y + box.height).toBeLessThan(270);
+  });
+
+  it('turns the path box by the node\'s own frame, about its pose box, as painting does', () => {
+    const { scene, edge } = edgeScene({});
+    // A quarter turn about the placeholder's center at the origin takes the path's center (400, 230) to (-230, 400).
+    const pose = { ...scene.get(edge)!.pose, rotation: Math.PI / 2 };
+    const box = drawnBoundsOf(drawnBoundsScene(scene), edge, pose)
+    expect(box.rotation).toBe(Math.PI / 2);
+    expect(box.x + box.width / 2).toBeCloseTo(-230);
+    expect(box.y + box.height / 2).toBeCloseTo(400);
+    expect([box.width, box.height]).toEqual([200, 60]);
+  });
+
+  it('leaves out the turn a world pose takes from its containers', () => {
+    const { scene, edge } = edgeScene({}, { x: 0, y: 0, width: 0, height: 0, rotation: Math.PI / 2 });
+    const world = { ...scene.get(edge)!.pose, rotation: Math.PI / 2 };
+    expect(drawnBoundsOf(drawnBoundsScene(scene), edge, world)).toEqual({ x: 300, y: 200, width: 200, height: 60 });
+  });
+
+  it('reaches as far as the children it paints', () => {
+    const { scene, edge } = edgeScene({});
+    scene.add({ kind: 'mark', layer: 'main', data: { shape: 'rect' }, pose: { x: 300, y: 400, width: 10, height: 10 }, parent: edge } as never);
+    expect(drawnBoundsOf(drawnBoundsScene(scene), edge, scene.get(edge)!.pose)).toEqual({ x: 300, y: 200, width: 200, height: 210 });
   });
 
   it('falls back to the pose box for a scene that reads no derived paths', () => {

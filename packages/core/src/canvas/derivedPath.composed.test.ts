@@ -96,3 +96,30 @@ describe('a dependency read under a composing pose strategy', () => {
     expect(nodeShapesOf(dep!.scene!)).toBe(nodeShapesOf(scene));
   });
 });
+
+describe('a pose override path on a node nested in a translated container', () => {
+  const sceneWithOverride = () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION });
+    const box = scene.add({ kind: 'group', layer: 'main', pose: rect(100, 100), data: {} });
+    const leaf = scene.add({ kind: 'mark', layer: 'main', pose: rect(0, 0), data: {}, parent: box });
+    scene.overrides.set(leaf, { path: linePath({ x: 0, y: 0 }, { x: 10, y: 10 }) });
+    return { scene, leaf };
+  };
+  const WORLD_DRAG = linePath({ x: 100, y: 100 }, { x: 110, y: 110 });
+
+  it('headless: reaches the painter in the box of the painted pose', () => {
+    const { scene, leaf } = sceneWithOverride();
+    const seen: Array<Path | null | undefined> = [];
+    buildSceneViewCommands(scene, VIEW, (node, pose, view, ctx) => {
+      if (node.id === leaf) seen.push(ctx?.derivedPath);
+      return defaultDrawOne(node, pose, view, ctx);
+    });
+    expect(seen).toEqual([WORLD_DRAG]);
+  });
+
+  it('is picked where it is painted', () => {
+    const { scene, leaf } = sceneWithOverride();
+    const src = scenePickSource(scene as never);
+    expect(src.derivedPathOf?.(scene.get(leaf) as never, src.poseOf(scene.get(leaf) as never))).toEqual(WORLD_DRAG);
+  });
+});

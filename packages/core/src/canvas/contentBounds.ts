@@ -7,9 +7,9 @@ import { copiesWithin } from './copiesAbove';
 
 /**
  * The world box everything `scene` draws covers: each shown root's box, and
- * each shown container's box carried through every copy it is drawn in, so a
- * group drawing copies (`copiesFromPose`, a symmetry group's say) is framed
- * with all of them. `null` when nothing is drawn. What zoom-to-fit and a
+ * the box of each shown container's children carried through every copy it
+ * draws of them, so a group drawing copies (`copiesFromPose`, a symmetry
+ * group's say) is framed with all of them. `null` when nothing is drawn. What zoom-to-fit and a
  * minimap frame.
  *
  * `boxOf` answers a node's world box, everything under it included, or null
@@ -39,7 +39,8 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
     if (!node.copiesFromPose || flags.hidden(node) || consumed(node.id)) continue;
     const copies = copiesWithin(scene, node.id, poseOf);
     if (copies.length === 0) continue;
-    const own = gates.hidden(node) ? unionAabb(scene.childrenOf(node.id).flatMap(shown)) : boxOf(node.id);
+    // A copy carries the container's children, never its own paint, and a consuming node draws no children.
+    const own = node.consumesChildren === true ? null : unionAabb(scene.childrenOf(node.id).flatMap(shown));
     if (own) for (const m of copies) parts.push(carriedBounds(own, m));
   }
   return unionAabb(parts);
