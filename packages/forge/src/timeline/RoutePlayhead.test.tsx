@@ -65,6 +65,25 @@ describe('RoutePlayhead', () => {
     expect(a.clock.elapsed).toBe(2000);
   });
 
+  it('leaves a clock paused between whole ms where it is when the hash changes to the time it shows', () => {
+    a.clock.seek(1234.567);
+    history.replaceState(null, '', '#/a');
+    render(<RoutePlayhead />);
+    expect(location.hash).toBe('#/a?t=1.235');
+    go('#/a?t=1.235');
+    expect(a.clock.elapsed).toBe(1234.567);
+  });
+
+  it('applies a time still waiting for its span to the clock that replaces the trial\'s', () => {
+    history.replaceState(null, '', '#/a?t=8');
+    const { rerender } = render(<RoutePlayhead />);
+    const b = createClock({ duration: 10000 });
+    lab.handles = new Map([['ta', b]]);
+    rerender(<RoutePlayhead />);
+    expect(b.clock.elapsed).toBe(8000);
+    expect(location.hash).toBe('#/a?t=8');
+  });
+
   it('never writes its playhead into another story’s hash', () => {
     history.replaceState(null, '', '#/a');
     render(<RoutePlayhead />);

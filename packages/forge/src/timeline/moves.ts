@@ -14,7 +14,8 @@ export interface PlayMoves {
   setLoop(loop: boolean | number): void;
 }
 
-const speeds = new WeakMap<Clock, number>();
+/** A speed set by hand, and the declared speed it was set over: a later declared speed takes its place. */
+const speeds = new WeakMap<Clock, { speed: number; over: number }>();
 const speedChanged = createEmitter<[Clock]>();
 
 /** Calls `listener` when the speed a pause of `clock` returns to changes outside a transport. */
@@ -26,7 +27,10 @@ export function subscribeSpeed(clock: Clock, listener: () => void): () => void {
 
 /** The moves on a clock no transport works, as outside a lab: the speed a pause returns to is kept here. */
 export function ownMoves(clock: Clock): PlayMoves {
-  const speed = (): number => speeds.get(clock) ?? (Math.abs(clock.rate) || clock.speed);
+  const speed = (): number => {
+    const set = speeds.get(clock);
+    return set !== undefined && set.over === clock.speed ? set.speed : Math.abs(clock.rate) || clock.speed;
+  };
   return {
     speed,
     play() {
@@ -39,7 +43,7 @@ export function ownMoves(clock: Clock): PlayMoves {
       clock.rate = 0;
     },
     setSpeed(next) {
-      speeds.set(clock, next);
+      speeds.set(clock, { speed: next, over: clock.speed });
       if (clock.rate !== 0) clock.rate = next;
       else speedChanged.emit(clock);
     },

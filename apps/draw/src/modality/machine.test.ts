@@ -201,6 +201,23 @@ describe('soft modes with journalSoftModes off', () => {
     expect(state.n).toBe(1);
   });
 
+  it('discardMode brings back an entry the mode coalesced into and then undid without the mode\'s edit', () => {
+    const { state, history, m } = counter(() => false);
+    const add = (by: number): Op => ({ apply: () => { state.n += by; }, invert: () => add(-by) });
+    const nudge = (by: number): void => {
+      state.n += by;
+      history.recordEntry([add(by)], 'nudge', { coalesceKey: 'nudge' });
+    };
+    nudge(1);
+    m.enterMode('path-edit', { targetId: 'p' });
+    nudge(10);
+    history.undo();
+    m.discardMode();
+    expect(state.n).toBe(1);
+    history.undo();
+    expect(state.n).toBe(0);
+  });
+
   it('discardMode returns to the state at entry when the mode undid entries made before it', () => {
     const { state, m, bump, history } = counter(() => false);
     bump(1);
@@ -213,6 +230,59 @@ describe('soft modes with journalSoftModes off', () => {
     expect(state.n).toBe(3);
     history.undo();
     expect(state.n).toBe(1);
+  });
+
+  it('discardMode takes back a redo the mode made of an entry undone before it', () => {
+    const { state, m, bump, history } = counter(() => false);
+    bump(1);
+    bump(2);
+    history.undo();
+    m.enterMode('path-edit', { targetId: 'p' });
+    history.redo();
+    m.discardMode();
+    expect(state.n).toBe(1);
+    history.redo();
+    expect(state.n).toBe(3);
+  });
+
+  it('discardMode redoes the entries the mode undid, keeping them, and leaves its own edit off redo', () => {
+    const { state, m, bump, history } = counter(() => false);
+    bump(1);
+    bump(2);
+    const ids = history.entries().undo.map((e) => e.id);
+    m.enterMode('path-edit', { targetId: 'p' });
+    history.undo();
+    history.undo();
+    m.discardMode();
+    expect(history.entries().undo.map((e) => e.id)).toEqual(ids);
+    m.enterMode('path-edit', { targetId: 'p' });
+    bump(10);
+    history.undo();
+    history.undo();
+    m.discardMode();
+    expect(state.n).toBe(3);
+    expect(history.entries().undo.map((e) => e.id)).toEqual(ids);
+    expect(history.canRedo()).toBe(false);
+  });
+
+  it('discardMode brings back lost entries that share a coalesce key as one entry each', () => {
+    const state = { n: 0 };
+    let t = 0;
+    const history = createHistory(state, { now: () => t, coalesceWindowMs: 500 });
+    const add = (by: number, coalesceKey?: string): Op => ({
+      apply: () => { state.n += by; }, invert: () => add(-by, coalesceKey), ...(coalesceKey ? { coalesceKey } : {}),
+    });
+    const m = createModeMachine({ modes: DEFAULT_MODES, history, journalSoftModes: () => false });
+    history.applyOps([add(1, 'nudge')], 'nudge');
+    t = 1000;
+    history.applyOps([add(2, 'nudge')], 'nudge');
+    m.enterMode('path-edit', { targetId: 'p' });
+    history.undo();
+    history.undo();
+    history.applyOps([add(10)], 'bump');
+    m.discardMode();
+    expect(state.n).toBe(3);
+    expect(history.undoDepth()).toBe(2);
   });
 
   it('discardMode leaves nothing to redo, as it does with a journal', () => {

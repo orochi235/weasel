@@ -398,13 +398,6 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
 
 ## Selection, actions & UI panels
 
-- **(P2) [agent] Discard in the draw app's history-recording soft modes mishandles history** (2026-11-30; scour
-  area apps.draw.src.modality, D1–D4). It can leave the mode's discarded edit on the redo stack, keep edits
-  coalesced into an undone entry, leave a pre-entry entry the mode redid applied, and merge lost pre-entry entries
-  into one on reapply. One fix covers all four: rewrite Discard to replay from the entry's own ops, which needs
-  `@weasel-js/history` to expose them (`entries()` has none today). Closes when each of the four cases has a test
-  beside the modality code and passes; then rule D1–D4 fixed in skulkr.
-
 - **(P3) [agent] `PlotDataPanel` can't unset an optional color or boolean field** (ruled 2026-11-28).
   `valueControl` (`packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts`) clears a number or enum through
   `onClear`; `@weasel-js/ui`'s color and boolean controls have no unset state. The color swatch gets the same clear
@@ -565,6 +558,13 @@ in the workshop page as a lab trial with controls. A story that sets `isolate`
 renders in an iframe ("frame") instead; that path is frozen, kept for as long
 as any story needs it, and `check:forge-isolate` holds the count. It is the
 only story runner in the repo.
+
+- **(P2) [human] Should a hash change to a forge story with no `t` take a paused playhead to its start?**
+  (2026-11-30; scour area forge.timeline, D7.) Today `RoutePlayhead` leaves the clock where it stands, and
+  `timeline.test.tsx` "leaves the clock alone when the hash holds none" holds that. The scour reads it as a bug:
+  going Back to an entry with no `t` leaves the playhead paused off its start, and `toUrl` writes the old `t` back
+  into that entry. A fix was tried and reverted on `inline-spot-fixes-2` because it breaks that test. Decide which
+  rule holds; then fix or rule D7 dismissed in skulkr.
 
 - **(P3) [waiting] What holds `fseventsd` when macOS file events stop arriving is not known.** Measured
   2026-10-13 with `fseventsd` at 98% CPU and 2.6 GB: a write in a temp directory reached neither

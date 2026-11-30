@@ -196,7 +196,7 @@ describe('a story clock inside a lab', () => {
 describe("a story's moves inside a lab", () => {
   installResizeObserver();
 
-  it('marks the trial clock as worked by hand on a seek or a loop change, as the transport does', async () => {
+  it('marks the trial clock as worked by hand on a seek or a loop change that changes it, as the transport does', async () => {
     let story: StoryTimeline | null = null;
     let touched = (): boolean => false;
     function Story() {
@@ -218,11 +218,17 @@ describe("a story's moves inside a lab", () => {
         </ClockContext.Provider>
       );
     }
-    for (const move of [(t: StoryTimeline) => t.seek(400), (t: StoryTimeline) => t.setLoop(false)]) {
+    for (const move of [(t: StoryTimeline) => t.seek(400), (t: StoryTimeline) => t.setLoop(true)]) {
       const view = await renderSettled(<Lab instruments={[timed]} />, { wrapper: withIcons });
       expect(touched()).toBe(false);
       act(() => move(story!));
       expect(touched()).toBe(true);
+      view.unmount();
+    }
+    for (const move of [(t: StoryTimeline) => t.seek(t.time), (t: StoryTimeline) => t.setLoop(t.loop)]) {
+      const view = await renderSettled(<Lab instruments={[timed]} />, { wrapper: withIcons });
+      act(() => move(story!));
+      expect(touched()).toBe(false);
       view.unmount();
     }
   });

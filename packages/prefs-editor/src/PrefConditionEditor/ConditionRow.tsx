@@ -58,7 +58,8 @@ function ValueControl({ label, row, leaf, comparison, onChange }: {
     // The form's own number control: the stored number shown and typed in the leaf's unit.
     const field = prefFieldProps(leaf, {
       value: row.test[op],
-      setValue: (value) => { if (typeof value === 'number' && !Number.isNaN(value)) onChange(withValue(row, comparison, value)); },
+      // An endless end's ±Infinity is no number a condition can be written with.
+      setValue: (value) => { if (typeof value === 'number' && Number.isFinite(value)) onChange(withValue(row, comparison, value)); },
     });
     if (field?.kind === 'number') {
       // The pref's own readout and clearing are not the compared number's, which is always a number typed.
@@ -115,7 +116,8 @@ export function ConditionRow({ name, row, scope, onChange, onRemove }: Condition
         // A value sits beside its comparison, but for the options one of which it may be, which take a line of their own.
         const beside = operatorOf(comparison) !== undefined && operatorOf(comparison) !== 'in';
         return (
-          <Fragment key={comparison}>
+          // Keyed by place, so a clause whose comparison changes keeps its controls, and the focus in them.
+          <Fragment key={i}>
             {i > 0 && <span className={s.and}>and</span>}
             <Select className={beside ? s.comparison : s.comparisonAlone} aria-label={`${name} comparison${nth(i)}`} selectedKey={comparison}
               options={clauseChoices(found.leaf, clauses, i).map((c) => ({ value: c, label: COMPARISON_LABEL[c] }))}

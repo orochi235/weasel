@@ -114,29 +114,41 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
 
   const topId = (stack: readonly { id: number }[]): number | undefined => stack[stack.length - 1]?.id;
 
-  /** Return `history` to where it stood at entry: undo every entry pushed since, leaving none of them to
-   *  redo, then bring back each entry from before the mode that the mode undid. */
+  /** Return `history` to where it stood at entry: undo every entry pushed since, and any the mode redid,
+   *  leaving none it pushed to redo, then bring back each entry from before the mode that the mode undid. */
   function discardSinceEntry(): void {
-    for (let top = topId(history.entries().undo); top !== undefined && top >= firstEntryId;) {
+    const sinceEntry = (id: number): boolean => id >= firstEntryId || !entryIds.includes(id);
+    for (let top = topId(history.entries().undo); top !== undefined && sinceEntry(top);) {
       history.undo();
       const after = topId(history.entries().undo);
       if (after === top) break;
       top = after;
     }
-    const next = topId(history.entries().redo);
-    if (next !== undefined && next >= firstEntryId) history.dropRedo();
+    // `entries().redo` lists the next redo first. Drop the mode's own entries from it, stepping over the
+    // entries from before the mode that come ahead of them so they stay to redo.
+    const ahead = history.entries().redo.findIndex((e) => e.id >= firstEntryId);
+    if (ahead >= 0) {
+      for (let k = 0; k < ahead; k++) history.redo();
+      history.dropRedo();
+      for (let k = 0; k < ahead; k++) history.undo();
+    }
     restoreTopAtEntry();
     const top = topId(history.entries().undo);
     const start = top === undefined ? 0 : entryIds.indexOf(top) + 1;
     if (start === 0 && top !== undefined) return;
     for (let k = start; k < entryIds.length; k++) {
       const id = entryIds[k]!;
-      if (topId(history.entries().redo) === id) {
+      if (id === topAtEntryId && coalesced) {
+        reapplyTopAtEntry(coalesced);
+        continue;
+      }
+      if (history.entries().redo[0]?.id === id) {
         history.redo();
         continue;
       }
       const lost = undoneBeforeEntry.get(id);
       if (!lost) break;
+      history.seal();
       history.applyOps([...lost.ops], lost.label);
     }
   }
@@ -145,9 +157,15 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
    *  whose undo returns to where that entry's did. */
   function restoreTopAtEntry(): void {
     if (!coalesced || topId(history.entries().undo) !== topAtEntryId) return;
-    const { label, ops, added } = coalesced;
     history.undo();
     history.dropRedo();
+    reapplyTopAtEntry(coalesced);
+  }
+
+  /** Apply the entry on top at entry as it was before the mode coalesced into it, with it undone. Its
+   *  redo carries what the mode added, so it is applied anew rather than redone. */
+  function reapplyTopAtEntry({ label, ops, added }: NonNullable<typeof coalesced>): void {
+    history.seal();
     history.applyOps([...ops, ...added.map((op) => op.invert()).reverse()], label);
   }
 

@@ -3,7 +3,7 @@ import { useLabContext, useTrialClockHandle } from '@weasel-js/labkit';
 import { type RefObject, useEffect, useRef } from 'react';
 import { routedTrial } from '../shell/routedTrial';
 import { readRoute, useRoute } from '../shell/useRoute';
-import { readPlayheadParam, writePlayheadParam } from './playheadUrl';
+import { formatSeconds, parseSeconds, readPlayheadParam, writePlayheadParam } from './playheadUrl';
 import { shownTime } from './shown';
 import { compositeKey } from '@weasel-js/registry';
 
@@ -29,7 +29,8 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
       const t = readPlayheadParam();
       hold?.release();
       hold = null;
-      if (t === null || (clock.rate === 0 && t === shownTime(clock))) return;
+      // The URL holds the shown time rounded to the ms, so a `t` it rounds to is met.
+      if (t === null || (clock.rate === 0 && t === parseSeconds(formatSeconds(shownTime(clock))))) return;
       off?.();
       hold = holdAt(handle, t);
       if (off) off = clock.subscribe(toUrl);
@@ -62,6 +63,8 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
     window.addEventListener('hashchange', onHashChange);
     return () => {
       off?.();
+      // A `t` still waiting for its span is applied again by whatever clock takes this one's place.
+      if (hold && hold.pending() !== null && appliedRef.current === route) appliedRef.current = null;
       hold?.release();
       window.removeEventListener('hashchange', onHashChange);
     };
