@@ -36,6 +36,9 @@ export interface RowNavigationOptions<E extends HTMLElement> {
   onAction?(id: string, mods: EventModifiers): void;
   /** Cmd/Ctrl+A. */
   onSelectAll?(): void;
+  /** Which way the rows run. A `horizontal` list moves with Left and Right, and nudges with Alt+Left/Right, as its
+   *  inline direction reads them. Default `vertical`. */
+  orientation?: 'vertical' | 'horizontal';
   /** Set for a list that folds: Right opens a closed branch, then steps to its first child; Left closes an open branch, else steps to the parent. */
   tree?: RowTree;
   /** Each row's text. Set, typing moves focus to the next row whose text starts with what was typed. */
@@ -168,6 +171,7 @@ function rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go }: KeyCtx)
   };
   const shape: RowKeysShape<FocusRow> = {
     ...ROWS,
+    orientation: opts.orientation ?? 'vertical',
     ...(treeShape ? { tree: treeShape } : {}),
     selectAll: !!opts.onSelectAll,
     activate: !!opts.onAction,
@@ -194,7 +198,9 @@ function rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go }: KeyCtx)
   return (id, e) => {
     const i = rows.findIndex((r) => r.id === id);
     if (i < 0) return false;
-    const delta = nudgeOf(e);
+    const delta = opts.orientation === 'horizontal'
+      ? (inlineDirection(e.currentTarget) === 'rtl' ? nudgeOf(e, 'ArrowRight', 'ArrowLeft') : nudgeOf(e, 'ArrowLeft', 'ArrowRight'))
+      : nudgeOf(e);
     if (delta !== null && opts.onNudge) {
       if (opts.onNudge(id, delta) !== false) focusLater(id);
       return true;

@@ -1,0 +1,141 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { ItemList, type ItemListProps } from './ItemList';
+
+afterEach(() => { cleanup(); });
+
+const ROWS = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: id.toUpperCase() }));
+
+function Cut(props: Partial<ItemListProps> & { initial?: string[]; onChange?(cuts: string[]): void }) {
+  const { initial = ['c', 'e'], onChange, ...rest } = props;
+  const [cuts, setCuts] = useState<string[]>(initial);
+  return (
+    <ItemList
+      rows={ROWS}
+      selectionMode="single"
+      onAction={() => {}}
+      cuts={cuts}
+      onCutsChange={(next) => { setCuts(next); onChange?.(next); }}
+      containerProps={{ 'aria-label': 'Queue' }}
+      {...rest}
+    />
+  );
+}
+
+const order = (list: HTMLElement) => Array.from(list.children).map((el) => (
+  el.getAttribute('role') === 'separator' ? '|' : el.textContent
+)).join('');
+
+describe('ItemList cuts', () => {
+  it('draws a separator ahead of each cut row, valued by its gap and range', () => {
+    render(<Cut />);
+    const list = screen.getByRole('listbox');
+    expect(order(list)).toBe('AB|CD|EF');
+    const [first, second] = screen.getAllByRole('separator');
+    expect(first).toHaveAttribute('aria-valuenow', '2');
+    expect(first).toHaveAttribute('aria-valuemin', '1');
+    expect(first).toHaveAttribute('aria-valuemax', '3');
+    expect(second).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(first).toHaveAttribute('tabindex', '0');
+  });
+
+  it('ignores a cut on the first row', () => {
+    render(<Cut initial={['a']} />);
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  it('moves a focused cut one gap per arrow, keeping focus on it', () => {
+    const onChange = vi.fn();
+    render(<Cut onChange={onChange} />);
+    const bar = screen.getAllByRole('separator')[0]!;
+    bar.focus();
+    fireEvent.keyDown(bar, { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith(['d', 'e']);
+    expect(order(screen.getByRole('listbox'))).toBe('ABC|D|EF');
+    expect(document.activeElement).toBe(screen.getAllByRole('separator')[0]);
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a cut to the ends of its range with Home and End', () => {
+    const onChange = vi.fn();
+    render(<Cut onChange={onChange} />);
+    const bar = screen.getAllByRole('separator')[1]!;
+    fireEvent.keyDown(bar, { key: 'End' });
+    expect(onChange).toHaveBeenLastCalledWith(['c', 'f']);
+    fireEvent.keyDown(screen.getAllByRole('separator')[1]!, { key: 'Home' });
+    expect(onChange).toHaveBeenLastCalledWith(['c', 'd']);
+  });
+
+  it('holds a cut minGroup rows from its neighbor', () => {
+    const onChange = vi.fn();
+    render(<Cut initial={['c']} minGroup={2} onChange={onChange} />);
+    const bar = screen.getByRole('separator');
+    expect(bar).toHaveAttribute('aria-valuemax', '4');
+    fireEvent.keyDown(bar, { key: 'End' });
+    expect(onChange).toHaveBeenLastCalledWith(['e']);
+  });
+
+  it('removes a focused cut with Delete, and focuses the row below it', () => {
+    const onChange = vi.fn();
+    render(<Cut onChange={onChange} />);
+    fireEvent.keyDown(screen.getAllByRole('separator')[0]!, { key: 'Delete' });
+    expect(onChange).toHaveBeenLastCalledWith(['e']);
+    expect(document.activeElement).toBe(screen.getByRole('option', { name: 'C' }));
+  });
+
+  it('adds a cut above a row with Mod+Enter, and does not activate it', () => {
+    const onChange = vi.fn();
+    const onAction = vi.fn();
+    render(<Cut onChange={onChange} onAction={onAction} />);
+    const row = screen.getByRole('option', { name: 'B' });
+    fireEvent.keyDown(row, { key: 'Enter', ctrlKey: true, metaKey: true });
+    expect(onChange).toHaveBeenLastCalledWith(['c', 'e', 'b']);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('draws a label over the cut, which also names it', () => {
+    render(<Cut cutLabel={(g) => `Group ${g.index + 1}`} />);
+    const bar = screen.getByRole('separator', { name: 'Group 2' });
+    expect(bar.textContent).toBe('Group 2');
+  });
+
+  it('heads each group through renderGroup', () => {
+    render(<Cut renderGroup={(g) => `#${g.index}:${g.ids.length}`} />);
+    expect(order(screen.getByRole('listbox'))).toBe('#0:2AB|#1:2CD|#2:2EF');
+  });
+
+  it('draws fixed cuts without onCutsChange: no grip, no tab stop, no keys', () => {
+    render(<ItemList rows={ROWS} cuts={['c']} />);
+    const bar = screen.getByRole('separator');
+    expect(bar).not.toHaveAttribute('tabindex');
+    expect(bar).not.toHaveAttribute('aria-valuenow');
+    expect(bar.querySelector('svg')).toBeNull();
+  });
+
+  it('moves nothing while read-only, and keeps cuts out of the tab order while disabled', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Cut onChange={onChange} readOnly />);
+    fireEvent.keyDown(screen.getAllByRole('separator')[0]!, { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('option', { name: 'B' }), { key: 'Enter', ctrlKey: true, metaKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(<Cut onChange={onChange} disabled />);
+    expect(screen.getAllByRole('separator')[0]).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('runs a horizontal list with Left and Right, and stands its cuts upright', () => {
+    const onChange = vi.fn();
+    render(<Cut axis="x" onChange={onChange} />);
+    const list = screen.getByRole('listbox');
+    expect(list).toHaveAttribute('aria-orientation', 'horizontal');
+    const bar = screen.getAllByRole('separator')[0]!;
+    expect(bar).toHaveAttribute('aria-orientation', 'vertical');
+    fireEvent.keyDown(bar, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith(['d', 'e']);
+    const a = screen.getByRole('option', { name: 'A' });
+    a.focus();
+    fireEvent.keyDown(a, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('option', { name: 'B' }));
+  });
+});
