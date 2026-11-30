@@ -27,7 +27,11 @@ function rollupHooks(options: WeaselIconsOptions = { mode: 'app' }) {
     watched,
     transform: (code: string, id: string, c = ctx()) => handler(main!.transform).call(c, code, id),
     buildEnd: (error?: unknown, c = ctx()) => handler(main!.buildEnd).call(c, error),
-    used: (c = ctx()) => String((handler(main!.renderChunk).call(c, `JSON.parse("${'__WEASEL_ICONS__:'}")`, { fileName: 'a.js' }) as { code: string }).code),
+    /** A chunk holding `code` beside the default variant's module, once rendered. */
+    render: (code = '', c = ctx()) => {
+      const variant = String(handler(main!.load).call(c, '\0virtual:weasel-icons'));
+      return String((handler(main!.renderChunk).call(c, `${code}\n${variant}`, { fileName: 'a.js' }) as { code: string }).code);
+    },
   };
 }
 
@@ -42,7 +46,7 @@ describe('weaselIcons hooks', () => {
     expect(() => hooks.buildEnd(new Error('a syntax error elsewhere'), hooks.ctx([`${src}/hooks-b.ts`]))).not.toThrow();
     await hooks.transform(naming('fx:dot'), `${src}/hooks-b.ts`);
     hooks.buildEnd(undefined, hooks.ctx([id, `${src}/hooks-b.ts`]));
-    expect(hooks.used()).toContain('fx-dot-body');
+    expect(hooks.render()).toContain('fx-dot-body');
   });
 
   it('keeps a glyph named __proto__ in the variant a dev server serves', () => {
@@ -60,5 +64,16 @@ describe('weaselIcons hooks', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("leaves an app's own string spelled like a variant marker as written", async () => {
+    const hooks = rollupHooks();
+    const id = `${src}/hooks-a.ts`;
+    await hooks.transform(naming('fx:dot'), id);
+    hooks.buildEnd(undefined, hooks.ctx([id]));
+    const own = `console.log("__WEASEL_ICONS__:", '__WEASEL_ICONS__:nope');`;
+    const out = hooks.render(own);
+    expect(out).toContain(own);
+    expect(out).toContain('fx-dot-body');
   });
 });

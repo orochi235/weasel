@@ -10,7 +10,7 @@ import { fail, iconCatalog, tablesFrom } from './catalog.ts';
 import { collectIconRefs } from './collect.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { genFile, namespaceIn, readJson, packageDirFinder, reachableTables } from './tables.ts';
-import { MARKER, PREFIX, markedVariant, moduleFor, variantOf, type VariantFilter } from './virtual.ts';
+import { PREFIX, markedVariant, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
 export { collectIconRefs } from './collect.ts';
@@ -140,15 +140,16 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   const packageDir = packageDirFinder();
   const seenPackages = new Set<string>();
   const library = libraryAnnotations();
+  const marker = variantMarker();
   let dev = false;
   let server: ViteDevServer | undefined;
 
   // Runs after every module is transformed, so `refs` and `tables` are complete.
   function renderChunk(this: object, code: string, chunk: { fileName: string }) {
     if (!app) return library.renderChunk(code, chunk);
-    if (!code.includes('__WEASEL_ICONS__')) return null;
+    if (!code.includes(marker.tag)) return null;
     const s = new MagicString(code);
-    for (const m of code.matchAll(MARKER)) {
+    for (const m of code.matchAll(marker.pattern)) {
       const json = JSON.stringify(JSON.stringify(catalog.variant(this, markedVariant(m), dev)));
       s.overwrite(m.index!, m.index! + m[0].length, json);
     }
@@ -211,7 +212,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         const variant = variantOf(id);
         if (variant === undefined) return null;
         // JSON.parse, as a build's module does: in an object literal a glyph named __proto__ would set the prototype.
-        return dev ? `export default JSON.parse(${JSON.stringify(JSON.stringify(catalog.variant(this, variant, dev)))});` : moduleFor(variant);
+        return dev ? `export default JSON.parse(${JSON.stringify(JSON.stringify(catalog.variant(this, variant, dev)))});` : marker.moduleFor(variant);
       },
       // A failed build's module graph is partial, and its own error is the one to report.
       buildEnd(error?: unknown) {

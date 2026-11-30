@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { IconTable } from '@weasel-js/icons';
 
 export const PREFIX = 'virtual:weasel-icons';
@@ -12,15 +13,23 @@ export function variantOf(id: string): string | undefined {
 }
 
 /**
+ * How a build's variant modules mark the spot `renderChunk` fills. `tag` is unguessable, so no string an
+ * app writes is taken for a marker.
+ *
  * A string literal survives minification; an identifier would be renamed. Each code unit of the name outside
  * `[A-Za-z0-9_.-]` is written `%uXXXX`, quotes and lone surrogates included, so any name sits in any quote a
  * minifier picks and reads back whole.
  */
-export const moduleFor = (variant: string) =>
-  `export default JSON.parse("__WEASEL_ICONS__:${variant.replace(/[^\w.-]/g, (c) => `%u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}");`;
-export const MARKER = /(["'`])__WEASEL_ICONS__:([\w.%-]*)\1/g;
+export function variantMarker(tag = `__WEASEL_ICONS_${randomBytes(8).toString('hex')}__`) {
+  return {
+    tag,
+    moduleFor: (variant: string) =>
+      `export default JSON.parse("${tag}:${variant.replace(/[^\w.-]/g, (c) => `%u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}");`,
+    pattern: new RegExp(`(["'\`])${tag}:([\\w.%-]*)\\1`, 'g'),
+  };
+}
 
-/** The variant name a {@link MARKER} match names. */
+/** The variant name a marker's `pattern` match names. */
 export const markedVariant = (m: RegExpMatchArray): string =>
   m[2]!.replace(/%u([0-9a-f]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
 

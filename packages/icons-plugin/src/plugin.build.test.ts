@@ -56,7 +56,7 @@ describe('weaselIcons app mode', () => {
   it('survives minification', async () => {
     const { entry, all } = await bundle({}, { minify: true });
     expect(entry).toContain('lib-star-body');
-    expect(all).not.toContain('__WEASEL_ICONS__');
+    expect(all).not.toContain('__WEASEL_ICONS_');
   });
 
   it('builds the all variant as its own chunk with every glyph', async () => {
