@@ -3,7 +3,7 @@
   top: 0;
   left: 0;
   transform: translate(var(--lk-loupe-x), var(--lk-loupe-y));
-  // The ring sits outside the box the painters fill, centered on the aim;
+  // The ring sits outside the box a source fills, centered on the aim;
   // border-box here too, so `.lk-root`'s resets cannot squeeze that box.
   box-sizing: border-box;
   width: calc(var(--lk-loupe-width) + 2 * var(--wzl-border-w));
@@ -16,7 +16,7 @@
   pointer-events: none;
   border: var(--wzl-border-w) solid var(--wzl-border-strong);
   box-shadow: 0 2px 8px var(--wzl-shadow);
-  // A painter's ground shows through wherever it draws nothing, and a vector
+  // A source's ground shows through wherever it draws nothing, and a vector
   // lens leaves the gaps between marks transparent. This is the trial's own
   // ground, for the part of a DOM lens its stage does not reach.
   background: var(--wzl-surface-raised);

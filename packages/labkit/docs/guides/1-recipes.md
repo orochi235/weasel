@@ -528,10 +528,10 @@ const chrome: TrialContribution[] = [
 
 Groups sort by first appearance and items sort within a group by declaration
 order; `end` pushes a contribution and its group to the far end of the region.
-`suppress` drops a built-in by id — `undo`, `redo`, `loupe`, `zoom-in`,
-`zoom-out`, `actual-size`, `zoom-control`, `scale`, `fps`, `export`, `marks`,
-`settings`, `snapshot-load`, `clone`, `reset`, `snapshot`, `close` — and throws
-on an id that is not there.
+`suppress` drops a built-in by id — `undo`, `redo`, `loupe`, `eyedropper`,
+`picked-color`, `zoom-in`, `zoom-out`, `actual-size`, `zoom-control`, `scale`,
+`fps`, `export`, `marks`, `settings`, `snapshot-load`, `clone`, `reset`,
+`snapshot`, `close` — and throws on an id that is not there.
 
 Supplying `render: (ctx) => ReactNode` instead of `item` opts out of the
 region's layout. `ctx` is the

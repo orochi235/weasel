@@ -24,7 +24,7 @@ export interface LoupeBubbleProps {
 
 /**
  * The lens itself: a circle or a rectangle centered on `aim`, clipping whatever
- * a painter draws into it.
+ * a source draws into it.
  *
  * It takes no pointer events, so the pan, the wheel and anything underneath
  * keep working while it is up — and it is `aria-hidden`, since it magnifies
