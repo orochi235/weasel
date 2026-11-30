@@ -17,7 +17,7 @@ import type { SceneViewDrawOne } from '../nodeShapeTypes';
 import type { PaintBoundsFn } from '../paintCull';
 import { registerShaders } from '../registerShaders';
 import { buildSceneViewCommands } from '../sceneViewRender';
-import type { FrameInputs, FromWorker, ToWorker } from './protocol';
+import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
 import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
 import { loadFromPage } from './workerImages';
@@ -157,6 +157,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   let retried = false;
   /** Whether the last frame whose inputs failed to land has had its retry. */
   let refusedRetried = false;
+  /** Animator calls that arrived before the scene loaded, run once it has. */
+  const held: AnimationOp[] = [];
 
   /** Take in what `msg` carries and paint it. `false` when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
@@ -168,7 +170,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     else if (!refusedRetried) { refusedRetried = true; dirty(); }
     const { scene } = mirror;
     animations.at(msg.at, msg.resumed === true);
-    const failed = scene && msg.animations ? animations.run(msg.animations, scene) : [];
+    if (msg.animations) held.push(...msg.animations);
+    const failed = scene && held.length > 0 ? animations.run(held.splice(0), scene) : [];
     animations.advance();
     try {
       paint(scene);
