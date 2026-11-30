@@ -280,4 +280,14 @@ describe('resolveSchemaMenu: reading a compound leaf', () => {
     const short = rowsOf(only(resolveSchemaMenu(menu({ caps }), store({ caps: [1] }).src)));
     expect(short.filter((r) => r.kind === 'number').map((r) => (r as MenuNumberEntry).value)).toEqual([7, 8]);
   });
+
+  it('leaves a union as it is when the variant it holds is chosen again', () => {
+    const shape = leafOf<PrefUnion>({
+      kind: 'union', name: 'Shape', tag: 'kind', default: { kind: 'a', size: 1 },
+      variants: { a: leafOf<PrefObject>({ kind: 'object', name: 'A', default: { size: 1 }, children: { size: pref.number('Size', 1) } }) },
+    });
+    const { src, onChange } = store({ s: { kind: 'a', size: 7 } });
+    (rowsOf(only(resolveSchemaMenu(menu({ s: shape }), src)))[0] as MenuItemEntry).run();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

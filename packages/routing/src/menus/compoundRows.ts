@@ -154,7 +154,7 @@ export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string
 }
 
 /** A union as a submenu: its variants as radio rows, then the fields of the variant it holds. Choosing a variant
- *  writes that variant's default. */
+ *  writes that variant's default; choosing the variant it holds changes nothing. */
 export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: string, off: boolean): MenuEntry[] {
   const frozen = off || leaf.readout === true;
   const current = prefVariantOf(leaf, draw.access.values(path)) ?? prefVariantOf(leaf, leaf.default);
@@ -162,7 +162,9 @@ export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: st
   const choices = Object.entries(leaf.variants).map(([v, variant]): MenuEntry => ({
     kind: 'item', key: `${path}/${v}`, label: variant.name, checked: v === current?.[0], radio: true,
     disabled: frozen || !onChange,
-    run: onChange ? () => onChange(path, prefVariantDefault(leaf, v)) : noop,
+    run: onChange ? () => {
+      if (prefVariantOf(leaf, draw.access.values(path))?.[0] !== v) onChange(path, prefVariantDefault(leaf, v));
+    } : noop,
   }));
   if (!current) return submenu(key, leaf, choices);
   const [v, variant] = current;
