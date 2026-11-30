@@ -1,14 +1,6 @@
 import { useLatest } from '@weasel-js/core';
 import type { LoupeMode } from '@weasel-js/loupe';
-import {
-  createContext,
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-} from 'react';
+import { type ReactNode, useContext, useEffect, useMemo, useRef } from 'react';
 import { CameraContext } from '../../canvas/CameraInput';
 import { CanvasStackContext } from '../../canvas/CanvasStackContext';
 import { fromCameraView } from '../../canvas/cameraView';
@@ -22,23 +14,7 @@ import { createSceneSource, type SceneViewSource } from '../sources/sceneSource'
 import { createStackSource } from '../sources/stackSource';
 import type { LoupeRenderArgs } from '../types';
 import { useFollowed } from '../useFollowed';
-import type { LensRegions } from './lensRegions';
-
-/** The regions a lab's lenses route through, provided by the lab around its trials. */
-export const LensRegionsContext = createContext<LensRegions<unknown> | null>(null);
-
-/** Declares `sources` for the element `ref` names, while mounted inside a {@link LensRegionsContext}. */
-export function useLensRegion<C>(
-  ref: RefObject<HTMLElement | null>,
-  sources: LensSources<C> | null,
-): void {
-  const regions = useContext(LensRegionsContext) as LensRegions<C> | null;
-  useEffect(() => {
-    const el = ref.current;
-    if (!regions || !el || !sources) return;
-    return regions.register(el, sources);
-  }, [regions, ref, sources]);
-}
+import { useLensRegion } from './lensRegionContext';
 
 /** Props for `<LensRegion>`. */
 export interface LensRegionProps<TData = unknown, TLayer extends string = string, TPose = unknown> {

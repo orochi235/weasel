@@ -1,7 +1,8 @@
 import { act, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
-import { LensRegion, LensRegionsContext } from './LensRegion';
+import { LensRegion } from './LensRegion';
+import { LensRegionsContext } from './lensRegionContext';
 import { createLensRegions, type LensRegions } from './lensRegions';
 
 const request: LensSourceRequest<unknown> = {

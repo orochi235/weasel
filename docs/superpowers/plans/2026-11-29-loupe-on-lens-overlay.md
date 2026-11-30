@@ -468,11 +468,11 @@ export function createLensRegions<C>(): LensRegions<C> {
 **Files:** Modify `src/canvas/CanvasStack.tsx`. Test: add a case to `src/canvas/CanvasStack.test.tsx` (or create
 `CanvasStack.region.test.tsx` if that file is near 400 lines).
 
-- [ ] **Step 1: Failing test.** Inside a `LensRegionsContext` provider, a mounted `<CanvasStack>` registers its
+- [x] **Step 1: Failing test.** Inside a `LensRegionsContext` provider, a mounted `<CanvasStack>` registers its
   element with a `live` stack source and a `pixels` stack source. Outside one, it registers nothing.
-- [ ] **Step 2: Run.** Expected: FAIL. **Step 3: Implement** with `useLensRegion(element, sources)`. The sources are
+- [x] **Step 2: Run.** Expected: FAIL. **Step 3: Implement** with `useLensRegion(element, sources)`. The sources are
   made once per stack, with `stack: () => latest stack context value` and `onFrame` from `useFrameSchedule()`.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 8: The lab mounts the overlay, and the toolbar drives it
 
