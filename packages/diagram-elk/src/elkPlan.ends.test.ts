@@ -53,6 +53,6 @@ describe('elkPlan route ends at a node with a margin', () => {
     const plan = await elkPlan(pair({ top: 0, right: 0, bottom: 60, left: 0 }, { ports }), {
       elk: laidAs({ x: 0, y: 100 }, [{ x: 60, y: 300 }, { x: 60, y: 140 }]),
     });
-    expect(plan.ports.get('ab')?.to).toBe('s');
+    expect(plan.ports?.get('ab')?.to).toBe('s');
   });
 });

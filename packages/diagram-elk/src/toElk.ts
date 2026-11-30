@@ -241,8 +241,7 @@ function layeredIn(options: Readonly<Record<string, string>>): boolean {
  *  `org.eclipse.elk.` id or any dotted suffix of it. */
 function enumOption(options: Readonly<Record<string, string>>, key: string): string | undefined {
   const full = `.org.eclipse.elk.${key}`;
-  const id = Object.keys(options).find((k) => full.endsWith(`.${k}`));
-  return id === undefined ? undefined : options[id]!.toUpperCase();
+  return Object.entries(options).find(([k]) => full.endsWith(`.${k}`))?.[1].toUpperCase();
 }
 
 /** Whether elkjs 0.12 reads a compound node's minimum size with its axes

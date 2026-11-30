@@ -79,7 +79,7 @@ export function elkRootOptions(opts: ElkLayoutOptions = {}): Record<string, stri
   };
   // `fromElk` reads every position in the root's frame, so these are not the caller's to change.
   const forced = { 'elk.json.shapeCoords': 'ROOT', 'elk.json.edgeCoords': 'ROOT' };
-  const options = { ...derived, ...shortIds(opts.elkOptions ?? {}, [...Object.keys(derived), ...Object.keys(forced), ROUTING]), ...forced };
+  const options: Record<string, string> = { ...derived, ...shortIds(opts.elkOptions ?? {}, [...Object.keys(derived), ...Object.keys(forced), ROUTING]), ...forced };
   // A spline's bend points are Bézier control points, off the curve, and a route here is read as a polyline through them.
   if (options[ROUTING]?.toUpperCase() === 'SPLINES') {
     throw new Error('diagram-elk: `elk.edgeRouting: SPLINES` is not supported; routes are read as polylines');
