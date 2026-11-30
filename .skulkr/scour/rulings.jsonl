@@ -53,3 +53,4 @@
 {"area":"p-touch","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D1","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): give a skip reason; LBX cannot express the erase","date":"2026-11-30T23:09:31.718Z"}
 {"area":"paint-kinds","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D7","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): image and texture seeds return their own kind's paint","date":"2026-11-30T23:09:32.364Z"}
 {"area":"paint-kinds","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D13","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): lazy kinds hold a fixed slot in the kind order","date":"2026-11-30T23:09:33.019Z"}
+{"area":"prefs-editor","commit":"f5f565054f8b9c8ec08e602d602b433cd64b3f56","id":"D11","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): an exclusion leaves out the field only from the list it names","date":"2026-11-30T23:09:33.815Z"}
