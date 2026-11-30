@@ -2,6 +2,6 @@
 '@weasel-js/theme': patch
 ---
 
-`applyTheme` on a theme with an axis that was loaded as something other than an axis warns of the selected value and applies the rest of the theme, as the other axis helpers do, instead of throwing.
+`applyTheme` warns instead of throwing when the theme has an axis loaded as something other than an axis. It applies the rest of the theme, as the other axis helpers do.
 
 <!-- entry: fix -->
