@@ -110,11 +110,12 @@ export function fromDtcg(doc: DtcgDocument): Theme {
     return branch as Varying<RawToken>;
   };
 
-  const inherited = base ? themeAxes(base).mode?.default : undefined;
+  const baseMode = base ? themeAxes(base).mode : undefined;
+  const inherited = baseMode && modeNames.includes(baseMode.default) ? baseMode.default : undefined;
   const defaultMode = typeof doc.defaultMode === 'string' ? doc.defaultMode : (ext?.axes.mode?.default ?? inherited ?? (modeNames.includes('dark') || modeNames.length === 0 ? 'dark' : modeNames[0]!));
   const modeAxis: AxisDef = {
     default: defaultMode,
-    values: Object.fromEntries(modeNames.map((m) => [m, getOwn(ext?.axes.mode?.values, m) ?? {}])),
+    values: Object.fromEntries(modeNames.map((m) => [m, getOwn(ext?.axes.mode?.values, m) ?? getOwn(baseMode?.values, m) ?? {}])),
   };
   const axes: Record<string, AxisDef> = {};
   for (const [name, def] of Object.entries(ext?.axes ?? { mode: modeAxis })) {
