@@ -82,4 +82,16 @@ describe('applyTheme with weights', () => {
     expect(css()).not.toContain(blendTheme(weaselTheme, weights)['--wzl-surface']);
     el.remove();
   });
+
+  it('writes the color-scheme of the value each axis weighs most, not the selection’s', () => {
+    const el = document.createElement('div');
+    const css = (): string =>
+      (document.adoptedStyleSheets ?? []).flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)).join('\n')
+      + (document.getElementById('wzl-themes')?.textContent ?? '');
+    applyTheme(el, weaselTheme, { mode: 'dark' }, { weights: { mode: { dark: 0.1, light: 0.9 } } });
+    expect(el.getAttribute('data-wzl-mode')).toBe('dark');
+    expect(css()).toContain('color-scheme: light');
+    applyTheme(el, weaselTheme, { mode: 'dark' }, { weights: { mode: { dark: 0.9, light: 0.1 } } });
+    expect(css()).toContain('color-scheme: dark');
+  });
 });

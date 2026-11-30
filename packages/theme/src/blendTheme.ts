@@ -1,7 +1,7 @@
 import { mixRgbaWeighted, parseColor, rgbaToHex } from '@weasel-js/paint';
 import { maxOf, minOf, trimNumber } from '@weasel-js/geom';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { fullAxisChoice, type AxisChoice } from './axes.ts';
+import { fullAxisChoice, valuesOf, type AxisChoice, type AxisDefs } from './axes.ts';
 import { readCssNumber } from './cssNumber.ts';
 import { resolveTheme, themeAxes, type ResolvedTheme } from './resolveTheme.ts';
 import type { Theme } from './theme.ts';
@@ -47,6 +47,35 @@ function blend(members: readonly Weighted[]): string {
 }
 
 /**
+ * The values of `axis` that `shares` gives weight to, scaled so the heaviest is 1. An infinite share takes the whole
+ * axis, split equally with any other, as a split pref's infinite weight does (prefs' `blend.ts`).
+ */
+function sharesIn(axes: AxisDefs, axis: string, shares: Readonly<Record<string, number>>): (readonly [string, number])[] {
+  const values = valuesOf(getOwn(axes, axis));
+  const positive = Object.entries(shares).filter(([value, share]) => share > 0 && Object.hasOwn(values, value));
+  if (positive.length === 0) return [];
+  const infinite = positive.filter(([, share]) => share === Infinity);
+  const given = infinite.length > 0 ? infinite.map(([value]) => [value, 1] as const) : positive;
+  // Scaled per axis, so shares near the double range's ends neither overflow their sum nor underflow their product.
+  const most = maxOf<readonly [string, number]>(given, ([, share]) => share);
+  return given.map(([value, share]) => [value, share / most] as const);
+}
+
+/**
+ * The full selection `blendTheme(theme, weights, selection)` leans furthest toward: each weighted axis at its
+ * heaviest value, the first on a tie. What a value that cannot blend, such as `color-scheme`, follows.
+ */
+export function heaviestAxisChoice(theme: Theme, weights: AxisWeights, selection: AxisChoice = {}): AxisChoice {
+  const axes = themeAxes(theme);
+  const out: Record<string, string> = { ...fullAxisChoice(axes, selection) };
+  for (const [axis, shares] of Object.entries(weights)) {
+    const given = sharesIn(axes, axis, shares);
+    if (given.length > 0) setOwn(out, axis, given.reduce((most, g) => (g[1] > most[1] ? g : most))[0]);
+  }
+  return out;
+}
+
+/**
  * `theme` partway between values of its axes: resolved at every selection
  * `weights` gives a share to, and each token folded from what it resolved to
  * there. A color mixes in OKLCH, premultiplied by alpha as `color-mix()` mixes, and a number with one unit throughout (a bare 0 taking the others') mixes
@@ -59,17 +88,10 @@ export function blendTheme(theme: Theme, weights: AxisWeights, selection: AxisCh
   const axes = themeAxes(theme);
   let at: { selection: AxisChoice; weight: number }[] = [{ selection: fullAxisChoice(axes, selection), weight: 1 }];
   for (const [axis, shares] of Object.entries(weights)) {
-    const values = getOwn(axes, axis)?.values;
-    if (!values) continue;
-    const positive = Object.entries(shares).filter(([value, share]) => share > 0 && Object.hasOwn(values, value));
-    if (positive.length === 0) continue;
-    // An infinite share takes the whole axis, as a split pref's infinite weight does (prefs' `blend.ts`).
-    const infinite = positive.filter(([, share]) => share === Infinity);
-    const given = infinite.length > 0 ? infinite.map(([value]) => [value, 1] as const) : positive;
-    // Normalized per axis, so shares near the double range's ends neither overflow their sum nor underflow their product.
-    const most = maxOf<readonly [string, number]>(given, ([, share]) => share);
-    const total = given.reduce((t, [, share]) => t + share / most, 0);
-    at = at.flatMap((one) => given.map(([value, share]) => ({ selection: { ...one.selection, [axis]: value }, weight: one.weight * (share / most / total) })));
+    const given = sharesIn(axes, axis, shares);
+    if (given.length === 0) continue;
+    const total = given.reduce((t, [, share]) => t + share, 0);
+    at = at.flatMap((one) => given.map(([value, share]) => ({ selection: { ...one.selection, [axis]: value }, weight: one.weight * (share / total) })));
   }
   const resolved = at.map((one) => ({ tokens: resolveTheme(theme, one.selection) as Record<string, string>, weight: one.weight }));
   if (resolved.length === 1) return resolved[0]!.tokens as ResolvedTheme;
