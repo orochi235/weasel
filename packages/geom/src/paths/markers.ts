@@ -75,20 +75,24 @@ export function roundRectPath(
     [x + radius, y + height - radius, HALF_PI],
   ];
 
-  const perCorner = cornerSamples + 1;
-  const count = corners.length * perCorner;
+  // A corner whose run in from the previous corner has no length starts where
+  // that corner ended, so its first sample is dropped (pill and circle shapes).
+  const flatTop = width - 2 * radius > 0;
+  const flatSide = height - 2 * radius > 0;
+  const skipFirst = [!flatSide, !flatTop, !flatSide, !flatTop];
+  const count = corners.length * (cornerSamples + 1) - skipFirst.filter(Boolean).length;
   const cmds = new Uint8Array(count + 1);
   const coords = new Float64Array(count * 2);
   let i = 0;
-  for (const [cx, cy, start] of corners) {
-    for (let s = 0; s <= cornerSamples; s++) {
+  corners.forEach(([cx, cy, start], c) => {
+    for (let s = skipFirst[c] ? 1 : 0; s <= cornerSamples; s++) {
       const theta = start + (s / cornerSamples) * HALF_PI;
       cmds[i] = i === 0 ? PATH_M : PATH_L;
       coords[i * 2] = cx + radius * Math.cos(theta);
       coords[i * 2 + 1] = cy + radius * Math.sin(theta);
       i++;
     }
-  }
+  });
   cmds[count] = PATH_Z;
   return polygonPathFrom(cmds, coords, 'nonzero');
 }

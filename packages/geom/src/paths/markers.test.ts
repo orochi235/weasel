@@ -57,6 +57,24 @@ describe('marker builders', () => {
       expect(p.commands).toHaveLength(4 * 5 + 1);
       expect(Array.from(p.commands).filter((c) => c === PATH_M)).toHaveLength(1);
     });
+
+    function zeroLengthEdges(x: number, y: number, w: number, h: number, r: number): number {
+      const { coords } = roundRectPath(x, y, w, h, r, 4);
+      const n = coords.length / 2;
+      let zero = 0;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        if (Math.hypot(coords[j * 2]! - coords[i * 2]!, coords[j * 2 + 1]! - coords[i * 2 + 1]!) < 1e-9) zero++;
+      }
+      return zero;
+    }
+
+    it('writes no zero-length edge where a side has no straight run', () => {
+      expect(zeroLengthEdges(0, 0, 40, 20, 10)).toBe(0);
+      expect(zeroLengthEdges(0, 0, 20, 40, 10)).toBe(0);
+      expect(zeroLengthEdges(0.1, 0.3, 20, 20, 10)).toBe(0);
+      expect(roundRectPath(0, 0, 20, 20, 10, 4).commands).toHaveLength(16 + 1);
+    });
   });
 });
 
