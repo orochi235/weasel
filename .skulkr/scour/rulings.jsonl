@@ -5,3 +5,4 @@
 {"area":"forge.timeline","commit":"c06d1893cb74ebf02786bb0bb58d4425d1b41691","id":"D1","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 0e5849a3a5","date":"2026-11-30T21:24:23.053Z"}
 {"area":"forge.timeline","commit":"c06d1893cb74ebf02786bb0bb58d4425d1b41691","id":"D2","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel e7efae616a","date":"2026-11-30T21:24:23.399Z"}
 {"area":"paint-kinds","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D11","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel fc071f30ea","date":"2026-11-30T21:24:23.691Z"}
+{"area":"paint-kinds","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D14","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 33a32cd9c4","date":"2026-11-30T21:24:23.961Z"}
