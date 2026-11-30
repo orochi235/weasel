@@ -328,7 +328,7 @@ function usePointPick<TData, TLayer extends string, TPose>(args: {
             x: (world.x - camera.x) * camera.scale.x, y: (world.y - camera.y) * camera.scale.y,
           };
           const hits = pixelPickEvery(read, scenePickIds(scene), screen, pickTolerancePx, paintOrderOf(scene));
-          if (hits) return reachableHits(scene, hits);
+          if (hits) return reachableHits(scene, hits, { alphaOf, layerIsPainted });
         }
       }
       const viewAlpha = view?.alphaOf ?? alphaOf;
@@ -358,9 +358,14 @@ function usePointPick<TData, TLayer extends string, TPose>(args: {
 }
 
 /** `hits` less what the shape walk passes over and an id frame cannot know: a locked node, one
- *  that is not pickable, and one on an annotation layer. */
-function reachableHits<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>, hits: string[]): string[] {
-  const src = scenePickSource(scene);
+ *  that is not pickable, one on an annotation layer, and one the surface's gates hide or fade to nothing. */
+function reachableHits<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, hits: string[], gates: ViewPickGates,
+): string[] {
+  const src = scenePickSource(scene, {
+    ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),
+    ...(gates.layerIsPainted ? { layerIsPainted: gates.layerIsPainted } : {}),
+  });
   return hits.filter((id) => {
     const node = scene.get(asNodeId(id));
     return node !== undefined && passesPickGates(src, node as unknown as PickCandidate<TPose>);

@@ -67,6 +67,7 @@ function harness(opts: {
   front?: { locked?: boolean; pickable?: boolean; layer?: 'default' | 'notes' };
   /** Mount under a view registry, as a `<SceneCanvas>` is. */
   views?: boolean;
+  alphaOf?: (id: string) => number;
 }) {
   const view = opts.view ?? { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const { result } = renderHook(() => {
@@ -82,6 +83,7 @@ function harness(opts: {
       getView: () => view,
       readIds: () => read,
       ...(opts.interactive ? { isPointerInteractive: opts.interactive } : {}),
+      ...(opts.alphaOf ? { alphaOf: opts.alphaOf } : {}),
     });
   }, opts.views ? { wrapper: ({ children }: { children: ReactNode }) => <ViewRegistryProvider>{children}</ViewRegistryProvider> } : {});
   const pick = (x: number, y: number, asked?: PickView) => result.current.pickEvery({ x, y }, asked);
@@ -137,6 +139,11 @@ describe("useScenePickers, geometry.picking: 'pixels'", () => {
     const paint: [string, Rect][] = [['back', { x: 0, y: 0, width: 100, height: 100 }], ['front', { x: 0, y: 0, width: 100, height: 100 }]];
     expect(harness({ paint, front: { locked: true } })(50, 50)).toEqual(['back']);
     expect(harness({ paint, front: { pickable: false } })(50, 50)).toEqual(['back']);
+  });
+
+  it('passes over a node the canvas paints at alpha 0, as the shape walk does', () => {
+    const paint: [string, Rect][] = [['back', { x: 0, y: 0, width: 100, height: 100 }], ['front', { x: 0, y: 0, width: 100, height: 100 }]];
+    expect(harness({ paint, alphaOf: (id) => (id === 'front' ? 0 : 1) })(50, 50)).toEqual(['back']);
   });
 
   it('passes through a node on an annotation layer, as the shape walk does', () => {
