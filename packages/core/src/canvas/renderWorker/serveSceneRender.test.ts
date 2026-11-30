@@ -53,6 +53,16 @@ describe('hostSceneRender', () => {
     expect(out).toContainEqual({ type: 'error', message: expect.stringMatching(/nope/) });
   });
 
+  it('runs animator calls that arrived before the scene loaded once it has', () => {
+    const played = vi.fn();
+    const { send, frame, out } = host({ glow: () => { played(); } });
+    send({ type: 'frame', id: 99, at: { time: 0 }, scene: { removed: ['x'] }, animations: [{ op: 'play', id: 1, key: 'glow' }] });
+    expect(out).toContainEqual({ type: 'drawn', id: 99, lost: true });
+    expect(played).not.toHaveBeenCalled();
+    frame();
+    expect(played).toHaveBeenCalledTimes(1);
+  });
+
   it('reports every animator call in a frame that failed, not only the first', () => {
     const { frame, out } = host();
     frame({ animations: [{ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'gone' }] });
