@@ -79,6 +79,20 @@ describe('buildSceneLayer resolving a derived path off a bare adapter', () => {
     expect(bare).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
     expect(bare).toEqual(derivedFor(adapter, (n) => adapter.getPose(n.id)));
   });
+
+  it('reads a dependency where it is drawn when nodes carry no parent and the adapter has no getParent', () => {
+    const adapter = composingAdapter();
+    const unparented: HierarchicalAdapter<N, Pose> = {
+      ...adapter,
+      getNode: (id) => {
+        const n = adapter.getNode(id);
+        if (n === undefined) return undefined;
+        const { parent: _parent, ...rest } = n;
+        return rest as N;
+      },
+    };
+    expect(derivedFor(unparented, (n) => adapter.getPose(n.id))).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
+  });
 });
 
 describe('buildSceneLayer under a rotated container', () => {

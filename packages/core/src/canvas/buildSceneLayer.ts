@@ -10,8 +10,7 @@ import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath';
 import { withoutInheritedFrame } from './derivedPath';
-import { composeWorldPose, type PoseAdapter } from 'core/scene/composeFrame';
-import { definesFrame } from 'core/scene/effectivePose';
+import { composedReads } from './adapterWorldPose';
 import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { Rect } from '@weasel-js/geom';
 import { debugSinkFrom } from './drawEnvelope';
@@ -146,27 +145,13 @@ function withAdapterDerivedPaths<TNode extends { id: string }, TPose>(
 /** What deriving reads of `adapter` when `toPose` says where each node is: the local pose, which a
  *  composing adapter folds up the parent chain as the walk does, so a dependency is read where it is drawn. */
 function toPoseReads<TNode extends { id: string }, TPose>(
-  adapter: HierarchicalAdapter<TNode, TPose> & { getParent?(id: string): string | null },
+  adapter: HierarchicalAdapter<TNode, TPose>,
   toPose: (obj: TNode) => TPose,
 ): DerivingAdapter<TPose> {
-  const getPose = (id: string): TPose => {
+  return composedReads(adapter, (id) => {
     const obj = adapter.getNode(id);
     return obj ? toPose(obj) : adapter.getPose(id);
-  };
-  const reads = { getNode: (id: string) => adapter.getNode(id), getPose, getChildren: (id: string | null) => adapter.getChildren(id) };
-  const compose = adapter.composePose?.bind(adapter);
-  if (compose === undefined) return reads;
-  const frames: PoseAdapter<TPose> = {
-    getPose,
-    getParent: (id) => adapter.getParent?.(id)
-      ?? (adapter.getNode(id) as { parent?: string | null } | undefined)?.parent ?? null,
-    definesFrame: (id) => {
-      const obj = adapter.getNode(id);
-      return obj === undefined || definesFrame(obj as never);
-    },
-    ...(adapter.childFrame ? { childFrame: adapter.childFrame.bind(adapter) } : {}),
-  };
-  return { ...reads, getWorldPose: (id) => composeWorldPose(frames, id, compose) };
+  });
 }
 
 /**
