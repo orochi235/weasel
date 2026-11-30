@@ -141,7 +141,7 @@ export function UnitField(props: UnitFieldProps) {
     <div className={fieldRootClass({ orientation, width, fit: s.fit, className: sized })} {...(invalid ? { 'data-invalid': '' } : {})}>
       {own.labelId !== undefined && <label id={own.labelId} htmlFor={field.id} className={f.label}>{label}</label>}
       <UnitFieldBody {...body} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} hold={hold} />
-      {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(shown) ? '' : String(shown)} />}
+      {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(shown) ? '' : String(shown)} disabled={hold.access.state === 'disabled'} />}
       <NativeFieldFoot ids={own} description={description} error={errorMessage} />
     </div>,
   );
