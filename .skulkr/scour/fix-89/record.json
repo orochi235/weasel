@@ -1,0 +1,52 @@
+{
+ "run": 89,
+ "area": "ui.components.NumberField",
+ "commit": "df2f1e13a798d2acc35ba32a3862c5cd828d6e85",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T17:53:53.526Z",
+ "batches": [
+  {
+   "n": 2,
+   "on": "df2f1e13a798d2acc35ba32a3862c5cd828d6e85",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/NumberField/NumberField.module.css",
+      "packages/ui/src/components/NumberField/NumberField.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "**[D4] Held-disabled NumberField dims its steppers twice (scour):** fixed ac7ecdfe68. The opacity reset that keeps steppers from dimming a second time now also covers a field disabled with a `disabledReason` (the `data-held='disabled'` case). It also turns off the stepper's own disabled filter, which was being applied on top of the frame's.",
+     "sha": "ac7ecdfe68"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour89-ui.components.NumberField-b2",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1115,
+     "total": 1115
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.645386,
+   "minutes": 15.759216666666667
+  }
+ ],
+ "finished": "2026-11-30T18:20:32.120Z",
+ "relanded": "2026-11-30T18:36:53.015Z"
+}

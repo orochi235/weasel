@@ -24,6 +24,116 @@
    "at": "2026-11-27T00:29:49.158Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0769472,
+   "minutes": 2.5557166666666666,
+   "at": "2026-11-29T01:47:43.533Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.1588376,
+   "minutes": 2.752366666666667,
+   "at": "2026-11-29T01:50:28.973Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9605024,
+   "minutes": 3.256266666666667,
+   "at": "2026-11-29T01:53:44.574Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8653966000000001,
+   "minutes": 2.7401833333333334,
+   "at": "2026-11-29T01:56:29.307Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8276000000000001,
+   "minutes": 2.8092166666666665,
+   "at": "2026-11-29T01:59:18.138Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6576930000000001,
+   "minutes": 2.2986333333333335,
+   "at": "2026-11-29T02:01:36.395Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.7638482000000002,
+   "minutes": 2.3095,
+   "at": "2026-11-29T02:03:55.199Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.8362718,
+   "minutes": 2.5420833333333337,
+   "at": "2026-11-29T02:06:28.166Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.7722294,
+   "minutes": 2.420866666666667,
+   "at": "2026-11-29T02:08:53.646Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.8549597999999999,
+   "minutes": 2.4932,
+   "at": "2026-11-29T02:11:23.429Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -41,11 +151,21 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    6,
+    9,
+    11
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     4,
+     6,
+     9,
+     11
     ]
    }
   },
@@ -70,7 +190,410 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "onClear fires for a field that began empty once an onInput preview has filled value",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:97 (leave)",
+   "severity": "medium",
+   "scenario": "UnitField at `value=NaN` with `onInput` wired to the caller's state (as the `onInput` doc invites) and `onClear` set. Type `5`: `onInput(5)`, and the caller re-renders with `value=5`. Delete back to empty and blur. `leave` tests `!Number.isNaN(value)`, which is now the preview 5, so `onClear()` runs. The `onClear` doc says it is \"Not called ... for a field that showed no value to begin with\". The test should be against `began` (`typing.current?.from`), the value typing started from. Today the caller gets \"unset\" for a value it never had, and gets no `onInput(NaN)`/`onCancel` that would drop the preview.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "line",
+   "cause": "tests live `value` instead of where typing began",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A held-disabled NumberField dims its steppers twice",
+   "where": "packages/ui/src/components/NumberField/NumberField.module.css:75 (.frame[data-disabled] .stepper:disabled)",
+   "severity": "low",
+   "scenario": "`<NumberField disabled disabledReason=\"…\">`. `racHold` turns this into React Aria `isReadOnly` plus `data-held=\"disabled\"` on the root, not `isDisabled`. The frame dims to 0.5 through Field.module.css's `.field:is([data-disabled], [data-held='disabled']) .frame`. React Aria disables the read-only field's increment and decrement buttons, so `.stepper:disabled` gives them opacity 0.4 as well. The opacity-1 reset only matches `.frame[data-disabled]`, and React Aria's Group carries `data-disabled` only under `isDisabled`. So the steppers show at 0.2, against the rule's own comment (\"A disabled field dims at its frame, steppers included\"). A plain `disabled` NumberField, and UnitField (whose frame takes `data-disabled` for any disabled state), are unaffected.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.module.css",
+    "packages/ui/src/components/NumberField/NumberField.tsx"
+   ],
+   "size": "line",
+   "cause": "the reset selector misses the `data-held='disabled'` path",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The wheel steps once per wheel event, so a trackpad swipe takes dozens of steps",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:252 (useWheelSteps)",
+   "severity": "medium",
+   "scenario": "with the UnitField focused, a short two-finger swipe on a macOS trackpad fires many `wheel` events, each with a small `deltaY`. Each one with `deltaY !== 0` calls `spin`, so a slight swipe moves the value by 30 or more steps and commits each through `onChange`. The prop doc describes \"a wheel notch\" adding one step, and that holds only for a notched mouse in line mode. Nothing adds up `deltaY` or honors `deltaMode`.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "no delta accumulation per step",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    8,
+    11
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5,
+     6,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "UnitField steps on modified Home/End/arrow keys, so Shift+Home/Shift+End jump the value to a bound instead of selecting text",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:132 (fieldKey)",
+   "severity": "medium",
+   "scenario": "a `UnitField` with `minValue={0}` showing `25`, focused. The user presses Shift+Home to select the text, or Cmd/Ctrl+ArrowUp to move the caret. `fieldKey` passes `e.key` to `spin` with no modifier check, so `spinKey('Home', …)` returns the min, `onChange(0)` commits, and the default (selection) is prevented. React Aria's `NumberField`, which `NumberField` wraps, leaves a key with Ctrl/Meta/Shift/Alt held to the browser, so the two number fields in this folder answer the same key two ways. Expected: a modified key keeps its text-editing meaning.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "function",
+   "cause": "no modifier guard before spin",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A held UnitField stepper keeps repeating after the window loses focus mid-hold",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:54 (Stepper)",
+   "severity": "medium",
+   "scenario": "the user holds the mouse down on ▲ in a field with no `maxValue`, then Cmd+Tabs away (or a system dialog takes focus) before releasing. The release goes to another window, so `pointerup` never reaches the button, and `pointerleave` fires only if the pointer later moves over the page. `createStepRepeat` stops only on `stop()` or when `spent` says the key is at a bound, so the value keeps climbing every 60 ms, committing `onChange` each time, until the pointer comes back. Expected: the hold ends on window blur (or the button takes pointer capture and listens for `lostpointercapture`).",
+   "fix": [
+    "packages/ui/src/components/NumberField/Steppers.tsx",
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "release only via element pointer events",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Stepper labels are hard-coded English, overriding React Aria's localized ones",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:104 (NumberField); packages/ui/src/components/NumberField/Steppers.tsx:28 (Steppers)",
+   "severity": "low",
+   "scenario": "a `NumberField` under `<I18nProvider locale=\"de-DE\">` (or a `UnitField` with `locale=\"fr-FR\"`, which already formats its number in French). React Aria gives the increment/decrement slots localized labels that name the field (\"Erhöhen Breite\"). The explicit `aria-label=\"Increment\"` replaces them, so a screen reader announces English \"Increment\"/\"Decrement\" with no field name in every locale. `UnitField`'s own steppers have the same fixed English labels.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx",
+    "packages/ui/src/components/NumberField/Steppers.tsx"
+   ],
+   "size": "function",
+   "cause": "literal English aria-labels",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    8,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3,
+     6,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "After an idle settle, Escape no longer reverts what was typed, contrary to the docs",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:56 (useUnitTyping, idle settle)",
+   "severity": "medium",
+   "scenario": "`UnitField` at `12`, with the default `settleWhenIdle` (the kit's `SETTLE_WHEN_IDLE` is `true`). The user types `50`, pauses for 800 ms, then presses Escape. The idle settle has already called `onChange(50)` and reset `typing.current` to `{ from: 50, sent: false }`, so `leave` → `commitTyped(NaN)` does nothing and the field stays at 50. `UnitField`'s doc (\"reverts on Escape\") and `onInput`'s (\"Typing that ends in Escape … sends the value it began from\") both promise the 12. Either the docs say Escape reverts only what has not settled yet, or the settle keeps the pre-typing value to restore.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "idle settle overwrites typing origin",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "UnitField takes `ref` as a plain prop, which React 18 strips, though the package's peer range allows React 18",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:96 (UnitFieldProps.ref / UnitField)",
+   "severity": "low",
+   "scenario": "under React 18 (`peerDependencies.react: \">=18\"`), `<UnitField ref={r} />` hands nothing to `useObjectRef(ref)`, since React 18 does not pass `ref` to a function component, so `r.current` stays null and the doc's \"Receives the `<input>`, to move focus to it\" fails silently (with a dev warning). NumberField uses `forwardRef` for this reason; UnitField should too, or the peer range should say 19.",
+   "size": "function",
+   "cause": "ref-as-prop needs React 19",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A draft typed before the field becomes refusing (disabled/read-only) still commits on blur or idle settle",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:93 (leave) and :56 (idle settle)",
+   "severity": "low",
+   "scenario": "type `40` into a UnitField and, before blur, have its hold switch to disabled or read-only (the node is locked, or a `readOnly` scope wraps it). `spin` and `spent` refuse while `disabled`, but `leave` and the idle settle never check it, so blur (or the 800 ms pause) still calls `onChange(40)` on a field that now refuses input. They should drop the draft, as Escape does, when `disabled`.",
+   "size": "function",
+   "cause": "commit paths skip the disabled check",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "UnitField's required only sets aria-required, so a form submits it empty, unlike NumberField",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:201 (UnitFieldBody, aria-required)",
+   "severity": "low",
+   "scenario": "put `<UnitField required name=\"w\" value={NaN} …/>` in a `<form>` and submit. The visible input gets only `aria-required`, and the submitted `<input type=\"hidden\">` cannot be required, so the form submits `w=` with no validation message. `NumberField required` becomes React Aria's `isRequired`, which uses native validation by default, and blocks the submit. `FieldStateProps.required` promises \"A value is needed before the form submits\", so the two fields answer the same prop differently.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "required only announced, not enforced",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Wheel events arriving before the field re-renders all step from the same stale value, so steps are lost",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:177 (UnitFieldBody, latestSpin/latestSpent effect); useUnitTyping.ts:59 (from)",
+   "severity": "medium",
+   "scenario": "a free-spinning mouse wheel or a fast trackpad sends several wheel events within one frame. `spin` computes `from()` from the `value` prop captured in the render whose closure `latestSpin` holds; the native listener's `onChange(next)` schedules the parent's re-render (continuous priority, not sync), and `latestSpin.current` is only replaced in a passive effect after that render commits. Every event until then computes the same `next` from the same old value and calls `onChange(next)` again, so three notches move one step. The step should start from the last value this field sent (e.g. held in a ref updated by `spin`), not only the prop.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "step base read from stale prop closure",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Stepping a mixed UnitField sets every value to one absolute number instead of offsetting each",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:59 (from / stepStart) and :60 (spin)",
+   "severity": "medium",
+   "scenario": "a field with `mixed` and `onOffset`, standing for widths 10 and 30. ArrowUp, the wheel or a stepper: `value` is NaN, so `stepStart` returns 0, `spinKey` gives 1, and `spin` calls `onChange(1)` — both widths become 1. The field already routes relative input (`+=1`) to `onOffset` for exactly this case; an arrow/stepper/wheel step is a relative move by `±step` and should go to `onOffset(±step)` when the field is mixed and `onOffset` is given (Home/End stay absolute).",
+   "size": "function",
+   "cause": "mixed step starts from 0 and commits absolute",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A ctrl+wheel trackpad pinch over a focused UnitField steps the value and blocks page zoom",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:247 (useWheelSteps)",
+   "severity": "low",
+   "scenario": "with the field focused, a pinch on a macOS trackpad arrives as `wheel` events with `ctrlKey: true` (the kit treats these as pinch elsewhere, unruled.md 2026-11-13 minimap). The listener ignores `ctrlKey`, steps the value on each event and calls `preventDefault`, so the user's zoom gesture edits the number instead. It should leave ctrl-wheel alone.",
+   "size": "line",
+   "cause": "no ctrlKey check",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "claude": [
+     6,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A UnitField unmounted mid-typing neither withdraws its onInput preview nor commits its draft, so the preview value is left in place",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:48 (useUnitTyping)",
+   "severity": "low",
+   "scenario": "a caller previews `onInput` values into its model (the documented use); the person types `80` in a panel field, then the panel unmounts the field (selection changes by keyboard shortcut, a tab switch, the panel closes) before blur/Enter. Commit and revert live only in `leave`, reached through the input's `onBlur`, and React does not deliver a blur for an element it is removing; there is no unmount cleanup, so the caller is left holding the uncommitted preview with neither `onChange` nor `onInput(from)`/`onCancel`. Should be: unmount either commits or reverts what `onInput` sent.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "function",
+   "cause": "no unmount path for a pending draft",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A UnitField's hidden form input submits the string \"Infinity\" when the value is endless",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:159 (UnitField, hidden input)",
+   "severity": "low",
+   "scenario": "`<UnitField name=\"w\" endless=… />` holding `Infinity` (typed, or stepped past the bound) submits `w=Infinity` via `String(shown)`. The prop's docs promise \"a plain number in the unit the field shows\". The output is not a number that a typical server-side number parser accepts, and nothing documents it.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "String() of a non-finite value",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "inputMode=\"decimal\" gives touch keyboards no minus sign, so negative values and +=/-= offsets cannot be typed",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:209 (UnitFieldBody input)",
+   "severity": "low",
+   "scenario": "On iOS Safari, `inputmode=\"decimal\"` shows a keypad of digits and a decimal separator only. In a UnitField with `minValue={-100}`, or one documented to take `-=2mm` offsets and unit suffixes such as `mm` from `accepts`, a person on a phone cannot type `-5`, `+=5` or `12mm`. That leaves the field's own reason to exist, typed units, unreachable on that platform. Expected: an input mode that offers those characters, e.g. `text`, at least whenever `accepts`, an `onOffset` handler or a negative bound is present.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "input mode too narrow for the grammar the field reads",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
   }
  ],
- "lines": 891
+ "lines": 891,
+ "spotTried": [
+  "D4"
+ ]
 }
