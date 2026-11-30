@@ -158,3 +158,10 @@ describe('generated manifest.ts', () => {
     }
   });
 });
+
+describe('generated manifest', () => {
+  it('gives every color-mix percentage one type', () => {
+    const types = new Set(TOKEN_MANIFEST.filter((t) => /^[\d.]+%$/.test(t.defaultValue)).map((t) => t.type));
+    expect([...types]).toEqual(['number']);
+  });
+});

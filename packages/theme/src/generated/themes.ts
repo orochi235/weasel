@@ -2280,12 +2280,12 @@ export const THEME_SOURCES: Readonly<Record<string, ThemeDefinition>> = {
         "by": "mode",
         "dark": {
           "value": "40%",
-          "type": "dimension",
+          "type": "number",
           "description": "Proportion of accent-fg in a range track, as a color-mix percentage — not a color. Mixed into a real property, never into another custom property. Higher in dark mode, where a light tint of the accent sinks into the surface."
         },
         "light": {
           "value": "18%",
-          "type": "dimension",
+          "type": "number",
           "description": "Proportion of accent-fg in a range track, as a color-mix percentage — not a color."
         }
       },
@@ -2293,12 +2293,12 @@ export const THEME_SOURCES: Readonly<Record<string, ThemeDefinition>> = {
         "by": "mode",
         "dark": {
           "value": "100%",
-          "type": "dimension",
+          "type": "number",
           "description": "Proportion of accent-fg in a range thumb, as a color-mix percentage — not a color. Solid in dark mode."
         },
         "light": {
           "value": "70%",
-          "type": "dimension",
+          "type": "number",
           "description": "Proportion of accent-fg in a range thumb, as a color-mix percentage — not a color."
         }
       },
@@ -3558,12 +3558,12 @@ export const BAKED_THEMES: Readonly<Record<string, BakedTheme>> = {
       "slider-track-mix": {
         "by": "mode",
         "dark": {
-          "type": "dimension",
+          "type": "number",
           "value": "40%",
           "description": "Proportion of accent-fg in a range track, as a color-mix percentage — not a color. Mixed into a real property, never into another custom property. Higher in dark mode, where a light tint of the accent sinks into the surface."
         },
         "light": {
-          "type": "dimension",
+          "type": "number",
           "value": "18%",
           "description": "Proportion of accent-fg in a range track, as a color-mix percentage — not a color."
         }
@@ -3571,12 +3571,12 @@ export const BAKED_THEMES: Readonly<Record<string, BakedTheme>> = {
       "slider-thumb-mix": {
         "by": "mode",
         "dark": {
-          "type": "dimension",
+          "type": "number",
           "value": "100%",
           "description": "Proportion of accent-fg in a range thumb, as a color-mix percentage — not a color. Solid in dark mode."
         },
         "light": {
-          "type": "dimension",
+          "type": "number",
           "value": "70%",
           "description": "Proportion of accent-fg in a range thumb, as a color-mix percentage — not a color."
         }
