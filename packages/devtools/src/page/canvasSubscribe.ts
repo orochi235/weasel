@@ -1,0 +1,74 @@
+/** How a canvas root hears its canvas change, through an inspection that may publish after the canvas attaches. */
+import type { CanvasExtensionApi, CanvasInspection, ContributionDepReader } from '@weasel-js/core';
+import type { DevtoolsArea } from './protocol';
+
+/**
+ * Run `use` on the canvas's inspection while it is published, again on each that replaces it, until the
+ * returned stop. `use` returns its own teardown. `onReplace` runs when a later inspection takes the place
+ * of none or of another.
+ */
+export function bindInspection(
+  deps: ContributionDepReader,
+  use: (inspection: CanvasInspection) => () => void,
+  onReplace?: () => void,
+): () => void {
+  let bound: CanvasInspection | undefined;
+  let off: (() => void) | null = null;
+  const sync = (): void => {
+    const next = deps.get('inspection');
+    if (next === bound) return;
+    off?.();
+    bound = next;
+    off = next ? use(next) : null;
+    onReplace?.();
+  };
+  const next = deps.get('inspection');
+  bound = next;
+  off = next ? use(next) : null;
+  const offDeps = deps.subscribe?.(sync);
+  return () => {
+    offDeps?.();
+    off?.();
+    off = null;
+  };
+}
+
+/** What `get-registry` reports of the dep registry, as one comparable string; null for one that cannot list itself. */
+function depListingKey(deps: ReturnType<CanvasInspection['deps']>): string | null {
+  return deps.list?.().map((d) => `${d.name}:${d.depth}:${d.stacked}`).join('\u0000') ?? null;
+}
+
+/** Hear `inspection`'s changes as devtools areas. Returns the unsubscribe. */
+function subscribeInspection(i: CanvasInspection, listener: (area: DevtoolsArea) => void): () => void {
+  const actions = i.actions(), registry = i.deps();
+  // The dep registry also notifies when a source's value changes, as every selection does; only the listing is
+  // ours. A registry that cannot list itself never announces a listing change.
+  let listed = depListingKey(registry);
+  const onDeps = (): void => {
+    const next = depListingKey(registry);
+    if (next === listed) return;
+    listed = next;
+    listener('registry');
+  };
+  const offs = [
+    i.subscribe(listener),
+    actions?.subscribe(() => listener('registry')),
+    registry.subscribe?.(onDeps),
+  ];
+  return () => { for (const off of offs) off?.(); };
+}
+
+/** Hear a canvas's view, and its inspection's changes while one is published. Returns the unsubscribe. */
+export function subscribeCanvas(
+  api: CanvasExtensionApi,
+  deps: ContributionDepReader,
+  listener: (area: DevtoolsArea) => void,
+): () => void {
+  const offView = api.subscribeView(() => listener('view'));
+  // Another inspection answers the tools and the registry differently.
+  const offInspection = bindInspection(deps, (i) => subscribeInspection(i, listener), () => {
+    listener('tool');
+    listener('registry');
+  });
+  return () => { offView(); offInspection(); };
+}

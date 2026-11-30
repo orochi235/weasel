@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { CanvasExtensionApi, CanvasInspection, ContributionDepReader } from '@weasel-js/core';
+import { createDispatchTrace } from '@weasel-js/routing';
+import { createScene } from '@weasel-js/core';
 import { canvasRoot } from './attach';
 
 type Listeners<T extends unknown[] = []> = Set<(...args: T) => void>;
@@ -37,6 +39,41 @@ function canvas(opts: { inspection?: boolean } = {}) {
     moveView() { for (const l of [...viewListeners]) l(); },
   };
 }
+
+const mark = { kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} } as const;
+
+describe('a root over a canvas that publishes its inspection after it attaches', () => {
+  it('hears view changes before the inspection, and the inspection\'s changes once it publishes', () => {
+    const t = canvas();
+    const heard: string[] = [];
+    const off = t.root.subscribe((area) => heard.push(area));
+    t.moveView();
+    expect(heard).toEqual(['view']);
+    t.publish('inspection', t.inspection);
+    heard.length = 0;
+    t.emit('tool');
+    expect(heard).toContain('tool');
+    off();
+  });
+
+  it('follows a scene swap and a republished trace', () => {
+    const t = canvas();
+    const release = t.root.source.trace.watch();
+    const releaseHistory = t.root.source.history!.watch();
+    t.publish('inspection', t.inspection);
+    const trace = createDispatchTrace(10, false);
+    t.publish('dispatchTrace', trace);
+    expect(trace.recording()).toBe(true);
+    const scene = createScene({ systemLayers: [{ id: 'main' }] });
+    t.publish('scene', scene);
+    t.emit('scene');
+    scene.add(mark);
+    expect(t.root.source.history!.since(0).entries).toHaveLength(1);
+    release();
+    releaseHistory();
+    t.stop();
+  });
+});
 
 describe('a root over a canvas whose dep registry cannot list itself', () => {
   it('announces no registry change when a dep value changes', () => {
