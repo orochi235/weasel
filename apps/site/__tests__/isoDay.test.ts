@@ -32,3 +32,12 @@ describe('a date that does not parse', () => {
     expect(ageOf('not a date', Date.parse('2026-11-19T12:00:00Z'))).toBeUndefined();
   });
 });
+
+describe('today', () => {
+  it('is the UTC day isoDay gives, not the last 24 hours', () => {
+    const now = Date.parse('2026-11-29T10:00:00Z');
+    expect(isoDay('2026-11-28T23:00:00Z')).toBe('2026-11-28');
+    expect(ageOf('2026-11-28T23:00:00Z', now)).toBe('1d ago');
+    expect(ageOf('2026-11-29T00:30:00Z', now)).toBe('today');
+  });
+});
