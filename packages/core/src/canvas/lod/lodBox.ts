@@ -34,5 +34,5 @@ export function paintLodBox(
   return nodeMemo(node, SLOT, pose, (): DrawCommand[] => {
     const fill = commandFill(boxFillOf(node, inherited), box);
     return [{ kind: 'path', path: { kind: 'rect', x: box.x, y: box.y, width: box.width, height: box.height }, ...(fill ? { fill } : {}) }];
-  });
+  }, inherited);
 }
