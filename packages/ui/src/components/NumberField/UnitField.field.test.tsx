@@ -104,3 +104,20 @@ describe('UnitField, as NumberField', () => {
     expect(screen.getByRole('spinbutton')).toHaveAttribute('aria-required', 'true');
   });
 });
+
+describe('UnitField, keys with a modifier', () => {
+  it.each([
+    ['Shift+Home', { key: 'Home', shiftKey: true }],
+    ['Shift+End', { key: 'End', shiftKey: true }],
+    ['Ctrl+ArrowUp', { key: 'ArrowUp', ctrlKey: true }],
+    ['Meta+ArrowDown', { key: 'ArrowDown', metaKey: true }],
+    ['Alt+PageUp', { key: 'PageUp', altKey: true }],
+  ])('leaves %s to the text, as NumberField does', (_, init) => {
+    const onChange = vi.fn();
+    render(<UnitField label="Width" minValue={0} maxValue={100} value={25} onChange={onChange} />);
+    const field = screen.getByRole('spinbutton');
+    field.focus();
+    expect(fireEvent.keyDown(field, init)).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

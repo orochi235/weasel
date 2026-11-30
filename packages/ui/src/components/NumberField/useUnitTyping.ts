@@ -124,7 +124,8 @@ function commitTyped(
   }
 }
 
-/** Enter commits, Escape cancels, and an arrow steps; an input method's keys are its own. */
+/** Enter commits, Escape cancels, and an unmodified arrow steps; an input method's keys, and a step key
+ *  with a modifier held, keep their text-editing meaning, as React Aria's spin button leaves them. */
 function fieldKey(e: KeyboardEvent<HTMLInputElement>, canceled: RefObject<boolean>, spin: (key: string) => boolean): void {
   if (imeKey(e.nativeEvent)) return;
   if (e.key === 'Enter') {
@@ -132,7 +133,7 @@ function fieldKey(e: KeyboardEvent<HTMLInputElement>, canceled: RefObject<boolea
   } else if (e.key === 'Escape') {
     canceled.current = true;
     e.currentTarget.blur();
-  } else if (spin(e.key)) {
+  } else if (!(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) && spin(e.key)) {
     e.preventDefault();
   }
 }
