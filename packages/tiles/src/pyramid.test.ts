@@ -353,6 +353,34 @@ describe('TilePyramid deferred bakes', () => {
     expect(arrived.pending).toBeGreaterThan(0);
   });
 
+  it('marks a tile stale when an edit lands after its bake was out so long the pyramid stopped tracking it', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0, minCount: 1,
+    });
+    const many: TileBudget = { ms: Infinity, tiles: 1000, clock: () => 0 };
+    const v = view(10, 10, 1, 100, 100);
+    pyramid.run(v, 0, () => null, many);
+    for (let i = 1; i <= 8; i++) pyramid.run(view(i * 100_000, 0, 1, 100, 100), i * 16, () => null, many);
+    pyramid.dirty([20, 20, 30, 30]);
+    pyramid.run(v, 200, () => 1, many);
+    expect(pyramid.cache.get(scheme.idOf({ z: 1, x: 0, y: 0 }))?.stale).toBe(true);
+  });
+
+  it('takes a second untracked arrival after the same edit as fresh, so a rebake settles', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0, minCount: 1,
+    });
+    const many: TileBudget = { ms: Infinity, tiles: 1000, clock: () => 0 };
+    const v = view(10, 10, 1, 100, 100);
+    pyramid.run(v, 0, () => null, many);
+    for (let i = 1; i <= 8; i++) pyramid.run(view(i * 100_000, 0, 1, 100, 100), i * 16, () => null, many);
+    pyramid.dirty([20, 20, 30, 30]);
+    let frame = pyramid.run(v, 200, () => 1, many);
+    for (let i = 1; i < 5 && frame.pending > 0; i++) frame = pyramid.run(v, 200 + 16 * i, () => 1, many);
+    expect(frame.pending).toBe(0);
+    expect(pyramid.cache.get(scheme.idOf({ z: 1, x: 0, y: 0 }))?.stale).toBe(false);
+  });
+
   it('keeps a deferred bake fresh when no edit meets it', () => {
     const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
       scheme, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
