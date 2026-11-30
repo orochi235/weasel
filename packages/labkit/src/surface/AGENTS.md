@@ -20,6 +20,7 @@ than a few 3D tiles have to share one surface.
 | `useTiledSurface.ts` | Dirty set, rAF coalescing, DPR, re-tile clears |
 | `shadowScrolls.ts` | Re-measures on a scroll inside a shadow root holding a tile, which never reaches the document |
 | `useElementWatch.ts` | Re-measures on a tile or the container resizing, and on a tile moving with nothing resizing |
+| `observeLater.ts` | Starts a `ResizeObserver` watch from the next task, never inside another observer's delivery |
 | `SurfaceContext.ts` | Carries the handle down |
 | `useSurfaceTile.ts` | `useSurfaceTile(id)`, `useTileId(id)`, `useSurface()`, `useSurfaceOptional()` |
 

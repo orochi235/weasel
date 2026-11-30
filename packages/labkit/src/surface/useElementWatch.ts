@@ -1,9 +1,11 @@
 import { watchElementMove } from '@weasel-js/react';
 import { useCallback, useEffect, useRef } from 'react';
+import { observeLater } from './observeLater';
 
 interface Watched {
   el: HTMLElement;
   moves: boolean;
+  unobserve?: () => void;
   unwatchMove?: () => void;
 }
 
@@ -20,13 +22,15 @@ export function useElementWatch(onChange: () => void): {
 
   const start = useCallback(
     (w: Watched) => {
-      observer.current?.observe(w.el);
-      if (w.moves && observer.current) w.unwatchMove = watchElementMove(w.el, onChange);
+      if (!observer.current) return;
+      w.unobserve = observeLater(observer.current, w.el);
+      if (w.moves) w.unwatchMove = watchElementMove(w.el, onChange);
     },
     [onChange],
   );
   const stop = useCallback((w: Watched) => {
-    observer.current?.unobserve(w.el);
+    w.unobserve?.();
+    w.unobserve = undefined;
     w.unwatchMove?.();
     w.unwatchMove = undefined;
   }, []);

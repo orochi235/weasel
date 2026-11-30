@@ -1,6 +1,7 @@
 import { watchColorScheme } from '@weasel-js/react';
 import { useEffect } from 'react';
 import { useLabContext } from '../../lab/LabContext';
+import { observeLater } from '../../surface/observeLater';
 
 /** A source whose attached lenses can be told to look again at what lies under them. */
 export interface Remeasurable {
@@ -48,7 +49,7 @@ export function useLensRemeasure(
             if (seen) moved();
             seen = true;
           });
-    resized?.observe(body);
+    const unobserve = resized ? observeLater(resized, body) : null;
     // A host takes no pointer while `data-pending`, so a hit test skips it; a new story's host is only found once that
     // attribute goes, after the trials have already changed. The host can sit above the lab, as a workshop's does.
     const unveiled =
@@ -62,6 +63,7 @@ export function useLensRemeasure(
       view.removeEventListener('scroll', moved, { capture: true });
       view.removeEventListener('resize', moved);
       unwatchScheme();
+      unobserve?.();
       resized?.disconnect();
       unveiled?.disconnect();
     };
