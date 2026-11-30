@@ -28,6 +28,10 @@
   color: var(--wzl-fg-subtle);
 }
 
+/* Inline-block: `min-width` on an inline box does nothing. */
 .readout {
+  display: inline-block;
   min-width: 3ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
