@@ -26,6 +26,15 @@ describe('debugSnapshotArgs', () => {
     expect(seen[0]).toMatchObject({ scale: 2, pixelScale: 4 });
   });
 
+  it('draws annotation layers when `annotations` is given as undefined', () => {
+    const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const args = debugSnapshotArgs({
+      scene, drawOne: () => [], debug: createDebugSink({}).snapshot(), config: {},
+      view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, size: { width: 4, height: 4 }, annotations: undefined,
+    });
+    expect(args.annotations).toBe(true);
+  });
+
   it('refuses a pixel ratio that is not a positive number', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const args = (pixelRatio: number) => ({

@@ -47,11 +47,11 @@ export function renderDebugSnapshot<TData, TLayer extends string, TPose>(
 export function debugSnapshotArgs<TData, TLayer extends string, TPose>(
   args: RenderDebugSnapshotArgs<TData, TLayer, TPose>,
 ): RenderSceneToPixelsArgs<TData, TLayer, TPose> {
-  const { view, size, debug, config, pixelRatio = 1, ...rest } = args;
+  const { view, size, debug, config, pixelRatio = 1, annotations = true, ...rest } = args;
   const overlay = buildDebugOverlayCommands(debug, config, view, size);
   return {
-    annotations: true,
     ...rest,
+    annotations,
     sourceRect: viewportWorldRect(view, size),
     camera: view,
     scale: { x: view.scale.x * pixelRatio, y: view.scale.y * pixelRatio },
