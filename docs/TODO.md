@@ -726,20 +726,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P1) [agent] Branch `inline-spot-fixes` fails three checks of `npm run test:fleet` and can't merge** (2026-11-30).
-  It holds 12 scour defect fixes, one commit each with a `Defect:` trailer. The lint, typecheck and `paintKinds.ts`
-  size failures are fixed on the branch; three remain:
-  - check:size: `buildSceneTree` (`packages/core/src/canvas/buildSceneTree.ts`) is 121 lines, limit 120, after
-    9109815624 added the `drawn` parameter to `visitBelow`. Trim it; `--update` never raises an entry.
-  - `packages/svg/src/smilBinder.test.tsx` "svgClipBinder": 3 tests read the rest value at `at(1000)`, the clip's
-    end, where they expect the end value. Probably 89300b3620 ("hold a paused timeline at its end until it plays")
-    changed what the binder sees at the end; decide whether that fix or the binder is wrong.
-  - `apps/site/demos/__tests__/PinWarpSolverLabDemo.test.tsx` "swaps the shape and its pins" renders an empty body.
-    No branch commit touches it; run it alone on `main` and on the branch to tell a flake from a real failure.
-  Closes when `npm run test:fleet` passes from the worktree and the branch merges. After that, skulkr rules each
-  fixed defect, plus core.canvas.part1_2 D4 and paint-kinds D12, which were already fixed on `main`, with
-  `skulkr scour rule <area> <ids> fixed --in "weasel <sha>" --tenant weasel`.
-
 - **(P3) [agent] The vitest module cache keeps an importer built against a re-pointed package link** (2026-11-26).
   In a worktree whose `node_modules/@msb235/blits` symlink was moved from one blits checkout's `src` to another's,
   `packages/clock/src/clock.ts` kept loading the old target's modules until `.vitest-cache` was deleted. A test file
