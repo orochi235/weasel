@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { DrawCanvas } from '@weasel-js/core';
-import { starPath } from '@weasel-js/geom';
-import { commandPaint, type DrawCommand } from '@weasel-js/renderer';
+import { DrawCanvas, type Path } from '@weasel-js/core';
+import { starPath, type Rect } from '@weasel-js/geom';
+import { commandFill, type DrawCommand } from '@weasel-js/renderer';
 import type { Paint } from '@weasel-js/paint';
 import { getPaintKind } from '@weasel-js/paint-kinds';
 import { usePaintKind, usePaintKinds } from '@weasel-js/paint-kinds/react';
@@ -18,10 +18,13 @@ const STAR_BOX = { x: 256, y: 26, width: 208, height: 208 };
 
 /** A square and a star, each filled with `paint` laid over its own box. */
 function swatches(paint: Paint): DrawCommand[] {
-  const fill = (box: typeof SQUARE) => commandPaint(paint, box) ?? undefined;
+  const swatch = (path: Path, box: Rect): DrawCommand => {
+    const fill = commandFill({ paint }, box);
+    return fill ? { kind: 'path', path, fill } : { kind: 'path', path };
+  };
   return [
-    { kind: 'path', path: { kind: 'rect', ...SQUARE }, fill: { paint: fill(SQUARE) } },
-    { kind: 'path', path: starPath({ x: 360, y: 130 }, 104, 5, 46, -Math.PI / 2), fill: { paint: fill(STAR_BOX) } },
+    swatch({ kind: 'rect', ...SQUARE }, SQUARE),
+    swatch(starPath({ x: 360, y: 130 }, 104, 5, 46, -Math.PI / 2), STAR_BOX),
   ];
 }
 
