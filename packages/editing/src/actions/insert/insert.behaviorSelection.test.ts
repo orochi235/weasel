@@ -27,7 +27,7 @@ describe('insert: a behavior that answers with a selection', () => {
   });
 });
 
-describe('insert: a behavior whose onStart throws', () => {
+describe('insert: a press whose setup throws', () => {
   it('puts the selection back and ends the start\'s snap session', () => {
     let sel: string[] = ['a'];
     const operands = { get: () => sel, clear: () => { sel = []; }, set: (next: readonly string[]) => { sel = [...next]; } };
@@ -44,6 +44,36 @@ describe('insert: a behavior whose onStart throws', () => {
     if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
     const invoker = insertAction.invoker;
     expect(() => invoker.start(ctx, { params: { kind: 'rect' }, behaviors: [throws] })).toThrow('boom');
+    expect(sel).toEqual(['a']);
+    expect(open).toBe(0);
+  });
+
+  it('puts the selection back when picking the parent throws', () => {
+    let sel: string[] = ['a'];
+    const operands = { get: () => sel, clear: () => { sel = []; }, set: (next: readonly string[]) => { sel = [...next]; } };
+    const ctx = { world: { x: 0, y: 0 }, screen: { x: 0, y: 0 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      deps: { insert: { commit: () => 'n' as NodeId }, operands, insertInto: { get: () => { throw new Error('boom'); } } } } as unknown as InvocationCtx;
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const invoker = insertAction.invoker;
+    expect(() => invoker.start(ctx, { params: { kind: 'rect' } })).toThrow('boom');
+    expect(sel).toEqual(['a']);
+  });
+
+  it('puts the selection back and ends the snap session when the snap throws', () => {
+    let sel: string[] = ['a'];
+    const operands = { get: () => sel, clear: () => { sel = []; }, set: (next: readonly string[]) => { sel = [...next]; } };
+    let open = 0;
+    const snap = {
+      begin: () => {
+        open++;
+        return { at: () => { throw new Error('boom'); }, angle: (theta: number) => ({ theta, marks: [] }), end: () => { open--; } };
+      },
+    };
+    const ctx = { world: { x: 0, y: 0 }, screen: { x: 0, y: 0 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      deps: { insert: { commit: () => 'n' as NodeId }, operands, snap } } as unknown as InvocationCtx;
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const invoker = insertAction.invoker;
+    expect(() => invoker.start(ctx, { params: { kind: 'rect' } })).toThrow('boom');
     expect(sel).toEqual(['a']);
     expect(open).toBe(0);
   });

@@ -87,7 +87,6 @@ export function beginInsert(
 ): { session: InsertSession; readers: GestureReaders; frame: InsertFrame } | null {
   const dep = ctx.deps.insert;
   if (!dep) return null;
-  const scene = ctx.deps.scene;
 
   // Starting a draw retires any prior selection — the lingering halo
   // around an unrelated node while the user is drawing a new shape is
@@ -101,43 +100,14 @@ export function beginInsert(
     selection.set([]);
   }
 
-  const { insertInto, canDropInto } = ctx.deps;
-  const parentAt = (p: InsertPoint) => insertParent(scene, insertInto?.get(), canDropInto, p);
-  const site = { x: ctx.world.x, y: ctx.world.y };
-  const place: InsertPlace = { site, parent: parentAt(site), parentAt };
-  const constrain = () => (insertKind(resolveParams(opts?.params)) === 'line' ? { step: SNAP_ANGLE_STEP } : undefined);
-  const snap = createSpanSnap(ctx.deps.snap, constrain, () => (place.parent === null ? {} : { parent: place.parent }));
-  const behaviors = (opts?.behaviors ?? []) as InsertBehavior<unknown>[];
-  const readers = gestureReaders(ctx.deps);
-  const origin = snap.start({ x: ctx.world.x, y: ctx.world.y }, snapMods(ctx)).point;
-  const gestureCtx: GestureContext<unknown> = {
-    draggedIds: [GESTURE_KEY],
-    origin: new Map<string, unknown>([[GESTURE_KEY, origin]]),
-    current: new Map<string, unknown>([[GESTURE_KEY, origin]]),
-    snap: null,
-    modifiers: { ...ctx.modifiers },
-    pointer: pointerStateOf(ctx.world, ctx),
-    view: readers.view(),
-    plane: readers.plane(),
-    kitSettings: readers.kitSettings,
-    // With no scene the `insert` dep mints the node itself, and no adapter exists to hand over.
-    adapter: (scene
-      ? moveGestureAdapter(scene, undefined, operandMethods(selection))
-      : undefined) as unknown as GestureContext<unknown>['adapter'],
-    scratch: {},
-  };
+  let start: ReturnType<typeof pressStart>;
   try {
-    for (const b of behaviors) b.onStart?.(gestureCtx);
+    start = pressStart(ctx, opts, selection);
   } catch (err) {
-    snap.close();
     restoreSelection({ priorSelection, selection });
     throw err;
   }
-  // A snap target in range outranks a behavior's own snapping.
-  if (snap.startHeld()) gestureCtx.origin.set(GESTURE_KEY, origin);
-  const startPoint = gestureCtx.origin.get(GESTURE_KEY) as InsertPoint;
-  snap.anchor(startPoint);
-  const startShift = { x: startPoint.x - origin.x, y: startPoint.y - origin.y };
+  const { place, snap, behaviors, readers, gestureCtx, startPoint, startShift } = start;
 
   const session: InsertSession = {
     dep,
@@ -159,4 +129,51 @@ export function beginInsert(
     shaped: { start: startPoint, current: startPoint },
   };
   return { session, readers, frame };
+}
+
+/** Pick the insert's container, snap its start, and run each behavior's
+ *  `onStart`. A throw closes the snap session it opened. */
+function pressStart(
+  ctx: InvocationCtx<InsertParams>,
+  opts: BindingOptions<Partial<InsertParams>> | undefined,
+  selection: OperandsDep | undefined,
+) {
+  const scene = ctx.deps.scene;
+  const { insertInto, canDropInto } = ctx.deps;
+  const parentAt = (p: InsertPoint) => insertParent(scene, insertInto?.get(), canDropInto, p);
+  const site = { x: ctx.world.x, y: ctx.world.y };
+  const place: InsertPlace = { site, parent: parentAt(site), parentAt };
+  const constrain = () => (insertKind(resolveParams(opts?.params)) === 'line' ? { step: SNAP_ANGLE_STEP } : undefined);
+  const snap = createSpanSnap(ctx.deps.snap, constrain, () => (place.parent === null ? {} : { parent: place.parent }));
+  try {
+    const behaviors = (opts?.behaviors ?? []) as InsertBehavior<unknown>[];
+    const readers = gestureReaders(ctx.deps);
+    const origin = snap.start({ x: ctx.world.x, y: ctx.world.y }, snapMods(ctx)).point;
+    const gestureCtx: GestureContext<unknown> = {
+      draggedIds: [GESTURE_KEY],
+      origin: new Map<string, unknown>([[GESTURE_KEY, origin]]),
+      current: new Map<string, unknown>([[GESTURE_KEY, origin]]),
+      snap: null,
+      modifiers: { ...ctx.modifiers },
+      pointer: pointerStateOf(ctx.world, ctx),
+      view: readers.view(),
+      plane: readers.plane(),
+      kitSettings: readers.kitSettings,
+      // With no scene the `insert` dep mints the node itself, and no adapter exists to hand over.
+      adapter: (scene
+        ? moveGestureAdapter(scene, undefined, operandMethods(selection))
+        : undefined) as unknown as GestureContext<unknown>['adapter'],
+      scratch: {},
+    };
+    for (const b of behaviors) b.onStart?.(gestureCtx);
+    // A snap target in range outranks a behavior's own snapping.
+    if (snap.startHeld()) gestureCtx.origin.set(GESTURE_KEY, origin);
+    const startPoint = gestureCtx.origin.get(GESTURE_KEY) as InsertPoint;
+    snap.anchor(startPoint);
+    const startShift = { x: startPoint.x - origin.x, y: startPoint.y - origin.y };
+    return { place, snap, behaviors, readers, gestureCtx, startPoint, startShift };
+  } catch (err) {
+    snap.close();
+    throw err;
+  }
 }
