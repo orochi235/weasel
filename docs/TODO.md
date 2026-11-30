@@ -698,13 +698,6 @@ these entries are what is left of them.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
   on 2027-01-01 with none, delete it.
 
-- **(P2) [agent] Gradient stops blend straight alpha, so a ramp to `transparent` grays in the middle**
-  (ruled 2026-11-28: blend premultiplied, as CSS and canvas 2D do). `sampleResolvedStops`
-  (`packages/paint/src/gradient.ts`) lerps straight RGBA, and the GL ramp atlas, the preview and PDF shading
-  (`packages/pdf/src/shading.ts`) all sample through it, so they change together. PDF interpolates color apart from
-  its soft mask, so its export gives a fully transparent stop its neighbor's color. Closes when `#f00` → `transparent`
-  samples `rgba(255, 0, 0, 0.5)` at its midpoint on canvas and in PDF, with tests beside both samplers.
-
 - **(P2) [agent] WebGPU premultiplies a bitmap uploaded with `premultiply: false`** (ruled 2026-11-28:
   `premultiply: false` means straight texels on both backends). WebGL honors it (`glResources.ts`); WebGPU's `upload`
   (`wgpuResources.ts`) passes `premultipliedAlpha: data.premultiply` to `copyExternalImageToTexture`, which

@@ -1,5 +1,5 @@
 import { type GlMat3, PATH_L, PATH_M, PATH_Z, type Path } from '@weasel-js/geom';
-import type { CommandPaint, GradStop } from '@weasel-js/paint';
+import { type CommandPaint, type GradStop, resolveGradientStops, sampleResolvedStops } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { describe, expect, it } from 'vitest';
 import { latin1 } from './latin1';
@@ -174,6 +174,57 @@ describe('paintShading', () => {
     expect(s).toContain('/ColorSpace /DeviceGray');
     expect(s).toContain('/C0 [0] /C1 [1]');
     expect(content).toMatch(/W\nn\n\/GS\d+ gs\n\/Sh1 sh\n/);
+  });
+
+  it('keeps a fade to transparent its neighbor color, so the midpoint is half-transparent red', async () => {
+    const { s } = await render([
+      filled({
+        kind: 'linear-gradient',
+        from: { x: 0, y: 0 },
+        to: { x: 10, y: 0 },
+        units: 'local',
+        stops: [
+          { offset: 0, color: '#ff0000' },
+          { offset: 1, color: 'transparent' },
+        ],
+      }),
+    ]);
+    expect(s).toContain('/C0 [1 0 0] /C1 [1 0 0]');
+    expect(s).toContain('/C0 [1] /C1 [0]');
+    expect(s).not.toContain('/C1 [0 0 0]');
+  });
+
+  it('splits a transparent stop between two colors into each neighbor color', async () => {
+    const { s } = await render([
+      filled({
+        kind: 'linear-gradient',
+        from: { x: 0, y: 0 },
+        to: { x: 10, y: 0 },
+        units: 'local',
+        stops: [
+          { offset: 0, color: '#ff0000' },
+          { offset: 0.5, color: 'transparent' },
+          { offset: 1, color: '#0000ff' },
+        ],
+      }),
+    ]);
+    expect(s).toContain('/C0 [1 0 0] /C1 [1 0 0]');
+    expect(s).toContain('/C0 [0 0 1] /C1 [0 0 1]');
+    expect(s).toContain('/Bounds [0.5]');
+  });
+
+  it('samples a span between two partial alphas along the premultiplied blend', async () => {
+    const stops: GradStop[] = [
+      { offset: 0, color: 'rgba(255, 0, 0, 1)' },
+      { offset: 1, color: 'rgba(0, 0, 255, 0.25)' },
+    ];
+    const { s } = await render([
+      filled({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, units: 'local', stops }),
+    ]);
+    const colors = [...s.matchAll(/\/C0 \[([\d.]+) ([\d.]+) ([\d.]+)\]/g)].map((m) => m.slice(1).map(Number));
+    expect(colors).toHaveLength(16);
+    const mid = sampleResolvedStops(resolveGradientStops(stops), 0.5);
+    colors[8].forEach((c, i) => expect(c).toBeCloseTo(mid[i], 2));
   });
 
   it('folds a uniform stop alpha into ca instead of a mask', async () => {
