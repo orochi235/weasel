@@ -2,6 +2,7 @@ import MagicString, { type SourceMap } from 'magic-string';
 import { qualify } from '../../icons/src/names.ts';
 import { parseModule } from './parse.ts';
 import { unshadowedUses } from './scope.ts';
+import { walk } from './walk.ts';
 
 const ICONS_GEN = /icons\.gen(?:\.[cm]?[jt]sx?)?$/;
 const NAME = /^[^'"`\s\\]+$/;
@@ -73,6 +74,12 @@ export function rewriteIconCalls(
       if (nameOf(spec.imported) === 'icon') locals.set(spec.local.name, namespace);
     }
   }
+  walk(parsed.program, {
+    ImportExpression(node) {
+      const source = literalArg([node.source as unknown as Node]);
+      if (source !== undefined && fromGen({ value: source })) unfollowed('dynamic import');
+    },
+  });
   for (const node of parsed.program.body) {
     const local =
       node.type === 'ExportNamedDeclaration' && !node.source && node.exportKind !== 'type'

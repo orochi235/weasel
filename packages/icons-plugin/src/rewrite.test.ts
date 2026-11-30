@@ -62,6 +62,12 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warned(`import g from './icons.gen';\ng('x');\n`)).toMatch(/w\.ts.*default import/);
   });
 
+  it('warns on a dynamic import, at any depth', () => {
+    expect(warned(`const { icon } = await import('./icons.gen');\nicon('undo');\n`)).toMatch(/w\.ts.*dynamic import/);
+    expect(warned(`async function f() { return (await import(\`./icons.gen\`)).icon('x'); }\n`)).toMatch(/w\.ts.*dynamic import/);
+    expect(warned(`const m = import('./other');\n// icons.gen\n`)).toBe('');
+  });
+
   it('warns on a re-export of icon, from the module or through a local', () => {
     expect(warned(`export { icon } from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
     expect(warned(`export * from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
