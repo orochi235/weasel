@@ -45,6 +45,16 @@ const root = () => createDevtoolsRoot({
 const api = { element: null, getView: () => null, subscribeView: () => () => {}, getDebug: () => null } as unknown as CanvasExtensionApi;
 const deps: ContributionDepReader = { get: () => undefined };
 
+/** Let what a test posted arrive before the next test: jsdom delivers posts in order. */
+async function drain(): Promise<void> {
+  const mark = {};
+  await new Promise<void>((resolve) => {
+    const listen = (e: MessageEvent) => { if (e.data === mark) { window.removeEventListener('message', listen); resolve(); } };
+    window.addEventListener('message', listen);
+    window.postMessage(mark, '*');
+  });
+}
+
 describe('the devtools hook', () => {
   it('serves the later of two window panels, telling the earlier, and keeps it when the earlier says bye', async () => {
     const hook = installDevtoolsHook()!;
@@ -59,13 +69,74 @@ describe('the devtools hook', () => {
     await expect(b.request(r.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: null });
     b.close();
     off();
-    // The root-removed this posts is still queued (jsdom delivers posts in order); let it arrive before the next test.
-    const mark = {};
-    await new Promise<void>((resolve) => {
-      const listen = (e: MessageEvent) => { if (e.data === mark) { window.removeEventListener('message', listen); resolve(); } };
-      window.addEventListener('message', listen);
-      window.postMessage(mark, '*');
-    });
+    await drain();
+  });
+
+  it('keeps serving its window panel through a yo in another protocol, which it refuses', async () => {
+    const hook = installDevtoolsHook()!;
+    const r = root();
+    const off = hook.register(r);
+    const a = connectDevtools(createWindowPanelTransport());
+    await vi.waitFor(() => expect(a.state().status).toBe('connected'));
+    const foreign = createWindowPanelTransport();
+    const heard: PageMessage[] = [];
+    const stop = foreign.onMessage((m) => heard.push(m));
+    foreign.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL + 1, session: 'foreign' });
+    await vi.waitFor(() => expect(heard).toEqual([expect.objectContaining({ type: 'error', session: 'foreign', message: expect.stringMatching(/protocol mismatch/) })]));
+    await expect(a.request(r.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: null });
+    expect(a.state().status).toBe('connected');
+    stop(); a.close(); off();
+    await drain();
+  });
+
+  it('tells a window panel with no session that another replaced it', async () => {
+    const hook = installDevtoolsHook()!;
+    const off = hook.register(root());
+    const panel = createWindowPanelTransport();
+    const heard: PageMessage[] = [];
+    const stop = panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    await vi.waitFor(() => expect(heard).toHaveLength(3));
+    expect(heard.map((m) => m.type)).toEqual(['sup', 'error', 'sup']);
+    expect(heard[1]).toMatchObject({ requestId: null, message: /another devtools panel/ });
+    panel.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL });
+    stop(); off();
+    await drain();
+  });
+
+  it('does not tell a window panel it was replaced when its own session says yo again', async () => {
+    const hook = installDevtoolsHook()!;
+    const off = hook.register(root());
+    const panel = createWindowPanelTransport();
+    const heard: PageMessage[] = [];
+    const stop = panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    await drain();
+    expect(heard.map((m) => m.type)).toEqual(['sup', 'sup']);
+    panel.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    stop(); off();
+    await drain();
+  });
+
+  it('reports the changes of a root registered under an id another root held', () => {
+    const hook = createDevtoolsHook({ schedule: (f) => f() });
+    const first = root();
+    hook.register(first);
+    const { page, panel } = createInPageTransports();
+    hook.connect(page);
+    const heard: PageMessage[] = [];
+    panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    const second = { ...root(), id: first.id };
+    hook.register(second);
+    heard.length = 0;
+    second.notify('selection');
+    expect(heard).toContainEqual(expect.objectContaining({ type: 'changed', rootId: first.id }));
   });
 
   it('stops listening to a transport once its panel says bye', () => {

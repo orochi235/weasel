@@ -12,6 +12,7 @@ const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((s) => ty
 const isRequestId = (v: unknown): v is number => Number.isSafeInteger(v);
 const optional = (v: unknown, is: (v: unknown) => boolean): boolean => v === undefined || is(v);
 const isNumber = (v: unknown): boolean => typeof v === 'number';
+const isCursor = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) >= 0;
 const isString = (v: unknown): boolean => typeof v === 'string';
 const isOverlays = (v: unknown): boolean => isFields(v)
   && Object.entries(v).every(([k, on]) => (DEBUG_FEATURES as readonly string[]).includes(k) && typeof on === 'boolean');
@@ -35,8 +36,8 @@ export function isPanelMessage(m: unknown): m is PanelMessage {
     case 'get-state':
     case 'get-frame':
     case 'get-registry': return true;
-    case 'get-trace': return isNumber(m.cursor) && optional(m.coordCursor, isNumber);
-    case 'get-history': return isNumber(m.cursor) && optional(m.historyEntries, (v) => typeof v === 'boolean');
+    case 'get-trace': return isCursor(m.cursor) && optional(m.coordCursor, isCursor);
+    case 'get-history': return isCursor(m.cursor) && optional(m.historyEntries, (v) => typeof v === 'boolean');
     case 'select':
     case 'highlight': return isStrings(m.ids);
     case 'set-tool': return m.toolId === null || typeof m.toolId === 'string';

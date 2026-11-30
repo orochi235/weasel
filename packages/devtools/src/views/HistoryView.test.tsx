@@ -14,7 +14,7 @@ const step = (op: string): DevtoolsHistoryRecord => ({
   step: 'push',
   entryCount: 1,
   opCount: 1,
-  entries: [{ id: 1, label: '', opCount: 1, ops: [{ kind: op, targets: [], summary: null }] }],
+  entries: [{ id: '1', label: '', opCount: 1, ops: [{ kind: op, targets: [], summary: null }] }],
   position: { index: 1, total: 1 },
 });
 
@@ -150,7 +150,7 @@ describe('<HistoryView>', () => {
     const request = page.client.request.bind(page.client);
     page.client.request = (async (...args: Parameters<typeof request>) => ({
       ...((await request(...args)) as DevtoolsHistorySlice),
-      historyEntries: [{ id: 1, label: '' }],
+      historyEntries: [{ id: '1', label: '' }],
     })) as typeof request;
     renderWithIcons(<HistoryView client={page.client} rootId="r" />);
     act(() => page.push(step('kit:unlabeled')));
@@ -188,7 +188,7 @@ describe('<HistoryView>', () => {
     const page = fakePage();
     page.push({
       ts: 1000, step: 'goto', entryCount: 3, opCount: 9,
-      entries: [{ id: 1, label: 'a', opCount: 7, ops: [{ kind: 'kit:set', targets: [], summary: null }] }],
+      entries: [{ id: '1', label: 'a', opCount: 7, ops: [{ kind: 'kit:set', targets: [], summary: null }] }],
       position: { index: 0, total: 3 },
     });
     renderWithIcons(<HistoryView client={page.client} rootId="r" />);

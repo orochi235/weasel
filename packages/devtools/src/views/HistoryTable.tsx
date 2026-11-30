@@ -14,7 +14,7 @@ const DISPLAY_LIMIT = 100;
 interface StepRow { id: string; step: DevtoolsHistoryRecord }
 
 /** How the tab names an entry: its label, or its id when it has none. */
-export const entryName = (entry: { id: number | string; label: string }): string => entry.label || `#${entry.id}`;
+export const entryName = (entry: { id: string; label: string }): string => entry.label || `#${entry.id}`;
 
 const expandable = ({ step }: StepRow): boolean => step.entries.length > 0;
 

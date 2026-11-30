@@ -20,7 +20,7 @@ function recordOf(step: HistoryStep, history: Pick<History, 'undoDepth' | 'redoD
     ts: Date.now(),
     step: step.kind,
     entries: step.entries.slice(0, HISTORY_RECORD_LIMITS.entries).map((e) => ({
-      id: e.id,
+      id: String(e.id),
       label: e.label,
       opCount: e.ops.length,
       ops: e.ops.slice(0, HISTORY_RECORD_LIMITS.ops).map(opOf),
@@ -44,10 +44,11 @@ export function historySlice(root: DevtoolsRoot, cursor: number, historyEntries:
   if (!ring || !scene) throw new Error('no history to read');
   const slice = ring.since(cursor);
   const index = scene.history.undoDepth();
+  const redo = scene.history.redoDepth();
   const out: DevtoolsHistorySlice = {
     entries: slice.entries,
     cursor: slice.cursor,
-    position: { index, total: index + scene.history.redoDepth(), canUndo: scene.canUndo(), canRedo: scene.canRedo() },
+    position: { index, total: index + redo, canUndo: index > 0, canRedo: redo > 0 },
   };
   if (historyEntries) out.historyEntries = scene.historyEntries().map((e) => ({ id: e.id, label: e.label }));
   return out;

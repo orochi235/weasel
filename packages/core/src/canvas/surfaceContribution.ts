@@ -16,6 +16,10 @@ import type { RenderLayer } from '../core/layers/render';
 /** Reads the surface's deps from inside `SurfaceContribution.attach`. */
 export interface ContributionDepReader {
   get<K extends DepName>(name: K): DepSchema[K] | undefined;
+  /** Hear that what `get` answers may have changed: a dep sourced, replaced or
+   *  removed, or a source's value changed. Returns the unsubscribe. Absent
+   *  where the surface has no dep registry. */
+  subscribe?(listener: () => void): () => void;
 }
 
 /** What {@link SurfaceContribution.beforePaint} and `afterPaint` are handed. */

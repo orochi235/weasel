@@ -58,8 +58,8 @@ A root is labeled by its canvas's `aria-label`, else its DOM id, else the `value
 `<DevtoolsLabel>` above it, else the `aria-label` of its nearest labeled ancestor, else its root id.
 A host that frames canvases it did not write wraps them in `<DevtoolsLabel>`, which stays in core so
 the host need not depend on devtools: a labkit trial does, with its title, so a canvas in a trial is
-not named after the pane it sits in. A root's dimension is `3d` when its first node's pose has a
-`position.z`, else `2d`.
+not named after the pane it sits in. A root's dimension is `3d` when its canvas has a 3D camera
+(kernel3d's `camera3d` dep) or its first node's pose has a `position.z`, else `2d`.
 
 `window.__weaselDevtools__` is `{ protocol, kitVersion, roots(), root(id), register(root),
 connect(transport, opening?) }`.

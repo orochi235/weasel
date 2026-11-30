@@ -6,7 +6,7 @@ import type { DebugFeature } from '@weasel-js/core';
 import type { SerializedValue } from './serialize';
 
 /** Bumped on any change a panel built against the previous number would misread. */
-export const DEVTOOLS_PROTOCOL = 1;
+export const DEVTOOLS_PROTOCOL = 2;
 
 /** The areas of a root a `changed` notice reports. */
 export type DevtoolsArea = 'scene' | 'selection' | 'view' | 'tool' | 'trace' | 'registry' | 'history';
@@ -14,7 +14,8 @@ export type DevtoolsArea = 'scene' | 'selection' | 'view' | 'tool' | 'trace' | '
 /** One mounted `<SceneCanvas>`. */
 export interface DevtoolsRootInfo {
   id: string;
-  /** The canvas's `aria-label`, else its DOM id, else its root id. */
+  /** The canvas's `aria-label` or DOM id, else the nearest `<DevtoolsLabel>`'s value, else the nearest labeled
+   *  ancestor's `aria-label`, else its root id. */
   label: string;
   dimension: '2d' | '3d';
 }
@@ -190,7 +191,7 @@ export interface DevtoolsHistoryRecord {
   ts: number;
   step: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore';
   /** The entries the step pushed, merged into or walked across, in the order it touched them. */
-  entries: { id: number; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
+  entries: { id: string; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
   /** How many entries the step touched, and ops among them: `entries` and each entry's `ops` may hold fewer. */
   entryCount: number;
   opCount: number;
@@ -202,6 +203,7 @@ export interface DevtoolsHistoryRecord {
 export interface DevtoolsHistorySlice {
   entries: DevtoolsHistoryRecord[];
   cursor: number;
+  /** The scene's own stack, past any journal an ongoing edit holds open: `canUndo` means `index > 0`. */
   position: { index: number; total: number; canUndo: boolean; canRedo: boolean };
   /** Every entry on the stacks, oldest applied first, then the redoable ones. */
   historyEntries?: { id: string; label: string }[];

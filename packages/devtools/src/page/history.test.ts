@@ -34,7 +34,7 @@ describe('recordHistory', () => {
     t.scene.undo();
     t.scene.redo();
     expect(t.ring.since(0).entries.map((r) => [r.step, r.entries.map((e) => e.id), r.position.index])).toEqual([
-      ['push', [1], 1], ['undo', [1], 0], ['redo', [1], 1],
+      ['push', ['1'], 1], ['undo', ['1'], 0], ['redo', ['1'], 1],
     ]);
   });
 

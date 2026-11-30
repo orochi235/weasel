@@ -6,7 +6,7 @@ import type {
   DevtoolsNodeDetail, DevtoolsNodeSummary, DevtoolsOverlays, DevtoolsRequest, DevtoolsResult,
   DevtoolsRootState, DevtoolsTraceSlice,
 } from './protocol';
-import { serialize } from './serialize';
+import { describeThrown, serialize } from './serialize';
 import { historySlice } from './history';
 
 function requireScene(root: DevtoolsRoot): AnyScene {
@@ -66,7 +66,7 @@ export function rootState(root: DevtoolsRoot): DevtoolsRootState {
     try {
       setOwn(probes, name, serialize(read()));
     } catch (err) {
-      setOwn(probes, name, `[threw: ${(err as Error).message}]`);
+      setOwn(probes, name, `[threw: ${describeThrown(err)}]`);
     }
   }
   return {

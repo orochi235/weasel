@@ -10,6 +10,7 @@ import type {
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
 import { followRing, followTrace } from './followRing';
+import { bindInspection, subscribeCanvas, subscribeCanvasInfo } from './canvasSubscribe';
 import { recordHistory } from './history';
 import type { DevtoolsHistoryRecord, DevtoolsOverlays } from './protocol';
 import { describeRegistry } from './registry';
@@ -29,11 +30,6 @@ function dimensionOf(scene: Scene<unknown, string, unknown> | null, deps: Contri
   const first = scene?.roots[0];
   const pose = first ? scene?.get(first)?.pose : undefined;
   return typeof (pose as { position?: { z?: unknown } } | undefined)?.position?.z === 'number' ? '3d' : '2d';
-}
-
-/** What `get-registry` reports of the dep registry, as one comparable string; null for one that cannot list itself. */
-function depListingKey(deps: ReturnType<CanvasInspection['deps']>): string | null {
-  return deps.list?.().map((d) => `${d.name}:${d.depth}:${d.stacked}`).join('\u0000') ?? null;
 }
 
 /** The debug flags a panel's override lays over the canvas: its feature flags, never another `DebugFlags` key. */
@@ -96,36 +92,22 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
         routingKinds: i.routingKinds(),
       });
     },
-    subscribe(listener) {
-      const i = inspection();
-      if (!i) return () => {};
-      const actions = i.actions(), registry = i.deps();
-      // The dep registry also notifies when a source's value changes, as every selection does; only the listing is ours.
-      let listed = depListingKey(registry);
-      const onDeps = (): void => {
-        const next = depListingKey(registry);
-        if (next !== null && next === listed) return;
-        listed = next;
-        listener('registry');
-      };
-      const offs = [
-        i.subscribe(listener),
-        actions?.subscribe(() => listener('registry')),
-        registry.subscribe?.(onDeps),
-        api.subscribeView(() => listener('view')),
-      ];
-      return () => { for (const off of offs) off?.(); };
-    },
+    subscribe: (listener) => subscribeCanvas(api, deps, listener),
+    subscribeInfo: (listener) => subscribeCanvasInfo(api, deps, listener),
     history,
     get probes() { return inspection()?.probes ?? NO_PROBES; },
   };
   const root = createDevtoolsRoot(source);
   followHistory();
-  const offScene = inspection()?.subscribe((change) => { if (change === 'scene') followHistory(); });
   // A dispatcher republishes `dispatchTrace` when its trace changes; the registry says so. The coord trace is
   // the inspection's own for life once made, so it needs no such call, which would make it.
-  const offDeps = inspection()?.deps().subscribe?.(() => trace.sync());
-  return { root, stop: () => { offScene?.(); offDeps?.(); stopRecording?.(); } };
+  const offInspection = bindInspection(deps, (i) => {
+    const offScene = i.subscribe((change) => { if (change === 'scene') followHistory(); });
+    const offDeps = deps.subscribe ? undefined : i.deps().subscribe?.(() => trace.sync());
+    return () => { offScene(); offDeps?.(); };
+  }, () => { followHistory(); trace.sync(); });
+  const offDeps = deps.subscribe?.(() => trace.sync());
+  return { root, stop: () => { offInspection(); offDeps?.(); stopRecording?.(); } };
 }
 
 /** Register the canvas behind `api` with `hook`. Returns the removal. */

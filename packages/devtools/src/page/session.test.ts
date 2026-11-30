@@ -107,6 +107,17 @@ describe('devtools session', () => {
     expect(t.ask({ type: 'get-state', rootId: 'root-x' })).toMatchObject({ type: 'error', message: 'no root "root-x"' });
   });
 
+  it('answers a handler that throws a non-error, or a probe that does, with what it threw', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.root.source.select = () => { throw 'not ready'; };
+    expect(t.ask({ type: 'select', ids: [] })).toMatchObject({ type: 'error', message: 'not ready' });
+    t.root.source.select = () => { throw null; };
+    expect(t.ask({ type: 'select', ids: [] })).toMatchObject({ type: 'error', message: 'null' });
+    t.probes.set('late', () => { throw 'not ready'; });
+    expect(t.result({ type: 'get-state' })).toMatchObject({ probes: { late: '[threw: not ready]' } });
+  });
+
   it('reports state, frame stats and probes', () => {
     const t = setup();
     t.probes.set('answer', () => 42);
@@ -165,6 +176,32 @@ describe('devtools session', () => {
     expect(t.setOverride).toHaveBeenLastCalledWith({ overlays: { hitboxes: true, fps: true }, highlight: [t.leaf] });
     t.close();
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
+  });
+
+  it('refuses a trace or history cursor that is not a whole number at least 0', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    for (const cursor of [Number.NaN, Infinity, 1.5, -1]) {
+      expect(t.ask({ type: 'get-trace', cursor })).toMatchObject({ type: 'error', message: /not a devtools request/ });
+      expect(t.ask({ type: 'get-history', cursor })).toMatchObject({ type: 'error', message: /not a devtools request/ });
+    }
+    expect(t.ask({ type: 'get-trace', cursor: 0, coordCursor: Number.NaN })).toMatchObject({ type: 'error' });
+    expect(t.ask({ type: 'get-trace', cursor: 0 })).toMatchObject({ type: 'result' });
+  });
+
+  it('drops the overrides of the panel instance before a second yo', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.result({ type: 'highlight', ids: [t.leaf] });
+    t.panel.send({ type: 'yo', protocol: P });
+    expect(t.setOverride).toHaveBeenLastCalledWith(null);
+    expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
+  });
+
+  it('refuses another protocol with a null requestId when the message carries an undefined one', () => {
+    const t = setup();
+    t.panel.send({ type: 'get-state', protocol: P + 1, requestId: undefined } as unknown as PanelMessage);
+    expect(t.heard.at(-1)).toMatchObject({ type: 'error', requestId: null, message: /protocol mismatch/ });
   });
 
   it('drops an override the panel has emptied', () => {
@@ -241,5 +278,25 @@ describe('devtools session', () => {
     t.panel.send({ type: 'bye', protocol: P });
     t.scene.redo();
     expect((t.root.source.history!.since(2)).entries).toEqual([]);
+  });
+
+  it('names a recorded step\'s entries by the same ids as the stack listing', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.scene.setPose(t.group as NodeId, { x: 4, y: 0, width: 10, height: 10 });
+    const slice = t.result({ type: 'get-history', cursor: 0, historyEntries: true }) as {
+      entries: { entries: { id: unknown }[] }[]; historyEntries: { id: unknown }[];
+    };
+    expect(slice.entries[0]!.entries[0]!.id).toBe(slice.historyEntries.at(-1)!.id);
+  });
+
+  it('answers canUndo and canRedo from the same stack as index and total while a journal is open', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    const journal = t.scene.history.beginJournal({ label: 'session' });
+    expect(t.result({ type: 'get-history', cursor: 0 })).toMatchObject({
+      position: { index: 2, total: 2, canUndo: true, canRedo: false },
+    });
+    journal.cancel();
   });
 });

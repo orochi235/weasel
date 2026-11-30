@@ -19,7 +19,7 @@ import { inferredNodeRouting } from '../SceneCanvas/defaultNodeRouting';
 import { useDevtoolsLabel } from '../devtoolsLabel';
 
 /** What moved, as {@link CanvasInspection.subscribe} reports it. A view change is the canvas api's `subscribeView`. */
-export type CanvasInspectionChange = 'scene' | 'selection' | 'tool' | 'registry';
+export type CanvasInspectionChange = 'scene' | 'selection' | 'tool' | 'registry' | 'label';
 
 /** One canvas as an inspector reads it. Every getter reads the latest render. */
 export interface CanvasInspection {
@@ -77,7 +77,8 @@ export function useCanvasInspection(inputs: CanvasInspectionInputs): {
   const live = useLatest(inputs);
   const actions = useActionsRegistry();
   const deps = useDepRegistry();
-  const registries = useLatest({ actions, deps, label: useDevtoolsLabel() });
+  const label = useDevtoolsLabel();
+  const registries = useLatest({ actions, deps, label });
   const coordsRef = useRef<TraceRing<CoordTraceEntry> | null>(null);
   const [readCoords] = useState(() => () => coordsRef.current);
   const [probes] = useState(() => new Map<string, () => unknown>());
@@ -102,5 +103,6 @@ export function useCanvasInspection(inputs: CanvasInspectionInputs): {
   useEffect(() => { changes.emit('selection'); }, [changes, selection]);
   useEffect(() => { changes.emit('tool'); }, [changes, active]);
   useEffect(() => { changes.emit('registry'); }, [changes, registry, ambient, contributions, routing]);
+  useEffect(() => { changes.emit('label'); }, [changes, label]);
   return { probes, coords: readCoords };
 }
