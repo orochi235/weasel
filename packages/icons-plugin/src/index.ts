@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import MagicString from 'magic-string';
 import type { ViteDevServer } from 'vite';
@@ -98,6 +98,25 @@ function guardEsbuild(build: PluginBuild): void {
     const format = build.initialOptions.format ?? (bundle && platform === 'browser' ? 'iife' : undefined);
     return minifyWhitespace && !finished(format) ? { errors: [{ text: MINIFIED }] } : undefined;
   });
+}
+
+// esbuild's own loader for each source extension the plugin transforms.
+type Loader = NonNullable<PluginBuild['initialOptions']['loader']>[string];
+const ESBUILD_LOADERS: Record<string, Loader> = { '.jsx': 'jsx', '.ts': 'ts', '.mts': 'ts', '.cts': 'ts', '.tsx': 'tsx' };
+
+/**
+ * The loader a build gives a module, for unplugin to hand back with the code: its own default guesses
+ * from the extension and would override the build's `loader` option.
+ */
+function buildLoaders() {
+  let given: Record<string, Loader> | undefined;
+  return {
+    config: (options: PluginBuild['initialOptions']) => void (given = options.loader),
+    loader: (_code: string, id: string) => {
+      const ext = extname(id.split('?')[0]!).toLowerCase();
+      return given?.[ext] ?? ESBUILD_LOADERS[ext] ?? 'js';
+    },
+  };
 }
 
 /** An IIFE is a finished script no bundler reads again, so its annotations have no reader to lose. */
@@ -237,7 +256,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         renderChunk: lastRenderChunk,
         generateBundle,
       },
-      esbuild: { setup: (build) => (app ? undefined : guardEsbuild(build)) },
+      esbuild: { ...buildLoaders(), setup: (build) => (app ? undefined : guardEsbuild(build)) },
       rollup: { renderChunk: lastRenderChunk, generateBundle },
       rolldown: { renderChunk: lastRenderChunk, generateBundle },
     },

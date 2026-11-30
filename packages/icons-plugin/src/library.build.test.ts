@@ -108,4 +108,19 @@ describe('weaselIcons under esbuild', () => {
     });
     expect(out.outputFiles.some((f) => f.path.endsWith('.png'))).toBe(true);
   });
+
+  it('parses a module it passes over with the loader the build gives its extension', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'main.js'), `const React = { createElement: (t) => t };\nexport const el = <div />;\n`);
+    const out = await esbuild({
+      entryPoints: [join(d, 'main.js')],
+      bundle: true,
+      write: false,
+      format: 'esm',
+      logLevel: 'silent',
+      loader: { '.js': 'jsx' },
+      plugins: [weaselIcons.esbuild({ mode: 'library' })],
+    });
+    expect(out.outputFiles[0]!.text).toContain('createElement("div"');
+  });
 });
