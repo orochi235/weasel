@@ -13,3 +13,14 @@ describe('generated color lists', () => {
     expect(colorItemAt(list, 2)).toBe(colorItemAt(list, 0));
   });
 });
+
+describe('colorItemAt on a bad index', () => {
+  it('throws on a non-finite index rather than answering undefined', () => {
+    for (const i of [NaN, Infinity, -Infinity]) {
+      expect(() => colorItemAt(['#f00', '#0f0'], i)).toThrow(/not a finite number/);
+      expect(() => colorItemAt({ generate: { count: 3 } }, i)).toThrow(/not a finite number/);
+      expect(() => colorItemAt(() => '#f00', i)).toThrow(/not a finite number/);
+    }
+  });
+});
+

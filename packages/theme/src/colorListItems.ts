@@ -60,7 +60,12 @@ export function isSerializableColorList(raw: unknown): raw is SerializableColorL
     && (raw.generate.gates === undefined || isRecord(raw.generate.gates));
 }
 
-const wrap = (i: number, n: number) => ((Math.trunc(i) % n) + n) % n;
+function requireIndex(i: number): number {
+  if (!Number.isFinite(i)) throw new Error(`colorAt: index ${i} is not a finite number`);
+  return i;
+}
+
+const wrap = (i: number, n: number) => ((Math.trunc(requireIndex(i)) % n) + n) % n;
 
 const GENERATED_KEPT = 16;
 const generated = new Map<string, readonly string[]>();
@@ -119,7 +124,7 @@ export const isRamp = (list: ColorList): list is RampColors => typeof list !== '
 
 /** The `i`th item of a list that is not a ramp, wrapping, as it was written. */
 export function colorItemAt(list: Exclude<ColorList, RampColors>, i: number): ColorListItem {
-  if (typeof list === 'function') return list(i);
+  if (typeof list === 'function') return list(requireIndex(i));
   const colors = 'generate' in list ? generatedColors(list) : list;
   if (colors.length === 0) throw new Error('colorAt: empty color list');
   return colors[wrap(i, colors.length)];
