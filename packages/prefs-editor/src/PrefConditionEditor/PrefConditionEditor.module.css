@@ -41,6 +41,7 @@
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
 }
+.said:empty { margin-inline-end: calc(-1 * var(--wzl-space-1)); }
 
 /*
  * A row reads across: the pref, a comparison, the value compared against, and the button that removes it. The

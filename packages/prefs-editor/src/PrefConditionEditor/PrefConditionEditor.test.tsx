@@ -483,7 +483,7 @@ describe('PrefConditionEditor copy and paste', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy condition' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied.'));
     pick(row(1), /comparison/, 'is off');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('');
   });
 
   it('says the clipboard could not be read where reading it is refused', async () => {
