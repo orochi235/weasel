@@ -595,5 +595,16 @@
  "lines": 891,
  "spotTried": [
   "D4"
- ]
+ ],
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": 89,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "6b18770bb012b24a3ad23f29e0843dc7e6b33622"
+  }
+ ],
+ "reviewAt": "6b18770bb012b24a3ad23f29e0843dc7e6b33622"
 }

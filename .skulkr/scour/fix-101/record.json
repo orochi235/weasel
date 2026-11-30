@@ -1,0 +1,49 @@
+{
+ "run": 101,
+ "area": "ui.components.NumberField",
+ "commit": "6b18770bb012b24a3ad23f29e0843dc7e6b33622",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T18:53:12.263Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6b18770bb012b24a3ad23f29e0843dc7e6b33622",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] wheel steps once per event, so a trackpad swipe takes dozens of steps (scour): fixed fc1e92ee44. The field now adds up wheel travel in pixels, converting line- and page-mode events the same way. It takes one step per 48 px (three lines, about one mouse notch) and at most one per event. A turn in direction or a blur throws away a partial swipe, and a field that can't step still lets the page scroll.",
+     "sha": "fc1e92ee44"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour101-ui.components.NumberField-b1",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1113,
+     "total": 1113
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 1.2239576,
+   "minutes": 24.47395
+  }
+ ]
+}
