@@ -77,7 +77,7 @@ export function GesturesDemo() {
       ov.current.drag?.trace.push({ x: c.current.worldX, y: c.current.worldY });
       setReadout(
         `phase ${c.phase} · world (${fmt(c.current.worldX)}, ${fmt(c.current.worldY)}) · ` +
-        `client (${c.current.clientX}, ${c.current.clientY}) · ` +
+        `client (${fmt(c.current.clientX)}, ${fmt(c.current.clientY)}) · ` +
         `Δ (${fmt(c.current.worldX - c.start.worldX)}, ${fmt(c.current.worldY - c.start.worldY)})`,
       );
       draw();
