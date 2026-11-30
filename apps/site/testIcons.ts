@@ -8,6 +8,6 @@ const SITE_ICONS = [pathToolsIcons, rigIcons];
 /** A `render` wrapper with every table the site draws from registered. */
 export const withIcons = iconsWrapper(SITE_ICONS);
 
-/** `render` inside {@link withIcons}. */
-export const renderWithIcons: typeof renderWithKitIcons = (ui, options = {}) =>
-  renderWithKitIcons(ui, { icons: SITE_ICONS, ...options });
+/** `render` inside {@link withIcons}, plus any `icons` the options add. */
+export const renderWithIcons: typeof renderWithKitIcons = (ui, { icons = [], ...options } = {}) =>
+  renderWithKitIcons(ui, { ...options, icons: [...SITE_ICONS, ...icons] });
