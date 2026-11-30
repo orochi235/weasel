@@ -20,9 +20,9 @@ For the session picking this up: what is in flight and what has no other home. O
     `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
     opens a lab's loupe with lenses parked.
 
-- **The test-gate rework is unfinished on `test-ledger`** (branch only: its worktree is gone; session
-  `test-ledger-39`, which stopped at a usage limit; a fresh session picks it up). What is left is in that branch's `HANDOFF.md`, "test-ledger
-  branch". It touches build tooling, so its batch gets a full run. The daily run's launchd install needs Mike's go.
+- **The test-gate rework is unfinished on `test-ledger`** (worktree `.worktrees/test-ledger`, picked up 2026-11-30 by
+  session list-cuts-7c). What is left, the measurements and the rulings (no daily fleet run; CI's run of `main` is the
+  safety net) are in that branch's `HANDOFF.md`, "test-ledger branch". It touches build tooling, so its batch gets a full run.
 
 - **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
   in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
