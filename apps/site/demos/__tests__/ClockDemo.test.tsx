@@ -34,4 +34,16 @@ describe('ClockDemo', () => {
     for (let i = 0; i < 10; i++) step(50);
     expect(inPass()).toBe(played);
   });
+
+  it('holds the thumb at the end of the pass when it reaches the right end', () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    render(<ClockDemo />);
+    fireEvent.click(screen.getByRole('radio', { name: '0×' }));
+    const thumb = screen.getByRole('slider', { name: 'Time in pass' });
+    fireEvent.keyDown(thumb, { key: 'End' });
+    fireEvent.keyDown(thumb, { key: 'End' });
+    expect(screen.getByTestId('pass').textContent).toBe('0');
+    expect(screen.getByTestId('in-pass').textContent).toBe('3000 ms');
+  });
 });

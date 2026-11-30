@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createEmitter } from '@weasel-js/registry';
 import { type ClockHandle, createClock, createClockRegistry } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
 import { solid } from '@weasel-js/paint';
@@ -11,6 +12,7 @@ import {
 import { clamp01 } from '@weasel-js/geom';
 import weaselMarkUrl from '../assets/weasel-mark.png';
 import { PLASMA_PROGRAM, RIPPLE_PROGRAM, RIPPLE_SECONDS, SHADERS, VORONOI_PROGRAM } from './customShaderPrograms';
+import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
 import s from './CustomShaderDemo.module.css';
 import { clampMove } from '@weasel-js/editing';
@@ -35,37 +37,37 @@ function liveRipples(ripples: Ripple[], time: number): Ripple[] {
 
 /** The weasel mark, loaded and registered once for every mount: a mount that
  *  starts while the image is still loading waits on the same load. */
-let markTexture: TextureHandle | null = null;
-let markLoad: Promise<TextureHandle> | null = null;
+interface MarkState { texture: TextureHandle | null; failed: boolean }
+let mark: MarkState = { texture: null, failed: false };
+let markLoading = false;
+const markChanged = createEmitter();
 
-function loadWeaselMark(): Promise<TextureHandle> {
-  markLoad ??= new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      markTexture = registerTexture(img);
-      resolve(markTexture);
-    };
-    img.onerror = () => {
-      markLoad = null;
-      reject(new Error(`could not load ${weaselMarkUrl}`));
-    };
-    img.src = weaselMarkUrl;
-  });
-  return markLoad;
+function setMark(next: MarkState): void {
+  mark = next;
+  markChanged.emit();
 }
 
-function useWeaselMarkTexture(): TextureHandle | null {
-  const [tex, setTex] = useState<TextureHandle | null>(markTexture);
-  useEffect(() => {
-    if (markTexture) return;
-    let live = true;
-    loadWeaselMark().then(
-      (t) => { if (live) setTex(t); },
-      (err: unknown) => { console.error('[custom-shader] the Ripple texture did not load', err); },
-    );
-    return () => { live = false; };
-  }, []);
-  return tex;
+/** Start loading the mark, unless it is loaded or loading; a failed load can start again. */
+function loadWeaselMark(): void {
+  if (mark.texture || markLoading) return;
+  markLoading = true;
+  if (mark.failed) setMark({ texture: null, failed: false });
+  const img = new Image();
+  img.onload = () => {
+    markLoading = false;
+    setMark({ texture: registerTexture(img), failed: false });
+  };
+  img.onerror = () => {
+    markLoading = false;
+    setMark({ texture: null, failed: true });
+  };
+  img.src = weaselMarkUrl;
+}
+
+function useWeaselMarkTexture(): MarkState {
+  const state = useSyncExternalStore(markChanged.subscribe, () => mark, () => mark);
+  useEffect(loadWeaselMark, []);
+  return state;
 }
 
 type ShaderUniforms = Record<string, ShaderUniform>;
@@ -79,6 +81,7 @@ function Panel({
   onPress,
   seeds,
   disabled,
+  note,
 }: {
   title: string;
   program: ShaderProgramHandle;
@@ -90,21 +93,30 @@ function Panel({
   /** Handles drawn over the shader, which the `move` action drags. */
   seeds?: SeedScene;
   disabled?: boolean;
+  /** Shown under the panel, as why it draws nothing. */
+  note?: ReactNode;
 }) {
   const uniformsRef = useLatest(uniforms);
+  // A paused clock sends no frames, so a change to what the uniforms read asks for its own paint.
+  const [uniformsChanged] = useState(() => createEmitter());
+  useEffect(() => { uniformsChanged.emit(); }, [uniforms, uniformsChanged]);
   const sizeRef = useRef<Dims>({ width: PANEL_W, height: PANEL_H });
 
   const layer: RenderLayer<unknown> = useMemo(() => ({
     id: `shader-${title.toLowerCase()}`,
     label: title,
-    subscribe: clock.onFrame,
+    subscribe: (repaint: () => void) => {
+      const offFrame = clock.onFrame(repaint);
+      const offUniforms = uniformsChanged.subscribe(repaint);
+      return () => { offFrame(); offUniforms(); };
+    },
     draw: (_data, _view, dims): DrawCommand[] => disabled ? [] : [{
       kind: 'shader',
       program,
       bounds: { x: 0, y: 0, width: dims.width, height: dims.height },
       uniforms: uniformsRef.current(secondsOf(clock), dims),
     }],
-  }), [program, disabled, title, uniformsRef, clock]);
+  }), [program, disabled, title, uniformsRef, clock, uniformsChanged]);
 
   // Press and hover route through ambient bindings: a bare canvas has no
   // active tool ahead of it to claim either.
@@ -169,6 +181,7 @@ function Panel({
           }}
         />
       </DemoStage>
+      {note}
     </div>
   );
 }
@@ -225,7 +238,7 @@ export function CustomShaderDemo() {
     })),
     subscribe: false,
   });
-  const tex = useWeaselMarkTexture();
+  const { texture: tex, failed: markFailed } = useWeaselMarkTexture();
 
   return (
     <div className={s.panels} ref={root}>
@@ -254,6 +267,11 @@ export function CustomShaderDemo() {
           setRipples((r) => [...liveRipples(r, t), { x, y, t }].slice(-8));
         }}
         disabled={!tex}
+        note={markFailed && (
+          <p role="alert" className={s.note}>
+            The image did not load. <Button size="sm" onClick={loadWeaselMark}>Retry</Button>
+          </p>
+        )}
       />
       <Panel
         title="Voronoi"

@@ -1,0 +1,113 @@
+{
+ "run": 69,
+ "area": "apps.site.demos.part1_2",
+ "commit": "daff986fab68889266c75c52f2937ab8f879ee8f",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T02:30:20.380Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "daff986fab68889266c75c52f2937ab8f879ee8f",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CustomShaderDemo.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CustomShaderDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/CustomShaderDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/ClockDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/D3SortableDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/DebugOverlayDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Ripple panel stays blank after a failed texture load, scour: fixed 8e13c53ba9. The panel now shows \"The image did not load.\" with a Retry button that starts the load again.",
+     "sha": "8e13c53ba9"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] A texture load landing between render and effect is missed, scour: fixed 8e13c53ba9. The mark's load state is now one shared store that every mount reads through `useSyncExternalStore`. The D6 test went in with the D2 commit, in `CustomShaderDemo.paint.test.tsx` (6ab04d7b8e).",
+     "sha": "8e13c53ba9"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Under `?frozenTime`, Plasma and Ripple don't repaint on pointer input, scour: fixed 6ab04d7b8e. Each panel's shader layer now also repaints when its uniforms change, not only on clock frames.",
+     "sha": "6ab04d7b8e"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] \"Time in pass\" slider seeks into the next pass at its right end, scour: fixed cd1ab6115e. At the right end it now seeks with `'end'`, so the thumb stays at the end of the current pass.",
+     "sha": "cd1ab6115e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Pressing the selected sort order again jumps to index, and shuffle never reshuffles, scour: fixed e71f8dfe7a. Pressing the current order again keeps it, and pressing `shuffle` again deals a new order.",
+     "sha": "e71f8dfe7a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Debug snapshot draws new geometry under the old camera, scour: fixed bddcb825f5. The view, size and debug records are now read again after `warmRender` resolves, at the same moment as the scene.",
+     "sha": "bddcb825f5"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour69-apps.site.demos.part1_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 21,
+     "total": 21
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.7596116,
+   "minutes": 14.776233333333334
+  }
+ ]
+}

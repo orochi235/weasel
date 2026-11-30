@@ -13,3 +13,11 @@
 .title {
   color: var(--wzl-fg);
 }
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-space-2);
+  margin: 0;
+  color: var(--wzl-fg-muted);
+}
