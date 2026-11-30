@@ -47,14 +47,14 @@ export interface SelectFromLassoOptions {
  *  clear (or preserve, with shift). Hits come from the gesture adapter's
  *  `hitTestLasso`, which under `lassoSelectAction` is the `lassoSelect` dep, or
  *  from its `hitTestArea` over the polygon's bounds when it has no polygon test.
- *  An adapter with neither leaves a real lasso to the next behavior. */
+ *  An adapter with neither, or with no `getSelection`, leaves a real lasso to the next behavior. */
 export function selectFromLasso(opts?: SelectFromLassoOptions): LassoSelectBehavior {
   const mode: LassoHitMode = opts?.mode ?? 'intersect';
   return {
     defaultTransient: true,
     onEnd(ctx) {
       const adapter = ctx.adapter as unknown as LassoSelectAdapter;
-      if (!adapter.getSelection) return null;
+      if (!adapter.getSelection) return undefined;
 
       const vertices = getScratch(ctx.scratch, LASSO_VERTICES) ?? [];
       const startPose = ctx.origin.get('gesture');
