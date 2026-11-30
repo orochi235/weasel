@@ -15,7 +15,7 @@ import {
   gradientForBounds, isGradientPaint, isTilePaint, relativeLuminance, tryParseColor, withGradientKind,
 } from '@weasel-js/paint';
 import { createReflectable, createValuesReader, type PushOptions, type Reflection } from '@weasel-js/registry';
-import { isPaintKindKnown, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
+import { registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import type { PaintKind, PaintKindEntry, PaintKindFamily } from './paintKindEntry';
 import type { IconRef } from '@weasel-js/icons';
 import { icon } from './icons.gen';
@@ -121,6 +121,10 @@ const NEAR_WHITE = 0.79;
 
 const KINDS = createReflectable<PaintKindEntry>({ name: 'paint kinds' });
 
+/** How many live loaders each id has here. A kind whose draw half alone is registered, or that only a renderer loader
+ *  declares, has nothing to load into this registry. */
+const LOADER_COUNTS = new Map<string, number>();
+
 /** Resolves with the entry for a kind that is loaded on first use. */
 export type PaintKindLoader = () => Promise<PaintKindEntry>;
 
@@ -180,6 +184,7 @@ export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOpti
  * whatever it displaced, and the kind it registered.
  */
 export function registerPaintKindLoader(id: string, load: PaintKindLoader, options?: Pick<PushOptions, 'fallback'>): () => void {
+  LOADER_COUNTS.set(id, (LOADER_COUNTS.get(id) ?? 0) + 1);
   const drop = registerPaintDrawKindLoader(id, load, {
     fallback: options?.fallback,
     register: (entry: PaintKindEntry) => registerPaintKind(entry, options),
@@ -187,7 +192,13 @@ export function registerPaintKindLoader(id: string, load: PaintKindLoader, optio
   });
   // A reader that met the kind unknown reads again, and this time starts the load.
   KINDS.bump();
+  let done = false;
   return () => {
+    if (done) return;
+    done = true;
+    const left = LOADER_COUNTS.get(id)! - 1;
+    if (left > 0) LOADER_COUNTS.set(id, left);
+    else LOADER_COUNTS.delete(id);
     drop();
     KINDS.bump();
   };
@@ -198,7 +209,7 @@ export function registerPaintKindLoader(id: string, load: PaintKindLoader, optio
 export function getPaintKind(kind: string | undefined): PaintKindEntry | undefined {
   const id = kind ?? 'solid';
   const entry = KINDS.get(id);
-  if (!entry && isPaintKindKnown(id)) void warmPaintKinds([id]).catch(() => {});
+  if (!entry && LOADER_COUNTS.has(id)) void warmPaintKinds([id]).catch(() => {});
   return entry;
 }
 
@@ -258,5 +269,6 @@ export function paintKindOf(paint: Paint): PaintKindEntry | undefined {
  *  through `_resetPaintKindsForTests` in `@weasel-js/paint-kinds/test-seams`. */
 export function _reseedPaintKinds(): void {
   KINDS.clear();
+  LOADER_COUNTS.clear();
   seed();
 }
