@@ -138,6 +138,19 @@ function compile(gl: WebGLRenderingContext): WebGLProgram {
   }
 }
 
+/** The program and the one triangle covering clip space that the foreign view draws with. */
+function buildScene(ctx: WebGLRenderingContext): { program: WebGLProgram; buffer: WebGLBuffer | null } {
+  const program = compile(ctx);
+  ctx.useProgram(program);
+  const buffer = ctx.createBuffer();
+  ctx.bindBuffer(ctx.ARRAY_BUFFER, buffer);
+  ctx.bufferData(ctx.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), ctx.STATIC_DRAW);
+  const loc = ctx.getAttribLocation(program, 'a_pos');
+  ctx.enableVertexAttribArray(loc);
+  ctx.vertexAttribPointer(loc, 2, ctx.FLOAT, false, 0, 0);
+  return { program, buffer };
+}
+
 /**
  * A WebGL view labkit knows nothing about: it creates its own context, without
  * `preserveDrawingBuffer`, and draws from its own loop. The only thing it does
@@ -171,24 +184,40 @@ export function ForeignGl() {
     { target: canvasRef },
   );
 
+  // Bumped when a lost context comes back, to start the loop again.
+  const [restored, setRestored] = useState(0);
+
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext('webgl', { antialias: false });
-    if (!ctx) return;
-    const program = compile(ctx);
-    ctx.useProgram(program);
-    const buffer = ctx.createBuffer();
-    ctx.bindBuffer(ctx.ARRAY_BUFFER, buffer);
-    // One triangle covering the whole clip space.
-    ctx.bufferData(ctx.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), ctx.STATIC_DRAW);
-    const loc = ctx.getAttribLocation(program, 'a_pos');
-    ctx.enableVertexAttribArray(loc);
-    ctx.vertexAttribPointer(loc, 2, ctx.FLOAT, false, 0, 0);
-    gl.current = { ctx, program };
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('webgl', { antialias: false });
+    if (!canvas || !ctx) return;
+    let made: { program: WebGLProgram; buffer: WebGLBuffer | null } | null = null;
+    const build = () => {
+      made = buildScene(ctx);
+      gl.current = { ctx, program: made.program };
+    };
+    // A browser caps live WebGL contexts and drops the oldest; the loop stops until it comes back.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      gl.current = null;
+      made = null;
+    };
+    const onRestored = () => {
+      build();
+      setRestored((n) => n + 1);
+    };
+    build();
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
     setSource(createCanvasSource(ctx));
     return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
       gl.current = null;
-      ctx.deleteBuffer(buffer);
-      ctx.deleteProgram(program);
+      if (made) {
+        ctx.deleteBuffer(made.buffer);
+        ctx.deleteProgram(made.program);
+      }
     };
   }, []);
 
@@ -196,7 +225,7 @@ export function ForeignGl() {
     if (!source) return;
     loop.request();
     return () => loop.cancel();
-  }, [loop, source]);
+  }, [loop, source, restored]);
 
   return (
     <TrialLoupe source={source ?? undefined} factor={8}>

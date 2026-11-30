@@ -13,4 +13,12 @@ describe('LoupeModelDemo', () => {
     fireEvent.wheel(container.querySelector('svg')!, { deltaY: -100 });
     expect(factor(container)).toBe('10.00×');
   });
+
+  it('leaves the factor and the page scroll alone on a sideways-only wheel', () => {
+    const { container } = render(<LoupeModelDemo />);
+    const event = new WheelEvent('wheel', { deltaX: 40, deltaY: 0, bubbles: true, cancelable: true });
+    container.querySelector('svg')!.dispatchEvent(event);
+    expect(factor(container)).toBe('8.00×');
+    expect(event.defaultPrevented).toBe(false);
+  });
 });

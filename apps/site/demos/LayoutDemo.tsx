@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { SceneCanvas, worldPoseOf, asNodeId, easeOutCubic, loadScene, useAnimatedReflow, useDepSource } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
 import { freeform, snapPoint, tileGrid } from '@weasel-js/guides';
-import type { Fill, Scene, SerializedScene, Stroke } from '@weasel-js/core';
+import type { Fill, NodeId, Scene, SerializedScene, Stroke } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import sceneJson from './data/layout.scene.json';
@@ -58,8 +58,9 @@ export function LayoutDemo() {
   };
 
   // Every tile's committed world pose and parent, in or out of a container.
+  const subtree = (id: NodeId): NodeId[] => [id, ...scene.childrenOf(id).flatMap(subtree)];
   const rows = scene.roots
-    .flatMap((rootId) => [rootId, ...scene.childrenOf(rootId)])
+    .flatMap(subtree)
     .filter((id) => !scene.get(id)!.data.isContainer)
     .map((childId) => {
       const child = scene.get(childId)!;

@@ -84,6 +84,7 @@ function LoupeStage({ loupe, picked }: { loupe: LoupeModel; picked: string | nul
     if (!el) return;
     // React's own onWheel is passive and cannot stop the page scrolling.
     const onWheel = (e: WheelEvent) => {
+      if (e.deltaY === 0) return;
       e.preventDefault();
       loupe.setFactor(loupe.factor * (e.deltaY < 0 ? 1.25 : 0.8));
     };

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Scene } from '@weasel-js/core';
 import { LayoutDemo } from '../LayoutDemo';
@@ -32,5 +32,12 @@ describe('LayoutDemo', () => {
     expect(pose.y).toBeGreaterThanOrEqual(0);
     expect(pose.x + pose.width).toBeLessThanOrEqual(container.width);
     expect(pose.y + pose.height).toBeLessThanOrEqual(container.height);
+  });
+
+  it("keeps a tile in the ledger when its container is dropped into another", () => {
+    render(<LayoutDemo />);
+    const scene = held.scene!;
+    act(() => { scene.move('F' as never, 'G' as never); });
+    expect(screen.getByTestId('ld-pose-f1').dataset.parent).toBe('F');
   });
 });

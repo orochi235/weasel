@@ -95,4 +95,40 @@ describe('the loupe lab\'s foreign WebGL view', () => {
     expect(() => renderWithIcons(<ForeignGl />)).toThrow(message);
     expect([...live]).toEqual([]);
   });
+
+  it('stops drawing while its context is lost, and rebuilds and draws again once it is restored', async () => {
+    const queued = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { queued.set(nextId, cb); return nextId++; });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => { queued.delete(id); });
+    const frames = () => {
+      for (let i = 0; i < 3; i++) {
+        const due = [...queued.values()];
+        queued.clear();
+        act(() => { for (const cb of due) cb(16 * (i + 1)); });
+      }
+    };
+    const { gl, live } = countingGl();
+    const real = HTMLCanvasElement.prototype.getContext;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === 'webgl' ? gl : (real as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+    } as never);
+    const view = renderWithIcons(<ForeignGl />);
+    await act(async () => {});
+    frames();
+    expect(queued.size).toBeGreaterThan(0);
+    const made = live.size;
+    const canvas = view.container.querySelector('canvas.lab-loupe-gl')!;
+
+    const lost = new Event('webglcontextlost', { cancelable: true });
+    act(() => { canvas.dispatchEvent(lost); });
+    expect(lost.defaultPrevented).toBe(true);
+    frames();
+    expect(queued.size).toBe(0);
+
+    act(() => { canvas.dispatchEvent(new Event('webglcontextrestored')); });
+    expect(live.size).toBe(made * 2);
+    frames();
+    expect(queued.size).toBeGreaterThan(0);
+  });
 });
