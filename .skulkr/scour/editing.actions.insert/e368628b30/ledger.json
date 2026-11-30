@@ -27,6 +27,94 @@
    "minutes": 0.1255,
    "at": "2026-11-25T21:17:08.329Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.5485568,
+   "minutes": 3.372533333333333,
+   "at": "2026-11-29T01:59:41.397Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9587023999999998,
+   "minutes": 1.5731166666666665,
+   "at": "2026-11-29T02:01:17.688Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8138708,
+   "minutes": 2.2823166666666665,
+   "at": "2026-11-29T02:03:34.970Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8018326,
+   "minutes": 2.25405,
+   "at": "2026-11-29T02:05:50.908Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7904840000000001,
+   "minutes": 2.1086666666666667,
+   "at": "2026-11-29T02:07:57.801Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.9052158000000001,
+   "minutes": 2.5010833333333333,
+   "at": "2026-11-29T02:10:30.562Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.2685598000000002,
+   "minutes": 3.4319333333333333,
+   "at": "2026-11-29T02:13:56.801Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.7137636,
+   "minutes": 1.7784333333333333,
+   "at": "2026-11-29T02:15:43.907Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -37,13 +125,32 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5,
+    8
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     8
     ]
-   }
+   },
+   "scenario": "the selection is cleared at :110, then `insertParent` (consumer `canDropInto`/`insertInto`), `createSpanSnap`/`snap.start` (consumer `snap` dep's `begin`/`at`) and `gestureReaders` run outside the `try` at :131. A throw from any of them leaves the selection cleared and, after `snap.start`, the start's snap session open with its marks drawn; only a throw from `onStart` restores the selection and closes the snap.",
+   "cause": "try covers only onStart",
+   "fix": [
+    "packages/editing/src/actions/insert/session.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -59,6 +166,293 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "insert.rotate reads only deltaY, so a Shift+wheel the browser/OS delivers as deltaX rotates nothing",
+   "where": "packages/editing/src/actions/insert/rotateAction.ts:27 (insertRotateAction.run)",
+   "severity": "medium",
+   "scenario": "polygon/star tools bind `insert.rotate` to `{ kind: 'wheel', mods: { shift: true } }`. On macOS (and Chrome/Edge on Windows) a Shift+mouse-wheel notch arrives as `deltaX ≠ 0, deltaY = 0`; `run` returns at `deltaY === 0`, so the in-flight shape never rotates. The engine already answers this question the other way in `wheelPan` (packages/core/src/core/viewport/wheelHandler.ts:66, \"falls back to deltaX/deltaY whichever is nonzero\" for Shift+wheel); rotate should read `deltaY || deltaX` the same way.",
+   "fix": [
+    "packages/editing/src/actions/insert/rotateAction.ts",
+    "packages/core/src/interactions/actions/actionParamSchema.ts"
+   ],
+   "size": "line",
+   "cause": "Shift+wheel axis swap ignored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "insert.rotate scales raw deltaY without deltaMode normalization, so line-mode wheels rotate only ~0.75° per notch",
+   "where": "packages/editing/src/actions/insert/rotateAction.ts:9 (ROTATION_SENSITIVITY)",
+   "severity": "low",
+   "scenario": "Firefox on Windows/Linux reports a mouse notch as `deltaMode = 1, deltaY = 3` and the dispatcher passes `event.deltaY` through raw (packages/routing/src/interactions/dispatcher/inputFacts.ts:139). 3 × π/720 ≈ 0.75° per notch instead of the ~25° the constant is tuned for, so rotating a shape takes ~30 notches. `@weasel-js/ui-input`'s `wheel.ts` already normalizes deltaMode for this.",
+   "fix": [
+    "packages/editing/src/actions/insert/rotateAction.ts"
+   ],
+   "size": "line",
+   "cause": "deltaMode not normalized",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A throwing behavior onCancel leaves the selection the press cleared unrestored",
+   "where": "packages/editing/src/actions/insert/commit.ts:14 (cancelInsert), packages/editing/src/actions/insert/action.ts:106 (onEnd)",
+   "severity": "low",
+   "scenario": "select nodes, start an insert drag with a behavior whose `onCancel` throws, press Escape. `runBehaviorCancel` runs every behavior and rethrows; `restoreSelection(session)` on the next line never runs, and `onEnd`'s cancel branch has no `finally` for it, so the selection stays empty. The commit branch guards the same restore with `finally` (action.ts:111-114), so the two endings answer \"is the selection put back when a behavior throws\" differently.",
+   "fix": [
+    "packages/editing/src/actions/insert/commit.ts"
+   ],
+   "size": "line",
+   "cause": "restore not in finally",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "placeAction leaks the click's event fields into a custom kind's extras",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:10 (CLICK_FIELDS), :72-73 (run)",
+   "severity": "low",
+   "scenario": "the dispatcher's immediate params for a click carry `clientX`, `clientY`, `bodyTarget`, `bodyKind`, `viewId` (and `held`/`carry` for other events) beside `world/press/affordance/mods/roles` (packages/routing/src/interactions/dispatcher/inputFacts.ts:125-132, 116). `CLICK_FIELDS` strips only the latter, and `buildExtras`'s default case returns `{ ...params, kind }`, so a click-placed consumer kind hands its `insert` dep `extras.clientX`, `extras.bodyTarget` (a hit-test object), `extras.viewId`, … that a drag insert of the same kind never carries; a dep that spreads extras into node data persists them.",
+   "fix": [
+    "packages/editing/src/actions/insert/placeAction.ts"
+   ],
+   "size": "line",
+   "cause": "incomplete event-field strip list",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A behavior answering [] on release commits nothing, so the selection the press cleared is lost with no undo step to bring it back",
+   "where": "packages/editing/src/actions/insert/commit.ts:39 (commitInsert)",
+   "severity": "medium",
+   "scenario": "something is selected; the user draws with an insert binding whose behavior's `onEnd` returns `[]` (claims the commit with nothing to apply, which `reduceBehaviorEnd` documents as a claim). `selectionOps` is skipped because `r.length === 0`, so `commitRunOps` gets an empty batch and returns true (applyBatch/applyOps of nothing is not refused). `onEnd` sees `committed === true`, so `restoreSelection` never runs. The selection the press cleared is gone, and no history entry exists to undo the clear. It should either put the selection back (treat an empty answer as no commit) or commit the selection clear as its own op.",
+   "fix": [
+    "packages/editing/src/actions/insert/commit.ts"
+   ],
+   "size": "line",
+   "cause": "empty claim counted as a commit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Click-to-place a polygon or star comes out √2× the requested size and rotated 45°",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:72 (placeAction run)",
+   "severity": "medium",
+   "scenario": "a binding `{ kind: 'polygon', size: { width: 100, height: 100 } }` on `place`. The action builds the shape as a from-center drag to `at + size/2`, and `buildExtras` turns a center drag into `radius = hypot(dx, dy)` = 70.7 and `rotation = atan2(50, 50)` = 45°. The node is a polygon about 141 units across, rotated 45°, where the docstring promises \"a node of `params.kind` at `params.size`\". A rect or sticky is right because its extent is the box; a radial kind's extent is the radius (`isCommittableExtent`'s own comment says so). The fix is to drive radial kinds to `min(w, h) / 2` along a fixed direction, or to pass `radius`/`outerRadius` and `rotation` explicitly.",
+   "fix": [
+    "packages/editing/src/actions/insert/placeAction.ts",
+    "packages/editing/src/actions/insert/extras.ts"
+   ],
+   "size": "function",
+   "cause": "size fed in as a drag to the corner, which radial kinds read as a radius and an angle",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The insert preview's lands ignores a quantize rule that changes a node's data but leaves its pose alone, so the preview disagrees with what commits",
+   "where": "packages/editing/src/actions/insert/lands.ts:23 (insertLanding)",
+   "severity": "low",
+   "scenario": "`insertLanding` reads only `quantizedNodePose` and returns `undefined` when the pose is unchanged (`pose === node.pose`). `outputGrid.ts` also exports `quantizedShape`, which returns the stored data as well as the pose, so the rule can quantize data. Take a kind whose geometry lives in its data, such as a path the dep mints with an identity pose and points in data. Under a stored grid it commits snapped, but the preview shows no `lands`, so the outline drawn does not match what commits.",
+   "fix": [
+    "packages/editing/src/actions/insert/lands.ts"
+   ],
+   "size": "function",
+   "cause": "compares pose only, not quantized shape",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Click-to-place commits a pencil or other zero-extent node that has nothing to draw",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:76 (run)",
+   "severity": "low",
+   "scenario": "the drag path refuses a degenerate shape through `isCommittableExtent` (`commit.ts:51`), but `placeAction` calls `dep.commit` without it. Take a `place` binding of `kind: 'pencil'` with a `size` and no `samples`. `buildExtras` gives `samples: []` (`extras.ts:84`), and the click commits an empty stroke node plus a history entry. The two commit paths answer \"is this worth committing\" differently.",
+   "fix": [
+    "packages/editing/src/actions/insert/placeAction.ts"
+   ],
+   "size": "line",
+   "cause": "missing committable check on place path",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A binding's minSize enlarges the drag box of a polygon or star drawn without a rotation param, and buildExtras then reads the shape's angle from that enlarged box, so the shape comes out rotated",
+   "where": "packages/editing/src/actions/insert/shape.ts:69 (insertBox → reachMinimum); packages/editing/src/actions/insert/extras.ts:28 (buildExtras)",
+   "severity": "medium",
+   "scenario": "polygon tool binding with `minSize: { width: 20, height: 20 }` and no `rotation`. The user drags straight right 100px (dy = 0). `reachMinimum` handles each axis on its own, so it pushes `current.y` out to `start.y + 20` (corner mode) or `+ 10` (center mode), even though the drag already makes a shape wider than the minimum. `buildExtras` then works out the first vertex's angle from the moved `current`, so the polygon comes out turned atan2(20, 100) ≈ 11.3° (corner) or ≈ 5.7° (center) instead of 0°. The same happens to any drag whose short axis is under the minimum: a 100×3 drag turns to 11.3° where 1.7° was drawn. In center mode the radius `hypot(dx, dy)` also grows from the moved point. Expected: the minimum changes the extent only, and the rotation follows the direction the pointer actually went.",
+   "fix": [
+    "packages/editing/src/actions/insert/shape.ts",
+    "packages/editing/src/actions/insert/extras.ts"
+   ],
+   "size": "function",
+   "cause": "minimum applied to the drag vector that the rotation also reads",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Click-to-place ignores a polygon or star's aspect, so the placed shape does not keep its requested proportions",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:74 (placeAction.run)",
+   "severity": "medium",
+   "scenario": "`place` with `{ kind: 'polygon', size: { width: 100, height: 100 } }` builds extras from a center-mode \"drag\" from the click to `(at.x + 50, at.y + 50)`. In center mode `buildExtras` (extras.ts:39–45) sets `radius = hypot(dx, dy)` = 70.7, the half-diagonal, and `insertPreviewExtent` treats it as the circumradius, so the placed polygon spans ~141 × 141, not 100 × 100. A non-square size (the test's 40 × 20) gives a ~45 × 45 polygon, overflowing the height by more than 2×. Rects and ellipses at the same size come out exactly `size`. The doc promises a node \"at `params.size`\"; the radius should be derived so the shape fits the box (or the polygon placed in corner mode inscribed in the size's box).",
+   "fix": [
+    "packages/editing/src/actions/insert/placeAction.ts",
+    "packages/editing/src/actions/insert/extras.ts"
+   ],
+   "size": "function",
+   "cause": "center-mode radius is the drag length, place feeds it the box's half-diagonal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "When a behavior's onStart throws, the behaviors whose onStart already ran never get onCancel or onSettled",
+   "where": "packages/editing/src/actions/insert/session.ts:132 (beginInsert)",
+   "severity": "low",
+   "scenario": "two bound behaviors; the first's `onStart` sets up state (a listener, a mark), the second's throws. The catch closes the snap and restores the selection, then rethrows; the dispatcher reports the start as thrown and no handle exists, so `onEnd` never runs `runBehaviorCancel`/`runBehaviorSettled`. The first behavior's setup is never torn down. The insert's own `onEnd` always settles every behavior; the throw path should too.",
+   "size": "line",
+   "cause": "no settle on start failure",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A behavior's Op[] answer is dropped when the canvas has no scene, even though applyOps is available",
+   "where": "packages/editing/src/actions/insert/commit.ts:36 (commitInsert)",
+   "severity": "low",
+   "scenario": "a scene-less insert (the `insert` dep mints nodes itself, which session.ts explicitly supports) with a behavior whose `onEnd` returns ops. `if (!session.scene) return false;` discards the answer silently, and the plain insert does not run either, so the release does nothing. With `session.applyOps` present the ops could be applied; otherwise the answer should at least not be swallowed without a trace.",
+   "size": "line",
+   "cause": "scene required for behavior ops path",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1018
 }
