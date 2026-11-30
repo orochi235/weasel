@@ -1,0 +1,155 @@
+{
+ "run": 67,
+ "area": "core.canvas.SceneCanvas.part2_2",
+ "commit": "2bda76b60721132bde2646d1950bbb2a1c3efdfc",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T01:49:14.182Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2bda76b60721132bde2646d1950bbb2a1c3efdfc",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts",
+      "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+      "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+      "packages/core/src/canvas/sceneSlotWiring.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useScenePicking.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: hover built a declared view's pick view on its own instead of the way a press does. fixed f188b127e7 (the test reproduces a real divergence: hover passed the registration's `layerIsPainted` method unbound, so a gate that reads `this` answered wrong under hover only)",
+     "sha": "f188b127e7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: a `geometry.boundsOf` override skipped the parallax plane mapping. fixed 9e4ce4b159 (the strict call is recorded in `docs/unruled.md`: the override answers a box in the node's own layer's world, and the canvas maps it through the plane. That commit also moves the point-pick hook into `usePointPick.ts`, to keep `useScenePickers.ts` under 400 lines)",
+     "sha": "9e4ce4b159"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: pixel-pick hits were gated with a bare pick source, so the canvas's `alphaFor` and layer gate were not applied to them. fixed 33c7b1a0d0",
+     "sha": "33c7b1a0d0"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: a view id on a canvas with no view registry was treated as a foreign view, so it lost pixel picking and level of detail. fixed 1cddde54d4",
+     "sha": "1cddde54d4"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour: with the path-editing overlay slot off, the snap readout and slops halos painted under the selection chrome. fixed 49c34322c9",
+     "sha": "49c34322c9"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: an inline `<SceneCanvas tiles>` literal rebuilt every scene layer on every render. fixed 9331470c32",
+     "sha": "9331470c32"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour: `setPathEdit` opening another path kept the old path's selected mark and marquee. fixed 332f6d2716",
+     "sha": "332f6d2716"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: `setPathEdit(null)` left a masked path's edit stored, so the path reopened later. fixed 332f6d2716",
+     "sha": "332f6d2716"
+    },
+    {
+     "id": "D5",
+     "verdict": "not a defect",
+     "line": "[D5] scour: `doubleClickNames` rebuilt on every render with `routing={[]}`. not a defect (the fallback lambda is inside the memo's factory, not its deps, and the deps are `[scene, kindOfNode, enteredGroup]`, all stable; a renderHook test across a rerender kept the same namer before any change)",
+     "sha": null
+    }
+   ],
+   "commits": 10,
+   "branch": "scour67-core.canvas.SceneCanvas.part2_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 24,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2559,
+     "total": 2559
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.7451212000000007,
+   "minutes": 32.15505
+  }
+ ]
+}
