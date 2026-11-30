@@ -57,6 +57,18 @@ describe('buildSceneTree: a container drawing copies', () => {
     expect(close(out[5].m, flip) && close(out[6].m, flip)).toBe(true);
   });
 
+  it('computes copies from the pose a container is drawn at, not its world pose', () => {
+    const scene = createScene<Data, 'fg', Pose>({ systemLayers: [{ id: 'fg' }] });
+    const group = scene.add({
+      kind: 'group', layer: 'fg', pose: { ...POSE, x: 3 }, data: { label: 'group' },
+      copiesFromPose: (pose) => [translate((pose as Pose).x * 10, 0)],
+    });
+    scene.add({ kind: 'mark', layer: 'fg', pose: POSE, data: { label: 'a' }, parent: group });
+    const snapped = (_node: unknown, pose: Pose): Pose => ({ ...pose, x: Math.round(pose.x / 5) * 5 });
+    const out = painted(buildSceneTree(sceneToAdapter(scene) as never, draw as never, VIEW, undefined, undefined, undefined, snapped as never));
+    expect(close(out.at(-1)!.m, translate(50, 0))).toBe(true);
+  });
+
   it('does not copy the container\'s own paint', () => {
     const { scene } = sceneWith([translate(5, 5)]);
     const out = painted(buildSceneTree(sceneToAdapter(scene) as never, draw as never, VIEW));

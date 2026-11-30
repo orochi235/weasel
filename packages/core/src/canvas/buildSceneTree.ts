@@ -208,6 +208,8 @@ export function buildSceneTree<
     id: string,
     node: TNode,
     pose: TPose,
+    /** Where it is drawn, which its copies are computed from as its paint and clip are. */
+    drawn: TPose,
     ancestorClips: readonly ChainEntry[],
     ownClip: ChainEntry | null,
     parentFrame: TPose | null,
@@ -221,7 +223,7 @@ export function buildSceneTree<
 
     // A copy is a copy of the clipped content, so its transform encloses the
     // container's own clip and sits inside every clip above it.
-    for (const copy of copiesOf(node, pose) ?? []) {
+    for (const copy of copiesOf(node, drawn) ?? []) {
       const chain: ChainEntry[] = [...ancestorClips, { copy, layer: node.layer }, ...(ownClip ? [ownClip] : [])];
       for (const cid of children) visit(cid, chain, childFrame, true);
     }
@@ -265,8 +267,8 @@ export function buildSceneTree<
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
     // A rung that skips children draws in their place, under each copy too.
-    if (pick?.skip !== true) visitBelow(id, node, pose, ancestorClips, ownClip, parentFrame, copied);
-    else if (bucket) pushUnderCopies(bucket, copiesOf(node, pose), () => painted ?? drawOne(node, drawn, v, pick.rung), pickId, ancestorClips, node.layer, carry);
+    if (pick?.skip !== true) visitBelow(id, node, pose, drawn, ancestorClips, ownClip, parentFrame, copied);
+    else if (bucket) pushUnderCopies(bucket, copiesOf(node, drawn), () => painted ?? drawOne(node, drawn, v, pick.rung), pickId, ancestorClips, node.layer, carry);
 
     if (bucket && over.length > 0) bucket.push(wrap(over));
   }
