@@ -304,15 +304,15 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
 
 **Files:** Create `sources/renderSource.tsx`, `sources/renderSource.test.tsx`.
 
-- [ ] **Step 1: Failing test.**
+- [x] **Step 1: Failing test.**
   - Render `<RenderSourcePortals source={s} />` inside a context provider, and attach a slot.
   - The slot holds `render(camera)`'s output, and that output reads the provider's value, so contexts carry through.
   - `update` with a new factor re-renders with the camera DOM loupes use today: `lensCamera` over the host's view,
     as `DomLoupe.tsx` computes it.
   - `detach` unmounts the content.
-- [ ] **Step 2: Run** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/renderSource.test.tsx --maxWorkers=1`.
+- [x] **Step 2: Run** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/renderSource.test.tsx --maxWorkers=1`.
   Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
 ```tsx
 import { type ReactNode, useSyncExternalStore } from 'react';
@@ -375,7 +375,7 @@ export function RenderSourcePortals<C>({ source }: { source: ReturnType<typeof c
 
   Clean up before committing: give the source an explicit `version()` method instead of the getter cast, and add it
   to `RenderSource`.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 5: Sampling through a source
 
