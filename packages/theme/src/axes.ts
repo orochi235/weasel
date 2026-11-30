@@ -111,10 +111,13 @@ export function wzlAttr(attr: string, value: string): string {
   return `[data-wzl-${attr}='${wzlValue(value).replace(/[\\']/g, '\\$&').replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}']`;
 }
 
+/** `axis=value` as a selection key writes it, the value's `\\`, `,` and `=` escaped so no two selections share a key. */
+export const axisKeyPart = (axis: string, value: string | undefined): string => `${axis}=${value?.replace(/[\\,=]/g, '\\$&')}`;
+
 /** `mode=dark,density=compact`, axes in declaration order. */
 export function axisChoiceKey(axes: AxisDefs, selection: AxisChoice): string {
   const full = fullAxisChoice(axes, selection);
-  return Object.keys(axes).map((a) => `${a}=${getOwn(full, a)}`).join(',');
+  return Object.keys(axes).map((a) => axisKeyPart(a, getOwn(full, a))).join(',');
 }
 
 export function pick<T>(v: Varying<T>, selection: AxisChoice): Picked<T> {
