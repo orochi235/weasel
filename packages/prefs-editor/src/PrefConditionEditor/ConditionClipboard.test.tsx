@@ -113,4 +113,14 @@ describe('ConditionClipboard', () => {
     await act(async () => { finish(); });
     expect(screen.getByRole('status')).toHaveTextContent('The clipboard could not be read.');
   });
+
+  it('does not say a status again when the condition changes back to the one it was said for', async () => {
+    slowClipboard();
+    renderWithIcons(<Live start={{ path: 'view.grid', is: true }} seen={{}} />);
+    press('Copy condition');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied.'));
+    pickComparison('is off');
+    pickComparison('is on');
+    expect(screen.queryByText('Copied.')).toBeNull();
+  });
 });

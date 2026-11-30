@@ -31,14 +31,17 @@ export function ConditionClipboard({ clipboard, value, onPaste }: { clipboard: C
   const key = keyOf(value);
   const latest = useRef(key);
   const presses = useRef(0);
-  useEffect(() => { latest.current = key; }, [key]);
+  useEffect(() => {
+    latest.current = key;
+    setSaid((prev) => (prev && prev.of !== key ? null : prev));
+  }, [key]);
   const copy = (): void => {
     if (value === undefined) return;
     const press = ++presses.current;
     const text = conditionJson(value);
     if (text === undefined) return setSaid({ text: UNWRITABLE, of: key });
     void copyText(text).then((took) => {
-      if (press === presses.current) setSaid({ text: took ? 'Copied.' : 'The clipboard took nothing.', of: key });
+      if (press === presses.current && latest.current === key) setSaid({ text: took ? 'Copied.' : 'The clipboard took nothing.', of: key });
     });
   };
   const paste = async (): Promise<void> => {
