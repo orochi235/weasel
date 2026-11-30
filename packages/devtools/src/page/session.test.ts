@@ -289,4 +289,14 @@ describe('devtools session', () => {
     };
     expect(slice.entries[0]!.entries[0]!.id).toBe(slice.historyEntries.at(-1)!.id);
   });
+
+  it('answers canUndo and canRedo from the same stack as index and total while a journal is open', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    const journal = t.scene.history.beginJournal({ label: 'session' });
+    expect(t.result({ type: 'get-history', cursor: 0 })).toMatchObject({
+      position: { index: 2, total: 2, canUndo: true, canRedo: false },
+    });
+    journal.cancel();
+  });
 });

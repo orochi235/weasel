@@ -202,6 +202,7 @@ export interface DevtoolsHistoryRecord {
 export interface DevtoolsHistorySlice {
   entries: DevtoolsHistoryRecord[];
   cursor: number;
+  /** The scene's own stack, past any journal an ongoing edit holds open: `canUndo` means `index > 0`. */
   position: { index: number; total: number; canUndo: boolean; canRedo: boolean };
   /** Every entry on the stacks, oldest applied first, then the redoable ones. */
   historyEntries?: { id: string; label: string }[];

@@ -4539,3 +4539,9 @@ Calls the lanes made without a ruling:
   attribute can be what a theme's selector matches (`data-theme`, `data-mode`), except `width`, `height`, `title`,
   `tabindex` and `aria-*`, which change often and restyle nothing a theme reads. It used to hear only `class` and
   `data-wzl-*`.
+
+## Audit scour fix ninety-eight (2026-11-30): devtools' page side
+
+- 2026-11-30 (the fixer's call): `get-history`'s `position` describes the scene's own stack while an ongoing edit holds
+  a journal open, `canUndo` and `canRedo` included, to agree with `index`, `total`, the stack listing and the recorded
+  steps. Reading all four from the journal, which `scene.canUndo()` answers from, was the alternative.
