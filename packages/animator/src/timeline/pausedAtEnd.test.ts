@@ -52,3 +52,22 @@ describe('a paused looping timeline seeked to its duration', () => {
     expect(handle.time()).toBeCloseTo(30, 6);
   });
 });
+
+describe('a paused timeline at its end', () => {
+  it('neither finishes nor drops its end event while paused, and fires it once it plays', () => {
+    const fire = vi.fn();
+    const onDone = vi.fn();
+    const { handle, advance } = makeTimeline({ duration: 100, onDone, tracks: [{ kind: 'event', events: [{ t: 100, fire }] }] });
+    advance(40);
+    handle.pause();
+    handle.seek(100);
+    expect(advance(40)).toBe(false);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(fire).not.toHaveBeenCalled();
+
+    handle.resume();
+    advance(56);
+    expect(fire).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+});
