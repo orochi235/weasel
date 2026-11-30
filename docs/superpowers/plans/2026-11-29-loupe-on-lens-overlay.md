@@ -106,7 +106,7 @@ for (const entry of present) {
 
 **Files:** Create `sources/frameCell.ts`, `sources/stackSource.ts`, `sources/stackSource.test.ts`.
 
-- [ ] **Step 1: Write the failing test.** It uses jsdom with a stubbed 2D context, the way `canvasLens.test.ts` does
+- [x] **Step 1: Write the failing test.** It uses jsdom with a stubbed 2D context, the way `canvasLens.test.ts` does
   (read that file for the stub). It checks that attaching puts one canvas in the slot, sized to the request times
   its DPR; that a scheduled frame calls `drawCanvasLens` with `aim` in the stack's px (reticle minus the stack
   element's layout box); that `status()` names the reason when the stack has no canvases; and that `detach` removes
@@ -155,9 +155,9 @@ describe('createStackSource', () => {
 });
 ```
 
-- [ ] **Step 2: Run it.** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/stackSource.test.ts --maxWorkers=1`.
+- [x] **Step 2: Run it.** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/stackSource.test.ts --maxWorkers=1`.
   Expected: FAIL, cannot resolve `./stackSource`.
-- [ ] **Step 3: Write `frameCell.ts`.**
+- [x] **Step 3: Write `frameCell.ts`.**
 
 ```ts
 import type { LensSourceHandle, LensSourceRequest } from '../lens/lensSource';
@@ -204,7 +204,7 @@ export function attachFrameCell<C>(
 }
 ```
 
-- [ ] **Step 4: Write `stackSource.ts`.**
+- [x] **Step 4: Write `stackSource.ts`.**
 
 ```ts
 import { layoutBoxOf } from '@weasel-js/core';
@@ -258,8 +258,8 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
   The `pixels` kind also needs `capture` (Difference and the pixel grid read it). Add it as Task 3's `captureRect`
   helper over `lensSourceRect` once that exists, and give it its own test case there.
 
-- [ ] **Step 5: Run the test.** Same command. Expected: PASS.
-- [ ] **Step 6: Commit** the three files: `git commit -- <paths> -m "add a lens source that re-renders a canvas stack"`.
+- [x] **Step 5: Run the test.** Same command. Expected: PASS.
+- [x] **Step 6: Commit** the three files: `git commit -- <paths> -m "add a lens source that re-renders a canvas stack"`.
 
 ### Task 2: The scene source
 

@@ -100,6 +100,8 @@ export function drawCanvasLens(
     factor: number;
     diameter: LoupeSize;
     dpr: number;
+    /** The density the stack's canvases are backed at, which a `pixel` lens copies from. Default `dpr`. */
+    sourceDpr?: number;
     mode: 'vector' | 'pixel';
     outer: ViewTransform2D;
     outerFrame?: WorldFrame;
@@ -115,7 +117,7 @@ export function drawCanvasLens(
   ctx.clearRect(0, 0, width, height);
 
   if (mode === 'pixel') {
-    const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, dpr);
+    const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, opts.sourceDpr ?? dpr);
     ctx.imageSmoothingEnabled = false;
     for (const layer of layers) {
       if (!layer.visible) continue;
