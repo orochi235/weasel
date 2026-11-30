@@ -1,0 +1,94 @@
+{
+ "area": "apps.chart.src.pipeline",
+ "commit": "3a72b6d7e2e3782d7008c69c59f46926c0774682",
+ "files": [
+  "apps/chart/src/pipeline/ParamPanel.tsx",
+  "apps/chart/src/pipeline/PipelineWorkspace.tsx",
+  "apps/chart/src/pipeline/StagePalette.tsx",
+  "apps/chart/src/pipeline/pipelineAudio.ts",
+  "apps/chart/src/pipeline/pipelineClusters.ts",
+  "apps/chart/src/pipeline/pipelineCommands.ts",
+  "apps/chart/src/pipeline/pipelineLook.ts",
+  "apps/chart/src/pipeline/pipelinePages.ts",
+  "apps/chart/src/pipeline/pipelineRun.ts",
+  "apps/chart/src/pipeline/usePipelineDoc.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.7760690000000001,
+   "minutes": 1.7263166666666667,
+   "at": "2026-11-30T03:16:46.697Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.427299,
+   "minutes": 1.6472666666666667,
+   "at": "2026-11-30T03:18:25.772Z",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6212698,
+   "minutes": 2.2354166666666666,
+   "at": "2026-11-30T03:20:40.120Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6580524,
+   "minutes": 1.87685,
+   "at": "2026-11-30T03:22:34.507Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6722218,
+   "minutes": 2.4981,
+   "at": "2026-11-30T03:25:04.666Z",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Play stays disabled when a mixed pipeline's audio fails to start while its image half plays",
+   "where": "apps/chart/src/pipeline/pipelineRun.ts:77 (usePipelineRun, Play command)",
+   "severity": "low",
+   "scenario": "a pipeline with image and audio stages; Run › Play starts the image runner, then `audio.wake().play()` rejects (an AudioContext that cannot start). The rejection is only `console.warn`ed. `playing()` is now true from the image runner alone, so Play is disabled and the audio cannot be retried without Pause first; nothing tells the user the audio half never started. Play should stay enabled for the half that is not playing (or the failure be reported through `reportFailure`).",
+   "size": "function",
+   "cause": "\"playing\" answered for both halves at once",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "lines": 768
+}

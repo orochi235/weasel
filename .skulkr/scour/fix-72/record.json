@@ -1,0 +1,51 @@
+{
+ "run": 72,
+ "area": "apps.chart.src.pipeline",
+ "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+ "on": "main",
+ "ledgerCommit": "3a72b6d7e2e3782d7008c69c59f46926c0774682",
+ "size": 16,
+ "started": "2026-11-30T03:43:15.755Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/pipeline/pipelineRun.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Play stays disabled when a mixed pipeline's audio fails to start (scour): fixed 39f7bdc8ac",
+     "sha": "39f7bdc8ac"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour72-apps.chart.src.pipeline-b1",
+   "verify": {
+    "ok": true,
+    "files": 2,
+    "testFiles": {
+     "failed": 0,
+     "passed": 27,
+     "total": 27
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.56249,
+   "minutes": 6.229266666666667
+  }
+ ],
+ "ready": "scour72-apps.chart.src.pipeline-b1",
+ "finished": "2026-11-30T03:49:43.847Z",
+ "relanded": "2026-11-30T04:33:55.362Z"
+}
