@@ -1,15 +1,14 @@
-import { existsSync, readdirSync } from 'node:fs';
-import { basename, dirname, extname, isAbsolute, join } from 'node:path';
-import type { IconTable } from '@weasel-js/icons';
+import { existsSync } from 'node:fs';
+import { extname, isAbsolute } from 'node:path';
 import MagicString from 'magic-string';
-import type { ViteDevServer } from 'vite';
 import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance, type UnpluginOptions } from 'unplugin';
 import { libraryAnnotations } from './annotate.ts';
 import { assertBundler } from './bundlers.ts';
-import { fail, iconCatalog, tablesFrom } from './catalog.ts';
+import { fail, iconCatalog } from './catalog.ts';
+import { createDevTables, unreadableBy } from './dev.ts';
 import { collectIconRefs } from './collect.ts';
 import { rewriteIconCalls } from './rewrite.ts';
-import { genFile, namespaceIn, readJson, type Unreadable, packageDirFinder, reachableTables } from './tables.ts';
+import { genFile, namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
 import { PREFIX, markedVariant, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
@@ -48,48 +47,6 @@ async function genFiles(ctx: object, code: string, file: string, id: string): Pr
     out.set(spec, path && SOURCE.test(path) && existsSync(path) ? path : undefined);
   }
   return out;
-}
-
-const TABLE = 'icons.table.json';
-const GEN_FILE = /^icons\.gen\.[cm]?[jt]sx?$/;
-
-/** Drop every loaded `virtual:weasel-icons` module, so the next request reads the catalog afresh. */
-function invalidateVariants(server: ViteDevServer): void {
-  for (const env of Object.values(server.environments)) {
-    let hit = false;
-    for (const [id, mod] of env.moduleGraph.idToModuleMap) {
-      if (variantOf(id) === undefined) continue;
-      env.moduleGraph.invalidateModule(mod);
-      hit = true;
-    }
-    if (hit) env.hot.send({ type: 'full-reload' });
-  }
-}
-
-/** Warns of a table that would not read. One removed before it was read, as a clean step or a branch switch does, is gone, not unreadable. */
-const unreadableBy =
-  (warn: (message: string) => void): Unreadable =>
-  (file, error) => {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') warn(`${file} was not read: ${error.message}`);
-  };
-
-/**
- * Takes each table regenerated while serving in through `add`, so its new glyphs reach the next load.
- * A glyph it drops stays until a restart.
- */
-function watchTables(server: ViteDevServer, add: (table: IconTable, file: string) => boolean): void {
-  const unreadable = unreadableBy((message) => server.config.logger.warn(`weasel-icons: ${message}`));
-  const reread = (file: string) => {
-    if (basename(file) !== TABLE) return;
-    try {
-      if (!readdirSync(dirname(file)).some((n) => GEN_FILE.test(n))) return;
-      if (add(readJson(file) as IconTable, file)) invalidateVariants(server);
-    } catch (error) {
-      unreadable(file, error as Error);
-    }
-  };
-  server.watcher.on('change', reread);
-  server.watcher.on('add', reread);
 }
 
 type PluginBuild = Parameters<NonNullable<NonNullable<UnpluginOptions['esbuild']>['setup']>>[0];
@@ -163,13 +120,10 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   const app = options.mode === 'app';
   const catalog = iconCatalog(variants);
   const packageDir = packageDirFinder();
-  const seenPackages = new Set<string>();
-  // The tables beside every icons.gen a dev transform has seen.
-  const genTables = new Set<string>();
+  const devTables = createDevTables(catalog);
   const library = libraryAnnotations();
   const marker = variantMarker();
   let dev = false;
-  let server: ViteDevServer | undefined;
 
   // Runs after every module is transformed, so `refs` and `tables` are complete.
   function renderChunk(this: object, code: string, chunk: { fileName: string }) {
@@ -213,23 +167,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       library.record(id, named);
     } else {
       const pkg = packageDir(file);
-      if (!dev) {
-        catalog.record(id, { file, gens, pkg, refs: named });
-      } else {
-        const fresh = pkg && !seenPackages.has(pkg) ? [pkg] : [];
-        fresh.forEach((d) => seenPackages.add(d));
-        // A table caught mid-rewrite is skipped: the watcher brings the finished one, and its package is read again.
-        const unreadable = unreadableBy((message) => this.warn(message));
-        const tables = tablesFrom(gens, fresh, catalog.holds, (file, error) => {
-          fresh.forEach((d) => seenPackages.delete(d));
-          unreadable(file, error);
-        });
-        const changed = tables.map((t) => catalog.add(this, t)).includes(true);
-        const beside = gens.map((g) => join(dirname(g), TABLE));
-        beside.forEach((t) => genTables.add(t));
-        server?.watcher.add(beside);
-        if (changed && server) invalidateVariants(server);
-      }
+      if (dev) devTables.take(this, gens, pkg);
+      else catalog.record(id, { file, gens, pkg, refs: named });
     }
     return out ? { code: out.code, map: out.map } : null;
   }
@@ -268,10 +207,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
           if (app && dev) for (const t of reachableTables(config.root, unreadable).reverse()) catalog.add(this, t);
         },
         configureServer(devServer) {
-          if (!app) return;
-          server = devServer;
-          // A dev server rooted above the app watches tables of namespaces it never uses; those stay out.
-          watchTables(devServer, (table, file) => (genTables.has(file) || catalog.holds(table)) && catalog.add({}, table));
+          if (app) devTables.watch(devServer);
         },
         renderChunk: lastRenderChunk,
         generateBundle,
