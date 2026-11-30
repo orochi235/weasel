@@ -14,6 +14,7 @@ import { useFieldSizeClass } from '../Field/fieldSize';
 import { Steppers } from './Steppers';
 import { useUnitTyping } from './useUnitTyping';
 import { useFieldLocale } from '../../useFieldLocale';
+import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
 
 /** Props for {@link UnitField}. */
 export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldSlotProps, 'errorMessage'> {
@@ -243,8 +244,13 @@ function UnitFieldBody({
   );
 }
 
-/** The wheel steps only a focused field, so scrolling past one changes nothing.
- *  Not passive, so a step can keep the page from scrolling under it; a wheel that steps nothing scrolls it. */
+/** How far a wheel travels for one step: a mouse notch, three lines in Firefox and 100 px in Chrome, reaches it in one
+ *  event, while a trackpad's stream of small deltas has to add up to it. */
+const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
+
+/** The wheel steps only a focused field, so scrolling past one changes nothing. One step per `WHEEL_STEP_PX` of travel,
+ *  and at most one per event. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
+ *  step scrolls it. */
 function useWheelSteps(
   input: RefObject<HTMLInputElement | null>,
   spin: RefObject<(key: string) => boolean>,
@@ -253,12 +259,24 @@ function useWheelSteps(
   useEffect(() => {
     const el = input.current;
     if (!el) return;
+    let travel = 0;
     const onWheel = (e: WheelEvent) => {
       if (document.activeElement !== el || e.deltaY === 0) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
-      if (!spent.current(key) && spin.current(key)) e.preventDefault();
+      if (spent.current(key)) return;
+      e.preventDefault();
+      const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
+      travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
+      if (Math.abs(travel) < WHEEL_STEP_PX) return;
+      travel = 0;
+      spin.current(key);
     };
+    const onBlur = () => { travel = 0; };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    el.addEventListener('blur', onBlur);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('blur', onBlur);
+    };
   }, [input, spin, spent]);
 }

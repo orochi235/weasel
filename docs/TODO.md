@@ -832,6 +832,9 @@ these entries are what is left of them.
 - **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (29 of 29 runs on 2026-11-29 and -30,
   e.g. run 46453788757). The failures are browser tests only: `presentation.browser.test.tsx` (a ResizeObserver loop),
   `PrefSchemaEditor.multi.browser.test.tsx`'s multi-row drags and `tileBake.browser.test.ts`, which pass on the fleet.
+  `presentation.browser.test.tsx`'s "keeps every trial’s canvas element" also tripped its loop once on the fleet, under a
+  393-file related run on studio (2026-11-30), and passed 3 of 3 runs alone; the trace runs from `lk-lab__panes` through
+  `lk-trial__panes` to `lk-canvas-stack` as the trial pane grows from 0 wide.
   Not gating (compat checks never do), but a red CI hides a real failure behind them. Closes when a push to `main`
   passes CI, or when `ci.yml` drops the step with the reason written beside it.
 
