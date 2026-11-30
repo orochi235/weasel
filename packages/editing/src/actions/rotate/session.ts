@@ -1,7 +1,7 @@
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import { operandMethods, unionAabb, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxes, type DrawnBoxes, createBareSnapSession, SNAP_ANGLE_STEP } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GestureContext, RotateBehavior, PoseDescriptor, SnapBegin, SnapSession } from '@weasel-js/core/engine';
-import { pointerStateOf, transformFinisher, type TransformFinisher, sceneGestureFrames, gestureReaders, type GestureReaders, readRunLifecycle, type RunLifecycle, carryPose, invertPlane, planeOf, shapeSources, withoutPageStructure } from '@weasel-js/core';
+import { pointerStateOf, transformFinisher, type TransformFinisher, sceneGestureFrames, gestureReaders, type GestureReaders, readRunLifecycle, type RunLifecycle, carryPose, invertPlane, planeOf, shapeSources, withoutPageStructure, isNoInkExtents } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
 import type { RotateParams, Op, NodeId, Scene, Bounds } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
@@ -77,10 +77,11 @@ function captureOrigins(
   descriptorOf: (id: NodeId) => PoseDescriptor<unknown>,
   poseFrame: PoseFrame<unknown>,
   boxes: DrawnBoxes,
-): { originPoses: Map<NodeId, unknown>; origins: Map<NodeId, TurnOrigin>; visual: Bounds[] } {
+): { originPoses: Map<NodeId, unknown>; origins: Map<NodeId, TurnOrigin>; visual: Bounds[]; inked: Map<NodeId, Bounds> } {
   const originPoses = new Map<NodeId, unknown>();
   const origins = new Map<NodeId, TurnOrigin>();
   const visual: Bounds[] = [];
+  const inked = new Map<NodeId, Bounds>();
   for (const id of ids) {
     const node = scene.get(id);
     if (!node) continue;
@@ -96,9 +97,11 @@ function captureOrigins(
       center: centerOf(g.getBounds(world)),
       rotation: g.getRotation?.(world) ?? 0,
     });
-    visual.push(boxes.aabb(id, world));
+    const drawn = boxes.aabb(id, world);
+    visual.push(drawn);
+    if (!isNoInkExtents(boxes.extents(id, world))) inked.set(id, drawn);
   }
-  return { originPoses, origins, visual };
+  return { originPoses, origins, visual, inked };
 }
 
 function buildGestureContext(
@@ -143,7 +146,7 @@ export function captureTurn(
   const poseFrame = scenePoseFrame(scene);
   // A selection turns about the center of the box its chrome draws.
   const boxes = drawnBoxes({ ...deps, scene }, poseFrame);
-  const { originPoses, origins, visual } = captureOrigins(view, scene, ids, descriptorOf, poseFrame, boxes);
+  const { originPoses, origins, visual, inked } = captureOrigins(view, scene, ids, descriptorOf, poseFrame, boxes);
   if (originPoses.size === 0) return null;
   // A turn rewrites every source it turns, so one that is locked stops it (ruled 2026-11-09 for commands).
   if (locked === 'refuse' && [...originPoses.keys()].some((id) => scene.isLocked?.(id) === true)) return null;
@@ -162,6 +165,8 @@ export function captureTurn(
       const c = centerOf(ownBox(item));
       for (const m of members) if (origins.has(m) && !orbits.has(m)) orbits.set(m, c);
     }
+    // A shape whose ink reaches past its box unevenly turns about the box it is drawn with, as flip mirrors it.
+    for (const [id, drawn] of inked) if (!orbits.has(id)) orbits.set(id, centerOf(drawn));
   }
   return {
     turn: { origins, pivot: centerOf(union), useUnionPivot, orbits, descriptorOf },
