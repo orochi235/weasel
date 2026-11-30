@@ -2,6 +2,7 @@ import * as Weasel from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { NodePropertiesEntry } from '@weasel-js/core';
 import { DRAW_NODE_PROPERTIES, DRAW_PRESETS } from './drawPresets';
+import { flattenActionBindings } from './detail/GestureDetail';
 import { FEATURE_NAMES } from '@weasel-js/editing';
 import { parseRoute as kitParseRoute, type ParsedRoute as KitParsedRoute } from '@weasel-js/core/routing';
 import { type PrefObject, prefSectionLeaves } from '@weasel-js/prefs';
@@ -126,22 +127,12 @@ export function countForEntry(
     case 'bundle':
       return entry.tools.length;
     case 'gesture': {
-      // Tool bindings and action `defaultBinding`s both route through the
-      // same gesture kinds now, so counting is one pass over each.
+      // The same rows the gesture's detail pane lists, so the badge and the pane agree.
       const kind = entry.id;
       const toolCount = tools.filter(
         (t) => getOwn(t.surface.gestures as unknown as Record<string, unknown>, kind),
       ).length;
-      let actionCount = 0;
-      for (const a of actions) {
-        const raw = (a as { defaultBinding?: unknown }).defaultBinding;
-        if (!raw) continue;
-        const entries: unknown[] = Array.isArray(raw) ? raw : [raw];
-        for (const e of entries) {
-          const obj = e as { spec?: { kind?: string }; kind?: string };
-          if ((obj.spec ?? obj).kind === kind) actionCount += 1;
-        }
-      }
+      const actionCount = flattenActionBindings(actions).filter((r) => r.specKind === kind).length;
       return toolCount + actionCount;
     }
     case 'phaseOutput':

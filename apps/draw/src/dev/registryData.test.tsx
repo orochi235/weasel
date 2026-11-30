@@ -3,9 +3,10 @@ import { render } from '@testing-library/react';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import type { IconRef } from '@weasel-js/icons';
-import { collectIcons, collectBundles, collectExports, collectPropertiesTrait, collectOpFactories, collectOpKinds, collectShapeTrait, opFactoryNameFor } from './registryData';
+import { collectIcons, collectBundles, countForEntry, collectExports, collectPropertiesTrait, collectOpFactories, collectOpKinds, collectShapeTrait, opFactoryNameFor } from './registryData';
 import type { ActionEntry, ToolEntry } from './registryEntries';
 import { icon } from '../icons.gen';
+import { flattenActionBindings } from './detail/GestureDetail';
 import * as Weasel from '@weasel-js/core';
 import { defaultNodeProperties, type NodePropertiesEntry } from '@weasel-js/core';
 import { FEATURE_NAMES } from '@weasel-js/editing';
@@ -191,5 +192,19 @@ describe('collectPropertiesTrait', () => {
     expect(entries.length).toBe(1);
     expect(entries[0].id).toBe('stamp');
     expect(entries[0].leafPaths).toEqual([]);
+  });
+});
+
+describe('countForEntry for a gesture', () => {
+  it('counts the action bindings the gesture page lists, whatever form each defaultBinding takes', () => {
+    const actions: ActionEntry[] = [
+      { kind: 'action', id: 'a', label: 'a', defaultBinding: { kind: 'key', key: 'a' } },
+      { kind: 'action', id: 'b', label: 'b', defaultBinding: [{ spec: { kind: 'key', key: 'b' }, opts: { id: 'b' } }, { kind: 'click' }] },
+      { kind: 'action', id: 'c', label: 'c' },
+    ];
+    const listed = flattenActionBindings(actions).filter((r) => r.specKind === 'key');
+    expect(listed).toHaveLength(2);
+    expect(countForEntry({ kind: 'gesture', id: 'key', label: 'key' }, [], actions)).toBe(listed.length);
+    expect(countForEntry({ kind: 'gesture', id: 'click', label: 'click' }, [], actions)).toBe(1);
   });
 });

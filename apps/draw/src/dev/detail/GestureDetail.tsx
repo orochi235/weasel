@@ -2,7 +2,7 @@ import { Badge, type BadgeProps } from '@weasel-js/ui/components/Badge';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
-import type { GestureSpec } from '@weasel-js/core';
+import { actionBindings, type Action, type GestureSpec } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
 import traitSchemas from 'virtual:weasel-trait-schemas';
 import s from '../RegistryInspector.module.css';
@@ -33,14 +33,10 @@ export interface ActionBindingRow {
 export function flattenActionBindings(actions: readonly ActionEntry[]): ActionBindingRow[] {
   const rows: ActionBindingRow[] = [];
   for (const a of actions) {
-    const raw = a.defaultBinding;
-    if (!raw) continue;
-    // `defaultBinding` is `GestureSpec | BoundGesture | BoundGesture[]`.
-    const entries: unknown[] = Array.isArray(raw) ? raw : [raw];
-    entries.forEach((entry, index) => {
-      const obj = entry as { spec?: { kind?: string }; kind?: string };
-      const spec = (obj.spec ?? obj) as { kind?: string };
-      if (!spec || typeof spec.kind !== 'string') return;
+    if (!a.defaultBinding) continue;
+    const bindings = actionBindings({ id: a.id, defaultBinding: a.defaultBinding as NonNullable<Action['defaultBinding']> });
+    bindings.forEach(({ spec }, index) => {
+      if (typeof spec?.kind !== 'string') return;
       rows.push({
         id: `${a.id}::${index}`,
         actionId: a.id,

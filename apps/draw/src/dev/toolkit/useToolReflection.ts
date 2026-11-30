@@ -5,6 +5,8 @@ import { useMemo, useRef, useState } from 'react';
 /** The ids a canvas mounted in each of its two tool slots, sorted. */
 export interface ToolSlots { registry: readonly string[]; ambient: readonly string[] }
 
+export type ToolSlot = 'registry' | 'ambient';
+
 export interface ToolReflection {
   /** Hand to `<SceneCanvas onToolsCreated>`. */
   onToolsCreated: (api: ToolsApi) => void;
@@ -17,61 +19,77 @@ export interface ToolReflection {
   activeToolId: string;
 }
 
-/** The ids `api` mounts in both slots, sorted, ambient ones marked `~`: what changes when its tool set does. */
-export function toolSlotsSignature(api: Pick<ToolsApi, 'registry' | 'ambient'>): string {
-  return [...Object.keys(api.registry), ...api.ambient.map((t) => `~${t.id}`)].sort().join(',');
+type SlotSource = Pick<ToolsApi, 'registry' | 'ambient'>;
+
+/** The slot a dev page shows for tool `id`: the registry when it is mounted there, as {@link slottedTools} keeps it. */
+export function toolSlotOf(slots: ToolSlots, id: string): ToolSlot {
+  return slots.registry.includes(id) ? 'registry' : 'ambient';
+}
+
+/** Every tool `api` mounts, once each: an id in both slots keeps its registry entry. */
+export function slottedTools(api: SlotSource): readonly { slot: ToolSlot; tool: Tool }[] {
+  const seen = new Set<string>();
+  const out: { slot: ToolSlot; tool: Tool }[] = [];
+  const tagged = [
+    ...Object.values(api.registry).map((tool) => ({ slot: 'registry' as const, tool })),
+    ...api.ambient.map((tool) => ({ slot: 'ambient' as const, tool: tool as Tool })),
+  ];
+  for (const entry of tagged) {
+    if (seen.has(entry.tool.id)) continue;
+    seen.add(entry.tool.id);
+    out.push(entry);
+  }
+  return out;
+}
+
+/** Drops what a signature cannot compare: functions, and React elements (which can hold cycles). */
+function signatureReplacer(_key: string, value: unknown): unknown {
+  if (typeof value === 'function') return undefined;
+  if (value && typeof value === 'object' && '$$typeof' in value) return '<element>';
+  return value;
+}
+
+/** What `api`'s tool set declares, serialized: it changes when a tool joins, leaves, or changes
+ *  slot, and when one keeps its id but declares new bindings, cursor, keys or presentation. */
+export function toolSetSignature(api: SlotSource & { shortcuts?: ToolsApi['shortcuts'] }): string {
+  const slots = [...Object.keys(api.registry), ...api.ambient.map((t) => `~${t.id}`)].sort();
+  const tools = slottedTools(api).map(({ slot, tool }) => {
+    const def = tool.def as ToolDef | undefined;
+    return {
+      id: tool.id, slot, bindings: tool.bindings, keybinding: tool.keybinding, presentation: tool.presentation,
+      cursor: typeof tool.cursor === 'function' ? 'fn' : tool.cursor, overlay: tool.overlay !== undefined,
+      def: def && { hookName: def.hookName, hotkey: def.hotkey, presentation: def.presentation },
+    };
+  });
+  return JSON.stringify({ slots, tools, shortcuts: api.shortcuts }, signatureReplacer);
 }
 
 /** What a canvas's live tool set declares: its defs, its routes, and where two of them tie. */
 export function useToolReflection(): ToolReflection {
-  // `useTools` rebuilds the api literal each render — track only the structural signature
-  // (sorted tool ids) and the routed tool so we don't spin in a render loop.
+  // `useTools` rebuilds the api literal each render, so track what it declares rather than
+  // its identity, and the routed tool apart, so we don't spin in a render loop.
   const toolsRef = useRef<ToolsApi | null>(null);
   const [toolsSig, setToolsSig] = useState<string>('');
   const [activeToolId, setActiveToolId] = useState<string>('');
   const onToolsCreated = (api: ToolsApi) => {
     toolsRef.current = api;
     setActiveToolId(api.routed ?? api.active ?? '');
-    const sig = toolSlotsSignature(api);
+    const sig = toolSetSignature(api);
     setToolsSig((prev) => (prev === sig ? prev : sig));
   };
 
-  // Pull live tool defs out of the registry + ambient slots. Both groups
-  // get reflected — ambient is where resize / rotate / wheel-zoom live.
-  const toolDefs = useMemo<readonly ToolDef[]>(() => {
+  // Both slots get reflected — ambient is where resize / rotate / wheel-zoom live. Routes live
+  // on the Tool (`bindings`), not the authored def, so the reflection consumers take the Tools.
+  const toolList = useMemo<readonly Tool[]>(() => {
     void toolsSig;
     const tools = toolsRef.current;
-    if (!tools) return [];
-    type Slot = { id: string; def?: unknown };
-    const all: Slot[] = [
-      ...(Object.values(tools.registry) as unknown as Slot[]),
-      ...(tools.ambient as unknown as Slot[]),
-    ];
-    const seen = new Set<string>();
-    const out: ToolDef[] = [];
-    for (const t of all) {
-      if (seen.has(t.id)) continue;
-      seen.add(t.id);
-      if (t.def) out.push(t.def as ToolDef);
-    }
-    return out;
+    return tools ? slottedTools(tools).map(({ tool }) => tool) : [];
   }, [toolsSig]);
 
-  // Routes live on the Tool (`bindings`), not the authored def, so the
-  // reflection consumers take the Tools themselves.
-  const toolList = useMemo(() => {
-    void toolsSig;
-    const tools = toolsRef.current;
-    if (!tools) return [];
-    const seen = new Set<string>();
-    const out: Tool[] = [];
-    for (const t of [...Object.values(tools.registry), ...tools.ambient]) {
-      if (seen.has(t.id)) continue;
-      seen.add(t.id);
-      out.push(t as Tool);
-    }
-    return out;
-  }, [toolsSig]);
+  const toolDefs = useMemo<readonly ToolDef[]>(
+    () => toolList.flatMap((t) => (t.def ? [t.def as ToolDef] : [])),
+    [toolList],
+  );
 
   const toolSlots = useMemo(() => {
     void toolsSig;
