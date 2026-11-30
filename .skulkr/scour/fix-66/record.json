@@ -1,0 +1,142 @@
+{
+ "run": 66,
+ "area": "apps.site_2",
+ "commit": "db03cfdcf86df6471f9969c21707986983f38f05",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T01:39:41.033Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "db03cfdcf86df6471f9969c21707986983f38f05",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/canvas-kit-demo.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/canvas-kit-demo.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/canvas-kit-demo.css",
+      "apps/site/demos/CurveLabDemo.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/WhatsNew.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/WhatsNew.tsx",
+      "apps/site/SiteNav.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/icons/packages.mjs"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/isoDay.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/main.tsx",
+      "apps/shared/chunkReload.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Orphaned wordmark-gradient comment (scour): fixed d3cab232ed.",
+     "sha": "d3cab232ed"
+    },
+    {
+     "id": "D4",
+     "verdict": "not a defect",
+     "line": "[D4] Slider readouts reflow their row (scour): not a defect. `Field` composes `.numeric` onto its `<output>`, so the digits are already tabular. Every readout these two rules style tops out at two digits (blur 1–20, width 1–20, taper 1–40), which `2ch` holds, and Dither's three-digit threshold has its own `3ch` readout.",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Curve lab grid columns 2px narrower than their stages (scour): fixed d3cab232ed's successor (see log: \"size the curve lab's columns…\"). The track is now `min-content`, so it no longer copies `PANEL_W` as a literal and includes the panel border. Test: `apps/site/siteStyles.browser.test.ts` (browser, unrun).",
+     "sha": "d3cab232ed"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] isoDay prints NaN-NaN-NaN for an unparseable date (scour): fixed fc30906fbe. `isoDay` and `ageOf` return undefined for it, and `DateCell`, `ReleaseSection` and `WeaselDemos` show \"—\" or nothing.",
+     "sha": "fc30906fbe"
+    },
+    {
+     "id": "D9",
+     "verdict": "not a defect",
+     "line": "[D9] Cmd/Ctrl/Shift-click on title links swallowed (scour): not a defect (no longer applies). Both `WhatsNew.tsx` and `SiteNav.tsx` already return early through the shared `isPlainClick` helper before calling `preventDefault`.",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Stale glyph comments in packages.mjs (scour): fixed 072ff1e8e7.",
+     "sha": "072ff1e8e7"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] ageOf says \"today\" for the previous UTC day (scour): fixed f2cc8455ab. Age is now counted in UTC calendar days.",
+     "sha": "f2cc8455ab"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Each HMR re-run adds another vite:preloadError listener (scour): fixed 73b4d2aede. `reloadOnStaleChunks` now attaches its listener once per window, which also covers the `ui-lab`, `theme-editor` and `forge` entries.",
+     "sha": "73b4d2aede"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour66-apps.site_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 242,
+     "total": 242
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.037071,
+   "minutes": 8.317183333333332
+  }
+ ]
+}
