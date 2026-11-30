@@ -44,6 +44,17 @@ never loads React. `usePrefGroup` reads a group as one object, ready to spread
 into options typed by `PrefValuesOf`, and its setter writes the leaves a patch
 names. `usePrefsState` returns the pieces `@weasel-js/ui`'s `PrefsForm` takes.
 
+A control that sets how a view looks binds to a pref in one line, so its setting outlives a reload.
+`usePrefToggle(store, path)` gives a boolean leaf as `{ isSelected, onChange }` for a `Checkbox` or `Switch`.
+`usePrefChoice(store, path)` gives a string or number leaf, usually an `enum`, as `{ value, onChange }` for a
+`SegmentedBar`, `RadioGroup` or `CycleButton`:
+
+```tsx
+<Checkbox {...usePrefToggle(store, 'view.collapse')}>Collapse resolved passes</Checkbox>
+```
+
+Use this form rather than `useState` for any toggle of view state.
+
 `usePrefsStore(schema, { storage, prefix })` gives a component a store of its
 own: open from its first render, closed with its writes sent when it unmounts.
 It takes an adapter that reads synchronously, and components naming the same

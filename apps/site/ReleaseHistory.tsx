@@ -4,6 +4,7 @@ import num from '@weasel-js/theme/numeric.module.css';
 import { type Filter, matches, NO_FILTER, type ReleaseIndexEntry, type Tag, TAGS } from '@shared/releases';
 import { hasOwnKey } from '@weasel-js/registry';
 import { isReleasesPage, VERSION_PARAM } from './routes';
+import { isPlainClick } from './isPlainClick';
 import { describeFilter, ReleaseFilter } from './ReleaseFilter';
 import { ReleaseSection } from './ReleaseSection';
 import './Releases.css';
@@ -15,19 +16,29 @@ const TAG_PARAM = 'tag';
 
 type Counts = readonly [packages: readonly (readonly [string, number])[], tags: readonly (readonly [Tag, number])[]];
 
-/** Every package and tag that appears anywhere in `releases`, with how many entries carry it,
- *  so a chip can say how much filtering to it would leave. Tags keep their `TAGS` order. */
-function countsIn(releases: readonly ReleaseIndexEntry[]): Counts {
-  const byPackage = new Map<string, number>();
+/** Every package that appears anywhere in `releases`, sorted. */
+function packagesIn(releases: readonly ReleaseIndexEntry[]): string[] {
+  return [...new Set(releases.flatMap((r) => r.shape.flatMap((e) => e.packages)))].sort((a, b) => a.localeCompare(b));
+}
+
+/** Every package and tag that appears anywhere in `releases`, with how many entries filtering to it
+ *  would leave: a package counts its entries that pass the tag filter, a tag those that pass the
+ *  package filter. Tags keep their `TAGS` order. */
+function countsIn(releases: readonly ReleaseIndexEntry[], packages: readonly string[], filter: Filter): Counts {
+  const byPackage = new Map<string, number>(packages.map((p) => [p, 0]));
   const byTag = new Map<Tag, number>();
+  const tagsOnly: Filter = { packages: [], tags: filter.tags };
+  const packagesOnly: Filter = { packages: filter.packages, tags: [] };
   for (const release of releases) {
     for (const entry of release.shape) {
-      for (const name of entry.packages) byPackage.set(name, (byPackage.get(name) ?? 0) + 1);
-      for (const tag of entry.tags) byTag.set(tag, (byTag.get(tag) ?? 0) + 1);
+      const forPackages = matches(entry, tagsOnly);
+      const forTags = matches(entry, packagesOnly);
+      for (const name of entry.packages) if (forPackages) byPackage.set(name, byPackage.get(name)! + 1);
+      for (const tag of entry.tags) byTag.set(tag, (byTag.get(tag) ?? 0) + (forTags ? 1 : 0));
     }
   }
   return [
-    [...byPackage].sort(([a], [b]) => a.localeCompare(b)),
+    [...byPackage],
     (Object.keys(TAGS) as Tag[]).filter((t) => byTag.has(t)).map((t) => [t, byTag.get(t)!] as const),
   ];
 }
@@ -37,10 +48,11 @@ function readList(params: URLSearchParams, name: string): string[] {
   return raw ? raw.split(',').filter(Boolean) : [];
 }
 
-function readFilter(known: ReadonlySet<string>): Filter {
+/** The filter the URL names. A package this page does not list is kept, since the other page may. */
+function readFilter(): Filter {
   const params = new URLSearchParams(window.location.search);
   return {
-    packages: readList(params, PACKAGE_PARAM).filter((p) => known.has(p)),
+    packages: readList(params, PACKAGE_PARAM),
     tags: readList(params, TAG_PARAM).filter((t): t is Tag => hasOwnKey(TAGS, t)),
   };
 }
@@ -86,6 +98,7 @@ export function ReleasesPageLink({ id, children }: { id: string; children: React
       <a
         href={`#${id}`}
         onClick={(e) => {
+          if (!isPlainClick(e)) return;
           e.preventDefault();
           openReleasesPage(id);
         }}
@@ -94,6 +107,32 @@ export function ReleasesPageLink({ id, children }: { id: string; children: React
       </a>
     </p>
   );
+}
+
+/**
+ * The filter the URL names, kept whole in the URL, and `filter`, the part of it this page can apply:
+ * the packages it lists. Leaving for the other release page keeps a package only that one lists.
+ */
+function useReleaseFilter(id: string, known: ReadonlySet<string>) {
+  const [wanted, setWanted] = useState<Filter>(readFilter);
+  const filter = useMemo(
+    () => ({ packages: wanted.packages.filter((p) => known.has(p)), tags: wanted.tags }),
+    [wanted, known],
+  );
+
+  // Back or Forward to the other release page fires popstate here before that page mounts.
+  useWindowEvent('popstate', () => {
+    if (currentPage() === id) setWanted(readFilter());
+  });
+
+  const togglePackage = useCallback((name: string) => {
+    setWanted((f) => ({ ...f, packages: toggled(f.packages, name) }));
+  }, []);
+  const toggleTag = useCallback((tag: Tag) => {
+    setWanted((f) => ({ ...f, tags: toggled(f.tags, tag) }));
+  }, []);
+  const clear = useCallback(() => setWanted(NO_FILTER), []);
+  return { wanted, filter, togglePackage, toggleTag, clear };
 }
 
 /** A release history, newest first, with its filter and `?v=` deep link. Each release's
@@ -115,25 +154,27 @@ export function ReleaseHistory({
   empty: string;
   footer: ReactNode;
 }) {
-  const [packageCounts, tagCounts] = useMemo(() => countsIn(releases), [releases]);
-  const known = useMemo(() => new Set(packageCounts.map(([name]) => name)), [packageCounts]);
-  const [filter, setFilter] = useState<Filter>(() => readFilter(known));
-  /** The version the URL named at mount, kept in the URL while this view is shown. */
-  const [version] = useState(() => readVersion(releases));
+  const listed = useMemo(() => packagesIn(releases), [releases]);
+  const known = useMemo(() => new Set(listed), [listed]);
+  const { wanted, filter, togglePackage, toggleTag, clear } = useReleaseFilter(id, known);
+  const [packageCounts, tagCounts] = useMemo(() => countsIn(releases, listed, filter), [releases, listed, filter]);
+  const shown = useMemo(
+    () => releases.filter((release) => release.shape.some((e) => matches(e, filter))),
+    [releases, filter],
+  );
+
+  /** The version the URL named at mount, kept in the URL while this view shows it. */
+  const [version, setVersion] = useState(() => readVersion(releases));
+  if (version !== null && !shown.some((r) => r.version === version)) setVersion(null);
   const [linked, setLinked] = useState(version);
   // The link is spent once the first render has opened its section: a section that a filter
   // change remounts later is not being linked to.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes the deep link after the mount that used it
   useEffect(() => setLinked(null), []);
 
-  // Back or Forward to the other release page fires popstate here before that page mounts.
-  useWindowEvent('popstate', () => {
-    if (currentPage() === id) setFilter(readFilter(known));
-  });
-
   useEffect(() => {
-    writeParams(filter, version);
-  }, [filter, version]);
+    writeParams(wanted, version);
+  }, [wanted, version]);
   // The params are this view's: the page navigated to next keeps the rest of the query, not them.
   // The other release page reads the same filter, so it keeps them.
   useEffect(
@@ -142,18 +183,7 @@ export function ReleaseHistory({
     },
     [],
   );
-
-  const togglePackage = useCallback((name: string) => {
-    setFilter((f) => ({ ...f, packages: toggled(f.packages, name) }));
-  }, []);
-  const toggleTag = useCallback((tag: Tag) => {
-    setFilter((f) => ({ ...f, tags: toggled(f.tags, tag) }));
-  }, []);
-
-  const shown = useMemo(
-    () => releases.filter((release) => release.shape.some((e) => matches(e, filter))),
-    [releases, filter],
-  );
+  const following = linked !== null && shown.some((r) => r.version === linked);
 
   if (releases.length === 0) {
     return (
@@ -184,7 +214,7 @@ export function ReleaseHistory({
           tagCounts={tagCounts}
           onTogglePackage={togglePackage}
           onToggleTag={toggleTag}
-          onClear={() => setFilter(NO_FILTER)}
+          onClear={clear}
         />
 
         {summary ? (
@@ -203,6 +233,7 @@ export function ReleaseHistory({
             release={release}
             lead={i === 0}
             target={release.version === linked}
+            held={following && i === 0 && release.version !== linked}
             filter={filter}
             onTogglePackage={togglePackage}
             onToggleTag={toggleTag}

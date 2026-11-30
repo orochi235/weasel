@@ -1,6 +1,7 @@
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { useMemo } from 'react';
 import { isoDay } from './isoDay';
+import { isPlainClick } from './isPlainClick';
 import { DEMOS, placeOf, type DemoEntry } from './registry';
 import s from './WhatsNew.module.css';
 
@@ -31,7 +32,7 @@ export function WhatsNew({ onSelect }: Props) {
       id: 'title',
       header: 'Demo',
       render: (d) => (
-        <a href={`#${d.id}`} className={s.link} onClick={(e) => { e.preventDefault(); onSelect(d.id); }}>
+        <a href={`#${d.id}`} className={s.link} onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); onSelect(d.id); }}>
           {d.title}
         </a>
       ),

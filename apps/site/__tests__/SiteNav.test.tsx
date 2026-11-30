@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { packageRoute } from '@shared/packageRoutes';
+import { OLDER_RELEASES_ID, RELEASES_ID } from '../routes';
 import { SiteNav } from '../SiteNav';
 
 afterEach(cleanup);
@@ -17,5 +18,13 @@ describe('the sidebar', () => {
     }
     render(<SiteNav activeId="pkg" onPick={() => {}} />);
     expect(heading('geom')).not.toHaveClass('active');
+  });
+
+  it('marks Releases active on either release history page', () => {
+    for (const id of [RELEASES_ID, OLDER_RELEASES_ID]) {
+      render(<SiteNav activeId={id} onPick={() => {}} />);
+      expect(screen.getByRole('link', { name: '🏷️ Releases' }), id).toHaveClass('active');
+      cleanup();
+    }
   });
 });

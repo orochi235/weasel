@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { DemoFrame } from '../DemoFrame';
+import { DemoFrame, MIN_STAGE } from '../DemoFrame';
 import { DemoStage, DemoStageGroup } from '../demos/DemoStage';
 
 const stagesOf = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.ckd-stage')];
@@ -120,5 +120,31 @@ describe('DemoFrame', () => {
     fireEvent.keyDown(corner(container), { key: 'ArrowLeft' });
     fireEvent.keyDown(corner(container), { key: 'ArrowUp' });
     expect([dw(stage(container)), dh(stage(container))]).toEqual(['0px', '0px']);
+  });
+
+  it('leaves arrows with Alt, Ctrl or Meta held to the browser', () => {
+    const { container } = render(<DemoFrame><DemoStage width={400} height={300}><i /></DemoStage></DemoFrame>);
+    for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+      const ev = new KeyboardEvent('keydown', { key: 'ArrowLeft', [mod]: true, bubbles: true, cancelable: true });
+      corner(container).dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(false);
+    }
+    expect(dw(stage(container))).toBe('');
+  });
+
+  it('resets from the keyboard with Enter or Space', () => {
+    const { container } = render(<DemoFrame><DemoStage width={400} height={300}><i /></DemoStage></DemoFrame>);
+    for (const key of ['Enter', ' ']) {
+      fireEvent.keyDown(corner(container), { key: 'ArrowRight' });
+      expect(dw(stage(container))).toBe('16px');
+      fireEvent.keyDown(corner(container), { key });
+      expect([dw(stage(container)), dh(stage(container))]).toEqual(['', '']);
+    }
+    expect(corner(container).getAttribute('aria-label')).toMatch(/Enter/);
+  });
+
+  it('gives the stylesheet the same minimum the drag stops at', () => {
+    const { container } = render(<DemoFrame><DemoStage width={400} height={300}><i /></DemoStage></DemoFrame>);
+    expect(stage(container).style.getPropertyValue('--demo-stage-min')).toBe(`${MIN_STAGE}px`);
   });
 });

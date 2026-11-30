@@ -22,6 +22,7 @@ import {
 } from './routes';
 import { isPackagePage } from './Packages/catalog';
 import { ageOf } from './isoDay';
+import { isPlainClick } from './isPlainClick';
 import { SiteNav } from './SiteNav';
 import { DemoFrame } from './DemoFrame';
 import { DevtoolsSplit } from './DevtoolsSplit';
@@ -96,7 +97,7 @@ export function WeaselDemos() {
               href="./"
               className="ckd-sidebar-home"
               aria-label="weasel home"
-              onClick={(e) => { e.preventDefault(); goFront('push'); }}
+              onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); goFront('push'); }}
             ><Wordmark /></a>
             <VersionPill className="ckd-sidebar-version" />
           </h1>
@@ -142,19 +143,18 @@ export function WeaselDemos() {
 
 /** A source tab's text: `null` while it loads, `'failed'` when it could not be fetched. */
 function useSourceText(tab: DemoSourceTab | undefined, enabled: boolean): string | null | 'failed' {
-  const [text, setText] = useState<string | null | 'failed'>(null);
+  // Keyed by the tab it was fetched for, so a switched tab never renders the last one's text.
+  const [state, setState] = useState<{ tab: DemoSourceTab; text: string | 'failed' } | null>(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last tab's text while the next one loads
-    setText(null);
     if (!tab || !enabled) return;
     let live = true;
     tab.load().then(
-      (t) => { if (live) setText(t.trim()); },
-      () => { if (live) setText('failed'); },
+      (t) => { if (live) setState({ tab, text: t.trim() }); },
+      () => { if (live) setState({ tab, text: 'failed' }); },
     );
     return () => { live = false; };
   }, [tab, enabled]);
-  return text;
+  return state && state.tab === tab ? state.text : null;
 }
 
 /** Shows the source unhighlighted when the highlighter fails, so the demo above keeps running. */

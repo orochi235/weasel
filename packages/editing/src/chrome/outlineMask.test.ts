@@ -24,7 +24,7 @@ function sceneOf() {
   return scene;
 }
 
-function layerFor(scene: ReturnType<typeof sceneOf>, ids: string[], mask = true) {
+function layerFor(scene: ReturnType<typeof sceneOf>, ids: string[], mask: boolean | { hidden?: number } = true) {
   return createSelectionOverlayLayer<RectPose>({
     getSelection: () => ids.map(asNodeId),
     getPose: (id) => scene.get(asNodeId(id))!.pose,
@@ -83,6 +83,16 @@ describe('outline.mask on the selection layer', () => {
     // On `a`'s outline, clear of `front`; and inside `below`, which paints before it.
     expect(pathContainsPoint(clip, 50, -1)).toBe(true);
     expect(pathContainsPoint(clip, 101, 10)).toBe(true);
+  });
+
+  it('draws the covered part faintly with mask.hidden, clipped to what covers it', () => {
+    const scene = sceneOf();
+    const faint = groups(layerFor(scene, ['a'], { hidden: 0.35 }).draw(undefined, VIEW, DIMS)).find((g) => g.alpha !== undefined)!;
+    expect(faint.alpha).toBe(0.35);
+    const inside = groups(faint.children).find((g) => g.clip)!.clip!;
+    expect(pathContainsPoint(inside, 101, 50)).toBe(true);
+    expect(pathContainsPoint(inside, 50, -1)).toBe(false);
+    expect(groups(layerFor(scene, ['a']).draw(undefined, VIEW, DIMS)).some((g) => g.alpha !== undefined)).toBe(false);
   });
 
   it('draws an uncovered outline with no clip', () => {

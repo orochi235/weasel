@@ -89,6 +89,9 @@ function CycleButtonInner<T extends string = string>(
  *
  * A caller's `onClick` runs first, and one that calls `preventDefault()` keeps the value where it is. `ref`
  * forwards to the `<button>`.
+ *
+ * Bound to a setting of how a view looks, it should outlive a reload: declare an enum pref and spread
+ * `usePrefChoice(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
  */
 export const CycleButton = forwardRef(CycleButtonInner) as <T extends string = string>(
   props: CycleButtonProps<T> & { ref?: Ref<HTMLButtonElement> },

@@ -1,6 +1,6 @@
 /** @site-chrome */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { StageHandles, useStageScope } from '../DemoFrame';
+import { MIN_STAGE, StageHandles, useStageScope } from '../DemoFrame';
 
 export { DemoStageGroup } from '../DemoFrame';
 
@@ -22,6 +22,7 @@ export function DemoStage({ width, height, className, children }: {
   useLayoutEffect(() => {
     ref.current?.style.setProperty('--demo-stage-w', `${width}px`);
     ref.current?.style.setProperty('--demo-stage-h', `${height}px`);
+    ref.current?.style.setProperty('--demo-stage-min', `${MIN_STAGE}px`);
   }, [width, height]);
   return (
     <div ref={ref} className={className ? `ckd-stage ${className}` : 'ckd-stage'}>
