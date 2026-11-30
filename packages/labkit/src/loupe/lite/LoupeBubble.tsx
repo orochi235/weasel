@@ -3,6 +3,22 @@ import type { CSSProperties, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import type { LoupeShape } from './types';
 
+/** The theme scope attributes a lens carries out of its host. */
+const THEME_ATTRS = ['data-wzl-theme', 'data-wzl-mode', 'data-wzl-density'] as const;
+
+/** A theme scope: each of {@link THEME_ATTRS} the element around a host sets. */
+export type ThemeScope = Partial<Record<(typeof THEME_ATTRS)[number], string>>;
+
+/** The theme scope `el` sits in: each attribute from the nearest ancestor that sets it. */
+export function themeOf(el: Element | null | undefined): ThemeScope {
+  const scope: ThemeScope = {};
+  for (const name of THEME_ATTRS) {
+    const value = el?.closest(`[${name}]`)?.getAttribute(name);
+    if (value != null) scope[name] = value;
+  }
+  return scope;
+}
+
 /** Props for `<LoupeBubble>`. */
 export interface LoupeBubbleProps {
   /** Where the lens is centered, in its container's own pixels: `into`'s when given. */
@@ -17,6 +33,8 @@ export interface LoupeBubbleProps {
   /** Renders the lens into this element instead of in place, so no ancestor clips it. On the document's body it
    *  is fixed to the viewport, and `aim` is in client px. */
   into?: HTMLElement | null;
+  /** The host's theme scope, carried onto a lens rendered into the document's body so a scoped theme survives. */
+  theme?: ThemeScope;
   children?: ReactNode;
 }
 
@@ -35,6 +53,7 @@ export function LoupeBubble({
   hollow,
   hostRef,
   into,
+  theme,
   children,
 }: LoupeBubbleProps) {
   const { width, height } = loupeExtent(diameter);
@@ -45,17 +64,24 @@ export function LoupeBubble({
     '--lk-loupe-x': `${aim.x - width / 2}px`,
     '--lk-loupe-y': `${aim.y - height / 2}px`,
   } as CSSProperties;
+  const fixed = !!into && into === into.ownerDocument.body;
   const className = [
     'lk-loupe',
     square && 'lk-loupe--square',
     hollow && 'lk-loupe--hollow',
     into && 'lk-loupe--portaled',
-    into && into === into.ownerDocument.body && 'lk-loupe--fixed',
+    fixed && 'lk-loupe--fixed',
   ]
     .filter(Boolean)
     .join(' ');
   const lens = (
-    <div ref={hostRef} className={className} style={style} aria-hidden="true">
+    <div
+      ref={hostRef}
+      className={className}
+      style={style}
+      aria-hidden="true"
+      {...(fixed ? theme : undefined)}
+    >
       {children}
     </div>
   );

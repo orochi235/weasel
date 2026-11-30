@@ -1,5 +1,5 @@
 import { useLatest } from '@weasel-js/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import type { LoupePoint } from '../lens/lensTypes';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 
@@ -14,17 +14,18 @@ export interface LiteRequest {
 
 /** The request a lite lens sends, the same object until one of its values changes. */
 function useRequest({ reticle, factor, width, height, dpr }: LiteRequest) {
+  const lensId = useId();
   const { x, y } = reticle;
   return useMemo<LensSourceRequest<unknown>>(
     () => ({
-      lensId: 'lite',
+      lensId,
       reticle: { x, y },
       factor,
       size: { width, height },
       conditions: null,
       dpr,
     }),
-    [x, y, factor, width, height, dpr],
+    [lensId, x, y, factor, width, height, dpr],
   );
 }
 

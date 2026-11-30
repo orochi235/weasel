@@ -11,13 +11,14 @@ import {
   useState,
 } from 'react';
 import { CameraContext, type CameraContextValue, CameraScope } from '../../canvas/cameraScope';
+import { labBodyOf } from '../../lab/labBody';
 import { LoupeSwitchContext } from '../../trial/loupeSwitch';
 import type { LoupePoint } from '../lens/lensTypes';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { LensSource } from '../sources/lensSource';
-import { LoupeBubble } from './LoupeBubble';
+import { LoupeBubble, themeOf } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
-import { regionSourceAt } from './regionSource';
+import { liteSourceOf } from './liteSource';
 import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useLensDamage } from './useLensDamage';
 import { useLiteSlot } from './useLiteSlot';
@@ -100,8 +101,8 @@ function useResolvedLite(options: LiteOptions, onLens: LoupeOptions['onLens']): 
   );
 }
 
-/** A host point in client px. */
-function clientOf(host: HTMLElement | null, p: LoupePoint): LoupePoint {
+/** `p`, a point in `host`'s own px, in client px. */
+function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoint {
   if (!host) return p;
   const [x, y] = canvasToClient(host, p.x, p.y);
   return { x, y };
@@ -109,11 +110,11 @@ function clientOf(host: HTMLElement | null, p: LoupePoint): LoupePoint {
 
 /** Where a lens out of `host` renders: the lab body around it, else the document's body. */
 function portalOf(host: HTMLElement | null): HTMLElement | null {
-  return host?.closest<HTMLElement>('.lk-lab__body') ?? host?.ownerDocument.body ?? null;
+  return labBodyOf(host) ?? host?.ownerDocument.body ?? null;
 }
 
-/** A client point in `into`'s own px, or as it is on the body, where the lens is fixed to the viewport. */
-function placeIn(into: HTMLElement, client: LoupePoint): LoupePoint {
+/** `client` in `into`'s own px, or as it is on the body, where the lens is fixed to the viewport. */
+function pointIn(into: HTMLElement, client: LoupePoint): LoupePoint {
   if (into === into.ownerDocument.body) return client;
   const [x, y] = clientToCanvas(into, client.x, client.y);
   return { x, y };
@@ -141,35 +142,22 @@ export function LiteLoupe({
   const reportLens = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
   const options = useResolvedLite(liteOptions, reportLens);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
-  const slotRef = useLatest(slot);
+  const shows = source ?? (regions ? liteSourceOf(regions) : null);
 
   // A lens told whether it is on has no use for the trial's toggle.
   const mount = enabled === undefined ? loupeSwitch?.mount : undefined;
   useEffect(() => mount?.(), [mount]);
 
-  const sourceAt = useCallback(
-    (client: LoupePoint) =>
-      source ??
-      (regions
-        ? regionSourceAt(
-            regions,
-            hostLatest.current.current?.ownerDocument ?? document,
-            client,
-            slotRef.current,
-          )
-        : null),
-    [source, regions, hostLatest, slotRef],
-  );
   const sample = useCallback(
     (p: LoupePoint) => {
-      const client = clientOf(hostLatest.current.current, p);
-      return sourceAt(client)?.sample?.(client) ?? null;
+      const client = clientPointIn(hostLatest.current.current, p);
+      return shows?.sample?.(client) ?? null;
     },
-    [sourceAt, hostLatest],
+    [shows, hostLatest],
   );
   const subscribeResample = useMemo(
-    () => (source ? (fn: () => void) => source.subscribe(fn) : undefined),
-    [source],
+    () => (shows ? (fn: () => void) => shows.subscribe(fn) : undefined),
+    [shows],
   );
 
   const loupe = useLoupe({
@@ -183,12 +171,11 @@ export function LiteLoupe({
   });
 
   const el = host.current;
-  const { center, shows, width, height, factor, shape } = loupe.lens;
-  const reticle = clientOf(el, shows);
+  const { center, width, height, factor, shape } = loupe.lens;
+  const reticle = clientPointIn(el, loupe.lens.shows);
   const into = loupe.visible ? portalOf(el) : null;
-  const shown = into && !options.hollow ? sourceAt(reticle) : null;
   const dpr = el?.ownerDocument.defaultView?.devicePixelRatio ?? 1;
-  useLiteSlot(slot, shown, { reticle, factor, width, height, dpr });
+  useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, width, height, dpr });
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
   const gestures = (
@@ -203,11 +190,12 @@ export function LiteLoupe({
   );
   const lens = into ? (
     <LoupeBubble
-      aim={placeIn(into, clientOf(el, center))}
+      aim={pointIn(into, clientPointIn(el, center))}
       diameter={{ width, height }}
       shape={shape}
       hollow={options.hollow}
       into={into}
+      theme={themeOf(el)}
       hostRef={setSlot}
     />
   ) : null;

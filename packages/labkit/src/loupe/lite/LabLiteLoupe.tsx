@@ -1,17 +1,10 @@
-import {
-  type RefObject,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useContext, useEffect, useSyncExternalStore } from 'react';
+import { useLabBodyMarker } from '../../lab/labBody';
 import { type LabLoupeSwitch, LabLoupeSwitchContext } from '../../trial/loupeSwitch';
 import type { LoupePreset } from '../presets';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import { LiteLoupe } from './LiteLoupe';
-import { regionSourceAt } from './regionSource';
+import { liteSourceOf } from './liteSource';
 
 const NO_SWITCH = { subscribe: () => () => {}, on: () => false };
 
@@ -28,18 +21,13 @@ function useSwitchOn(lab: LabLoupeSwitch | null): boolean {
 export function LabLiteLoupe() {
   const lab = useContext(LabLoupeSwitchContext);
   const regions = useContext(LensRegionsContext);
-  const [body, setBody] = useState<HTMLElement | null>(null);
-  const bodyRef = useMemo<RefObject<HTMLElement | null>>(() => ({ current: body }), [body]);
+  const { body, bodyRef, attachMarker } = useLabBodyMarker();
   const on = useSwitchOn(lab);
-  const attachMarker = useCallback((el: HTMLElement | null) => {
-    setBody(el?.closest<HTMLElement>('.lk-lab__body') ?? null);
-  }, []);
 
   useEffect(() => {
     if (!lab) return;
-    return lab.mount((client) =>
-      regions ? (regionSourceAt(regions, document, client)?.sample?.(client) ?? null) : null,
-    );
+    const source = regions ? liteSourceOf(regions) : null;
+    return lab.mount((client) => source?.sample?.(client) ?? null);
   }, [lab, regions]);
 
   return (

@@ -173,4 +173,48 @@ describe('<LiteLoupe>', () => {
     move(40, 25);
     expect(bubble()?.querySelector('.lk-test-mark')).not.toBeNull();
   });
+
+  it('attaches its source once across moves, and detaches the old one before attaching a new', () => {
+    const log: string[] = [];
+    const logged = (name: string): LensSource<unknown> => ({
+      ...recordingSource().source,
+      attach: () => {
+        log.push(`attach ${name}`);
+        return {
+          update: () => log.push(`update ${name}`),
+          detach: () => log.push(`detach ${name}`),
+        };
+      },
+    });
+    const a = logged('a');
+    const b = logged('b');
+    const { rerender } = render(<Host source={a} enabled />);
+    move(40, 25);
+    move(41, 25);
+    move(42, 26);
+    expect(log.filter((l) => l.startsWith('attach'))).toEqual(['attach a']);
+    expect(log.filter((l) => l === 'update a').length).toBeGreaterThanOrEqual(2);
+    log.length = 0;
+    rerender(<Host source={b} enabled />);
+    expect(log).toEqual(['detach a', 'attach b']);
+  });
+
+  it('carries the host’s theme scope onto a lens it renders into the document’s body', () => {
+    const { source } = recordingSource();
+    render(
+      <Host
+        source={source}
+        enabled
+        wrap={(c) => (
+          <div data-wzl-theme="dusk" data-wzl-mode="dark">
+            <div data-wzl-density="compact">{c}</div>
+          </div>
+        )}
+      />,
+    );
+    move(40, 25);
+    const b = bubble() as HTMLElement;
+    expect(b.parentElement).toBe(document.body);
+    expect(b.dataset).toMatchObject({ wzlTheme: 'dusk', wzlMode: 'dark', wzlDensity: 'compact' });
+  });
 });

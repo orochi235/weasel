@@ -1,4 +1,13 @@
-import { existsSync, readFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
@@ -22,14 +31,10 @@ function specifiersOf(file: string): string[] {
 
 function resolveRelative(from: string, spec: string): string | null {
   const base = resolve(dirname(from), spec);
-  const tries = [
-    base,
-    `${base}.ts`,
-    `${base}.tsx`,
-    join(base, 'index.ts'),
-    join(base, 'index.tsx'),
-  ];
-  return tries.find((p) => existsSync(p) && !p.endsWith('/')) ?? null;
+  const files = [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')];
+  const found = files.find((p) => existsSync(p));
+  if (found) return found;
+  return existsSync(base) && statSync(base).isFile() ? base : null;
 }
 
 /** Every labkit module `entry` loads, and every package it names. */
@@ -95,4 +100,18 @@ it('the lite loupe never imports the @weasel-js/core barrel, which carries Scene
   expect(fromCore).toEqual([]);
   const closure = packageClosureOf([...bare].map(packageOf));
   expect(closure.has('@weasel-js/core')).toBe(false);
+});
+
+it('walks into a directory import, through its index', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lk-no-overlay-'));
+  try {
+    mkdirSync(join(dir, 'inner'));
+    writeFileSync(join(dir, 'entry.ts'), "export * from './inner';\n");
+    writeFileSync(join(dir, 'inner', 'index.ts'), "import 'pkg-behind-dir';\n");
+    const { modules, bare } = graphOf(join(dir, 'entry.ts'));
+    expect(modules.has(join(dir, 'inner', 'index.ts'))).toBe(true);
+    expect(bare.has('pkg-behind-dir')).toBe(true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

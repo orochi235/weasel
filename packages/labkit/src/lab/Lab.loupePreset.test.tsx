@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -50,4 +50,7 @@ it('mounts the lite loupe under `LOUPE_LITE`, which the trial toolbar’s Loupe 
   expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await user.click(toggle);
   expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const body = document.querySelector('.lk-lab__body') as HTMLElement;
+  fireEvent.pointerMove(body, { clientX: 40, clientY: 25 });
+  expect(body.querySelector('.lk-loupe')).not.toBeNull();
 });
