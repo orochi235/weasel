@@ -215,6 +215,19 @@ describe('soft modes with journalSoftModes off', () => {
     expect(state.n).toBe(1);
   });
 
+  it('discardMode takes back a redo the mode made of an entry undone before it', () => {
+    const { state, m, bump, history } = counter(() => false);
+    bump(1);
+    bump(2);
+    history.undo();
+    m.enterMode('path-edit', { targetId: 'p' });
+    history.redo();
+    m.discardMode();
+    expect(state.n).toBe(1);
+    history.redo();
+    expect(state.n).toBe(3);
+  });
+
   it('discardMode leaves nothing to redo, as it does with a journal', () => {
     for (const journal of [true, false]) {
       const { state, history, m, bump } = counter(() => journal);

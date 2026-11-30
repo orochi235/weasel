@@ -114,10 +114,11 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
 
   const topId = (stack: readonly { id: number }[]): number | undefined => stack[stack.length - 1]?.id;
 
-  /** Return `history` to where it stood at entry: undo every entry pushed since, leaving none of them to
-   *  redo, then bring back each entry from before the mode that the mode undid. */
+  /** Return `history` to where it stood at entry: undo every entry pushed since, and any the mode redid,
+   *  leaving none it pushed to redo, then bring back each entry from before the mode that the mode undid. */
   function discardSinceEntry(): void {
-    for (let top = topId(history.entries().undo); top !== undefined && top >= firstEntryId;) {
+    const sinceEntry = (id: number): boolean => id >= firstEntryId || !entryIds.includes(id);
+    for (let top = topId(history.entries().undo); top !== undefined && sinceEntry(top);) {
       history.undo();
       const after = topId(history.entries().undo);
       if (after === top) break;
