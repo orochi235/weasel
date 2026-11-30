@@ -41,7 +41,7 @@ export interface OpsApplier {
 }
 
 /** The part of a `PathEditState` the dep reads and writes. */
-export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions'>;
+export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'getStoredId' | 'setExtensions'>;
 /** The same, with the change notice chrome reading the dep waits on. */
 export type EditAnchorsStateSource = EditAnchorsStateRef & Partial<Pick<PathEditState, 'subscribe'>>;
 

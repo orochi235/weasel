@@ -15,6 +15,8 @@ export interface SceneCanvasGeometry {
    *  surface's own, so a 3D host casts the ray from that view's camera, and the
    *  layer gate of whichever view asks, when it hides anything. */
   pickEvery?: (world: WorldPoint, view?: PickingView) => string | string[] | null;
+  /** A node's box in its own layer's world, as its pose is stored; a node on a parallax plane is boxed where the
+   *  plane draws it, as the default box is. */
   boundsOf?: (id: string) => Bounds | null;
   /**
    * What "the pointer is on this node" means for the default body-pick.

@@ -38,9 +38,15 @@ export function useSceneCanvasPathEdit<TData, TLayer extends string, TPose>(args
     extendClickLocked: () => pathEditState.getEditingId() !== '',
   }), [selectTool, pathEditState]);
 
-  // Writes only what differs: closing with no path open is no write, so a host's mode machine is left where it is.
+  // Writes only what differs from the stored id, masked or not: closing with no path stored is no write, so a host's
+  // mode machine is left where it is, and closing a masked path clears it rather than letting it reopen.
   const setPathEdit = useCallback<SceneCanvasApi['setPathEdit']>((opening) => {
-    if (pathEditState.getEditingId() !== (opening?.id ?? '')) pathEditState.setEditingId(opening?.id ?? null);
+    if (pathEditState.getStoredId() !== (opening?.id ?? '')) {
+      // A mark or marquee belongs to the path it was made on.
+      pathEditState.setSelectedMark(null);
+      pathEditState.setMarquee(null);
+      pathEditState.setEditingId(opening?.id ?? null);
+    }
     const anchors = opening?.anchors ?? [];
     if (opening || pathEditState.getSelectedAnchors().size > 0) pathEditState.setSelectedAnchors(new Set(anchors));
   }, [pathEditState]);

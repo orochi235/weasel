@@ -17,6 +17,7 @@ import { presetChromeRules, type EnabledPresets } from './features';
 import { PRESET_OWNED_CHROME } from './presets/chrome';
 import type { BestHitPicker } from './useBestHit';
 import { worldPointAt } from './worldPointAt';
+import { pickViewFor } from './useScenePickers';
 import { useChromeRulesDep } from '../deps/chromeRules';
 
 /**
@@ -39,14 +40,13 @@ export function useSceneHover(args: {
       const api = canvasApiRef.current;
       if (!api) return null;
       const target = surfaceViewRegistry?.resolver.at(null, clientX, clientY);
-      const view = target?.view ?? viewRef.current;
       const [x, y] = worldPointAt(api, target, clientX, clientY);
       // A view judges its own layers; the surface's gate is the picker's default.
-      const reg = target?.id != null
-        ? surfaceViewRegistry?.list().find((r) => r.id === target.id)
-        : undefined;
       const hit = nodeAtPointRef.current?.(
-        { x, y }, reg ? { x: view.x, y: view.y, scale: view.scale, layerIsPainted: reg.layerIsPainted, viewId: reg.id } : view,
+        { x, y },
+        target?.id != null
+          ? pickViewFor(surfaceViewRegistry ?? null, target.id, viewRef.current)
+          : target?.view ?? viewRef.current,
       );
       return hit ? { id: hit.id as NodeId } : null;
     },
