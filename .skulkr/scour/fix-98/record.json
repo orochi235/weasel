@@ -1,0 +1,338 @@
+{
+ "run": 98,
+ "area": "devtools.page",
+ "commit": "3fedb805e807eff905c88dc3f7d92742c9d16b48",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-11-30T18:49:24.289Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3fedb805e807eff905c88dc3f7d92742c9d16b48",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/handlers.ts",
+      "packages/devtools/src/page/serialize.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/hook.ts",
+      "packages/devtools/src/page/session.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/devtools/src/page/serialize.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/serialize.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/serialize.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/session.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/session.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/session.ts",
+      "packages/devtools/src/page/handlers.ts",
+      "packages/devtools/src/page/serialize.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/registry.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/registry.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/messageShape.ts",
+      "packages/devtools/src/page/followRing.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] a probe that throws a non-Error is shown as `[threw: undefined]` (scour): fixed c67e070dbe",
+     "sha": "c67e070dbe"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] a window `yo` from a second panel, or one in another protocol, silently ends the panel being served (scour): fixed a05fcaadca (follow-up 76998eded2). A `yo` in another protocol is now refused and replaces nothing. A tagged live session no longer answers another panel's mismatched message. A replaced panel gets an error about no request. The close that `connect` returns now takes an optional reason, so that changeset is `minor`. One case is left: a foreign panel that names no session still gets an untagged reply, which every panel on the channel hears. The protocol has no way to address it.",
+     "sha": "a05fcaadca"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] `serialize` doesn't recognize `Float16Array` (scour): fixed 38d1eaff68",
+     "sha": "38d1eaff68"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] an object whose `Symbol.toStringTag` is `'Date'` makes serialize throw (scour): fixed 38d1eaff68",
+     "sha": "38d1eaff68"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] a throwing getter at an array index fails the whole request (scour): fixed 38d1eaff68",
+     "sha": "38d1eaff68"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] the protocol-mismatch error can carry `requestId: undefined` (scour): fixed a05fcaadca",
+     "sha": "a05fcaadca"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] a second `yo` on a live session keeps the previous panel instance's overrides (scour): fixed a05fcaadca",
+     "sha": "a05fcaadca"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] a handler that throws a non-Error sends an error with no message, so the request hangs (scour): fixed c67e070dbe",
+     "sha": "c67e070dbe"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] one action's throwing predicate fails the whole get-registry (scour): fixed 734ec8aef3 (follow-up b3b0891734). The predicates themselves were already caught by routing's `checkEnabled` and `checkActive`. A required dep that throws when `createActionDeps` reads it did still fail the whole reply, so that is what got isolated: the action reads `enabled: 'threw: …'`.",
+     "sha": "734ec8aef3"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] get-registry reports `shortcut: null` for every action keyed only by its bindings (scour): fixed 734ec8aef3",
+     "sha": "734ec8aef3"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] get-trace and get-history accept NaN, Infinity and fractional cursors (scour): fixed ee90fe276e",
+     "sha": "ee90fe276e"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour98-devtools.page-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 629,
+     "total": 629
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.5705932000000002,
+   "minutes": 46.2009
+  },
+  {
+   "n": 2,
+   "on": "605d794e792005257b913cce9e90a187515b3bc7",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/attach.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/attach.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/attach.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/notices.ts",
+      "packages/core/src/canvas/deps/inspection.ts",
+      "packages/devtools/src/page/attach.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/notices.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] A root subscribed before the canvas's inspection existed heard no view changes (scour): fixed 83ecd46c40",
+     "sha": "83ecd46c40"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] A dep registry that cannot list itself sent a `registry` notice on every selection change (scour): fixed 6f01d766b8",
+     "sha": "6f01d766b8"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] A root read the inspection only once at attach, so it missed later scene swaps and trace republishes (scour): fixed 83ecd46c40",
+     "sha": "83ecd46c40"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] A label change on its own sent no notice (scour): fixed 42bde1e8c0",
+     "sha": "42bde1e8c0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Registering a root under an existing id left notices on the old root (scour): fixed 84d4fa68c1",
+     "sha": "84d4fa68c1"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour98-devtools.page-b2",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2550,
+     "total": 2550
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.8424618000000006,
+   "minutes": 24.630116666666666
+  },
+  {
+   "n": 3,
+   "on": "88e33ad3a65e420a07d2aaa549e07bd9f39b9252",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/protocol.ts",
+      "packages/devtools/src/page/history.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/history.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/page/protocol.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] history record ids are numbers but the stack listing gives strings (scour): fixed 876e5266a0. Records now carry `String(e.id)`, and `DevtoolsHistoryRecord.entries[].id` is typed `string`. This changes the type on a public subpath, `@weasel-js/devtools/protocol`, so I raised `DEVTOOLS_PROTOCOL` to 2 and wrote the changeset as `major` / `breaking api`. Whether this release goes out as a major is still the owner's call, made at versioning.",
+     "sha": "876e5266a0"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] `get-history` takes canUndo/canRedo from the journal but index/total from the scene's own history (scour): fixed 5d32bc52bd. All four now come from the scene's own history: `canUndo` is `index > 0` and `canRedo` is `redoDepth > 0`. Nobody had ruled on which source to use, so I recorded this as my own call in `docs/unruled.md` (scour fix ninety-eight). The alternative was to read all four from the journal.",
+     "sha": "5d32bc52bd"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] `DevtoolsRootInfo.label`'s doc gives the wrong order (scour): fixed f358f1d67e. It's a doc-only change, so it has no changeset.",
+     "sha": "f358f1d67e"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour98-devtools.page-b3",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 629,
+     "total": 629
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8742069999999998,
+   "minutes": 13.239916666666666
+  }
+ ]
+}
