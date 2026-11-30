@@ -5,7 +5,7 @@ import { keyLegendsFromShortcut } from '@weasel-js/gestures';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
 import s from '../ToolkitBuilder.module.css';
-import type { ToolSlots } from './useToolReflection';
+import { toolSlotOf, type ToolSlot, type ToolSlots } from './useToolReflection';
 import { getOwn } from '@weasel-js/registry';
 
 export function ToolsWidget({
@@ -17,12 +17,11 @@ export function ToolsWidget({
   slots: ToolSlots;
   actions: readonly Action[];
 }): ReactElement {
-  const ambientSet = new Set(slots.ambient);
   const keys = toolShortcutsOf(actions, defs.map((d) => d.id));
   const rows: ToolRow[] = defs.map((d) => ({
     id: d.id,
     hookName: d.hookName,
-    slot: ambientSet.has(d.id) ? 'ambient' : 'registry',
+    slot: toolSlotOf(slots, d.id),
     shortcut: getOwn(keys, d.id)?.[0],
   }));
   return (
@@ -41,7 +40,7 @@ export function ToolsWidget({
 interface ToolRow {
   id: string;
   hookName: string | undefined;
-  slot: 'ambient' | 'registry';
+  slot: ToolSlot;
   shortcut: ActionShortcut | undefined;
 }
 

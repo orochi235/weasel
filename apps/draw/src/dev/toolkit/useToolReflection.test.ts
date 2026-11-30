@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { Tool, ToolsApi } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
-import { toolSlotsSignature, useToolReflection } from './useToolReflection';
+import { slottedTools, toolSetSignature, toolSlotOf, useToolReflection } from './useToolReflection';
 
 const tool = (id: string): Tool => ({ id, bindings: [] }) as unknown as Tool;
 
@@ -31,19 +31,42 @@ describe('useToolReflection', () => {
     act(() => result.current.onToolsCreated(api(null)));
     expect(result.current.activeToolId).toBe('');
   });
+
+  it('serves the new bindings when a tool keeps its id but rebinds', () => {
+    const bound = (kind: string): ToolsApi => ({
+      registry: { rect: { id: 'rect', bindings: [{ spec: { kind }, actionId: 'insert' }] } },
+      ambient: [], active: 'rect', routed: 'rect',
+    }) as unknown as ToolsApi;
+    const { result } = renderHook(() => useToolReflection());
+    act(() => result.current.onToolsCreated(bound('drag')));
+    act(() => result.current.onToolsCreated(bound('click')));
+    expect(result.current.tools[0]!.bindings![0]!.spec.kind).toBe('click');
+    expect(result.current.routes.map((r) => r.gesture)).toEqual(['click']);
+  });
 });
 
-describe('toolSlotsSignature', () => {
+describe('tool slots', () => {
+  const both = { registry: { hand: tool('hand') }, ambient: [tool('hand'), tool('resize')] };
+
+  it('gives an id in both slots the registry, in the list and on the dev pages alike', () => {
+    expect(slottedTools(both).map(({ slot, tool: t }) => `${slot}:${t.id}`)).toEqual(['registry:hand', 'ambient:resize']);
+    const slots = { registry: ['hand'], ambient: ['hand', 'resize'] };
+    expect(toolSlotOf(slots, 'hand')).toBe('registry');
+    expect(toolSlotOf(slots, 'resize')).toBe('ambient');
+  });
+});
+
+describe('toolSetSignature', () => {
   const slots = (registry: string[], ambient: string[]) => ({
     registry: Object.fromEntries(registry.map((id) => [id, tool(id)])),
     ambient: ambient.map(tool),
   });
 
   it('changes when only the ambient slot does', () => {
-    expect(toolSlotsSignature(slots(['select'], ['resize']))).not.toBe(toolSlotsSignature(slots(['select'], ['resize', 'rotate'])));
+    expect(toolSetSignature(slots(['select'], ['resize']))).not.toBe(toolSetSignature(slots(['select'], ['resize', 'rotate'])));
   });
 
   it('tells a tool in the registry from the same id in the ambient slot', () => {
-    expect(toolSlotsSignature(slots(['hand'], []))).not.toBe(toolSlotsSignature(slots([], ['hand'])));
+    expect(toolSetSignature(slots(['hand'], []))).not.toBe(toolSetSignature(slots([], ['hand'])));
   });
 });

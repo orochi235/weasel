@@ -13,7 +13,7 @@ import { DRAW_NODE_PROPERTIES } from './drawPresets';
 import { GESTURE_CATALOG_KEYS, type DeclaredRoute, type ToolSurface, type ToolEntry, type ActionEntry, type CallbackRef, type CallbackSource } from './registryEntries';
 import s from './RegistryInspector.module.css';
 import { KIT_TOOL_IDS } from '@weasel-js/editing';
-import { toolSlotsSignature } from './toolkit/useToolReflection';
+import { slottedTools, toolSetSignature } from './toolkit/useToolReflection';
 import { getOwn, hasOwnKey } from '@weasel-js/registry';
 
 export interface RegistrySnapshot {
@@ -54,12 +54,12 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
   });
 
   // `onToolsCreated` fires every render because `useTools` synthesizes a new ToolsApi literal
-  // each render. Track only the structural signature (the ids in both slots) to avoid a render loop.
+  // each render. Track what the tools declare, not the literal, to avoid a render loop.
   const [toolsRegistrySig, setToolsRegistrySig] = useState<string>('');
   const toolsRef = useRef<ToolsApi | null>(null);
   const handleToolsCreated = (api: ToolsApi) => {
     toolsRef.current = api;
-    const sig = toolSlotsSignature(api);
+    const sig = toolSetSignature(api);
     setToolsRegistrySig((prev) => (prev === sig ? prev : sig));
   };
   const tools = toolsRef.current;
@@ -82,21 +82,14 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     if (!tools) return [];
     void toolsRegistrySig;
     // Registry and ambient slots both — ambient holds resize / rotate / wheel-zoom.
-    type Slot = { id: string; def?: unknown; cursor?: unknown; bindings?: unknown; overlay?: unknown };
-    const tagged: Array<{ slot: 'registry' | 'ambient'; t: Slot }> = [
-      ...Object.values(tools.registry).map((t) => ({ slot: 'registry' as const, t })),
-      ...tools.ambient.map((t) => ({ slot: 'ambient' as const, t })),
-    ];
-    const seen = new Set<string>();
-    return tagged
-      .filter(({ t }) => (seen.has(t.id) ? false : (seen.add(t.id), true)))
-      .map(({ slot, t }): ToolEntry => {
+    return slottedTools(tools)
+      .map(({ slot, tool: t }): ToolEntry => {
         const def = t.def as ToolDef | undefined;
         const callbacks = def ? collectToolCallbacks(def) : [];
         const declaredRoutes = def
           ? collectDeclaredRoutes(
               def,
-              t.bindings as ToolDef['bindings'],
+              t.bindings,
               callbacks,
               actionsByID,
             )
