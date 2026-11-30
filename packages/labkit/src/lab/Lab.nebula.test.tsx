@@ -50,7 +50,10 @@ describe('<Lab nebula>', () => {
   it('counts a ramp only the lab’s theme declares against that theme', async () => {
     const theme = {
       ...interstellarTheme,
-      tokens: { ...interstellarTheme.tokens, 'aurora-sky': { type: 'color' as const, value: '#38bdf8' } },
+      tokens: {
+        ...interstellarTheme.tokens,
+        'aurora-sky': { type: 'color' as const, value: '#38bdf8' },
+      },
       ramps: { ...interstellarTheme.ramps, aurora: ['sky'] },
     };
     const { container } = await renderSettled(
