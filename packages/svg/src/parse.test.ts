@@ -467,4 +467,9 @@ describe('<ellipse> radii', () => {
     const b = boundsOfPath((nodes[0] as SvgPathNode).path);
     expect([b.width, b.height]).toEqual([20, 20]);
   });
+
+  it('applies the root <svg>\'s opacity to its content as one group', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" opacity="0.5"><rect width="1" height="1"/><rect x="2" width="1" height="1"/></svg>');
+    expect(nodes).toMatchObject([{ kind: 'group', opacity: 0.5, children: [{ kind: 'path' }, { kind: 'path' }] }]);
+  });
 });
