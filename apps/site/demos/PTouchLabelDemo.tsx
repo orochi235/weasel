@@ -46,6 +46,8 @@ export function PTouchLabelDemo() {
   const version = useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   const preview = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState('');
+  // Apart from `status`, so the next good render clears a failed one without wiping a download's or a print's report.
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [canPrint] = useState(() => typeof navigator !== 'undefined' && ('usb' in navigator || 'serial' in navigator));
   const [printer, setPrinter] = useState<BrotherPrinter | null>(null);
   // Made in the effect that disposes it: StrictMode's remount disposes the first printer and keeps a memoized one.
@@ -62,11 +64,13 @@ export function PTouchLabelDemo() {
     let live = true;
     void renderLabel({ scene, length: LENGTH, tape: TAPE, media: MEDIA }).then((img) => {
       const out = preview.current;
-      if (!live || !out) return;
+      if (!live) return;
+      setPreviewError(null);
+      if (!out) return;
       out.width = img.width;
       out.height = img.height;
       out.getContext('2d')?.putImageData(new ImageData(Uint8ClampedArray.from(img.data), img.width, img.height), 0, 0);
-    }, (err: unknown) => { if (live) setStatus(String(err)); });
+    }, (err: unknown) => { if (live) setPreviewError(String(err)); });
     return () => { live = false; };
   }, [scene, version]);
 
@@ -99,6 +103,7 @@ export function PTouchLabelDemo() {
         <Button size="sm" onClick={() => report(print)} disabled={!printer}>Print</Button>
         {!canPrint && <span>printing needs WebUSB or Web Serial</span>}
         <span>{status}</span>
+        {previewError && <span>{previewError}</span>}
       </div>
     </div>
   );

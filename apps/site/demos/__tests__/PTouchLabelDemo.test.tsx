@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
+import { asNodeId } from '@weasel-js/core';
 import { PTouchLabelDemo } from '../PTouchLabelDemo';
 
 // The demo reads WebUSB support at import; giving it before the import spares a cold re-import under
@@ -11,6 +12,19 @@ const printers: { disposed: boolean }[] = [];
 const printed: { disposed: boolean }[] = [];
 const lbx = vi.hoisted(() => ({ fail: null as Error | null }));
 const label = vi.hoisted(() => ({ fail: null as Error | null }));
+const held = vi.hoisted(() => ({ scene: null as import('@weasel-js/core').Scene<unknown, string, unknown> | null }));
+
+vi.mock('@weasel-js/core', async (importOriginal) => {
+  const core = await importOriginal<typeof import('@weasel-js/core')>();
+  return {
+    ...core,
+    useScene: (opts: never) => {
+      const scene = core.useScene(opts);
+      held.scene = scene as never;
+      return scene;
+    },
+  };
+});
 
 vi.mock('@weasel-js/p-touch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/p-touch')>()),
@@ -55,6 +69,17 @@ describe('PTouchLabelDemo', () => {
     label.fail = new Error('no glyphs');
     const { findByText } = render(<PTouchLabelDemo />);
     expect(await findByText('Error: no glyphs')).toBeTruthy();
+  });
+
+  it('clears a failed preview from the status line once a later edit renders', async () => {
+    label.fail = new Error('no glyphs');
+    const { findByText, queryByText } = render(<PTouchLabelDemo />);
+    expect(await findByText('Error: no glyphs')).toBeTruthy();
+    label.fail = null;
+    const scene = held.scene!;
+    const name = scene.get(asNodeId('name'))!;
+    await act(async () => { scene.setPose(name.id, { ...(name.pose as object), x: 70 }); });
+    expect(queryByText('Error: no glyphs')).toBeNull();
   });
 
   it('shows a failed download where printing is unavailable', async () => {
