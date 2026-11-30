@@ -2,6 +2,6 @@
 "@weasel-js/devtools": minor
 ---
 
-`GestureRoute` and `gestureRouteSegments` are exported from `@weasel-js/devtools`, so an app can draw a dispatcher route the way the panel's tabs do.
+`@weasel-js/devtools` exports `GestureRoute` and `gestureRouteSegments`, to draw a dispatcher route as the panel does.
 
 <!-- entry: rank=50 api -->
