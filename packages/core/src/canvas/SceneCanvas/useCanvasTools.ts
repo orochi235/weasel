@@ -1,6 +1,6 @@
 import { identityKeyOf } from '@weasel-js/registry';
-import { useEffect, useMemo } from 'react';
-import { useLatest } from '@weasel-js/react';
+import { useEffect, useMemo, useState } from 'react';
+import { isDev, useLatest } from '@weasel-js/react';
 import type { Action } from '@weasel-js/routing';
 import { createLongPressFeedbackContribution } from '../../domains/longPress/longPressFeedback';
 import { createViewMarkerContribution } from '../../domains/viewports/viewMarkerDrag';
@@ -12,6 +12,7 @@ import {
   presetActions,
   presetAmbient,
   presetContributions,
+  presetOwnTools,
   resolveFeatures,
   type EnabledPresets,
   type FeatureBindingOptions,
@@ -105,9 +106,11 @@ export function useCanvasTools(args: {
     [enabled, builtContributions, ambient, pressFeedback, markerDrag],
   );
 
+  const [warnedSeeds] = useState(() => new Set<string>());
+  const seed = seedOf(defaultActiveTool, registry, enabled, warnedSeeds);
   const internal = useTools({
     // A takeover owns the active tool, so defaultActiveTool is ignored there rather than checked against this registry.
-    active: (takeover ? undefined : defaultActiveTool) ?? ('select' in registry ? 'select' : null),
+    active: (takeover ? undefined : seed) ?? ('select' in registry ? 'select' : null),
     registry,
     ...(mergedAmbient.length ? { ambient: mergedAmbient } : {}),
     ...(modes ? { modes } : {}),
@@ -126,6 +129,18 @@ export function useCanvasTools(args: {
   useEffect(() => { onToolsCreatedRef.current?.(tools); }, [tools, onToolsCreatedRef]);
 
   return { tools, internal, takeover, surface, painted };
+}
+
+/** `defaultActiveTool`, or none when it names a preset's own tool the registry left out because it inserts nothing. */
+function seedOf(
+  id: string | undefined, registry: Readonly<Record<string, Tool>>, enabled: EnabledPresets, warned: Set<string>,
+): string | undefined {
+  if (id === undefined || Object.hasOwn(registry, id) || !Object.hasOwn(presetOwnTools(enabled), id)) return id;
+  if (isDev() && !warned.has(id)) {
+    warned.add(id);
+    console.warn(`[SceneCanvas] defaultActiveTool "${id}" is left out of this canvas's tools; starting without it`);
+  }
+  return undefined;
 }
 
 /** `takeover`, drawing `surface`'s overlays after its own. `internal` holds the same entries, so its read gates
