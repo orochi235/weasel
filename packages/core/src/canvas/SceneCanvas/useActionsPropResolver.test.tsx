@@ -40,6 +40,24 @@ describe('useActionsPropResolver', () => {
     warn.mockRestore();
   });
 
+  it('warns of a partial entry once the action it merged onto goes away', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const actions = { 'tool.sides': { label: 'Sides' } };
+    const Resolver = () => { useActionsPropResolver(actions, []); return null; };
+    const Default = () => {
+      const reg = useActionsRegistry()!;
+      useEffect(() => reg.register(action('tool.sides', 'Adjust sides')), [reg]);
+      return null;
+    };
+    const out = render(<ActionsProvider><Resolver /><Default /></ActionsProvider>);
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+    out.rerender(<ActionsProvider><Resolver /></ActionsProvider>);
+    await Promise.resolve();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('keeps the merge on top when the action re-registers', () => {
     const actions = { 'tool.sides': { label: 'Sides' } };
     const m = mount(actions, action('tool.sides', 'Adjust sides'));

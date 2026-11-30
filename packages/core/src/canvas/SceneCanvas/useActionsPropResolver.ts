@@ -135,10 +135,10 @@ function applyActionsProp(
         releases.push(reg.register(own));
         live.set(slotId, own);
       } else if (!warnedIds.has(slotId)) {
-        warnedIds.add(slotId);
         // Asked once this commit's effects have run, which may register it.
         queueMicrotask(() => {
-          if (reg.list().some((a) => a.id === slotId)) return;
+          if (warnedIds.has(slotId) || reg.list().some((a) => a.id === slotId)) return;
+          warnedIds.add(slotId);
           console.warn(
             `weasel actions resolver: actions["${slotId}"] is a partial Action but no default ` +
             `with this id exists. Pass a complete {label, invoker} descriptor.`,
