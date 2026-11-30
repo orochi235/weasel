@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elkPlan, elkPlanner } from './elkPlan';
+import { elkPlan, elkPlanner, elkRootOptions } from './elkPlan';
 import { graphOf, INSET, node } from './elkGraph.fixture';
 
 /** a feeding b, which sits inside cluster G. */
@@ -13,6 +13,22 @@ describe('elkPlan options', () => {
     expect(parent.moves.get('b')).toEqual(plain.moves.get('b'));
     expect(parent.routes.get('ab')).toEqual(plain.routes.get('ab'));
   });
+});
+
+describe('elkPlan forced options', () => {
+  it('keeps ELK coordinates in the root frame under every id given for them', () => {
+    const options = elkRootOptions({ elkOptions: { 'json.edgeCoords': 'PARENT', shapeCoords: 'PARENT', 'org.eclipse.elk.json.edgeCoords': 'PARENT' } });
+    expect(Object.fromEntries(Object.entries(options).filter(([k]) => /Coords$/.test(k)))).toEqual({
+      'elk.json.shapeCoords': 'ROOT',
+      'elk.json.edgeCoords': 'ROOT',
+    });
+  });
+
+  for (const key of ['edgeRouting', 'elk.edgeRouting']) {
+    it(`rejects spline routing under ${key}, whose bend points are off the curve`, async () => {
+      await expect(elkPlan(clustered(), { elkOptions: { [key]: 'splines' } })).rejects.toThrow(/SPLINES/);
+    });
+  }
 });
 
 describe('elkPlan option ids', () => {

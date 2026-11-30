@@ -90,6 +90,8 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     index.clusters.set(`g${i}`, g);
   });
 
+  // An authored edge still ranks its ends, as `layered` ranks them. ELK has no edge that ranks without holding room in
+  // the ranks it crosses, so it keeps that room too, where `layered` drops the edge's chain.
   const edges = drawnEdges(graph).filter((e) => elkIdOf.has(e.from) && elkIdOf.has(e.to));
   const named = new Map<string, Set<string>>();
   for (const e of edges) {
@@ -105,9 +107,12 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id)));
   }
   const transposed = minimumTransposed(layoutOptions);
-  const inherited = spacingOf(layoutOptions);
+  const inherited = inheritedOf(layoutOptions);
+  const ordered = clusters.some((g) => g.ordered !== undefined);
   const boxOf = (g: GraphCluster): ElkNode => {
     const children = [...clusters.filter((c) => parentOf.get(c.id) === g.id).map(boxOf), ...(leaves.get(g.id) ?? [])];
+    if (g.ordered !== undefined) inOrder(children, g.ordered.map((id) => elkIdOf.get(id)));
+    else if (ordered) for (const child of children) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
     // A cluster holding nothing is a leaf to ELK, which reads a leaf's minimum the right way round.
     const own = clusterOptions(g, transposed && children.length > 0);
     return { id: elkIdOf.get(g.id)!, layoutOptions: { ...inherited, ...own }, children };
@@ -128,10 +133,13 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     };
   });
 
+  const top = [...clusters.filter((g) => parentOf.get(g.id) === undefined).map(boxOf), ...(leaves.get(undefined) ?? [])];
+  if (ordered) for (const child of top) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
   const root: ElkNode = {
     id: 'root',
-    layoutOptions,
-    children: [...clusters.filter((g) => parentOf.get(g.id) === undefined).map(boxOf), ...(leaves.get(undefined) ?? [])],
+    // ELK fails reading model order from a compound node's own options, so the root's carry it for every ordered cluster.
+    layoutOptions: ordered ? { ...MODEL_ORDER, ...layoutOptions } : layoutOptions,
+    children: top,
     edges: elkEdges,
   };
   return { root, index };
@@ -163,11 +171,31 @@ function leafOf(node: GraphNode, id: string, ports: ReadonlySet<string> | undefi
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
 }
 
-/** The spacing and node placement in `options`, which ELK reads from each compound node's own options rather than
- *  passing them down from the root. */
-function spacingOf(options: Readonly<Record<string, string>>): Record<string, string> {
-  const held = /^(org\.eclipse\.)?elk\.(spacing\.|layered\.spacing\.|layered\.nodePlacement\.)/;
-  return Object.fromEntries(Object.entries(options).filter(([k]) => held.test(k)));
+/** The root options in `options` a compound node takes as its own, which ELK reads from each compound node rather than
+ *  passing down from the root: the spacing and node placement, and with the hierarchy not laid out at once, every
+ *  option but the root's own. */
+function inheritedOf(options: Readonly<Record<string, string>>): Record<string, string> {
+  const separate = enumOption(options, 'hierarchyHandling') !== 'INCLUDE_CHILDREN';
+  const rootOnly = /(^|\.)(json\.\w+|shapeCoords|edgeCoords|hierarchyHandling)$/;
+  const held = /(^|\.)(spacing|nodePlacement)\./;
+  return Object.fromEntries(Object.entries(options).filter(([k]) => (separate ? !rootOnly.test(k) : held.test(k))));
+}
+
+/** Members kept in the order a layered layout keeps them across every rank. */
+const MODEL_ORDER = {
+  'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+  'elk.layered.crossingMinimization.forceNodeModelOrder': 'true',
+};
+/** A node outside every ordered cluster, which ELK is free to reorder. */
+const FREE_ORDER = { 'elk.layered.considerModelOrder.noModelOrder': 'true' };
+
+/** `children` sorted in place into the order `ids` gives them, those it leaves out after the rest as they were. */
+function inOrder(children: ElkNode[], ids: readonly (string | undefined)[]): void {
+  const rank = (child: ElkNode) => {
+    const at = ids.indexOf(child.id);
+    return at < 0 ? ids.length : at;
+  };
+  children.sort((a, b) => rank(a) - rank(b));
 }
 
 function clusterOptions(g: GraphCluster, transposed: boolean): Record<string, string> {
@@ -192,23 +220,36 @@ function labelRoom(room: EdgeLabelRoom, across: 'width' | 'height'): Pick<ElkLab
 
 /** The box dimension running across the ranks, under the direction `options` lay them out in. */
 function crossAxis(options: Readonly<Record<string, string>>): 'width' | 'height' {
-  const direction = enumOption(options, 'direction');
+  const direction = directionOf(options);
   return direction === 'RIGHT' || direction === 'LEFT' ? 'height' : 'width';
 }
 
-/** An enum option's value in `options`, upper-cased, as ELK reads it whatever its case. */
+/** The direction `options` lay ranks out in: layered's own, right, when they name none. */
+function directionOf(options: Readonly<Record<string, string>>): string | undefined {
+  const direction = enumOption(options, 'direction');
+  if (direction !== undefined && direction !== 'UNDEFINED') return direction;
+  return layeredIn(options) ? 'RIGHT' : undefined;
+}
+
+/** Whether `options` run layered. ELK takes an algorithm by any dotted suffix of its id, and runs layered when none is
+ *  named. */
+function layeredIn(options: Readonly<Record<string, string>>): boolean {
+  return /(^|\.)LAYERED$/.test(enumOption(options, 'algorithm') ?? 'LAYERED');
+}
+
+/** An enum option's value in `options`, upper-cased, as ELK reads it whatever its case, under its full
+ *  `org.eclipse.elk.` id or any dotted suffix of it. */
 function enumOption(options: Readonly<Record<string, string>>, key: string): string | undefined {
-  return (options[`elk.${key}`] ?? options[`org.eclipse.elk.${key}`])?.toUpperCase();
+  const full = `.org.eclipse.elk.${key}`;
+  return Object.entries(options).find(([k]) => full.endsWith(`.${k}`))?.[1].toUpperCase();
 }
 
 /** Whether elkjs 0.12 reads a compound node's minimum size with its axes
  *  swapped, as layered does laying out every level at once with ranks
  *  running up or down. */
 export function minimumTransposed(options: Readonly<Record<string, string>>): boolean {
-  const direction = enumOption(options, 'direction');
-  // ELK takes an algorithm by any dotted suffix of its id, and runs layered when none is named.
-  const layered = /(^|\.)LAYERED$/.test(enumOption(options, 'algorithm') ?? 'LAYERED');
-  return layered && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
+  const direction = directionOf(options);
+  return layeredIn(options) && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
 }
 
 function portId(nodeElkId: string, port: string): string {

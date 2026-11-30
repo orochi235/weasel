@@ -26,7 +26,7 @@ import {
 } from '@weasel-js/diagram/layout';
 import { nearestOnSegment } from '@weasel-js/geom';
 import type { ELK } from 'elkjs/lib/elk-api.js';
-import { fromElk, type ElkPlacement } from './fromElk';
+import { dedupe, fromElk, type ElkPlacement } from './fromElk';
 import { drawnEdges, portPoints, toElk, type DrawnEdge } from './toElk';
 
 /** Anything with ELK's `layout`: the bundled instance, or one on a worker. */
@@ -42,7 +42,8 @@ export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' 
   /** ELK options for the root, applied over the ones this derives from the
    *  rest, under any id ELK takes for them. Default algorithm
    *  `elk.layered`, placing nodes by network simplex. `elk.json.shapeCoords`
-   *  and `elk.json.edgeCoords` stay `ROOT`: the answer is read in one frame. */
+   *  and `elk.json.edgeCoords` stay `ROOT`: the answer is read in one frame.
+   *  `elk.edgeRouting: SPLINES` is rejected, since a route is read as a polyline. */
   elkOptions?: Record<string, string>;
 }
 
@@ -61,6 +62,7 @@ export interface ElkPlan extends LayoutPlan {
   unheld: ReadonlySet<string>;
 }
 
+const ROUTING = 'elk.edgeRouting';
 const DIRECTIONS: Record<LayoutDirection, string> = { down: 'DOWN', up: 'UP', right: 'RIGHT', left: 'LEFT' };
 
 /** The ELK options a run starts from, before `opts.elkOptions`. */
@@ -75,23 +77,24 @@ export function elkRootOptions(opts: ElkLayoutOptions = {}): Record<string, stri
     'elk.layered.spacing.nodeNodeBetweenLayers': String(opts.rankGap ?? DEFAULT_RANK_GAP),
     'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
   };
-  return {
-    ...derived,
-    ...shortIds(opts.elkOptions ?? {}, Object.keys(derived)),
-    // `fromElk` reads every position in the root's frame, so these are not the caller's to change.
-    'elk.json.shapeCoords': 'ROOT',
-    'elk.json.edgeCoords': 'ROOT',
-  };
+  // `fromElk` reads every position in the root's frame, so these are not the caller's to change.
+  const forced = { 'elk.json.shapeCoords': 'ROOT', 'elk.json.edgeCoords': 'ROOT' };
+  const options: Record<string, string> = { ...derived, ...shortIds(opts.elkOptions ?? {}, [...Object.keys(derived), ...Object.keys(forced), ROUTING]), ...forced };
+  // A spline's bend points are Bézier control points, off the curve, and a route here is read as a polyline through them.
+  if (options[ROUTING]?.toUpperCase() === 'SPLINES') {
+    throw new Error('diagram-elk: `elk.edgeRouting: SPLINES` is not supported; routes are read as polylines');
+  }
+  return options;
 }
 
-/** `options` with each id naming one of `derived` written as that id, so it replaces the derived option rather than
+/** `options` with each id naming one of `known` written as that id, so it replaces the option this sets rather than
  *  sitting beside it, where ELK and `toElk` would each pick a different one. ELK takes an option by its full
  *  `org.eclipse.elk.` id or any dotted suffix of it (`elk.direction`, `direction`). */
-function shortIds(options: Readonly<Record<string, string>>, derived: readonly string[]): Record<string, string> {
+function shortIds(options: Readonly<Record<string, string>>, known: readonly string[]): Record<string, string> {
   const idOf = (key: string): string => {
     const short = key.replace(/^org\.eclipse\.elk\./, 'elk.');
     if (short.startsWith('elk.')) return short;
-    const named = derived.filter((d) => `org.eclipse.${d}`.endsWith(`.${key}`));
+    const named = known.filter((d) => `org.eclipse.${d}`.endsWith(`.${key}`));
     return named.length === 1 ? named[0]! : key;
   };
   return Object.fromEntries(Object.entries(options).map(([k, v]) => [idOf(k), v]));
@@ -186,16 +189,16 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
     if (edge.authored || elkRoute === undefined || elkRoute.length < 2 || drawnBySelfLoop(edge)) continue;
     if (displaced.has(edge.from) || displaced.has(edge.to)) continue;
     const shifted = elkRoute.map(shift);
-    const route = [
-      pulledOnto(shifted[0]!, shifted[1]!, boxOf(edge.from)),
+    const route = dedupe([
+      ...pulledOnto(shifted[0]!, shifted[1]!, boxOf(edge.from)),
       ...shifted.slice(1, -1),
-      pulledOnto(shifted.at(-1)!, shifted.at(-2)!, boxOf(edge.to)),
-    ];
+      ...pulledOnto(shifted.at(-1)!, shifted.at(-2)!, boxOf(edge.to)).reverse(),
+    ]);
     routes.set(edge.id, route);
     if (route.length > 2) waypoints.set(edge.id, route.slice(1, -1));
     const box = placed.labels.get(edge.id);
     if (box !== undefined) labels.set(edge.id, nearestOnRoute(route, shift({ x: box.x + box.width / 2, y: box.y + box.height / 2 })));
-    const named = endPorts(graph, edge, route, placed, shift);
+    const named = endPorts(graph, edge, route, placed, shift, boxOf);
     if (named.from !== undefined || named.to !== undefined) ports.set(edge.id, named);
   }
 
@@ -228,12 +231,14 @@ function endPorts(
   route: readonly Vec2[],
   placed: ElkPlacement,
   shift: (p: Vec2) => Vec2,
+  boxOf: (id: string) => Bounds | undefined,
 ): LayoutPorts {
   const nearest = (id: string, point: Vec2): string | undefined => {
     const node = graph.node(id);
     const at = placed.nodes.get(id);
     if (node === undefined || at === undefined) return undefined;
-    const box = { ...shift(at), width: node.bounds.width, height: node.bounds.height };
+    // A footprint's faces are not the node's: a port on the box's bottom can sit nearer the footprint's top.
+    const box = boxOf(id) ?? { ...shift(at), width: node.bounds.width, height: node.bounds.height };
     const ports = portPoints(node, shift(at));
     const met = faceOf(box, point);
     const onFace = ports.filter((p) => faceOf(box, p.point) === met);
@@ -250,14 +255,37 @@ function endPorts(
   return { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) };
 }
 
-/** A route's `end` moved along its last leg, toward `next`, onto `box`: ELK ends a route at a node's footprint, which
- *  a margin keeps clear of the box. */
-function pulledOnto(end: Vec2, next: Vec2, box: Bounds | undefined): Vec2 {
-  if (box === undefined) return end;
+/** A route's `end` carried onto `box`, as the points from the box back to `end`: ELK ends a route at a node's
+ *  footprint, which a margin keeps clear of the box. A straight last leg runs on along its line; an axis-aligned one
+ *  that would miss the box jogs across the margin to the box's nearest edge, and any other ends with a leg to the box. */
+function pulledOnto(end: Vec2, next: Vec2, box: Bounds | undefined): Vec2[] {
+  if (box === undefined) return [end];
   const clamp = (v: number, lo: number, size: number) => Math.min(Math.max(v, lo), lo + size);
-  if (end.x === next.x) return { x: end.x, y: clamp(end.y, box.y, box.height) };
-  if (end.y === next.y) return { x: clamp(end.x, box.x, box.width), y: end.y };
-  return end;
+  const onBox = { x: clamp(end.x, box.x, box.width), y: clamp(end.y, box.y, box.height) };
+  if (end.x === next.x) return onBox.x === end.x ? [onBox] : [onBox, { x: onBox.x, y: end.y }, end];
+  if (end.y === next.y) return onBox.y === end.y ? [onBox] : [onBox, { x: end.x, y: onBox.y }, end];
+  const hit = entryOnto(next, end, box);
+  return hit !== undefined ? [hit] : [onBox, end];
+}
+
+/** Where the line from `from` through `to`, carried on past `to`, first meets `box`, if it does. */
+function entryOnto(from: Vec2, to: Vec2, box: Bounds): Vec2 | undefined {
+  const d = { x: to.x - from.x, y: to.y - from.y };
+  let enter = 0;
+  let leave = Infinity;
+  for (const [p, dp, lo, hi] of [
+    [to.x, d.x, box.x, box.x + box.width],
+    [to.y, d.y, box.y, box.y + box.height],
+  ] as const) {
+    if (dp === 0) {
+      if (p < lo || p > hi) return undefined;
+      continue;
+    }
+    const [a, b] = [(lo - p) / dp, (hi - p) / dp];
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  }
+  return enter <= leave ? { x: to.x + d.x * enter, y: to.y + d.y * enter } : undefined;
 }
 
 /** The side of `box` nearest `p`. */

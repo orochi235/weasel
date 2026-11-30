@@ -61,8 +61,7 @@ function sectionOrder(sections: readonly ElkEdgeSection[]): ElkEdgeSection[] {
   return [...out, ...sections.filter((s) => !out.includes(s))];
 }
 
-/** A route with no point repeated back to back, as consecutive sections of
- *  one edge share their joining point. */
-function dedupe(route: readonly Vec2[]): Vec2[] {
+/** A route with no point repeated back to back, as where consecutive sections of one edge share their joining point. */
+export function dedupe(route: readonly Vec2[]): Vec2[] {
   return route.filter((p, i) => i === 0 || p.x !== route[i - 1]!.x || p.y !== route[i - 1]!.y);
 }
