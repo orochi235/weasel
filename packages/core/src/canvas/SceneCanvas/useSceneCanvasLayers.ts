@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
+import type { RenderLayer } from 'core/layers/render';
 import type { PaintOverrides } from '../paintOverrides';
 import type { Dispatcher } from '@weasel-js/routing';
 import type { Affordance } from 'affordances/types';
@@ -152,7 +153,6 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   }), [snapStore, color, gapColor, lineWidth]);
   const overlaySlot = merged.pathEditingOverlay;
   const overlayConfig = overlaySlot && !isCustomEntry(overlaySlot) ? overlaySlot : undefined;
-  const overlayAnchor = overlaySlot !== null ? 'pathEditingOverlay' : gestureSlot !== null ? 'dispatcherOverlay' : 'effectSources';
   const pathEditingOverlayLayer = usePathEditOverlayLayer(pathEditState, {
     nodeOf: (id) => {
       const node = scene.get(id as NodeId);
@@ -187,10 +187,27 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     pathEditingOverlay: overlaySlot === null || isCustomEntry(overlaySlot)
       ? overlaySlot
       : { layer: pathEditingOverlayLayer, after: 'selectionOverlay' },
-    ...(args.snapReadout ? { snapReadout: { layer: snapReadoutLayer, after: overlayAnchor } } : {}),
-    ...(slops ? { slopsDebug: { layer: slopsLayer, after: args.snapReadout ? 'snapReadout' : overlayAnchor } } : {}),
-  }), [merged, sceneLayers, selectionOverlayLayer, enteredFrameLayer, departureLayer, previewLayer, effectSourcesLayer, dispatcherOverlay, gestureSlot, pathEditingOverlayLayer, overlaySlot, overlayAnchor, snapReadoutLayer, args.snapReadout, slops, slopsLayer,
+    ...readoutEntries({
+      pathEditing: overlaySlot !== null,
+      snapReadout: args.snapReadout ? snapReadoutLayer : null,
+      slops: slops ? slopsLayer : null,
+    }),
+  }), [merged, sceneLayers, selectionOverlayLayer, enteredFrameLayer, departureLayer, previewLayer, effectSourcesLayer, dispatcherOverlay, gestureSlot, pathEditingOverlayLayer, overlaySlot, snapReadoutLayer, args.snapReadout, slops, slopsLayer,
   ]);
 
   return { layers, sceneSlot: merged.scene, rotationBadge, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
+}
+
+/** The snap readout and the slops halos, laid over the selection chrome and the anchor overlay, whichever are on.
+ *  A custom anchored after `selectionOverlay` paints there even when that slot is off. */
+export function readoutEntries(args: {
+  pathEditing: boolean;
+  snapReadout: RenderLayer<unknown> | null;
+  slops: RenderLayer<unknown> | null;
+}): Record<string, { layer: RenderLayer<unknown>; after: string }> {
+  const anchor = args.pathEditing ? 'pathEditingOverlay' : 'selectionOverlay';
+  return {
+    ...(args.snapReadout ? { snapReadout: { layer: args.snapReadout, after: anchor } } : {}),
+    ...(args.slops ? { slopsDebug: { layer: args.slops, after: args.snapReadout ? 'snapReadout' : anchor } } : {}),
+  };
 }
