@@ -1,0 +1,193 @@
+{
+ "run": 62,
+ "area": "apps.site.demos.part2_2",
+ "commit": "ba1cb671ccfcda0c1deb82932e1d4470d23928f5",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-30T00:51:53.408Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ba1cb671ccfcda0c1deb82932e1d4470d23928f5",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx",
+      "apps/site/canvas-kit-demo.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx",
+      "apps/site/canvas-kit-demo.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GesturesDemo.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GestureGrammarDemo.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GestureGrammarDemo.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/GeomDemo.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/HistoryDemo.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/site/demos/Kernel3dDemo.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] local-space rect geometry defined twice, in TS and CSS (scour): fixed 4eac3d0af4",
+     "sha": "4eac3d0af4"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] canceled click and threshold drag keep their overlay and readout live (scour): fixed 84acf9fea1",
+     "sha": "84acf9fea1"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] drag readout prints raw fractional client coordinates (scour): fixed 510113afdb",
+     "sha": "510113afdb"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] canceled rect, radial, or threshold drag stays drawn and live (scour): fixed 84acf9fea1",
+     "sha": "84acf9fea1"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] pointer lands 1px off the drawing because of the canvas border, and the canvas overflows its surface (scour): fixed 4eac3d0af4",
+     "sha": "4eac3d0af4"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] a second pointer restarts the gesture in flight and feeds it moves (scour): fixed 0431808882",
+     "sha": "0431808882"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] switching mode mid-gesture leaves the old gesture running (scour): fixed 5b64c4a504",
+     "sha": "5b64c4a504"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] drag event built from modifiers held at the threshold, not at the press (scour): fixed 4218ffac39",
+     "sha": "4218ffac39"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a second touch overwrites the stored press, and either touch can end the other's (scour): fixed 4218ffac39",
+     "sha": "4218ffac39"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] GeomDemo curve ignores a dot cloned by Alt-drag (scour): fixed 57568ca95b. The demo now runs in a mode that allows `creates-selection` and `transforms-selection` but not `edits-page`, so the move preset's clone binding is ineligible and a plain drag still moves the dot.",
+     "sha": "57568ca95b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] HistoryDemo can mint hue 360 (scour): fixed 8cc55f32ee",
+     "sha": "8cc55f32ee"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] grid lines and box faces dropped whole when a vertex is behind the camera (scour): fixed 7dc82f3247, with the gate's lint fix in 86c2301184 (the near-plane cut uses `lerp`)",
+     "sha": "7dc82f3247"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour62-apps.site.demos.part2_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 28,
+     "total": 28
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.3262195999999995,
+   "minutes": 24.476683333333334
+  }
+ ]
+}
