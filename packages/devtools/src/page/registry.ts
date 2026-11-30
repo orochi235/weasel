@@ -1,6 +1,6 @@
 /** What one canvas has registered — its tools, actions, deps and node kinds — as plain data for `get-registry`. */
 import {
-  actionBindings, createActionDeps, checkActive, checkEnabled, overriddenBindings, routesForSpec,
+  actionBindings, actionShortcuts, createActionDeps, checkActive, checkEnabled, overriddenBindings, routesForSpec,
   type Action, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
@@ -9,7 +9,7 @@ import { getOwn } from '@weasel-js/registry';
 import type {
   DevtoolsActionEntry, DevtoolsBinding, DevtoolsRegistry, DevtoolsToolEntry,
 } from './protocol';
-import { serialize } from './serialize';
+import { describeThrown, serialize } from './serialize';
 import { iconSpecRefs, type IconSpec } from '@weasel-js/icons';
 
 /** A spec as the text the panel shows: its refs, subject first. */
@@ -70,9 +70,19 @@ function toolOf(
   };
 }
 
+/** Whether `action` is enabled and active now. Reading its deps can throw, and must not cost the panel the registry;
+ *  `checkEnabled` and `checkActive` catch a predicate's own throw. */
+function stateOf(action: Action, deps: DepRegistry | null): Pick<DevtoolsActionEntry, 'enabled' | 'active'> {
+  try {
+    const bag = deps ? createActionDeps(action, deps) : undefined;
+    const enabled = checkEnabled(action, bag);
+    return { enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'), active: checkActive(action, bag) ?? null };
+  } catch (err) {
+    return { enabled: `threw: ${describeThrown(err)}`, active: null };
+  }
+}
+
 function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry {
-  const bag = deps ? createActionDeps(action, deps) : undefined;
-  const enabled = checkEnabled(action, bag);
   const rule: unknown = action.eligible;
   return {
     id: action.id,
@@ -80,15 +90,14 @@ function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry
     icon: iconText(action.icon),
     group: action.group ?? null,
     tags: [...(action.tags ?? [])],
-    shortcut: action.shortcut ?? null,
+    shortcut: action.shortcut ?? formatShortcut(actionShortcuts(action)[0]) ?? null,
     scope: action.scope === 'hotkey' ? 'hotkey' : 'ambient',
     invoker: action.invoker?.timing ?? null,
     requires: [...(action.requires ?? [])],
     variants: (action.variants ?? []).map((v) => ({
       key: v.key, label: v.label, icon: iconText(v.icon), params: serialize(v.params),
     })),
-    enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'),
-    active: checkActive(action, bag) ?? null,
+    ...stateOf(action, deps),
     hasPreview: action.preview !== undefined,
     // A fluent condition is callable and carries its rule tree on `.rule`.
     eligible: serialize(typeof rule === 'function' ? (rule as { rule?: unknown }).rule : (rule ?? null)),

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createDepRegistry, type Action, type Contribution, type DepName } from '@weasel-js/routing';
+import { createDepRegistry, type Action, type Contribution, type DepName, type DepRegistry } from '@weasel-js/routing';
+import { formatShortcut } from '@weasel-js/gestures';
 import { describeRegistry } from './registry';
 
 const rect = {
@@ -74,6 +75,26 @@ describe('describeRegistry', () => {
       id: 'undo', scope: 'hotkey', invoker: null, enabled: true, active: null, hasPreview: true,
       eligible: { capability: 'edits' }, bindings: [],
     });
+  });
+
+  it('reads an action’s shortcut from its key bindings when it names none', () => {
+    const dup: Action = { id: 'duplicate', defaultBinding: [{ spec: { kind: 'key', key: 'd', mods: { mod: true } } as never }] };
+    const out = describeRegistry({
+      tools: { registry: {}, ambient: [], shortcuts: {} }, contributions: [], actions: { list: () => [dup] }, deps: null, routingKinds: [],
+    });
+    expect(out.actions[0]!.shortcut).toBe(formatShortcut({ key: 'd', mod: true, alt: false, shift: false }));
+  });
+
+  it('describes an action whose deps throw when read, and the rest of the registry', () => {
+    const broken: Action = { id: 'broken', requires: ['selection' as DepName], enabled: () => true };
+    const deps = { get: () => { throw new Error('dep not ready'); }, list: () => [] } as unknown as DepRegistry;
+    const out = describeRegistry({
+      tools: { registry: { rect }, ambient: [], shortcuts: {} }, contributions: [], actions: { list: () => [broken, actions[1]!] },
+      deps, routingKinds: [],
+    });
+    expect(out.actions[0]).toMatchObject({ id: 'broken', enabled: 'threw: Error: dep not ready', active: null });
+    expect(out.actions[1]).toMatchObject({ id: 'undo' });
+    expect(out.tools).toHaveLength(1);
   });
 
   it('lists tool bindings under their overrides', () => {
