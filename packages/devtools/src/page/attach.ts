@@ -100,11 +100,12 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
       const i = inspection();
       if (!i) return () => {};
       const actions = i.actions(), registry = i.deps();
-      // The dep registry also notifies when a source's value changes, as every selection does; only the listing is ours.
+      // The dep registry also notifies when a source's value changes, as every selection does; only the listing is
+      // ours. A registry that cannot list itself never announces a listing change.
       let listed = depListingKey(registry);
       const onDeps = (): void => {
         const next = depListingKey(registry);
-        if (next !== null && next === listed) return;
+        if (next === listed) return;
         listed = next;
         listener('registry');
       };
