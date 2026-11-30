@@ -20,17 +20,9 @@ For the session picking this up: what is in flight and what has no other home. O
     `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
     opens a lab's loupe with lenses parked.
 
-- **The lab's ResizeObserver loop survives `observeLater` (`e5499ed6ca`, 13:10)** — `docs/TODO.md`, "LabFullChrome
-  … Undockable Panels". Of 69 fleet test jobs from 13:10 to 16:00, one loop: `presentation.browser.test.tsx` "entering
-  and leaving keeps every trial's canvas element" (`weasel-verify-gui-fc1e92ee44`, studio, 14:11; read it with
-  `onto logs <id>`, id from `onto jobs --since 6h`). Its trace no longer passes through the loupe: late in the cascade
-  the workspace zone grows 12 → 640 wide and is skipped, so something re-lays out the lab's panes from inside a deeper
-  observer's delivery. Why it can happen at all: windease's zone observer calls `setViewport`, `useSyncExternalStore`
-  schedules a sync render in a microtask, and Chrome runs microtasks after each observer callback, so the commit and
-  its effects run inside the delivery. Every file passes alone (the earlier session's probe: 0 of 20), so reproducing
-  needs load; CPU throttling through CDP is the untried route. The guard's `@depth` is computed after the test, so it
-  is wrong for elements presentation moved or unmounted.
-
+- **The lab's ResizeObserver loop is fixed in windease, unreleased** (2026-11-30): windease `a5e424c` on its local
+  `main`, unpushed. Cause and closing condition are in `docs/TODO.md`, "LabFullChrome … Undockable Panels". Next: a
+  windease release, then bump weasel's pin and run the browser project.
 - **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
   in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
   stubs as thick as the S's stroke from 500; a comma or period after `1`, `4` or `7` shifted left by half that digit's
