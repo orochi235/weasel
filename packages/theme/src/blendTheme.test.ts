@@ -95,3 +95,15 @@ describe('applyTheme with weights', () => {
     expect(css()).toContain('color-scheme: dark');
   });
 });
+
+describe('blendTheme on a stacking rank', () => {
+  it('takes the heaviest selection’s z- token rather than a fraction z-index rejects', () => {
+    const theme = defineTheme({
+      name: 'ranked',
+      extends: weaselTheme,
+      pins: { 'z-modal': { by: 'mode', dark: '1000', light: '1100' } },
+    });
+    expect(blendTheme(theme, { mode: { dark: 2, light: 1 } })['--wzl-z-modal']).toBe('1000');
+    expect(blendTheme(theme, { mode: { dark: 1, light: 2 } })['--wzl-z-modal']).toBe('1100');
+  });
+});

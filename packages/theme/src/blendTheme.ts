@@ -5,6 +5,7 @@ import { fullAxisChoice, valuesOf, type AxisChoice, type AxisDefs } from './axes
 import { readCssNumber } from './cssNumber.ts';
 import { resolveTheme, themeAxes, type ResolvedTheme } from './resolveTheme.ts';
 import type { Theme } from './theme.ts';
+import { tokenGroupOf } from './tokenGroup.ts';
 
 /** A weight for each value of each axis a blend is made along. A value left out weighs nothing; an infinite weight takes the whole axis, shared equally with any other infinite one. */
 export type AxisWeights = Readonly<Record<string, Readonly<Record<string, number>>>>;
@@ -41,8 +42,12 @@ function blendColors(members: readonly Weighted[]): string | undefined {
   }
 }
 
-function blend(members: readonly Weighted[]): string {
+/** A stacking rank, which a fraction would leave invalid as a `z-index`. */
+const isRank = (name: string): boolean => tokenGroupOf(name.slice('--wzl-'.length)) === 'z';
+
+function blend(name: string, members: readonly Weighted[]): string {
   if (members.every((m) => m.css === members[0]!.css)) return members[0]!.css;
+  if (isRank(name)) return heaviest(members);
   return blendNumbers(members) ?? blendColors(members) ?? heaviest(members);
 }
 
@@ -79,7 +84,7 @@ export function heaviestAxisChoice(theme: Theme, weights: AxisWeights, selection
  * `theme` partway between values of its axes: resolved at every selection
  * `weights` gives a share to, and each token folded from what it resolved to
  * there. A color mixes in OKLCH, premultiplied by alpha as `color-mix()` mixes, and a number with one unit throughout (a bare 0 taking the others') mixes
- * linearly; any other value is the heaviest selection's, the first on a tie.
+ * linearly; a `z-` token, a stacking rank, and any other value are the heaviest selection's, the first on a tie.
  * It is the resolved values that mix, never the rules behind them, so a token
  * that is an alias in one mode and a literal in the other blends like any
  * other. An axis `weights` leaves out stays at `selection`.
@@ -103,7 +108,7 @@ export function blendTheme(theme: Theme, weights: AxisWeights, selection: AxisCh
       const css = getOwn(one.tokens, name);
       return css === undefined ? [] : [{ css, weight: one.weight }];
     });
-    setOwn(out, name, blend(members));
+    setOwn(out, name, blend(name, members));
   }
   return out as ResolvedTheme;
 }

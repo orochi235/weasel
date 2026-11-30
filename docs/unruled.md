@@ -1340,6 +1340,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   anchor fills, is reported `invalid` at `ramps.<name>.anchors.<i>.name` and fills a step no anchor names, so the ramp
   still derives. Failing the ramp was the alternative; the theme editor's anchor list names new anchors by hue, not by
   step, and holds them mid-edit.
+- 2026-11-30 (my call, audit round 113): `blendTheme` (so `applyTheme` with `weights`) does not mix a token of the `z`
+  group: it takes the heaviest selection's value, as for any value that cannot blend, since a stacking rank in
+  between means nothing and `z-index` rejects a fraction. Rounding the mix was the alternative; a unitless number's
+  type does not say it is an integer, and rounding every integer-valued one would step `gloss` and `leading-tight`.
 - 2026-11-30 (my call, audit round 97): `flattenTokens` (so `fromDtcg`) throws on a nested group, naming it, and on any
   other non-token entry under a type group. Recursing was the alternative; the flat naming rule would name `color.gray.100`
   just `100`, a custom property nobody means.
