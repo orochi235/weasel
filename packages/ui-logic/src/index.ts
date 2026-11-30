@@ -15,6 +15,8 @@ export { listMode, LIST_ROLES, ROW_GAP, rowListMetrics, measureRowList, rowAtY }
 export type {
   ListMode, ListModeInput, RowFace, RowListFace, RowListMetrics, RowBox, RowListLayout,
 } from './rowList';
+export { cutPlacesIn, groupsOf, cutRangeIn, withCutMoved, withCut, withoutCut, gapAt } from './cuts';
+export type { CutRules, CutPlace, CutGroup, CutRange, RowSpan } from './cuts';
 export {
   MENU_MIN_WIDTH, MENU_BORDER_WIDTH, MENU_ICON_SIZE, MENU_CARET_SIZE, menuPanelMetrics, menuRowSpans, menuRowAtY, measureMenuPanel,
 } from './menuPanel';
