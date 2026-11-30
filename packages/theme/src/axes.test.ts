@@ -96,3 +96,21 @@ describe('axisScheme on axes loaded malformed', () => {
     expect(axisScheme(axes, 'density', 'x')).toBeUndefined();
   });
 });
+
+describe('selection keys of values holding "," or "="', () => {
+  const axes: AxisDefs = {
+    a: { default: 'x', values: { x: {}, 'x,b=y': {} } },
+    b: { default: 'z', values: { z: {}, 'y,b=z': {} } },
+  };
+  const one = { a: 'x', b: 'y,b=z' };
+  const other = { a: 'x,b=y', b: 'z' };
+
+  it('give distinct selections distinct keys', () => {
+    expect(axisChoiceKey(axes, one)).not.toBe(axisChoiceKey(axes, other));
+    expect(overrideKey(axes, one)).not.toBe(overrideKey(axes, other));
+  });
+
+  it('leave a plain value as written', () => {
+    expect(axisChoiceKey(AXES, { density: 'compact' })).toBe('mode=dark,density=compact');
+  });
+});

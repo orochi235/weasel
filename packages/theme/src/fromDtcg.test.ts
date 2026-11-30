@@ -104,3 +104,39 @@ describe('fromDtcg', () => {
     expect(() => fromDtcg(doc)).toThrow(/"by" is reserved/);
   });
 });
+
+describe('fromDtcg tints', () => {
+  const doc = (tints: unknown) => ({ name: 'acme', $extensions: { 'com.weasel.tints': tints } });
+
+  it('refuses a tint list that is no color list', () => {
+    for (const bad of [{}, { foo: 1 }, [1], [{ ref: 3 }], [{ ref: 'a', index: -1 }], { ramp: 2 }, { generate: { count: 0 } }]) {
+      expect(() => fromDtcg(doc(bad)), JSON.stringify(bad)).toThrow(/com\.weasel\.tints/);
+    }
+  });
+
+  it('keeps every serializable form', () => {
+    for (const good of [['#fff', { ref: 'accent' }, { ref: 'swatch', index: 2 }, { space: 'srgb', coords: [1, 0, 0] }], { ramp: 'swatch' }, { generate: { count: 4 } }]) {
+      expect(fromDtcg(doc(good)).tints).toEqual(good);
+    }
+  });
+});
+
+describe('fromDtcg modes over a base theme', () => {
+  const surface = (hex: string) => ({ color: { $type: 'color', surface: { $value: hex } } });
+
+  it('defaults to a mode of its own when the base default is not one of them', () => {
+    const theme = fromDtcg({ name: 'acme', modes: { Light: surface('#ffffff'), Dark: surface('#000000') } });
+    expect(theme.axes.mode!.default).toBe('Light');
+    expect(resolveTheme(theme)['--wzl-surface']).toBe('#ffffff');
+  });
+
+  it('keeps the base default when the document names that mode', () => {
+    const theme = fromDtcg({ name: 'acme', modes: { light: surface('#ffffff'), dark: surface('#000000') } });
+    expect(theme.axes.mode!.default).toBe('dark');
+  });
+
+  it('keeps the base color-scheme of a mode the document declares without the axes extension', () => {
+    const theme = fromDtcg({ name: 'acme', modes: { light: surface('#ffffff'), dark: surface('#000000') } });
+    expect(theme.axes.mode!.values).toEqual({ light: { scheme: 'light' }, dark: { scheme: 'dark' } });
+  });
+});

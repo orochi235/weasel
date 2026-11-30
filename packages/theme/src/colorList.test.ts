@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { colorAt, colorCount, colorCssAt, rampSteps, themeTints } from './colorList';
 import { resolveTheme } from './resolveTheme';
-import { defineTheme, weaselTheme } from './theme';
+import { defineTheme, weaselTheme, type Theme } from './theme';
 
 const dark = { theme: weaselTheme, resolved: resolveTheme(weaselTheme, { mode: 'dark' }) };
 const light = { theme: weaselTheme, resolved: resolveTheme(weaselTheme, { mode: 'light' }) };
@@ -94,5 +94,22 @@ describe('colorCount', () => {
     expect(colorCount({ generate: { count: 6 } })).toBe(6);
     expect(colorCount({ ramp: 'swatch' })).toBe(rampSteps(weaselTheme, 'swatch').length);
     expect(colorCount(() => '#000')).toBeUndefined();
+  });
+});
+
+describe('colorAt on a ramp the resolved theme lacks a step of', () => {
+  it('throws rather than answer undefined', () => {
+    const theme: Theme = { name: 'gapped', extends: weaselTheme, axes: {}, tokens: {}, ramps: { swatch: ['nowhere'] } };
+    const ctx = { theme, resolved: resolveTheme(theme, { mode: 'dark' }) };
+    expect(() => colorAt({ ramp: 'swatch' }, 0, ctx)).toThrow(/nothing answers item 0/);
+  });
+});
+
+describe('a ramp list over a ramp with no steps', () => {
+  it('throws, as an empty list does, rather than name a step "undefined"', () => {
+    const theme: Theme = { name: 'bare', extends: weaselTheme, axes: {}, tokens: {}, ramps: { swatch: [] } };
+    const ctx = { theme, resolved: resolveTheme(theme, { mode: 'dark' }) };
+    expect(() => colorCssAt({ ramp: 'swatch' }, 0, ctx)).toThrow(/ramp "swatch" has no steps/);
+    expect(() => colorAt({ ramp: 'swatch' }, 0, ctx)).toThrow(/ramp "swatch" has no steps/);
   });
 });

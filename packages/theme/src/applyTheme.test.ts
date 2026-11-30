@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { applyTheme, __resetThemeSheet } from './applyTheme';
 import { declaredAxisChoice } from './resolveTheme';
-import { defineTheme, weaselTheme } from './theme';
+import { defineTheme, weaselTheme, type Theme } from './theme';
 
 /** Read whichever delivery mechanism applyTheme chose. */
 function readSheetText(): string {
@@ -198,5 +198,17 @@ describe('applyTheme', () => {
     expect(el.getAttribute('data-wzl-mode')).toBe('light');
     expect(readSheetText()).toMatch(/data-wzl-theme=["']dense["']\]\[data-wzl-mode=["']light["']\]\[data-wzl-density=["']compact["']\]/);
     expect(readSheetText()).toContain('--wzl-gap: 3px');
+  });
+});
+
+describe('applyTheme on a theme whose axis was loaded malformed', () => {
+  it('warns and applies rather than throw', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const theme = { name: 'malformed-axis', extends: null, axes: { size: 'md' }, tokens: {} } as unknown as Theme;
+    const el = document.createElement('div');
+    expect(() => applyTheme(el, theme, { size: 'lg' })).not.toThrow();
+    expect(el.hasAttribute('data-wzl-size')).toBe(false);
+    expect(warn.mock.calls.some(([m]) => String(m).includes('has no size "lg"'))).toBe(true);
+    warn.mockRestore();
   });
 });

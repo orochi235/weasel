@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import type { AxisDefs, AxisChoice } from '../axes.ts';
+import { axisKeyPart, type AxisDefs, type AxisChoice } from '../axes.ts';
 
 /** The `$extensions` key on a DTCG export's root that carries every axis besides mode. */
 export const AXES_EXT = 'com.weasel.axes';
@@ -35,6 +35,6 @@ export interface DtcgAxesExtension {
 export function overrideKey(axes: AxisDefs, selection: AxisChoice): string {
   return Object.entries(axes).flatMap(([a, def]) => {
     const value = getOwn(selection, a);
-    return value === undefined || value === def.default ? [] : [`${a}=${value}`];
+    return value === undefined || value === def.default ? [] : [axisKeyPart(a, value)];
   }).join(',');
 }

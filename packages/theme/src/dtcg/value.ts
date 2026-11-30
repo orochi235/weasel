@@ -5,10 +5,16 @@ import { isPlainObject, isFiniteNumber } from '@weasel-js/registry';
 /** A family CSS reads bare: one identifier. Generic keywords (`sans-serif`) and `-apple-system` break if quoted, and all are one. */
 const BARE_FAMILY = /^-?[A-Za-z_][\w-]*$/;
 
+/** A `var()` or `env()` in a stack: CSS substitutes it, so it stays bare. */
+const SUBSTITUTION = /^(?:var|env)\([\s\S]*\)$/i;
+
+/** A family already quoted whole, its quotes balanced and unescaped. */
+const QUOTED_FAMILY = /^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/;
+
 /** Quote, escaped, each family name that is not a bare identifier; leave the rest bare. */
 function fontStack(value: readonly (string | number)[]): string {
   return value
-    .map((f) => (typeof f === 'number' || BARE_FAMILY.test(f) ? String(f) : `'${String(f).replace(/[\\']/g, '\\$&').replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}'`))
+    .map((f) => (typeof f === 'number' || BARE_FAMILY.test(f) || SUBSTITUTION.test(f) || QUOTED_FAMILY.test(f) ? String(f) : `'${String(f).replace(/[\\']/g, '\\$&').replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}'`))
     .join(', ');
 }
 
@@ -18,12 +24,11 @@ function escapedChar(hex: string): string {
   return cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) ? '\uFFFD' : String.fromCodePoint(cp);
 }
 
-const QUOTED_FAMILY = /^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/;
-
-/** A font stack's families, split at commas outside a name quoted from its start, a name quoted whole unescaped. */
+/** A font stack's families, split at commas outside quotes and parentheses, a name quoted whole unescaped. */
 function readFontStack(text: string): string[] {
   const pieces: string[] = [];
   let cur = '';
+  let depth = 0;
   let quote: string | undefined;
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
@@ -31,8 +36,10 @@ function readFontStack(text: string): string[] {
     if (quote) {
       if (c === '\\') cur += text[++i] ?? '';
       else if (c === quote) quote = undefined;
-    } else if ((c === "'" || c === '"') && cur.trim() === c) quote = c;
-    else if (c === ',') {
+    } else if ((c === "'" || c === '"') && (depth > 0 || cur.trim() === c)) quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')') depth = Math.max(0, depth - 1);
+    else if (c === ',' && depth === 0) {
       pieces.push(cur.slice(0, -1));
       cur = '';
     }

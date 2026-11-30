@@ -82,4 +82,28 @@ describe('applyTheme with weights', () => {
     expect(css()).not.toContain(blendTheme(weaselTheme, weights)['--wzl-surface']);
     el.remove();
   });
+
+  it('writes the color-scheme of the value each axis weighs most, not the selection’s', () => {
+    const el = document.createElement('div');
+    const css = (): string =>
+      (document.adoptedStyleSheets ?? []).flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)).join('\n')
+      + (document.getElementById('wzl-themes')?.textContent ?? '');
+    applyTheme(el, weaselTheme, { mode: 'dark' }, { weights: { mode: { dark: 0.1, light: 0.9 } } });
+    expect(el.getAttribute('data-wzl-mode')).toBe('dark');
+    expect(css()).toContain('color-scheme: light');
+    applyTheme(el, weaselTheme, { mode: 'dark' }, { weights: { mode: { dark: 0.9, light: 0.1 } } });
+    expect(css()).toContain('color-scheme: dark');
+  });
+});
+
+describe('blendTheme on a stacking rank', () => {
+  it('takes the heaviest selection’s z- token rather than a fraction z-index rejects', () => {
+    const theme = defineTheme({
+      name: 'ranked',
+      extends: weaselTheme,
+      pins: { 'z-modal': { by: 'mode', dark: '1000', light: '1100' } },
+    });
+    expect(blendTheme(theme, { mode: { dark: 2, light: 1 } })['--wzl-z-modal']).toBe('1000');
+    expect(blendTheme(theme, { mode: { dark: 1, light: 2 } })['--wzl-z-modal']).toBe('1100');
+  });
 });

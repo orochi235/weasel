@@ -2,6 +2,7 @@ import {
   colorLiteralToCss,
   cssColorLiteral,
   resolvePaletteColor,
+  sequenceItemAt,
   type ColorFnContext,
   type ColorLiteral,
   type ColorRef,
@@ -104,12 +105,6 @@ function themeRefCss(ref: ColorRef, ctx: ColorSourceContext): string | null {
   return ref.ref.startsWith('--') || tokenLiteral(property, ctx) ? `var(${property})` : null;
 }
 
-function nth<T>(items: Iterable<T>, n: number): T | undefined {
-  let i = 0;
-  for (const item of items) if (i++ === n) return item;
-  return undefined;
-}
-
 /**
  * The theme ref `source` comes down to when followed by name alone, through
  * palette entries and functions that only name another color. `null` when it
@@ -139,7 +134,7 @@ function namedThemeRef(source: ColorSource, ctx: ColorSourceContext): ColorRef |
     if (seen.has(key)) return null;
     seen.add(key);
     if ('color' in entry) at = index === 0 ? entry.color : null;
-    else at = nth(entry.colors(fnCtx), index);
+    else at = sequenceItemAt(entry.colors(fnCtx), index);
   }
   return null;
 }

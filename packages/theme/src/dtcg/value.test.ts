@@ -19,6 +19,18 @@ describe('serializeTokenValue', () => {
     expect(parseTokenValue('fontFamily', css)).toEqual(stack);
   });
 
+  it('keeps a var() or env() in a font stack bare', () => {
+    expect(serializeTokenValue('fontFamily', ['Oswald Tabular', 'var(--wzl-font-ui)', 'env(--x, a b)'])).toBe(
+      "'Oswald Tabular', var(--wzl-font-ui), env(--x, a b)",
+    );
+  });
+
+  it('emits a family already quoted whole as it is', () => {
+    const css = serializeTokenValue('fontFamily', ["'Helvetica Neue'", '"Joe\\"s"', 'sans-serif']);
+    expect(css).toBe(`'Helvetica Neue', "Joe\\"s", sans-serif`);
+    expect(parseTokenValue('fontFamily', css)).toEqual(['Helvetica Neue', 'Joe"s', 'sans-serif']);
+  });
+
   it('joins any other list with commas', () => {
     expect(serializeTokenValue('string', ['a', 'b'])).toBe('a, b');
   });
@@ -56,6 +68,13 @@ describe('parseTokenValue', () => {
     expect(parseTokenValue('fontFamily', "'a\\0 b'")).toEqual(['a\uFFFDb']);
     expect(parseTokenValue('fontFamily', "'a\\d800 b'")).toEqual(['a\uFFFDb']);
     expect(parseTokenValue('fontFamily', "'a\\41 b'")).toEqual(['aAb']);
+  });
+
+  it('reads a var() in a font stack as one piece, unquoted', () => {
+    const css = "'Oswald Tabular', var(--wzl-font-ui, 'A, B', sans-serif), serif";
+    const stack = ['Oswald Tabular', "var(--wzl-font-ui, 'A, B', sans-serif)", 'serif'];
+    expect(parseTokenValue('fontFamily', css)).toEqual(stack);
+    expect(serializeTokenValue('fontFamily', stack)).toBe(css);
   });
 
   it('leaves anything else as the text it was', () => {

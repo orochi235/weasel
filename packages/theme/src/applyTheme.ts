@@ -1,5 +1,5 @@
-import { axisScheme, fullAxisChoice, wzlAttr, wzlValue, type AxisDefs, type AxisChoice } from './axes';
-import { blendTheme, type AxisWeights } from './blendTheme';
+import { axisScheme, fullAxisChoice, valuesOf, wzlAttr, wzlValue, type AxisDefs, type AxisChoice } from './axes';
+import { blendTheme, heaviestAxisChoice, type AxisWeights } from './blendTheme';
 import { resolveTheme, themeAxes } from './resolveTheme';
 import type { Theme } from './theme';
 import { SCROLLBAR_COLOR_DECL, stylesScrollbars } from './scrollbars';
@@ -56,10 +56,10 @@ function warnUnknownAxisChoice(theme: Theme, axes: AxisDefs, selection: AxisChoi
         `axis-name\0${theme.name}\0${axis}`,
         `applyTheme: theme "${theme.name}" declares no axis "${axis}", so it is ignored. Its axes: ${Object.keys(axes).join(', ') || 'none'}. Pass \`ignoreUnknownAxes\` where one selection is shared across themes on purpose.`,
       );
-    } else if (!Object.hasOwn(def.values, value)) {
+    } else if (!Object.hasOwn(valuesOf(def), value)) {
       warnThemeOnce(
         `axis\0${theme.name}\0${axis}\0${value}`,
-        `applyTheme: theme "${theme.name}" has no ${axis} "${value}"; using "${def.default}". Its ${axis} values: ${Object.keys(def.values).join(', ')}.`,
+        `applyTheme: theme "${theme.name}" has no ${axis} "${value}"; using "${def.default}". Its ${axis} values: ${Object.keys(valuesOf(def)).join(', ') || 'none'}.`,
       );
     }
   }
@@ -93,7 +93,8 @@ export interface ApplyThemeOptions {
  *
  * With `weights`, the rule holds the theme blended along the axes they name
  * (see `blendTheme`), under the same attributes: applying again with the next
- * weights is one step of a transition between two selections.
+ * weights is one step of a transition between two selections. Its
+ * `color-scheme` is that of the value each axis weighs most.
  *
  * Two different themes may share a name. The second held at once has its rule
  * kept to its own elements by a `data-wzl-variant` attribute, matched inside
@@ -110,7 +111,8 @@ export function applyTheme(el: HTMLElement, theme: Theme, selection: AxisChoice 
   const sel = fullAxisChoice(axes, selection);
   const picked = Object.entries(sel);
   const names = picked.map(([a]) => a);
-  const scheme = picked.map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
+  const leaning = options.weights ? heaviestAxisChoice(theme, options.weights, sel) : sel;
+  const scheme = Object.entries(leaning).map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
   const tokens = options.weights ? blendTheme(theme, options.weights, sel) : resolveTheme(theme, sel);
   const body = [
     ...(scheme ? [`color-scheme: ${scheme};`] : []),

@@ -1,12 +1,14 @@
 import type { ColorLiteral, ColorRef, ColorSource, Palette } from '@weasel-js/paint';
-import type { CategoricalRampDef } from './definition.ts';
 import { DEFAULT_CONSTRAINTS, generate, type Constraints } from './engine/color/generate.ts';
 import { resolveTheme, themeChain, type ResolvedTheme } from './resolveTheme.ts';
 import { weaselTheme, type Theme } from './theme.ts';
 
+/** The palette generator's `Constraints` a generated list can set: all but `count` and `anchors`, each a plain value. */
+export type ColorGates = Partial<Omit<Constraints, 'count' | 'anchors'>>;
+
 /** The categorical generator the swatch ramp uses, asked for `count` colors. */
 export interface GeneratedColors {
-  readonly generate: { readonly count: number; readonly gates?: CategoricalRampDef['gates'] };
+  readonly generate: { readonly count: number; readonly gates?: ColorGates };
 }
 
 /** A ramp of the active theme, by name — `{ ramp: 'swatch' }` walks its steps in order. */
@@ -41,7 +43,42 @@ export interface ColorSourceContext extends ColorContext {
   readonly palette?: Palette;
 }
 
-const wrap = (i: number, n: number) => ((Math.trunc(i) % n) + n) % n;
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function isSerializableItem(item: unknown): boolean {
+  if (typeof item === 'string') return true;
+  if (!isRecord(item)) return false;
+  if ('ref' in item) return typeof item.ref === 'string' && (item.index === undefined || (Number.isInteger(item.index) && (item.index as number) >= 0));
+  return typeof item.space === 'string' && Array.isArray(item.coords) && item.coords.every((c) => typeof c === 'number')
+    && (item.alpha === undefined || typeof item.alpha === 'number');
+}
+
+/** Whether `raw` is a `SerializableColorList`: items that are CSS strings, refs, or literals; a ramp by name; or a generator's count. */
+export function isSerializableColorList(raw: unknown): raw is SerializableColorList {
+  if (Array.isArray(raw)) return raw.every(isSerializableItem);
+  if (!isRecord(raw)) return false;
+  if ('ramp' in raw) return typeof raw.ramp === 'string';
+  return isRecord(raw.generate) && Number.isInteger(raw.generate.count) && (raw.generate.count as number) > 0
+    && gatesProblem(raw.generate.gates) === undefined;
+}
+
+/** Why `gates` cannot reach the generator, or `undefined` when every key is a gate holding a value of its type. */
+function gatesProblem(gates: unknown): string | undefined {
+  if (gates === undefined) return undefined;
+  if (!isRecord(gates)) return 'gates must be a record';
+  for (const [k, v] of Object.entries(gates)) {
+    if (k === 'count' || k === 'anchors' || !Object.hasOwn(DEFAULT_CONSTRAINTS, k)) return `"${k}" is not a gate`;
+    if (typeof v !== typeof DEFAULT_CONSTRAINTS[k as keyof Constraints]) return `gate "${k}" must be a plain ${typeof DEFAULT_CONSTRAINTS[k as keyof Constraints]}`;
+  }
+  return undefined;
+}
+
+function requireIndex(i: number): number {
+  if (!Number.isFinite(i)) throw new Error(`colorAt: index ${i} is not a finite number`);
+  return i;
+}
+
+const wrap = (i: number, n: number) => ((Math.trunc(requireIndex(i)) % n) + n) % n;
 
 const GENERATED_KEPT = 16;
 const generated = new Map<string, readonly string[]>();
@@ -51,7 +88,9 @@ function generatedColors({ generate: g }: GeneratedColors): readonly string[] {
   let colors = generated.get(key);
   if (colors) generated.delete(key);
   else {
-    const palette = generate({ ...DEFAULT_CONSTRAINTS, ...(g.gates as Partial<Constraints>), count: g.count, anchors: [] });
+    const problem = gatesProblem(g.gates);
+    if (problem) throw new Error(`colorAt: ${problem}`);
+    const palette = generate({ ...DEFAULT_CONSTRAINTS, ...g.gates, count: g.count, anchors: [] });
     colors = palette.swatches.map((s) => s.hex.toLowerCase());
     if (generated.size >= GENERATED_KEPT) generated.delete(generated.keys().next().value!);
   }
@@ -88,6 +127,7 @@ export const defaultContext = () => (fallback ??= { theme: weaselTheme, resolved
 
 const pickStep = (list: RampColors, i: number, theme: Theme): string => {
   const steps = rampSteps(theme, list.ramp);
+  if (steps.length === 0) throw new Error(`colorAt: ramp "${list.ramp}" has no steps`);
   return steps[wrap(i, steps.length)];
 };
 
@@ -99,7 +139,7 @@ export const isRamp = (list: ColorList): list is RampColors => typeof list !== '
 
 /** The `i`th item of a list that is not a ramp, wrapping, as it was written. */
 export function colorItemAt(list: Exclude<ColorList, RampColors>, i: number): ColorListItem {
-  if (typeof list === 'function') return list(i);
+  if (typeof list === 'function') return list(requireIndex(i));
   const colors = 'generate' in list ? generatedColors(list) : list;
   if (colors.length === 0) throw new Error('colorAt: empty color list');
   return colors[wrap(i, colors.length)];

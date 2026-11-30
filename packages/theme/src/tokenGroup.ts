@@ -1,5 +1,5 @@
 /** Prefixes that share a group with their siblings rather than standing alone. */
-const MERGED_GROUPS: Readonly<Record<string, string>> = { danger: 'status', warning: 'status', success: 'status' };
+const MERGED_GROUPS: Readonly<Record<string, string>> = { danger: 'status', warning: 'status', success: 'status', info: 'status' };
 
 /** The group a token is listed under, from its name without `--wzl-`: its first word, or the group that word merges into. */
 export function tokenGroupOf(name: string): string {

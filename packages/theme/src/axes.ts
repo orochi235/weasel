@@ -55,7 +55,7 @@ export function isByAxis(v: unknown): v is ByAxis<unknown> {
 }
 
 /** An axis's values, or none when it was loaded as something other than an axis. */
-const valuesOf = (def: AxisDef | null | undefined): Readonly<Record<string, unknown>> =>
+export const valuesOf = (def: AxisDef | null | undefined): Readonly<Record<string, unknown>> =>
   isPlainObject(def) && isPlainObject(def.values) ? def.values : {};
 
 /** Every axis given a known value; anything missing or unknown takes its default. An axis loaded with a default that is not a string is left out. */
@@ -94,11 +94,11 @@ export function enumerateAxisChoices(axes: AxisDefs): AxisChoice[] {
 export function axisScheme(axes: AxisDefs, axis: string, value: string): string | undefined {
   const def = getOwn(axes, axis);
   if (!def) return undefined;
-  const values = def.values ?? {};
+  const values = valuesOf(def) as Readonly<Record<string, AxisValue | null | undefined>>;
   if (!Object.hasOwn(values, value)) {
     return value !== def.default && typeof def.default === 'string' ? axisScheme(axes, axis, def.default) : undefined;
   }
-  return values[value]!.scheme ?? (Object.values(values).some((v) => v.scheme) ? 'normal' : undefined);
+  return values[value]?.scheme ?? (Object.values(values).some((v) => v?.scheme) ? 'normal' : undefined);
 }
 
 /** A theme name or axis value as its `data-wzl-*` attribute holds it: NUL as U+FFFD, which is how CSS reads one, escaped or not. */
@@ -111,10 +111,13 @@ export function wzlAttr(attr: string, value: string): string {
   return `[data-wzl-${attr}='${wzlValue(value).replace(/[\\']/g, '\\$&').replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}']`;
 }
 
+/** `axis=value` as a selection key writes it, the value's `\\`, `,` and `=` escaped so no two selections share a key. */
+export const axisKeyPart = (axis: string, value: string | undefined): string => `${axis}=${value?.replace(/[\\,=]/g, '\\$&')}`;
+
 /** `mode=dark,density=compact`, axes in declaration order. */
 export function axisChoiceKey(axes: AxisDefs, selection: AxisChoice): string {
   const full = fullAxisChoice(axes, selection);
-  return Object.keys(axes).map((a) => `${a}=${getOwn(full, a)}`).join(',');
+  return Object.keys(axes).map((a) => axisKeyPart(a, getOwn(full, a))).join(',');
 }
 
 export function pick<T>(v: Varying<T>, selection: AxisChoice): Picked<T> {

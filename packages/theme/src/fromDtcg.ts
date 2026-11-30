@@ -1,6 +1,6 @@
 import { isPlainObject, setOwn, getOwn } from '@weasel-js/registry';
 import { axisNameProblem, axisValueProblem, mergeAxes, type AxisDef, type AxisDefs, type AxisChoice, type Varying } from './axes';
-import type { SerializableColorList } from './colorListItems';
+import { isSerializableColorList, type SerializableColorList } from './colorListItems';
 import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from './dtcg/axesExtension';
 import { flattenTokens } from './dtcg/flatten';
 import type { FlatTokens, RawToken } from './dtcg/types';
@@ -71,8 +71,10 @@ function readRamps(raw: unknown): Record<string, readonly string[]> | undefined 
 
 function readTints(raw: unknown): SerializableColorList | undefined {
   if (raw === undefined) return undefined;
-  if (!Array.isArray(raw) && !isRecord(raw)) throw new Error(`DTCG "$extensions.${TINTS_EXT}" needs a color list`);
-  return raw as SerializableColorList;
+  if (!isSerializableColorList(raw)) {
+    throw new Error(`DTCG "$extensions.${TINTS_EXT}" needs a list of colors and refs, a { ramp } or a { generate: { count } }`);
+  }
+  return raw;
 }
 
 /**
@@ -108,11 +110,12 @@ export function fromDtcg(doc: DtcgDocument): Theme {
     return branch as Varying<RawToken>;
   };
 
-  const inherited = base ? themeAxes(base).mode?.default : undefined;
+  const baseMode = base ? themeAxes(base).mode : undefined;
+  const inherited = baseMode && modeNames.includes(baseMode.default) ? baseMode.default : undefined;
   const defaultMode = typeof doc.defaultMode === 'string' ? doc.defaultMode : (ext?.axes.mode?.default ?? inherited ?? (modeNames.includes('dark') || modeNames.length === 0 ? 'dark' : modeNames[0]!));
   const modeAxis: AxisDef = {
     default: defaultMode,
-    values: Object.fromEntries(modeNames.map((m) => [m, getOwn(ext?.axes.mode?.values, m) ?? {}])),
+    values: Object.fromEntries(modeNames.map((m) => [m, getOwn(ext?.axes.mode?.values, m) ?? getOwn(baseMode?.values, m) ?? {}])),
   };
   const axes: Record<string, AxisDef> = {};
   for (const [name, def] of Object.entries(ext?.axes ?? { mode: modeAxis })) {

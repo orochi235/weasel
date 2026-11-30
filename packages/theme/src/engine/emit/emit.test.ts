@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { axisChoiceKey } from '../../axes';
 import type { ThemeDefinition } from '../../definition';
 import { TOKEN_HOOKS } from '../../hooks';
 import { bake } from '../bake';
@@ -152,6 +153,11 @@ describe('emitCss', () => {
       "[data-wzl-theme='e'][data-wzl-mode='light'][data-wzl-density='compact'],\n[data-wzl-mode='light'][data-wzl-density='compact'] {\n  --wzl-pad-edge: 0px;\n}\n",
     );
     for (const attrs of [{ mode: 'light' }, { density: 'compact' }, { theme: 'e', mode: 'light' }] as Attrs[]) expect(wrong(css, E, [{}, attrs])).toEqual([]);
+  });
+
+  it('declares every token in the theme’s defaults block, so its subtree inside another theme inherits none of that theme’s', () => {
+    const block = css.slice(css.indexOf(":where([data-wzl-theme='e']) {"));
+    expect(block.slice(0, block.indexOf('}'))).toContain('--wzl-ink: #111111;');
   });
 
   it('emits a lone default theme exactly as before other themes were diffed against it', () => {
@@ -370,7 +376,7 @@ describe('emitThemes', () => {
     const def: ThemeDefinition = { name: 'q', axes: { mode: { default: value, values: { [value]: {} } } }, pins: { ink: { value: '#111111', type: 'color' } } };
     const text = emitThemes([{ definition: def, baked: bake(def) }]);
     const line = text.split('\n').find((l) => l.endsWith(': {') && l.startsWith('      '))!;
-    expect(new Function(`return ${line.trim().slice(0, -3)};`)()).toBe(`mode=${value}`);
+    expect(new Function(`return ${line.trim().slice(0, -3)};`)()).toBe(axisChoiceKey(def.axes!, {}));
   });
 
   it('keeps a theme or axis value named __proto__ as a key in the generated module', () => {

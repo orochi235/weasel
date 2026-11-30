@@ -102,3 +102,13 @@ describe('flattenTokens', () => {
     }
   });
 });
+
+describe('flattenTokens on a token outside any type group', () => {
+  it('throws on a top-level token, naming it, rather than drop it', () => {
+    expect(() => flattenTokens({ brand: { $type: 'color', $value: '#ff0000' } })).toThrow(/"brand" is a token/);
+  });
+
+  it('throws on a document that is itself a token', () => {
+    expect(() => flattenTokens({ $type: 'color', $value: '#ff0000' })).toThrow(/root is a token/);
+  });
+});

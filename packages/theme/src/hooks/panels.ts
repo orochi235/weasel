@@ -92,7 +92,7 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     type: 'dimension',
     value: 'var(--wzl-field-h, var(--wzl-control-h))',
     description:
-      'Floor under every Properties row, whatever control it holds. Unset, it is the panel’s own field height, so it follows density — 20px at the default one.',
+      'Floor under every Properties row, whatever control it holds. Unset, it is the panel’s own field height, so it follows density: control-h-sm, 24px at the default one.',
   },
   {
     name: 'prop-track-min',

@@ -158,3 +158,16 @@ describe('generated manifest.ts', () => {
     }
   });
 });
+
+describe('generated manifest', () => {
+  it('gives every color-mix percentage one type', () => {
+    const types = new Set(TOKEN_MANIFEST.filter((t) => /^[\d.]+%$/.test(t.defaultValue)).map((t) => t.type));
+    expect([...types]).toEqual(['number']);
+  });
+
+  it('groups every grade color under status', () => {
+    const grades = TOKEN_MANIFEST.filter((t) => /^--wzl-(danger|warning|success|info)(-base)?$/.test(t.name));
+    expect(grades).toHaveLength(8);
+    expect(new Set(grades.map((t) => t.group))).toEqual(new Set(['status']));
+  });
+});

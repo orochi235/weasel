@@ -23,12 +23,14 @@ const isToken = (v: unknown): v is DtcgToken =>
  */
 export function flattenTokens(doc: Record<string, unknown>): FlatTokens {
   const out: FlatTokens = {};
+  if (isToken(doc)) throw new Error('The document root is a token; tokens sit directly under a type group');
 
   for (const [groupName, group] of Object.entries(doc)) {
     if (groupName.startsWith('$')) continue;
     if (typeof group !== 'object' || group === null || Array.isArray(group)) {
       throw new Error(`Top-level entry "${groupName}" is not a type group`);
     }
+    if (isToken(group)) throw new Error(`Top-level entry "${groupName}" is a token; tokens sit directly under a type group`);
 
     const g = group as Record<string, unknown> & { $type?: string };
     const groupType = g.$type;

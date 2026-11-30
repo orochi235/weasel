@@ -59,7 +59,8 @@ export type ExternalColors = (ref: ColorRef) => ColorSource | null | undefined;
 
 type Visit = (s: ColorSource | null | undefined, visiting: ReadonlySet<string>) => ColorLiteral | null;
 
-function nth<T>(items: Iterable<T>, n: number): T | undefined {
+/** The item at `n` of a sequence, read lazily so an endless one ends; `undefined` for a negative or fractional `n` or one past its end. */
+export function sequenceItemAt<T>(items: Iterable<T>, n: number): T | undefined {
   if (!Number.isInteger(n) || n < 0) return undefined;
   let i = 0;
   for (const item of items) if (i++ === n) return item;
@@ -90,7 +91,7 @@ function resolver(palette: Palette, external?: ExternalColors) {
     const entry = byName.get(s.ref);
     if (!entry) return visit(external?.(s), next);
     if ('color' in entry) return index === 0 ? visit(entry.color, next) : null;
-    return visit(nth(entry.colors(ctx(next)), index), next);
+    return visit(sequenceItemAt(entry.colors(ctx(next)), index), next);
   };
 
   return { byName, ctx, visit };
