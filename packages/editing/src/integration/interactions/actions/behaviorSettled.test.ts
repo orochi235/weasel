@@ -327,7 +327,7 @@ describe('lassoSelectAction — onSettled', () => {
     return { selected, lasso };
   }
   const TRIANGLE: Array<[number, number]> = [[10, 0], [10, 10]];
-  const TOO_SHORT: Array<[number, number]> = [[10, 0]];
+  const TOO_SHORT: Array<[number, number]> = [[1, 0]];
 
   it('runs once, after the selection is set, and reports true', () => {
     const { selected, lasso } = setup();
