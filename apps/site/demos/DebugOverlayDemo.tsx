@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { solid } from '@weasel-js/paint';
-import { DEFAULT_HANDLE_SIZE, rasterToPng, debugSnapshotArgs, renderDebugSnapshot, SceneCanvas, useScene, warmRender } from '@weasel-js/core';
+import { DEFAULT_HANDLE_SIZE, rasterToPng, debugSnapshotArgs, renderDebugSnapshot, SceneCanvas, useLatest, useScene, warmRender } from '@weasel-js/core';
 import { gridSnapSource } from '@weasel-js/guides';
 import type {
   DebugFlags,
@@ -65,23 +65,28 @@ export function DebugOverlayDemo() {
 
   const debug: DebugFlags | false = Object.values(enabled).some(Boolean) ? enabled : false;
 
+  const sizeRef = useLatest(size);
+  /** What the canvas shows now: its view, its size, and the debug records of its last frame, which the sink
+   *  keeps live. */
+  const snapshotArgs = (api: SceneCanvasApi, sink: NonNullable<ReturnType<SceneCanvasApi['getDebug']>>, config: DebugFlags) => ({
+    scene,
+    view: api.getView(),
+    size: sizeRef.current,
+    pixelRatio: window.devicePixelRatio || 1,
+    background: '#6a6a6a', // .ckd-canvas's CSS background, which the GL canvas composites over
+    debug: sink.snapshot(),
+    config,
+  });
+
   const snapshot = async () => {
     const api = canvasRef.current;
     const sink = api?.getDebug();
     if (!api || !sink || !debug) return;
-    const args = {
-      scene,
-      view: api.getView(),
-      size,
-      pixelRatio: window.devicePixelRatio || 1,
-      background: '#6a6a6a', // .ckd-canvas's CSS background, which the GL canvas composites over
-      debug: sink.snapshot(),
-      config: debug,
-    };
-    await warmRender({ render: debugSnapshotArgs(args) }).catch(() => {});
-    const image = renderDebugSnapshot(args);
-    const png = await rasterToPng(image);
-    if (live.current) setShot({ url: URL.createObjectURL(png), size });
+    await warmRender({ render: debugSnapshotArgs(snapshotArgs(api, sink, debug)) }).catch(() => {});
+    // Read again after the wait, so the camera, the scene and the overlay all come from the same moment.
+    const args = snapshotArgs(api, sink, debug);
+    const png = await rasterToPng(renderDebugSnapshot(args));
+    if (live.current) setShot({ url: URL.createObjectURL(png), size: args.size });
   };
 
   return (
