@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useEffect, type ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import type { Action, ActionsProp, ActionsRegistry } from '@weasel-js/routing';
-import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { ActionsProvider, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
 import { useActionsPropResolver } from './useActionsPropResolver';
 
 const action = (id: string, label: string): Action => ({ id, label, invoker: { kind: 'immediate', run: () => {} } } as unknown as Action);
@@ -79,6 +79,33 @@ describe('useActionsPropResolver', () => {
     expect(live().label).toBe('B');
     expect(live().invoker.run).not.toBe(run);
   });
+  it("re-merges onto an outer scope's action when that scope registers it anew", () => {
+    const forCanvas = { 'tool.sides': { label: 'Mine' } };
+    const Outer = ({ run }: { run: () => void }) => {
+      const reg = useActionsRegistry()!;
+      useEffect(() => reg.register({ ...action('tool.sides', 'Outer'), invoker: { kind: 'immediate', run } } as unknown as Action), [reg, run]);
+      return null;
+    };
+    let reg: ActionsRegistry | null = null;
+    const Inner = () => {
+      reg = useActionsRegistry()!;
+      useActionsPropResolver(forCanvas, []);
+      return null;
+    };
+    const tree = (run: () => void) => (
+      <ActionsProvider><Outer run={run} /><InputScope><Inner /></InputScope></ActionsProvider>
+    );
+    const first = () => {};
+    const second = () => {};
+    const out = render(tree(first));
+    const live = () => reg!.list().find((a) => a.id === 'tool.sides') as unknown as { label: string; invoker: { run: unknown } };
+    expect(live().label).toBe('Mine');
+    expect(live().invoker.run).toBe(first);
+    out.rerender(tree(second));
+    expect(live().label).toBe('Mine');
+    expect(live().invoker.run).toBe(second);
+  });
+
   it('warns once of a partial entry no action takes, though an inline prop re-applies every render', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const Inline = () => { useActionsPropResolver({ 'nobody.home': { label: 'Nobody' }, 'tool.sides': { id: 'elsewhere', label: 'S' } }, []); return null; };

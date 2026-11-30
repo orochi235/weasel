@@ -137,6 +137,10 @@ export interface ActionsRegistry {
   /** The actions registered at this registry's own node, every registrant of an id stacked newest live, none
    *  from the scopes above or below it. A hand-built registry may leave it out. */
   readonly reflection?: Reflection<Action>;
+
+  /** The registry of the scope this one sits in, whose actions this one lists beneath its own; `null` at a root.
+   *  A hand-built registry may leave it out. */
+  readonly outer?: ActionsRegistry | null;
 }
 
 // ─── Registration-time validation ─────────────────────────────────────────

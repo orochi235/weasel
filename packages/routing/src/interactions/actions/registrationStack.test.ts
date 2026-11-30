@@ -50,6 +50,13 @@ describe('the actions registry reflection', () => {
     warn.mockRestore();
   });
 
+  it('names the registry of the scope it sits in as its outer, and none at a root', () => {
+    const root = new ActionsNode(null, true, () => null);
+    const scope = new ActionsNode(root, false, () => null);
+    expect(scope.registry.outer).toBe(root.registry);
+    expect(root.registry.outer).toBeNull();
+  });
+
   it('keeps an id\'s place in the list when it is released and registered again in one tick', async () => {
     const { registry } = new ActionsNode(null, true, () => null);
     const first = { ...action('First'), id: 'test.first' };
