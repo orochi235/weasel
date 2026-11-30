@@ -14,6 +14,13 @@ export const DEFAULT_FONT_SIZE = 16;
 // No font metrics are at hand here, so `ex` takes CSS's fallback of half an em.
 const EMS: Readonly<Record<string, number>> = { em: 1, ex: 0.5 };
 
+/** How many px one of `unit` is where that does not hang on the element: an absolute unit, or `rem`,
+ *  taken against `medium` since the import reads no root font size; `undefined` for any other. */
+export function fixedPx(unit: string): number | undefined {
+  const u = unit.toLowerCase();
+  return u === 'rem' ? DEFAULT_FONT_SIZE : absolutePx(u);
+}
+
 /** How many ems one of `unit` is; `undefined` for a unit that is not font-relative. */
 export function emsPer(unit: string): number | undefined {
   return getOwn(EMS, unit.toLowerCase());
@@ -58,7 +65,7 @@ function computedFontSize(raw: string, parentSize: number): number | undefined {
   if (unit === '%') return (n / 100) * parentSize;
   const ems = emsPer(unit);
   if (ems != null) return n * ems * parentSize;
-  const scale = absolutePx(unit);
+  const scale = fixedPx(unit);
   return scale == null ? undefined : n * scale;
 }
 
@@ -66,10 +73,7 @@ function computedFontSize(raw: string, parentSize: number): number | undefined {
 export function fontSizeOf(style: { readonly 'font-size'?: string }): number {
   const raw = style['font-size'];
   if (raw == null) return DEFAULT_FONT_SIZE;
-  const size = computedFontSize(raw, DEFAULT_FONT_SIZE);
-  if (size != null) return size;
-  const n = parseFloat(raw);
-  return Number.isFinite(n) ? n : DEFAULT_FONT_SIZE;
+  return computedFontSize(raw, DEFAULT_FONT_SIZE) ?? DEFAULT_FONT_SIZE;
 }
 
 /**
