@@ -80,8 +80,11 @@ function usePlayMoves(handle: ClockHandle): PlayMoves {
   const touching =
     <A extends unknown[]>(move: (...args: A) => void) =>
     (...args: A): void => {
-      control.touch();
+      const { clock } = handle;
+      const was = [clock.rate, clock.elapsed, clock.pass, clock.loop];
       move(...args);
+      const now = [clock.rate, clock.elapsed, clock.pass, clock.loop];
+      if (now.some((v, i) => !Object.is(v, was[i]))) control.touch();
     };
   return {
     speed: () => control.speed,
