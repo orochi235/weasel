@@ -32,3 +32,4 @@
 {"area":"apps.draw.src.dev_2","commit":"ae5848da645aa15409fd84a308a31561f3076584","id":"D15","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): the widget resolves through the canvas's own resolver","date":"2026-11-30T23:09:17.769Z"}
 {"area":"audio_4","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D9","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): count a launching voice against the limit from play()","date":"2026-11-30T23:09:18.775Z"}
 {"area":"clock","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D17","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): record the duration with each record","date":"2026-11-30T23:09:19.624Z"}
+{"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D8","ruling":"fix","why":"Ruled 2026-11-30 (Mike approved the list): detect staleness by registration version, not equality","date":"2026-11-30T23:09:20.382Z"}
