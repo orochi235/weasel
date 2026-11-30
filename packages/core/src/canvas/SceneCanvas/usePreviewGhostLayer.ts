@@ -26,7 +26,7 @@ import { planeTransform } from '../planeClips';
 import { deriveParallaxView } from 'core/viewport/parallax';
 import type { PlaneMap } from 'core/viewport/parallax';
 import { mat3 } from '@weasel-js/geom';
-import { copiesAbove } from '../copiesAbove';
+import { contentUnderCopies, copiesAbove } from '../copiesAbove';
 import { scenePaintedPoseOf } from '../derivedPath';
 import { inheritedPaintOf, inheritsPaint, sceneAncestors } from 'core/scene/inheritedPaint';
 import { withShownData } from 'core/scene/nodeAsShown';
@@ -108,12 +108,14 @@ export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: 
         for (const child of entry.children) {
           for (const cmd of drawEntry(child, plane, () => [effNode, ...above()])) kids.push(cmd);
         }
-        // The node's clip is its children's, not its own paint's.
+        // The node's clip is its children's, not its own paint's, and a copy it draws encloses that clip.
         const clip = kids.length > 0
           ? ownClipOf(effNode, entry.pose, () => slot.derivedPathOf?.(effNode, entry.pose), nodeShapesOf(sc), scaled.scale) : null;
+        const content = clip ? [{ kind: 'group', clip, children: kids } as GroupDrawCommand] : kids;
         const children: DrawCommand[] = [
           ...wrapWithPoseRotation(self, drawn as unknown),
-          ...(clip ? [{ kind: 'group', clip, children: kids } as GroupDrawCommand] : kids),
+          ...content,
+          ...(kids.length > 0 ? contentUnderCopies(effNode.copiesFromPose?.(entry.pose, effNode) ?? [], content) : []),
         ];
         const transform = planeTransform(plane, parentPlane);
         return [transform ? { kind: 'group', transform, children } : { kind: 'group', children }];

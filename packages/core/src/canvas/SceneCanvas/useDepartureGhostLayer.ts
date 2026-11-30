@@ -5,7 +5,6 @@
  */
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { mat3, type Affine } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import { composeChildFrame, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/composePose';
@@ -26,13 +25,8 @@ import { planeTransform } from '../planeClips';
 import { pixelScaleCtx } from '../pixelScale';
 import { ownClipOf } from '../ownClip';
 import { nodeShapesOf } from '../nodeShapeRegistry';
-import { copiesWithin } from '../copiesAbove';
+import { contentUnderCopies, copiesWithin } from '../copiesAbove';
 import { scenePaintedPoseOf } from '../derivedPath';
-
-/** `content` once under each of `copies`. */
-function copied(copies: readonly Affine[], content: DrawCommand[]): DrawCommand[] {
-  return copies.map((m) => ({ kind: 'group', transform: mat3.fromAffine(m), children: content }));
-}
 
 export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
@@ -102,7 +96,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           // The node's clip is its children's, not its own paint's, and a copy it draws encloses that clip.
           const clip = ownClipOf(r.node, pose, () => slot.derivedPathOf?.(r.node, pose), nodeShapesOf(sc), scaled.scale);
           const content = clip ? [{ kind: 'group', clip, children: kids } as GroupDrawCommand] : kids;
-          children.push(...content, ...copied(r.node.copiesFromPose?.(pose, r.node) ?? [], content));
+          children.push(...content, ...contentUnderCopies(r.node.copiesFromPose?.(pose, r.node) ?? [], content));
         }
         const transform = planeTransform(plane, parentPlane);
         out.push(transform ? { kind: 'group', transform, children } : { kind: 'group', children });
@@ -117,7 +111,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         const own: DrawCommand[] = [];
         draw(removal, world, parentFrame, null, own, () => sceneAncestors((id: never) => sc.get(id), removal.node));
         // A container still in the scene that draws copies drew the node in each of them too.
-        const children = [...own, ...copied(copiesWithin(sc, parent, paintedPose), own)];
+        const children = [...own, ...contentUnderCopies(copiesWithin(sc, parent, paintedPose), own)];
         return [{ kind: 'group', alpha: Math.max(0, Math.min(1, alpha)), children }];
       });
     },

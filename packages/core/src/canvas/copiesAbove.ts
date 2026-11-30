@@ -1,4 +1,5 @@
-import { multiply, type Affine } from '@weasel-js/geom';
+import { mat3, multiply, type Affine } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 
 /**
@@ -33,4 +34,9 @@ export function copiesAbove<TData, TLayer extends string, TPose>(
   poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
 ): Affine[] {
   return copiesWithin(scene, scene.get(id)?.parent ?? null, poseOf);
+}
+
+/** `content` once under each of `copies`, as a container draws its copies of what it holds. */
+export function contentUnderCopies(copies: readonly Affine[], content: DrawCommand[]): DrawCommand[] {
+  return copies.map((m) => ({ kind: 'group', transform: mat3.fromAffine(m), children: content }));
 }

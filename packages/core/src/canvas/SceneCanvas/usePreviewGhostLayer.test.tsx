@@ -46,6 +46,16 @@ describe('usePreviewGhostLayer', () => {
     expect(rectsIn(result.current.draw(previewing([g]), VIEW, DIMS) as DrawCommand[]).sort()).toEqual([100, 101]);
   });
 
+  it('ghosts the copies a dragged container draws of its children', () => {
+    const scene = createScene<null, 'main' | 'off', RectPose>({
+      systemLayers: [{ id: 'main' }, { id: 'off' }], composition: RECT_POSE_COMPOSITION,
+    });
+    const g = scene.add({ kind: 'group', layer: 'main', pose: at(100), data: null, copiesFromPose: () => [[1, 0, 0, 1, 50, 0]] } as never);
+    scene.add({ kind: 'mark', layer: 'main', pose: at(1), data: null, parent: g });
+    const { result } = renderHook(() => usePreviewGhostLayer({ scene, sceneSlot: { drawOne } }));
+    expect(rectsIn(result.current.draw(previewing([g]), VIEW, DIMS) as DrawCommand[]).sort()).toEqual([100, 101, 101]);
+  });
+
   it("ghosts a node at the slot's drawn pose", () => {
     const { scene, g } = sceneWithGroup();
     const drawnPose = (_n: N, pose: RectPose): RectPose => ({ ...pose, x: pose.x + 1000 });
