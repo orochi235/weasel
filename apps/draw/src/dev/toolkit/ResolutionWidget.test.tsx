@@ -36,12 +36,13 @@ const TOOLS: readonly Tool[] = [
     bindings: [
       { spec: { kind: 'drag' }, actionId: 'viewport.dragPan' },
       { spec: { kind: 'wheel', direction: 'up' }, actionId: 'viewport.zoomIn' },
+      { spec: { kind: 'drag', button: 'middle' }, actionId: 'viewport.middlePan' },
     ],
   },
 ];
 
 const ACTIONS: readonly Action[] = [
-  'move', 'pen.adjust', 'pen.select', 'viewport.dragPan', 'viewport.zoomIn',
+  'move', 'pen.adjust', 'pen.select', 'viewport.dragPan', 'viewport.zoomIn', 'viewport.middlePan',
 ].map((id) => ({
   id,
   label: id,
@@ -129,6 +130,14 @@ describe('ResolutionWidget', () => {
     expect(screen.getByText('No binding matches this input.')).toBeTruthy();
     choose('direction', 'up');
     expect(screen.getByRole('row', { name: /viewport\.zoomIn/ }).textContent).toContain('fires');
+  });
+
+  it('resolves a middle-button drag binding for the button picked', () => {
+    renderWidget();
+    expect(screen.queryByRole('row', { name: /viewport\.middlePan/ })).toBeNull();
+    choose('button', 'middle');
+    expect(screen.getByRole('row', { name: /viewport\.middlePan/ }).textContent).toContain('fires');
+    expect(screen.queryByRole('row', { name: /viewport\.dragPan/ })).toBeNull();
   });
 
   it('says so when nothing matches', () => {

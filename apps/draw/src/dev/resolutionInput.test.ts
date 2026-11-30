@@ -82,6 +82,14 @@ describe('synthesizeInput', () => {
     expect(matchSpec(synthesizeInput({ gesture: 'wheel', target: 'empty', mods: {} }), down)).toBe(true);
   });
 
+  it('presses the picked button, so a middle-button drag binding can match', () => {
+    const middle: GestureSpec = { kind: 'drag', button: 'middle' };
+    const primary: GestureSpec = { kind: 'drag' };
+    const e = synthesizeInput({ gesture: 'drag', target: 'empty', mods: {}, button: 'middle' });
+    expect(matchSpec(e, middle)).toBe(true);
+    expect(matchSpec(e, primary)).toBe(false);
+    expect(matchSpec(synthesizeInput({ gesture: 'drag', target: 'empty', mods: {} }), primary)).toBe(true);
+  });
 });
 
 describe('isPredicateTarget', () => {

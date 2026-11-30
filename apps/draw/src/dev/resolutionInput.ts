@@ -19,7 +19,7 @@
  *    `event.affordance`. `doubleClick`/`contextMenu` specs run it against
  *    `event.target` instead — those event shapes have no `affordance` field.
  */
-import type { InputEvent, BodyTarget, EventModifiers, GestureSpec } from '@weasel-js/gestures';
+import type { InputEvent, BodyTarget, EventModifiers, GestureSpec, PointerButton } from '@weasel-js/gestures';
 
 /** Gesture kinds the picker offers. */
 export const RESOLUTION_GESTURES = [
@@ -40,6 +40,9 @@ export const KIND_PREFIX = 'kind:';
 export const RESOLUTION_WHEEL_DIRECTIONS = ['up', 'down'] as const;
 export type ResolutionWheelDirection = (typeof RESOLUTION_WHEEL_DIRECTIONS)[number];
 
+/** Buttons the picker offers for a press. */
+export const RESOLUTION_BUTTONS = ['primary', 'middle', 'secondary'] as const satisfies readonly PointerButton[];
+
 export interface ResolutionMods {
   shift?: boolean;
   alt?: boolean;
@@ -56,6 +59,8 @@ export interface ResolutionInput {
   key?: string;
   /** For `wheel` gestures; absent is `'down'`. Ignored otherwise. */
   direction?: ResolutionWheelDirection;
+  /** For `drag` and `pointerDown` gestures; absent is `'primary'`. Ignored otherwise. */
+  button?: PointerButton;
 }
 
 /** Resolve the picker's flat `target` string into either a synthesized
@@ -92,6 +97,7 @@ function modifiers(mods: ResolutionMods): EventModifiers {
 
 export function synthesizeInput(input: ResolutionInput): InputEvent {
   const mods = modifiers(input.mods);
+  const button = input.button !== undefined && input.button !== 'primary' ? { pointerButton: input.button } : {};
 
   switch (input.gesture) {
     case 'key': {
@@ -126,13 +132,13 @@ export function synthesizeInput(input: ResolutionInput): InputEvent {
     case 'drag': {
       // A `drag` spec matches the pointerdown dispatch with `stage` unset.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'pointerdown', ...mods, affordance: hit, bodyTarget, bodyKind };
+      return { kind: 'pointerdown', ...mods, ...button, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'pointerDown': {
       // The eager, `stage: 'press'` dispatch of the same physical press.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'pointerdown', ...mods, stage: 'press', affordance: hit, bodyTarget, bodyKind };
+      return { kind: 'pointerdown', ...mods, ...button, stage: 'press', affordance: hit, bodyTarget, bodyKind };
     }
   }
 }
