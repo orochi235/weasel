@@ -13,7 +13,6 @@
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-end;
-  min-width: 4ch;
 }
 
 /* Where any figure wears an accent bar, every figure keeps room for one, so the row's values line up. */
