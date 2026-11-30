@@ -127,8 +127,8 @@ export function RegistryInspector() {
 
   // Mirror the selection into the URL hash so the inspector is deep-linkable.
   useEffect(() => {
-    writeSelectionToHash(selectedKey);
-  }, [selectedKey]);
+    if (!pendingDeepLink) writeSelectionToHash(selectedKey);
+  }, [selectedKey, pendingDeepLink]);
 
   // Respond to external hash changes (browser back/forward, manual URL edits).
   useWindowEvent('hashchange', () => {
