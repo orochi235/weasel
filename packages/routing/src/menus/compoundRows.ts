@@ -91,7 +91,9 @@ function removeRows(key: string, name: string, labels: readonly string[], off: b
 export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: string, off: boolean): MenuEntry[] {
   const held = (): readonly unknown[] => {
     const v = draw.access.values(path);
-    return Array.isArray(v) ? v : Array.isArray(leaf.default) ? leaf.default : [];
+    const fallback = Array.isArray(leaf.default) ? leaf.default : [];
+    if (!Array.isArray(v) || (leaf.minItems !== undefined && v.length < leaf.minItems)) return fallback;
+    return leaf.maxItems !== undefined && v.length > leaf.maxItems ? v.slice(0, leaf.maxItems) : v;
   };
   const frozen = off || leaf.readout === true;
   const access = below(draw.access, path, held, true);

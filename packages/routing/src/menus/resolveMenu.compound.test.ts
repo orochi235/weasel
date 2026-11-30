@@ -272,4 +272,12 @@ describe('resolveSchemaMenu: reading a compound leaf', () => {
     resolveSchemaMenu(menu({ box }), store({}).src);
     expect(read).toHaveBeenCalledWith('off', { on: 'off', size: 2 });
   });
+
+  it('reads a list past its bounds as its schema does: cut to maxItems, or its default under minItems', () => {
+    const caps = leafOf<PrefList>({ kind: 'list', name: 'Caps', default: [7, 8], item: pref.number('Cap', 0), minItems: 2, maxItems: 3 });
+    const long = rowsOf(only(resolveSchemaMenu(menu({ caps }), store({ caps: [1, 2, 3, 4, 5] }).src)));
+    expect(long.filter((r) => r.kind === 'number').map((r) => (r as MenuNumberEntry).value)).toEqual([1, 2, 3]);
+    const short = rowsOf(only(resolveSchemaMenu(menu({ caps }), store({ caps: [1] }).src)));
+    expect(short.filter((r) => r.kind === 'number').map((r) => (r as MenuNumberEntry).value)).toEqual([7, 8]);
+  });
 });
