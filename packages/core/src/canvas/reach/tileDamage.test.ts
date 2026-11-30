@@ -69,4 +69,17 @@ describe('a tiled scene layer\'s damage', () => {
     expect(idle.damage.since()).toBe('all');
     expect(idle.damage.since()).toEqual([]);
   });
+
+  it('answers the same source each time a layer is asked for, so no queue is left undrained', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: fill });
+    const sources = createSceneTileSources(scene, defaultPaintBounds as never);
+    const first = sources('main');
+    expect(first.damage.since()).toEqual([]);
+    const again = sources('main');
+    expect(again).toBe(first);
+    scene.setPose(a, { x: 5, y: 0, width: 10, height: 10 });
+    expect((again.damage.since() as ArrayLike<number>[]).length).toBeGreaterThan(0);
+    expect(first.damage.since()).toEqual([]);
+  });
 });

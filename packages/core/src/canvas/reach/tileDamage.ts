@@ -58,7 +58,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   const tree = createReachTree(source, undefined, (box, _id, tags) => {
     for (const [l, q] of queues) if (tags === undefined || (tags & (1 << bitOf(l))) !== 0) enqueue(q, box);
   });
-  return (layer) => {
+  const sourceFor = (layer: string): SceneTileSource => {
     const queue: (Float64Array | 'all')[] = [];
     queues.set(layer, queue);
     return {
@@ -77,4 +77,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
       },
     };
   };
+  // One source per layer: a second queue for it would collect damage beside the first, which nothing drains.
+  const made = new Map<string, SceneTileSource>();
+  return (layer) => made.get(layer) ?? made.set(layer, sourceFor(layer)).get(layer)!;
 }
