@@ -1,0 +1,231 @@
+{
+ "run": 59,
+ "area": "apps.site_1",
+ "commit": "17ade6fdfb4b361ded298638699564431b76529f",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-11-29T23:33:36.350Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "17ade6fdfb4b361ded298638699564431b76529f",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseHistory.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseHistory.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseHistory.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseHistory.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseSection.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/site/ReleaseSection.tsx",
+      "apps/site/ReleaseHistory.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/site/Prose.tsx",
+      "scripts/lib/markdownBlocks.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/site/Shell.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/site/SiteNav.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/site/WeaselDemos.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] filter chip counts ignore the other axis's filter (scour): fixed 959a5366a3",
+     "sha": "959a5366a3"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] the older releases page drops a package it doesn't list from the shared URL filter (scour): fixed 959a5366a3. The filter in the URL is now kept whole, and each page applies only the packages it lists. The existing test \"ignores a package name that no entry carries\" pinned the old pruning, so I rewrote it to the new behavior.",
+     "sha": "959a5366a3"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] modified clicks on the older-releases link navigate the current tab (scour): fixed 5d83da955d. The same unconditional `preventDefault` was also on the sidebar page and package links, the wordmark, and the Demo updates rows. They now share `isPlainClick`.",
+     "sha": "5d83da955d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a `?v=` the filter hides stays in the URL and does nothing (scour): fixed 959a5366a3. `v` is dropped as soon as the filter hides it, including at mount, and it doesn't come back when the filter changes again.",
+     "sha": "959a5366a3"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] a release closed mid-fetch refetches and shows \"Loading…\" when reopened (scour): fixed b6c7245055",
+     "sha": "b6c7245055"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] a deep link scrolls before the lead release above it loads (scour): fixed 90bb70d5e7. When a deep link names a later release, the lead now waits for \"Show all\" or a filter change before fetching its entries. Only jsdom checked this; I didn't run it in Safari.",
+     "sha": "90bb70d5e7"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] fence languages are matched raw (scour): fixed 6c31151051. The language is now the first word of the info string, lowercased. I fixed it in `Prose.tsx` and left `markdownBlocks.ts` alone.",
+     "sha": "6c31151051"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] Shell's comment describes hooks that no longer exist (scour): fixed 4244b66fa6",
+     "sha": "4244b66fa6"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] the sidebar marks nothing active on the Older releases page (scour): fixed b4fbdc83d0",
+     "sha": "b4fbdc83d0"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] a switched source tab renders the previous tab's text for one commit (scour): fixed 454bf94523, plus 1ad9b5c46f, a typecheck fix to that commit with no trailer.",
+     "sha": "454bf94523"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour59-apps.site_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 23,
+     "total": 23
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.8489650000000002,
+   "minutes": 27.190016666666665
+  },
+  {
+   "n": 2,
+   "on": "35b8672d74b9dca7d0bf878f8cabdd3a684e9429",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/site/DemoFrame.tsx",
+      "apps/site/canvas-kit-demo.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/site/DemoFrame.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "apps/site/DemoFrame.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] The 120 px stage floor was defined in both DemoFrame.tsx and the CSS (scour): fixed 5b78ddd30e. `MIN_STAGE` is exported, and `DemoStage` writes it as `--demo-stage-min`, which the stylesheet's clamp now reads.",
+     "sha": "5b78ddd30e"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Resize handle took modified arrows and blocked Alt/Cmd+Left navigation (scour): fixed d091518cc2",
+     "sha": "d091518cc2"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Demo stage could be reset only by double-click, so keyboard users had no reset (scour): fixed 195d72731d. Enter or Space on the focused corner now resets the stage, and its label says \"Double-click or press Enter to reset.\"",
+     "sha": "195d72731d"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour59-apps.site_1-b2",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 94,
+     "total": 94
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5292176000000001,
+   "minutes": 7.623866666666666
+  }
+ ]
+}
