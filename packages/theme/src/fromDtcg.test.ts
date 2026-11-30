@@ -97,4 +97,10 @@ describe('fromDtcg', () => {
     expect(() => fromDtcg(doc('theme'))).toThrow(/"theme" is reserved/);
     expect(() => fromDtcg(doc('my axis'))).toThrow(/"my axis" cannot name an axis/);
   });
+
+  it('refuses a mode named "by" in the document\'s modes', () => {
+    const surface = (v: string) => ({ color: { $type: 'color', surface: { $value: v } } });
+    const doc = { name: 'one', modes: { by: surface('#000000'), dark: surface('#ffffff') } };
+    expect(() => fromDtcg(doc)).toThrow(/"by" is reserved/);
+  });
 });

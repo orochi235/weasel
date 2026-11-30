@@ -92,6 +92,10 @@ export function fromDtcg(doc: DtcgDocument): Theme {
   const plain = readLayer(doc);
   const overrides = Object.fromEntries(Object.entries(ext?.overrides ?? {}).map(([k, l]) => [k, readLayer(l)]));
   const modeNames = [...new Set([plain, ...Object.values(overrides)].flatMap((l) => Object.keys(l.modes)))];
+  for (const m of modeNames) {
+    const bad = axisValueProblem(m, {});
+    if (bad) throw new Error(`DTCG document "${doc.name}" mode: ${bad}`);
+  }
 
   /** A token's value within one layer: varying by mode if any mode names it. */
   const tokenIn = (layer: Layer, name: string): Varying<RawToken> | undefined => {
