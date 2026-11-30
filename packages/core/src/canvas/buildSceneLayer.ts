@@ -11,6 +11,7 @@ import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/rende
 import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath';
 import { withoutInheritedFrame } from './derivedPath';
 import { composedReads } from './adapterWorldPose';
+import { hidesSubtree } from 'core/scene/nodeGates';
 import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { Rect } from '@weasel-js/geom';
 import { debugSinkFrom } from './drawEnvelope';
@@ -231,7 +232,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const culled = culledIn(view, dims);
       const lod = lodFor(dims);
       for (const obj of cfg.objects ?? []) {
-        if (hidden && hidden.has(obj.id)) continue;
+        if ((hidden && hidden.has(obj.id)) || hidesSubtree(obj as { hidden?: boolean })) continue;
         // One pose for its rung, its cull and its paint, as the tree walk has.
         const at = drawnAt(obj, toPose(obj));
         const pick = lod.pick(obj as TNode & LadderNode, at, view) ?? null;
