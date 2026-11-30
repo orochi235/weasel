@@ -43,12 +43,7 @@ export function useWithProvidedAmbient(
   ambient: readonly SurfaceContribution[] | undefined,
 ): readonly SurfaceContribution[] | undefined {
   const provided = useContext(AmbientContributionsContext);
-  return useMemo(() => {
-    if (!provided.length) return ambient;
-    if (!ambient?.length) return provided;
-    const ids = new Set(ambient.map((e) => e.id));
-    return [...provided.filter((e) => !ids.has(e.id)), ...ambient];
-  }, [ambient, provided]);
+  return useMemo(() => (provided.length ? withOverrides(provided, ambient ?? []) : ambient), [ambient, provided]);
 }
 
 /** `base`, less the entries `own` has an id for, then `own`. */
