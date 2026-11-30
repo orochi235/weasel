@@ -180,12 +180,16 @@ export function serialize(value: unknown, limits: SerializeLimits = {}): Seriali
       }
       const kind = hasSlot(MAP_SIZE, obj) ? 'Map' : hasSlot(SET_SIZE, obj) ? 'Set' : null;
       if (kind) {
-        const all: unknown[] = kind === 'Map'
-          ? [...Map.prototype.entries.call(obj as Map<unknown, unknown>)]
-          : [...Set.prototype.values.call(obj as Set<unknown>)];
-        const entries = all.slice(0, items).map((x) => walk(x, level + 1));
-        if (all.length > items) entries.push(more(all.length));
-        return tagged({ $type: kind, size: all.length, entries });
+        const size = (kind === 'Map' ? MAP_SIZE : SET_SIZE).call(obj) as number;
+        const iter: Iterator<unknown> = kind === 'Map'
+          ? Map.prototype.entries.call(obj as Map<unknown, unknown>)
+          : Set.prototype.values.call(obj as Set<unknown>);
+        const entries: SerializedValue[] = [];
+        for (let step = iter.next(); !step.done && entries.length < items; step = iter.next()) {
+          entries.push(walk(step.value, level + 1));
+        }
+        if (size > items) entries.push(more(size));
+        return tagged({ $type: kind, size, entries });
       }
       const tag = tagOf(obj);
       const out: { [key: string]: SerializedValue } = {};
