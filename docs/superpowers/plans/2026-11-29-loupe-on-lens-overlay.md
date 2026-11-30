@@ -266,17 +266,17 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
 **Files:** Create `sources/sceneSource.ts`, `sources/sceneSource.test.ts`. Move `SceneViewSource` out of
 `SceneLoupe.tsx` into `sources/sceneSource.ts` and re-export it from `loupe/index.ts`.
 
-- [ ] **Step 1: Failing test.** Attaching mounts a canvas. The `View` it renders with centers the reticle's world
+- [x] **Step 1: Failing test.** Attaching mounts a canvas. The `View` it renders with centers the reticle's world
   point (`screenToWorld` through the outer view) at `factor × outer.zoom`, the way `SceneLoupe` computes `inner`.
   Assert on the `View` passed to a stubbed renderer, not on pixels.
-- [ ] **Step 2: Run it.** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/sceneSource.test.ts --maxWorkers=1`.
+- [x] **Step 2: Run it.** `npx vitest run --project=labkit packages/labkit/src/loupe/sources/sceneSource.test.ts --maxWorkers=1`.
   Expected: FAIL.
-- [ ] **Step 3: Implement.** `SceneViewCanvas` is a React component, so it can't be attached as plain DOM. Build the
+- [x] **Step 3: Implement.** `SceneViewCanvas` is a React component, so it can't be attached as plain DOM. Build the
   scene source on Task 4's portal mechanism: `createSceneSource(spec)` returns
   `createRenderSource({ render: (camera) => <SceneViewCanvas … view={inner} /> })`, where `inner` comes from
   `loupeInnerView` exactly as `SceneLoupe.tsx` lines 40–43 compute it today. Do Task 4 first if you're working in
   order. The source then runs inside the host's React tree with its contexts intact.
-- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 3: The pixel source, and capture
 

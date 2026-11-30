@@ -2,8 +2,8 @@ import type { LoupeMode, LoupePoint } from '@weasel-js/loupe';
 import type { ReactNode } from 'react';
 import type { ViewportSize } from '../canvas/worldSpec';
 import type { ViewTransform2D } from '../instrument/types';
-import type { SceneViewSource } from './SceneLoupe';
 import type { LoupeSource } from './sourceLens';
+import type { SceneViewSource } from './sources/sceneSource';
 
 /** What a DOM loupe's `render` is handed: the camera to draw the content
  *  through again. */

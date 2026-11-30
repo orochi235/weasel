@@ -1,24 +1,6 @@
-import {
-  type Scene,
-  SceneViewCanvas,
-  type SceneViewCanvasProps,
-  type SceneViewDrawOne,
-  screenToWorld,
-  type View,
-  viewToTransform,
-} from '@weasel-js/core';
+import { SceneViewCanvas, screenToWorld, viewToTransform } from '@weasel-js/core';
 import { type LoupePoint, type LoupeSize, loupeExtent, loupeInnerView } from '@weasel-js/loupe';
-
-/** A `@weasel-js/core` scene to magnify, handed to `<SceneLoupe>` through `LoupeOptions.sceneView`. */
-export interface SceneViewSource<TData, TLayer extends string, TPose> {
-  scene: Scene<TData, TLayer, TPose>;
-  /** The board's own current camera. A thunk is read fresh at every render, as a host's camera moves outside
-   *  React — the same contract `CameraHeldViewProps.view` uses elsewhere in core. */
-  view: View | (() => View);
-  drawOne: SceneViewDrawOne<TData, TLayer, TPose>;
-  extraCommands?: SceneViewCanvasProps<TData, TLayer, TPose>['extraCommands'];
-  paintBounds?: SceneViewCanvasProps<TData, TLayer, TPose>['paintBounds'];
-}
+import type { SceneViewSource } from './sources/sceneSource';
 
 /** Props for `<SceneLoupe>`. */
 export interface SceneLoupeProps<TData, TLayer extends string, TPose>
