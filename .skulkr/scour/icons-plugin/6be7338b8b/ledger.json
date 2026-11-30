@@ -25,6 +25,138 @@
    "minutes": 0.16128333333333333,
    "at": "2026-11-26T05:07:33.263Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.7445742,
+   "minutes": 6.072183333333333,
+   "at": "2026-11-29T06:23:15.459Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 2.0325178,
+   "minutes": 7.555166666666667,
+   "at": "2026-11-29T06:30:49.163Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.0813822,
+   "minutes": 4.83835,
+   "at": "2026-11-29T06:35:39.812Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.2969028,
+   "minutes": 6.0045166666666665,
+   "at": "2026-11-29T06:41:40.267Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.2682934000000001,
+   "minutes": 5.687966666666666,
+   "at": "2026-11-29T06:47:21.804Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.4695144,
+   "minutes": 6.37465,
+   "at": "2026-11-29T06:53:46.186Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.3607970000000003,
+   "minutes": 6.452066666666667,
+   "at": "2026-11-29T07:00:13.577Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.5305564000000003,
+   "minutes": 7.277633333333333,
+   "at": "2026-11-29T07:07:30.407Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.5578462,
+   "minutes": 6.93755,
+   "at": "2026-11-29T07:14:26.824Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.359014,
+   "minutes": 6.057499999999999,
+   "at": "2026-11-29T07:20:30.826Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.5184354000000002,
+   "minutes": 6.809966666666667,
+   "at": "2026-11-29T07:27:19.604Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.4194508,
+   "minutes": 6.835283333333333,
+   "at": "2026-11-29T07:34:09.981Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -54,11 +186,450 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    12
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     12
+    ]
+   },
+   "cause": "table files not added as watch dependencies",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "line"
+  },
+  {
+   "id": "D3",
+   "claim": "Dev load emits the variant as an object literal, so a glyph named `__proto__` becomes the prototype and disappears",
+   "where": "packages/icons-plugin/src/index.ts:226 (load)",
+   "severity": "low",
+   "scenario": "an app-mode dev server whose table holds a glyph `__proto__`. `load` returns `export default ${JSON.stringify(tables)};`. In that JS object literal, `\"__proto__\": {...}` sets the `icons` object's prototype instead of creating an own key, so `Object.hasOwn(icons, '__proto__')` is false and the glyph is missing in dev. The build path wraps the same JSON in `JSON.parse(...)` (virtual.ts `moduleFor`), which keeps it as an own key, so dev and build disagree. The package's own property tests feed `__proto__` as an icon name.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "object literal instead of JSON.parse",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A dynamic import() of an icons.gen module is not followed and draws no warning, unlike every other unfollowed form",
+   "where": "packages/icons-plugin/src/rewrite.ts:55 (rewriteIconCalls)",
+   "severity": "medium",
+   "scenario": "a lazily loaded module writes `const { icon } = await import('./icons.gen'); icon('undo')`. Only `ImportDeclaration`, `ExportAllDeclaration` and `ExportNamedDeclaration` are inspected, so `locals` stays empty and the function returns null. No `unfollowed(...)` warning fires, though namespace imports, default imports and re-exports all get one. In app mode `core:undo` never reaches `refs`, the used variant leaves the glyph out, and the trimmed build ships without it with nothing said.",
+   "fix": [
+    "packages/icons-plugin/src/rewrite.ts",
+    "packages/icons-plugin/src/scope.ts"
+   ],
+   "size": "function",
+   "cause": "ImportExpression not inspected",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "workspacePackageDirs reads only `dir/*` patterns and the `workspaces` field, so other workspace layouts lose their packages and the upward walk passes the workspace root",
+   "where": "packages/icons-plugin/src/tables.ts:96 (workspacePackageDirs), packages/icons-plugin/src/tables.ts:127 (reachableTables)",
+   "severity": "low",
+   "scenario": "(a) the root's `workspaces` is `[\"packages/**\"]` or `[\"apps/*/\"]`. `join(rootDir, 'packages/**')` names no directory, so the filter drops it silently and none of those packages' source tables reach the dev catalog. (b) a pnpm monorepo declares its workspace in `pnpm-workspace.yaml` and has no `workspaces` field. `workspacePackageDirs` returns undefined at the real root, so `reachableTables` keeps climbing and reads every `node_modules` above it. That is the hazard the function's docstring names (a worktree nested in another checkout), and the workspace packages' source tables are never read. In dev, a virtual module that loads before a module revealing a table fails with \"names no icon namespace\", or ships stale built glyphs.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts"
+   ],
+   "size": "function",
+   "cause": "glob subset hard-coded; pnpm workspace file ignored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The dev table watcher takes in any regenerated table under the watched tree, including namespaces the app never uses",
+   "where": "packages/icons-plugin/src/index.ts:73 (watchTables)",
+   "severity": "low",
+   "scenario": "the dev server is rooted at a monorepo root (weasel's `dev:kit` serves from the repo root), so chokidar watches every app and package. Regenerating `apps/chart/src/icons.table.json` fires `change`, and `reread` calls `catalog.add`. That adds the `chart` namespace to a catalog whose app never imports it, so it appears in `/all` and the dev used variant, and the change triggers a full page reload. A table whose namespace collides with a held one of another owner logs a warning on every regeneration. Only tables already held, or beside a gen the build saw, should be taken in.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "watcher not limited to held namespaces / seen gens",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "settle reports a multi-colon ref as an unknown namespace, naming the whole ref as the namespace",
+   "where": "packages/icons-plugin/src/catalog.ts:84 (settle)",
+   "severity": "low",
+   "scenario": "`icon('a:b:c')` is passed through by `qualify`, since the name holds a colon, and is rewritten to `'a:b:c'`. `splitIconRef` accepts exactly one colon and returns undefined, so the build fails with `no package in this build provides the icon namespace \"a:b:c\"`. Namespace `a` may well be present; the real problem is a malformed ref, which the message does not say.",
+   "size": "line",
+   "cause": "one message for two failure kinds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    13
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5,
+     13
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/catalog.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A require() of an icons.gen module is neither rewritten nor warned about",
+   "where": "packages/icons-plugin/src/rewrite.ts:55 (rewriteIconCalls)",
+   "severity": "medium",
+   "scenario": "`const { icon } = await import('./icons.gen'); icon('undo')`, or a lazy route module doing the same, in app mode. The import loop reads only top-level `ImportDeclaration`/`Export*Declaration` nodes, so `locals` stays empty and the function returns null at line 74 without calling `warn`. Nothing collects `core:undo`, the trimmed `virtual:weasel-icons` leaves the glyph out, and the icon is missing at run time. The namespace, default and re-export forms of the same module each get the \"is not followed … can miss a trimmed build\" warning (lines 51, 64, 65, 72); the dynamic form should get it too.",
+   "fix": [
+    "packages/icons-plugin/src/rewrite.ts",
+    "packages/icons-plugin/src/scope.ts"
+   ],
+   "size": "function",
+   "cause": "only static module syntax is checked for unfollowed forms",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "buildEnd prunes and settles the catalog against the partial module graph left by a failed build",
+   "where": "packages/icons-plugin/src/index.ts:212 (buildEnd)",
+   "severity": "medium",
+   "scenario": "under `rollup -w` or `vite build --watch`, a syntax error in one module fails a rebuild. Rollup still calls `buildEnd(error)`, and `getModuleIds()` lists only the modules loaded before the failure, so `catalog.keep(live)` and `library.keep(live)` drop the records of every module not yet reached. After the error is fixed, the next build serves the unchanged modules from rollup's transform cache, so `transform` never records them again. Their refs are gone: app mode's default variant leaves out their glyphs without failing, and library mode stops annotating their refs in `renderChunk`. Separately, `catalog.settle` on the partial graph can throw \"icon … is not in …'s table\" or \"no package in this build provides …\" through `ctx.error`. That replaces the real error rollup was about to report, because a throw from `buildEnd` takes over from the build's own error. The hook ignores its `error` argument; with an error it should skip `keep` and `settle`.",
+   "size": "line",
+   "cause": "buildEnd ignores its error argument",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "reachableTables walks past a project root with no `workspaces` field and merges an enclosing checkout's tables over the app's own",
+   "where": "packages/icons-plugin/src/tables.ts:113 (reachableTables)",
+   "severity": "low",
+   "scenario": "the docstring says the walk stops at the workspace root, so it never reaches the main checkout around a nested git worktree. But it only stops at a directory whose package.json has a `workspaces` field. A pnpm monorepo (its workspace is declared in `pnpm-workspace.yaml`) and a single-package app have no such field, so the walk keeps climbing to the filesystem root. Take a pnpm worktree nested in its main checkout. Dev's `configResolved` first adds the worktree's source tables, then the main checkout's `node_modules` packages. Their symlinks resolve to the main checkout's sources through `packageTables`. These have the same namespace and owner, so `catalog.add` merges them as `{ ...held.icons, ...table.icons }` and the outer checkout's glyph bodies win. Dev then serves the main checkout's glyphs in place of the ones being edited in the worktree. The walk should stop at the first directory that roots a workspace in any form, or at the app's own package root.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts"
+   ],
+   "size": "function",
+   "cause": "workspace root detected only by the npm/yarn `workspaces` field",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Library renderChunk annotates a ref literal in a JSX attribute, producing invalid JSX in a jsx-preserving build",
+   "where": "packages/icons-plugin/src/annotate.ts:27 (annotateRefs)",
+   "severity": "low",
+   "scenario": "take a library built with rollup or rolldown `jsx: 'preserve'`, where one module names `core:undo` through icon() and another writes `<Button icon=\"core:undo\" />`. `unannotated` collects the attribute's string Literal, and `prependLeft` turns it into `icon=/* @icon */ \"core:undo\"`. JSX does not allow that: an attribute value must be a string or an `{expression}`. The next bundler then fails to parse the library. The JSX output also has to parse, but `parseModule` reads a `.js` chunk name as plain `js`. Annotating such a literal should wrap it, as `{/* @icon */ \"core:undo\"}`, or skip literals whose parent is a JSXAttribute.",
+   "size": "function",
+   "cause": "annotation inserted without regard to the literal's syntactic position",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "When the dev catalog merges tables, a package copy in an outer node_modules overrides the glyphs of the nearer copy",
+   "where": "packages/icons-plugin/src/tables.ts:113 (reachableTables), packages/icons-plugin/src/catalog.ts:60 (iconCatalog add)",
+   "severity": "low",
+   "scenario": "an app with `app/node_modules/pkg` (v2, the copy Node resolves) and a hoisted `root/node_modules/pkg` (v1), both owned by `pkg`. `reachableTables` yields app's copy first, then the outer one. `add` merges same-owner tables as `{ ...held.icons, ...table.icons }`, so v1's body wins for every glyph both versions hold. The dev server then serves v1 glyphs, while the build, which reads tables beside the modules actually transformed, ships v2. The nearer copy should win, since it is the one the app resolves.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "last-added-wins merge applied to a nearest-first walk",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A bare icons.gen specifier is first resolved as a path relative to the importer instead of as a package",
+   "where": "packages/icons-plugin/src/index.ts:43 (genFiles), packages/icons-plugin/src/index.ts:179 (transform's namespaceOf), packages/icons-plugin/src/tables.ts:131 (genFile)",
+   "severity": "low",
+   "scenario": "`import { icon } from '@ui/icons.gen'` (a path alias) in `src/app.ts`, where `src/@ui/icons.gen.ts` also exists (or `ui/icons.gen` next to a sibling `ui` directory). `genFile` runs `resolve(dirname(importer), spec)` on bare specifiers too, so it returns the sibling file. The bundler is consulted only when that misses, so the module gets the wrong namespace and table, while the bundler imports the aliased module. A bare specifier should go to the bundler's resolver first.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts"
+   ],
+   "size": "function",
+   "cause": "bare specifier treated as relative",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Dev and build disagree on which tables the app holds: dev takes every reachable table, build only those of transformed modules",
+   "where": "packages/icons-plugin/src/index.ts:220 (configResolved), packages/icons-plugin/src/catalog.ts:80 (settle)",
+   "severity": "medium",
+   "scenario": "an app depends on an icon-pack package (or a sibling workspace package) that no module of the app imports, and loads `virtual:weasel-icons/<that namespace>` or `/all`. In dev, `reachableTables(config.root)` adds every table in each `node_modules` up to the workspace root plus every workspace package's source tables, so the variant loads. In `vite build`, `settle` rebuilds tables only from `uses` (gens and package dirs of transformed modules), so the namespace variant fails the build with \"names no custom variant and no icon namespace in this build\" and `/all` silently holds fewer tables than in dev. The reverse also bites: two sibling workspace apps that share a namespace under different owners (each app's own `app` namespace, say) make every app's dev server fail to start with \"claimed by both\", though neither app imports the other and their builds succeed.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts",
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/catalog.ts"
+   ],
+   "size": "design",
+   "cause": "dev table set taken from the filesystem, build set from the module graph",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    12
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Reading a table while it is being rewritten fails the dev transform, though the watcher's read of the same file tolerates a partial file",
+   "where": "packages/icons-plugin/src/tables.ts:10 (tableBeside)",
+   "severity": "low",
+   "scenario": "while the dev server runs, the icon generator rewrites `icons.table.json`, and a module importing that `icons.gen` is transformed in the same moment (an HMR edit, or the full reload that `invalidateVariants` sends). `transform` → `tablesFrom` → `tableBeside` → `JSON.parse` on a truncated file throws, and the module errors in the browser. `watchTables` reads the same file and catches failures (it ignores ENOENT and logs anything else). The two read paths answer one question differently; the transform path should skip an unreadable table the same way, since the watcher's change event delivers the finished one.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "unguarded JSON.parse on a file being regenerated",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "namespaceIn misses a compiled icons.gen module whose call is not spelled `scopedIcon(`",
+   "where": "packages/icons-plugin/src/tables.ts:16 (namespaceIn)",
+   "severity": "low",
+   "scenario": "an app imports `icon` from an icons.gen resolved through the bundler to compiled JS (`genFiles` in index.ts accepts any resolved `.js`). tsc's CommonJS output spells the call `(0, icons_1.scopedIcon)('core')`, and rollup or esbuild output can rename it (`scopedIcon$1('core')`, or a minified name). The regex needs `scopedIcon(` or `scopedIcon<…>(`, so it returns undefined. rewriteIconCalls then treats the import as naming no namespace, leaves every call unrewritten with a warning, and a trimmed app build drops those glyphs from `virtual:weasel-icons`. The namespace should still be read, for instance from the table beside the gen (`tableBeside(gen)?.namespace`), or the regex should allow `)` and a `$n` suffix between the name and the argument list.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts"
+   ],
+   "size": "function",
+   "cause": "namespace read by a source-text regex tied to one spelling",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The fallback for modules that fail to parse drops an annotated ref that contains a CRLF line continuation",
+   "where": "packages/icons-plugin/src/collect.ts:5 (ANNOTATED, used by collectIconRefs)",
+   "severity": "low",
+   "scenario": "a module that does not parse, in a file with CRLF line endings, holding `/* @icon */ 'core:a\\<CR><LF>b'`. `\\\\[^]` consumes the backslash and CR, then `[^\\\\\\n]` refuses the LF, so the literal never matches and the ref is dropped. The docstring says the fallback \"can over-count but never drops one\", and `unescape` already maps `\\r\\n` in SINGLE for this case. The escape alternative should be `\\\\(?:\\r\\n|[^])`.",
+   "size": "line",
+   "cause": "escape alternative consumes one char of a two-char line terminator",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Library-mode annotation check throws on a chunk that is not a strict ES module when it holds a \\u or \\x escape",
+   "where": "packages/icons-plugin/src/annotate.ts:10 (unannotated)",
+   "severity": "low",
+   "scenario": "a library build with `output.format: 'cjs'` or `'umd'` that bundles a sloppy-mode dependency (a legacy octal escape like `'\\01'`, a `with` statement, an HTML-like `<!--` comment). The output chunk also contains a `\\u`/`\\x` escape, which bundled code nearly always does, so the quick bail-out `!ESCAPE.test(code) && …` does not fire. `parseModule` parses it with `sourceType: 'module'` (strict), the parse fails, and `unannotated` throws `cannot check its @icon annotations, the chunk did not parse`. The throw comes from both `renderChunk` and `generateBundle`'s `stripped`, so the build aborts, even when the chunk holds no icon ref at all. It should skip the chunk, or parse a non-ES output format as a script, when no ref text can be present.",
+   "fix": [
+    "packages/icons-plugin/src/annotate.ts",
+    "packages/icons-plugin/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "chunks parsed as strict modules whatever their output format",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A package.json with a UTF-8 BOM makes every transform under it throw",
+   "where": "packages/icons-plugin/src/tables.ts:40 (named), :30 (declaredTables), :97 (workspacePackageDirs)",
+   "severity": "low",
+   "scenario": "a package or workspace root whose `package.json` starts with a BOM (Windows editors write one; npm strips it and tolerates the file). `readFileSync(file, 'utf8')` keeps the `﻿`, so `JSON.parse` throws `SyntaxError`. `packageDirFinder` calls `named` for every transformed file's ancestor directories, so every module in that tree fails to transform in app mode, and `reachableTables` throws at dev-server start. The BOM should be stripped before parsing, as npm does.",
+   "size": "line",
+   "cause": "BOM not stripped before JSON.parse",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A rewritten icon call placed right after a `/` forms `//` and turns the rest of the line into a comment",
+   "where": "packages/icons-plugin/src/rewrite.ts:94 (rewriteIconCalls)",
+   "severity": "low",
+   "scenario": "source `const r = n/icon('x'); g();` (no space before the call) → the call is overwritten with `/* @icon */ 'core:x'`, giving `n//* @icon */ 'core:x'; g();`, where `//` starts a line comment that swallows the ref and `g()` with no error. The replacement should not be able to fuse with the token before it (lead with a space, as annotate.ts's own insertion effectively does not need to since it only follows literal starts).",
+   "size": "line",
+   "cause": "replacement text starts with `/*` and is glued to the preceding token",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
     ]
    }
   }

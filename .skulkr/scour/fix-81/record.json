@@ -1,0 +1,49 @@
+{
+ "run": 81,
+ "area": "icons-plugin",
+ "commit": "6eb33d7024ab0d91f62f740d42f770e3a2e188f3",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "spot": true,
+ "started": "2026-11-30T17:01:59.632Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6eb33d7024ab0d91f62f740d42f770e3a2e188f3",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/icons-plugin/src/tables.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] workspace globs and pnpm workspace roots ignored (scour): fixed be965729c1. `workspacePackageDirs` now expands every pattern with `fs.globSync` and skips `node_modules`. It honors `!` exclusions, strips trailing slashes, and when `package.json` has no `workspaces` field it reads the packages list from `pnpm-workspace.yaml`. Because a pnpm root is now recognized, `reachableTables` stops its upward walk there. Two new tests in `tables.test.ts` failed before the fix and pass after it. A changeset was added.",
+     "sha": "be965729c1"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour81-icons-plugin-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6442,
+     "total": 6442
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8832716,
+   "minutes": 25.884316666666667
+  }
+ ]
+}
