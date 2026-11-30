@@ -566,8 +566,8 @@ tests.
     raising a lens without the toggle, and the toggle putting the lens away. From "the loupe and the trial camera
     share one dispatcher": the camera zooming on the wheel while no lens is up is restored already; the wheel going
     to the lens while one is up is not, since `LensOverlay` passes every wheel over a lens through to what lies
-    beneath (`useWheelPassThrough`) and binds none itself. Whether the lab's lens takes the wheel is a decision to make
-    before porting that case.
+    beneath (`useWheelPassThrough`) and binds none itself. Ruled 2026-11-30 (my call, from that existing design): the
+    lab's lens keeps passing the wheel through, so that case is retired, not ported. The changeset says so.
 - [ ] **Step 2:** Delete the files and fix the exports. `npm run typecheck:packages -- @weasel-js/labkit` and
   `npm run typecheck` must pass.
 - [ ] **Step 3:** `git grep -n "TrialLoupe\|LoupePainter\|CanvasLoupe\|DomLoupe\|SceneLoupe\|SourceLoupe" -- packages apps ':!**/CHANGELOG.md'`
