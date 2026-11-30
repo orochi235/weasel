@@ -69,7 +69,7 @@ export interface LoupePlaceArgs {
 export interface LoupeOptions<TData = unknown, TLayer extends string = string, TPose = unknown> {
   render?: (args: LoupeRenderArgs) => ReactNode;
   /** A `@weasel-js/core` scene to magnify in vector mode, for a host that isn't labkit's own `<CanvasStack>` — the
-   *  common case for any weasel consumer app. See `SceneLoupe`'s doc comment for how it clips to a true circle. */
+   *  common case for any weasel consumer app. */
   sceneView?: SceneViewSource<TData, TLayer, TPose>;
   /**
    * A canvas to read pixels from instead of the canvas stack: a

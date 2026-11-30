@@ -1,5 +1,8 @@
-import { act, render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import type { View } from '@weasel-js/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CameraContext, type CameraContextValue } from '../../canvas/cameraScope';
+import type { LoupeRenderArgs } from '../lite/types';
 import type { LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { LensRegion } from './LensRegion';
 import { LensRegionsContext } from './lensRegionContext';
@@ -87,4 +90,50 @@ describe('<LensRegion>', () => {
     const bare = render(<LensRegion render={() => null}>here</LensRegion>);
     expect(bare.container.textContent).toBe('here');
   });
+
+  it('draws `render` again when the camera it falls back to pans under a still lens', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const tick = () =>
+      act(() => {
+        for (const cb of frames.splice(0)) cb(performance.now());
+      });
+    let at: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const camera = {
+      view: { get: () => at, set: () => {} },
+      frame: { originPx: { x: 0, y: 0 }, yDir: 1 },
+      element: () => null,
+    } as unknown as CameraContextValue;
+    const seen: LoupeRenderArgs[] = [];
+    const regions = createLensRegions<unknown>();
+    const { container } = render(
+      <CameraContext.Provider value={camera}>
+        <LensRegionsContext.Provider value={regions}>
+          <LensRegion
+            render={(args) => {
+              seen.push(args);
+              return null;
+            }}
+          />
+        </LensRegionsContext.Provider>
+      </CameraContext.Provider>,
+    );
+    const slot = document.createElement('div');
+    document.body.append(slot);
+    act(() => {
+      regionIn(regions, container)?.sources.live?.attach(slot, request);
+    });
+    tick();
+    const before = seen.at(-1)?.view;
+    at = { x: 50, y: 0, scale: { x: 1, y: 1 } };
+    tick();
+    expect(seen.at(-1)?.view).not.toEqual(before);
+    slot.remove();
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
 });

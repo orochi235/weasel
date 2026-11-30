@@ -1,8 +1,9 @@
 # Loupe — Agent Guide
 
-`src/loupe/` is `@weasel-js/labkit/loupe`: `<TrialLoupe>`, a magnifier the
-instrument mounts in its own content, painted by whichever painter suits it,
-and `<LensOverlay>`, lenses a host parks over a whole lab ("Lenses" below).
+`src/loupe/` is `@weasel-js/labkit/loupe`: `<LensOverlay>`, lenses a host parks
+over a whole lab ("Lenses" below), and `<LensRegion>`, which says what a lens
+over part of a trial shows. `@weasel-js/labkit/loupe/lite` is `<LiteLoupe>`, one
+hover lens and nothing else.
 Its own bundle entry; nothing in the main bundle imports it, so a lab that
 mounts no lens never loads it.
 
@@ -21,15 +22,9 @@ This directory binds that model to a labkit trial and draws it.
 | `lite/useLensReport.ts` | Tells `onLens` the shown lens, once per change in value |
 | `lite/useLensDamage.ts` | The `onLens` a loupe reports through, dirtying the tiles a hollow lens moves across |
 | `lite/LoupeGestures.tsx` | Registers `@weasel-js/loupe`'s actions over that input, and mounts a dispatcher on the host when no camera has one there |
-| `TrialLoupe.tsx` | Finds its host and the trial's switch, mounts the gestures and the lens |
-| `LoupePainter.tsx` | Picks the one painter a resolved loupe calls for |
 | `lite/LoupeBubble.tsx` | The circle or square clip, positioned on the lens's center; with `into`, portaled out of its host, and with `fixed` fixed to the viewport |
-| `CanvasLoupe.tsx` | Painter for a `<CanvasStack>` |
-| `canvasLens.ts` | That painter's geometry and drawing, with no React in it |
-| `DomLoupe.tsx` | Painter for DOM content |
-| `SceneLoupe.tsx` | Painter for a bare `@weasel-js/core` scene named by `sceneView` |
-| `SourceLoupe.tsx` | Painter for any canvas named by `source` |
-| `sourceLens.ts` | That painter's source resolution, box measurement and drawing |
+| `canvasLens.ts` | The stack source's geometry and drawing, with no React in it |
+| `sourceLens.ts` | The pixel source's source resolution, box measurement and drawing |
 | `lite/LiteLoupe.tsx` | `@weasel-js/labkit/loupe/lite`'s one hover lens: `useLoupe` and the gestures, with a `LensSource` in its slot, portaled out of the host |
 | `lite/useLitePlacement.ts` | Where the lite lens is drawn: into the lab body, else `fixedSeat`'s portal host, measured in a layout effect |
 | `lite/useLiteSlot.ts` | Attaches a source to the lite lens's slot once, and sends it each new request |
@@ -150,9 +145,9 @@ both, it tracks `hostRef`, or failing that wraps its `children` in a
 `.lk-loupe-host` box of its own.
 
 The toolbar toggle is `LoupeSwitchContext` (`src/trial/loupeSwitch.ts`, main
-bundle). A lens with no `enabled` prop calls `mount` and follows `on`; the
-trial offers its Loupe toggle while any lens is mounted. `enabled` opts a lens
-out of the switch entirely. Because the lens mounts after the trial's first
+bundle). A `<LiteLoupe>` with no `enabled` prop follows `on`; the trial offers
+its Loupe toggle while the lab mounts a loupe (`LabLoupeSwitch.mount`, which
+only a lab preset calls). `enabled` opts a lens out of the switch entirely. Because the lens mounts after the trial's first
 render, `loupe`, `eyedropper` and `picked-color` are in `TRANSIENT_BUILTINS`, so suppressing them before then is
 not a typo.
 
@@ -190,7 +185,7 @@ why a drawing instrument mounts the lens in its `render`, inside
 `<CanvasStack>`.
 
 `source` names a canvas labkit need not own, and wins over the stack: the lens
-enlarges that canvas's pixels (`SourceLoupe`), or, beside `render`/`sceneView`,
+enlarges that canvas's pixels (`createPixelSource`), or, beside `render`/`sceneView`,
 only samples its color. The capture rule for WebGL lives with
 `createCanvasSource` in `@weasel-js/loupe`.
 

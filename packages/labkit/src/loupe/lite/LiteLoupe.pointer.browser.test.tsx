@@ -1,16 +1,15 @@
 import '@weasel-js/theme/tokens.css';
-import '../styles.less';
+import '../../styles.less';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
 import { CanvasStack } from '@weasel-js/labkit/canvas';
-import { TrialLoupe } from '@weasel-js/labkit/loupe';
 import { afterEach, expect, test } from 'vitest';
 import { commands } from 'vitest/browser';
+import { LiteLoupe } from './LiteLoupe';
 
-// The lens follows the real mouse, pressed or not, and goes away when it
-// leaves. Every other test of the aim fires synthetic events at the host; this
-// one moves the browser's own pointer, so the events are trusted, carry the
-// button state Chrome gives them, and pass through any pointer capture.
+// The lens follows the real mouse, pressed or not, and goes away when it leaves. Every other test of the aim fires
+// synthetic events at the host; this one moves the browser's own pointer, so the events are trusted, carry the button
+// state Chrome gives them, and pass through any pointer capture.
 
 afterEach(async () => {
   await commands.pointer([{ up: true }]);
@@ -26,9 +25,9 @@ function DomScene() {
   return (
     <WeaselProvider isolate>
       <div style={{ width: CSS_W, height: CSS_H, margin: 40 }}>
-        <TrialLoupe enabled factor={4} diameter={20} render={() => <div />}>
+        <LiteLoupe enabled factor={4} diameter={20}>
           <div style={{ width: CSS_W, height: CSS_H }} />
-        </TrialLoupe>
+        </LiteLoupe>
       </div>
     </WeaselProvider>
   );
@@ -40,15 +39,14 @@ function CameraScene() {
     <WeaselProvider isolate>
       <div style={{ width: CSS_W, height: CSS_H, margin: 40 }}>
         <CanvasStack layers={[]} view={VIEW} onViewChange={() => {}}>
-          <TrialLoupe enabled factor={4} diameter={20} />
+          <LiteLoupe enabled factor={4} diameter={20} />
         </CanvasStack>
       </div>
     </WeaselProvider>
   );
 }
 
-/** The lens's center in the host's CSS px, rounded to the nearest half pixel,
- *  or null with no lens up. */
+/** The lens's center in the host's CSS px, rounded to the nearest half pixel, or null with no lens up. */
 function lensCenter(host: HTMLElement): { x: number; y: number } | null {
   const lens = document.querySelector<HTMLElement>('.lk-loupe');
   if (!lens) return null;
@@ -56,6 +54,12 @@ function lensCenter(host: HTMLElement): { x: number; y: number } | null {
   const h = host.getBoundingClientRect();
   const half = (n: number): number => Math.round(n * 2) / 2;
   return { x: half(l.left + l.width / 2 - h.left), y: half(l.top + l.height / 2 - h.top) };
+}
+
+function hostAt(selector: string): HTMLElement {
+  const host = document.querySelector<HTMLElement>(selector);
+  if (!host) throw new Error(`no ${selector}`);
+  return host;
 }
 
 /** A client point `x`, `y` px into the host. */
@@ -72,7 +76,7 @@ const scenes = [
 for (const { name, Scene, host: selector } of scenes) {
   test(`the lens follows a real pointer ${name}, pressed and released`, async () => {
     render(<Scene />);
-    const host = document.querySelector<HTMLElement>(selector)!;
+    const host = hostAt(selector);
     await commands.pointer([at(host, 5, 5), at(host, 20, 20)]);
     await waitFor(() => expect(lensCenter(host)).toEqual({ x: 20, y: 20 }));
 
@@ -85,7 +89,7 @@ for (const { name, Scene, host: selector } of scenes) {
 
   test(`the lens goes away when a real pointer leaves ${name}, pressed or not`, async () => {
     render(<Scene />);
-    const host = document.querySelector<HTMLElement>(selector)!;
+    const host = hostAt(selector);
     await commands.pointer([at(host, 20, 20)]);
     await waitFor(() => expect(lensCenter(host)).not.toBeNull());
     await commands.pointer([at(host, CSS_W + 30, 20)]);

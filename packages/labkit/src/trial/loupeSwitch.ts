@@ -67,14 +67,9 @@ export function createLabLoupeSwitch(): LabLoupeSwitch {
 /** The lab's loupe switch, provided by `<Lab>` around its trials and its loupe. */
 export const LabLoupeSwitchContext = createContext<LabLoupeSwitch | null>(null);
 
-/**
- * A trial's loupe switch, as a lens mounted inside the trial finds it. `on` is the lab's switch, and `mount` reports
- * a lens to it.
- */
+/** A trial's loupe switch, as a lens mounted inside the trial finds it. `on` is the lab's switch. */
 export interface LoupeSwitch {
   on: boolean;
-  /** Reports a lens mounted; the returned function reports it gone. */
-  mount: () => () => void;
   /** Whether the eyedropper is on: a click on the stage picks the color under it. */
   dropper: boolean;
   /** Whether the lab has a loupe mounted, which the toolbar's toggles and the eyedropper's pick wait for. */
@@ -97,10 +92,9 @@ export function useLoupeSwitch(): { loupeSwitch: LoupeSwitch; loupeBindings?: Lo
   const mounted = useSyncExternalStore(lab.subscribe, lab.mounted, lab.mounted);
   const [dropper, setDropper] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const mount = useCallback(() => lab.mount(), [lab]);
   const loupeSwitch = useMemo(
-    () => ({ on, mount, dropper, mounted, sample: lab.sample, pick: setPicked }),
-    [on, mount, dropper, mounted, lab],
+    () => ({ on, dropper, mounted, sample: lab.sample, pick: setPicked }),
+    [on, dropper, mounted, lab],
   );
   const toggle = useCallback(() => lab.setOn(!lab.on()), [lab]);
   const toggleDropper = useCallback(() => setDropper((v) => !v), []);

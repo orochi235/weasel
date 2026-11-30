@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import type { LabCommands } from '../lab/LabContext';
 import { createLabStore } from '../state/store';
-import { useLoupeSwitch } from './loupeSwitch';
+import { createLabLoupeSwitch, LabLoupeSwitchContext, useLoupeSwitch } from './loupeSwitch';
 import { useTrialChromeContext } from './useTrialChromeContext';
 import { useTrialTool } from './useTrialTool';
 import { useTrialUndo } from './useTrialUndo';
@@ -91,10 +92,14 @@ describe("a trial chrome's sources keep their identity across a render that chan
     expect(first?.canUndo).toBe(true);
   });
 
-  it('the loupe bindings, while a lens is mounted', () => {
-    const { result, rerender } = renderHook(() => useLoupeSwitch());
+  it('the loupe bindings, while the lab mounts a loupe', () => {
+    const lab = createLabLoupeSwitch();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LabLoupeSwitchContext.Provider value={lab}>{children}</LabLoupeSwitchContext.Provider>
+    );
+    const { result, rerender } = renderHook(() => useLoupeSwitch(), { wrapper });
     act(() => {
-      result.current.loupeSwitch.mount();
+      lab.mount();
     });
     const first = result.current.loupeBindings;
     expect(first).toBeDefined();

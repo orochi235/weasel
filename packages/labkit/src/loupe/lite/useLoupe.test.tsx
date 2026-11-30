@@ -32,7 +32,7 @@ interface HarnessProps {
 /** Reports the loupe's state as text, which is every assertion jsdom can make
  *  about a magnifier — that the lens shows the right region is a screenshot.
  *
- *  Mounts `<LoupeGestures>` the way `<TrialLoupe>` does, so the key and wheel
+ *  Mounts `<LoupeGestures>` the way `<LiteLoupe>` does, so the key and wheel
  *  cases below exercise the real dispatcher route rather than a stand-in. */
 function Harness({
   enabled = true,

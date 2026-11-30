@@ -4,7 +4,6 @@ import {
   type RefObject,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -123,10 +122,6 @@ export function LiteLoupe({
   const options = useResolvedLite(liteOptions, reportLens);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const shows = source ?? (regions ? liteSourceOf(regions) : null);
-
-  // A lens told whether it is on has no use for the trial's toggle.
-  const mount = enabled === undefined ? loupeSwitch?.mount : undefined;
-  useEffect(() => mount?.(), [mount]);
 
   const sample = useCallback(
     (p: LoupePoint) => {

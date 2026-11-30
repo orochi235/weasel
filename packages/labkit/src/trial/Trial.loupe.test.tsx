@@ -7,7 +7,9 @@ import { useEffect, useRef } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
-import { useLensRegion } from '../loupe/regions/lensRegionContext';
+import { LensRegion } from '../loupe/regions/LensRegion';
+import { LensRegionsContext, useLensRegion } from '../loupe/regions/lensRegionContext';
+import type { LensRegions } from '../loupe/regions/lensRegions';
 import type { LensSource } from '../loupe/sources/lensSource';
 import { useTrialOrbit } from './useTrialOrbit';
 
@@ -125,6 +127,59 @@ describe('the trial toolbar’s Loupe toggle', () => {
     await user.keyboard('{Alt>}l{/Alt}{Shift>}L{/Shift}');
     await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'));
     expect(lensCount()).toBe(0);
+  });
+});
+
+const written = defineInstrument<Record<string, never>, Record<string, never>>({
+  name: 'Written',
+  initialState: () => ({}),
+  render: () => (
+    <LensRegion render={({ view }) => <p data-testid="lens-body">zoom {view.zoom}</p>}>
+      <p data-testid="body">the content</p>
+    </LensRegion>
+  ),
+});
+
+describe('what the toggle’s lens shows', () => {
+  it('a canvas stack through the source the stack declared', async () => {
+    const user = userEvent.setup();
+    let regions: LensRegions<unknown> | null = null;
+    const stacked = defineInstrument<Record<string, never>, Record<string, never>>({
+      name: 'Stacked',
+      initialState: () => ({}),
+      render: () => (
+        <LensRegionsContext.Consumer>
+          {(r) => {
+            regions = r;
+            return null;
+          }}
+        </LensRegionsContext.Consumer>
+      ),
+      canvas: { layers: [{ id: 'main', draw: () => undefined }] },
+    });
+    const { container } = await renderSettled(<Lab instruments={[stacked]} />, {
+      wrapper: withIcons,
+    });
+    const stack = container.querySelector<HTMLElement>('.lk-canvas-stack') as HTMLElement;
+    const declared = (regions as LensRegions<unknown> | null)?.regionOf(stack)?.sources.live;
+    if (!declared) throw new Error('the stack declared no Live source');
+    const attach = vi.spyOn(declared, 'attach');
+    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([stack, document.body]);
+    await user.click(await loupeButton());
+    await waitFor(() => expect(attach).toHaveBeenCalled());
+  });
+
+  it('a DOM region drawn again at the lens’s factor, its own body undisturbed', async () => {
+    const user = userEvent.setup();
+    await renderSettled(<Lab instruments={[written]} />, { wrapper: withIcons });
+    const region = document.querySelector('.lk-lens-region') as HTMLElement;
+    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([region, document.body]);
+    await user.click(await loupeButton());
+    // The trial opens at zoom 1 and a lab lens at factor 4.
+    const shown = await screen.findByTestId('lens-body');
+    expect(shown).toHaveTextContent('zoom 4');
+    expect(document.querySelector('.lk-lens-interior')).toContainElement(shown);
+    expect(screen.getByTestId('body')).toBeInTheDocument();
   });
 });
 

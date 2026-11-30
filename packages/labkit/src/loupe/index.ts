@@ -11,12 +11,8 @@ export type {
 } from '@weasel-js/loupe';
 export { createCanvasSource, loupeExtent, placeBand } from '@weasel-js/loupe';
 export type { LoupeKitSettings } from '../kitSettings';
-export type { CanvasLoupeProps } from './CanvasLoupe';
-export { CanvasLoupe } from './CanvasLoupe';
 export type { LensCamera, SourceRect } from './canvasLens';
 export { drawCanvasLens, lensCamera, lensSourceRect, stackSources } from './canvasLens';
-export type { DomLoupeProps } from './DomLoupe';
-export { DomLoupe } from './DomLoupe';
 export type { CloneSource, CloneSourceOptions } from './lens/cloneSource';
 export { createCloneSource } from './lens/cloneSource';
 export { createLabLoupeSources, LabLoupe, labLoupe } from './lens/LabLoupe';
@@ -102,10 +98,6 @@ export { createLensRegions } from './regions/lensRegions';
 export type { LensProbe } from './regions/probeUnderLens';
 export { probeUnderLens } from './regions/probeUnderLens';
 export { createRoutedSource } from './regions/routedSource';
-export type { SceneLoupeProps } from './SceneLoupe';
-export { SceneLoupe } from './SceneLoupe';
-export type { SourceLoupeProps } from './SourceLoupe';
-export { SourceLoupe } from './SourceLoupe';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
 export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
 export type {
@@ -129,5 +121,3 @@ export type { SceneSourceOptions, SceneViewSource } from './sources/sceneSource'
 export { createSceneSource, sceneLensView } from './sources/sceneSource';
 export type { StackSourceOptions } from './sources/stackSource';
 export { createStackSource } from './sources/stackSource';
-export type { TrialLoupeProps } from './TrialLoupe';
-export { TrialLoupe } from './TrialLoupe';

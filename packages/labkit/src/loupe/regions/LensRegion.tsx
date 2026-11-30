@@ -42,7 +42,7 @@ function sampledThrough<C>(live: LensSource<C>, pixels: LensSource<C>): LensSour
 
 /**
  * Says what a lens over its children shows, in place of the lab's copy of the DOM: `render`'s content again,
- * `sceneView`'s scene re-rendered, or `source`'s pixels. The declaration replaces `TrialLoupe`'s painter props.
+ * `sceneView`'s scene re-rendered, or `source`'s pixels.
  */
 export function LensRegion<TData = unknown, TLayer extends string = string, TPose = unknown>({
   render,

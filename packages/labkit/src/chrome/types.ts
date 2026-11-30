@@ -210,8 +210,8 @@ export interface TrialChromeContext extends ToolSlotContext, SidebarSlotContext 
    *  or an action that passed. */
   runAction: (id: string, params?: unknown) => boolean;
 
-  /** Whether a `<TrialLoupe>` following the trial's toggle is mounted in it.
-   *  The loupe toggle is offered only while one is. */
+  /** Whether the lab mounts a loupe, which the trial's toggle drives. The loupe toggle is offered only while one
+   *  is. */
   hasLoupe: boolean;
   /** Whether the trial's loupe is turned on. */
   loupeOn: boolean;

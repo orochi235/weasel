@@ -215,7 +215,7 @@ export function useLoupe<TData = unknown, TLayer extends string = string, TPose 
   }, [enabled, aimAtPointer, pointer]);
 
   // Subscribed while the lens is up, then sampled once: a child's effect (a
-  // SourceLoupe taking the first hold) can provoke a frame before this one runs.
+  // source taking the first hold) can provoke a frame before this one runs.
   // This render's `enabled`: `enabledRef` holds the last committed one.
   const visible = lensShown(pointer.over, enabled, pointer.peeking);
 
