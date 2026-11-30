@@ -25,4 +25,9 @@ describe("buildSceneLayer's objects path", () => {
     const drawnPose = (_o: O, p: Pose) => ({ ...p, width: p.width * 10, height: p.height * 10 });
     expect(paintedRungs([{ id: 'n', lod: LADDER }], { drawnPose })).toEqual({ n: 'full' });
   });
+
+  it('keeps a coarser rung its full paint would cull', () => {
+    const paintBounds = () => ({ x: 1000, y: 1000, width: 1, height: 1 });
+    expect(paintedRungs([{ id: 'n', lod: LADDER }], { cull: true, paintBounds })).toEqual({ n: 'box' });
+  });
 });

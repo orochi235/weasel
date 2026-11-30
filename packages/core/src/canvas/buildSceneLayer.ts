@@ -236,7 +236,8 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
         const at = drawnAt(obj, toPose(obj));
         const pick = lod.pick(obj as TNode & LadderNode, at, view) ?? null;
         if (pick?.rung === 'none') continue;
-        if (culled?.(obj, at)) continue;
+        // The cull bounds the full paint, not a coarser rung's.
+        if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
         for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink)) children.push(cmd);
       }
       lod.end();
