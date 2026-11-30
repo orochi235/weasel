@@ -53,10 +53,14 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPoi
   const pointerRef = useRef<readonly [number, number] | null>(null);
   useEffect(() => {
     if (!atPointer) return;
-    // Capture, so the point is current before the canvas's own handler moves the gesture.
-    const onMove = (e: PointerEvent) => { pointerRef.current = [e.clientX, e.clientY]; };
-    document.addEventListener('pointermove', onMove, true);
-    return () => document.removeEventListener('pointermove', onMove, true);
+    // Capture, so the point is current before the canvas's own handler starts or moves the gesture.
+    const onPointer = (e: PointerEvent) => { pointerRef.current = [e.clientX, e.clientY]; };
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('pointermove', onPointer, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('pointermove', onPointer, true);
+    };
   }, [atPointer]);
   const registry = useOptionalViewRegistry();
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);

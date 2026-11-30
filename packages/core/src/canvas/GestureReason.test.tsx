@@ -103,3 +103,16 @@ describe('GestureReason over a canvas with its own clientToWorld', () => {
     expect(queryByRole('status')!.style.top).toBe(`${200 + 14}px`);
   });
 });
+
+describe('GestureReason at the pointer, before it moves', () => {
+  it('places the tag at a press that no pointermove preceded', () => {
+    const canvas = document.createElement('canvas');
+    const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
+    const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 20, y: 30 }, text: 'No' }]);
+    const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
+    act(() => { document.dispatchEvent(new MouseEvent('pointerdown', { clientX: 120, clientY: 90 })); });
+    act(pump);
+    expect(queryByRole('status')!.style.left).toBe(`${120 + 14}px`);
+    expect(queryByRole('status')!.style.top).toBe(`${90 + 14}px`);
+  });
+});
