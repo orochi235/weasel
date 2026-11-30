@@ -36,9 +36,31 @@ const CORNERS: Vec3[] = Array.from({ length: 8 }, (_, i) => ({
 }));
 const FACES = [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]];
 
-const toScreen = (m: Mat4, p: Vec3, size: CanvasSize): { x: number; y: number } | null => {
-  const [x, y, , w] = transformPoint4(m, p);
-  return w > 0.01 ? ndcToScreen({ x: x / w, y: y / w }, { x: 0, y: 0, ...size }) : null;
+type Clip = readonly [number, number, number, number];
+/** Signed distance to GL's near plane, `z = -w`; the camera draws where it is `>= 0`. */
+const nearSide = (p: Clip) => p[2] + p[3];
+
+/**
+ * The part of a polygon, or with `closed` false a polyline, in front of the near plane, on
+ * screen. Each edge crossing the plane is cut there, so a shape the eye is over keeps what it
+ * draws. `null` when too little is left to draw.
+ */
+const toScreen = (m: Mat4, pts: readonly Vec3[], closed: boolean, size: CanvasSize): { x: number; y: number }[] | null => {
+  const clip = pts.map((p) => transformPoint4(m, p));
+  const kept: Clip[] = [];
+  clip.forEach((a, i) => {
+    const da = nearSide(a);
+    if (da >= 0) kept.push(a);
+    if (!closed && i === clip.length - 1) return;
+    const b = clip[(i + 1) % clip.length]!;
+    const db = nearSide(b);
+    if ((da >= 0) !== (db >= 0)) {
+      const t = da / (da - db);
+      kept.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]);
+    }
+  });
+  if (kept.length < (closed ? 3 : 2) || kept.some((p) => !(p[3] > 0))) return null;
+  return kept.map((p) => ndcToScreen({ x: p[0] / p[3], y: p[1] / p[3] }, { x: 0, y: 0, ...size }));
 };
 
 const polygon = (pts: readonly { x: number; y: number }[], close: boolean) =>
@@ -47,12 +69,12 @@ const polygon = (pts: readonly { x: number; y: number }[], close: boolean) =>
 const hex = (rgb: Solid['rgb'], k: number) =>
   `#${rgb.map((c) => byteHex(c * k)).join('')}`;
 
-function groundGrid(vp: Mat4, size: CanvasSize): DrawCommand[] {
+export function groundGrid(vp: Mat4, size: CanvasSize): DrawCommand[] {
   const out: DrawCommand[] = [];
   for (let i = -5; i <= 5; i++) {
     for (const [a, b] of [[{ x: i, y: 0, z: -5 }, { x: i, y: 0, z: 5 }], [{ x: -5, y: 0, z: i }, { x: 5, y: 0, z: i }]]) {
-      const p = toScreen(vp, a, size), q = toScreen(vp, b, size);
-      if (p && q) out.push({ kind: 'path', path: polygon([p, q], false), stroke: { paint: { color: '#3a2f24' }, width: { px: 1 } } });
+      const line = toScreen(vp, [a, b], false, size);
+      if (line) out.push({ kind: 'path', path: polygon(line, false), stroke: { paint: { color: '#3a2f24' }, width: { px: 1 } } });
     }
   }
   return out;
@@ -88,12 +110,12 @@ function solidsLayer(camera: Camera3d, scene: Scene3d<Solid, 'solids'>): RenderL
           const center = face.reduce((s, i) => ({ x: s.x + world[i].x / 4, y: s.y + world[i].y / 4, z: s.z + world[i].z / 4 }), { x: 0, y: 0, z: 0 });
           const outward = sub(center, pose.position);
           if (dot(outward, sub(eye, center)) <= 0) continue;
-          const pts = face.map((i) => toScreen(mvp, CORNERS[i], size));
-          if (pts.some((p) => p === null)) continue;
+          const pts = toScreen(mvp, face.map((i) => CORNERS[i]!), true, size);
+          if (!pts) continue;
           const lit = Math.max(0, dot(outward, LIGHT) / Math.sqrt(dot(outward, outward)));
           out.push({
             kind: 'path',
-            path: polygon(pts as { x: number; y: number }[], true),
+            path: polygon(pts, true),
             fill: { paint: solid(hex(data.rgb, 0.45 + 0.65 * lit)) },
             stroke: { paint: EDGE, width: { px: 1 } },
           });
