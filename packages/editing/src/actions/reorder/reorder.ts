@@ -1,4 +1,4 @@
-import { defaultCommitAdapter, operandMethods, bringForward, bringToFront, sendBackward, sendToBack, requiresOperands } from '@weasel-js/core';
+import { defaultCommitAdapter, operandMethods, bringForward, bringToFront, sendBackward, sendToBack, requiresContent, withoutPageStructure } from '@weasel-js/core';
 import type { OperandsDep, NodeId, Scene, Op } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, BETWEEN_GESTURES } from '@weasel-js/routing';
@@ -29,7 +29,7 @@ function reorderSelection(
   distance: ReorderDistance,
   applyOps: ((ops: Op[], label: string) => void) | undefined,
 ): void {
-  const ids = [...selection.get()] as string[];
+  const ids = [...withoutPageStructure(scene, selection.get())] as string[];
   if (ids.length === 0) return;
 
   const reorderDir = reorderDirection(direction, distance);
@@ -74,15 +74,15 @@ function reorderDirection(direction: 'forward' | 'backward', distance: ReorderDi
     : distance === 'extreme' ? 'back' : 'backward';
 }
 
-/** `enabled` for a reorder: a selection, and one the reorder would move. */
+/** `enabled` for a reorder: selected content (pages move only through the page API), and content the reorder would move. */
 function reorderEnabled(direction: 'forward' | 'backward') {
   return (deps?: ActionDeps, _at?: unknown, _carried?: unknown, params?: Readonly<Partial<ReorderParams>>): true | ActionDisabledReason => {
-    const needs = requiresOperands(deps);
+    const needs = requiresContent(1)(deps);
     if (needs !== true) return needs;
     const scene = deps!.scene as Scene<unknown, string, unknown> | undefined;
     if (!scene) return ActionDisabledReason.NotApplicable;
     const distance = params?.distance ?? 'adjacent';
-    const plan = reorderPlan(scene, [...deps!.operands!.get()] as string[], reorderDirection(direction, distance));
+    const plan = reorderPlan(scene, [...withoutPageStructure(scene, deps!.operands!.get())] as string[], reorderDirection(direction, distance));
     return plan === 'moves' ? true : plan === 'locked' ? ActionDisabledReason.Locked : ActionDisabledReason.NotApplicable;
   };
 }
