@@ -5,7 +5,7 @@ Repeated blind reviews of the area `theme.part1` (28 files, 6376 lines) at the f
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D5 has been found 8 times, so it goes to a spot fix first. The next defect should cost about $0.71. `skulkr scour report theme.part1` rewrites this file from the ledger.
+Stopped: D4 has been found 7 times, so it goes to a spot fix first. The next defect should cost about $0.71. `skulkr scour report theme.part1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
