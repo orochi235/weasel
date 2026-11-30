@@ -77,13 +77,13 @@ const unreadableBy =
  * Takes each table regenerated while serving in through `add`, so its new glyphs reach the next load.
  * A glyph it drops stays until a restart.
  */
-function watchTables(server: ViteDevServer, add: (table: IconTable) => boolean): void {
+function watchTables(server: ViteDevServer, add: (table: IconTable, file: string) => boolean): void {
   const unreadable = unreadableBy((message) => server.config.logger.warn(`weasel-icons: ${message}`));
   const reread = (file: string) => {
     if (basename(file) !== TABLE) return;
     try {
       if (!readdirSync(dirname(file)).some((n) => GEN_FILE.test(n))) return;
-      if (add(readJson(file) as IconTable)) invalidateVariants(server);
+      if (add(readJson(file) as IconTable, file)) invalidateVariants(server);
     } catch (error) {
       unreadable(file, error as Error);
     }
@@ -164,6 +164,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   const catalog = iconCatalog(variants);
   const packageDir = packageDirFinder();
   const seenPackages = new Set<string>();
+  // The tables beside every icons.gen a dev transform has seen.
+  const genTables = new Set<string>();
   const library = libraryAnnotations();
   const marker = variantMarker();
   let dev = false;
@@ -223,7 +225,9 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
           unreadable(file, error);
         });
         const changed = tables.map((t) => catalog.add(this, t)).includes(true);
-        server?.watcher.add(gens.map((g) => join(dirname(g), TABLE)));
+        const beside = gens.map((g) => join(dirname(g), TABLE));
+        beside.forEach((t) => genTables.add(t));
+        server?.watcher.add(beside);
         if (changed && server) invalidateVariants(server);
       }
     }
@@ -264,7 +268,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         configureServer(devServer) {
           if (!app) return;
           server = devServer;
-          watchTables(devServer, (table) => catalog.add({}, table));
+          // A dev server rooted above the app watches tables of namespaces it never uses; those stay out.
+          watchTables(devServer, (table, file) => (genTables.has(file) || catalog.holds(table)) && catalog.add({}, table));
         },
         renderChunk: lastRenderChunk,
         generateBundle,

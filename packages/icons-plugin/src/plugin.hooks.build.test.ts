@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -113,6 +114,34 @@ describe('weaselIcons hooks', () => {
       await handler(main!.transform).call(ctx, code, join(root, 'app', 'main.ts'));
       const served = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
       expect(served).toContain('half');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('takes in a regenerated table only for a namespace it holds or an icons.gen it saw', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      const table = (ns: string) => JSON.stringify({ namespace: ns, owner: ns, icons: { a: { body: `<path id="${ns}"/>`, group: 'G', tags: [] } } });
+      for (const dir of ['app', 'other', 'seen']) {
+        mkdirSync(join(root, dir));
+        writeFileSync(join(root, dir, 'icons.gen.ts'), `export const icon = scopedIcon('${dir}');\n`);
+      }
+      const [main] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      const vite = main!.vite as Record<string, unknown>;
+      handler(vite.configResolved).call({}, { command: 'serve', root: join(root, 'app') });
+      const watcher = Object.assign(new EventEmitter(), { add: () => {} });
+      const server = { watcher, environments: {}, config: { logger: { warn: () => {} } } };
+      handler(vite.configureServer).call({}, server);
+      const ctx = { warn: () => {}, error: (m: string) => { throw new Error(m); } };
+      await handler(main!.transform).call(ctx, `import { icon } from '../seen/icons.gen';\n`, join(root, 'app', 'main.ts'));
+      for (const dir of ['other', 'seen']) {
+        writeFileSync(join(root, dir, 'icons.table.json'), table(dir));
+        watcher.emit('change', join(root, dir, 'icons.table.json'));
+      }
+      const served = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
+      expect(served).toContain('seen');
+      expect(served).not.toContain('other');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
