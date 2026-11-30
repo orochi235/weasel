@@ -75,9 +75,9 @@ describe('useClipboardOps', () => {
     const { adapter, seed } = makeAdapter();
     seed({ id: 'a', x: 0, y: 0 });
     const { snapshotSelection: _, ...blind } = adapter;
-    const { result } = renderHook(() => useClipboardOps(blind as InsertAdapter<Obj>, { getSelection: () => ['a'] }));
+    const { result } = renderHook(() => useClipboardOps(blind as InsertAdapter<Obj>, { getSelection: () => [asNodeId('a')] }));
     act(() => { expect(result.current.copy()).toBe(false); });
-    const { result: seeing } = renderHook(() => useClipboardOps(adapter, { getSelection: () => ['a'] }));
+    const { result: seeing } = renderHook(() => useClipboardOps(adapter, { getSelection: () => [asNodeId('a')] }));
     act(() => { expect(seeing.current.copy()).toBe(true); });
   });
 
@@ -85,7 +85,7 @@ describe('useClipboardOps', () => {
     const { adapter, seed, batches } = makeAdapter();
     seed({ id: 'a', x: 0, y: 0 });
     seed({ id: 'b', x: 5, y: 5 });
-    const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => ['b'] }));
+    const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => [asNodeId('b')] }));
     act(() => { result.current.copy(['a']); });
     act(() => { result.current.paste(); });
     const inserted = batches[0]!.ops.filter((op) => op.name === 'insert');
