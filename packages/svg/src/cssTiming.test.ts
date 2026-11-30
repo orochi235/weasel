@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveKeyEasing } from '@weasel-js/animator';
-import { cssEasing, reversedEasing } from './cssTiming';
+import { animationsOf, cssEasing, reversedEasing } from './cssTiming';
 
 describe('cssEasing', () => {
   it('carries steps() jumping at both ends or neither', () => {
@@ -51,5 +51,19 @@ describe('reversedEasing', () => {
     const f = resolveKeyEasing(e);
     const g = resolveKeyEasing(reversedEasing(e)!);
     for (const u of [0.1, 0.25, 0.4, 0.6, 0.8]) expect(g(u)).toBeCloseTo(1 - f(1 - u), 12);
+  });
+});
+
+describe('animationsOf', () => {
+  const animationsFor = (css: string) => {
+    const doc = new DOMParser().parseFromString(
+      `<svg xmlns="http://www.w3.org/2000/svg"><style>#r { ${css} }</style><rect id="r"/></svg>`, 'image/svg+xml');
+    return animationsOf(doc.getElementById('r')!);
+  };
+
+  it('reads none after a name in the shorthand as the fill mode', () => {
+    expect(animationsFor('animation: spin 1s none').map((a) => [a.name, a.fill])).toEqual([['spin', 'none']]);
+    expect(animationsFor('animation: none 1s spin').map((a) => [a.name, a.fill])).toEqual([['spin', 'none']]);
+    expect(animationsFor('animation: none')).toEqual([]);
   });
 });

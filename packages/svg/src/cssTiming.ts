@@ -98,7 +98,7 @@ function readShorthand(item: string): Partial<CssAnimation> {
       else out.delay = t;
     } else if (word === 'infinite' || /^\d*\.?\d+$/.test(word)) out.iterations = word === 'infinite' ? Infinity : Number(word);
     else if (DIRECTIONS.has(word) && out.direction === undefined) out.direction = word as CssDirection;
-    else if (FILLS.has(word) && out.fill === undefined && word !== 'none') out.fill = word as CssFillMode;
+    else if (FILLS.has(word) && out.fill === undefined) out.fill = word as CssFillMode;
     else if (word === 'running' || word === 'paused') continue;
     else {
       const e = cssEasing(token);
