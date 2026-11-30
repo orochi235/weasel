@@ -241,6 +241,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       rollup: { renderChunk: lastRenderChunk, generateBundle },
       rolldown: { renderChunk: lastRenderChunk, generateBundle },
     },
-    compiledPlugin(transform),
+    // Under esbuild no plugin compiles a module to JS first, and a pass here would hand every asset a JS loader.
+    ...(meta.framework === 'esbuild' ? [] : [compiledPlugin(transform)]),
   ];
 });
