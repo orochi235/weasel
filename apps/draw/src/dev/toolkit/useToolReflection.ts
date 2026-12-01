@@ -1,6 +1,6 @@
 import type { Action, ResolvedBindingOverrides, Tool, ToolDef, ToolsApi } from '@weasel-js/core';
 import { buildRouteRegistry, type Conflict, type RegistryEntry } from '@weasel-js/core/routing';
-import { overriddenBindings, reportRouteConflicts } from '@weasel-js/routing';
+import { overriddenBindings, reportRouteConflicts, type ToolShortcuts } from '@weasel-js/routing';
 import { useMemo, useRef, useState } from 'react';
 import { hasOwnKey } from '@weasel-js/registry';
 
@@ -15,6 +15,8 @@ export interface ToolReflection {
   defs: readonly ToolDef[];
   tools: readonly Tool[];
   slots: ToolSlots;
+  /** The keys that switch to each tool, as the canvas reads them (`ToolsApi.shortcuts`). */
+  shortcuts: ToolShortcuts;
   routes: readonly RegistryEntry[];
   conflicts: readonly Conflict[];
   /** The tool in the active slot (`ToolsApi.active`), or `''` with none. */
@@ -78,6 +80,7 @@ export interface ToolReflectionScope {
 
 const NO_ACTIONS: readonly Action[] = [];
 const SILENT = (): void => {};
+const NO_SHORTCUTS: ToolShortcuts = {};
 
 /** What a canvas's live tool set declares: its defs, its routes, and where two of them tie. */
 export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: ToolReflectionScope = {}): ToolReflection {
@@ -138,7 +141,11 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
     ambient: slottedInForce.filter((e) => e.slot === 'ambient').map((e) => e.tool),
     actions,
   }, SILENT), [slottedInForce, actions]);
+  const shortcuts = useMemo<ToolShortcuts>(() => {
+    void toolsSig;
+    return toolsRef.current?.shortcuts ?? NO_SHORTCUTS;
+  }, [toolsSig]);
   const hotkeyStack = useMemo(() => (heldToolId ? [heldToolId] : []), [heldToolId]);
 
-  return { onToolsCreated, defs: toolDefs, tools: toolList, slots: toolSlots, routes, conflicts, activeToolId, hotkeyStack };
+  return { onToolsCreated, defs: toolDefs, tools: toolList, slots: toolSlots, shortcuts, routes, conflicts, activeToolId, hotkeyStack };
 }

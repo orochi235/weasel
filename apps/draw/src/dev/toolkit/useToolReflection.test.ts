@@ -35,6 +35,13 @@ describe('useToolReflection', () => {
     expect(result.current.activeToolId).toBe('');
   });
 
+  it("serves the canvas's own switch keys", () => {
+    const shortcuts = { select: [{ key: 'v' }] };
+    const { result } = renderHook(() => useToolReflection());
+    act(() => result.current.onToolsCreated({ ...api('select'), shortcuts } as unknown as ToolsApi));
+    expect(result.current.shortcuts).toEqual(shortcuts);
+  });
+
   it('serves the new bindings when a tool keeps its id but rebinds', () => {
     const bound = (kind: string): ToolsApi => ({
       registry: { rect: { id: 'rect', bindings: [{ spec: { kind }, actionId: 'insert' }] } },

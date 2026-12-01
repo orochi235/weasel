@@ -1,4 +1,5 @@
-import { toolShortcutsOf, type Action, type ActionShortcut, type ToolDef } from '@weasel-js/core';
+import type { ActionShortcut, ToolDef } from '@weasel-js/core';
+import type { ToolShortcuts } from '@weasel-js/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { KeySequence } from '@weasel-js/ui/components/Keycaps';
 import { keyLegendsFromShortcut } from '@weasel-js/gestures';
@@ -11,18 +12,18 @@ import { getOwn } from '@weasel-js/registry';
 export function ToolsWidget({
   defs,
   slots,
-  actions,
+  shortcuts,
 }: {
   defs: readonly ToolDef[];
   slots: ToolSlots;
-  actions: readonly Action[];
+  /** The canvas's own switch keys (`ToolsApi.shortcuts`), which fall back to the declared ones with no actions scope. */
+  shortcuts: ToolShortcuts;
 }): ReactElement {
-  const keys = toolShortcutsOf(actions, defs.map((d) => d.id));
   const rows: ToolRow[] = defs.map((d) => ({
     id: d.id,
     hookName: d.hookName,
     slot: toolSlotOf(slots, d.id),
-    shortcut: getOwn(keys, d.id)?.[0],
+    shortcut: getOwn(shortcuts, d.id)?.[0],
   }));
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Tools · ${defs.length}`}>
