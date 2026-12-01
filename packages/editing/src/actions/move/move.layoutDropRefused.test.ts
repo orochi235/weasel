@@ -21,7 +21,7 @@ const refusing = {
   childPoses: () => new Map(),
   getDropTargets: () => [{ pose: SLOT, origin: { x: SLOT.x, y: SLOT.y } }],
   reflowPoses: () => new Map(),
-  commitDrop: (_c: unknown, _k: unknown, dragged: { id: string; originPose: RectPose }, target: { pose: RectPose }) =>
+  commitDrop: (_c: unknown, _k: unknown, { members: [dragged] }: { members: readonly { id: string; originPose: RectPose }[] }, target: { pose: RectPose }) =>
     [ops.setPose<RectPose>({ id: dragged.id, from: dragged.originPose, to: target.pose, label: 'Drop' })],
   arrive: () => null,
 } as unknown as LayoutStrategy<RectPose>;

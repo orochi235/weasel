@@ -16,7 +16,7 @@ const first = {
   childPoses: () => new Map(),
   getDropTargets: (c: { bounds: ContainerBounds }) => [{ pose: slot(c.bounds), origin: { x: c.bounds.x, y: c.bounds.y } }],
   reflowPoses: () => new Map(),
-  commitDrop: (_c: unknown, _k: unknown, d: { id: string; originPose: RectPose }, target: { pose: RectPose }) => [
+  commitDrop: (_c: unknown, _k: unknown, { members: [d] }: { members: readonly { id: string; originPose: RectPose }[] }, target: { pose: RectPose }) => [
     ops.setPose<RectPose>({ id: d.id, from: d.originPose, to: target.pose, label: 'Drop' }),
   ],
 } as unknown as LayoutStrategy<unknown>;

@@ -6,11 +6,10 @@
  * The header is the container trait's own where the layout is handed the
  * container's node. Which nodes a container admits is `diagramCanDropInto`'s call.
  */
-import { type LayoutStrategy, type RectPose } from '@weasel-js/core';
+import { dropOpsFor, type DropTarget, type LayoutDrop, type LayoutStrategy, type RectPose } from '@weasel-js/core';
 import { titlePose } from './titlePose';
 import { bodyBox, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
 import type { Rect } from '@weasel-js/geom';
-import * as ops from '@weasel-js/core/ops';
 
 /** Options for {@link diagramContainerLayout}. */
 export interface ContainerLayoutOptions {
@@ -32,17 +31,24 @@ export function titlePoses(
   return out;
 }
 
+/** Each member where the drag put it, the lead on `target`'s pose. */
+function landed(drop: LayoutDrop<RectPose>, target: DropTarget<RectPose> | null): Map<string, RectPose> {
+  const out = new Map<string, RectPose>(drop.members.map((m) => [m.id, m.pose]));
+  const lead = drop.members[0];
+  if (lead && target) out.set(lead.id, target.pose);
+  return out;
+}
+
 /** A free-placement layout whose drops land in the body below or beside `header`. */
 export function diagramContainerLayout(opts: ContainerLayoutOptions = {}): LayoutStrategy<RectPose> {
   const { header } = opts;
   return {
     snap: { pickTarget: (targets) => targets[0] ?? null },
     childPoses: (container, children) => titlePoses(container, children, layoutHeaderOf(container, header)),
-    getDropTargets: (_container, _children, dragged) => [{ pose: dragged.pose, origin: center(dragged.pose) }],
-    reflowPoses: () => new Map(),
-    commitDrop: (_container, _children, dragged, target) => [ops.setPose<RectPose>({
-      id: dragged.id, from: dragged.originPose, to: target?.pose ?? dragged.pose, label: 'Drop',
-    })],
+    getDropTargets: (_container, _children, drop) =>
+      drop.members[0] ? [{ pose: drop.members[0].pose, origin: center(drop.members[0].pose) }] : [],
+    reflowPoses: (_container, _children, drop, target) => landed(drop, target),
+    commitDrop: (_container, children, drop, target) => dropOpsFor(children, drop, landed(drop, target), { drop: 'Drop', shift: 'Drop' }),
     dropRegion(container) {
       const b = container.bounds;
       const body = bodyBox(b, layoutHeaderOf(container, header));

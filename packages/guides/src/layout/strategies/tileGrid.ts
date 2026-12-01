@@ -1,21 +1,16 @@
 import {
-  type Op,
-  type DropTarget,
+  dropOpsFor,
   type LayoutArrival,
   type LayoutChild,
   type LayoutContainer,
-  type LayoutDragged,
   type LayoutSnap,
   type LayoutStrategy,
 } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import { cellThenNearest } from '../snaps';
 import { defaultCenterOf } from './sequence';
-import {
-  linesFor, nearestFreeCell, packTiles, settleTiles, tileGridOf, tileIndexOf, tileMetaOf,
-  type TileGrid, type TileMeta, type TileShape,
-} from './tileCells';
-import * as coreOps from '@weasel-js/core/ops';
+import { linesFor, nearestFreeCell, packTiles, settleTiles, tileGridOf, type TileGrid, type TileShape } from './tileCells';
+import { tileDropTargets, tileLanding } from './tileDrop';
 
 /**
  * What a `tileGrid` does with a child past its `cols × rows` cells.
@@ -62,73 +57,7 @@ export interface TileGridOptions<TPose> {
 
 type CellToPose<TPose> = (cell: Rect, dragged: TPose) => TPose;
 
-/** How many children the grid holds, not counting a drag from outside it. */
-function heldBy<TPose>(container: LayoutContainer, children: ReadonlyArray<LayoutChild<TPose>>, dragged?: LayoutDragged<TPose>): number {
-  return dragged && dragged.sourceContainerId !== container.id
-    ? children.filter((c) => c.id !== dragged.id).length
-    : children.length;
-}
-
-/** How many of `children` other than `dragged` sit inside the container: in a growing grid, the ones it was
- *  sized for, where an earlier member of the same drop placed past its last line is not yet. */
-function residents<TPose>(
-  shape: TileShape<TPose>, container: LayoutContainer, children: ReadonlyArray<LayoutChild<TPose>>, dragged: LayoutDragged<TPose>,
-): number {
-  const { x, y, width, height } = container.bounds;
-  return children.filter((c) => {
-    if (c.id === dragged.id) return false;
-    const p = shape.centerOf(c.pose);
-    return p.x >= x && p.x < x + width && p.y >= y && p.y < y + height;
-  }).length;
-}
-
-/** The swap dragging `dragged` onto `target` causes, or `null`. Preview and
- *  commit both use it, so they cannot disagree. */
-function computeSwap<TPose>(
-  shape: TileShape<TPose>,
-  cellToPose: CellToPose<TPose>,
-  container: LayoutContainer,
-  children: ReadonlyArray<LayoutChild<TPose>>,
-  dragged: LayoutDragged<TPose>,
-  target: DropTarget<TPose> | null,
-): { occupant: string; from: TPose; newPose: TPose } | null {
-  if (target === null) return null;
-  if (dragged.sourceContainerId !== container.id) return null;
-  const grid = tileGridOf(shape, container.bounds, children.length);
-  const idx = tileIndexOf(shape, target.meta as TileMeta);
-  const occupant = children.find((c) => c.id !== dragged.id && grid.indexOf(c.pose) === idx);
-  if (occupant === undefined) return null;
-  // The occupant takes the cell the dragged child is leaving — where the
-  // container state says it is now, which an earlier placement of the same
-  // drop may have moved it to.
-  const self = children.find((c) => c.id === dragged.id);
-  const fromIdx = grid.indexOf(self ? self.pose : dragged.originPose);
-  if (fromIdx === null || fromIdx === idx) return null;
-  return { occupant: occupant.id, from: occupant.pose, newPose: cellToPose(grid.rectAt(fromIdx), occupant.pose) };
-}
-
-/** The cells a drag may drop into: every one for a drag from inside, which swaps; only the free
- *  ones for a drag from outside, plus one past the end when an overflowing grid is full. */
-function offeredCells<TPose>(
-  shape: TileShape<TPose>,
-  grid: TileGrid<TPose>,
-  children: ReadonlyArray<LayoutChild<TPose>>,
-  dragged: LayoutDragged<TPose>,
-  fromOutside: boolean,
-): number[] {
-  const occupied = new Set<number>();
-  if (fromOutside) {
-    for (const c of children) {
-      if (c.id === dragged.id) continue;
-      const idx = grid.indexOf(c.pose);
-      if (idx !== null) occupied.add(idx);
-    }
-  }
-  const offered: number[] = [];
-  for (let i = 0; i < grid.cells; i++) if (!occupied.has(i)) offered.push(i);
-  if (fromOutside && offered.length === 0 && shape.overflow !== 'reject') offered.push(grid.cells);
-  return offered;
-}
+const LABELS = { drop: 'Tile drop', shift: 'Tile swap' };
 
 /** Each arrival's pose: its own cell when that is free and in reach, else the nearest free one;
  *  `null` when one finds no free cell among the first `slots`. */
@@ -163,43 +92,6 @@ function placeArrivals<TPose>(
   return poses;
 }
 
-/** A commit's ops: the occupant's swap, if `swapFor` finds one, then the dragged child's move. */
-function dropOps<TPose>(
-  dragged: LayoutDragged<TPose>,
-  target: DropTarget<TPose> | null,
-  swapFor: () => { occupant: string; from: TPose; newPose: TPose } | null,
-  cellToPose: CellToPose<TPose>,
-): Op[] {
-  const ops: Op[] = [];
-  let droppedPose: TPose;
-  if (target === null) {
-    droppedPose = dragged.pose;
-  } else {
-    const meta = target.meta as TileMeta;
-    droppedPose = cellToPose(meta.cellRect, dragged.pose);
-    const swap = swapFor();
-    if (swap !== null) {
-      ops.push(
-        coreOps.setPose<TPose>({
-          id: swap.occupant,
-          from: swap.from,
-          to: swap.newPose,
-          label: 'Tile swap',
-        }),
-      );
-    }
-  }
-  ops.push(
-    coreOps.setPose<TPose>({
-      id: dragged.id,
-      from: dragged.originPose,
-      to: droppedPose,
-      label: 'Tile drop',
-    }),
-  );
-  return ops;
-}
-
 /** A grid with no cells: it moves nobody, offers no drop, and refuses every arrival. */
 function cellless<TPose>(snap: LayoutSnap<TPose>): LayoutStrategy<TPose> {
   return {
@@ -207,7 +99,7 @@ function cellless<TPose>(snap: LayoutSnap<TPose>): LayoutStrategy<TPose> {
     childPoses: () => new Map(),
     getDropTargets: () => [],
     reflowPoses: () => new Map(),
-    commitDrop: (_container, _children, dragged, target) => dropOps(dragged, target, () => null, (_cell, pose) => pose),
+    commitDrop: (_container, children, drop) => dropOpsFor(children, drop, new Map(), LABELS),
     arrive: () => null,
     depart: () => ({ poses: new Map() }),
   };
@@ -220,7 +112,9 @@ function cellless<TPose>(snap: LayoutSnap<TPose>): LayoutStrategy<TPose> {
  * A child occupies the cell its pose sits in (see `centerOf`). A drag from
  * inside the container swaps with the child in the cell it lands on; a drop
  * from outside is offered only the free cells, so it lands in the nearest
- * free one. A child that joins by an insert or a reparent is placed the same
+ * free one. In a drop of several, each member after the first takes the cell
+ * its own probe picks once those before it have theirs, and the children
+ * they land on take the cells the members left. A child that joins by an insert or a reparent is placed the same
  * way, in the free cell nearest to where it was put. A child keeps its cell,
  * empty ones before it included, until a child leaves: a departure closes
  * every gap.
@@ -260,34 +154,12 @@ export function tileGrid<TPose>(
       return settleTiles(gridOf(container.bounds, children.length), children, cellToPose);
     },
 
-    getDropTargets(container, children, dragged) {
-      // A drag from inside may land on an occupied cell and swap; one from
-      // outside has nobody to swap with, so occupied cells are not offered.
-      const fromOutside = dragged.sourceContainerId !== container.id;
-      const held = heldBy(container, children, dragged);
-      const grid = tileGridOf(shape, container.bounds, held, fromOutside ? residents(shape, container, children, dragged) : held);
-      return offeredCells(shape, grid, children, dragged, fromOutside).map((i) => {
-        const cellRect = grid.rectAt(i);
-        return {
-          pose: cellToPose(cellRect, dragged.pose),
-          origin: { x: cellRect.x + cellRect.width / 2, y: cellRect.y + cellRect.height / 2 },
-          meta: tileMetaOf(shape, i, cellRect) satisfies TileMeta,
-        };
-      });
-    },
+    getDropTargets: (container, children, drop) => tileDropTargets(shape, cellToPose, snap, container, children, drop),
 
-    reflowPoses(container, children, dragged, target) {
-      const out = new Map<string, TPose>();
-      const swap = computeSwap(shape, cellToPose, container, children, dragged, target);
-      if (swap !== null) {
-        out.set(swap.occupant, swap.newPose);
-      }
-      return out;
-    },
+    reflowPoses: (container, children, drop, target) => tileLanding(shape, cellToPose, snap, container, children, drop, target),
 
-    commitDrop(container, children, dragged, target) {
-      return dropOps(dragged, target, () => computeSwap(shape, cellToPose, container, children, dragged, target), cellToPose);
-    },
+    commitDrop: (container, children, drop, target) =>
+      dropOpsFor(children, drop, tileLanding(shape, cellToPose, snap, container, children, drop, target), LABELS),
 
     arrive(container, children, arrivals): LayoutArrival<TPose> | null {
       const n = children.length;

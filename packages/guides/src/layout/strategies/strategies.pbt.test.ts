@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dropOf } from './testing/drops';
 import fc from 'fast-check';
 import type { LayoutChild, LayoutStrategy, RectPose } from '@weasel-js/core';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../../pbt.fixture';
@@ -60,12 +61,12 @@ describe('layout strategies, property', () => {
     fc.assert(fc.property(container.filter((c) => c.bounds.width >= 20), children(20, 6), posEighth(20), fc.nat(), (c, kidsOf, size, pick) => {
       const layout = pack<P>({ gap: 2, overflow: 'scroll' });
       const kids = rearranged(kidsOf, layout.childPoses(c, kidsOf));
-      const dragged = { id: 'z', originPose: { x: -999, y: -999, width: size, height: size }, pose: { x: c.bounds.x, y: c.bounds.y, width: size, height: size }, sourceContainerId: null };
+      const dragged = dropOf({ id: 'z', originPose: { x: -999, y: -999, width: size, height: size }, pose: { x: c.bounds.x, y: c.bounds.y, width: size, height: size }, sourceContainerId: null });
       const targets = layout.getDropTargets(c, kids, dragged);
       expect(targets).toHaveLength(kids.length + 1);
       const target = targets[pick % targets.length]!;
       const shifted = layout.reflowPoses(c, kids, dragged, target);
-      const after = [...kids.map((k) => ({ id: k.id, pose: shifted.get(k.id) ?? k.pose })), { id: 'z', pose: target.pose }];
+      const after = [...kids, { id: 'z', pose: target.pose }].map((k) => ({ id: k.id, pose: shifted.get(k.id) ?? k.pose }));
       expect(layout.childPoses(c, after)).toEqual(new Map(after.map((k) => [k.id, k.pose])));
       t.count('dropped');
     }), RUNS);

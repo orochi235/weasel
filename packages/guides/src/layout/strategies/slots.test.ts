@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createScene, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
 import { gridSlots, ringSlots, rowSlots } from './arrangements';
 import { slots } from './slots';
+import { dropOf } from './testing/drops';
 
 type P = { x: number; y: number; width: number; height: number };
 
@@ -58,20 +59,47 @@ describe('slots', () => {
   });
 
   it('offers a drag from inside every slot, and shifts the siblings between', () => {
-    const children = [at('a', 50), at('b', 150), at('c', 250)];
-    const dragged = { id: 'a', originPose: children[0]!.pose, pose: at('a', 240).pose, sourceContainerId: 'C' };
+    const children = [at('b', 150), at('c', 250)];
+    const dragged = dropOf({ id: 'a', originPose: at('a', 50).pose, pose: at('a', 240).pose, sourceContainerId: 'C' });
     const targets = layout.getDropTargets(container, children, dragged);
     expect(targets.map((t) => t.origin.x)).toEqual([50, 150, 250]);
     const preview = layout.reflowPoses(container, children, dragged, targets[2]!);
-    expect(centers(preview, ['b', 'c'])).toEqual([[50, 50], [150, 50]]);
-    expect(preview.has('a')).toBe(false);
+    expect(centers(preview, ['b', 'c', 'a'])).toEqual([[50, 50], [150, 50], [250, 50]]);
     const ops = layout.commitDrop(container, children, dragged, targets[2]!);
     expect(ops).toHaveLength(3);
   });
 
+  it('lands a drop of several together, in drag order, against the count before the drag', () => {
+    // Four slots at 37.5, 112.5, 187.5, 262.5; a and b move two slots right.
+    const children = [at('c', 187.5), at('d', 262.5)];
+    const drop = dropOf(
+      { id: 'a', originPose: at('a', 37.5).pose, pose: at('a', 187.5).pose, sourceContainerId: 'C' },
+      { id: 'b', originPose: at('b', 112.5).pose, pose: at('b', 262.5).pose, sourceContainerId: 'C' },
+    );
+    const targets = layout.getDropTargets(container, children, drop);
+    expect(targets.map((t) => t.origin.x)).toEqual([37.5, 112.5, 187.5]);
+    const target = layout.snap.pickTarget(targets, drop.members[0]!.probe)!;
+    const landed = layout.reflowPoses(container, children, drop, target);
+    expect(centers(landed, ['c', 'd', 'a', 'b']).map(([x]) => x)).toEqual([38, 113, 188, 263]);
+  });
+
+  it('counts a drop of several from outside whole', () => {
+    // Two here at 75 and 225; two more make four slots, and the pair is offered three places.
+    const children = [at('c', 75), at('d', 225)];
+    const drop = dropOf(
+      { id: 'a', originPose: at('a', 900).pose, pose: at('a', 187.5).pose, sourceContainerId: null },
+      { id: 'b', originPose: at('b', 950).pose, pose: at('b', 262.5).pose, sourceContainerId: null },
+    );
+    const targets = layout.getDropTargets(container, children, drop);
+    expect(targets.map((t) => t.origin.x)).toEqual([37.5, 112.5, 187.5]);
+    const landed = layout.reflowPoses(container, children, drop, layout.snap.pickTarget(targets, drop.members[0]!.probe)!);
+    expect(centers(landed, ['c', 'd', 'a', 'b']).map(([x]) => x)).toEqual([38, 113, 188, 263]);
+    expect(layout.commitDrop(container, children, drop, targets[2]!)).toHaveLength(4);
+  });
+
   it('makes room for a drag from outside, at the slot it picks', () => {
     const children = [at('a', 75), at('b', 225)];
-    const dragged = { id: 'z', originPose: at('z', 900).pose, pose: at('z', 140).pose, sourceContainerId: null };
+    const dragged = dropOf({ id: 'z', originPose: at('z', 900).pose, pose: at('z', 140).pose, sourceContainerId: null });
     const targets = layout.getDropTargets(container, children, dragged);
     expect(targets.map((t) => t.origin.x)).toEqual([50, 150, 250]);
     const preview = layout.reflowPoses(container, children, dragged, targets[1]!);
@@ -88,7 +116,7 @@ describe('slots', () => {
   it('leaves a drop from outside where it was shown when the layout pass arrives it', () => {
     const narrow = { id: 'C', bounds: { x: 0, y: 0, width: 120, height: 100 } };
     const children = [at('z', 30), at('y', 90)];
-    const dragged = { id: 'X', originPose: at('X', 900).pose, pose: at('X', 110).pose, sourceContainerId: null };
+    const dragged = dropOf({ id: 'X', originPose: at('X', 900).pose, pose: at('X', 110).pose, sourceContainerId: null });
     const target = layout.getDropTargets(narrow, children, dragged)[2]!;
     const shifted = layout.reflowPoses(narrow, children, dragged, target);
     // The scene after commitDrop: the siblings shifted, the drop at its slot.
@@ -108,7 +136,7 @@ describe('slots', () => {
     const two = slots<P>({ arrangement: (bounds, count) => rowSlots()(bounds, Math.min(count, 2)) });
     const children = [at('a', 75), at('b', 225)];
     expect(two.arrive!(container, [...children, at('c', 10)], new Set(['c']))).toBeNull();
-    const dragged = { id: 'z', originPose: at('z', 900).pose, pose: at('z', 140).pose, sourceContainerId: null };
+    const dragged = dropOf({ id: 'z', originPose: at('z', 900).pose, pose: at('z', 140).pose, sourceContainerId: null });
     expect(two.getDropTargets(container, children, dragged)).toEqual([]);
   });
 

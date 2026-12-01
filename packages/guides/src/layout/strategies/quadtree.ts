@@ -1,14 +1,18 @@
 import type { Rect } from '@weasel-js/geom';
 import {
+  dropOpsFor,
   type ContainerBounds,
+  type DropTarget,
   type LayoutChild,
   type LayoutContainer,
+  type LayoutDrop,
+  type LayoutDropMember,
   type LayoutSnap,
   type LayoutStrategy,
 } from '@weasel-js/core';
 import { containedThenNearest } from '../snaps';
 import { defaultCenterOf } from './sequence';
-import * as ops from '@weasel-js/core/ops';
+import { pickFollowers, wholeDropLandings, type Offer } from './followers';
 
 
 /** Options for `quadtree`. */
@@ -82,6 +86,13 @@ function isFree(taken: Taken, cell: Cell): boolean {
   return true;
 }
 
+/** Whether two cells cover any of the same ground: one is the other or sits inside it. */
+function overlaps(a: Cell, b: Cell): boolean {
+  const [hi, lo] = a.depth <= b.depth ? [a, b] : [b, a];
+  const shift = lo.depth - hi.depth;
+  return lo.col >> shift === hi.col && lo.row >> shift === hi.row;
+}
+
 function rectOf(bounds: ContainerBounds, cell: Cell): Rect {
   const width = bounds.width / 2 ** cell.depth;
   const height = bounds.height / 2 ** cell.depth;
@@ -134,8 +145,9 @@ function defaultCellToPose<TPose>(cell: Rect, pose: TPose): TPose {
  * share one container without a fixed grid. A cell is free while it, the
  * cells it sits inside, and the cells inside it hold nobody.
  *
- * A drag is offered the free cells of its own size. Children never move to
- * make room: a child that finds its cell covered goes to the nearest free
+ * A drag is offered the free cells of its own size; in a drop of several,
+ * each member after the first takes the free cell its own probe picks once
+ * those before it have theirs. Children never move to make room: a child that finds its cell covered goes to the nearest free
  * one, and an arrival with no free cell of its size is refused.
  */
 export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStrategy<TPose> {
@@ -177,6 +189,34 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
     return { cells, taken };
   }
 
+  /** What a drop member is offered in `container` beside `children`: the free cells of its size, with `held` taken. */
+  const offersIn = (container: LayoutContainer, children: ReadonlyArray<LayoutChild<TPose>>) => {
+    const resident = assign(container.bounds, children).taken.cells;
+    return (m: LayoutDropMember<TPose>, held: readonly Cell[]): Offer<TPose, Cell>[] =>
+      freeCells(takenOf([...resident, ...held]), depthOf(container.bounds, m.pose)).map((cell) => {
+        const hitBounds = rectOf(container.bounds, cell);
+        const target = {
+          pose: cellToPose(hitBounds, m.pose),
+          origin: { x: hitBounds.x + hitBounds.width / 2, y: hitBounds.y + hitBounds.height / 2 },
+          hitBounds,
+          meta: cell,
+        };
+        return { at: cell, target };
+      });
+  };
+
+  /** The lead on `target`, and each other member in the cell its probe picks. */
+  const landed = (
+    container: LayoutContainer, children: ReadonlyArray<LayoutChild<TPose>>, drop: LayoutDrop<TPose>, target: DropTarget<TPose> | null,
+  ): Map<string, TPose> => {
+    const [lead, ...followers] = drop.members;
+    if (!lead || !target) return new Map();
+    const out = new Map<string, TPose>([[lead.id, target.pose]]);
+    const cells = pickFollowers(snap, followers, [target.meta as Cell], offersIn(container, children));
+    cells?.forEach((cell, i) => out.set(followers[i]!.id, cellToPose(rectOf(container.bounds, cell), followers[i]!.pose)));
+    return out;
+  };
+
   return {
     snap,
 
@@ -190,28 +230,17 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
       );
     },
 
-    getDropTargets(container, children, dragged) {
-      const { taken } = assign(container.bounds, children.filter((c) => c.id !== dragged.id));
-      return freeCells(taken, depthOf(container.bounds, dragged.pose)).map((cell) => {
-        const hitBounds = rectOf(container.bounds, cell);
-        return {
-          pose: cellToPose(hitBounds, dragged.pose),
-          origin: { x: hitBounds.x + hitBounds.width / 2, y: hitBounds.y + hitBounds.height / 2 },
-          hitBounds,
-        };
-      });
+    getDropTargets(container, children, drop) {
+      const [lead, ...followers] = drop.members;
+      if (!lead) return [];
+      const offered = offersIn(container, children);
+      return wholeDropLandings(snap, followers, offered(lead, []), offered, overlaps).map((l) => l.lead.target);
     },
 
-    reflowPoses: () => new Map(),
+    reflowPoses: (container, children, drop, target) => landed(container, children, drop, target),
 
-    commitDrop: (_container, _children, dragged, target) => [
-      ops.setPose<TPose>({
-        id: dragged.id,
-        from: dragged.originPose,
-        to: target?.pose ?? dragged.pose,
-        label: 'Quadtree drop',
-      }),
-    ],
+    commitDrop: (container, children, drop, target) =>
+      dropOpsFor(children, drop, landed(container, children, drop, target), { drop: 'Quadtree drop', shift: 'Quadtree drop' }),
 
     arrive(container, children, arrivals) {
       const { taken } = assign(container.bounds, children.filter((c) => !arrivals.has(c.id)));

@@ -27,7 +27,7 @@ describe('moveAction — layout drop shifting a sibling container', () => {
       childPoses: () => new Map(),
       getDropTargets: () => [{ pose: slot, origin: { x: slot.x, y: slot.y } }],
       reflowPoses: () => new Map([[sibling as string, shifted]]),
-      commitDrop: (_c: unknown, _k: unknown, d: { id: string; originPose: P }, target: { pose: P }) => [
+      commitDrop: (_c: unknown, _k: unknown, { members: [d] }: { members: readonly { id: string; originPose: P }[] }, target: { pose: P }) => [
         ops.setPose<P>({ id: sibling as string, from: slot, to: shifted, label: 'Shift' }),
         ops.setPose<P>({ id: d.id, from: d.originPose, to: target.pose, label: 'Drop' }),
       ],

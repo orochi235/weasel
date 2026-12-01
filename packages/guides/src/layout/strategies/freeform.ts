@@ -1,10 +1,17 @@
-import { type LayoutSnap, type LayoutStrategy } from '@weasel-js/core';
+import { dropOpsFor, type DropTarget, type LayoutDrop, type LayoutSnap, type LayoutStrategy } from '@weasel-js/core';
 import { noSnap } from '../snaps';
-import * as ops from '@weasel-js/core/ops';
 
 /** Options for `freeform`. */
 export interface FreeformOptions<TPose> {
   snap?: LayoutSnap<TPose>;
+}
+
+/** The lead on `target`, and every other member where the drag put it. */
+function landed<TPose>(drop: LayoutDrop<TPose>, target: DropTarget<TPose> | null): Map<string, TPose> {
+  const out = new Map<string, TPose>(drop.members.map((m) => [m.id, m.pose]));
+  const lead = drop.members[0];
+  if (lead && target) out.set(lead.id, target.pose);
+  return out;
 }
 
 /**
@@ -29,19 +36,9 @@ export function freeform<TPose>(opts: FreeformOptions<TPose> = {}): LayoutStrate
       return [];
     },
 
-    reflowPoses() {
-      return new Map();
-    },
+    reflowPoses: (_container, _children, drop, target) => landed(drop, target),
 
-    commitDrop(_container, _children, dragged, target) {
-      return [
-        ops.setPose<TPose>({
-          id: dragged.id,
-          from: dragged.originPose,
-          to: target?.pose ?? dragged.pose,
-          label: 'Drop',
-        }),
-      ];
-    },
+    commitDrop: (_container, children, drop, target) =>
+      dropOpsFor(children, drop, landed(drop, target), { drop: 'Drop', shift: 'Drop' }),
   };
 }

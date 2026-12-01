@@ -1,14 +1,13 @@
 import {
+  dropOpsFor,
   type ContainerBounds,
   type LayoutArrival,
   type LayoutChild,
   type LayoutContainer,
-  type LayoutDragged,
+  type LayoutDrop,
   type LayoutSnap,
   type LayoutStrategy,
-  type Op,
 } from '@weasel-js/core';
-import * as coreOps from '@weasel-js/core/ops';
 
 /** What makes a sequence layout a row of slots or a shelf-packed flow. */
 export interface Sequencer<TPose> {
@@ -47,18 +46,27 @@ const withAt = <T,>(list: readonly T[], index: number, item: T): T[] => [
   ...list.slice(index),
 ];
 
-/** The container's sequence without the dragged child, which counted
- *  toward the last arrangement only if it came from here. */
+const withAllAt = <T,>(list: readonly T[], index: number, items: readonly T[]): T[] => [
+  ...list.slice(0, index),
+  ...items,
+  ...list.slice(index),
+];
+
+/** The container's sequence without the drop, read against the count it was
+ *  last arranged for: what stays, plus the members that came from here. */
 function othersOf<TPose>(
   seq: Sequencer<TPose>,
   container: LayoutContainer,
   children: ReadonlyArray<LayoutChild<TPose>>,
-  dragged: LayoutDragged<TPose>,
+  drop: LayoutDrop<TPose>,
 ): LayoutChild<TPose>[] {
-  const held = children.filter((c) => c.id !== dragged.id);
-  const count = held.length + (dragged.sourceContainerId === container.id ? 1 : 0);
-  return seq.order(container, held, count);
+  const inside = drop.members.filter((m) => m.sourceContainerId === container.id).length;
+  return seq.order(container, children, children.length + inside);
 }
+
+/** The drop's members as children, at the poses the drag proposes, in drag order. */
+const selvesOf = <TPose,>(drop: LayoutDrop<TPose>): LayoutChild<TPose>[] =>
+  drop.members.map((m) => ({ id: m.id, pose: m.pose }));
 
 /** The index that lands `child` nearest where it is now, among those the container can hold. */
 function nearestIndex<TPose>(
@@ -112,14 +120,11 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
     return bounds ? { poses, bounds } : { poses };
   };
 
-  /** Where the siblings sit once the dragged child takes the index `target` names. */
-  const shifted: LayoutStrategy<TPose>['reflowPoses'] = (container, children, dragged, target) => {
+  /** Where everyone sits once the drop's members take the index `target` names, together, in drag order. */
+  const shifted: LayoutStrategy<TPose>['reflowPoses'] = (container, children, drop, target) => {
     if (!target) return new Map();
-    const others = othersOf(seq, container, children, dragged);
-    const self = { id: dragged.id, pose: dragged.pose };
-    const poses = seq.place(container, withAt(others, (target.meta as IndexMeta).index, self)) ?? new Map();
-    poses.delete(dragged.id);
-    return poses;
+    const others = othersOf(seq, container, children, drop);
+    return seq.place(container, withAllAt(others, (target.meta as IndexMeta).index, selvesOf(drop))) ?? new Map();
   };
 
   const resting = (container: LayoutContainer, children: ReadonlyArray<LayoutChild<TPose>>) => {
@@ -139,12 +144,14 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
       },
     }),
 
-    getDropTargets(container, children, dragged) {
-      const others = othersOf(seq, container, children, dragged);
-      const self = { id: dragged.id, pose: dragged.pose };
+    getDropTargets(container, children, drop) {
+      const lead = drop.members[0];
+      if (lead === undefined) return [];
+      const others = othersOf(seq, container, children, drop);
+      const selves = selvesOf(drop);
       const targets = [];
       for (let index = 0; index <= others.length; index++) {
-        const pose = seq.place(container, withAt(others, index, self))?.get(dragged.id);
+        const pose = seq.place(container, withAllAt(others, index, selves))?.get(lead.id);
         if (pose === undefined) continue;
         targets.push({ pose, origin: centerOf(pose), meta: { index } satisfies IndexMeta });
       }
@@ -153,27 +160,8 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
 
     reflowPoses: shifted,
 
-    commitDrop(container, children, dragged, target) {
-      const ops: Op[] = [];
-      if (target) {
-        const poses = shifted(container, children, dragged, target);
-        for (const c of children) {
-          const to = poses.get(c.id);
-          if (to !== undefined && moved(c.pose, to)) {
-            ops.push(coreOps.setPose<TPose>({ id: c.id, from: c.pose, to, label: seq.labels.shift }));
-          }
-        }
-      }
-      ops.push(
-        coreOps.setPose<TPose>({
-          id: dragged.id,
-          from: dragged.originPose,
-          to: target?.pose ?? dragged.pose,
-          label: seq.labels.drop,
-        }),
-      );
-      return ops;
-    },
+    commitDrop: (container, children, drop, target) =>
+      dropOpsFor(children, drop, shifted(container, children, drop, target), seq.labels, (a, b) => !moved(a, b)),
 
     arrive(container, children, arrivals) {
       // A drag lands here after commitDrop has already arranged everyone for

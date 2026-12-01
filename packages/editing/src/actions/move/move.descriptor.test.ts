@@ -64,7 +64,7 @@ describe('moveAction — non-rect poses through the descriptor', () => {
     const layout = {
       snap: { pickTarget: (t: unknown[], p: { x: number; y: number }) => { probes.push(p); return t[0] ?? null; } },
       childPoses: () => new Map(),
-      getDropTargets: (_c: unknown, _k: unknown, dragged: { pose: unknown }) =>
+      getDropTargets: (_c: unknown, _k: unknown, { members: [dragged] }: { members: readonly { pose: unknown }[] }) =>
         [{ pose: dragged.pose, origin: { x: 0, y: 0 } }],
       reflowPoses: () => new Map(),
       commitDrop: () => [],

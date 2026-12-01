@@ -19,9 +19,9 @@ const HOME: RectPose = { x: 0, y: 0, width: 10, height: 10 };
 const free = {
   snap: { pickTarget: (targets: unknown[]) => targets[0] ?? null },
   childPoses: () => new Map(),
-  getDropTargets: (_c: unknown, _k: unknown, d: { pose: RectPose }) => [{ pose: d.pose, origin: { x: d.pose.x, y: d.pose.y } }],
+  getDropTargets: (_c: unknown, _k: unknown, { members: [d] }: { members: readonly { pose: RectPose }[] }) => [{ pose: d.pose, origin: { x: d.pose.x, y: d.pose.y } }],
   reflowPoses: () => new Map(),
-  commitDrop: (_c: unknown, _k: unknown, d: { id: string; originPose: RectPose; pose: RectPose }) =>
+  commitDrop: (_c: unknown, _k: unknown, { members: [d] }: { members: readonly { id: string; originPose: RectPose; pose: RectPose }[] }) =>
     [ops.setPose<RectPose>({ id: d.id, from: d.originPose, to: d.pose, label: 'Drop' })],
 } as unknown as LayoutStrategy<unknown>;
 

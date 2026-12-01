@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathContainsPoint, type Path } from '@weasel-js/geom';
-import type { LayoutDragged, RectPose } from '@weasel-js/core';
+import type { LayoutDragged, LayoutDropMember, RectPose } from '@weasel-js/core';
 import { laneStackLayout } from './laneStack';
 
 const rows = laneStackLayout({ axis: 'y', headerSize: 30 });
@@ -56,14 +56,30 @@ describe('laneStackLayout', () => {
   });
 
   it('offers a dragged lane each gap, and shifts the others to make room', () => {
-    const dragged: LayoutDragged<RectPose> = { id: 'b', originPose: B.pose, pose: { ...B.pose, y: -40 }, sourceContainerId: 'p' };
-    const targets = rows.getDropTargets(POOL, [A, B], dragged);
+    const dragged: LayoutDropMember<RectPose> = { id: 'b', originPose: B.pose, pose: { ...B.pose, y: -40 }, sourceContainerId: 'p', probe: { x: 100, y: 10 } };
+    const drop = { members: [dragged] };
+    const targets = rows.getDropTargets(POOL, [A], drop);
     expect(targets.map((t) => t.pose.y)).toEqual([0, 80]);
-    const first = rows.snap.pickTarget(targets, { x: 100, y: 10 })!;
+    const first = rows.snap.pickTarget(targets, dragged.probe)!;
     expect(first.pose).toEqual({ x: 30, y: 0, width: 300, height: 120 });
-    expect(rows.reflowPoses(POOL, [A, B], dragged, first).get('a')).toEqual({ x: 30, y: 120, width: 300, height: 80 });
-    const ops = rows.commitDrop(POOL, [A, B], dragged, first);
+    expect(rows.reflowPoses(POOL, [A], drop, first).get('a')).toEqual({ x: 30, y: 120, width: 300, height: 80 });
+    const ops = rows.commitDrop(POOL, [A], drop, first);
     expect(ops.map((op) => (op.args as { id: string }).id).sort()).toEqual(['a', 'b']);
+  });
+
+  it('stacks the lanes of one drop in together, in drag order', () => {
+    const c = { x: 500, y: 300, width: 10, height: 60 };
+    const drop = {
+      members: [
+        { id: 'b', originPose: B.pose, pose: { ...B.pose, y: -40 }, sourceContainerId: 'p', probe: { x: 100, y: 10 } },
+        { id: 'c', originPose: c, pose: c, sourceContainerId: null, probe: { x: 100, y: 130 } },
+      ],
+    };
+    const targets = rows.getDropTargets(POOL, [A], drop);
+    expect(targets).toHaveLength(2);
+    const first = rows.snap.pickTarget(targets, drop.members[0]!.probe)!;
+    const poses = rows.reflowPoses(POOL, [A], drop, first);
+    expect(['b', 'c', 'a'].map((id) => [poses.get(id)!.y, poses.get(id)!.height])).toEqual([[0, 120], [120, 60], [180, 80]]);
   });
 
   it('grows the pool to hold an arriving lane, and shrinks it when one leaves', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { dropOf } from './strategies/testing/drops';
 import type { LayoutStrategy } from '@weasel-js/core';
 import { createPerContainerStrategy } from './perContainer';
 import { nearestSnap } from './snaps';
@@ -70,7 +71,7 @@ describe('createPerContainerStrategy', () => {
     const kids = [{ id: 'k', pose: { x: 0, y: 0 } }];
     expect(layout.arrive!(box('A'), kids, new Set(['k']))).toEqual({ poses: new Map([['k', { x: 1, y: 0 }]]) });
     expect(layout.depart!(box('A'), kids, new Set(['gone'])).poses.get('k')).toEqual({ x: 2, y: 0 });
-    expect(layout.acceptsDrop!(box('A'), dragged)).toBe(true);
+    expect(layout.acceptsDrop!(box('A'), dropOf(dragged))).toBe(true);
     expect(layout.dropRegion!(box('A'))).toBeNull();
     expect(layout.contentExtent!(box('A'), kids)).toEqual(box('A').bounds);
     expect(layout.releaseDrop!(box('A'), kids, dragged)).toBeNull();
@@ -81,8 +82,8 @@ describe('createPerContainerStrategy', () => {
       (container) => ({ ...freeform<P>(), acceptsDrop: () => container.id === 'open', arrive: () => null }),
       { snap: nearestSnap() },
     );
-    expect(layout.acceptsDrop!(box('open'), dragged)).toBe(true);
-    expect(layout.acceptsDrop!(box('shut'), dragged)).toBe(false);
+    expect(layout.acceptsDrop!(box('open'), dropOf(dragged))).toBe(true);
+    expect(layout.acceptsDrop!(box('shut'), dropOf(dragged))).toBe(false);
     expect(layout.arrive!(box('open'), [], new Set())).toBeNull();
   });
 });

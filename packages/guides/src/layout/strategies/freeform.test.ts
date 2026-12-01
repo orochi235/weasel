@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { freeform } from './freeform';
 import { nearestWithin } from '../snaps';
+import { dropOf } from './testing/drops';
 
 type P = { x: number; y: number; width: number; height: number };
 
@@ -25,30 +26,30 @@ describe('freeform', () => {
     const targets = layout.getDropTargets(
       container,
       [child('a', 5, 5)],
-      {
+      dropOf({
         id: 'd',
         originPose: { x: 0, y: 0, width: 10, height: 10 },
         pose: { x: 0, y: 0, width: 10, height: 10 },
         sourceContainerId: null,
-      },
+      }),
     );
     expect(targets).toEqual([]);
   });
 
-  it('reflowPoses returns an empty map (no sibling movement)', () => {
+  it('reflowPoses moves no sibling, and leaves the drop where the drag put it', () => {
     const layout = freeform<P>();
     const reflow = layout.reflowPoses(
       container,
       [child('a', 5, 5)],
-      {
+      dropOf({
         id: 'd',
         originPose: { x: 0, y: 0, width: 10, height: 10 },
         pose: { x: 0, y: 0, width: 10, height: 10 },
         sourceContainerId: null,
-      },
+      }),
       null,
     );
-    expect(reflow.size).toBe(0);
+    expect([...reflow.keys()]).toEqual(['d']);
   });
 
   it('commitDrop emits a transform op that writes dragged.pose and inverts to originPose', () => {
@@ -56,12 +57,12 @@ describe('freeform', () => {
     const ops = layout.commitDrop(
       container,
       [],
-      {
+      dropOf({
         id: 'd',
         originPose: { x: 0, y: 0, width: 10, height: 10 },
         pose: { x: 12, y: 34, width: 10, height: 10 },
         sourceContainerId: null,
-      },
+      }),
       null,
     );
     expect(ops).toHaveLength(1);
@@ -82,17 +83,24 @@ describe('freeform', () => {
     const ops = layout.commitDrop(
       container,
       [],
-      {
+      dropOf({
         id: 'd',
         originPose: { x: 0, y: 0, width: 10, height: 10 },
         pose: { x: 50, y: 50, width: 10, height: 10 },
         sourceContainerId: null,
-      },
+      }),
       { pose: { x: 20, y: 20, width: 10, height: 10 }, origin: { x: 20, y: 20 } },
     );
     const setPose = vi.fn<(id: string, pose: P) => void>();
     ops[0].apply({ setPose } as never);
     expect(setPose).toHaveBeenCalledWith('d', { x: 20, y: 20, width: 10, height: 10 });
+  });
+
+  it('commitDrop leaves every member of a drop where the drag put it', () => {
+    const layout = freeform<P>();
+    const at = (id: string, x: number) => ({ id, originPose: child(id, 0, 0).pose, pose: child(id, x, x).pose, sourceContainerId: null });
+    const ops = layout.commitDrop(container, [child('a', 5, 5)], dropOf(at('d', 20), at('e', 40)), null);
+    expect(ops.map((op) => [op.args?.id, (op.args as { to: P }).to.x])).toEqual([['d', 20], ['e', 40]]);
   });
 
   it('uses a snap override in place of its default', () => {

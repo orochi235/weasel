@@ -1,11 +1,11 @@
 import { asNodeId, type NodeId } from '@weasel-js/core';
-import { toPlane, composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, carriedDescendants, sceneCarrySource, poseDescriptorForNode, translatePoseViaDescriptor } from '@weasel-js/core/engine';
-import type { LayoutChild, LayoutContainer } from '@weasel-js/core/engine';
+import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, carriedDescendants, sceneCarrySource, poseDescriptorForNode, translatePoseViaDescriptor } from '@weasel-js/core/engine';
+import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop } from '@weasel-js/core/engine';
 import type { MoveSession } from '../session';
 import { pickContainer, type Candidate } from './container';
-import { carryDragged, gatherDragged, selectionCenter, type DraggedChild } from './dragged';
-import type { DropPass, LayoutPlacement } from './types';
-import { containerView, contentBoxOf, draggedInView, viewContainsPoint } from './view';
+import { dropIn, gatherDragged, selectionCenter, type DraggedChild } from './dragged';
+import type { DropPass } from './types';
+import { containerView, contentBoxOf } from './view';
 
 /** Dragged ids grouped by the container they are leaving, skipping any that
  *  stay put (`exclude` is the destination) or that had no container. */
@@ -24,57 +24,36 @@ export function groupBySourceContainer(
   return out;
 }
 
-/** Place each dragged child in `dest` in turn. Null when the snap rejects
- *  any of them: a container that cannot take every member takes none. */
+/** The whole drop in `dest`, asked of its strategy at once: every dragged
+ *  child placed against the container without any of them. Null when no
+ *  target takes them all: a container that cannot take every member takes
+ *  none, rather than splitting the selection between two homes. */
 function placeAll(
   session: MoveSession,
   dest: Candidate,
   container: LayoutContainer,
   dragged: readonly DraggedChild[],
   probeOffset: { x: number; y: number },
-): { placements: LayoutPlacement[]; destReflow: Map<NodeId, unknown> } | null {
+): { drop: LayoutDrop<unknown>; children: LayoutChild<unknown>[]; target: DropTarget<unknown>; destReflow: Map<NodeId, unknown> } | null {
   const { scene, pc } = session;
   const poseAdapter = sceneViewPoseAdapter(scene);
   const draggedIds = new Set<NodeId>(dragged.map((c) => c.id));
   const { layout, view } = dest;
-  // The container state the placements run against, advanced by each one,
-  // in the strategy's space.
-  const working: LayoutChild<unknown>[] = scene.childrenOf(dest.id).map((cid) => ({
-    id: cid as string,
-    pose: view.toStrategy(composeWorldPose(poseAdapter, cid as string, pc.compose)),
-    node: scene.get(cid),
-  }));
-  const setWorking = (id: string, pose: unknown): void => {
-    const at = working.findIndex((c) => c.id === id);
-    const child = { id, pose, node: scene.get(asNodeId(id)) };
-    if (at >= 0) working[at] = child;
-    else working.push(child);
-  };
-
-  const placements: LayoutPlacement[] = [];
+  const children: LayoutChild<unknown>[] = scene.childrenOf(dest.id)
+    .filter((cid) => !draggedIds.has(cid))
+    .map((cid) => ({
+      id: cid as string,
+      pose: view.toStrategy(composeWorldPose(poseAdapter, cid as string, pc.compose)),
+      node: scene.get(cid),
+    }));
+  const drop = dropIn(session, view, dest.plane, dragged, probeOffset);
+  const target = layout.snap.pickTarget(layout.getDropTargets(container, children, drop), drop.members[0]!.probe);
+  if (!target) return null;
   const destReflow = new Map<NodeId, unknown>();
-  const destPlane = dest.plane;
-  for (const edited of dragged) {
-    const dc = carryDragged(session, edited, destPlane);
-    const arg = draggedInView(view, dc.arg);
-    const children = working.map((c) => ({ ...c }));
-    const targets = layout.getDropTargets(container, children, arg);
-    const probe = { x: edited.center.x + probeOffset.x, y: edited.center.y + probeOffset.y };
-    const g = poseDescriptorForNode(session.projection, scene.get(edited.id)!);
-    const at = viewContainsPoint(view, g, dc.arg.pose, destPlane ? toPlane(destPlane, probe) : probe);
-    const target = layout.snap.pickTarget(targets, at);
-    // All-or-nothing: a container that cannot take every member takes none
-    // rather than splitting the selection between two homes.
-    if (!target) return null;
-    placements.push({ dragged: arg, children, target });
-    const poses = layout.reflowPoses(container, children, arg, target);
-    for (const [cid, pose] of poses) {
-      setWorking(cid, pose);
-      if (!draggedIds.has(asNodeId(cid))) destReflow.set(asNodeId(cid), view.toWorld(pose));
-    }
-    setWorking(arg.id, poses.get(arg.id) ?? target.pose);
+  for (const [cid, pose] of layout.reflowPoses(container, children, drop, target)) {
+    if (!draggedIds.has(asNodeId(cid))) destReflow.set(asNodeId(cid), view.toWorld(pose));
   }
-  return { placements, destReflow };
+  return { drop, children, target, destReflow };
 }
 
 /** World poses of the leftovers that moved in each container the selection left. */
@@ -162,7 +141,7 @@ export function runDropPass(
     y: pointer.y - dropCenter.y,
   };
 
-  const dest = pickContainer(session, dragged, dropCenter);
+  const dest = pickContainer(session, dragged, dropCenter, probeOffset);
   if (!dest) return { dropCenter, pass: null, reflow: new Map() };
   if (dest.refused !== undefined) {
     return { dropCenter, pass: null, reflow: new Map(), refused: { id: dest.id, bounds: dest.bounds, reason: dest.refused } };
@@ -204,7 +183,14 @@ export function runDropPass(
   return {
     dropCenter,
     pass: {
-      layout: dest.layout, container, view: dest.view, placements: placed.placements, sourceReflow: leftovers, reflowIds,
+      layout: dest.layout,
+      container,
+      view: dest.view,
+      drop: placed.drop,
+      children: placed.children,
+      target: placed.target,
+      sourceReflow: leftovers,
+      reflowIds,
     },
     reflow,
   };

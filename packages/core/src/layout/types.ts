@@ -13,11 +13,12 @@ export interface LayoutChild<TPose> {
   node?: Node<unknown, string, unknown>;
 }
 
-/** One place a dragged child could land. A strategy offers these as the drag
- *  moves, a `LayoutSnap` picks between them, and the chosen one decides both
- *  the preview and the committed poses. */
+/** One place a drop could land. A strategy offers these as the drag moves,
+ *  each one a landing for the whole drop, a `LayoutSnap` picks between them at
+ *  the lead member's probe, and the chosen one decides both the preview and
+ *  the committed poses. */
 export interface DropTarget<TPose> {
-  /** Where the dragged child lands if this target is picked. */
+  /** Where the drop's lead member lands if this target is picked. */
   pose: TPose;
   /** Reference point for distance metrics (snap algorithms). */
   origin: { x: number; y: number };
@@ -125,6 +126,22 @@ export interface LayoutDragged<TPose> {
   sourceContainerId: string | null;
 }
 
+/** One member of a {@link LayoutDrop}: a dragged child, and the point the drag means for it. */
+export interface LayoutDropMember<TPose> extends LayoutDragged<TPose> {
+  /** Where a snap reads this member: the point picking its target, in the
+   *  same space as a target's `origin` and `hitBounds`. */
+  probe: { x: number; y: number };
+}
+
+/** A drag onto or within a container, whole: every dragged child at once,
+ *  so a strategy places them together against the container without them. */
+export interface LayoutDrop<TPose> {
+  /** Every dragged child, in drag order. The first leads: a drop target says
+   *  where it lands, and the snap picks one at its probe. The rest land where
+   *  the strategy puts them once the lead has. */
+  members: ReadonlyArray<LayoutDropMember<TPose>>;
+}
+
 /**
  * How a container arranges its children, and what happens when one is dragged
  * into or around it.
@@ -134,6 +151,12 @@ export interface LayoutDragged<TPose> {
  * children or size change or a child is moved, `getDropTargets` enumerates where a drag could
  * land, `reflowPoses` is the live preview once a target is picked, and
  * `commitDrop` turns the result into ops so the drop is undoable.
+ *
+ * Those three see a drop whole ({@link LayoutDrop}): one call carries every
+ * dragged child, and `children` is the container without any of them — what
+ * stays put. A member from this container is one whose `sourceContainerId`
+ * is its id, so the container held `children.length` plus those before the
+ * drag.
  *
  * Poses and bounds are in world, except that every hook sees a turned
  * container upright: in its own frame, placed where its unturned box sits,
@@ -155,26 +178,30 @@ export interface LayoutStrategy<TPose> {
     children: ReadonlyArray<LayoutChild<TPose>>,
   ): LayoutArrival<TPose>;
 
+  /** Every landing the whole drop could take; one where some member finds
+   *  no place is not offered. */
   getDropTargets(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,
-    dragged: LayoutDragged<TPose>,
+    drop: LayoutDrop<TPose>,
   ): DropTarget<TPose>[];
 
+  /** Where the drop on `target` puts everything it moves: every member's
+   *  landing, and each child that moves to make room. */
   reflowPoses(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,
-    dragged: LayoutDragged<TPose>,
+    drop: LayoutDrop<TPose>,
     target: DropTarget<TPose> | null,
   ): Map<string, TPose>;
 
-  /** The drop's pose ops only. Reparenting the dragged nodes into the container, and choosing which container
+  /** The drop's pose ops only (`dropOpsFor` builds them from `reflowPoses`). Reparenting the dragged nodes into the container, and choosing which container
    *  takes the drop (`dropRegion`, `move`'s `layoutDropTarget` param), belong to the move action's `layoutDrop`
    *  behavior, so no strategy can reparent differently. */
   commitDrop(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,
-    dragged: LayoutDragged<TPose>,
+    drop: LayoutDrop<TPose>,
     target: DropTarget<TPose> | null,
   ): Op[];
 
@@ -192,13 +219,13 @@ export interface LayoutStrategy<TPose> {
    *  `LayoutDropTargetMode` `'region'`. `null` or absent keeps the body. */
   dropRegion?(container: LayoutContainer): DropRegion | null;
 
-  /** Optional: reject a drag before any drop-target work happens. On `false`
+  /** Optional: reject a drop before any drop-target work happens. On `false`
    *  the drag falls through to whatever container is under it next. When
-   *  absent, every drag is considered — rejection is still possible later, by
-   *  `snap.pickTarget` returning null. */
+   *  absent, every drop is considered — rejection is still possible later, by
+   *  `getDropTargets` offering nothing or `snap.pickTarget` returning null. */
   acceptsDrop?(
     container: LayoutContainer,
-    dragged: LayoutDragged<TPose>,
+    drop: LayoutDrop<TPose>,
   ): boolean;
 
   /** Optional: place children that joined this container by an edit — an

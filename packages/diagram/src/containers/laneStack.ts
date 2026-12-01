@@ -12,13 +12,13 @@ import {
   type LayoutArrival,
   type LayoutChild,
   type LayoutContainer,
+  type LayoutDrop,
   type LayoutStrategy,
-  type Op,
   type RectPose,
+  dropOpsFor,
 } from '@weasel-js/core';
 import { titlePose } from './titlePose';
 import { bodyBox, diagramContainerOf, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
-import * as coreOps from '@weasel-js/core/ops';
 
 /** Options for {@link laneStackLayout}. */
 export interface LaneStackOptions {
@@ -87,8 +87,8 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
   // A child handed with no node is taken for a lane, as nothing says otherwise.
   const isLane = (c: Lane) => c.node === undefined || diagramContainerOf(c.node)?.role === 'lane';
   const along = (p: { width: number; height: number }) => (axis === 'y' ? p.height : p.width);
-  const lanesOf = (container: LayoutContainer, children: readonly Lane[], skip?: string) =>
-    children.filter((c) => c.id !== titleIdOf(container.id) && c.id !== skip && isLane(c)).sort((a, b) => laneMiddle(axis, a.pose) - laneMiddle(axis, b.pose));
+  const lanesOf = (container: LayoutContainer, children: readonly Lane[]) =>
+    children.filter((c) => c.id !== titleIdOf(container.id) && isLane(c)).sort((a, b) => laneMiddle(axis, a.pose) - laneMiddle(axis, b.pose));
   const sized = (lanes: readonly Lane[]) => lanes.map((l) => ({ id: l.id, size: along(l.pose) }));
   const withTitle = (container: LayoutContainer, children: readonly Lane[], poses: Map<string, RectPose>, bounds = container.bounds) => {
     if (children.some((c) => c.id === titleIdOf(container.id))) poses.set(titleIdOf(container.id), titlePose(bounds, headerOf(container)));
@@ -101,17 +101,14 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     const bounds = axis === 'y' ? { ...container.bounds, height: total } : { ...container.bounds, width: total };
     return { poses: withTitle(container, children, stackedLanes(axis, bounds, headerOf(container), sizes), bounds), bounds };
   };
-  const insertAt = (container: LayoutContainer, children: readonly Lane[], dragged: Lane, index: number) => {
-    const sizes = sized(lanesOf(container, children, dragged.id));
-    sizes.splice(index, 0, { id: dragged.id, size: along(dragged.pose) });
+  /** Where the lanes sit with the drop's members stacked in at `index`, in drag order: `children` stay put. */
+  const insertAt = (container: LayoutContainer, children: readonly Lane[], drop: LayoutDrop<RectPose>, index: number) => {
+    const sizes = sized(lanesOf(container, children));
+    sizes.splice(index, 0, ...drop.members.map((m) => ({ id: m.id, size: along(m.pose) })));
     return stackedLanes(axis, container.bounds, headerOf(container), sizes);
   };
-  const shifted: LayoutStrategy<RectPose>['reflowPoses'] = (container, children, dragged, target) => {
-    if (target === null) return new Map();
-    const poses = insertAt(container, children, dragged, (target.meta as { index: number }).index);
-    poses.delete(dragged.id);
-    return poses;
-  };
+  const shifted: LayoutStrategy<RectPose>['reflowPoses'] = (container, children, drop, target) =>
+    target === null ? new Map() : insertAt(container, children, drop, (target.meta as { index: number }).index);
 
   /** The lanes as they rest: the last takes up any change in the pool's size along the stack, down to its least,
    *  and a pool too small for that grows back to hold them. */
@@ -142,12 +139,13 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     childPoses: (container, children) => rest(container, children).poses,
     fit: rest,
 
-    getDropTargets(container, children, dragged) {
-      const count = lanesOf(container, children, dragged.id).length;
-      const self = { id: dragged.id, pose: dragged.pose };
+    getDropTargets(container, children, drop) {
+      const lead = drop.members[0];
+      if (lead === undefined) return [];
+      const count = lanesOf(container, children).length;
       const targets = [];
       for (let index = 0; index <= count; index++) {
-        const pose = insertAt(container, children, self, index).get(dragged.id)!;
+        const pose = insertAt(container, children, drop, index).get(lead.id)!;
         targets.push({ pose, origin: { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 }, meta: { index } });
       }
       return targets;
@@ -155,20 +153,9 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
 
     reflowPoses: shifted,
 
-    commitDrop(container, children, dragged, target) {
-      const ops: Op[] = [];
-      const poses = shifted(container, children, dragged, target);
-      for (const c of children) {
-        const to = poses.get(c.id);
-        if (to !== undefined && (to.x !== c.pose.x || to.y !== c.pose.y)) {
-          ops.push(coreOps.setPose<RectPose>({ id: c.id, from: c.pose, to, label: 'Shift lane' }));
-        }
-      }
-      ops.push(coreOps.setPose<RectPose>({
-        id: dragged.id, from: dragged.originPose, to: target?.pose ?? dragged.pose, label: 'Move lane',
-      }));
-      return ops;
-    },
+    commitDrop: (container, children, drop, target) =>
+      dropOpsFor(children, drop, shifted(container, children, drop, target), { drop: 'Move lane', shift: 'Shift lane' },
+        (a, b) => a.x === b.x && a.y === b.y),
 
     arrive: (container, children) => resized(container, children, lanesOf(container, children)),
     depart: (container, children) => resized(container, children, lanesOf(container, children)),

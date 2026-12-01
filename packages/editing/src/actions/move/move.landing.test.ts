@@ -96,7 +96,7 @@ describe('a move whose landing goes away at the same delta', () => {
     const seen: Rect[] = [];
     const strategy = {
       childPoses: () => new Map(),
-      acceptsDrop: (_c: unknown, d: { pose: Rect }) => { seen.push(d.pose); return false; },
+      acceptsDrop: (_c: unknown, { members: [d] }: { members: readonly { pose: Rect }[] }) => { seen.push(d.pose); return false; },
     } as unknown as LayoutStrategy<unknown>;
     const withLayout = (scene: Scene<unknown, string, unknown>) => {
       const box = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: -50, y: -50, width: 200, height: 200 } }) as string;

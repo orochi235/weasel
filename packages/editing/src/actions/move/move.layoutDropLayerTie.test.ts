@@ -12,9 +12,9 @@ interface P { x: number; y: number; width: number; height: number }
 const layout = {
   snap: { pickTarget: (targets: unknown[]) => targets[0] ?? null },
   childPoses: () => new Map(),
-  getDropTargets: (_c: unknown, _k: unknown, d: { pose: P }) => [{ pose: d.pose, origin: { x: d.pose.x, y: d.pose.y } }],
+  getDropTargets: (_c: unknown, _k: unknown, { members: [d] }: { members: readonly { pose: P }[] }) => [{ pose: d.pose, origin: { x: d.pose.x, y: d.pose.y } }],
   reflowPoses: () => new Map(),
-  commitDrop: (_c: unknown, _k: unknown, d: { id: string; originPose: P }, target: { pose: P }) =>
+  commitDrop: (_c: unknown, _k: unknown, { members: [d] }: { members: readonly { id: string; originPose: P }[] }, target: { pose: P }) =>
     [ops.setPose<P>({ id: d.id, from: d.originPose, to: target.pose, label: 'Drop' })],
 } as unknown as LayoutStrategy<unknown>;
 

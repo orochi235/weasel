@@ -297,7 +297,7 @@ describe('editing a selection that spans planes', () => {
     const layout = {
       snap: { pickTarget: (t: unknown[], p: { x: number; y: number }) => { probes.push(p); return t[0] ?? null; } },
       childPoses: () => new Map(),
-      getDropTargets: (_c: unknown, _k: unknown, dragged: { pose: unknown }) => {
+      getDropTargets: (_c: unknown, _k: unknown, { members: [dragged] }: { members: readonly { pose: unknown }[] }) => {
         handed.push(dragged.pose);
         return [{ pose: dragged.pose, origin: { x: 0, y: 0 } }];
       },

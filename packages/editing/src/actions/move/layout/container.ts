@@ -4,8 +4,8 @@ import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, type Pose
 import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy } from '@weasel-js/core/engine';
 import { planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
-import { carryDragged, type DraggedChild } from './dragged';
-import { containerView, contentBoxOf, draggedInView, poseHoldsPoint } from './view';
+import { dropIn, type DraggedChild } from './dragged';
+import { containerView, contentBoxOf, poseHoldsPoint } from './view';
 
 type Layout = LayoutStrategy<unknown>;
 export interface Candidate {
@@ -63,6 +63,7 @@ export function pickContainer(
   session: MoveSession,
   dragged: readonly DraggedChild[],
   center: { x: number; y: number },
+  probeOffset: { x: number; y: number },
 ): Candidate | null {
   const layoutDep = session.layout;
   if (!layoutDep) return null;
@@ -102,9 +103,7 @@ export function pickContainer(
     const content = contentBoxOf(g, view, poseAdapter, id as string, worldPose);
     if (refused === null && layout.acceptsDrop) {
       const arg: LayoutContainer = { id: id as string, bounds: content, node };
-      for (const c of dragged) {
-        if (!layout.acceptsDrop(arg, draggedInView(view, carryDragged(session, c, plane).arg))) return;
-      }
+      if (!layout.acceptsDrop(arg, dropIn(session, view, plane, dragged, probeOffset))) return;
     }
     candidates.push({
       id,

@@ -58,14 +58,12 @@ export function createPerContainerStrategy<TPose>(
     forget: (containerId) => void built.delete(containerId),
 
     childPoses: (container, children) => of(container).childPoses(container, children),
-    getDropTargets: (container, children, dragged) => of(container).getDropTargets(container, children, dragged),
-    reflowPoses: (container, children, dragged, target) =>
-      of(container).reflowPoses(container, children, dragged, target),
-    commitDrop: (container, children, dragged, target) =>
-      of(container).commitDrop(container, children, dragged, target),
+    getDropTargets: (container, children, drop) => of(container).getDropTargets(container, children, drop),
+    reflowPoses: (container, children, drop, target) => of(container).reflowPoses(container, children, drop, target),
+    commitDrop: (container, children, drop, target) => of(container).commitDrop(container, children, drop, target),
 
     dropRegion: (container) => of(container).dropRegion?.(container) ?? null,
-    acceptsDrop: (container, dragged) => of(container).acceptsDrop?.(container, dragged) ?? true,
+    acceptsDrop: (container, drop) => of(container).acceptsDrop?.(container, drop) ?? true,
     fit: (container, children) => rest(of(container), container, children),
     arrive(container, children, arrivals) {
       const s = of(container);

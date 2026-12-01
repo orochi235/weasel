@@ -48,11 +48,24 @@ describe('diagramContainerLayout', () => {
 
   it('drops a member where the drag put it, as one transform', () => {
     const layout = diagramContainerLayout();
-    const dragged = { id: 'm', originPose: { x: 0, y: 0, width: 40, height: 20 }, pose: member.pose, sourceContainerId: null };
-    const targets = layout.getDropTargets(C, [], dragged);
-    const target = layout.snap.pickTarget(targets, { x: 170, y: 190 });
-    const ops = layout.commitDrop(C, [], dragged, target);
+    const dragged = { id: 'm', originPose: { x: 0, y: 0, width: 40, height: 20 }, pose: member.pose, sourceContainerId: null, probe: { x: 170, y: 190 } };
+    const drop = { members: [dragged] };
+    const targets = layout.getDropTargets(C, [], drop);
+    const target = layout.snap.pickTarget(targets, dragged.probe);
+    const ops = layout.commitDrop(C, [], drop, target);
     expect(ops).toHaveLength(1);
     expect((ops[0]!.args as { to: RectPose }).to).toEqual(member.pose);
+  });
+
+  it('drops every member of a drop where the drag put it', () => {
+    const layout = diagramContainerLayout();
+    const at = (id: string, x: number) => {
+      const pose = { x, y: 150, width: 40, height: 20 };
+      return { id, originPose: { ...pose, y: 0 }, pose, sourceContainerId: null, probe: { x: x + 20, y: 160 } };
+    };
+    const drop = { members: [at('m', 150), at('n', 220)] };
+    const target = layout.snap.pickTarget(layout.getDropTargets(C, [], drop), drop.members[0]!.probe);
+    const ops = layout.commitDrop(C, [], drop, target);
+    expect(ops.map((op) => [(op.args as { id: string }).id, (op.args as { to: RectPose }).to.x])).toEqual([['m', 150], ['n', 220]]);
   });
 });
