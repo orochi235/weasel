@@ -352,11 +352,13 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   (2026-11-30). What is left is scheduling, split into arcs that each land
   alone with animator's suite unchanged. In the order they unblock each other:
   1. **Delays and staggers as cue times.** `defer`, `due` and `wakes.ts` become a cue's start time
-     or blits' `stagger`. What wakes an unticked animation then is blits' `mix.marks` and `inert`,
-     so this waits on "Who owns the frame loop" below. Closes when `wakes.ts` and `Table.defer` are
-     gone.
-  2. **Replace and interrupt as roles.** A `cancelKey` claim becomes a blits role, and an interrupt
-     keeps velocity by handing the role over rather than `velocityUnder` and a re-cue. Where it could
+     or blits' `stagger`, and a voiceless run (a handoff, a hold) waits on a silent timer voice. What
+     wakes an unticked animation then is blits' indexed due query, being built on blits' unreleased
+     `replaces-velocity` branch (2026-11-30). Closes when `wakes.ts` and `Table.defer` are gone.
+  2. **Replace and interrupt as tags.** A `cancelKey` claim becomes a blits tag, not a role, since
+     animations under one key add where a role's members blend; an interrupt keeps velocity through
+     blits' `replaces` cue option (unreleased, blits `85f6b217`) rather than `velocityUnder` and a
+     re-cue. Where it could
      lose behavior: `onCancel` timing, and leaving the value where a cancel left it. Closes when
      `velocityUnder` is gone and `cancelByKey` stops no voice itself.
   3. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
@@ -365,12 +367,11 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
      straight path. Closes when a rotation target's lane uses blits' `angle()` or `quat()`.
 
   Closes when every arc above has.
-- **(P2) [maintainer] Who owns the frame loop.** `useVisibleRaf` (pauses when hidden, `onResume` rebases)
-  and blits' `ticker`/`loop()` (fades to rest on blur) are two answers to when frames happen. Settle it
-  together with the clock and scheduling seams. Closes when the seam table below records the call.
 - **(P2) [maintainer] Write down the weasel–blits seam.** One dated table of what lives where: motion
-  values, the clock's bounded run, scheduling, the frame loop, gesture → motion. Write it once the clock
-  spike, the springs work and the animator rebuild report. Closes when it's in `docs/`.
+  values, the clock's bounded run, scheduling, the frame loop, gesture → motion. Ruled for the frame
+  loop (2026-11-30): the host decides when frames happen (`useVisibleRaf`), and blits answers what is
+  due on each one; weasel does not use blits' `ticker`/`loop()`. Write it once the clock spike, the
+  springs work and the animator rebuild report. Closes when it's in `docs/`.
 - **(P3) A spring interrupts a key on every target, so two reflows on one animator cross.** Two
   `createReflowTransition`s sharing an animator glide a node of the same id under one `reflow:<id>`
   key; a spring retarget in one interrupts the other's glide, which stops short and keeps its override
