@@ -7,6 +7,7 @@ import { BufferUsage, TextureUsage } from './flags';
 import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
+import { checkTextureWrite, TEXEL_BYTES } from '../textureWrite';
 
 /** Something a command in the open encoder may read, which a write must not
  *  overtake: queue writes land before the encoder's commands run. */
@@ -128,7 +129,6 @@ export function createGeometry(desc: GpuGeometryDesc): WgpuGeometry {
 }
 
 const GPU_FORMATS: Readonly<Record<GpuTextureFormat, GPUTextureFormat>> = { rgba8: 'rgba8unorm', r8: 'r8unorm' };
-const BYTES: Readonly<Record<GpuTextureFormat, number>> = { rgba8: 4, r8: 1 };
 
 /** Every texture can be drawn into, for its mipmaps and for a copy of an image. */
 export const TEXTURE_USAGE = TextureUsage.TEXTURE_BINDING | TextureUsage.COPY_DST | TextureUsage.COPY_SRC
@@ -187,7 +187,7 @@ function writeRegion(host: ResourceHost, texture: WgpuTexture, x: number, y: num
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   host.device.queue.writeTexture(
     { texture: texture.gpu, origin: [x, y] }, bytes,
-    { bytesPerRow: width * BYTES[texture.format], rowsPerImage: height }, [width, height],
+    { bytesPerRow: width * TEXEL_BYTES[texture.format], rowsPerImage: height }, [width, height],
   );
 }
 
@@ -207,6 +207,7 @@ export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: Gpu
 
 export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number,
   height: number, data: ArrayBufferView): void {
+  checkTextureWrite(texture, texture.format, x, y, width, height, data);
   host.beforeWrite(texture);
   writeRegion(host, texture, x, y, width, height, data);
 }

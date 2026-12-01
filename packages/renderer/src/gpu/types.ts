@@ -276,7 +276,8 @@ export interface GpuDevice {
   createTexture(format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData): GpuTexture;
   /** Replace the whole texture's pixels. */
   writeTexture(texture: GpuTexture, data: GpuTextureData): void;
-  /** Patch `width × height` texels at `x, y` from tightly packed bytes. */
+  /** Patch `width × height` texels at `x, y` from tightly packed bytes. Throws a `RangeError` for a patch past the
+   *  texture or bytes too few for it. */
   writeSubTexture(texture: GpuTexture, x: number, y: number, width: number, height: number, data: ArrayBufferView): void;
   generateMipmaps(texture: GpuTexture): void;
   setSampling(texture: GpuTexture, sampling: Partial<GpuSampling>): void;

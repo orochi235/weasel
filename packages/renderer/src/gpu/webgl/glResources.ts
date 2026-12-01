@@ -9,6 +9,7 @@ import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
 import { mergeSampling } from '../samplingMerge';
+import { checkTextureWrite } from '../textureWrite';
 
 export interface GlBuffer extends GpuBuffer {
   readonly handle: WebGLBuffer;
@@ -214,6 +215,7 @@ export function writeSubTexture(
   gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture,
   x: number, y: number, width: number, height: number, data: ArrayBufferView,
 ): void {
+  checkTextureWrite(texture, texture.format, x, y, width, height, data);
   cache.withTexture(texture.handle, () => {
     resetUnpack(gl);
     if (texture.format === 'r8') {
