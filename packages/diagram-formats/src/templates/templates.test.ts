@@ -16,6 +16,11 @@ const sceneOf = (template: PageTemplate) => {
 };
 
 describe('page templates', () => {
+  it('miss on an id that names an Object.prototype member', () => {
+    expect(PAGE_TEMPLATES.toString).toBeUndefined();
+    expect(PAGE_TEMPLATES.constructor).toBeUndefined();
+  });
+
   it('cover every diagram type, the sequence diagram, and every chart kind', () => {
     const groups = Object.values(PAGE_TEMPLATES).map((t) => t.group);
     expect(groups.filter((g) => g === 'diagram')).toHaveLength(Object.keys(DIAGRAM_TYPES).length);
