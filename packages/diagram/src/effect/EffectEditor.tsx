@@ -151,8 +151,9 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
         return stage.id;
       }
       const pinned = ensureWireIds(pinShown(d, shown));
-      if (client && view.current) {
-        report(addStage(pinned, stage, view.current.worldAt(client.x, client.y)), 'Add stage');
+      const dropped = client ? view.current?.worldAt(client.x, client.y) : null;
+      if (dropped) {
+        report(addStage(pinned, stage, dropped), 'Add stage');
       } else {
         const boxes = stageBoxes(d, shown);
         const alone: EffectDoc = { pipeline: { ...d.pipeline, stages: [stage], wires: [], clusters: [] }, places: {} };

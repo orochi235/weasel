@@ -25,10 +25,10 @@ const IDENTITY = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 function mount(extra: Partial<DiagramViewProps>) {
   const api = createRef<DiagramViewApi>();
-  const { container } = render(
+  const { container, unmount } = render(
     <DiagramView ref={api} specs={SPECS} width={500} height={300} view={IDENTITY} onViewChange={() => {}} {...extra} />,
   );
-  return { api, canvas: container.querySelector('canvas')! };
+  return { api, canvas: container.querySelector('canvas')!, unmount };
 }
 
 const pointer = (canvas: HTMLCanvasElement, type: string, x: number, y: number) =>
@@ -127,6 +127,13 @@ describe('DiagramView editing', () => {
     const { api } = mount({ view: { x: 50, y: 20, scale: { x: 2, y: 2 } } });
     expect(api.current!.worldAt(0, 0)).toEqual({ x: 50, y: 20 });
     expect(api.current!.worldAt(50, 20)).toEqual({ x: 75, y: 30 });
+  });
+
+  it('answers no world point once the canvas is gone', () => {
+    const { api, unmount } = mount({ view: { x: 50, y: 20, scale: { x: 2, y: 2 } } });
+    const held = api.current!;
+    unmount();
+    expect(held.worldAt(10, 10)).toBeNull();
   });
 
   it('picks one at a time, Shift or not, by default', () => {

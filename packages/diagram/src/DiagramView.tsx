@@ -242,7 +242,9 @@ function useDiagramApi(
     fit: fitNow,
     live,
     worldAt: (clientX, clientY) => {
-      const [x, y] = canvasRef.current?.clientToWorld(clientX, clientY) ?? [clientX, clientY];
+      const canvas = canvasRef.current;
+      if (canvas == null) return null;
+      const [x, y] = canvas.clientToWorld(clientX, clientY);
       return { x, y };
     },
     visible: () => {
