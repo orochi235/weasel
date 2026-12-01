@@ -84,7 +84,9 @@ function writeCluster(
 ): void {
   lines.push(`${indent}subgraph ${dotId(`cluster_${c.id}`)} {`);
   const inner = `${indent}  `;
-  const filled = c.style?.fill !== undefined;
+  // A fill DOT cannot write leaves the cluster unfilled, not filled in the reader's default.
+  const fill = color(out, 'fillcolor', c.style?.fill);
+  const filled = fill !== null;
   const dash = c.style?.dash;
   const styles = [filled ? 'filled' : null, dash !== undefined && dash.length > 0 ? dashWord(out, dash) : null].filter((w) => w !== null);
   if (c.label !== undefined || inherited.label) lines.push(`${inner}label=${quoteLabel(c.label !== undefined ? [c.label] : [])};`);
@@ -95,7 +97,7 @@ function writeCluster(
   const width = penwidth(c.style?.strokeWidth);
   if (width === null && inherited.strokeWidth) lines.push(`${inner}penwidth="";`);
   if (c.style !== undefined) {
-    const set = [filled ? color(out, 'fillcolor', c.style.fill) : null, color(out, 'color', c.style.stroke), color(out, 'fontcolor', c.style.text)];
+    const set = [fill, color(out, 'color', c.style.stroke), color(out, 'fontcolor', c.style.text)];
     for (const attr of set) if (attr !== null) lines.push(`${inner}${attr};`);
   }
   if (width !== null) lines.push(`${inner}${width};`);
@@ -164,6 +166,9 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
   const placed = page.data.nodes.length > 0 && finite(page.width, page.height)
     && page.data.nodes.every((n) => finite(n.at?.x, n.at?.y, n.width, n.height));
   const node = nodeStyleIn(out);
+  const nodeFill = color(out, 'fillcolor', node.fill);
+  const nodeStyles = [nodeFill !== null || node.fill === undefined ? 'filled' : null, node.dash !== undefined && node.dash.length > 0 ? dashWord(out, node.dash) : null]
+    .filter((w) => w !== null);
   const edge = edgeStyleIn(out);
   const rankdir = page.direction === undefined ? null : getOwn(RANKDIR, page.direction) ?? null;
   const lines = [
@@ -171,8 +176,8 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
     ...(rankdir !== null ? [`  rankdir=${rankdir};`] : []),
     ...(placed ? [`  bb="0,0,${dotNumber(page.width)},${dotNumber(page.height)}";`] : []),
     `  node${attrList([
-      'shape=box', node.dash !== undefined && node.dash.length > 0 ? `style="filled,${dashWord(out, node.dash)}"` : 'style=filled',
-      color(out, 'fillcolor', node.fill), color(out, 'color', node.stroke), color(out, 'fontcolor', node.text), penwidth(node.strokeWidth),
+      'shape=box', nodeStyles.length === 0 ? null : nodeStyles.length > 1 ? `style="${nodeStyles.join(',')}"` : `style=${nodeStyles[0]}`,
+      nodeFill, color(out, 'color', node.stroke), color(out, 'fontcolor', node.text), penwidth(node.strokeWidth),
     ])};`,
     `  edge${attrList([
       color(out, 'color', edge.stroke), color(out, 'fontcolor', edge.label), penwidth(edge.width),

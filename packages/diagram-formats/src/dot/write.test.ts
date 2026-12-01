@@ -65,6 +65,13 @@ describe('writing DOT', () => {
     expect(p.data.edges[0]!.colors).toMatchObject({ stroke: '#00ff00', dash: [6, 4] });
   });
 
+  it('leaves a cluster unfilled when DOT cannot write its fill', () => {
+    const data: DiagramData = { nodes: [{ id: 'a' }], edges: [], containers: [{ id: 'c', role: 'container', members: ['a'], colors: { fill: 'var(--x)' } }] };
+    const { text, warnings } = writeDot(pageOf(data));
+    expect(warnings).toContain('DOT has no form for these colors, which were left out: var(--x).');
+    expect(text).not.toMatch(/subgraph[^}]*style=filled/);
+  });
+
   it('writes arrowheads and their absence', () => {
     const data: DiagramData = {
       nodes: [{ id: 'a' }, { id: 'b' }],
