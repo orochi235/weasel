@@ -16,7 +16,15 @@ const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
 
 /** Whether `e` is an event replay can dispatch: an object naming one of the recorded types. */
 const isRecordedEvent = (e: unknown): boolean =>
-  typeof e === 'object' && e !== null && EVENT_TYPES.has((e as { type?: unknown }).type);
+  typeof e === 'object' && e !== null && EVENT_TYPES.has((e as { type?: unknown }).type)
+  && Number.isFinite((e as { t?: unknown }).t);
+
+const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view. */
+const isSceneSnapshot = (s: unknown): boolean =>
+  s === null || (isObject(s) && (s as { version?: unknown }).version === 2
+    && isObject((s as { scene?: unknown }).scene) && isObject((s as { view?: unknown }).view));
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */
 const GZIP_MAGIC_0 = 0x1f;
@@ -122,7 +130,7 @@ function asRecording(text: string): Recording {
   if (!Array.isArray(rec.events)) throw missing('events list');
   const bad = rec.events.findIndex((e) => !isRecordedEvent(e));
   if (bad >= 0) throw new Error(`This file is not a WeaselDraw recording: its event ${bad + 1} is not a pointer, wheel or key event.`);
-  if (rec.scene === undefined || (rec.scene !== null && typeof rec.scene !== 'object')) throw missing('scene');
+  if (rec.scene === undefined || !isSceneSnapshot(rec.scene)) throw missing('scene a replay can restore');
   return { ...(json as Recording), viewport: viewportOf(rec.viewport) };
 }
 
