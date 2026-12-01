@@ -44,11 +44,11 @@ export function readManifests(root = repoRoot) {
 }
 
 const rootPaths = () =>
-  ts.parseConfigFileTextToJson('tsconfig.json', readFileSync(join(repoRoot, 'tsconfig.json'), 'utf8')).config
+  ts.parseConfigFileTextToJson('tsconfig.base.json', readFileSync(join(repoRoot, 'tsconfig.base.json'), 'utf8')).config
     .compilerOptions.paths;
 
 // What a probe reads besides the repo files its program lists: the lockfile stands for node_modules.
-const PROBE_INPUTS = ['tsconfig.json', 'package-lock.json', 'scripts/package-traits.mjs'].map((p) => join(repoRoot, p));
+const PROBE_INPUTS = ['tsconfig.json', 'tsconfig.base.json', 'package-lock.json', 'scripts/package-traits.mjs'].map((p) => join(repoRoot, p));
 
 /**
  * Typechecks one entry, named by its import specifier, without the DOM. The result is kept beside
@@ -56,7 +56,7 @@ const PROBE_INPUTS = ['tsconfig.json', 'package-lock.json', 'scripts/package-tra
  */
 async function probe(spec, paths, hashOf) {
   const entry = paths[spec]?.[0];
-  if (!entry) throw new Error(`no paths entry for ${spec} in tsconfig.json`);
+  if (!entry) throw new Error(`no paths entry for ${spec} in tsconfig.base.json`);
   const up = (p) => join('../../..', p);
   const config = join(cache, `${spec.replace(/^@weasel-js\//, '').replaceAll('/', '--')}.json`);
   const stored = config.replace(/\.json$/, '.result');
