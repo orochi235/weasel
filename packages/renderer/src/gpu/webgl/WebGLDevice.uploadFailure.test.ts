@@ -22,7 +22,7 @@ describe('WebGLDevice texture uploads that throw', () => {
   it('frees the new texture and leaves its unit empty when the first upload throws', () => {
     const { rec, gpu } = tainted(true);
     const source = { width: 1, height: 1, data: new Uint8ClampedArray(4) } as ImageData;
-    expect(() => gpu.createTexture('rgba8', SAMPLING, { source })).toThrow('tainted');
+    expect(() => gpu.createTexture('rgba8', SAMPLING, { source, premultiply: false })).toThrow('tainted');
     const made = rec.calls.find((c) => c.name === 'createTexture')!.result;
     expect(rec.calls.filter((c) => c.name === 'deleteTexture').map((c) => c.args[0])).toEqual([made]);
     expect(rec.calls.filter((c) => c.name === 'bindTexture').at(-1)!.args[1]).toBeNull();
@@ -36,7 +36,7 @@ describe('WebGLDevice texture uploads that throw', () => {
     const noPlaceholder = (): WebGLTexture => { throw new Error('every texture here samples'); };
     gpu.cache.bindTextures([a], [], noPlaceholder);
     arm();
-    expect(() => gpu.writeTexture(b, { source: { width: 1, height: 1, data: new Uint8ClampedArray(4) } as ImageData }))
+    expect(() => gpu.writeTexture(b, { source: { width: 1, height: 1, data: new Uint8ClampedArray(4) } as ImageData, premultiply: false }))
       .toThrow('tainted');
     rec.reset();
     gpu.cache.bindTextures([a], [], noPlaceholder);
