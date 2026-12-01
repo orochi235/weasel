@@ -81,13 +81,12 @@ describe('TilePyramid', () => {
 
   it('bakes the floor first, then the tiles on screen, under the tile budget', () => {
     const { pyramid, made, bake } = setup();
-    const first = pyramid.run(view(0, 0, 1), 0, bake, { ...budget, tiles: 2 });
-    expect(first.baked).toBe(2);
     const floor = planeFloor(scheme, TILE, BOUNDS).map((k) => scheme.idOf(k));
-    expect(floor).toHaveLength(1);
-    expect(made[0]!.id).toBe(floor[0]);
+    const first = pyramid.run(view(0, 0, 1), 0, bake, { ...budget, tiles: floor.length + 1 });
+    expect(first.baked).toBe(floor.length + 1);
+    expect(made.slice(0, floor.length).map((p) => p.id)).toEqual(floor);
     // Then the on-screen tile nearest the view's center.
-    expect(made[1]!.id.startsWith(`${first.level}/`)).toBe(true);
+    expect(made[floor.length]!.id.startsWith(`${first.level}/`)).toBe(true);
     expect(first.pending).toBeGreaterThan(0);
   });
 
@@ -311,7 +310,8 @@ describe('TilePyramid byte bound and the ring', () => {
     const v = view(0, 0, 1);
     const z = scheme.levelFor(v, undefined);
     const onScreen = scheme.wanted(v, z).filter((w) => !w.ring).length;
-    const { pyramid, made, bake } = setup((2 * onScreen + 1 + 4) * TILE_BYTES);
+    const floor = planeFloor(scheme, TILE, BOUNDS).length;
+    const { pyramid, made, bake } = setup((2 * onScreen + floor + 4) * TILE_BYTES);
     let last = pyramid.run(v, 0, bake, { ...budget, tiles: 100 });
     for (let f = 1; f < 30; f++) last = pyramid.run(v, f, bake, { ...budget, tiles: 100 });
     expect(last.level).toBe(z);

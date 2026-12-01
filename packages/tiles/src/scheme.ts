@@ -144,8 +144,14 @@ export function planeFloor(scheme: TileScheme<PlaneTileKey, PlaneTileView>, tile
   if (!(floorTiles >= 2)) throw new RangeError(`planeFloor: floorTiles ${floorTiles} must be at least 2: a box straddling a tile edge meets 2 a side`);
   const span = Math.max(bounds[2]! - bounds[0]!, bounds[3]! - bounds[1]!);
   if (!(span > 0) || !Number.isFinite(span)) return [];
-  // One less than the level the span fills: a box straddling tile edges takes one more a side.
-  const z = Math.min(Math.floor(Math.log2((floorTiles * tilePx) / span)) - 1, exactLevel(tilePx, bounds));
+  // The level the span fills, or one less where the box straddles tile edges and takes one more a side.
+  const fills = Math.floor(Math.log2((floorTiles * tilePx) / span));
+  const fits = (z: number) => {
+    const s = tilePx / 2 ** z;
+    for (let i = 0; i < 2; i++) if (Math.ceil(bounds[2 + i]! / s) - Math.floor(bounds[i]! / s) > floorTiles) return false;
+    return true;
+  };
+  const z = Math.min(fits(fills) ? fills : fills - 1, exactLevel(tilePx, bounds));
   // A side of no length meets no tile, so a line reaches a quarter tile past its edge, or two ulps
   // where a quarter tile would not move the coordinate.
   const box = Float64Array.from(bounds);

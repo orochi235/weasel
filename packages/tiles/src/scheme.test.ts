@@ -37,6 +37,14 @@ describe('planeFloor floorTiles', () => {
   });
 });
 
+describe('planeFloor aligned boxes', () => {
+  it('takes the level the span fills when the box meets no more than floorTiles a side there', () => {
+    const keys = planeFloor(createPlaneScheme(512), 512, [0, 0, 512, 512], 2);
+    expect(keys).toHaveLength(4);
+    expect(keys.every((k) => k.z === 1)).toBe(true);
+  });
+});
+
 describe('planeFloor far from the origin', () => {
   it('holds a line of no width at a large coordinate in at most floorTiles a side', () => {
     const scheme = createPlaneScheme(512);
