@@ -9,12 +9,15 @@ import { resolveCorners } from './corners';
  * lie on the curve. Corner shapes are bounded as they are drawn, expanded. Empty paths (no commands) return a zero-size rect anchored at the origin.
  */
 export function boundsOfPath(path: Path): RectPath {
+  return drawnBoundsOf(path) ?? { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
+}
+
+/** `boundsOfPath`, or `null` for a path that draws no point. */
+export function drawnBoundsOf(path: Path): RectPath | null {
   if (path.kind === 'rect') return path;
 
   const { commands, coords } = resolveCorners(path);
-  if (commands.length === 0) {
-    return { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
-  }
+  if (commands.length === 0) return null;
 
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   let seen = false;
@@ -61,7 +64,7 @@ export function boundsOfPath(path: Path): RectPath {
     }
   });
 
-  if (!seen) return { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
+  if (!seen) return null;
   return {
     kind: 'rect', x: minX + (path.origin?.x ?? 0), y: minY + (path.origin?.y ?? 0),
     width: maxX - minX, height: maxY - minY,

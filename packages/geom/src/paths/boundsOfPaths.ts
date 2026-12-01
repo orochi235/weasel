@@ -4,10 +4,10 @@
  * `unionBounds` for the rect-only model.
  */
 
-import { boundsOfPath } from './bounds';
+import { drawnBoundsOf } from './bounds';
 import type { Path, RectPath } from '../path';
 
-/** AABB envelope over a set of `Path` instances; returns `null` for empty input. */
+/** AABB envelope over a set of `Path` instances, skipping any that draw nothing; `null` when none draws. */
 export function boundsOfPaths(paths: Iterable<Path>): RectPath | null {
   let minX = Infinity;
   let minY = Infinity;
@@ -15,8 +15,9 @@ export function boundsOfPaths(paths: Iterable<Path>): RectPath | null {
   let maxY = -Infinity;
   let any = false;
   for (const p of paths) {
+    const b = drawnBoundsOf(p);
+    if (!b) continue;
     any = true;
-    const b = boundsOfPath(p);
     if (b.x < minX) minX = b.x;
     if (b.y < minY) minY = b.y;
     const right = b.x + b.width;

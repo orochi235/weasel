@@ -7,6 +7,12 @@ describe('boundsOfPaths', () => {
     expect(boundsOfPaths([])).toBeNull();
   });
 
+  it('skips a path that draws nothing, and is null when no path draws', () => {
+    const empty = polygonFromPoints([]);
+    expect(boundsOfPaths([empty, rectPath(10000, 10000, 5, 5)])).toEqual({ kind: 'rect', x: 10000, y: 10000, width: 5, height: 5 });
+    expect(boundsOfPaths([empty])).toBeNull();
+  });
+
   it('returns the rect itself for a single RectPath input', () => {
     const r = rectPath(10, 20, 30, 40);
     expect(boundsOfPaths([r])).toEqual({ kind: 'rect', x: 10, y: 20, width: 30, height: 40 });
