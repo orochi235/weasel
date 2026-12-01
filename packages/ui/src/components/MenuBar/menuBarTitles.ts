@@ -1,4 +1,4 @@
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { applyPrefConditions, isPrefLeaf, prefJudge, type PrefGroup } from '@weasel-js/prefs';
 import { accessLetter } from '@weasel-js/menu';
 
@@ -38,11 +38,27 @@ export function menuBarTitles(schema: PrefGroup): MenuBarPart[] {
 }
 
 /** The titles and runs a menu bar draws as its conditions leave it, read as `Bar` reads them: a title whose
- *  `showIf` fails is left out, and the keys of those whose `enableIf` fails are in `disabled`. */
+ *  `showIf` fails is left out, and the keys of those whose `enableIf` fails are in `disabled`. Each run keeps its
+ *  place and key from the whole schema, so hiding an entry or a title between runs never re-keys one. */
 export function shownMenuBar(
   schema: PrefGroup, read: (path: string) => unknown, over?: PrefGroup,
 ): { titles: MenuBarPart[]; disabled: ReadonlySet<string> } {
-  menuBarTitles(schema);
+  const parts = menuBarTitles(schema);
   const { shown, disabled } = applyPrefConditions(schema, prefJudge(schema, read, undefined, over), { keepEmpty: true });
-  return { titles: shown ? menuBarTitles(shown) : [], disabled };
+  if (!shown) return { titles: [], disabled };
+  const titles: MenuBarPart[] = [];
+  for (const part of parts) {
+    if (part.kind === 'menu') {
+      const group = getOwn(shown.children, part.key);
+      if (group && !isPrefLeaf(group)) titles.push({ ...part, group });
+      continue;
+    }
+    const children: PrefGroup['children'] = {};
+    for (const key of Object.keys(part.schema.children)) {
+      const child = getOwn(shown.children, key);
+      if (child) setOwn(children, key, child);
+    }
+    if (Object.keys(children).length > 0) titles.push({ ...part, schema: { name: '', children } });
+  }
+  return { titles, disabled };
 }

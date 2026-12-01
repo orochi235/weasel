@@ -403,6 +403,25 @@ describe('MenuBar conditions', () => {
     expect(document.activeElement).toBe(before);
   });
 
+  it('keeps a run of non-menu entries mounted when its first entry is hidden or a menu between runs is', () => {
+    const schema = pref.group('', {
+      snap: { ...pref.boolean('Snap', false), showIf: { path: 'on' } },
+      on: pref.boolean('On', false),
+      zoom: pref.number('Zoom', 100),
+      file: { ...pref.group('File', { new: pref.action('file.new') }, { as: 'menu' }), showIf: { path: 'on' } },
+      grid: pref.boolean('Grid', false),
+    });
+    const tree = (on: boolean) => <ActionsProvider><MenuBar schema={schema} values={{ on }} /></ActionsProvider>;
+    const { rerender } = render(tree(true));
+    const runs = () => [...screen.getByRole('menubar').parentElement!.children].slice(1);
+    const [first, second] = runs();
+    expect(second).toBeDefined();
+    rerender(tree(false));
+    const now = runs();
+    expect(now[0]).toBe(first);
+    expect(now).toContain(second);
+  });
+
   const MIXED: PrefGroup = pref.group('', {
     on: pref.boolean('On', false),
     file: { ...pref.group('File', { new: pref.action('file.new') }, { as: 'menu' }) },
