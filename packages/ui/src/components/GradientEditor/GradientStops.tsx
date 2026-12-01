@@ -109,6 +109,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     // The track lerps between samples in sRGB whatever the gradient does,
     // so a hue arc needs more of them to not read as a straight line.
     samples: space === 'rgb' ? 32 : 64,
+    breaks: stops.map((stop) => stop.offset),
   });
 
   return (

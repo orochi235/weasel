@@ -147,3 +147,16 @@ it('strokes a line shape the slider lies along as a band, not a box-wide CSS ram
   const c = render(<svg>{paintGradientTrack({ gradient: () => '#888', samples: 2 })(line)}</svg>).container;
   expect(c.querySelectorAll('linearGradient')).toHaveLength(2);
 });
+
+it('draws a jump at a break as a hard edge, straight and along a shape', () => {
+  const jump = (t: number) => (t < 0.3 ? '#f00' : '#00f');
+  const renderTrack = paintGradientTrack({ gradient: jump, samples: 2, breaks: [0.3] });
+  const bg = (renderTrack(ctx) as ReactElement<{ style: CSSProperties }>).props.style.background as string;
+  expect(bg).toContain('#f00 30.0%, #00f 30.0%');
+  const line: TrackCtx = { ...ctx, shape: trackRun(lineShape({ x: 0, y: 12 }, { x: 200, y: 12 })), along: true };
+  const c = render(<svg>{renderTrack(line)}</svg>).container;
+  const ramps = [...c.querySelectorAll('linearGradient')].map((g) => [...g.querySelectorAll('stop')].map((s) => s.getAttribute('stop-color')));
+  expect(ramps).toContainEqual(['#f00', '#f00']);
+  expect(ramps).toContainEqual(['#00f', '#00f']);
+  expect(ramps).not.toContainEqual(['#f00', '#00f']);
+});
