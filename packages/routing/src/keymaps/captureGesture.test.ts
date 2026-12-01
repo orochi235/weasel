@@ -219,4 +219,13 @@ describe('captureGesture', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
     expect(await got).toEqual({ kind: 'click' });
   });
+
+  it('waits past the autorepeat of a key held down before it began', async () => {
+    const got = captureGesture(window, { kinds: ['key'] });
+    const repeat = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, cancelable: true });
+    window.dispatchEvent(repeat);
+    expect(repeat.defaultPrevented).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', cancelable: true }));
+    expect(await got).toEqual(key('b'));
+  });
 });

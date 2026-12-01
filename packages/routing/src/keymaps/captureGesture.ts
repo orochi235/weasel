@@ -33,8 +33,9 @@ const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', '
  * press is told a click or a drag by the dispatcher's own recognizer, at its
  * drag threshold, and a middle or secondary drag keeps its `button`; a click
  * is held back for a double click only when both are asked for, and a key
- * pressed meanwhile, Escape included, settles on it. A bare modifier key is waited past. Escape,
- * or an abort, resolves `null`. What it takes is `preventDefault`ed and
+ * pressed meanwhile, Escape included, settles on it. A bare modifier key, and
+ * the autorepeat of a key held from before, are waited past. Escape, or an
+ * abort, resolves `null`. What it takes is `preventDefault`ed and
  * stopped, the click a browser follows a press with included, and the rest of
  * a press still held when it settles, so nothing else acts on it. The pointer
  * is left alone when no pointer kind is asked for, and keys other than Escape
@@ -70,6 +71,8 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
     opts.signal?.addEventListener('abort', onAbort);
     listen('keydown', (e) => {
       const k = e as KeyboardEvent;
+      // An autorepeat continues a press made before the capture began; taken, so it repeats nothing on the page.
+      if (k.repeat) { if (keyKind) take(k); return; }
       if (MODIFIER_KEYS.has(k.key)) return;
       // A click waiting out the double-click window came first; the key is not the capture's.
       if (capture?.flush()) return;
