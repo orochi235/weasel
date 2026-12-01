@@ -62,11 +62,12 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const resolve = useBarMenuResolver();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const bar = useRef<HTMLDivElement>(null);
+  const panels = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const seq = useRef(0);
   const openedNow = useLatest(opened);
-  const focus = useMenuBarFocus(bar, opened?.menu != null);
+  const focus = useMenuBarFocus(bar, panels, opened?.menu != null);
   const idBase = useId();
   const titleId = (key: string) => `${idBase}-${encodeURIComponent(key)}`;
   const { anchor, target } = useMenuPortal();
@@ -160,15 +161,17 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
         ))}
       </div>
       {opened?.menu && target && createPortal(
-        <OpenPanels
-          key={opened.menu.seq}
-          open={opened.menu}
-          close={close}
-          labelledBy={titleId(opened.key)}
-          inside={inside}
-          onEdge={(dir) => { const to = neighbor(opened.key, dir); if (to !== opened.key) show(to, 'keyboard'); }}
-          releaseRuns={opened.release}
-        />,
+        <div ref={panels} className={s.panels}>
+          <OpenPanels
+            key={opened.menu.seq}
+            open={opened.menu}
+            close={close}
+            labelledBy={titleId(opened.key)}
+            inside={inside}
+            onEdge={(dir) => { const to = neighbor(opened.key, dir); if (to !== opened.key) show(to, 'keyboard'); }}
+            releaseRuns={opened.release}
+          />
+        </div>,
         target,
       )}
     </MenuBarHandleContext.Provider>

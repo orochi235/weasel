@@ -232,6 +232,22 @@ describe('MenuBar', () => {
     expect(document.activeElement).toBe(before);
   });
 
+  it('gives focus back to an app’s own menu that had it, which is not one of the bar’s', () => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <div role="menu" tabIndex={-1} aria-label="App menu" />
+        <MenuBar schema={SCHEMA} />
+      </ActionsProvider>,
+    );
+    const app = screen.getByRole('menu', { name: 'App menu' });
+    const file = screen.getByRole('menuitem', { name: 'File' });
+    act(() => app.focus());
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'Escape' });
+    expect(document.activeElement).toBe(app);
+  });
+
   it('gives focus back to where it was after a menu opened by press is escaped twice', () => {
     const { file } = setup();
     const before = screen.getByRole('button', { name: 'Before' });

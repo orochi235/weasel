@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type FocusEvent } from 'react';
 
+/** An element held by a ref: the menubar, or the wrapper its menus' panels portal into. */
+type Holder = { readonly current: HTMLElement | null };
+
 /**
  * Where focus goes as a menu bar is entered and left. What had focus before the bar is remembered when a title
  * takes focus from outside or a menu opens with focus outside, and is given back when the bar is left: on Escape
  * from a title with no menu open, and when a menu closes any way but Escape, which lands on its title instead.
  * `open` says a menu is open, so one gone with focus inside it, closed by no `close`, still hands focus back.
  */
-export function useMenuBarFocus(bar: { readonly current: HTMLElement | null }, open: boolean) {
+export function useMenuBarFocus(bar: Holder, panels: Holder, open: boolean) {
   const returnTo = useRef<HTMLElement | null>(null);
   // True only while an Escape keydown is being handled; read when a menu closes.
   const escaped = useRef(false);
@@ -27,17 +30,18 @@ export function useMenuBarFocus(bar: { readonly current: HTMLElement | null }, o
   }, []);
 
   // Reads only refs, so it is built once and its functions are stable.
-  const moves = useMemo(() => focusMoves(bar, returnTo, escaped), [bar]);
+  const moves = useMemo(() => focusMoves(bar, panels, returnTo, escaped), [bar, panels]);
   useFocusBackOnClose(open, moves.leave);
   return moves;
 }
 
 function focusMoves(
-  bar: { readonly current: HTMLElement | null },
+  bar: Holder,
+  panels: Holder,
   returnTo: { current: HTMLElement | null },
   escaped: { readonly current: boolean },
 ) {
-  const outside = (el: Element) => !bar.current?.contains(el) && !el.closest('[role="menu"]');
+  const outside = (el: Element) => !bar.current?.contains(el) && !panels.current?.contains(el);
   const remember = (el: Element | null) => {
     returnTo.current = el instanceof HTMLElement && el !== document.body ? el : null;
   };
@@ -65,7 +69,7 @@ function focusMoves(
     /** A menu has closed: if focus was in it, Escape puts it on the title and anything else leaves the bar. */
     closed: (title: HTMLElement | undefined) => {
       const el = document.activeElement;
-      if (!el?.closest('[role="menu"]')) return;
+      if (!el || !panels.current?.contains(el)) return;
       if (escaped.current) title?.focus();
       else leave(el instanceof HTMLElement ? el : null);
     },
