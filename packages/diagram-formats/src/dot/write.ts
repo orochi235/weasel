@@ -87,24 +87,23 @@ function writeCluster(
   // A fill DOT cannot write leaves the cluster unfilled, not filled in the reader's default.
   const fill = color(out, 'fillcolor', c.style?.fill);
   const filled = fill !== null;
+  const stroke = color(out, 'color', c.style?.stroke);
+  const text = color(out, 'fontcolor', c.style?.text);
   const dash = c.style?.dash;
   const styles = [filled ? 'filled' : null, dash !== undefined && dash.length > 0 ? dashWord(out, dash) : null].filter((w) => w !== null);
   if (c.label !== undefined || inherited.label) lines.push(`${inner}label=${quoteLabel(c.label !== undefined ? [c.label] : [])};`);
   if (styles.length > 0) lines.push(`${inner}style=${styles.length > 1 ? `"${styles.join(',')}"` : styles[0]};`);
   else if (inherited.styled) lines.push(`${inner}style="";`);
-  if (c.style?.stroke === undefined && inherited.stroke) lines.push(`${inner}color="";`);
-  if (c.style?.text === undefined && inherited.text) lines.push(`${inner}fontcolor="";`);
+  if (stroke === null && inherited.stroke) lines.push(`${inner}color="";`);
+  if (text === null && inherited.text) lines.push(`${inner}fontcolor="";`);
   const width = penwidth(c.style?.strokeWidth);
   if (width === null && inherited.strokeWidth) lines.push(`${inner}penwidth="";`);
-  if (c.style !== undefined) {
-    const set = [fill, color(out, 'color', c.style.stroke), color(out, 'fontcolor', c.style.text)];
-    for (const attr of set) if (attr !== null) lines.push(`${inner}${attr};`);
-  }
+  for (const attr of [fill, stroke, text]) if (attr !== null) lines.push(`${inner}${attr};`);
   if (width !== null) lines.push(`${inner}${width};`);
   for (const id of c.nodes) lines.push(`${inner}${dotId(id)}${nodeAttrs(out, out.byId.get(id)!, placed)};`);
   for (const child of c.clusters) writeCluster(out, child, placed, inner, lines, {
     label: inherited.label || c.label !== undefined, styled: inherited.styled || styles.length > 0,
-    stroke: inherited.stroke || c.style?.stroke !== undefined, text: inherited.text || c.style?.text !== undefined,
+    stroke: inherited.stroke || stroke !== null, text: inherited.text || text !== null,
     strokeWidth: inherited.strokeWidth || width !== null,
   });
   lines.push(`${indent}}`);
