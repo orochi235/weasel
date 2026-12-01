@@ -4589,3 +4589,6 @@ Calls the lanes made without a ruling:
 - 2026-12-01 (the fixer's call): a `GradientEditor` holding its own selection keeps the selected stop's index when
   `value` changes, since it cannot tell another document's gradient from an undo of its own edit. A host that shows
   one editor for one document after another gives it a `key` per document, or owns `selectedStop`.
+- 2026-12-01 (the fixer's call): a `GradientHandles` or `MeshHandles` edit that sent `onInput` and then changed
+  nothing (a drag released where it began, a key step the value refused) ends as a cancel: `onInput` hears the
+  value it began from and `onCancel` follows, so a caller that opened something on `onInput` closes it.

@@ -289,6 +289,33 @@ describe('GradientHandles edits', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  const linear: GradientPaint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, stops: STOPS, units: 'local' };
+
+  it('cancels a previewed drag released where it began, rather than ending it with no word', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} onCancel={onCancel} width={400} height={300} />);
+    const handle = press('Gradient end');
+    fireEvent.pointerMove(handle, { clientX: 200, clientY: 60, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
+  });
+
+  it('cancels a press that previewed without moving the handle', () => {
+    const onInput = vi.fn();
+    const onCancel = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} onCancel={onCancel} width={400} height={300} />);
+    const handle = press('Gradient end');
+    fireEvent.pointerMove(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    expect(onInput).toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('lets a radius be dragged below one gradient unit', () => {
     const onChange = vi.fn();
     const small: GradientPaint = { ...radial, center: { x: 0, y: 0 }, radius: 0.4 };
