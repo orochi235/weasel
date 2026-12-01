@@ -14,17 +14,17 @@ describe('an onCancel that reaches back into the table', () => {
   it('eases back under its own cancelKey without retiring itself again', () => {
     const animator = mountAnimator();
     const onCancel = vi.fn(() => {
-      animator.tween<number>({ cancelKey: 'k', from: 1, to: 0, duration: 100 });
+      animator.tween<number>({ cancelKey: 'k', from: 1, to: 0, ms: 100, onTick: () => {} });
     });
-    animator.tween<number>({ cancelKey: 'k', from: 0, to: 1, duration: 100, onCancel });
-    animator.tween<number>({ cancelKey: 'k', from: 0, to: 2, duration: 100 });
+    animator.tween<number>({ cancelKey: 'k', from: 0, to: 1, ms: 100, onTick: () => {}, onCancel });
+    animator.tween<number>({ cancelKey: 'k', from: 0, to: 2, ms: 100, onTick: () => {} });
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('cancels itself from its onCancel once', () => {
     const animator = mountAnimator();
     const onCancel = vi.fn(() => handle.cancel());
-    const handle: AnimationHandle = animator.tween<number>({ from: 0, to: 1, duration: 100, onCancel });
+    const handle: AnimationHandle = animator.tween<number>({ from: 0, to: 1, ms: 100, onTick: () => {}, onCancel });
     handle.cancel();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(animator.isActive()).toBe(false);
@@ -33,7 +33,7 @@ describe('an onCancel that reaches back into the table', () => {
   it('calls cancelAll from its onCancel once', () => {
     const animator = mountAnimator();
     const onCancel = vi.fn(() => animator.cancelAll());
-    animator.tween<number>({ from: 0, to: 1, duration: 100, onCancel });
+    animator.tween<number>({ from: 0, to: 1, ms: 100, onTick: () => {}, onCancel });
     animator.cancelAll();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(animator.isActive()).toBe(false);
