@@ -107,7 +107,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const handle = useMemo(() => barHandle(bar, (key) => showNow.current(key, 'keyboard')), [showNow]);
 
   const onTitleKey = (e: KeyboardEvent<HTMLButtonElement>, key: string) => {
-    const to = rovingTarget(menus.findIndex((m) => m.key === key), e.key, menus.map(() => true), 'horizontal', inlineDirection(e.currentTarget));
+    const to = rovingTarget(menus.findIndex((m) => m.key === key), e.key, menus.map((m) => !disabled.has(m.key)), 'horizontal', inlineDirection(e.currentTarget));
     if (to !== null) {
       const next = menus[to]!.key;
       setActive(next);

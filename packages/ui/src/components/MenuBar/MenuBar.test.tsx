@@ -357,6 +357,14 @@ describe('MenuBar conditions', () => {
     return file;
   };
 
+  it('steps past a disabled title with the arrow keys, as Left and Right from an open menu do', () => {
+    const file = openFile();
+    fireEvent.pointerDown(file);
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'View' }));
+  });
+
   it('closes an open menu when a disabled title is pressed', () => {
     const file = openFile();
     fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Edit' }));
