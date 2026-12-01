@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { type Action, actionBindings, actionItems, checkEnabled, createActionDeps, type DepRegistry, eligibleNow, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
+import { type Action, actionBindings, actionItems, checkEnabled, createActionDeps, type DepRegistry, eligibleNow, useActionsRegistry, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
+import { overriddenBindings } from '@weasel-js/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';
 import { DRAW_PREFERENCES_COMMAND } from '../appCommands/actions';
@@ -66,6 +67,8 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
   };
   const actionsList = useRegisteredActions();
   const depReg = useOptionalDepRegistry();
+  // The overrides in force, so tool rows read the bindings the action rows (overridden by the registry) do.
+  const bindingOverrides = useActionsRegistry()?.bindingOverrides();
   const actionsByID = useMemo(() => new Map<string, unknown>(actionsList.map((a) => [a.id, a])), [actionsList]);
 
   const toolEntries: readonly ToolEntry[] = useMemo(() => {
@@ -74,7 +77,10 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     if (!tools) return [];
     // Registry and ambient slots both — ambient holds resize / rotate / wheel-zoom.
     return slottedTools(tools)
-      .map(({ slot, tool: t }): ToolEntry => {
+      .map(({ slot, tool: declared }): ToolEntry => {
+        const t = bindingOverrides?.size
+          ? { ...declared, bindings: overriddenBindings(declared.bindings ?? [], declared.id, bindingOverrides) }
+          : declared;
         const def = t.def as ToolDef | undefined;
         const callbacks = def ? collectToolCallbacks(def) : [];
         const declaredRoutes = collectDeclaredRoutes(def, t.bindings, callbacks, actionsByID);
@@ -108,7 +114,7 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
           callbacks,
         };
       });
-  }, [toolsRegistrySig, actionsByID]);
+  }, [toolsRegistrySig, actionsByID, bindingOverrides]);
 
   const actionEntries: readonly ActionEntry[] = useMemo(() => actionsList.map((a): ActionEntry => ({
     kind: 'action',
