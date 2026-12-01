@@ -247,4 +247,12 @@ describe('captureGesture', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'я', code: 'KeyZ', ctrlKey: true, cancelable: true }));
     expect(await cyrillic).toEqual(key('Mod+Z'));
   });
+
+  it('captures a character AltGr typed without the Ctrl and Alt it reports', async () => {
+    const got = captureGesture(window, { kinds: ['key'], apple: false });
+    const e = new KeyboardEvent('keydown', { key: '@', code: 'KeyQ', ctrlKey: true, altKey: true, cancelable: true });
+    Object.defineProperty(e, 'getModifierState', { value: (k: string) => k === 'AltGraph' });
+    window.dispatchEvent(e);
+    expect(await got).toEqual(key('@'));
+  });
 });
