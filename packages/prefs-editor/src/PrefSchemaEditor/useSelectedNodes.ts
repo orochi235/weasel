@@ -6,12 +6,16 @@ import { nodeAt, valuePathsAt, type SchemaNode, type SchemaRoot } from '@weasel-
 
 /** The nodes at `targets` in `schema`, and what a reference set on them may name. */
 export function useSelectedNodes(schema: SchemaRoot, targets: ReadonlyArray<string | null>, over: SchemaRoot | undefined) {
-  const nodes = useMemo(
-    () => targets.map((p) => nodeAt(schema, p)).filter((n): n is SchemaNode => n !== undefined),
+  const found = useMemo(
+    () => targets.flatMap((p): Array<[string | null, SchemaNode]> => {
+      const n = nodeAt(schema, p);
+      return n === undefined ? [] : [[p, n]];
+    }),
     [schema, targets],
   );
+  const nodes = useMemo(() => found.map(([, n]) => n), [found]);
   // What the selected nodes hold themselves, which none of them is shown or enabled by.
-  const ownPaths = useMemo(() => targets.flatMap((p, i) => (nodes[i] ? valuePathsAt(schema, p, nodes[i]) : [])), [schema, targets, nodes]);
+  const ownPaths = useMemo(() => found.flatMap(([p, n]) => valuePathsAt(schema, p, n)), [schema, found]);
   // The fields of the schema a reference names into, by its own path rule: a layout's pointers name its dialog's.
   const fields = useMemo(() => {
     const all = prefFieldChoices(over ?? schema);
