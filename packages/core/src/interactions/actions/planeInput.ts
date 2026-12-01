@@ -344,7 +344,7 @@ function insertExtrasFromPlane(shape: string, extras: unknown, m: PlaneMap): unk
   const r = (v: unknown) => (typeof v === 'number' ? v / ((m.scale.x + m.scale.y) / 2) : v);
   const out: Record<string, unknown> = { ...e };
   for (const key of keys.points) if (e[key]) out[key] = pt(e[key]);
-  for (const key of keys.radii) if (key in e) out[key] = r(e[key]);
+  for (const key of keys.radii) if (Object.hasOwn(e, key)) out[key] = r(e[key]);
   if (shape === 'pencil' && Array.isArray(e['samples'])) {
     out['samples'] = (e['samples'] as DragSample[]).map((s) => ({ ...s, ...pt(s) }));
   }
