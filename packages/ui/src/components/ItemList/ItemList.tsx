@@ -125,7 +125,7 @@ export interface ItemListProps extends HoldProps, ItemListCutProps {
 export const ItemList = forwardRef(function ItemList(
   {
     rows, empty, className, selectionMode, onAction, onNudge, onSelectRange, dropIndex, overlay,
-    containerProps, ghost, cuts, onCutsChange, renderGroup, cutLabel, minGroup, axis = 'y', ...own
+    containerProps, ghost, cuts, onCutsChange, renderGroup, cutLabel, cutBusy, minGroup, axis = 'y', ...own
   }: ItemListProps,
   ref: Ref<HTMLDivElement>,
 ) {
@@ -154,7 +154,7 @@ export const ItemList = forwardRef(function ItemList(
   });
 
   const listCuts = useListCuts({
-    ids: rows.map((r) => r.id), cuts, onCutsChange, renderGroup, cutLabel, minGroup, axis,
+    ids: rows.map((r) => r.id), cuts, onCutsChange, renderGroup, cutLabel, cutBusy, minGroup, axis,
     rootRef: root, movable: !hold.refuses, reachable: hold.access.reachable, held: rowHold(hold),
     rowEl: (id) => input.nav.els.current.get(id), focusRow: (id) => input.nav.focus(id),
   });

@@ -25,6 +25,9 @@ export interface ItemListCutProps {
   renderGroup?(group: CutGroup): ReactNode;
   /** Text drawn over the cut above `group`, which also names the cut to assistive tech. */
   cutLabel?(group: CutGroup): string | undefined;
+  /** The cut above `group` waits on a change, such as a move the app has yet to confirm: it draws a spinner beside its
+   *  label and reads as busy. */
+  cutBusy?(group: CutGroup): boolean;
   /** The fewest rows a group may hold: a dragged cut stops short of it, and Mod+Enter refuses a cut under it. Default 1. */
   minGroup?: number;
   /** Which way the rows run. `x` lays them in a row, moves between them with Left and Right, and stands each cut
@@ -105,6 +108,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
           range={range}
           axis={axis}
           label={cutLabel?.(group)}
+          busy={o.cutBusy?.(group)}
           editable={editable}
           reachable={editable && o.reachable}
           movable={editable && o.movable}

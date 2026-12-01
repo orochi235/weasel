@@ -1,0 +1,16 @@
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: wzl-spin 0.7s linear infinite;
+}
+
+@keyframes wzl-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

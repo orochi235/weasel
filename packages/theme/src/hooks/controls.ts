@@ -205,4 +205,23 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     value: 'var(--wzl-font-weight-medium)',
     description: 'Font weight of a Button’s label below the container that sets it.',
   },
+  {
+    name: 'cut-color',
+    type: 'color',
+    value: 'var(--wzl-fg-subtle)',
+    description: 'Color of an ItemList cut’s line and label. Unset, the subtle text color for the line and the muted one for the label, each the muted one under the pointer or in a drag.',
+    varies: true,
+  },
+  {
+    name: 'cut-thickness',
+    type: 'dimension',
+    value: '1px',
+    description: 'Thickness of an ItemList cut’s line.',
+  },
+  {
+    name: 'cut-weight',
+    type: 'fontWeight',
+    value: 'inherit',
+    description: 'Font weight of an ItemList cut’s label. Unset, the list’s own.',
+  },
 ];

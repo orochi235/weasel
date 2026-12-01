@@ -30,6 +30,7 @@ export * from './components/Disabled';
 export * from './components/Disclosure';
 export * from './components/DragGhost';
 export * from './components/DragGrip';
+export * from './components/Spinner';
 export * from './components/EasingPicker';
 export * from './components/EffectList';
 export * from './components/Field';
