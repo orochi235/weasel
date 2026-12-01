@@ -130,20 +130,32 @@ export interface ContainerLayout {
 /** The inset a fitted container keeps around what it holds: its header, and `pad` all round. */
 export const fittedInset = (pad: number): ClusterInset => ({ top: CONTAINER_HEADER.size + pad, right: pad, bottom: pad, left: pad });
 
-/** A pool's lane sizes along its stack, the lanes giving none sharing what the box leaves. */
+/** A pool's lane sizes along its stack, the lanes giving none sharing what the box leaves. The last
+ *  lane takes up any room left over; lanes that need more than `along` overrun it, and
+ *  {@link poolBoxFor} grows the box to hold them. */
 export function laneSizes(lanes: readonly DataRegion[], along: number | undefined): number[] {
   if (along === undefined) return lanes.map((l) => Math.max(MIN_LANE_SIZE, l.size ?? DEFAULT_LANE_SIZE));
   const given = lanes.reduce((s, l) => s + (l.size ?? 0), 0);
   const unsized = lanes.filter((l) => l.size === undefined).length;
   const share = unsized === 0 ? 0 : (along - given) / unsized;
   const sizes = lanes.map((l) => Math.max(MIN_LANE_SIZE, l.size ?? share));
-  if (sizes.length > 0) sizes[sizes.length - 1] = Math.max(MIN_LANE_SIZE, sizes[sizes.length - 1]! + along - sizes.reduce((s, n) => s + n, 0));
+  const left = along - sizes.reduce((s, n) => s + n, 0);
+  if (sizes.length > 0 && left > 0) sizes[sizes.length - 1] = sizes[sizes.length - 1]! + left;
   return sizes;
+}
+
+/** A pool's `box`, grown along its stack to hold its lanes, and their sizes in it. */
+export function poolBoxFor(r: DataRegion, lanes: readonly DataRegion[], box: Rect): { box: Rect; sizes: number[] } {
+  const along = r.axis === 'y' ? box.height : box.width;
+  const sizes = laneSizes(lanes, r.box === undefined ? undefined : along);
+  const total = sizes.reduce((s, n) => s + n, 0);
+  if (total <= along) return { box, sizes };
+  return { box: r.axis === 'y' ? { ...box, height: total } : { ...box, width: total }, sizes };
 }
 
 /** The box a boxed region starts at: its own, or a default size at `seed`. */
 function startBox(r: DataRegion, lanes: readonly DataRegion[], seed: Vec2): Rect {
-  if (r.box !== undefined) return r.box;
+  if (r.box !== undefined) return r.role === 'pool' ? poolBoxFor(r, lanes, r.box).box : r.box;
   if (r.role !== 'pool') return { ...seed, ...EMPTY_CONTAINER };
   const along = Math.max(MIN_LANE_SIZE, laneSizes(lanes, undefined).reduce((s, n) => s + n, 0));
   return r.axis === 'y'
