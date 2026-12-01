@@ -111,7 +111,7 @@ export class GlProgram implements GpuProgram {
   ready(): boolean {
     if (this.pending === null) return true;
     const status = this.host.completionStatus;
-    // A lost context, or a restored one the extension is not enabled on again, answers null: `finish` knows both.
+    // A lost context answers null, which `finish` knows.
     if (status !== null && this.host.gl.getProgramParameter(this.handle!, status) === false) return false;
     this.finish();
     return true;

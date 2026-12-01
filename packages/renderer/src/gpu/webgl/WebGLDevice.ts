@@ -22,17 +22,14 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   private renderers = 0;
 
   readonly limits: GpuLimits;
-  readonly completionStatus: number | null;
-  readonly compilesInBackground: boolean;
+  private parallel: number | null;
 
   constructor(readonly gl: WebGL2RenderingContext) {
     this.cache = new GlCache(gl);
-    // A stub that cannot answer compiles in the foreground.
-    const parallel = typeof gl.getExtension === 'function'
-      ? gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null
-      : null;
-    this.completionStatus = typeof parallel?.COMPLETION_STATUS_KHR === 'number' ? parallel.COMPLETION_STATUS_KHR : null;
-    this.compilesInBackground = this.completionStatus !== null;
+    this.parallel = completionStatusOf(gl);
+    // A restored context keeps this object but has every extension disabled again.
+    const canvas = gl.canvas as Partial<EventTarget> | undefined;
+    canvas?.addEventListener?.('webglcontextrestored', () => { this.parallel = completionStatusOf(gl); });
     this.limits = {
       get maxTextureSize(): number | undefined {
         const reported: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -52,6 +49,14 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         return attrs ? attrs.stencil : undefined;
       },
     };
+  }
+
+  get completionStatus(): number | null {
+    return this.parallel;
+  }
+
+  get compilesInBackground(): boolean {
+    return this.parallel !== null;
   }
 
   isContextLost(): boolean {
@@ -274,6 +279,15 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     readRgba(gl, rect, bytes);
     return bytes;
   };
+}
+
+/** `KHR_parallel_shader_compile`'s `COMPLETION_STATUS_KHR`, enabling the extension, or `null` where `gl` lacks it. */
+function completionStatusOf(gl: WebGL2RenderingContext): number | null {
+  // A stub that cannot answer compiles in the foreground.
+  const parallel = typeof gl.getExtension === 'function'
+    ? gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null
+    : null;
+  return typeof parallel?.COMPLETION_STATUS_KHR === 'number' ? parallel.COMPLETION_STATUS_KHR : null;
 }
 
 /** The one device over `gl`: renderers sharing a context share what it
