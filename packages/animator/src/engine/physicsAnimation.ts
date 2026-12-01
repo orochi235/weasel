@@ -45,6 +45,11 @@ export function startPhysics<T>(
     if (axesOf(v)?.shape !== axes.shape) throw new Error(`${kind}: ${what} is not the same shape as \`from\``);
     return axes.to(v);
   };
+  // Nothing pulls a spring with no stiffness to `to`, so it would tick forever and never end.
+  const reachable = (what: string): void => {
+    if (stiffness === 0) throw new Error(`${kind}: ${what} needs stiffness above 0 to reach it`);
+  };
+  if (o.to != null) reachable('`to`');
   const restThreshold = o.restThreshold ?? 0.01;
   let target: { value: T; axes: number[] } | null = o.to == null ? null : { value: o.to, axes: checkShape(o.to, '`to`') };
   let velocity = o.velocity == null ? new Array<number>(axes.count).fill(0) : checkShape(o.velocity, '`velocity`');
@@ -60,8 +65,7 @@ export function startPhysics<T>(
     id, axes: axes.count, from: axes.to(o.from), to: target && target.axes, velocity: velocity.slice(),
     stiffness, damping, mass, settle: restThreshold,
   });
-  // With no stiffness nothing pulls it to its target, and blits lands it where its coast stops.
-  const landed = (): boolean => codec.landed(id) && !(target && stiffness === 0);
+  const landed = (): boolean => codec.landed(id);
 
   /** Ends it. As for a tween: canceled from its own onTick, it never completes. */
   const end = (): true => {
@@ -104,6 +108,7 @@ export function startPhysics<T>(
   return {
     ...baseHandle,
     setTarget: (newTo: T | null) => {
+      if (newTo != null) reachable('setTarget');
       target = newTo == null ? null : { value: newTo, axes: checkShape(newTo, 'setTarget') };
       restFrom = 0;
       if (codec.has(id)) codec.retarget(id, target && target.axes);
