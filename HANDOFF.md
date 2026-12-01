@@ -35,12 +35,14 @@ For the session picking this up: what is in flight and what has no other home. O
     weasel links it through alpo (`.alpo.local.json`; re-link with `alpo link blits --from <that worktree>`).
     Mike, 2026-12-01: "don't release it yet. you might change your mind and need more changes". So blits stays
     unreleased until the arcs are done, and never pushed or published without his word.
-  - **Holds arc landed (`59b12a0257`, 2026-12-01):** a row's holds are one blits `hold` role on a
-    mix of the store's own (`holdStore.ts`, `holdMix` + `cue`); `foldRow` is gone. 53 hold-touching
-    test files passed here one at a time; types unchecked. **It regressed:** 1000 held rows ~0.9–1.3
-    ms/frame against ~55–65 µs (local, load 25–60). Batching into one `pull` changed nothing; the cost
-    is blits' general-path role fold (host-read patch + signal weight never lane). TODO item 1 of
-    the animator entry.
+  - **Holds fold through blits' `role()` (`5776d54dd4`, 2026-12-01):** a mix of hold voices cost
+    10–15× the old fold, and no shape of voices came near 2× (a mix pays 0.35–1.2 µs a subject).
+    blits gained `role(channel)` (`568edbfb`, quat support `04f65939`): a role's fold over flat
+    arrays, tested against a real mix on and off lanes. 1000 held rows now cost 1.4× the old fold
+    here under load 30. The 53 hold-touching files were running here one at a time when this was
+    written (`scratchpad/holds-results.txt` of session a7c49edd); check them before trusting the arc.
+    The throwaway benches (`packages/animator/src/engine/*.bench-tmp*`, untracked) stay until the
+    fleet figure is taken, then go.
   - **Testing while linked:** the fleet can't see an alpo link (it installs blits 1.7.0), so arc tests run here,
     one file at a time with `--maxWorkers=1`. A hook here refuses `tsc`, `npm run typecheck` and multi-file
     vitest, so typecheck can't run until blits is released; say so in each arc's report. Once blits is released,
@@ -49,18 +51,15 @@ For the session picking this up: what is in flight and what has no other home. O
     `angle()`; absolute springs and tweens keep plain lanes. blits may answer a blended angle a whole
     turn off (seen in `codec.angles.test.ts`); nothing in the suite noticed.
   - **What is left, in order** (Mike, 2026-12-01: "don't stop until it's done"):
-    1. **Holds' frame cost, in blits.** Make a role run on a lane when its members' values come
-       from host columns (or give blits a lane-able "host-fed member" voice), then point
-       `holdStore.ts`'s `cue` at it. Bench: a throwaway vitest file timing `store.frame()` for
-       1/10/100/1000 rows, old store from `git show 7e1f87e1b0:packages/animator/src/engine/holdStore.ts`
-       against the new; delete it after. Closes at within 2× old on one fleet node.
+    1. **Holds on the fleet:** rerun the bench above on one node once blits is released. Closes at
+       within 2× old.
     2. **Quaternion target** (approved in principle; the shape below is my pitch, not yet ruled):
        `rotations` on `TargetAxes` like `angles` (the 4-axis blocks that are unit quaternions); a
        lane channel per block on blits' `quat()`; shown = lane ⊗ committed (Hamilton product), not
        axis-by-axis add. Touches `offsets.ts` (every offset adds per axis), `lanes.ts`
        (`createLaneMix` builds one `vec`; a quat block needs its own channel), `target.ts`
-       (`TargetAxes`), and `holdStore.ts` (a quat block's hold channel becomes `quat()` too, so
-       the role slerps). Closes when a quaternion target's lane uses `quat()`.
+       (`TargetAxes`), and `holdStore.ts` (a quat block's holds fold through `role(quat())`, which
+       blits now takes, so they slerp). Closes when a quaternion target's lane uses `quat()`.
     3. **Fleet before/after for Arc 5** (handed-off spring start 85–97 µs vs 32–50 µs) and the holds
        change, on one node, `--kind bench`, once blits is released (the fleet can't see the alpo link).
     4. **Release blits** only on Mike's word: `replaces-velocity` worktree, then `alpo sweep`, then
