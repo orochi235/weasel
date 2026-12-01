@@ -1,7 +1,7 @@
 /**
  * A data item's own colors over a style. `withColors` writes every color set, keeps every other field, leaves its
  * inputs alone, keeps a key named like an `Object.prototype` member as a plain own key, and is idempotent; the
- * `ownStyle` lists name exactly the colors set, in their fixed order; with no theme every item's style is its colors
+ * `ownStyle` and `ownBand` lists name exactly the colors set, in their fixed order; with no theme every item's style is its colors
  * over the defaults; `edgeStrokeOf` paints the style it is given, an arrow at the end unless told otherwise.
  */
 import { describe, expect, it } from 'vitest';
@@ -48,7 +48,8 @@ describe('ownNodeStyle and ownEdgeStyle', () => {
   it('name exactly the colors set, in a fixed order, and nothing for none', () => {
     fc.assert(fc.property(fc.option(nodeColors, { nil: undefined }), fc.option(edgeColors, { nil: undefined }), (n, e) => {
       const node = (['fill', 'stroke', 'text'] as const).filter((f) => n?.[f] !== undefined);
-      expect(ownNodeStyle(n)).toEqual(node.length > 0 ? { ownStyle: node } : {});
+      const band = (['header', 'headerText'] as const).filter((f) => n?.[f] !== undefined);
+      expect(ownNodeStyle(n)).toEqual({ ...(node.length > 0 ? { ownStyle: node } : {}), ...(band.length > 0 ? { ownBand: band } : {}) });
       const edge = [...(e?.stroke !== undefined ? ['stroke'] : []), ...(e?.label !== undefined ? ['text'] : [])];
       expect(ownEdgeStyle(e)).toEqual(edge.length > 0 ? { ownStyle: edge } : {});
     }), runs(RUNS));
