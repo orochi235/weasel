@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { act, screen, fireEvent } from '@testing-library/react';
+import type { GradientPaint, Paint } from '@weasel-js/paint';
+import { stubRect } from '../Slider/testing/stubRect';
+import { GradientEditor } from './GradientEditor';
+import { renderWithIcons } from '../../testing/withIcons';
+
+const THREE: GradientPaint = {
+  kind: 'linear-gradient',
+  from: { x: 0, y: 0 },
+  to: { x: 100, y: 0 },
+  stops: [
+    { offset: 0, color: '#ff0000ff' },
+    { offset: 0.5, color: '#00ff00ff' },
+    { offset: 1, color: '#0000ffff' },
+  ],
+  units: 'local',
+};
+
+const handle = (place: number) => screen.getByRole('slider', { name: `Gradient stop ${place}` });
+
+/** An app holding both the value and the selection, telling the editor each. */
+function Owned(props: { initial: GradientPaint; picks: (index: number) => void; later?: boolean }) {
+  const [value, setValue] = useState<Paint>(props.initial);
+  const [selected, setSelected] = useState(0);
+  const apply = (next: Paint) => {
+    if (props.later) queueMicrotask(() => setValue(next));
+    else setValue(next);
+  };
+  return (
+    <GradientEditor
+      value={value}
+      selectedStop={selected}
+      onSelectionChange={(index) => { setSelected(index); props.picks(index); }}
+      onChange={apply}
+    />
+  );
+}
+
+function Live({ initial }: { initial: GradientPaint }) {
+  const [value, setValue] = useState<Paint>(initial);
+  return <GradientEditor value={value} onInput={setValue} onChange={setValue} />;
+}
+
+const pressTrackAt = (clientX: number) => {
+  const rail = document.querySelector<HTMLElement>('[data-slider-rail]')!;
+  stubRect(rail, { left: 0, width: 200 });
+  fireEvent.pointerDown(rail.parentElement!, { clientX, clientY: 12, pointerId: 1, button: 0 });
+};
+
+describe('GradientEditor selection', () => {
+  it('falls back to the first stop for a selection that is not a whole index', () => {
+    renderWithIcons(<GradientEditor value={THREE} selectedStop={0.5} onChange={() => {}} />);
+    expect(screen.getByRole('group', { name: 'Stop 1 of 3' })).toBeInTheDocument();
+  });
+
+});
