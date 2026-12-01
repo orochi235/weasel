@@ -10,16 +10,15 @@ For the session picking this up: what is in flight and what has no other home. O
   finish animator over blits". The TODO entry "Rebuild animator as a front end over blits" lists the open arcs;
   `git log --oneline main..animator-over-blits` shows what landed (voice clocks, handoff sampled from blits, alpo
   wiring, tsconfig paths moved into `tsconfig.base.json`, the alpo pin).
-  - **First, when you pick this up:** the interrupts arc ("Replace and interrupt as tags") was being done by an
-    agent of the previous session, which may not have survived it. Its brief is
-    `/private/tmp/claude-501/-Users-mike-src-weasel/fc33bad8-9b4d-4168-b067-6c520f6daf45/scratchpad/arc-interrupts.md`
-    (the template for every arc is `arc-brief.md` in `.../00ebcf2f-1830-48e5-942c-8653ce711c4a/scratchpad/`;
-    either may be gone, and the rulings below are what matter). Check `git status` and `git log` here: if animator
-    files are dirty with no arc commit, the agent died mid-arc; read the diff and finish it or restart it.
-  - **Then pin weasel to alpo 0.4.1** (`npm install -D -E @msb235/alpo@0.4.1`, commit by path). It fixes
-    `check:test-projects` and any `vitest list` over every project hanging forever on this branch: alpo's plugin
-    kept only the last server's file watches, and vitest's projects share one plugin instance (alpo `6d8e48b`).
-    Do it while no agent is running tests here.
+  - **Interrupts arc landed (`84c1001559`, 2026-12-01):** all 131 animator test files pass unchanged, run here one
+    at a time against the linked blits. **Its types are unchecked**: the hook here refuses tsc. Its agent rebuilt
+    blits' gitignored `dist` on the fleet, because the linked `dist` predated `9be26320`; rebuild it the same way
+    after any blits change, or vitest reads stale blits.
+  - **A behavior loss awaits Mike's call:** a spring interrupting another spring before any frame has read it now
+    inherits no velocity, because blits lends nothing from a voice that has had no frame. No test pins it. Per the
+    animator rule in CLAUDE.md it is fixed in blits (a voice's velocity readable before its first frame) or its loss
+    is stated and decided. Ask him; don't decide it.
+  - weasel pins alpo 0.4.1, which fixed `vitest list` over every project hanging (alpo `6d8e48b`).
   - **blits:** everything the arcs asked for is on `~/src/blits/.worktrees/replaces-velocity`, green on the fleet
     after merging `axis-vec` in (293 files, lint and typecheck clean): `replaces: tag` (`85f6b217`), marks indexed
     by mix time with timers as silent voices (`3666e844`, `a519a000`), `mix.velocity(subject, { tag, channel? })`
@@ -34,7 +33,7 @@ For the session picking this up: what is in flight and what has no other home. O
     one file at a time with `--maxWorkers=1`. A hook here refuses `tsc`, `npm run typecheck` and multi-file
     vitest, so typecheck can't run until blits is released; say so in each arc's report. Once blits is released,
     `alpo sweep` moves the pins and each arc gets a real `test:fleet`.
-  - Arc order left: interrupts; delays and staggers; rotations (with a new quaternion target in animator); holds.
+  - Arc order left: delays and staggers; rotations (with a new quaternion target in animator); holds.
   - Decisions made in conversation (2026-11-30), not in code:
     - Frame loop: the host decides when frames happen (`useVisibleRaf`), blits says what is due. Recorded in TODO.
     - A `cancelKey` is a blits **tag**, not a role: animations under one key add, and a role's members blend.
