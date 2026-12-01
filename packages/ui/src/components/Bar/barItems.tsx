@@ -62,7 +62,7 @@ export function lineItems(children: ReactNode, mark: boolean): LineItem[] {
     return path;
   };
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
-  const unit = (key: string, wanted: string | null, container: string | undefined = '') => (mark && container !== undefined && key === wanted ? { in: container } : {});
+  const unit = (key: string, wanted: string | null, container: string | undefined) => (mark && container !== undefined && key === wanted ? { in: container } : {});
   flatChildren(children).forEach(({ child, path }) => {
     if (!isValidElement(child)) {
       items.push({ key: path, content: child });
@@ -77,10 +77,10 @@ export function lineItems(children: ReactNode, mark: boolean): LineItem[] {
     } else if (child.type === BarGroup) {
       const key = own(child.key, path);
       if ((child.props as { end?: boolean }).end) items.push({ key: `${key}:end`, spacer: true });
-      items.push({ divider: true }, { key, content: child, ...unit(key, child.key) }, { divider: true });
+      items.push({ divider: true }, { key, content: child, ...unit(key, child.key, '') }, { divider: true });
     } else {
       const key = own(child.key, path);
-      items.push({ key, content: child, ...unit(key, child.key) });
+      items.push({ key, content: child, ...unit(key, child.key, '') });
     }
   });
   return tidyDividers(items);

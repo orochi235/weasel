@@ -40,7 +40,13 @@ export function objectFieldContext(
       return prefObjectWithField(pref, base, key, fn(fieldOf(base), base));
     });
   const atOwnPath = split ? setValueAt : undefined;
-  const update: Update = atOwnPath ? (fn) => atOwnPath(path, fn(value, held)) : through(ctx.update);
+  // A mixed field holds no one value to move from, so an edit that leaves the value it is given is no edit.
+  const update: Update = atOwnPath
+    ? (fn) => {
+        const next = fn(value, held);
+        if (!(shared.mixed && Object.is(next, value))) atOwnPath(path, next);
+      }
+    : through(ctx.update);
   const draft = !atOwnPath && ctx.drafts ? through(ctx.drafts.update) : undefined;
   return {
     path,
@@ -53,7 +59,7 @@ export function objectFieldContext(
     siblings: held,
     eachSiblings: eachObject,
     update,
-    setValue: (v) => update(() => v),
+    setValue: atOwnPath ? (v) => atOwnPath(path, v) : (v) => update(() => v),
     ...(draft ? { drafts: { update: draft, setValue: (v: unknown) => draft(() => v), cancel: ctx.drafts?.cancel } } : {}),
     mixedAt: ctx.mixedAt,
     setValueAt,

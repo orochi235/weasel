@@ -91,8 +91,11 @@ describe('BarMenu', () => {
   it('stays shut in a disabled bar, defaultOpen or not', async () => {
     await renderSettled(<ActionsProvider><Command /><Disabled when><BarMenu label="File" schema={FILE} values={() => undefined} defaultOpen /></Disabled></ActionsProvider>);
     expect(screen.queryByRole('menuitem', { name: 'Open' })).toBeNull();
-    act(() => { fireEvent.click(screen.getByRole('button', { name: /File/ })); });
+    const trigger = screen.getByRole('button', { name: /File/ });
+    act(() => { fireEvent.pointerDown(trigger); fireEvent.click(trigger); });
     expect(screen.queryByRole('menuitem', { name: 'Open' })).toBeNull();
+    expect(trigger.getAttribute('aria-disabled')).toBe('true');
+    expect(trigger.hasAttribute('data-disabled')).toBe(true);
   });
 
   it('opens in a read-only bar onto rows that change nothing', async () => {
