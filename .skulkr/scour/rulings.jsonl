@@ -198,3 +198,4 @@
 {"area":"ui.components.Prefs.part2","commit":"568f19b0a5d77f44573db285ca105b338fe55d3f","id":"D2","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 0e29eac606","date":"2026-12-01T04:35:15.489Z"}
 {"area":"core.interactions.actions.part2","commit":"9c4522d63555ec5f264441bcef4cd6a1917eac02","id":"D3","ruling":"fixed","why":"fixed by hand in spot fix round 13","in":"weasel 3861778bea","date":"2026-12-01T04:52:36.813Z"}
 {"area":"d3","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D4","ruling":"fixed","why":"fixed by hand in spot fix round 13","in":"weasel fcc3132ecc","date":"2026-12-01T04:52:37.894Z"}
+{"area":"d3","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D1","ruling":"fixed","why":"fixed by hand in spot fix round 13","in":"weasel 5397e17b2e","date":"2026-12-01T04:52:38.907Z"}
