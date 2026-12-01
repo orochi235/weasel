@@ -1,8 +1,9 @@
 import type { Hud } from './hud';
-import { clientToCanvas } from '@weasel-js/core';
 import { claimsOf, isFocusable, type HudKeyEvent, type Widget } from './widget';
 import { hideVisually, mirrorFocusedTree } from './accessibleMirror';
 import { wireTextInput } from './textInputHost';
+
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Meta', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS']);
 
 function keyEvent(e: KeyboardEvent, type: HudKeyEvent['type']): HudKeyEvent {
   return {
@@ -21,10 +22,10 @@ function keyEvent(e: KeyboardEvent, type: HudKeyEvent['type']): HudKeyEvent {
 export function wireFocus(
   element: HTMLElement,
   hud: Hud,
-  hitAt: (sx: number, sy: number) => Widget | null,
+  hitAtClient: (clientX: number, clientY: number) => Widget | null,
 ): () => void {
   const onPointerDown = (e: PointerEvent) => {
-    const hit = hitAt(...clientToCanvas(element, e.clientX, e.clientY));
+    const hit = hitAtClient(e.clientX, e.clientY);
     // A widget that does not claim `pointer` lets the press through to the
     // scene, so it takes no focus from it either.
     const takes = hit !== null && claimsOf(hit).includes('pointer') && isFocusable(hit);
@@ -40,8 +41,10 @@ export function wireFocus(
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.defaultPrevented) return;
     const f = liveFocused();
-    // Any key on a focused widget means the keyboard is in use: show the ring.
-    if (f && !hud.focusVisible) hud.focus(f, { visible: true });
+    // A key on a focused widget means the keyboard is in use: show the ring. As with
+    // `:focus-visible`, a modifier alone or a Ctrl/Meta/Alt chord does not count.
+    const chord = e.ctrlKey || e.metaKey || e.altKey || MODIFIER_KEYS.has(e.key);
+    if (f && !hud.focusVisible && !chord) hud.focus(f, { visible: true });
     if (f?.onKey?.(keyEvent(e, 'keydown'))) { e.preventDefault(); return; }
     if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
     const direction = e.shiftKey ? 'prev' : 'next';
@@ -67,6 +70,8 @@ export function wireFocus(
 
   const region = createLiveRegion(element.ownerDocument);
   const announce = () => {
+    // A widget hidden or disposed since it took focus gives it up here, which clears its mirror and text input.
+    liveFocused();
     const name = hud.focused?.accessibleName ?? '';
     if (region.textContent !== name) region.textContent = name;
   };

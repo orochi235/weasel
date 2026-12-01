@@ -131,6 +131,8 @@ function frameFor(t: Tag, parent: Readonly<Record<string, string>>): Frame {
   const group: Frame['group'] = { kind: 'group', children };
   const m = transformOf(t.attrs.transform);
   if (m.some((v, i) => v !== identity()[i])) group.transform = mat3.fromAffine(m);
+  const opacity = num(t.attrs.opacity, 1);
+  if (opacity < 1) group.alpha = opacity;
   // Every nested `<svg>` a glyph uses has a viewBox matching its own box, so it only clips.
   if (t.name === 'svg') {
     group.clip = { kind: 'rect', x: num(t.attrs.x), y: num(t.attrs.y), width: num(t.attrs.width), height: num(t.attrs.height) };
@@ -174,8 +176,10 @@ export function glyphCommands(glyph: Pick<IconGlyph, 'body'>, at: GlyphPlacement
     if (d === undefined) continue;
     const f = frameFor(t, top.attrs);
     const cmds = shapeCommands(pathFromD(d), f.attrs, at.color);
-    if (f.group.transform) top.children.push({ kind: 'group', transform: f.group.transform, children: cmds });
-    else top.children.push(...cmds);
+    const { transform, alpha } = f.group;
+    if (transform || alpha !== undefined) {
+      top.children.push({ kind: 'group', ...(transform ? { transform } : {}), ...(alpha !== undefined ? { alpha } : {}), children: cmds });
+    } else top.children.push(...cmds);
   }
   return [root.group];
 }
