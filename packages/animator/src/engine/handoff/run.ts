@@ -138,6 +138,7 @@ export function launch(
   };
   const handoff = {
     read: () => motion.at(local()),
+    velocity: (key: string) => (key === seed.cancelKey ? motion.velocity(local()) : null),
     release,
     stop: () => { table.retire(id); },
     owner: ctx.targets.token,
@@ -146,7 +147,6 @@ export function launch(
   seed.compositor = true;
   seed.idle = true;
   seed.due = motion.ms;
-  seed.velocity = () => (gone ? s.axes.to(s.get()).map(() => 0) : motion.velocity(local()));
   seed.tick = (nowMs, scale) => {
     // Ahead of `child`, which leaves on the tripwire without ending this run.
     if (ctx.tripwire()) { if (!child) letGo(motion.at(local())); return true; }

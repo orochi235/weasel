@@ -47,14 +47,12 @@ export interface ActiveAnimation extends Waiting {
    *  `tick` is first called at. It is called every frame from then until it finishes.
    *  `Infinity` for one that never needs a tick. */
   due?: number;
-  /** Called when the animation is canceled. Skips onDone. */
+  /** Called when the animation is canceled, and stops its voices. Skips onDone. */
   onCancel?(): void;
   /** Called when its pause state or time scale is set, by handle or by key, and when the
    *  animator turns direction. `rate` is what its voices play at: 0 while paused, below 0
    *  backward. */
   onRate?(paused: boolean, timeScale: number, rate: number): void;
-  /** Its velocity, where that is not its one voice's: a spring on a target runs up to two. */
-  velocity?(): number[];
 }
 
 export type AnimationSeed =
@@ -100,10 +98,10 @@ export interface AnimationContext {
   /** Says `id` threw outside its own tick, from a voice or a hold a frame read: the frame
    *  retires it as it does one whose tick threw. */
   fail(id: number, error: unknown): void;
-  /** Retires whoever holds `key` as interrupted by `by`, ahead of `by`'s own registration. */
+  /** Retires whoever holds `key` as interrupted by `by`, ahead of `by`'s own registration. The
+   *  voices they stop play on until `by` registers, so a spring of `by`'s cued first can take them
+   *  over with blits' `replaces`. */
   interrupt(key: string, by: AnimationSeed): void;
-  /** The summed velocity of the animations holding `key` on `target`; null where none does. */
-  velocityUnder(key: string, target: TargetState): number[] | null;
 }
 
 /** Commits `value` on `s`, just attached; a setter that throws leaves `s` as it was found. */

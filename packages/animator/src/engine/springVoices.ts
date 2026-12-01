@@ -14,6 +14,8 @@ export interface SpringVoicesOptions {
   threshold: number;
   /** Where the move's voice runs, behind the target's holds. */
   behind: Behind;
+  /** The animation's `cancelKey`, which its voices are tagged with. */
+  tag?: string;
 }
 
 /**
@@ -31,8 +33,9 @@ export interface SpringVoices {
   move(delta: readonly number[]): void;
   /** Stops the move's voice, where the committed value has taken what was left of it. */
   settleMove(): void;
-  /** Starts the rest over at `from` and `velocity`, toward nothing left or, for a coast, free. */
-  rest(from: readonly number[], velocity: readonly number[], coast: boolean): void;
+  /** Starts the rest over at `from` and `velocity`, toward nothing left or, for a coast, free.
+   *  Cued afresh with `replaces`, it takes over that tag's voices on the target at their velocity. */
+  rest(from: readonly number[], velocity: readonly number[], coast: boolean, replaces?: string): void;
   /** Sets the animation's velocity, by way of the rest. */
   push(velocity: readonly number[]): void;
   /** Whether every voice has landed, as of the last frame. */
@@ -60,7 +63,9 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     if (v === moving) bumpOn(s, o.behind, delta, sign);
     else bump(s, delta, sign);
   };
-  const cue = (v: { id: number }, from: readonly number[], velocity: readonly number[], to: number[] | null): void => {
+  const cue = (
+    v: { id: number }, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
+  ): void => {
     if (v.id >= 0) {
       const was = codec.own(v.id)!.value;
       codec.recue(v.id, from.slice(), velocity.slice(), to);
@@ -72,7 +77,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
       id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
-      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold,
+      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold, tag: o.tag, replaces,
     }));
     adjust(v, from, 1);
   };
@@ -97,9 +102,9 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
       cue(moving, plus(m.value, delta), m.velocity, zeros());
     },
     settleMove: () => drop(moving),
-    rest(from, velocity, coast) {
+    rest(from, velocity, coast, replaces) {
       coasting = coast;
-      cue(resting, from, velocity, coast ? null : zeros());
+      cue(resting, from, velocity, coast ? null : zeros(), replaces);
     },
     push(velocity) {
       const v = minus(velocity, of(moving).velocity);

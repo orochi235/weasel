@@ -39,23 +39,23 @@ export const motionOf = (v: Voice): Motion<number[]> | undefined =>
 export const springMotion = (v: Voice): Own =>
   motionOf(v) ?? { value: v.spring!.from.slice(), velocity: v.spring!.velocity.slice() };
 
-/** A path voice's velocity at its last reading, in axis units per second as a tween voice's: the
- *  path is any function, so its slope is read off it. Zero before a frame reads it and once it
- *  has ended. */
-function pathVelocity(v: Voice): number[] {
-  const { ms, at } = v.path!;
-  const u = v.phase;
-  if (u === undefined) return zeros(v.from.length);
+/** `tag` as a cue's tags: the one a voice's animation holds its `cancelKey` under. */
+const tagged = (tag: string | undefined): { tags?: string[] } => (tag === undefined ? {} : { tags: [tag] });
+
+/** Path `p`'s slope at linear progress `u`, in axis units per second of its own time: the path is
+ *  any function, so its slope is read off it. Zero where `at` throws there. */
+function slopeAt(p: PathStart, u: number): number[] {
+  const { ms, at } = p;
   const du = Math.min(1, ms / 2) / ms;
   const a = Math.max(0, u - du);
   const b = Math.min(1, u + du);
-  if (!(u < 1 && b > a)) return zeros(v.from.length);
+  if (!(b > a)) return zeros(p.axes);
   try {
     const pa = at(a);
     const pb = at(b);
     return pa.map((x, i) => ((pb[i]! - x) * 1000) / ((b - a) * ms));
   } catch {
-    return zeros(v.from.length);
+    return zeros(p.axes);
   }
 }
 
@@ -63,11 +63,20 @@ function pathVelocity(v: Voice): number[] {
 export function ownOf(v: Voice, rewound: boolean): Own {
   if (v.kind === 'spring') return springMotion(v);
   if (v.kind === 'path') {
-    if (rewound) return { value: v.from, velocity: zeros(v.from.length) };
-    return { value: v.last ?? v.from, velocity: pathVelocity(v) };
+    const u = v.phase;
+    // Zero before a frame reads it, once it has ended, and played back to its start.
+    const still = rewound || u === undefined || !(u < 1);
+    return { value: rewound ? v.from : v.last ?? v.from, velocity: still ? zeros(v.from.length) : slopeAt(v.path!, u) };
   }
   return (!v.queued && motionOf(v))
     || { value: v.queued?.atEnd ? v.queued.to : v.from, velocity: zeros(v.from.length) };
+}
+
+/** Takes `v` out of blits: its voice, and its share of its subject. */
+export function endVoice(lanes: Pick<Lanes, 'leave'>, v: Voice): void {
+  if (v.queued) v.queued = undefined;
+  else v.handle.fade({ over: 0 });
+  lanes.leave(v.slot);
 }
 
 /** Cues the tween `v` waits to start, its `ease` throwing to `fault` rather than out of the frame. */
@@ -81,27 +90,28 @@ export function cueQueued(v: Voice, fault: (id: number, error: unknown) => void)
     try { return ease(u); } catch (error) { fault(id, error); return u; }
   };
   const patch = tweenPatch<unknown, Out, number[]>('v', { from: q.from.slice(), to: q.from.slice(), ms: q.ms, ease: guarded });
-  v.handle = v.slot.lane.mix.cue({ patch, subjects: [key], seek: q.atEnd ? q.ms : 0 });
+  v.handle = v.slot.lane.mix.cue({ patch, subjects: [key], seek: q.atEnd ? q.ms : 0, ...tagged(q.tag) });
   v.handle.to(key, q.to.slice(), 0);
   if (v.queuedRate !== undefined) v.handle.rate = v.queuedRate;
 }
 
 /** What {@link cueSpring} reads of a spring's start. */
-export type SpringCue = Pick<SpringStart, 'from' | 'to' | 'velocity' | 'stiffness' | 'damping' | 'mass' | 'settle'>;
+export type SpringCue = Pick<SpringStart, 'from' | 'to' | 'velocity' | 'stiffness' | 'damping' | 'mass' | 'settle' | 'tag'>;
 
-// A voice cued now reads voice time 0 at codec time `time`. Each patch holds its subject at rest
-// at `from`, and the codec releases it with a `to` or `push` timed at 0.
-export function cueSpring(mix: Mix<unknown, Out>, key: unknown, sp: SpringCue): Handle<unknown> {
+// A voice cued now reads voice time 0 at codec time `time`. Each patch starts its subject at `from`
+// and its velocity, and the codec releases it toward a `to` timed at 0. With `replaces`, it takes
+// over that tag's voices on its subject and adds their velocity to its own.
+export function cueSpring(mix: Mix<unknown, Out>, key: unknown, sp: SpringCue, replaces?: string): Handle<unknown> {
   // With no target the spring force is zero whatever the stiffness: a spring of stiffness 0 coasts.
   const patch: Patch<unknown, Out, void> = springPatch<unknown, Out, number[]>('v', {
-    from: sp.from, to: sp.from, stiffness: sp.to == null ? 0 : sp.stiffness, damping: sp.damping, mass: sp.mass,
+    from: sp.from, to: sp.from, velocity: sp.velocity,
+    stiffness: sp.to == null ? 0 : sp.stiffness, damping: sp.damping, mass: sp.mass,
     ...(sp.settle !== undefined && {
       settle: sp.settle, settleBy: 'length' as const, settleOn: sp.to == null ? 'speed' as const : 'reach' as const,
     }),
   });
-  const handle = mix.cue({ patch, subjects: [key] });
+  const handle = mix.cue({ patch, subjects: [key], ...tagged(sp.tag), ...(replaces !== undefined && { replaces }) });
   if (sp.to) handle.to(key, sp.to, 0);
-  handle.push(key, sp.velocity, 0);
   return handle;
 }
 
@@ -117,10 +127,11 @@ export function joinTween(lanes: Lanes, s: TweenStart): Voice {
 
 /** A spring's voice, cued on a copy of `s` the codec keeps. */
 export function joinSpring(lanes: Lanes, s: SpringStart): Voice {
-  const sp = { ...s, from: s.from.slice(), to: s.to && s.to.slice(), velocity: s.velocity.slice() };
+  const { replaces, ...start } = s;
+  const sp = { ...start, from: s.from.slice(), to: s.to && s.to.slice(), velocity: s.velocity.slice() };
   const shared = s.on !== undefined;
   const slot = lanes.join(sp.axes, shared ? s.on : s.id, shared ? new Array<number>(sp.axes).fill(0) : sp.from);
-  return { kind: 'spring', slot, handle: cueSpring(slot.lane.mix, slot.key, sp), from: sp.from, spring: sp };
+  return { kind: 'spring', slot, handle: cueSpring(slot.lane.mix, slot.key, sp, replaces), from: sp.from, spring: sp };
 }
 
 /** A path's voice, its `at` throwing to `fault` as {@link cueQueued}'s `ease` does. */
@@ -134,8 +145,10 @@ export function joinPath(lanes: Lanes, s: PathStart, fault: (id: number, error: 
     v.phase = phase;
     try { v.last = s.at(phase); } catch (error) { fault(s.id, error); }
     return { v: v.last ?? from };
-  }, { writes: ['v'] });
+  }, { writes: ['v'], velocity: (phase) => ({ v: slopeAt(s, phase) }) });
   // Held at its end until the animator stops it, so a frame between the two reads the end.
-  v.handle = slot.lane.mix.cue({ patch, subjects: [slot.key], loop: false, freeze: 'after', seek: s.atEnd ? s.ms : 0 });
+  v.handle = slot.lane.mix.cue({
+    patch, subjects: [slot.key], loop: false, freeze: 'after', seek: s.atEnd ? s.ms : 0, ...tagged(s.tag),
+  });
   return v;
 }

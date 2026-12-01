@@ -75,6 +75,9 @@ export interface Lanes {
   leave(slot: Slot): void;
   /** Syncs every lane to `time` and reads its subjects. */
   frame(time: number): void;
+  /** How fast the voices tagged `tag` move `key`, as its lane read them at the last frame; null
+   *  where none do. */
+  velocity(key: unknown, tag: string): number[] | null;
 }
 
 /** A mix of one `axes`-wide channel, `v`, that sums its voices: what each lane plays on. */
@@ -197,6 +200,10 @@ export function createLanes(placeOf?: (key: object) => LanePlace | undefined): L
         l.idle = 0;
         l.mix.pull(l.keys, l.cols);
       }
+    },
+    velocity(key, tag) {
+      const v = slots.get(key)?.lane.mix.velocity(key, { tag, channel: 'v' });
+      return v === undefined ? null : typeof v === 'number' ? [v] : v.slice();
     },
     columns(group) {
       const l = lanes.get(group);

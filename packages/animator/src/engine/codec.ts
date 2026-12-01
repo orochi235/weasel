@@ -1,7 +1,8 @@
 import {
-  cueQueued, cueSpring, joinPath, joinSpring, joinTween, motionOf, ownOf, springMotion, type Voice,
+  cueQueued, cueSpring, endVoice, joinPath, joinSpring, joinTween, motionOf, ownOf, springMotion, type Voice,
 } from './codecVoice';
 import { createLanes, type LaneColumns, type LanePlace, type Reader, type Slot } from './lanes';
+import { createParks } from './parks';
 import { createRewinds, type Rewinds } from './rewinds';
 import { createVoiceClocks } from './voiceClocks';
 
@@ -18,6 +19,9 @@ export interface TweenStart {
   /** The clock it keeps time for, and plays at the rate of: an animation's, where several voices
    *  make one up. Default: its own, `id`. */
   clock?: number;
+  /** The `cancelKey` its animation holds: a spring that {@link SpringStart.replaces} it takes
+   *  over from this voice. */
+  tag?: string;
 }
 export interface SpringStart {
   id: number; axes: number;
@@ -31,6 +35,11 @@ export interface SpringStart {
   on?: unknown;
   /** As {@link TweenStart.clock}. */
   clock?: number;
+  /** As {@link TweenStart.tag}. */
+  tag?: string;
+  /** A tag whose voices on its subject it takes over from as it is cued, starting at their
+   *  velocity added to its own: blits' `replaces`. */
+  replaces?: string;
 }
 export interface PathStart {
   id: number; ms: number; axes: number;
@@ -42,6 +51,8 @@ export interface PathStart {
   atEnd?: boolean;
   /** As {@link TweenStart.clock}. */
   clock?: number;
+  /** As {@link TweenStart.tag}. */
+  tag?: string;
 }
 /** A voice's own value and velocity, apart from any other voice on its subject. */
 export interface Own { value: number[]; velocity: number[] }
@@ -73,6 +84,14 @@ export interface Codec {
    *  frame from then until it stops. */
   rewound(id: number): boolean;
   stop(id: number): void;
+  /** Holds back what each `stop` from here does to blits until `flush(by)`: an interrupt by `by`
+   *  leaves the voices it stops playing, so `by` can take them over as it cues its own. */
+  park(by: number): void;
+  /** Ends the voices stopped since `park(by)`. The next `frame` ends any still parked. */
+  flush(by: number): void;
+  /** How fast the voices tagged `tag` move subject `on`, as blits read them at the last `frame`;
+   *  null where none do. */
+  velocity(on: unknown, tag: string): number[] | null;
   /** Whether `id` is one of the codec's voices. */
   has(id: number): boolean;
   /** Whether spring `id` has landed, as of the last `frame`: see {@link SpringStart.settle}. */
@@ -86,6 +105,13 @@ export interface Codec {
   voiceCount(): number;
   /** The lane of `group` as the last frame read it; null where it has none. */
   columns(group: object): LaneColumns | null;
+}
+
+/** Voice `id`, refused where the codec has none. */
+function requireVoice(voices: ReadonlyMap<number, Voice>, id: number): Voice {
+  const v = voices.get(id);
+  if (!v) throw new Error(`codec: no subject ${id}`);
+  return v;
 }
 
 /** Plays `v` at `rate` from where it is; one still queued takes it as it is cued. */
@@ -130,28 +156,25 @@ export function createCodec(
     if (rate !== 1) play(v, rate);
   };
 
-  const get = (id: number): Voice => {
-    const v = voices.get(id);
-    if (!v) throw new Error(`codec: no subject ${id}`);
-    return v;
-  };
+  const get = (id: number): Voice => requireVoice(voices, id);
 
   const respring = (v: Voice, next: SpringStart): void => clocks.recue(v, () => recueSpring(rewinds, v, next));
+
+  const parks = createParks<Voice>((v) => endVoice(lanes, v));
 
   function stop(id: number): void {
     const v = voices.get(id);
     if (!v) return;
     // Ahead of the voice going: the clock reads where it stood.
     clocks.leave(v);
-    if (v.queued) v.queued = undefined;
-    else v.handle.fade({ over: 0 });
     rewinds.remove(v);
-    lanes.leave(v.slot);
     voices.delete(id);
+    parks.end(v);
   }
 
   return {
     frame(dtMs) {
+      parks.flushAll();
       for (const v of queue) cueQueued(v, fault);
       queue.length = 0;
       time = Math.min(Number.MAX_VALUE, time + dtMs);
@@ -209,6 +232,9 @@ export function createCodec(
     release: (id) => clocks.release(id),
     rewound: (id) => { const v = voices.get(id); return v !== undefined && rewinds.has(v); },
     stop,
+    park: parks.park,
+    flush: parks.flush,
+    velocity: (on, tag) => lanes.velocity(on, tag),
     has: (id) => voices.has(id),
     landed(id) {
       const v = voices.get(id);

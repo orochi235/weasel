@@ -37,7 +37,7 @@ export interface Table {
    *  leaves the table. */
   reportEnd(id: number): void;
   /** Takes `id` off the table as canceled, or, given `by`, as interrupted by the animation
-   *  claiming its key; given `error`, the caller reports it. */
+   *  claiming its key; given `error`, the caller reports it. Its `onCancel` stops its voices. */
   retire(id: number, by?: ActiveAnimation, error?: true): void;
   cancelByKey(key: string, by?: ActiveAnimation): void;
   /** The animations holding `key`, in the order they registered. */
@@ -187,8 +187,8 @@ export function createTable(host: TableHost): Table {
     if (!a) return;
     // A throw from it, a target's setter as the animation commits, still takes it off the table;
     // the throw goes on after, but one retired for a throw of its own has had its throw reported.
+    // Its `onCancel` stops its voices: the table stops none, so an interrupt's are left for blits.
     const [threw, thrown] = attempt(() => a.onCancel?.());
-    codec.stop(id);
     remove(a);
     // A target that came to rest is owed one more show, and no frame may be coming. A frame in
     // progress shows it itself, and asks for the next after its ticks, as `register` says.
@@ -265,7 +265,7 @@ export function createTable(host: TableHost): Table {
       // throw from one, a target's setter, cancels the rest all the same and goes on after.
       const [threw, thrown] = attempt(() => each(animations.values(), (a) => {
         retired.push(a);
-        try { a.onCancel?.(); } finally { codec.stop(a.id); }
+        a.onCancel?.();
       }));
       roster.clear();
       for (const a of retired) if (a.voiced) codec.release(a.id);

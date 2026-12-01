@@ -42,15 +42,18 @@ export function bumpBehind(s: TargetState, b: Behind, delta: readonly number[], 
 
 /** Points `holder`, `s` or one of its `behind`, at `slot`, its voices' subject now. One whose
  *  last voice left since the frame is still in what it shows until the next, so that goes into
- *  its `adjust`. */
+ *  its `adjust`; and a holder taking up a slot that voices an interrupt stopped still reach, until
+ *  the claimant registers, takes their last reading out of what it shows. */
 export function seat(s: TargetState, holder: { slot: Reader | null; adjust: number[] | null }, slot: Reader): void {
   const was = holder.slot;
-  if (was && was !== slot && was.refs === 0) {
-    const n = s.axes.count;
+  const n = s.axes.count;
+  const count = (from: Reader, sign: 1 | -1): void => {
     const adjust = (holder.adjust ??= new Array<number>(n).fill(0));
-    for (let i = 0; i < n; i++) adjust[i] = adjust[i]! + was.cols[was.at + i]!;
+    for (let i = 0; i < n; i++) adjust[i] = adjust[i]! + sign * from.cols[from.at + i]!;
     stale(s);
-  }
+  };
+  if (was && was !== slot && was.refs === 0) count(was, 1);
+  else if (!was && slot.refs > 1) count(slot, -1);
   holder.slot = slot;
 }
 

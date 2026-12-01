@@ -156,10 +156,10 @@ export interface Behind {
 
 /** A run handed to the browser's compositor, as the target it moves reaches it. */
 export interface Handoff {
-  /** Its axes now, on its own clock. */
+  /** Its axes now, on its own clock, and its velocity in axis units per second where it holds `key`. */
   read(): number[];
-  /** Takes it back to the main thread for the rest of its run, before something else moves the
-   *  target: there it adds to them as any animation would. */
+  velocity(key: string): number[] | null;
+  /** Takes it back to the main thread for the rest of its run, where it adds to what else moves the target. */
   release(): void;
   /** Cancels it, as `Target.stop` does. */
   stop(): void;

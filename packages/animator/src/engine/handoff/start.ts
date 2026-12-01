@@ -6,6 +6,7 @@ import type {
   AnimationHandle, AnimationKind, PhysicsHandle, TargetPhysicsOptions, TargetTweenOptions,
 } from '../../types';
 import type { AnimationSeed } from '../context';
+import { velocityFor } from '../carried';
 import { axesFor, plus, travel } from '../offsets';
 import { constantsFor, startOffsetPhysics } from '../offsetPhysics';
 import { startOffsetTween } from '../offsetTween';
@@ -122,7 +123,7 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
     given = o.from === undefined ? null : axesFor(s.axes, o.from, 'from');
     // Read ahead of the interrupt, which stops the animation whose velocity this is.
     if (o.velocity !== undefined) velocity = axesFor(s.axes, o.velocity, 'velocity');
-    else if (o.cancelKey != null && o.interrupt !== false) velocity = ctx.velocityUnder(o.cancelKey, s);
+    else if (o.cancelKey != null && o.interrupt !== false) velocity = velocityFor(ctx.codec, s, o.cancelKey, true);
     // The interrupt commits what the target shows, which is where it would start.
     const at = given ?? s.axes.to(readTarget(s));
     if (o.compositor === 'require' && motionOf(s.axes, at, velocity ?? at.map(() => 0)).ms <= 0) {

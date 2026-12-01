@@ -2,10 +2,10 @@ import type { ColorOverrideRegistry } from '../colorRegistry';
 import type { TrimOverrideRegistry } from '../trimRegistry';
 import { AnimatorEventHub } from '../observe';
 import type { Behind, TargetState } from '../target';
-import type { Animator } from '../types';
+import type { AnimationHandle, Animator } from '../types';
 import { createAnimatorApi } from './animatorApi';
 import { createCodec, type Codec } from './codec';
-import type { ActiveAnimation, AnimationContext } from './context';
+import type { ActiveAnimation, AnimationContext, AnimationSeed } from './context';
 import { createFrame, type AnimatorClock } from './frame';
 import { createHandoffs } from './handoff/handoffs';
 import { createTargetBook } from './offsets';
@@ -111,7 +111,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
       try { return start(); } finally { atEnd = was; }
     },
     seedClock,
-    register: table.register,
+    ...createClaims(table, codec),
     has: (id) => table.animations.has(id),
     defer: table.defer,
     reportEnd: table.reportEnd,
@@ -126,8 +126,6 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     afterFrame: (cb) => { afterTicks.push(cb); if (!frame.framing()) host.requestFrame(); },
     tripwire: host.tripwire,
     fail,
-    interrupt: (key, by) => table.cancelByKey(key, by as ActiveAnimation),
-    velocityUnder: (key, target) => velocityUnder(table.under(key), codec, target),
   };
 
   const handoffs = createHandoffs({ ctx, table, ...pacing.host });
@@ -164,6 +162,25 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   };
 }
 
+/** How a start registers and interrupts its key: the voices the interrupt stops play on until
+ *  the start registers, having cued its own, which may take them over. */
+function createClaims(table: Pick<Table, 'register' | 'cancelByKey'>, codec: Pick<Codec, 'park' | 'flush'>) {
+  return {
+    register(seed: AnimationSeed): AnimationHandle {
+      try { return table.register(seed); } finally { codec.flush(seed.id); }
+    },
+    interrupt(key: string, by: AnimationSeed): void {
+      codec.park(by.id);
+      try {
+        table.cancelByKey(key, by as ActiveAnimation);
+      } catch (error) {
+        codec.flush(by.id);
+        throw error;
+      }
+    },
+  };
+}
+
 /** Where the frame clock starts: `seedClock` seeds it from idle, and `frameOnto` says which of the
  *  host's clocks the coming frame's time is on. */
 function frameOrigin(clock: AnimatorClock, host: Pick<CoreHost, 'now' | 'nowFollows'>, seeded: () => void) {
@@ -190,17 +207,6 @@ function frameOrigin(clock: AnimatorClock, host: Pick<CoreHost, 'now' | 'nowFoll
 /** Turns the way frames drive the clock, giving every animation its new rate. */
 function driveTo(table: Pick<Table, 'turn'>, clock: AnimatorClock, drive: 1 | -1): void {
   if (drive !== clock.drive) table.turn(() => { clock.drive = drive; });
-}
-
-/** The summed velocity of `under` on `target`; null where none of them moves it. */
-function velocityUnder(under: Iterable<ActiveAnimation>, codec: Pick<Codec, 'own'>, target: TargetState): number[] | null {
-  let sum: number[] | null = null;
-  for (const a of under) {
-    if (a.target !== target) continue;
-    const v = a.velocity?.() ?? codec.own(a.id)?.velocity;
-    if (v) sum = sum ? sum.map((x, i) => x + v[i]!) : v.slice();
-  }
-  return sum;
 }
 
 /** Refused before the frame starts: a NaN time is kept as the last frame's, and every frame

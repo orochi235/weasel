@@ -4,6 +4,7 @@ import type { AnimationContext, AnimationSeed } from './context';
 import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, minus, plus, setBeside, takeUp, times, travel } from './offsets';
 import { resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
+import { velocityFor } from './carried';
 
 const any = (a: readonly number[]): boolean => a.some((x) => x !== 0);
 
@@ -50,17 +51,31 @@ function restWaits(
 }
 
 /** The voices a spring or a coast starts with: `move` behind the target's holds, all of its
- *  voice the move, and the rest of `start`, with `velocity`, on top. */
+ *  voice the move, and the rest of `start`, with `velocity`, on top. With `replaces`, the rest is
+ *  cued first and takes over the key's voices on the target, the move not among them. */
 function startVoices(
   ctx: AnimationContext, s: TargetState, o: Omit<SpringVoicesOptions, 'behind'>,
-  move: Along, start: Along, velocity: Along, coast: boolean,
+  move: Along, start: Along, velocity: Along, coast: boolean, replaces: string | undefined,
 ): { voices: SpringVoices; behind: Behind } {
   const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(move.length).fill(1));
   const voices = createSpringVoices(ctx.codec, s, { ...o, behind });
-  if (any(move)) voices.move(move);
   const top = minus(start, move);
-  if (!any(move) || any(top) || any(velocity)) voices.rest(top, velocity, coast);
+  if (replaces !== undefined) voices.rest(top, velocity, coast, replaces);
+  if (any(move)) voices.move(move);
+  if (replaces === undefined && (!any(move) || any(top) || any(velocity))) voices.rest(top, velocity, coast);
   return { voices, behind };
+}
+
+/** Interrupts what holds `key` for `seed`. Without a `velocity` of its own the call's rest takes the
+ *  key's voices on `s` over through blits' `replaces`, and `carried` is what that cannot reach,
+ *  read ahead of the interrupt, which takes it off the target. */
+function claimKey(
+  ctx: AnimationContext, s: TargetState, key: string, seed: AnimationSeed, velocity: number[] | null,
+): { replaces: string | undefined; carried: number[] | null } {
+  const replaces = velocity == null ? key : undefined;
+  const carried = replaces === undefined ? velocity : velocityFor(ctx.codec, s, key, false);
+  ctx.interrupt(key, seed);
+  return { replaces, carried };
 }
 
 /** A call whose interrupt ran already, by `id`, and the velocity it read ahead of it. */
@@ -84,7 +99,7 @@ export function startOffsetPhysics<T>(
   let dest = o.to == null ? null : axesFor(ax, o.to, 'to');
   const constants = constantsFor(o, kind, dest != null);
   const given = o.from === undefined ? null : axesFor(ax, o.from, 'from');
-  let velocity = o.velocity === undefined ? interrupted?.velocity ?? null : axesFor(ax, o.velocity, 'velocity');
+  const velocity = o.velocity === undefined ? interrupted?.velocity ?? null : axesFor(ax, o.velocity, 'velocity');
   const restThreshold = o.restThreshold ?? 0.01;
   const zeros = (): number[] => new Array<number>(ax.count).fill(0);
 
@@ -98,11 +113,8 @@ export function startOffsetPhysics<T>(
     id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts,
   } as AnimationSeed;
   ctx.targets.check(s as never);
-  if (!interrupted && o.cancelKey != null && interrupts) {
-    // Read ahead of the interrupt, which stops the voices whose velocity this is.
-    velocity ??= ctx.velocityUnder(o.cancelKey, s as never);
-    ctx.interrupt(o.cancelKey, seed);
-  }
+  const { replaces, carried } = !interrupted && o.cancelKey != null && interrupts
+    ? claimKey(ctx, s as never, o.cancelKey, seed, velocity) : { replaces: undefined, carried: velocity };
   s.handoff?.release();
   const before = ax.to(s.get());
   const committed = takeUp(s);
@@ -114,7 +126,8 @@ export function startOffsetPhysics<T>(
   if (o.to != null) commitOver(ctx, s as never, o.to);
   ctx.seedClock();
   const { voices, behind } = startVoices(
-    ctx, s as never, { id, nextId: ctx.nextId, ...constants, threshold: restThreshold }, move, start, velocity ?? zeros(), dest == null,
+    ctx, s as never, { id, nextId: ctx.nextId, ...constants, threshold: restThreshold, tag: o.cancelKey },
+    move, start, carried ?? zeros(), dest == null, replaces,
   );
 
   let left = false;
@@ -139,7 +152,6 @@ export function startOffsetPhysics<T>(
   let ticked = false;
   if (!o.onTick) seed.due = 0;
   seed.onCancel = () => leave(true);
-  seed.velocity = () => voices.own().velocity;
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }
     if (scale < 0 && (nowMs <= 0 || voices.rewound())) {

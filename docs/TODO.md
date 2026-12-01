@@ -349,21 +349,18 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   its clock from them and paces them with one rate (`voiceClocks.ts`, 2026-11-30); the schedule
   keeps a clock only for one with none. A spring or coast handed to the compositor is sampled into
   keyframes from that same blits voice, cued alone on a mix of its own, and ends as it lands
-  (2026-11-30). What is left is scheduling, split into arcs that each land
-  alone with animator's suite unchanged. In the order they unblock each other:
+  (2026-11-30). Every voice is tagged with its animation's `cancelKey`, and a spring that interrupts
+  the key cues its rest with blits' `replaces`, which takes the key's voices on the target over at
+  their velocity; the voices an interrupt stops play on until it has cued (2026-12-01; unreleased in
+  blits, linked through alpo until a release carries it). What is left is scheduling, split into
+  arcs that each land alone with animator's suite unchanged. In the order they unblock each other:
   1. **Delays and staggers as cue times.** `defer`, `due` and `wakes.ts` become a cue's start time
      or blits' `stagger`, and a voiceless run (a handoff, a hold) waits on a silent timer voice. What
      wakes an unticked animation then is blits' indexed due query, being built on blits' unreleased
      `replaces-velocity` branch (2026-11-30). Closes when `wakes.ts` and `Table.defer` are gone.
-  2. **Replace and interrupt as tags.** A `cancelKey` claim becomes a blits tag, not a role, since
-     animations under one key add where a role's members blend; an interrupt keeps velocity through
-     blits' `replaces` cue option (unreleased, blits `85f6b217`) rather than `velocityUnder` and a
-     re-cue. Where it could
-     lose behavior: `onCancel` timing, and leaving the value where a cancel left it. Closes when
-     `velocityUnder` is gone and `cancelByKey` stops no voice itself.
-  3. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
+  2. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
      Closes when `holdStore.ts` folds no values itself.
-  4. **Rotations on curved channels.** The codec's lanes are linear vecs, so a rotation takes the
+  3. **Rotations on curved channels.** The codec's lanes are linear vecs, so a rotation takes the
      straight path. Closes when a rotation target's lane uses blits' `angle()` or `quat()`.
 
   Closes when every arc above has.
