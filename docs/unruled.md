@@ -4597,3 +4597,12 @@ Calls the lanes made without a ruling:
 - 2026-12-01 (the fixer's call): with several `MenuBar`s mounted, F10 focuses one: the bar sharing the deepest
   ancestor with focus, so the bar holding focus keeps it and a pane's bar answers from that pane's fields, and the
   first in document order on a tie. It focused the first bar mounted, wherever focus was.
+## Audit scour fix 125 (2026-12-01): renderer's GPU layer
+
+- 2026-12-01 (the fixer's call): reading the canvas back from a WebGL context made without `preserveDrawingBuffer`
+  warns once in development that a read after the browser has shown the frame answers transparent black, and still
+  reads; a read inside the frame's own task is correct. Refusing such a context when a renderer opens it, as one
+  without a stencil is refused, was the alternative, and that breaks a caller that never reads back.
+- 2026-12-01 (the fixer's call): a straight `ImageBitmap` upload on WebGL keeps its texels exactly only when its data
+  says `bitmapAlpha: 'straight'`; without it the bitmap still goes through a premultiplying 2D canvas, silently. WebGL
+  has no way to learn what a bitmap holds, and warning on every untold straight upload would fire for every font atlas.

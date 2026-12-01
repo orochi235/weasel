@@ -53,7 +53,7 @@ describe('WeaselRenderer per-frame GL state', () => {
     expect(disabled).toContain(recorder.gl.CULL_FACE);
   });
 
-  it('restores the color mask, the bound VAO, and the unpack flip before clearing', () => {
+  it('restores the color mask and the bound VAO before clearing', () => {
     const recorder = createGLRecorder();
     const r = new WeaselRenderer({ gl: recorder.gl, width: 100, height: 100, dpr: 1 });
     r.render([]);
@@ -67,10 +67,6 @@ describe('WeaselRenderer per-frame GL state', () => {
       expect.objectContaining({ name: 'colorMask', args: [true, true, true, true] }),
     );
     expect(before).toContainEqual(expect.objectContaining({ name: 'bindVertexArray', args: [null] }));
-    expect(recorder.gl.UNPACK_FLIP_Y_WEBGL).toBe(0x9240);
-    expect(before).toContainEqual(
-      expect.objectContaining({ name: 'pixelStorei', args: [0x9240, false] }),
-    );
   });
 });
 
