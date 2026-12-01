@@ -72,7 +72,7 @@ import { truncate } from './arrayPool';
 import { LineBox, type LayoutColumns } from './layoutColumns';
 import { layoutRuns, type LaidOutRuns } from './layoutRuns';
 import { recyclePaintings, settlePainting } from './paintCache';
-import { _resetRunsEntriesForTests, dropEntry, emptyEntry, entryFor, entryOf, giveEntry, type RunsEntry } from './runsEntries';
+import { _resetRunsEntriesForTests, dropEntry, emptyEntry, entryFor, entryOf, giveEntry } from './runsEntries';
 import { DEFAULT_TAB_SIZE } from './tabStops';
 import { runsHash, same, sameRuns } from './runsKey';
 import { _resetTextFitForTests } from './textFit';
@@ -215,7 +215,7 @@ export function cachedLayoutRuns(
     }
   }
 
-  const laid = structuralLayout(runs, opts, bidi, fonts, entry);
+  const laid = structuralLayout(runs, opts, bidi, fonts);
   const vs = entry.variants;
   if (vs.length >= LAYOUT_CACHE_VARIANT_LIMIT) disown(vs);
   vs.unshift(variant(opts, bidi, laid));
@@ -242,7 +242,7 @@ export function evictRuns(runs: readonly ResolvedRun[]): void {
 }
 
 function structuralLayout(
-  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, bidi: Variant['bidi'], fonts: number, entry: RunsEntry,
+  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, bidi: Variant['bidi'], fonts: number,
 ): LaidOutRuns {
   if (structuralGeneration !== fonts) {
     for (const s of structural) { unlist(s); s.runs = NO_RUNS; }
