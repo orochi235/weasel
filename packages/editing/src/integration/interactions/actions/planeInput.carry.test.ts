@@ -1,0 +1,86 @@
+/**
+ * What `inPlane` carries into a parallax plane and back out when the camera
+ * moves under a held drag, and what it leaves alone.
+ */
+import { describe, it, expect } from 'vitest';
+import type { Action, DragSample, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import { createScene } from '@weasel-js/core/engine';
+import {
+  asNodeId, type RectPose, type Scene, type View, inPlane, selectionLayer,
+} from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
+import type { ViewApi } from '@weasel-js/core/engine';
+
+type S = Scene<unknown, string, unknown>;
+const CAMERA: View = { x: 100, y: 0, scale: { x: 2, y: 2 } };
+
+function skyScene(parallax: { pan: number; zoom: number | { x: number; y: number } }): S {
+  return createScene<unknown, 'sky', RectPose>({
+    systemLayers: [{ id: 'sky', parallax }],
+    initial: [{ id: asNodeId('sun'), kind: 'mark', layer: 'sky', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} }],
+  }) as unknown as S;
+}
+
+function probe(layerOf = selectionLayer) {
+  const seen: InvocationCtx[] = [];
+  const action: Action = {
+    id: 'probe',
+    label: 'Probe',
+    invoker: {
+      timing: 'ongoing',
+      start(ctx) {
+        seen.push(ctx);
+        return { onMove: (c) => { seen.push(c); } };
+      },
+    },
+  };
+  return { seen, action: inPlane(action, layerOf) };
+}
+
+function ctxAt(
+  scene: S, view: ViewApi, start: { x: number; y: number }, current: { x: number; y: number },
+  drag: Record<string, unknown> = {},
+): InvocationCtx {
+  return {
+    world: current,
+    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+    deps: {
+      operands: { get: () => ['sun'], clear: () => {}, set: () => {} } as unknown as SelectionApi,
+      scene,
+      view,
+    },
+    drag: { start, current, delta: { x: current.x - start.x, y: current.y - start.y }, ...drag },
+  } as unknown as InvocationCtx;
+}
+
+describe('inPlane under a camera that moves mid-drag', () => {
+  // A sky that pans at half the camera's rate, so a pan moves it on screen.
+  const scene = skyScene({ pan: 0.5, zoom: 0 });
+
+  it('keeps a handle\'s fixed point where it was in the plane at the press', () => {
+    const { seen, action } = probe();
+    let camera = CAMERA;
+    const view: ViewApi = { get: () => camera, set: () => {} };
+    const affordance = { kind: 'resize', targetIds: ['sun'], fixedPoint: { x: 110, y: 60 } };
+    const press = { x: 130, y: 80 };
+    (action.invoker as OngoingInvoker).start(ctxAt(scene, view, press, press, { affordance }))
+      .onMove!((camera = { ...CAMERA, x: 120 }, ctxAt(scene, view, press, { x: 150, y: 80 }, { affordance })));
+    expect(seen[1].drag!.affordance!.fixedPoint).toEqual(seen[0].drag!.affordance!.fixedPoint);
+  });
+
+  it('keeps each trail sample where it was in the plane when it arrived, so the trail starts at the drag\'s start', () => {
+    const { seen, action } = probe();
+    let camera = CAMERA;
+    const view: ViewApi = { get: () => camera, set: () => {} };
+    const press = { x: 110, y: 60 };
+    const points: DragSample[] = [{ ...press, t: 0 } as DragSample];
+    const handle = (action.invoker as OngoingInvoker).start(ctxAt(scene, view, press, press, { points }));
+    const first = { ...seen[0].drag!.points![0] };
+    camera = { ...CAMERA, x: 120 };
+    points.push({ x: 130, y: 60, t: 1 } as DragSample);
+    handle.onMove!(ctxAt(scene, view, press, { x: 130, y: 60 }, { points }));
+    const trail = seen[1].drag!.points!;
+    expect(trail[0]).toEqual(first);
+    expect({ x: trail[0].x, y: trail[0].y }).toEqual(seen[1].drag!.start);
+  });
+});

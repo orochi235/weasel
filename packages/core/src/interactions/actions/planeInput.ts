@@ -210,9 +210,10 @@ function livePlane(
     override('snap', { begin: (req: SnapBegin) => snap.begin({ ...req, plane: map }) } satisfies SnapDep);
   }
 
-  // The drag's origin, fixed in the plane at the moment it was pressed,
-  // whatever the camera does after.
-  const start0 = pressedAt ? toPlane(map(), pressedAt) : null;
+  // The drag's origin, and a handle's fixed point, are fixed in the plane at
+  // the moment it was pressed, whatever the camera does after.
+  const pressMap = pressedAt ? map() : null;
+  const start0 = pressedAt && pressMap ? toPlane(pressMap, pressedAt) : null;
   const trail = trailCarrier();
 
   return {
@@ -231,7 +232,7 @@ function livePlane(
           current,
           delta: { x: current.x - start.x, y: current.y - start.y },
           ...(c.drag.points ? { points: trail(c.drag.points, m) } : {}),
-          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(m, aff.fixedPoint) } } : {}),
+          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(pressMap ?? m, aff.fixedPoint) } } : {}),
         };
       }
       // The dispatcher hands `onMove` and `onEnd` an empty bag; only `start`'s is carried.
@@ -242,21 +243,17 @@ function livePlane(
 }
 
 /** The drag trail in the plane. The dispatcher grows its trail in place, so
- *  only the samples added since the last call are mapped — unless the map
- *  moved, when every sample is. */
+ *  only the samples added since the last call are mapped, each with the map in
+ *  force when it arrived: a sample marks the plane point under the pointer
+ *  then, as `start` does, and a camera moving after does not slide it. */
 function trailCarrier(): (points: DragSample[], m: PlaneMap) => DragSample[] {
   let src: DragSample[] | null = null;
-  let lastMap: PlaneMap | null = null;
   let out: DragSample[] = [];
   return (points, m) => {
-    const same = lastMap !== null
-      && lastMap.scale.x === m.scale.x && lastMap.scale.y === m.scale.y
-      && lastMap.offset.x === m.offset.x && lastMap.offset.y === m.offset.y;
-    if (points !== src || !same || points.length < out.length) {
+    if (points !== src || points.length < out.length) {
       src = points;
       out = [];
     }
-    lastMap = m;
     for (let i = out.length; i < points.length; i++) {
       out.push({ ...points[i], ...toPlane(m, points[i]) });
     }
