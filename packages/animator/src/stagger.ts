@@ -130,7 +130,7 @@ class CompositeHandle implements AnimationHandle {
     if (this.canceled || this.finished) return;
     let next = Infinity;
     for (const p of this.pending) next = Math.min(next, p.at);
-    this.supervisor.defer(next - virtualNow);
+    this.supervisor.sleep(next - virtualNow);
   }
 
   cancel(): void {

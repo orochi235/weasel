@@ -113,7 +113,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     seedClock,
     ...createClaims(table, codec),
     has: (id) => table.animations.has(id),
-    defer: table.defer,
+    sleep: table.sleep,
     reportEnd: table.reportEnd,
     finish: table.finish,
     touch: (target, at) => {

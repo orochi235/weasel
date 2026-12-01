@@ -56,7 +56,7 @@ export interface Table {
   /** The rate `a`'s clock runs at: 0 while paused, below 0 while it plays backward. */
   rateOf(a: ActiveAnimation): number;
   /** Leaves `id` unticked until its clock has run `ms` more. */
-  defer(id: number, ms: number): void;
+  sleep(id: number, ms: number): void;
   /** The animations to tick this frame, in the order they registered. */
   ticks(): ActiveAnimation[];
   /** Whether any animation changes from one frame to the next. */
@@ -243,7 +243,7 @@ export function createTable(host: TableHost): Table {
     direction: host.direction,
     clockOf: schedule.clockOf,
     rateOf: schedule.rateOf,
-    defer: (id, ms) => schedule.defer(animations.get(id), ms),
+    sleep: (id, ms) => schedule.sleep(animations.get(id), ms),
     ticks: schedule.ticks,
     get awake() { return schedule.awake; },
     get waiting() { return schedule.waiting; },

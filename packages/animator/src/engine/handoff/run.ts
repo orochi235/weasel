@@ -63,7 +63,7 @@ function carryOn(
   });
   if (a?.paused) child.pause();
   if (a && a.timeScale !== 1) child.setTimeScale(a.timeScale);
-  ctx.defer(id, Infinity);
+  ctx.sleep(id, Infinity);
   table.watchCompletion(child.id, () => { if (!canceling()) table.retire(id); });
   return child;
 }
@@ -93,7 +93,7 @@ export function launch(
     animation.onfinish = () => {
       if (gone || animation !== placed.animation) return;
       finished = true;
-      ctx.defer(id, 0);
+      ctx.sleep(id, 0);
       ctx.wake();
     };
   };
@@ -155,7 +155,7 @@ export function launch(
     if (scale < 0 && at <= 0) return end(true);
     if (scale > 0 && at >= motion.ms) return end(false);
     // The browser ended ahead of the animator's clock: placed back, it finishes again.
-    if (finished) { finished = false; hs.place(placed); ctx.defer(id, motion.ms - at); }
+    if (finished) { finished = false; hs.place(placed); ctx.sleep(id, motion.ms - at); }
     return false;
   };
   seed.onCancel = () => {
@@ -189,7 +189,7 @@ export function launch(
       finished = false;
       onFinish(placed.animation);
       swap(hs, old, placed);
-      ctx.defer(id, motion.ms);
+      ctx.sleep(id, motion.ms);
     },
   };
 }

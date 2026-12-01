@@ -32,8 +32,8 @@ export interface Supervisor {
    *  own code would start it. */
   setOnFrame(cb: (virtualNow: number) => void): void;
   /** Leaves the entry unticked, and `setOnFrame`'s callback unheard, until its clock has run `ms`
-   *  more: a blits timer wakes it then. From then it is ticked every frame, until deferred again. */
-  defer(ms: number): void;
+   *  more: a blits timer wakes it then. From then it is ticked every frame, until put to sleep again. */
+  sleep(ms: number): void;
   /** Retire the entry because the composite completed on its own. Unlike
    *  `cancel`, skips the `setOnCancel` callback and reports an `end`. */
   finish(): void;
@@ -60,7 +60,7 @@ export interface SupervisorHost {
   /** Takes an entry off the table as finished. */
   finish(id: number): void;
   /** Leaves entry `id` unticked until its clock has run `ms` more. */
-  defer(id: number, ms: number): void;
+  sleep(id: number, ms: number): void;
   /** Runs `cb` once this frame's ticks are done. */
   afterTicks(cb: () => void): void;
   /** The rate entry `id`'s clock runs at; 0 for one that has left. */
@@ -103,7 +103,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       setOnCancel: (cb) => { onCancelCb = cb; },
       setOnRate: (cb) => { onRateCb = cb; },
       setOnFrame: (cb) => { onFrameCb = cb; },
-      defer: (ms) => host.defer(id, ms),
+      sleep: (ms) => host.sleep(id, ms),
       finish: () => host.finish(id),
       cancelKey,
     };

@@ -21,8 +21,7 @@ For the session picking this up: what is in flight and what has no other home. O
     timer voice (`engine/timers.ts`), woken by `marks`; a stagger sleeps on its own timer until its next item.
     `wakes.ts` is gone. All 130 animator files passed here one at a time, plus `timers.test.ts`; types unchecked.
     No changeset (nothing consumer-visible).
-    - **Open ruling for Mike:** the arc's TODO item closes on whether `Table.defer` (now re-arming the timer)
-      keeps its name or is renamed with the one `frame.due.test.ts` call. Ask; don't decide.
+    - `Table.defer` renamed `sleep` on Mike's ruling (2026-12-01), with the one `frame.due.test.ts` call.
     - Unpinned: a timer re-armed as `clock + (next − clock)` can land a float step short, starting a stagger
       item one frame late if a frame falls exactly there. The old heap had the same kind of edge.
   - **Fleet can't carry the alpo link** — filed as onto TODO (P1) "A job does not carry the libraries its

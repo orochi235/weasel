@@ -21,7 +21,7 @@ export interface Schedule {
   turn(all: Iterable<ActiveAnimation>, flip: () => void): void;
   /** Leaves `a` unticked until its clock has run `ms` more, whether it was waiting already or
    *  ticked every frame. Nothing for an `a` that has left. */
-  defer(a: ActiveAnimation | undefined, ms: number): void;
+  sleep(a: ActiveAnimation | undefined, ms: number): void;
   /** The animations to tick this frame, in the order they registered: those ticked every
    *  frame, and those whose clock has just reached their `due`. */
   ticks(): ActiveAnimation[];
@@ -186,7 +186,7 @@ export function createSchedule(
       flip();
       for (const a of each) if (!every.has(a) || a.rewinding) wait(a);
     },
-    defer(a, ms) {
+    sleep(a, ms) {
       if (!a) return;
       a.due = clockOf(a) + ms;
       if (every.delete(a)) waiting += 1;

@@ -32,7 +32,7 @@ function restWaits(
     /** Waits until it can have landed. Answers false, as the tick of one still moving does. */
     again(nowMs: number, scale: number): false {
       const left = voices().landsIn();
-      if (quiet) ctx.defer(id, left);
+      if (quiet) ctx.sleep(id, left);
       else from = scale > 0 ? nowMs + left : 0;
       return false;
     },
@@ -44,7 +44,7 @@ function restWaits(
       ctx.afterFrame(() => {
         if (!ctx.has(id)) return;
         if (voices().landed()) land();
-        else ctx.defer(id, voices().landsIn());
+        else ctx.sleep(id, voices().landsIn());
       });
     },
   };
