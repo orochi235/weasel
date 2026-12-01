@@ -2,10 +2,10 @@ import type { AnimationHandle, AnimationInfo, AnimationKind } from '../types';
 import type { TargetState } from '../target';
 import type { Codec } from './codec';
 import type { TargetBook } from './offsets';
-import type { Waiting } from './wakes';
+import type { Timed } from './timers';
 
 /** One row of the animator's table. */
-export interface ActiveAnimation extends Waiting {
+export interface ActiveAnimation extends Timed {
   id: number;
   kind: AnimationKind;
   cancelKey?: string;
@@ -56,7 +56,7 @@ export interface ActiveAnimation extends Waiting {
 }
 
 export type AnimationSeed =
-  Omit<ActiveAnimation, 'paused' | 'timeScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Waiting>
+  Omit<ActiveAnimation, 'paused' | 'timeScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Timed>
   & {
     /** Registers under an existing `cancelKey` without canceling whoever
      *  holds it. For an animation re-registering itself — a revived

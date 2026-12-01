@@ -1,6 +1,6 @@
 import type { Codec } from './codec';
 import type { ActiveAnimation } from './context';
-import { createWakes } from './wakes';
+import { createTimers } from './timers';
 
 /** The codec's clocks, which an animation with voices reads its own from. */
 export type VoiceTime = Pick<Codec, 'clockOf' | 'seat'>;
@@ -89,10 +89,6 @@ function clocksFor(elapsed: () => number, direction: () => number, voices: Voice
       a.base = clockOf(a);
       a.anchor = elapsed();
     },
-    /** When `a`'s clock, at `rate` above 0, reads its `due`, on the animator's clock. */
-    wakeFor: (a: ActiveAnimation, rate: number): number => (a.voiced
-      ? elapsed() + (a.due! - clockOf(a)) / rate
-      : a.anchor + (a.due! - a.base) / rate),
     /** Starts `a`'s clock at its `startAt`. */
     start(a: ActiveAnimation): void {
       // Read ahead of `awake` counting it: while the animator sleeps, a read is what charges
@@ -125,14 +121,14 @@ export function createSchedule(
   elapsed: () => number, direction: () => number = () => 1, voices?: VoiceTime,
 ): Schedule {
   const { every, join, inOrder } = createEvery();
-  /** Waiting for the animator's clock to reach the time their own reaches `due`. */
-  const wakes = createWakes<ActiveAnimation>();
+  /** Each waiting on a blits timer, on the animator's clock, whose mark is its `due`. */
+  const timers = createTimers<ActiveAnimation>(elapsed);
   let seq = 0;
   let awake = 0;
-  /** With a `due` and not yet woken, whether or not a rate above 0 has it in `wakes`. */
+  /** With a `due` and not yet woken, whether or not a rate above 0 has its timer armed. */
   let waiting = 0;
 
-  const { rateOf, clockOf, rebase, wakeFor, start, rouse } = clocksFor(elapsed, direction, voices);
+  const { rateOf, clockOf, rebase, start, rouse } = clocksFor(elapsed, direction, voices);
 
   /** Has `a` wait for its `due`. One playing backward is ticked every frame instead: it ends
    *  where its clock gets back to 0, which no `due` ahead of it marks. */
@@ -140,7 +136,7 @@ export function createSchedule(
     const rate = rateOf(a);
     if (rate < 0 && a.due! < Infinity) {
       if (every.has(a)) return;
-      wakes.remove(a);
+      timers.disarm(a);
       waiting -= 1;
       join(a);
       a.rewinding = true;
@@ -151,8 +147,9 @@ export function createSchedule(
       every.delete(a);
       waiting += 1;
     }
-    if (rate > 0 && a.due! < Infinity) wakes.set(a, wakeFor(a, rate));
-    else wakes.remove(a);
+    // At a rate of 0 or below a timer is due never.
+    if (rate > 0 && a.due! < Infinity) timers.arm(a, a.due! - clockOf(a), rate);
+    else timers.disarm(a);
   };
 
   return {
@@ -160,8 +157,7 @@ export function createSchedule(
     add(a) {
       start(a);
       a.seq = seq++;
-      a.heapAt = -1;
-      a.wakeAt = Infinity;
+      a.timer = undefined;
       a.rewinding = false;
       if (!a.idle) awake += 1;
       if (a.due === undefined) {
@@ -173,9 +169,9 @@ export function createSchedule(
     },
     remove(a) {
       if (!a.idle) awake -= 1;
+      timers.drop(a);
       if (every.delete(a)) return;
       waiting -= 1;
-      wakes.remove(a);
     },
     pace(a, paused, timeScale) {
       rebase(a);
@@ -199,7 +195,7 @@ export function createSchedule(
     },
     ticks() {
       const steady = inOrder();
-      const woke = wakes.due(elapsed());
+      const woke = timers.due();
       if (woke.length === 0) return steady;
       waiting -= woke.length;
       const out: ActiveAnimation[] = [];
@@ -217,7 +213,7 @@ export function createSchedule(
     get waiting() { return waiting; },
     clear() {
       every.clear();
-      wakes.clear();
+      timers.clear();
       awake = 0;
       waiting = 0;
     },
