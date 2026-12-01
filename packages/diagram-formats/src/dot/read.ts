@@ -13,7 +13,7 @@ import { graphPage } from '../graphRead';
 import { COMPASS_POINTS, parseDot, type DotNodeRef } from './parse';
 import { clusterName, DotReader, type RawEdge } from './scopes';
 import { POINTS_PER_INCH, positions, round, str, type Attrs } from './positions';
-import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, stylesOf } from './values';
+import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, ringsOf, stylesOf } from './values';
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = { TB: 'down', BT: 'up', LR: 'right', RL: 'left' };
 const COMPASS_PORTS = new Set(['n', 'e', 's', 'w']);
@@ -91,7 +91,7 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   if (named !== undefined && !known) r.warnings.list('DOT outlines a diagram does not have were read from the shape', named);
   const rings = numberAttr(r, attrs, 'peripheries');
   let outline: Outline | null = known ? named : outlineOf(shape, styles, rings);
-  if (rings !== undefined && rings !== 1 && outline !== 'doubleEllipse') r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
+  if ((rings ?? ringsOf(shape)) !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
   if (outline === null) {
     r.warnings.list('DOT shapes read as rectangles', shape);
     outline = 'rect';

@@ -126,10 +126,14 @@ const SAME_NAMES: ReadonlySet<string> = new Set([
   'diamond', 'ellipse', 'hexagon', 'parallelogram', 'cylinder', 'note', 'folder', 'octagon', 'triangle',
 ]);
 
+/** The rings Graphviz draws a shape with when `peripheries` is not set. */
+export const ringsOf = (shape: string): number => (shape.toLowerCase() === 'doublecircle' ? 2 : 1);
+
 /** The outline a shape, its style, and its count of rings draw as, or `null` for a shape the diagram has none for. */
-export function outlineOf(shape: string, styles: readonly string[], peripheries = 1): Outline | null {
+export function outlineOf(shape: string, styles: readonly string[], peripheries = ringsOf(shape)): Outline | null {
   const outline = getOwn(OUTLINES, shape.toLowerCase());
   if (outline === undefined) return null;
+  if (outline === 'doubleEllipse' && peripheries < 2) return 'ellipse';
   if (outline === 'ellipse' && peripheries >= 2 && shape.toLowerCase() !== 'point') return 'doubleEllipse';
   return outline === 'rect' && styles.includes('rounded') ? 'roundRect' : outline;
 }
