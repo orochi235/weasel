@@ -138,12 +138,8 @@ export function createDispatcher(opts?: {
   }
 
   function cancelAll(reason: 'commit' | 'cancel', opts?: CancelAllOptions): void {
-    if (opts?.keepUi) {
-      endAllGestures(run, reason, isUiGestureId);
-      return;
-    }
-    uiOngoing.clear();
-    endAllGestures(run, reason);
+    if (!opts?.keepUi) uiOngoing.clear();
+    endAllGestures(run, reason, opts?.keepUi ? isUiGestureId : undefined);
   }
 
   // Wrap handleInput + cancelAll to notify once per invocation that found or
