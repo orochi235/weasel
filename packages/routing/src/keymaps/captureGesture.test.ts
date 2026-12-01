@@ -238,4 +238,13 @@ describe('captureGesture', () => {
     press({ key: 'b', code: 'KeyB' });
     expect(await got).toEqual(key('b'));
   });
+
+  it('captures a chord by the key the dispatcher matches it on', async () => {
+    const dead = captureGesture(window, { kinds: ['key'], apple: true });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Dead', code: 'KeyE', altKey: true, cancelable: true }));
+    expect(await dead).toEqual(key('Alt+E'));
+    const cyrillic = captureGesture(window, { kinds: ['key'], apple: false });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'я', code: 'KeyZ', ctrlKey: true, cancelable: true }));
+    expect(await cyrillic).toEqual(key('Mod+Z'));
+  });
 });

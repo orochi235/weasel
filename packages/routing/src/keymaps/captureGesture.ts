@@ -1,4 +1,4 @@
-import { isApplePlatform } from '@weasel-js/gestures';
+import { chordKey, isApplePlatform } from '@weasel-js/gestures';
 import { capturePointer, guardRelease, type CaptureThresholds, type PointerCapture } from './capturePointer';
 import { specOf, take, type CaptureKind, type CapturedSpec } from './captureSpec';
 
@@ -37,7 +37,8 @@ const NO_KEY: ReadonlySet<string> = new Set(['Dead', 'Process', 'Unidentified'])
  * is held back for a double click only when both are asked for, and a key
  * pressed meanwhile, Escape included, settles on it. A bare modifier key, a
  * dead key, a key an IME is composing, and the autorepeat of a key held from
- * before are waited past. Escape, or an abort, resolves `null`. What it takes is `preventDefault`ed and
+ * before are waited past. A key is captured as the dispatcher matches a chord
+ * (`chordKey`). Escape, or an abort, resolves `null`. What it takes is `preventDefault`ed and
  * stopped, the click a browser follows a press with included, and the rest of
  * a press still held when it settles, so nothing else acts on it. The pointer
  * is left alone when no pointer kind is asked for, and keys other than Escape
@@ -76,13 +77,14 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
       if (k.isComposing || k.key === 'Process') return;
       // An autorepeat continues a press made before the capture began; taken, so it repeats nothing on the page.
       if (k.repeat) { if (keyKind) take(k); return; }
-      if (MODIFIER_KEYS.has(k.key) || NO_KEY.has(k.key)) return;
+      const typed = chordKey(k);
+      if (MODIFIER_KEYS.has(k.key) || NO_KEY.has(typed)) return;
       // A click waiting out the double-click window came first; the key is not the capture's.
       if (capture?.flush()) return;
       const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
       if (!escape && !keyKind) return;
       take(k);
-      done(escape || !keyKind ? null : { ...specOf(keyKind, k, apple), key: k.key });
+      done(escape || !keyKind ? null : { ...specOf(keyKind, k, apple), key: typed });
     });
     if (pointer) capture = capturePointer(target, kinds, apple, opts, listen, done);
   });
