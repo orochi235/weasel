@@ -60,13 +60,13 @@ export class GlCache {
     this.vao = state.vao;
   }
 
-  useProgram(program: WebGLProgram): void {
+  useProgram(program: WebGLProgram | null): void {
     if (this.program === program) return;
     this.gl.useProgram(program);
     this.program = program;
   }
 
-  forgetProgram(program: WebGLProgram): void {
+  forgetProgram(program: WebGLProgram | null): void {
     if (this.program === program) this.program = undefined;
   }
 

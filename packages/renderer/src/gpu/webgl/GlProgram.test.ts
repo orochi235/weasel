@@ -65,6 +65,39 @@ describe('GlProgram', () => {
   });
 });
 
+describe('GlProgram when the context will not make a stage', () => {
+  const refusing = (lost: boolean, recorder = createGLRecorder()) => {
+    let made = 0;
+    const gl = new Proxy(recorder.gl, {
+      get(target, prop) {
+        if (prop === 'isContextLost') return () => lost;
+        // The vertex stage is made; the fragment stage is refused.
+        if (prop === 'createShader') return (type: number) => (made++ === 0 ? target.createShader(type) : null);
+        return Reflect.get(target, prop);
+      },
+    });
+    return { recorder, gl };
+  };
+
+  it('frees the stage it did make before throwing', () => {
+    const { recorder, gl } = refusing(false);
+    expect(() => new GlProgram(new WebGLDevice(gl), VERT_SRC, FRAG_SRC)).toThrow('createShader returned null');
+    const vs = recorder.calls.find((c) => c.name === 'createShader')!.result;
+    expect(recorder.calls.filter((c) => c.name === 'deleteShader').map((c) => c.args[0])).toEqual([vs]);
+  });
+
+  it('makes a program that draws nothing on a lost context, as one lost mid-link does', () => {
+    const { recorder, gl } = refusing(true);
+    const prog = new GlProgram(new WebGLDevice(gl), VERT_SRC, FRAG_SRC);
+    prog.lookupUniforms(PATH_FILL_UNIFORMS);
+    expect(prog.ready()).toBe(true);
+    expect(() => prog.settle()).not.toThrow();
+    expect(prog.has(PATH_FILL_UNIFORMS[0])).toBe(false);
+    expect(recorder.calls.filter((c) => c.name === 'deleteShader')).toHaveLength(1);
+    expect(() => prog.delete()).not.toThrow();
+  });
+});
+
 describe('GlProgram on a lost context', () => {
   it('reports no compile error, which a valid shader did not have, and draws nothing', () => {
     const recorder = createGLRecorder();
