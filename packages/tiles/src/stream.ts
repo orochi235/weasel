@@ -98,8 +98,14 @@ export class TileStream<K, V, P> {
     for (const l of this.loading.values()) l.abort.abort();
     this.loading.clear();
     this.queue = [];
-    for (const h of this.held.values()) this.opts.release(h.key, h.payload);
+    const held = [...this.held.values()];
     this.held.clear();
+    let failed: { error: unknown } | undefined;
+    for (const h of held) {
+      try { this.opts.release(h.key, h.payload); }
+      catch (error) { failed ??= { error }; }
+    }
+    if (failed) throw failed.error;
   }
 
   private pump(): void {

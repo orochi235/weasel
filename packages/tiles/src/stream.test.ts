@@ -80,6 +80,27 @@ describe('TileStream', () => {
   });
 });
 
+describe('TileStream.dispose', () => {
+  it('releases every payload when one release throws', async () => {
+    const released: string[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme, level: 0, maxConcurrent: 16,
+      load: (k) => Promise.resolve(scheme.idOf(k)),
+      release: (k) => {
+        released.push(scheme.idOf(k));
+        if (released.length === 1) throw new Error('lost');
+      },
+    });
+    stream.update(view(0, 0));
+    await flush();
+    const held = stream.count;
+    expect(held).toBeGreaterThan(1);
+    expect(() => stream.dispose()).toThrow('lost');
+    expect(released).toHaveLength(held);
+    expect(stream.count).toBe(0);
+  });
+});
+
 describe('TileStream loads that fail', () => {
   it('treats a load that throws at once as a failed load, freeing its slot', async () => {
     const errors: string[] = [];
