@@ -15,9 +15,7 @@
  *    matches a `pointerdown` event whose `stage` is NOT `'press'`.
  *  - A `pointerDown` spec matches the OTHER dispatch of the same physical
  *    press: `kind: 'pointerdown'` with `stage: 'press'`.
- *  - `click`/`drag`/`pointerDown` specs run their `kindOf` predicate against
- *    `event.affordance`. `doubleClick`/`contextMenu` specs run it against
- *    `event.target` instead — those event shapes have no `affordance` field.
+ *  - Every targeted spec runs its `kindOf` predicate against `event.affordance`.
  */
 import type { InputEvent, BodyTarget, EventModifiers, GestureSpec, PointerButton } from '@weasel-js/gestures';
 
@@ -112,21 +110,18 @@ export function synthesizeInput(input: ResolutionInput): InputEvent {
     }
 
     case 'click': {
-      // click's kindOf predicate reads `affordance`, not `target`.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
       return { kind: 'click', ...mods, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'doubleClick': {
-      // doubleClick's kindOf predicate reads `target`; there is no
-      // `affordance` field on DoubleClickEvent.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'doubleclick', ...mods, target: hit, bodyTarget, bodyKind };
+      return { kind: 'doubleclick', ...mods, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'contextMenu': {
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'contextmenu', ...mods, target: hit, bodyTarget, bodyKind };
+      return { kind: 'contextmenu', ...mods, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'drag': {

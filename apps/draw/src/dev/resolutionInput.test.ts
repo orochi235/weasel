@@ -27,6 +27,13 @@ describe('synthesizeInput', () => {
     expect((e as { bodyTarget?: string }).bodyTarget).toBeUndefined();
   });
 
+  it('matches a double-click or context menu on a chrome target', () => {
+    for (const gesture of ['doubleClick', 'contextMenu'] as const) {
+      const e = synthesizeInput({ gesture, target: 'affordance:layer:a', mods: {} });
+      expect(matchSpec(e, { kind: gesture, target: 'affordance:layer:a' } as GestureSpec, false)).toBe(true);
+    }
+  });
+
   it('sets a key for key gestures so the spec key matcher has something to compare', () => {
     const e = synthesizeInput({ gesture: 'key', target: 'empty', mods: {}, key: 'Escape' });
     expect(e.kind).toBe('key');
