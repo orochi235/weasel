@@ -19,6 +19,11 @@ describe('resolveSpatialReference', () => {
       .toEqual({ x: 1, y: 2, width: 3, height: 4 });
   });
 
+  it('takes a rect with a negative extent as the box it spans', () => {
+    expect(resolveSpatialReference({ x: 100, y: 100, width: -40, height: -20 }, src(null)))
+      .toEqual({ x: 60, y: 80, width: 40, height: 20 });
+  });
+
   it("resolves a node to its bounds, and a missing one to null", () => {
     expect(resolveSpatialReference({ node: 'k' as NodeId }, src(null))).toEqual({ x: 1, y: 2, width: 3, height: 4 });
     expect(resolveSpatialReference({ node: 'gone' as NodeId }, src(null))).toBeNull();
@@ -28,6 +33,8 @@ describe('resolveSpatialReference', () => {
     expect(resolveSpatialReference('elsewhere', src({ x: 0, y: 0 }))).toBeNull();
     expect(resolveSpatialReference({ x: '1', y: 2 }, src(null))).toBeNull();
     expect(resolveSpatialReference({ x: NaN, y: 2 }, src(null))).toBeNull();
+    expect(resolveSpatialReference({ x: 10, y: 10, width: '40', height: 20 }, src(null))).toBeNull();
+    expect(resolveSpatialReference({ x: 10, y: 10, width: 40, height: null }, src(null))).toBeNull();
     expect(resolveSpatialReference({ x: 1, y: 2, width: Infinity, height: 4 }, src(null))).toBeNull();
     expect(resolveSpatialReference({ x: 1, y: 2, width: 3, height: NaN }, src(null))).toBeNull();
   });
