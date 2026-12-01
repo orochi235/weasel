@@ -34,7 +34,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   doc.body.appendChild(input);
 
   let source: { widget: Widget; text: HudTextInput; off(): void } | null = null;
-  const target = () => source?.text;
+  const target = () => (source && isFocusable(source.widget) ? source.text : undefined);
 
   let rect: { x: number; y: number; width: number; height: number } | null = null;
   // The input is the page's, fixed in client px; the widget's rect is the canvas's CSS px.
@@ -78,7 +78,17 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     sync();
   };
 
-  const onKeyDown = (e: KeyboardEvent) => { if (!imeKey(e)) on.keydown(e); };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (imeKey(e)) return;
+    on.keydown(e);
+    // A printable key the widget declines is typing, not a shortcut: the edit takes it, and the
+    // `preventDefault` keeps it from the dispatcher's bindings and from arriving again as input.
+    const t = target();
+    if (t && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && [...e.key].length === 1) {
+      e.preventDefault();
+      t.insert(e.key);
+    }
+  };
   const onKeyUp = (e: KeyboardEvent) => { if (!imeKey(e)) on.keyup(e); };
   const onUpdate = (e: CompositionEvent) => { target()?.compose(e.data); };
   const onEnd = (e: CompositionEvent) => {

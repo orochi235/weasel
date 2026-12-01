@@ -36,6 +36,8 @@ export function registerDefaultFont(urls?: FontAtlasUrls): Promise<void> {
   try {
     return registerFont(DEFAULT_FONT_FAMILY, {}, metrics, atlas, { lazy: true });
   } catch (err) {
+    // registerFont's URL-conflict throw; anything else is not two HUDs disagreeing on `font`.
+    if (!(err instanceof Error && err.message.includes('is already registered with'))) throw err;
     throw new Error(
       `weasel-hud: the HUD font "${DEFAULT_FONT_FAMILY}" is already registered from other URLs than ` +
       `${metrics} and ${atlas}; every HUD on a page shares it. Give each HUD the same \`font\`, or register ` +
