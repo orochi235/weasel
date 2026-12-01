@@ -62,20 +62,35 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
   let root: HTMLElement | null = null;
   let shape = '';
   let unsubscribe: (() => void) | null = null;
-  // The canvas's own values, kept beside the mirror's and put back when it goes.
-  const ownOwns = element.getAttribute('aria-owns');
-  const ownActive = element.getAttribute('aria-activedescendant');
-  const restore = (name: string, value: string | null) => {
-    if (value === null) element.removeAttribute(name);
-    else element.setAttribute(name, value);
+  // The host's active descendant from before the mirror pointed it elsewhere. Only what the mirror wrote is
+  // undone, so the host's own changes to either attribute since attach survive.
+  let hostActive: string | null = null;
+  let wroteActive: string | null = null;
+  const unpointActive = () => {
+    if (wroteActive === null) return;
+    if (element.getAttribute('aria-activedescendant') === wroteActive) {
+      if (hostActive === null) element.removeAttribute('aria-activedescendant');
+      else element.setAttribute('aria-activedescendant', hostActive);
+    }
+    wroteActive = null;
+  };
+  const pointActive = (id: string) => {
+    if (wroteActive === null) hostActive = element.getAttribute('aria-activedescendant');
+    element.setAttribute('aria-activedescendant', id);
+    wroteActive = id;
+  };
+  const unown = (id: string) => {
+    const rest = (element.getAttribute('aria-owns') ?? '').split(' ').filter((t) => t && t !== id);
+    if (rest.length) element.setAttribute('aria-owns', rest.join(' '));
+    else element.removeAttribute('aria-owns');
   };
 
   const clear = () => {
+    if (root) unown(root.id);
     root?.remove();
     root = null;
     shape = '';
-    restore('aria-owns', ownOwns);
-    restore('aria-activedescendant', ownActive);
+    unpointActive();
   };
 
   // A change of highlight alone moves the active descendant and leaves the elements in place, so
@@ -90,15 +105,16 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
       shape = next;
       hideVisually(root);
       doc.body.appendChild(root);
-      element.setAttribute('aria-owns', ownOwns ? `${ownOwns} ${root.id}` : root.id);
+      const owns = element.getAttribute('aria-owns');
+      element.setAttribute('aria-owns', owns ? `${owns} ${root.id}` : root.id);
     }
     for (const el of [root, ...root.querySelectorAll('[aria-activedescendant]')]) el.removeAttribute('aria-activedescendant');
-    const active = activeIn(node, prefix);
+    const active = node.active ? { id: prefix, container: null } : activeIn(node, prefix);
     if (active) {
-      doc.getElementById(active.container)?.setAttribute('aria-activedescendant', active.id);
-      element.setAttribute('aria-activedescendant', active.id);
+      if (active.container) doc.getElementById(active.container)?.setAttribute('aria-activedescendant', active.id);
+      pointActive(active.id);
     } else {
-      restore('aria-activedescendant', ownActive);
+      unpointActive();
     }
   };
 
