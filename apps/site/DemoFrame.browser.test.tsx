@@ -39,8 +39,10 @@ test('a staged demo opens at its natural size and follows a drag of the corner',
   await settle();
   const canvas = host.querySelector('canvas')!;
   const dpr = window.devicePixelRatio;
+  // `.ckd-canvas` has a 1px border on each side, and its backing store covers the content box inside it.
+  const backing = (w: number, h: number) => [(w - 2) * dpr, (h - 2) * dpr];
   expect([canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height]).toEqual([400, 300]);
-  expect([canvas.width, canvas.height]).toEqual([400 * dpr, 300 * dpr]);
+  expect([canvas.width, canvas.height]).toEqual(backing(400, 300));
 
   const corner = host.querySelector('.ckd-demo-resize[data-axis="both"]')!;
   const { left, top } = corner.getBoundingClientRect();
@@ -51,11 +53,11 @@ test('a staged demo opens at its natural size and follows a drag of the corner',
   });
   await settle();
   expect([canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height]).toEqual([500, 340]);
-  expect([canvas.width, canvas.height]).toEqual([500 * dpr, 340 * dpr]);
+  expect([canvas.width, canvas.height]).toEqual(backing(500, 340));
 
   await act(async () => { corner.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
   await settle();
-  expect([canvas.width, canvas.height]).toEqual([400 * dpr, 300 * dpr]);
+  expect([canvas.width, canvas.height]).toEqual(backing(400, 300));
 });
 
 test('the corner handle sits on the stage, not on a wider row beside it, and grows the stage', async () => {
