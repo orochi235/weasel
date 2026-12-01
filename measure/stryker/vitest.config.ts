@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { alpo } from '@msb235/alpo/vite';
 import { weaselAliases } from '../../scripts/vite-aliases.ts';
 import { cssCacheKey } from '../../scripts/vitest-css-cache-key.ts';
 
@@ -9,7 +10,7 @@ const root = new URL('../..', import.meta.url).pathname;
 export default defineConfig({
   root,
   resolve: { alias: weaselAliases(root) },
-  plugins: [react(), cssCacheKey()],
+  plugins: [alpo(), react(), cssCacheKey()],
   test: {
     environment: process.env.MEASURE_ENV ?? 'node',
     pool: 'threads',

@@ -3,6 +3,7 @@ import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { alpo } from '@msb235/alpo/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { weaselAliases } from './scripts/vite-aliases.ts';
 import { traitSchemasPlugin } from './apps/draw/vite-plugin-trait-schemas.ts';
@@ -48,7 +49,7 @@ const shared = {
   resolve: {
     alias: weaselAliases(import.meta.dirname),
   },
-  plugins: [react(), cssCacheKey(), resolveCacheKey()],
+  plugins: [alpo(), react(), cssCacheKey(), resolveCacheKey()],
 };
 
 // Vitest disables dep discovery everywhere but its vm environment, where vite scans every index.html
@@ -148,6 +149,7 @@ export default defineConfig({
         // it went uncovered. Its own project rather than a glob on `core`, so
         // 400-odd core files don't pay for reading every CHANGELOG.
         plugins: [
+          alpo(),
           react(),
           cssCacheKey(),
           resolveCacheKey(),
@@ -264,7 +266,7 @@ export default defineConfig({
         // doesn't inherit that config, so the plugins have to be added
         // here too or any test that imports a Bundle Inspector module
         // fails to resolve the virtual id at load time.
-        plugins: [react(), cssCacheKey(), resolveCacheKey(), traitSchemasPlugin({ repoRoot: import.meta.dirname }), sourceIndexPlugin({ repoRoot: import.meta.dirname }), weaselIcons.vite({ mode: 'app' })],
+        plugins: [alpo(), react(), cssCacheKey(), resolveCacheKey(), traitSchemasPlugin({ repoRoot: import.meta.dirname }), sourceIndexPlugin({ repoRoot: import.meta.dirname }), weaselIcons.vite({ mode: 'app' })],
         test: {
           name: 'draw',
           retry: RETRY_TIMEOUTS,
@@ -310,7 +312,7 @@ export default defineConfig({
       // resolves none of. Headless Chromium, like forge-stories below.
       {
         ...shared,
-        plugins: [react(), cssCacheKey(), resolveCacheKey(), keepErrorsHome(), ...withPrebundle.plugins],
+        plugins: [alpo(), react(), cssCacheKey(), resolveCacheKey(), keepErrorsHome(), ...withPrebundle.plugins],
         ...(withPrebundle.cacheDir && { cacheDir: withPrebundle.cacheDir }),
         // A dependency met mid-run makes vite re-optimize and reload the page under the suites, and a
         // node's warm cache skips the scan that would have found it. `optimizeDeps.force` is not the
@@ -358,6 +360,7 @@ export default defineConfig({
       // frame setup.
       {
         plugins: [
+          alpo(),
           react(),
           cssCacheKey(),
           resolveCacheKey(),

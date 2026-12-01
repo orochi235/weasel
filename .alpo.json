@@ -1,0 +1,11 @@
+{
+  "libs": {
+    "blits": {
+      "packages": [
+        "@msb235/*"
+      ],
+      "repo": "~/src/blits",
+      "via": "vite"
+    }
+  }
+}
