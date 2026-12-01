@@ -26,6 +26,14 @@ describe('checkClip', () => {
     );
   });
 
+  it("refuses a timeline track's window or shown of the wrong type, naming it", () => {
+    const nested = (extra: object) => ({ version: 1, tracks: [{ kind: 'timeline', at: 0, timeline: { tracks: [] }, ...extra }] });
+    expect(() => checkClip(nested({ window: [100] }))).toThrow("bindClip: track 0's window is not two times.");
+    expect(() => checkClip(nested({ window: 'ab' }))).toThrow("bindClip: track 0's window is not two times.");
+    expect(() => checkClip(nested({ shown: 7 }))).toThrow("bindClip: track 0's shown is not a string.");
+    expect(() => checkClip(nested({ window: [0, 10], shown: 'box' }))).not.toThrow();
+  });
+
   it('takes keys at one time', () => {
     expect(() => checkClip(withKey({ t: 0, value: 1 }))).not.toThrow();
   });

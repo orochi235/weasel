@@ -138,9 +138,13 @@ describe('dispatcherInsertBounds', () => {
     expect(dispatcherInsertBounds(d)).toEqual([]);
   });
 
-  it('keeps a zero-area pencil preview — matches the overlay layer', () => {
-    const d = makeDispatcher([insertOverlay({ x: 7, y: 7, width: 0, height: 0 }, 'pencil')]);
-    expect(dispatcherInsertBounds(d)).toEqual([{ x: 7, y: 7, width: 0, height: 0 }]);
+  it('reports a pencil preview only once it has the two samples the overlay layer draws', () => {
+    const pencil = (samples: { x: number; y: number }[]) => makeDispatcher([{
+      overlay: (): OngoingOverlay => ({ kind: 'insertPreview', shape: 'pencil', bounds: { x: 0, y: 0, width: 20, height: 20 }, extras: { samples } }),
+    }]);
+    expect(dispatcherInsertBounds(pencil([]))).toEqual([]);
+    expect(dispatcherInsertBounds(pencil([{ x: 7, y: 7 }]))).toEqual([]);
+    expect(dispatcherInsertBounds(pencil([{ x: 7, y: 7 }, { x: 7, y: 7 }]))).toEqual([{ x: 7, y: 7, width: 0, height: 0 }]);
   });
 
   it('ignores handles with no overlay', () => {

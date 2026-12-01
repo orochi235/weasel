@@ -622,6 +622,18 @@ describe('useAnimator.physics', () => {
     expect(samples[samples.length - 1]).toBeLessThan(105);
   });
 
+  it('refuses a `to` with no stiffness to reach it, at start and on setTarget', () => {
+    const clock = makeClock();
+    const { result } = renderHook(() => useAnimator(clock));
+    expect(() => result.current.physics({ from: 0, to: 100, stiffness: 0, onTick: () => {} })).toThrow(/stiffness above 0/);
+    let handle!: ReturnType<typeof result.current.physics<number>>;
+    act(() => {
+      handle = result.current.physics<number>({ from: 0, to: null, velocity: 10, stiffness: 0, damping: 1, mass: 1, onTick: () => {} });
+    });
+    expect(() => handle.setTarget(5)).toThrow(/stiffness above 0/);
+    expect(() => handle.setTarget(null)).not.toThrow();
+  });
+
   it('setTarget retargets mid-flight, eventually converging on new target', () => {
     const clock = makeClock();
     const { result } = renderHook(() => useAnimator(clock));

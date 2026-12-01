@@ -402,6 +402,13 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
 
 ## Selection, actions & UI panels
 
+- **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
+  `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
+  sends nothing, and `openPresses.test.ts` "unwatching drops a sweep its release had queued" holds that on purpose
+  (c8c694973d). Scour hud D15 asks the opposite: a long-pressed stepper chip whose release sweep is pending when the
+  contribution re-attaches (a theme change re-memos `useHudContribution`) stays lit and keeps repeating, since the
+  HUD outlives the attachment. Closes when unwatch's doc says which, with a test.
+
 - **(P3) [agent] `PlotDataPanel` can't unset an optional color or boolean field** (ruled 2026-11-28).
   `valueControl` (`packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts`) clears a number or enum through
   `onClear`; `@weasel-js/ui`'s color and boolean controls have no unset state. The color swatch gets the same clear

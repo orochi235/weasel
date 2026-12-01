@@ -12,7 +12,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { GestureSource } from '../gestureBounds';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import { transformPoint, type Affine } from '@weasel-js/geom';
-import { insertPreviewExtent } from '../insertPreviewExtent';
+import { insertPreviewExtent, isInsertPreviewDrawn } from '../insertPreviewExtent';
 
 /**
  * Ids every in-flight handle is previewing.
@@ -49,11 +49,9 @@ export function dispatcherInsertBounds(dispatcher: Dispatcher | null | undefined
   for (const handle of dispatcher.inFlight().values()) {
     for (const ov of overlaysOf(handle)) {
       if (ov.kind !== 'insertPreview') continue;
-      const b = insertPreviewExtent(ov).bounds;
-      // A zero-area extent is the pointerdown frame before the first move. A
-      // pencil gesture can be meaningful at near-zero AABB, so it reports its
-      // point rather than nothing.
-      if (b.width === 0 && b.height === 0 && ov.shape !== 'pencil') continue;
+      const extent = insertPreviewExtent(ov);
+      if (!isInsertPreviewDrawn(extent)) continue;
+      const b = extent.bounds;
       out.push({ x: b.x, y: b.y, width: b.width, height: b.height });
       for (const m of ov.copies ?? []) out.push(boundsUnder(m, b));
     }

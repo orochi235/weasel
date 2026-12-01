@@ -22,7 +22,10 @@ const cardOf = (effect: LabEffect): Card => ({
 
 const effectOf = (card: Card): LabEffect => ({ ...card.effect, id: Number(card.id), name: card.name, on: card.on });
 
-const TYPE_OPTIONS = BADGE_EFFECTS.map((value) => ({ value, label: effectLabel(value) }));
+/** Which effect each id holds, in order: what an edit's params leave alone and a preset load or undo can change. */
+const stackShape = (effects: readonly LabEffect[]): string => effects.map((e) => `${e.id}:${e.type}`).join(',');
+
+const TYPE_OPTIONS =BADGE_EFFECTS.map((value) => ({ value, label: effectLabel(value) }));
 
 const schemas = new Map<BadgeEffect, ResolvedConfig>();
 
@@ -68,7 +71,17 @@ function EffectsEditor({ effects, onChange, onDraft, disabled }: {
   /** The stack an edit is passing through, which the edit's settled `onChange` makes one undo step with. */
   onDraft: (next: LabEffect[]) => void;
 }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  // The open card holds only while the stack is one this editor made: a preset load or an undo reuses its id.
+  const [opened, setOpened] = useState<{ id: string; stack: string } | null>(null);
+  const shape = stackShape(effects);
+  const selected = opened?.stack === shape ? opened.id : null;
+  const setSelected = (id: string | null) => setOpened(id === null ? null : { id, stack: shape });
+  const emit = (send: (next: LabEffect[]) => void) => (next: LabEffect[]) => {
+    setOpened((o) => o && { ...o, stack: stackShape(next) });
+    send(next);
+  };
+  const change = emit(onChange);
+  const draft = emit(onDraft);
   const cards = useMemo(() => effects.map(cardOf), [effects]);
   const next = nextEffectId(effects);
   return (
@@ -80,8 +93,9 @@ function EffectsEditor({ effects, onChange, onDraft, disabled }: {
         options={TYPE_OPTIONS}
         disabled={disabled}
         onSelectionChange={(type) => {
-          onChange(addEffect(effects, type));
-          setSelected(String(next));
+          const added = addEffect(effects, type);
+          onChange(added);
+          setOpened({ id: String(next), stack: stackShape(added) });
         }}
       />
       {effects.length === 0 && <p className={s.empty}>No effects yet.</p>}
@@ -90,11 +104,11 @@ function EffectsEditor({ effects, onChange, onDraft, disabled }: {
         items={cards}
         kinds={EFFECT_KINDS}
         disabled={disabled}
-        onChange={(list) => onChange(list.map(effectOf))}
+        onChange={(list) => change(list.map(effectOf))}
         selected={selected}
         onSelectionChange={setSelected}
         onDuplicate={(card) => ({ ...card, id: String(next), name: `${card.name} copy` })}
-        renderBody={(card) => <EffectBody effect={card.effect} effects={effects} onChange={onChange} onDraft={onDraft} />}
+        renderBody={(card) => <EffectBody effect={card.effect} effects={effects} onChange={change} onDraft={draft} />}
       />
     </div>
   );

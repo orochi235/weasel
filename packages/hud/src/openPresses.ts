@@ -40,9 +40,16 @@ export function createOpenPresses(): OpenPresses {
   // Each press is an object of its own, so a sweep can tell a later press on the same widget from the one it saw.
   const open = new Map<Widget, Press>();
   // The watched `pointerdown` the dispatcher is handling: window capture hears it before the canvas does.
+  // Held only until the press it belongs to is recorded or its pointer ends, so a later press no pointerdown
+  // preceded does not inherit it.
   let down: { win: Window; pointerId: number } | null = null;
+  // How many watchers each window has: one unwatching leaves `down` to the others.
+  const watchers = new Map<Window, number>();
   return {
-    opened(widget, hud) { open.set(widget, { hud, win: down?.win, pointerId: down?.pointerId }); },
+    opened(widget, hud) {
+      open.set(widget, { hud, win: down?.win, pointerId: down?.pointerId });
+      down = null;
+    },
     closed(widget) { open.delete(widget); },
     watch(win) {
       const pending = new Set<number>();
@@ -59,8 +66,13 @@ export function createOpenPresses(): OpenPresses {
         }, 0);
         pending.add(id);
       };
-      const onEnd = (e: Event): void => { sweep((e as PointerEvent).pointerId); };
+      const onEnd = (e: Event): void => {
+        const { pointerId } = e as PointerEvent;
+        if (down?.win === win && down.pointerId === pointerId) down = null;
+        sweep(pointerId);
+      };
       const onBlur = (): void => { sweep(undefined); };
+      watchers.set(win, (watchers.get(win) ?? 0) + 1);
       win.addEventListener('pointerdown', onDown, true);
       win.addEventListener('pointerup', onEnd, true);
       win.addEventListener('pointercancel', onEnd, true);
@@ -72,6 +84,9 @@ export function createOpenPresses(): OpenPresses {
         win.removeEventListener('blur', onBlur);
         for (const id of pending) win.clearTimeout(id);
         pending.clear();
+        const left = (watchers.get(win) ?? 1) - 1;
+        if (left > 0) { watchers.set(win, left); return; }
+        watchers.delete(win);
         if (down?.win === win) down = null;
       };
     },

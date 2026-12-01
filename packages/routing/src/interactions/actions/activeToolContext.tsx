@@ -75,8 +75,7 @@ export class ToolNode extends ScopeNode<ToolNode> {
     return this;
   }
 
-  private update(next: (s: ToolState) => ToolState): void {
-    const owner = this.owner();
+  private update(next: (s: ToolState) => ToolState, owner: ToolNode = this.owner()): void {
     if (!owner.state) return;
     const updated = next(owner.state);
     if (updated === owner.state) return;
@@ -96,8 +95,10 @@ export class ToolNode extends ScopeNode<ToolNode> {
       setActive: (id) => this.update((s) => (s.active === id ? s : { ...s, active: id })),
       pushHotkey: (id) => {
         const hold = {};
-        this.update((s) => ({ ...s, hotkeyStack: [...s.hotkeyStack, id], holds: [...s.holds, hold] }));
-        return () => this.update((s) => withoutHold(s, s.holds.indexOf(hold)));
+        // A descending node's owner moves with the active scope; the release goes to the one it was pushed onto.
+        const pushedOn = this.owner();
+        this.update((s) => ({ ...s, hotkeyStack: [...s.hotkeyStack, id], holds: [...s.holds, hold] }), pushedOn);
+        return () => this.update((s) => withoutHold(s, s.holds.indexOf(hold)), pushedOn);
       },
       popHotkey: (id) =>
         this.update((s) => withoutHold(s, id === undefined ? s.hotkeyStack.length - 1 : s.hotkeyStack.lastIndexOf(id))),

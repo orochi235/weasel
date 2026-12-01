@@ -19,9 +19,10 @@ const FLICK_COAST_MS = 180;
 
 function nearestGridCell(p: Vec2, area: Dims): Vec2 {
   const round = (v: number) => Math.round(v / FLICK_GRID) * FLICK_GRID;
+  const lastCell = (side: number) => Math.floor((side - FLICK_BLOCK) / FLICK_GRID) * FLICK_GRID;
   return {
-    x: Math.max(0, Math.min(area.width - FLICK_BLOCK, round(p.x))),
-    y: Math.max(0, Math.min(area.height - FLICK_BLOCK, round(p.y))),
+    x: Math.max(0, Math.min(lastCell(area.width), round(p.x))),
+    y: Math.max(0, Math.min(lastCell(area.height), round(p.y))),
   };
 }
 

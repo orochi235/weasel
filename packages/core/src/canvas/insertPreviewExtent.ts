@@ -59,6 +59,15 @@ export function insertPreviewExtent(ov: InsertPreviewLike): InsertPreviewExtent 
   return ov.lands ? fitted(made, ov.lands) : made;
 }
 
+/**
+ * Whether an extent has a preview to draw, which the paint and the gesture's reported bounds both ask: a pencil
+ * needs two samples, and every other shape some area (a pencil can mean something at zero area, a closed loop).
+ */
+export function isInsertPreviewDrawn({ bounds, geometry }: InsertPreviewExtent): boolean {
+  if (geometry.kind === 'pencil') return geometry.samples.length >= 2;
+  return bounds.width !== 0 || bounds.height !== 0;
+}
+
 /** `e` scaled and moved so its extent is `to`. An axis it has no extent on only moves. */
 function fitted(e: InsertPreviewExtent, to: Bounds): InsertPreviewExtent {
   const b = e.bounds;
