@@ -168,3 +168,4 @@
 {"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D25","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 5241fa4c20","date":"2026-12-01T03:24:03.514Z"}
 {"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D27","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel a2decc7c21","date":"2026-12-01T03:24:05.007Z"}
 {"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D18","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel cd062cbb10","date":"2026-12-01T03:24:06.826Z"}
+{"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D15","ruling":"filed","why":"contradicts openPresses.test.ts 'unwatching drops a sweep its release had queued' (c8c694973d); filed as a [human] question under Selection, actions & UI panels","in":"weasel docs/TODO.md","date":"2026-12-01T03:44:22.079Z"}
