@@ -14,7 +14,7 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { Select } from '@weasel-js/ui/components/Select';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { isApplePlatform, type PointerButton } from '@weasel-js/gestures';
+import { isApplePlatform, parseTargetSpec, type PointerButton, type TargetSpec } from '@weasel-js/gestures';
 import { type ReactElement, useMemo, useState } from 'react';
 import {
   AFFORDANCE_PREFIX,
@@ -115,11 +115,9 @@ export function ResolutionWidget({
     const affordances = new Set<string>();
     const nodes = new Set<string>();
     for (const entry of buildRouteRegistry(contributions)) {
-      if (entry.target?.startsWith(AFFORDANCE_PREFIX)) {
-        affordances.add(entry.target.slice(AFFORDANCE_PREFIX.length));
-      } else if (entry.target?.startsWith(KIND_PREFIX)) {
-        nodes.add(entry.target.slice(KIND_PREFIX.length));
-      }
+      const parsed = entry.target === undefined ? null : parseTargetSpec(entry.target as TargetSpec);
+      if (parsed?.form === 'affordance') affordances.add(parsed.kind);
+      else if (parsed?.form === 'kind') nodes.add(parsed.requireSelected ? `${parsed.kind}:selected` : parsed.kind);
     }
     return {
       affordanceKinds: [...affordances].sort(),

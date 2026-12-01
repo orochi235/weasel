@@ -17,7 +17,7 @@
  *    press: `kind: 'pointerdown'` with `stage: 'press'`.
  *  - Every targeted spec runs its `kindOf` predicate against `event.affordance`.
  */
-import type { InputEvent, BodyTarget, EventModifiers, GestureSpec, PointerButton } from '@weasel-js/gestures';
+import { parseTargetSpec, type InputEvent, type BodyTarget, type EventModifiers, type GestureSpec, type PointerButton, type TargetSpec } from '@weasel-js/gestures';
 
 /** Gesture kinds the picker offers. */
 export const RESOLUTION_GESTURES = [
@@ -66,22 +66,19 @@ export interface ResolutionInput {
 function resolveTarget(
   target: string,
 ): { hit?: { kind: string }; bodyTarget?: BodyTarget; bodyKind?: string } {
-  if (target.startsWith(AFFORDANCE_PREFIX)) {
-    return { hit: { kind: target.slice(AFFORDANCE_PREFIX.length) } };
+  // Parsed as the matcher parses it, so the two read every target form alike.
+  const parsed = parseTargetSpec(target as TargetSpec);
+  switch (parsed?.form) {
+    case 'affordance':
+      return { hit: { kind: parsed.kind } };
+    case 'kind':
+      // Without `:selected` the pick is selection-agnostic, and 'unselected-body'
+      // is the reading that keeps a `kind:<k>:selected` binding from matching it.
+      return { bodyTarget: parsed.requireSelected ? 'selected-body' : 'unselected-body', bodyKind: parsed.kind };
+    default:
+      // Caller is expected to have picked this from RESOLUTION_BODY_TARGETS.
+      return { bodyTarget: target as BodyTarget };
   }
-  if (target.startsWith(KIND_PREFIX)) {
-    // Without `:selected` the pick is selection-agnostic, and 'unselected-body'
-    // is the reading that keeps a `kind:<k>:selected` binding from matching it.
-    let kind = target.slice(KIND_PREFIX.length);
-    let bodyTarget: BodyTarget = 'unselected-body';
-    if (kind.endsWith(':selected')) {
-      kind = kind.slice(0, -':selected'.length);
-      bodyTarget = 'selected-body';
-    }
-    return { bodyTarget, bodyKind: kind };
-  }
-  // Caller is expected to have picked this from RESOLUTION_BODY_TARGETS.
-  return { bodyTarget: target as BodyTarget };
 }
 
 function modifiers(mods: ResolutionMods): EventModifiers {
