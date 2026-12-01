@@ -279,13 +279,10 @@ export function createVoices(deps: VoicesDeps): Voices {
 
   const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped'): void => {
     // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started.
-    if (voice.source && !voice.canceled && ctx.currentTime * 1000 < voice.when) {
-      voice.source.onended = null;
-      teardownVoice(voice, reason, live);
-      reportDrop(voice.onDrop, reason);
-      return;
-    }
+    const unheard = voice.source !== null && !voice.canceled && ctx.currentTime * 1000 < voice.when;
+    if (unheard && voice.source) voice.source.onended = null;
     teardownVoice(voice, reason, live);
+    if (unheard) reportDrop(voice.onDrop, reason);
   };
   const ops: VoiceOps = { teardown, applySpatial, setPan, poolGain };
 
