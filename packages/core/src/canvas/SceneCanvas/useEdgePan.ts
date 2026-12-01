@@ -108,7 +108,9 @@ function edgePan(read: () => EdgePanInputs) {
     const x = pull(r.right - at.clientX) - pull(at.clientX - r.left);
     // eslint-disable-next-line no-restricted-syntax -- as above.
     const y = pull(r.bottom - at.clientY) - pull(at.clientY - r.top);
-    return x === 0 && y === 0 ? null : { x, y, dims: { width: dims.width, height: dims.height } };
+    if (x === 0 && y === 0) return null;
+    // The view's scale maps world to layout px, which an ancestor's CSS scale makes differ from client px.
+    return { x: (x * dims.width) / r.width, y: (y * dims.height) / r.height, dims: { width: dims.width, height: dims.height } };
   };
 
   return {
@@ -124,10 +126,14 @@ function edgePan(read: () => EdgePanInputs) {
         const next = { ...view, x: view.x + (v.x * dt) / view.scale.x, y: view.y + (v.y * dt) / view.scale.y };
         const reach = limit();
         // The limit stops the scroll too, but never pulls a view already past it back.
-        setView(reach ? clampView(next, unionAabb([reach, viewportWorldRect(view, v.dims)])!, v.dims) : next);
-        // A controlled camera takes the view a render later, so this move can
-        // trail the scroll by a frame; the next one catches it up.
-        feed?.repeat();
+        const clamped = reach ? clampView(next, unionAabb([reach, viewportWorldRect(view, v.dims)])!, v.dims) : next;
+        // Held at the limit, nothing moves, so there is no move to repeat.
+        if (clamped.x !== view.x || clamped.y !== view.y) {
+          setView(clamped);
+          // A controlled camera takes the view a render later, so this move can
+          // trail the scroll by a frame; the next one catches it up.
+          feed?.repeat();
+        }
       }
       loop.request();
     },

@@ -101,6 +101,17 @@ describe('useScenePickers — hidden layers', () => {
     expect(result.current.pickEvery({ x: 10, y: 10 })).toEqual([]);
     expect(result.current.pickBest({ x: 10, y: 10 })).toBeNull();
   });
+
+  it("drops what the surface's alpha gate fades to nothing from a geometry.pickEvery override's hits", () => {
+    const { result } = renderHook(() => {
+      const scene = useScene<Item, 'default', Pose>({ systemLayers: [{ id: 'default' }] });
+      const adapter = useSceneAdapter(scene);
+      return useScenePickers({
+        scene, adapter, geometry: { pickEvery: () => ['faded', 'shown'] }, alphaOf: (id) => (id === 'faded' ? 0 : 1),
+      });
+    });
+    expect(result.current.pickEvery({ x: 10, y: 10 })).toEqual(['shown']);
+  });
 });
 
 describe('useScenePickers — geometry.picking', () => {

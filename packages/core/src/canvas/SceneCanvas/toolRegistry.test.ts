@@ -76,6 +76,14 @@ describe('resolveToolRegistry', () => {
     expect(Object.keys(resolveToolRegistry({ ...args, enabled, patch: { own: false } }))).toEqual(['hand', 'select', 'lasso']);
   });
 
+  it("mounts a preset's own tool asked for by `true` in preset order, whether or not a build offers it", () => {
+    const own = tool('own');
+    const enabled = resolveFeatures([selectPreset, { id: 'mine', tools: ['hand', own] }]);
+    const order = (o: Record<string, Tool>) => Object.keys(resolveToolRegistry({ ...args, offered: o, enabled, patch: { own: true } }));
+    expect(order({ own: tool('own'), ...offered })).toEqual(['hand', 'select', 'lasso', 'own']);
+    expect(order(offered)).toEqual(['hand', 'select', 'lasso', 'own']);
+  });
+
   it('drops a requested tool the patch sets to false', () => {
     const registry = resolveToolRegistry({ ...args, defaultTools: OFFERED_IDS, patch: { star: false, notMounted: false } });
     expect(Object.keys(registry)).toEqual(OFFERED_IDS.filter((id) => id !== 'star'));

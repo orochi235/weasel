@@ -40,6 +40,24 @@ describe('useActionsPropResolver', () => {
     warn.mockRestore();
   });
 
+  it('warns of a partial entry once the action it merged onto goes away', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const actions = { 'tool.sides': { label: 'Sides' } };
+    const Resolver = () => { useActionsPropResolver(actions, []); return null; };
+    const Default = () => {
+      const reg = useActionsRegistry()!;
+      useEffect(() => reg.register(action('tool.sides', 'Adjust sides')), [reg]);
+      return null;
+    };
+    const out = render(<ActionsProvider><Resolver /><Default /></ActionsProvider>);
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+    out.rerender(<ActionsProvider><Resolver /></ActionsProvider>);
+    await Promise.resolve();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('keeps the merge on top when the action re-registers', () => {
     const actions = { 'tool.sides': { label: 'Sides' } };
     const m = mount(actions, action('tool.sides', 'Adjust sides'));
@@ -120,6 +138,19 @@ describe('useActionsPropResolver', () => {
     await Promise.resolve();
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
+  });
+
+  it('merges onto the registered descriptor, not the wrapped copy the registry lists, and leaves it be', () => {
+    const run = () => {};
+    const withForm = { ...action('tool.sides', 'Adjust sides'), params: { fields: [] }, invoker: { kind: 'immediate', run } } as unknown as Action;
+    const { reg } = mount({ 'tool.sides': { label: 'Sides' } }, withForm);
+    const register = vi.spyOn(reg(), 'register');
+    const entry = reg().reflection!.entries().find((e) => e.key === 'tool.sides')!;
+    expect(entry.live.value.label).toBe('Sides');
+    expect((entry.live.value.invoker as { run: unknown }).run).toBe(run);
+    const off = reg().register(action('unrelated', 'U'));
+    expect(register).toHaveBeenCalledTimes(1);
+    off();
   });
 
   it('registers a full entry whose id differs from its slot under the slot, and leaves it be', () => {

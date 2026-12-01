@@ -48,10 +48,11 @@ const ACTION_COLUMNS: readonly DataGridColumn<ActionRow>[] = [
 ];
 
 function renderBinding(action: Action): ReactNode {
-  if (!action.defaultBinding) return <span className={s.empty}>—</span>;
+  const bindings = actionBindings(action);
+  if (bindings.length === 0) return <span className={s.empty}>—</span>;
   return (
     <span className={s.bindingList}>
-      {actionBindings(action).map(({ spec }, i) => (
+      {bindings.map(({ spec }, i) => (
         <span key={i} className={s.bindingItem}>
           {i > 0 && <span className={s.bindingSep}>or</span>}
           {renderSpec(spec)}
@@ -67,17 +68,20 @@ function renderSpec(spec: GestureSpec): ReactNode {
   const shortcut = keySpecShortcut(spec);
   if (shortcut) return <KeySequence keys={keyLegendsFromShortcut(shortcut)} variant="inverse" />;
   const mods: LogicalModSpec[] = [];
+  const forbidden: LogicalModSpec[] = [];
   if ('mods' in spec && spec.mods) {
     for (const name of MOD_ORDER) {
       const held = spec.mods[name];
       if (held === true) mods.push({ name });
       else if (held === 'optional') mods.push({ name, optional: true });
+      else if (held === false) forbidden.push({ name });
     }
   }
   let label: string = spec.kind;
-  if (spec.kind === 'click' || spec.kind === 'drag') {
+  if (spec.kind === 'drag' && spec.button && spec.button !== 'primary') label = `drag:${spec.button}`;
+  if ('target' in spec) {
     const t = spec.target;
-    if (typeof t === 'string') label = `${spec.kind}(${t})`;
+    if (typeof t === 'string') label = `${label}(${t})`;
   } else if (spec.kind === 'multiTouch') {
     label = `multiTouch(${spec.fingers})`;
   }
@@ -88,6 +92,12 @@ function renderSpec(spec: GestureSpec): ReactNode {
         <>
           <span className={s.bindingSep}>+</span>
           <KeySequence keys={keyLegendsFromMods(mods)} variant="inverse" />
+        </>
+      )}
+      {forbidden.length > 0 && (
+        <>
+          <span className={s.bindingSep}>without</span>
+          <KeySequence keys={keyLegendsFromMods(forbidden)} variant="inverse" />
         </>
       )}
     </>

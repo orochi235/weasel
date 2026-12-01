@@ -29,3 +29,35 @@ describe('ActionsWidget', () => {
     expect(screen.queryByText('dep-missing')).toBeNull();
   });
 });
+
+const bound = (id: string, defaultBinding: unknown): Action => ({
+  id, label: id, defaultBinding, invoker: { timing: 'immediate', run: () => {} },
+}) as unknown as Action;
+const bindingCell = (action: Action): string => {
+  const { container, unmount } = render(<DepRegistryProvider><ActionsWidget actions={[action]} /></DepRegistryProvider>);
+  const text = [...container.querySelectorAll('tr')].at(-1)?.textContent ?? '';
+  unmount();
+  return text;
+};
+
+describe('ActionsWidget binding column', () => {
+  it('shows a dash for an action whose bindings resolve to none', () => {
+    // Icon, Group, Binding and Enabled each show a dash.
+    expect(bindingCell(bound('none', [])).split('—')).toHaveLength(5);
+  });
+
+  it('names the target of every spec kind that has one', () => {
+    expect(bindingCell(bound('dbl', { kind: 'doubleClick', target: 'empty' }))).toContain('doubleClick(empty)');
+    expect(bindingCell(bound('down', { kind: 'pointerDown', target: 'selected-body' }))).toContain('pointerDown(selected-body)');
+  });
+
+  it('names a modifier the binding forbids', () => {
+    expect(bindingCell(bound('plain', { kind: 'drag', mods: { shift: false } }))).toContain('without');
+    expect(bindingCell(bound('any', { kind: 'drag' }))).not.toContain('without');
+  });
+
+  it('names a drag button other than the primary', () => {
+    expect(bindingCell(bound('pan', { kind: 'drag', button: 'middle', target: 'empty' }))).toContain('drag:middle(empty)');
+    expect(bindingCell(bound('move', { kind: 'drag', button: 'primary', target: 'empty' }))).toContain('drag(empty)');
+  });
+});
