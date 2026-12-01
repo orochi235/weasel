@@ -71,4 +71,14 @@ describe('GradientEditor selection', () => {
     expect(picks.mock.calls).toEqual([[0]]);
   });
 
+  it('selects and focuses an added stop when the caller applies the commit after a microtask', async () => {
+    const picks = vi.fn();
+    renderWithIcons(<Owned initial={THREE} picks={picks} later />);
+    pressTrackAt(50);
+    await act(async () => { await Promise.resolve(); });
+    expect(picks).toHaveBeenCalledWith(3);
+    expect(screen.getByRole('group', { name: 'Stop 2 of 4' })).toBeInTheDocument();
+    expect(document.activeElement).toBe(handle(2));
+  });
+
 });

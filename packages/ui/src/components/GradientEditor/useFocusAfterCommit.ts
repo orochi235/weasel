@@ -1,4 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react';
+import type { GradStop } from '@weasel-js/paint';
+import { useLatest } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
 
 /** How a settled request lands: whether the handle takes focus, and whether the selection is reported even unmoved. */
 export interface Landing {
@@ -6,30 +9,47 @@ export interface Landing {
   report: boolean;
 }
 
+interface Pending {
+  index: number;
+  count: number;
+  how: Landing;
+  /** The list shown when the edit committed, and the list it committed. */
+  commit: { from: readonly GradStop[]; to: readonly GradStop[]; waited: boolean } | null;
+}
+
 /**
  * A handle to select, and maybe focus, once an edit's commit renders, if the commit left the list at the length the
- * edit expects. A caller that declines the edit leaves nothing armed to fire on some later list of that length.
+ * edit expects. A caller that applies the commit later is waited for while the list stays as it was; once it changes,
+ * a list the caller applied at once lands at the expected length, and a later one only as the very list committed. A
+ * caller that declines the edit leaves nothing armed to fire on some later list of that length.
  */
-export function useFocusAfterCommit(length: number, land: (index: number, how: Landing) => void): {
+export function useFocusAfterCommit(stops: readonly GradStop[], land: (index: number, how: Landing) => void): {
   /** Arms a selection of `index` for when the list is `count` long. */
   request: (index: number, count: number, how: Landing) => void;
-  /** Called with the edit's commit: the next render settles the request either way. */
-  committing: () => void;
+  /** Called with the edit's commit and the list it commits: the next change of the list settles the request. */
+  committing: (to: readonly GradStop[]) => void;
   drop: () => void;
 } {
-  const pending = useRef<{ index: number; count: number; how: Landing; committed: boolean } | null>(null);
+  const pending = useRef<Pending | null>(null);
+  const shown = useLatest(stops);
   const [, settle] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const want = pending.current;
-    if (!want?.committed) return;
+    const commit = want?.commit;
+    if (!want || !commit) return;
+    if (stops === commit.from) {
+      commit.waited = true;
+      return;
+    }
     pending.current = null;
-    if (want.count === length) land(want.index, want.how);
+    const arrived = commit.waited ? deepEqual(stops, commit.to) : stops.length === want.count;
+    if (arrived) land(want.index, want.how);
   });
   return {
-    request: (index, count, how) => { pending.current = { index, count, how, committed: false }; },
-    committing: () => {
+    request: (index, count, how) => { pending.current = { index, count, how, commit: null }; },
+    committing: (to) => {
       if (!pending.current) return;
-      pending.current.committed = true;
+      pending.current.commit = { from: shown.current, to, waited: false };
       settle();
     },
     drop: () => { pending.current = null; },
