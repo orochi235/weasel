@@ -30,9 +30,11 @@ export interface EditSession {
   end: () => void;
   /** An edit that sent anything to `onInput` sends it the value it began from, then cancels. */
   cancel: () => void;
+  /** Whether a drag on any of the overlay's points is under way. */
+  active: () => boolean;
 }
 
-const NO_SESSION: EditSession = { begin: () => {}, end: () => {}, cancel: () => {} };
+const NO_SESSION: EditSession = { begin: () => {}, end: () => {}, cancel: () => {}, active: () => false };
 const SessionContext = createContext<EditSession>(NO_SESSION);
 /** The overlay's hold, which every point it draws answers to. */
 const HoldContext = createContext<ControlHold | null>(null);
@@ -77,6 +79,7 @@ export function useOverlayEdit<V>(value: V, cb: EditCallbacks<V>): {
       if (open?.sent) cancel(open);
     },
     cancel: () => cancel(close()),
+    active: () => edit.current !== null,
   };
   return { shown, emit, session };
 }
@@ -146,36 +149,31 @@ export function DragPoint({
   // A held point sends no edit, so it has no edit to begin or cancel either.
   const session = hold?.refuses ? NO_SESSION : live;
   const onDrag = hold ? hold.gate(onPointDrag) : onPointDrag;
-  const dragging = useRef(false);
   // Where on the handle the press landed, so the point keeps that offset from the pointer.
   const grab = useRef<OverlayPoint>({ x: 0, y: 0 });
   const held = (p: OverlayPoint): OverlayPoint => ({ x: p.x - grab.current.x, y: p.y - grab.current.y });
   const drag = useHandleDrag<SVGCircleElement>({
     onStart: (p) => {
       session.begin();
-      dragging.current = true;
       grab.current = { x: p.x - at.x, y: p.y - at.y };
     },
     onMove: (p) => {
       onDrag(held(p), 'input');
     },
     onEnd: ({ point, moved }) => {
-      dragging.current = false;
       if (moved) onDrag(held(point), 'commit');
       else session.end();
     },
-    onCancel: () => {
-      dragging.current = false;
-      session.cancel();
-    },
+    onCancel: () => session.cancel(),
     escape: true,
   });
   const onKeyDown = (e: ReactKeyboardEvent<SVGCircleElement>): void => {
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
     e.preventDefault();
-    // A step mid-drag would commit, and take the drag's start with it, under the pointer's own edit.
-    if (dragging.current) return;
+    // A step mid-drag, on this point or another, would commit, and take the drag's start with it, under the
+    // pointer's own edit.
+    if (session.active()) return;
     const along = (move.dx - move.dy) * KEY_STEP;
     const next = axis
       ? { x: at.x + axis.x * along, y: at.y + axis.y * along }

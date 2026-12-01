@@ -161,6 +161,20 @@ describe('GradientHandles', () => {
     expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
   });
 
+  it('ignores an arrow key on one handle while another is dragged', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
+    const end = screen.getByLabelText('Gradient end');
+    const start = screen.getByLabelText('Gradient start');
+    fireEvent.pointerDown(end, { clientX: 110, clientY: 20, pointerId: 1 });
+    fireEvent.pointerMove(end, { clientX: 200, clientY: 120, pointerId: 1 });
+    fireEvent.keyDown(start, { key: 'ArrowRight' });
+    fireEvent.keyDown(start, { key: 'Escape' });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
+  });
+
   it('draws a commit-only caller\'s drag, and commits it once', () => {
     const onChange = vi.fn();
     render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
