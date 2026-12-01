@@ -1,4 +1,4 @@
-import type { TraceRing } from '@weasel-js/routing';
+import { contentBoxOf, type TraceRing } from '@weasel-js/routing';
 import type { View } from 'core/viewport/view';
 
 /** One `clientToWorld` call, so a cursor position can be reconciled with the
@@ -30,10 +30,11 @@ export function traceConversion(
     ring.push({ ts: Date.now(), clientX, clientY, rect: null, view: null, world, fallback: true });
     return;
   }
-  const rect = canvas.getBoundingClientRect();
+  // The box the conversion measured, in client px.
+  const box = contentBoxOf(canvas);
   ring.push({
     ts: Date.now(), clientX, clientY,
-    rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    rect: { left: box.left, top: box.top, width: box.width * box.scale.x, height: box.height * box.scale.y },
     view: { x: view.x, y: view.y, scaleX: view.scale.x, scaleY: view.scale.y },
     world, fallback: false,
   });

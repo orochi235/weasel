@@ -1,4 +1,4 @@
-import { canvasToClient, SceneCanvas, useDepSource, useLatest, useScene, viewRectToScreen, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize, type Scene, type SceneCanvasApi, type SceneCanvasHit } from '@weasel-js/core';
+import { canvasToClient, contentBoxOf, SceneCanvas, useDepSource, useLatest, useScene, viewRectToScreen, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize, type Scene, type SceneCanvasApi, type SceneCanvasHit } from '@weasel-js/core';
 import { adoptCssOnce } from '@weasel-js/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref, type RefObject } from 'react';
 import { createSpecRouter } from './avoid/specRoutes';
@@ -250,10 +250,10 @@ function useDiagramApi(
     },
     visible: () => {
       const canvas = canvasRef.current;
-      const r = canvas?.element?.getBoundingClientRect();
+      const r = canvas?.element ? contentBoxOf(canvas.element) : undefined;
       if (canvas == null || r === undefined || r.width === 0 || r.height === 0) return null;
       const [x0, y0] = canvas.clientToWorld(r.left, r.top);
-      const [x1, y1] = canvas.clientToWorld(r.right, r.bottom);
+      const [x1, y1] = canvas.clientToWorld(r.left + r.width * r.scale.x, r.top + r.height * r.scale.y);
       return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
     },
     rectOf: (id) => {

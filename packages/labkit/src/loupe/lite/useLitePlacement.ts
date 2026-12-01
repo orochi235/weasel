@@ -1,6 +1,6 @@
 import { fixedSeat } from '@weasel-js/gestures';
 import { watchDevicePixelRatio } from '@weasel-js/react';
-import { canvasToClient, clientToCanvas } from '@weasel-js/routing';
+import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
@@ -38,7 +38,8 @@ function placementOf(
   const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
   const body = labBodyOf(host);
   if (body) {
-    const [x, y] = clientToCanvas(body, client.x, client.y);
+    // The body is a box the bubble is laid out in, not a surface drawn in, so its own corner is the origin.
+    const [x, y] = clientToCanvasRect(layoutBoxOf(body), client.x, client.y);
     return { into: body, fixed: false, aim: { x, y }, reticle, dpr };
   }
   const seat = fixedSeat(host);

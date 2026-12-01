@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useHandleDrag, type HandleDragEnd, type HandleDragPoint } from '@weasel-js/routing/react';
 import {
   clientToCanvas,
-  layoutBoxOf,
+  contentBoxOf,
   rotatedRectContainsPoint,
   rotatePoint,
   useScene,
@@ -76,7 +76,7 @@ export function RotatedResizeMathDemo() {
     const canvas = wrapper.querySelector('canvas');
     if (!canvas) return null;
     const [x, y] = clientToCanvas(canvas, e.clientX, e.clientY);
-    const { width, height } = layoutBoxOf(canvas);
+    const { width, height } = contentBoxOf(canvas);
     if (x < 0 || y < 0 || x > width || y > height) return null;
     return { x, y };
   };

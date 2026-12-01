@@ -1,4 +1,4 @@
-import { layoutBoxOf } from '@weasel-js/core';
+import { contentBoxOf } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -91,7 +91,7 @@ export function domLensContent<C>({
   return (request) => {
     const el = host();
     if (!el) return null;
-    const box = layoutBoxOf(el);
+    const box = contentBoxOf(el);
     const aim = {
       x: (request.reticle.x - box.left) / box.scale.x,
       y: (request.reticle.y - box.top) / box.scale.y,
