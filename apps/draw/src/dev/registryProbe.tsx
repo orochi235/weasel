@@ -77,14 +77,7 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
       .map(({ slot, tool: t }): ToolEntry => {
         const def = t.def as ToolDef | undefined;
         const callbacks = def ? collectToolCallbacks(def) : [];
-        const declaredRoutes = def
-          ? collectDeclaredRoutes(
-              def,
-              t.bindings,
-              callbacks,
-              actionsByID,
-            )
-          : [];
+        const declaredRoutes = collectDeclaredRoutes(def, t.bindings, callbacks, actionsByID);
         // Catalog view: the distinct route signatures this tool contributes.
         const routes = [...new Set(declaredRoutes.map((r) => r.route))];
         // Read the Tool, not the def: a hook can attach an overlay to the
@@ -162,13 +155,13 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
  *  reads: a hook is free to attach bindings to the returned Tool instead of declaring them in
  *  the def. */
 export function collectDeclaredRoutes(
-  def: ToolDef,
+  def: ToolDef | undefined,
   bindings: ToolDef['bindings'],
   _callbacks: readonly CallbackRef[],
   actionsByID: ReadonlyMap<string, unknown>,
 ): readonly DeclaredRoute[] {
   const out: DeclaredRoute[] = [];
-  for (const { route, actionId } of bindingRouteRefs(bindings ?? def.bindings)) {
+  for (const { route, actionId } of bindingRouteRefs(bindings ?? def?.bindings)) {
     // Bindings are plain object literals, so the source-tag plugin has no function to tag.
     // Cite the action's invoker instead.
     out.push({ route, actionId, source: bestActionHandlerSource(actionsByID.get(actionId)) });
