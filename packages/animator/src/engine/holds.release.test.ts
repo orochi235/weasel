@@ -20,6 +20,22 @@ describe('a hold whose setter throws as it commits', () => {
     expect(a.animator.isActive('k')).toBe(false);
   });
 
+  it('shows what the holds left on the target show, though its setter threw', () => {
+    const a = hosted();
+    let failOnce = false;
+    const target = createTarget<number>({
+      get: () => 0,
+      set: () => { if (failOnce) { failOnce = false; throw new Error('set'); } },
+    });
+    a.animator.hold({ target, value: 5, cancelKey: 'under' });
+    const top = a.animator.hold({ target, value: 7, cancelKey: 'top' });
+    a.tick(16);
+    expect(target.read()).toBe(6);
+    failOnce = true;
+    expect(() => top.release()).toThrow('set');
+    expect(target.read()).toBe(5);
+  });
+
   it('lets go of every row of a rows hold, and leaves the table on release', () => {
     const a = hosted();
     let fail = false;
