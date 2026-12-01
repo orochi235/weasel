@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from './builder';
-import { deleteAnchorsAt, editAnchorSet } from './anchorEdits';
+import { anchorAt, deleteAnchorsAt, editAnchorSet, flatAnchorIndex, insertAnchorOnSegment } from './anchorEdits';
 import { pathToAnchors } from './anchors';
 
 /** An open three-anchor line, then a lone point. */
@@ -24,5 +24,21 @@ describe('deleteAnchorsAt', () => {
   it('refuses a deletion that leaves nothing', () => {
     const set = pathToAnchors(new PathBuilder().moveTo(0, 0).lineTo(10, 0).build());
     expect(deleteAnchorsAt(set, [1])).toBe(false);
+  });
+
+  it('ignores an index that is not a whole number', () => {
+    const set = pathToAnchors(lineAndPoint());
+    expect(deleteAnchorsAt(set, [1.5])).toBe(false);
+    expect(set.anchors.map((sub) => sub.length)).toEqual([3, 1]);
+    expect(anchorAt(set, 0.5)).toBeNull();
+    expect(flatAnchorIndex(set, 0, 0.5)).toBe(-1);
+  });
+});
+
+describe('insertAnchorOnSegment', () => {
+  it('refuses a segment index that is not a whole number', () => {
+    const set = pathToAnchors(lineAndPoint());
+    expect(insertAnchorOnSegment(set, { sub: 0, segIdx: 0.5, t: 0.5 })).toBe(-1);
+    expect(set.anchors[0]).toHaveLength(3);
   });
 });

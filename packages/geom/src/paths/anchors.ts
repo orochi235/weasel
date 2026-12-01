@@ -263,7 +263,7 @@ export function segmentEnds(
   segIdx: number,
 ): { a: PenAnchor; b: PenAnchor } | null {
   const s = anchors[sub];
-  if (!s || segIdx < 0) return null;
+  if (!s || !Number.isInteger(segIdx) || segIdx < 0) return null;
   if (segIdx + 1 < s.length) return { a: s[segIdx], b: s[segIdx + 1] };
   if (closed?.[sub] && s.length > 1 && segIdx === s.length - 1) return { a: s[segIdx], b: s[0] };
   return null;
