@@ -4592,3 +4592,8 @@ Calls the lanes made without a ruling:
 - 2026-12-01 (the fixer's call): a `GradientHandles` or `MeshHandles` edit that sent `onInput` and then changed
   nothing (a drag released where it began, a key step the value refused) ends as a cancel: `onInput` hears the
   value it began from and `onCancel` follows, so a caller that opened something on `onInput` closes it.
+## Audit scour fix 131 (2026-12-01): MenuBar, part two
+
+- 2026-12-01 (the fixer's call): with several `MenuBar`s mounted, F10 focuses one: the bar sharing the deepest
+  ancestor with focus, so the bar holding focus keeps it and a pane's bar answers from that pane's fields, and the
+  first in document order on a tie. It focused the first bar mounted, wherever focus was.

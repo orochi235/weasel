@@ -49,3 +49,8 @@
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: -2px;
 }
+
+/* Marks which portaled panels are this bar's own, without boxing them. */
+.panels {
+  display: contents;
+}

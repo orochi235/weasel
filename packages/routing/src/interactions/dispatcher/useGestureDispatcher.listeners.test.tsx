@@ -70,6 +70,37 @@ describe('useGestureDispatcher', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('in a text field, runs a function key only for a binding declaring inFields', () => {
+    const help = vi.fn();
+    const plain = vi.fn();
+    const helps: Action = {
+      id: 'demo.help',
+      label: 'Help',
+      defaultBinding: [{ spec: { kind: 'key', key: 'F1' }, opts: { inFields: true } }],
+      invoker: { timing: 'immediate', run: () => help() },
+    };
+    const other: Action = {
+      id: 'demo.f2',
+      label: 'F2',
+      defaultBinding: { kind: 'key', key: 'F2' },
+      invoker: { timing: 'immediate', run: () => plain() },
+    };
+    render(<Harness><Probe actionDef={helps} /><Probe actionDef={other} /></Harness>);
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+    const typed = (init: KeyboardEventInit) => {
+      const e = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+      act(() => { input.dispatchEvent(e); });
+      return e.defaultPrevented;
+    };
+    expect(typed({ key: 'F1', code: 'F1' })).toBe(true);
+    expect(help).toHaveBeenCalledTimes(1);
+    expect(typed({ key: 'F2', code: 'F2' })).toBe(false);
+    expect(plain).not.toHaveBeenCalled();
+    document.body.removeChild(input);
+  });
+
   it('in a text field, runs a chord only for a binding declaring inFields', () => {
     const save = vi.fn();
     const plain = vi.fn();

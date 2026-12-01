@@ -53,8 +53,8 @@ export interface BindingOptions<P = Record<string, unknown>> {
   /**
    * For a key binding: live too while focus is in a text field, where every
    * other key binding leaves the key to the field. Only a chord with Ctrl or
-   * Cmd held reaches one there, since any other key is typing. For a chord a
-   * field has no use for, such as Mod+S saving.
+   * Cmd held, or a function key (F1–F24), reaches one there, since any other
+   * key is typing. For a key a field has no use for, such as Mod+S saving.
    */
   inFields?: boolean;
   /**
