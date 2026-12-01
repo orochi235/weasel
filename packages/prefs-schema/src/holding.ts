@@ -5,6 +5,8 @@
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefSectionLeaves } from './helpers';
 import { isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject } from './schema';
+import type { PrefList } from './list';
+import type { PrefMap } from './map';
 import type { PrefUnion } from './union';
 
 /** A value the schema says nothing about: an entry of a list, a field of an app-defined kind. */
@@ -60,7 +62,18 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     if (out.length && out.every((each) => each.leaf === UNSEEN_LEAF)) return UNSEEN;
     return out.length ? out : undefined;
   }
-  return !isBuiltinPref(leaf) || leaf.kind === 'list' || leaf.kind === 'map' || leaf.kind === 'paint' ? UNSEEN : undefined;
+  if (leaf.kind === 'list' || leaf.kind === 'map') {
+    // An entry is described by the item, as the reader reads through it; a path the item does not describe stays unseen.
+    const dot = rest.indexOf('.');
+    const step = dot < 0 ? rest : rest.slice(0, dot);
+    if (leaf.kind === 'map' || /^\d+$/.test(step)) {
+      const { item } = leaf as PrefList | PrefMap;
+      const found = dot < 0 ? [{ leaf: item }] : insideLeaf(item, rest.slice(dot + 1), under(at, step));
+      if (found !== undefined) return found;
+    }
+    return UNSEEN;
+  }
+  return !isBuiltinPref(leaf) || leaf.kind === 'paint' ? UNSEEN : undefined;
 }
 
 /**
