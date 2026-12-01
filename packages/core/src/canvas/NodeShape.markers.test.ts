@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findNodeShape } from './NodeShape';
+import { findNodeShape, shapeCoversPoint } from './NodeShape';
 import { PATH_M, PATH_L, type PolygonPath } from '@weasel-js/geom';
 
 const LINE: PolygonPath = {
@@ -52,6 +52,15 @@ describe('markers on a path node', () => {
     const corner = key === 'arrow-open' ? Math.hypot(2.867, 2.007) : 1.5;
     const reach = corner + 0.5;
     expect(inkOf(marked)).toBeCloseTo(inkOf(plain) + reach * 2, 3);
+  });
+
+  // A stroke with no paint draws its heads alone, so its line is no grab target.
+  it('picks a paint-less stroke only at its heads', () => {
+    const node = nodeWith({ paint: null, width: 2, markerEnd: 'arrow' });
+    const covers = (x: number, y: number) => shapeCoversPoint(node, POSE as never, x, y, { scale: 1 });
+    expect(covers(100, 1)).toBe(true);
+    expect(covers(50, 0)).toBe(false);
+    expect(covers(50, 1)).toBe(false);
   });
 
   // A { px } head is built on screen, so its reach is screen pixels at any
