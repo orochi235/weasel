@@ -65,15 +65,19 @@ export function numberCommands(
   ];
 }
 
-/** A text row's value at the row's end, muted while disabled. */
+/** A text row's value at the row's end, muted while disabled, and clipped, as typing is, to the value column that
+ *  starts at panel-local `left`. */
 export function textCommands(
   b: WidgetBounds, r: { y: number; height: number }, value: string | undefined, m: MenuPanelMetrics, ink: ValueInk,
-  mode: 'off' | 'live' = 'live',
+  mode: 'off' | 'live' = 'live', left?: number,
 ): DrawCommand[] {
-  return [textCommandFromRuns(
+  const text = textCommandFromRuns(
     b.x + m.padX, b.y + r.y, [{ text: value ?? '—', fill: solidFill(mode === 'off' ? ink.muted : ink.fg) }],
     { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, b.width - m.padX * 2,
-  )];
+  );
+  if (left === undefined) return [text];
+  const x0 = b.x + left;
+  return [{ kind: 'group', clip: { kind: 'rect', x: x0, y: b.y + r.y, width: b.x + b.width - x0, height: r.height }, children: [text] }];
 }
 
 /** The right edge typed text is set against in a row of panel width `w`, leaving room for a caret after it. */
