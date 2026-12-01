@@ -120,4 +120,38 @@ describe('useActionSet', () => {
     utils.rerender(view([second]));
     expect(reg.list()[0]).toBe(second);
   });
+
+  it('leaves clipboard.pasteEvent out while another call has ingest registered, and back in once it goes', () => {
+    const make = (id: string) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action;
+    const ingest = [make('ingest')];
+    const paste = [make('clipboard.pasteEvent'), make('other')];
+    let reg!: ActionsRegistry;
+    function Probe({ withIngest, ingestFirst }: { withIngest: boolean; ingestFirst: boolean }) {
+      reg = useActionsRegistry()!;
+      return (
+        <>
+          {ingestFirst && withIngest && <ActionSet actions={ingest} />}
+          <ActionSet actions={paste} />
+          {!ingestFirst && withIngest && <ActionSet actions={ingest} />}
+        </>
+      );
+    }
+    function ActionSet({ actions }: { actions: readonly Action[] }) {
+      useActionSet(actions);
+      return null;
+    }
+    const ids = () => reg.list().map((a) => a.id).sort();
+    for (const ingestFirst of [true, false]) {
+      const view = (withIngest: boolean) => (
+        <DepRegistryProvider><ActionsProvider><Probe withIngest={withIngest} ingestFirst={ingestFirst} /></ActionsProvider></DepRegistryProvider>
+      );
+      const utils = render(view(true));
+      expect(ids()).toEqual(['ingest', 'other']);
+      utils.rerender(view(false));
+      expect(ids()).toEqual(['clipboard.pasteEvent', 'other']);
+      utils.rerender(view(true));
+      expect(ids()).toEqual(['ingest', 'other']);
+      utils.unmount();
+    }
+  });
 });

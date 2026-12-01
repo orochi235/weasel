@@ -3,7 +3,7 @@
  * defaults to, so a canvas that names its own set never loads the kit's.
  */
 import { useEffect } from 'react';
-import type { Action } from '@weasel-js/routing';
+import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { useActionsRegistry, useOptionalActiveToolContext, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { type DepName, type DepSchema } from '@weasel-js/routing';
@@ -76,7 +76,7 @@ export function useStandardDeps(deps: StandardDeps): void {
 
 /**
  * Kit-standard actions that stay unregistered while another one is
- * registered, because that one binds the same gesture and does everything
+ * registered in the same scope, by any caller, because that one binds the same gesture and does everything
  * this one does: both answering it would act twice. Keyed by the action that
  * yields.
  */
@@ -112,13 +112,50 @@ export function useActionSet(actions: readonly Action[], exclude?: Iterable<stri
     if (!reg || !depReg) return;
     const out = new Set(excludedRef.current);
     const live = actionsRef.current.filter((a) => !out.has(a.id));
-    const liveIds = new Set(live.map((a) => a.id));
-    const unregisters = live
-      .filter((a) => {
-        const over = getOwn(YIELDS_TO, a.id);
-        return over === undefined || !liveIds.has(over);
-      })
-      .map((a) => reg.register(a));
-    return () => { for (const u of unregisters) u(); };
+    const yielding = live.filter((a) => getOwn(YIELDS_TO, a.id) !== undefined);
+    const unregisters = live.filter((a) => !yielding.includes(a)).map((a) => reg.register(a));
+    const stopYielding = yielding.length > 0 ? yieldWhileRegistered(reg, yielding) : () => {};
+    return () => {
+      stopYielding();
+      for (const u of unregisters) u();
+    };
   }, [reg, depReg, excludeKey, actionsKey, actionsRef, excludedRef]);
+}
+
+/** Keep each of `yielding` registered exactly while the action it yields to is not, wherever that one was
+ *  registered from. Returns the release of every registration it holds. */
+function yieldWhileRegistered(reg: ActionsRegistry, yielding: readonly Action[]): () => void {
+  const held = new Map<string, () => void>();
+  let busy = false;
+  let again = false;
+  const step = () => {
+    const present = new Set(reg.list().map((a) => a.id));
+    for (const a of yielding) {
+      const yields = present.has(getOwn(YIELDS_TO, a.id)!);
+      const release = held.get(a.id);
+      if (yields && release) {
+        held.delete(a.id);
+        release();
+      } else if (!yields && !release) {
+        held.set(a.id, reg.register(a));
+      }
+    }
+  };
+  // A registration notifies listeners at once, this one included.
+  const sync = () => {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      do { again = false; step(); } while (again);
+    } finally {
+      busy = false;
+    }
+  };
+  sync();
+  const unsubscribe = reg.subscribe(sync);
+  return () => {
+    unsubscribe();
+    for (const release of held.values()) release();
+    held.clear();
+  };
 }
