@@ -109,6 +109,11 @@ describe('reading DOT', () => {
     expect(readDot('graph g { a [shape=star]; b [shape=box3d] }').warnings).toContain('DOT shapes read as rectangles: star.');
   });
 
+  it('warns of the font and external-label attributes it drops', () => {
+    expect(readDot('digraph { node [fontsize=20, fontname="Courier"]; a -> b [xlabel="x"] }').warnings)
+      .toContain('DOT attributes a diagram does not hold were dropped: fontsize, fontname, xlabel.');
+  });
+
   it('reads plaintext, plain and none shapes as bare text, filled only when styled so', () => {
     const { document, warnings } = readDot('graph { a [shape=plaintext]; b [shape=none]; c [shape=plain, style=filled, fillcolor=red] }');
     const colors = asGraph(document.pages[0]!).data.nodes.map((n) => n.colors);

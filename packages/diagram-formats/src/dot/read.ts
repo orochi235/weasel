@@ -75,6 +75,13 @@ function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unset
 }
 
 const REGULAR_SHAPES = new Set(['circle', 'doublecircle', 'square']);
+/** Attributes Graphviz draws with that a diagram has no place for, warned of when set. */
+const DROPPED_ATTRS = ['fontsize', 'fontname', 'xlabel'];
+
+function warnDropped(r: DotReader, attrs: Attrs): void {
+  for (const key of DROPPED_ATTRS) if (str(attrs, key)) r.warnings.list('DOT attributes a diagram does not hold were dropped', key);
+}
+
 /** Shapes Graphviz draws with no outline. */
 const BARE_SHAPES = new Set(['plaintext', 'plain', 'none']);
 
@@ -86,6 +93,7 @@ function isRegular(shape: string, attrs: Attrs): boolean {
 }
 
 function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
+  warnDropped(r, attrs);
   const styles = stylesIn(r, attrs, 'node');
   const shape = keyword(attrs, 'shape') ?? 'ellipse';
   const named = keyword(attrs, OUTLINE_ATTR);
@@ -143,6 +151,7 @@ function marker(r: DotReader, name: string | undefined): MarkerRef | null {
 }
 
 function readEdge(r: DotReader, e: RawEdge): DataEdge {
+  warnDropped(r, e.attrs);
   const styles = stylesIn(r, e.attrs, 'edge');
   const given = keyword(e.attrs, 'dir');
   if (given !== undefined && !DIRS.has(given)) r.warnings.list('DOT dir values Graphviz does not know were read as the default', given);
