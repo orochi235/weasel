@@ -201,3 +201,4 @@
 {"area":"d3","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D1","ruling":"fixed","why":"fixed by hand in spot fix round 13","in":"weasel 5397e17b2e","date":"2026-12-01T04:52:38.907Z"}
 {"area":"devtools","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D4","ruling":"fixed","why":"fixed by hand in spot fix round 13","in":"weasel 05d59f2244","date":"2026-12-01T04:52:39.777Z"}
 {"area":"devtools","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D1","ruling":"fixed","why":"fixed by hand in spot fix round 13","in":"weasel d704f099ad","date":"2026-12-01T04:52:40.532Z"}
+{"area":"geom.constraints","commit":"9c4522d63555ec5f264441bcef4cd6a1917eac02","id":"D4","ruling":"fixed","why":"fixed by hand in spot fix round 13","in":"weasel 0c2ef6a8c1","date":"2026-12-01T04:52:41.397Z"}
