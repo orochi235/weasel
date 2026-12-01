@@ -34,7 +34,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   doc.body.appendChild(input);
 
   let source: { widget: Widget; text: HudTextInput; off(): void } | null = null;
-  const target = () => source?.text;
+  const target = () => (source && isFocusable(source.widget) ? source.text : undefined);
 
   let rect: { x: number; y: number; width: number; height: number } | null = null;
   // The input is the page's, fixed in client px; the widget's rect is the canvas's CSS px.

@@ -71,6 +71,8 @@ export function wireFocus(
 
   const region = createLiveRegion(element.ownerDocument);
   const announce = () => {
+    // A widget hidden or disposed since it took focus gives it up here, which clears its mirror and text input.
+    liveFocused();
     const name = hud.focused?.accessibleName ?? '';
     if (region.textContent !== name) region.textContent = name;
   };
