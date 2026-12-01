@@ -51,7 +51,11 @@ export function transformFinisher(deps: ActionDeps | undefined): TransformFinish
 
 /** `ops` finished as a whole-node transform's batch under `deps`; null when the transform should not happen. */
 export function finishTransformOps(deps: ActionDeps | undefined, ops: Op[], label: string): Op[] | null {
-  const finish = transformFinisher(deps);
+  return finishBatch(transformFinisher(deps), ops, label);
+}
+
+/** `ops` finished by `finish` when there is one; an empty batch is no transform, so nothing follows it. */
+export function finishBatch(finish: TransformFinisher | undefined, ops: Op[], label: string): Op[] | null {
   return finish && ops.length > 0 ? finish(ops, label) : ops;
 }
 
