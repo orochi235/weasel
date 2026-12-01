@@ -6,12 +6,13 @@
 import type { Action } from '../actions/action';
 import type { ActionDeps, OngoingHandle } from '../actions/invoker';
 import type { UiOngoingControl } from './dispatcherApi';
+import { uiGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
 import { uiInvocationCtx } from './invocationCtx';
 
 export interface UiOngoing {
   begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action): UiOngoingControl | null;
-  /** Forget which action each handle belongs to, once every handle has been taken out of flight. */
+  /** Forget which action each handle belongs to, once every UI handle has been taken out of flight. */
   clear(): void;
 }
 
@@ -83,7 +84,7 @@ export function createUiOngoing(
       }
       commitPrior(actionId, deps);
 
-      const gestureId = `ui-${actionId}-${++seq}`;
+      const gestureId = uiGestureId(actionId, ++seq);
       let handle: OngoingHandle;
       const before = endings();
       try {

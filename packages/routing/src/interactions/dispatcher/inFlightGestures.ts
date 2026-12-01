@@ -25,7 +25,7 @@ export interface InFlightGestures {
   /** Take a gesture out of flight, returning its handle so the caller can end it. */
   take(gestureId: string): OngoingHandle | undefined;
   /** Take every gesture out of flight. */
-  takeAll(): Array<[string, OngoingHandle]>;
+  takeAll(keep?: (gestureId: string) => boolean): Array<[string, OngoingHandle]>;
   /** The ids of the entries that own a gesture in flight, and {@link UNOWNED_CHANNEL}
    *  for one no entry owns: the matcher's `engagedChannels`. */
   engagedOwners(): ReadonlySet<string>;
@@ -79,8 +79,8 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       forget(gestureId);
       return handle;
     },
-    takeAll() {
-      const all = [...handles];
+    takeAll(keep) {
+      const all = keep ? [...handles].filter(([id]) => !keep(id)) : [...handles];
       for (const [gestureId] of all) forget(gestureId);
       return all;
     },

@@ -8,6 +8,7 @@
  *   keys to `pointer-mouse`.
  * - `multitouch`: `multitouch-<fingers>`.
  * - `carry`: `carry-<pointerId>`, keyed as a pointer is.
+ * - a UI control's handle (`beginUiOngoing`): `ui-<actionId>-<n>`.
  * - any other kind that starts an ongoing invoker: `ongoing-<kind>`.
  */
 import type { InputEvent } from './matcher';
@@ -42,6 +43,16 @@ export function multiTouchGestureId(fingers: number): string {
 /** Whether `gestureId` is a multitouch gesture's, of any finger count. */
 export function isMultiTouchGestureId(gestureId: string): boolean {
   return gestureId.startsWith('multitouch-');
+}
+
+/** The id of the `n`th handle a UI control began for `actionId`. */
+export function uiGestureId(actionId: string, n: number): string {
+  return `ui-${actionId}-${n}`;
+}
+
+/** Whether `gestureId` is a UI control's handle, which no input listener drives. */
+export function isUiGestureId(gestureId: string): boolean {
+  return gestureId.startsWith('ui-');
 }
 
 /** The gesture id of a held key: its physical key where the event reports one. */

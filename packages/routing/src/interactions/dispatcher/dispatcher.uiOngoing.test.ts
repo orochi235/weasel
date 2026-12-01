@@ -157,6 +157,19 @@ describe('Dispatcher.beginUiOngoing', () => {
     expect(onEnd.mock.calls[0][1]).toBe('cancel');
   });
 
+  it('cancelAll with keepUi leaves a UI control\'s handle in flight', () => {
+    const onEnd = vi.fn();
+    const action = makeOngoingAction('test', { onMove: vi.fn(), onEnd });
+    const d = createDispatcher({ getAction: () => action });
+
+    const ctrl = d.beginUiOngoing('test', {}, { v: 1 })!;
+    d.cancelAll('cancel', { keepUi: true });
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(ctrl.active).toBe(true);
+    ctrl.end('commit');
+    expect(onEnd.mock.calls[0][1]).toBe('commit');
+  });
+
   it('update is a no-op after cancelAll ended the handle', () => {
     const onMove = vi.fn();
     const action = makeOngoingAction('test', { onMove, onEnd: vi.fn() });
