@@ -79,7 +79,7 @@ export function HandleOverlay(props: {
   hold?: HoldProps;
   children: ReactNode;
 }): ReactElement {
-  const hold = useControlHold(props.hold ?? {});
+  const hold = useControlHold(props.hold ?? {}, { readonlyRole: false });
   return hold.wrap(
     <svg
       className={[s.overlay, props.className].filter(Boolean).join(' ')}
