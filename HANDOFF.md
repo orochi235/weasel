@@ -7,42 +7,47 @@ For the session picking this up: what is in flight and what has no other home. O
 ## In flight (2026-11-30)
 
 - **Animator over blits, branch `animator-over-blits` (this worktree).** Mike, 2026-11-30 ~23:20: "oh, right,
-  finish animator over blits". The TODO entry "Rebuild animator as a front end over blits" lists what is left;
-  `git log --oneline main..animator-over-blits` shows what landed (voice clocks, handoff sampled from blits, the
-  frame-loop ruling). Every remaining arc waited on a blits capability, now being built:
-  - blits worktree `~/src/blits/.worktrees/replaces-velocity`: `replaces: tag` cue option committed (`85f6b217`);
-    an agent was adding the indexed due query + silent timer voices there (check `git log` on that branch).
-  - blits worktree `~/src/blits/.worktrees/axis-vec` (from `85f6b217`): an agent was adding a `vec` with an
-    arithmetic per axis (sum axes + angle axes), lanes for it and for all-angle vecs, and checking `quat()`
-    lanes and slerp. Merge it into `replaces-velocity` when done.
-  - Still to brief, after the due query lands, in `replaces-velocity`:
-    `/private/tmp/claude-501/-Users-mike-src-weasel/00ebcf2f-1830-48e5-942c-8653ce711c4a/scratchpad/blits-velocity.md`
-    (a read-only `mix.velocity(subject, { tag })` that `replaces` uses too, and velocity from function patches).
-    The scratchpad may be gone; the gist is in this bullet.
-  - weasel: an agent was wiring alpo here (`@msb235/alpo` devDep, `alpo()` in every vite config and the root
-    vitest config, tsc paths), then `alpo link blits --from ~/src/blits/.worktrees/replaces-velocity`.
-    `.alpo.json` + a `.gitignore` line came from `alpo join blits`. Check whether it committed.
-  - Then, in weasel, in order: the interrupts arc (TODO arc "Replace and interrupt as tags"); delays and
-    staggers; rotations; holds. Test those locally with `--maxWorkers=1`: the fleet can't see an alpo link,
-    so their fleet run waits for a blits release, then `alpo sweep` moves the pins.
-  - Decisions made in conversation (2026-11-30):
+  finish animator over blits". The TODO entry "Rebuild animator as a front end over blits" lists the open arcs;
+  `git log --oneline main..animator-over-blits` shows what landed (voice clocks, handoff sampled from blits, alpo
+  wiring, tsconfig paths moved into `tsconfig.base.json`, the alpo pin).
+  - **First, when you pick this up:** the interrupts arc ("Replace and interrupt as tags") was being done by an
+    agent of the previous session, which may not have survived it. Its brief is
+    `/private/tmp/claude-501/-Users-mike-src-weasel/fc33bad8-9b4d-4168-b067-6c520f6daf45/scratchpad/arc-interrupts.md`
+    (the template for every arc is `arc-brief.md` in `.../00ebcf2f-1830-48e5-942c-8653ce711c4a/scratchpad/`;
+    either may be gone, and the rulings below are what matter). Check `git status` and `git log` here: if animator
+    files are dirty with no arc commit, the agent died mid-arc; read the diff and finish it or restart it.
+  - **Then pin weasel to alpo 0.4.1** (`npm install -D -E @msb235/alpo@0.4.1`, commit by path). It fixes
+    `check:test-projects` and any `vitest list` over every project hanging forever on this branch: alpo's plugin
+    kept only the last server's file watches, and vitest's projects share one plugin instance (alpo `6d8e48b`).
+    Do it while no agent is running tests here.
+  - **blits:** everything the arcs asked for is on `~/src/blits/.worktrees/replaces-velocity`, green on the fleet
+    after merging `axis-vec` in (293 files, lint and typecheck clean): `replaces: tag` (`85f6b217`), marks indexed
+    by mix time with timers as silent voices (`3666e844`, `a519a000`), `mix.velocity(subject, { tag, channel? })`
+    and `patch(..., { velocity })` (`9be26320`), and `vec([sum(), angle({ turn })])` per-axis channels with lanes.
+    weasel links it through alpo (`.alpo.local.json`; re-link with `alpo link blits --from <that worktree>`).
+    Mike, 2026-12-01: "don't release it yet. you might change your mind and need more changes". So blits stays
+    unreleased until the arcs are done, and never pushed or published without his word.
+  - **Holds may need blits work, unchecked.** `holdStore.ts`'s "committed value takes what's left" weighting was
+    never matched to a blits capability. Read blits' role folding (`src/roles.ts`, `src/role.ts`) before briefing
+    that arc; a gap goes to blits first.
+  - **Testing while linked:** the fleet can't see an alpo link (it installs blits 1.7.0), so arc tests run here,
+    one file at a time with `--maxWorkers=1`. A hook here refuses `tsc`, `npm run typecheck` and multi-file
+    vitest, so typecheck can't run until blits is released; say so in each arc's report. Once blits is released,
+    `alpo sweep` moves the pins and each arc gets a real `test:fleet`.
+  - Arc order left: interrupts; delays and staggers; rotations (with a new quaternion target in animator); holds.
+  - Decisions made in conversation (2026-11-30), not in code:
     - Frame loop: the host decides when frames happen (`useVisibleRaf`), blits says what is due. Recorded in TODO.
     - A `cancelKey` is a blits **tag**, not a role: animations under one key add, and a role's members blend.
-    - Interrupts-arc gaps and their fixes:
-      - A handed-off spring needs the velocity before it interrupts: blits `mix.velocity`.
-      - A compositor run being interrupted: read through its blits handle.
-      - Path voices: blits function-patch velocity.
-      - Row targets: one subject per row, in animator.
-      - Interrupt order: fades and `lanes.leave` wait until the interrupting start has cued.
-      - `cueSpring` carries velocity in the patch options, not as a `push`.
-    - Rotations: Mike approved all three suggestions: the per-axis `vec` in blits, all-angle targets, **and a
-      new quaternion target in animator inside this arc**.
-    - `replaces` sums velocities axis by axis, unweighted. It does not use the channel's merge.
-    - Link through alpo, never a hand-made symlink or a prerelease alpha. An alpha was drafted and dropped.
-  - Arc 5 cost a handed-off spring's start about 85–97 µs, against 32–50 µs before. Measured on a loaded local
-    machine. A fleet before/after is owed before merge (CLAUDE.md "Architectural changes ship with numbers").
-  - Agent briefs live in the scratchpad named above (`arc-brief.md` is the template).
-  - Never push; blits changes don't get published without Mike's word.
+    - Interrupts-arc gaps and their fixes: a handed-off spring reads `mix.velocity` before it interrupts; a
+      compositor run being interrupted is read through its blits handle; path voices lend velocity through
+      function-patch velocity; row targets are one subject per row, in animator; fades and `lanes.leave` wait
+      until the interrupting start has cued; `cueSpring` carries velocity in the patch options, not as a `push`.
+    - Rotations: Mike approved all three: the per-axis `vec` in blits, all-angle targets, **and a new quaternion
+      target in animator inside this arc**.
+    - `replaces` sums velocities axis by axis, unweighted, not through the channel's merge.
+    - Link through alpo, never a hand-made symlink or a prerelease alpha.
+  - Arc 5 cost a handed-off spring's start about 85–97 µs, against 32–50 µs before, on a loaded local machine. A
+    fleet before/after is owed before merge (CLAUDE.md "Architectural changes ship with numbers").
 
 - **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:
   - Task 12's outside consumers are moved on unpushed `loupe-on-lens` branches (2026-11-30): agnew `bcc2e06`
