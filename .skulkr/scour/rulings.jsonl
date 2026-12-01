@@ -180,3 +180,4 @@
 {"area":"apps.site.demos.part6_2","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D2","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment, batch 11","in":"weasel 20070990fb","date":"2026-12-01T03:51:49.322Z"}
 {"area":"diagram.outlines","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D2","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment, batch 11","in":"weasel a1ff9ee28b","date":"2026-12-01T03:51:50.115Z"}
 {"area":"core.canvas.SceneCanvas.part1_2","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D1","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment, batch 11","in":"weasel d4cd9e8e75","date":"2026-12-01T03:51:50.974Z"}
+{"area":"animator.engine_4","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D1","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment, batch 11","in":"weasel 869415726e","date":"2026-12-01T03:51:51.806Z"}
