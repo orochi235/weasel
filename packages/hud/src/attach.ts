@@ -157,6 +157,9 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): 
     // still over it strands it painted as hovered, and a re-attach starts
     // with nothing hovered so it never sees the leave.
     hover.clear();
+    // Focus belongs to this canvas's DOM focus: a widget left focused has no keyboard path, and a re-attach would
+    // bring its ring back unasked.
+    hud.focus(null);
     detachFocus();
     detachLayer();
     hud.unbind();
