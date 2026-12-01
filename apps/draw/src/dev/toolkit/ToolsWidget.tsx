@@ -1,4 +1,4 @@
-import type { ActionShortcut, ToolDef } from '@weasel-js/core';
+import type { ActionShortcut, Tool, ToolDef } from '@weasel-js/core';
 import type { ToolShortcuts } from '@weasel-js/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { KeySequence } from '@weasel-js/ui/components/Keycaps';
@@ -10,23 +10,24 @@ import { toolSlotOf, type ToolSlot, type ToolSlots } from './useToolReflection';
 import { getOwn } from '@weasel-js/registry';
 
 export function ToolsWidget({
-  defs,
+  tools,
   slots,
   shortcuts,
 }: {
-  defs: readonly ToolDef[];
+  /** Every mounted tool, with a def or without. */
+  tools: readonly Tool[];
   slots: ToolSlots;
   /** The canvas's own switch keys (`ToolsApi.shortcuts`), which fall back to the declared ones with no actions scope. */
   shortcuts: ToolShortcuts;
 }): ReactElement {
-  const rows: ToolRow[] = defs.map((d) => ({
-    id: d.id,
-    hookName: d.hookName,
-    slot: toolSlotOf(slots, d.id),
-    shortcut: getOwn(shortcuts, d.id)?.[0],
+  const rows: ToolRow[] = tools.map((t) => ({
+    id: t.id,
+    hookName: (t.def as ToolDef | undefined)?.hookName,
+    slot: toolSlotOf(slots, t.id),
+    shortcut: getOwn(shortcuts, t.id)?.[0],
   }));
   return (
-    <PropertyPanel stance="debug" className={s.widget} title={`Tools · ${defs.length}`}>
+    <PropertyPanel stance="debug" className={s.widget} title={`Tools · ${tools.length}`}>
       <div className={s.widgetBodyScrollY}>
         {rows.length === 0 ? (
           <p className={s.empty}>No tools yet (canvas still mounting).</p>

@@ -105,7 +105,7 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
 
       {/* Middle column: tool table and binding resolution. */}
       <section className={s.catalog}>
-        <ToolsWidget defs={reflection.defs} slots={reflection.slots} shortcuts={reflection.shortcuts} />
+        <ToolsWidget tools={reflection.tools} slots={reflection.slots} shortcuts={reflection.shortcuts} />
         <ResolutionWidget
           tools={reflection.tools}
           actions={actions}
