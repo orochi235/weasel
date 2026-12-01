@@ -163,7 +163,8 @@ export function OctantSplineEditor({
         <strong>Drag</strong> a dot to move it. <strong>Shift-drag</strong> locks it to the curve's normal, so it slides
         toward or away from the curve without moving along it. <strong>Scroll</strong> over a dot to change its weight,
         which its size follows. <strong>Right-click</strong> an interior dot to delete it. <strong>Alt-click</strong> to
-        insert an anchor. The end anchors (cream) stay on the cardinal and diagonal axes.
+        insert an anchor. The end anchors (cream) stay on the cardinal and{' '}
+        {mode === 'octant' ? 'diagonal axes' : 'next cardinal axis'}.
       </p>
     </div>
   );
