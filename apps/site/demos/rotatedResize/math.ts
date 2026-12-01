@@ -4,6 +4,7 @@ import {
   RECT_POSE_DESCRIPTOR,
   rotatePoint,
   fixedCornerOf,
+  movedEdges,
 } from '@weasel-js/core';
 import type { PoseDescriptor, RotatedPose, ResizeAnchor, Bounds } from '@weasel-js/core';
 
@@ -57,11 +58,11 @@ export const COUPLED_ROTATION_DESCRIPTOR: PoseDescriptor<Rect> = {
   },
 };
 
-// ─── Resize math (mirrors `src/interactions/actions/defaults/resize.ts`) ───
+// ─── Resize math (mirrors `packages/editing/src/actions/resize/frame.ts`) ───
 
-/** World-frame `(dx, dy)` projected by `R(-rotation)`, then anchor-relative
- *  bounds math applied in the local frame. Matches `computeProposedBounds` in
- *  the kit's `resizeAction` invoker. */
+/** World-frame `(dx, dy)` projected by `R(-rotation)`, then core's `movedEdges`
+ *  in the local frame, as `computeProposedBounds` in the editing package's
+ *  resize frame does. */
 export function computeProposedBounds(
   ob: Bounds,
   anchor: ResizeAnchor,
@@ -77,12 +78,7 @@ export function computeProposedBounds(
     dx = dxL;
     dy = dyL;
   }
-  let nx = ob.x, ny = ob.y, nw = ob.width, nh = ob.height;
-  if (anchor.x === 'min') nw = ob.width + dx;
-  else if (anchor.x === 'max') { nx = ob.x + dx; nw = ob.width - dx; }
-  if (anchor.y === 'min') nh = ob.height + dy;
-  else if (anchor.y === 'max') { ny = ob.y + dy; nh = ob.height - dy; }
-  return { x: nx, y: ny, width: nw, height: nh };
+  return movedEdges(ob, anchor, dx, dy);
 }
 
 /** World-space fixed corner of a rotated rect for the given anchor. */

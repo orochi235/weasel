@@ -208,7 +208,8 @@ export function solveConstraints(
 ): SolveConstraintsResult {
   const held = [...(opts.held ?? [])];
   const heldHandles = [...(opts.heldHandles ?? [])];
-  const withHeld = { ...opts, held, heldHandles };
+  const skip = [...(opts.skip ?? [])];
+  const withHeld = { ...opts, held, heldHandles, skip };
   if (held.length > 0 || heldHandles.length > 0) {
     const still = solveWith(points, constraints, withHeld, 0);
     if (still.converged) return still;
@@ -266,15 +267,16 @@ function solveWith(
   const out = unpack(x, points);
   const skipped = new Set(opts.skip ?? []);
   const collapsed = collapsedBy(points, out, constraints, skipped);
+  const judgedAt = Math.max(tolerance, CONSTRAINT_TOLERANCE);
   const unsatisfied = [...new Set([
     ...unsatisfiedConstraints(out, constraints, {
-      axisAngle: opts.axisAngle, axisAngles: opts.axisAngles, reference: opts.reference,
+      axisAngle: opts.axisAngle, axisAngles: opts.axisAngles, reference: opts.reference, tolerance: judgedAt,
     }),
     ...collapsed,
   ])].sort((a, b) => a - b);
   return {
     points: out,
-    converged: maxAbs(r) <= Math.max(tolerance, CONSTRAINT_TOLERANCE) && unsatisfied.every((i) => skipped.has(i)),
+    converged: maxAbs(r) <= judgedAt && unsatisfied.every((i) => skipped.has(i)),
     iterations,
     unsatisfied,
   };

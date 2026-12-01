@@ -134,6 +134,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       case 'error':
         if (m.requestId === null) {
           set({ status: 'error', error: m.message });
+          rejectAll(pending, new Error(m.message));
           return;
         }
         pending.get(m.requestId)?.reject(new Error(m.message));

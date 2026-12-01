@@ -28,12 +28,20 @@ const sane: fc.Arbitrary<SpatialOptions> = fc.record({
 /** A listener near the origin, so adding a short offset to it does not round the offset away. */
 const nearOrigin: fc.Arbitrary<SpatialPoint> = fc.record({ x: fc.integer({ min: -2000, max: 2000 }), y: fc.integer({ min: -2000, max: 2000 }), z: fc.integer({ min: -2000, max: 2000 }) });
 const plus0 = (v: number): number => v + 0;
+const accepts = (listener: SpatialPoint, opts: SpatialOptions): boolean => {
+  try {
+    checkListener(listener, opts);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 describe('spatialize', () => {
   it('gives a finite gain in 0..1 and pan in -1..1 for anything checkListener accepts, and the same mirrored from the source', () => {
     const seen = tally();
     fc.assert(fc.property(point, point, options, (source, listener, opts) => {
-      checkListener(listener, opts);
+      fc.pre(accepts(listener, opts));
       const { gain, pan } = spatialize(source, listener, opts);
       expect(Number.isFinite(gain), `gain ${gain}`).toBe(true);
       expect(Number.isFinite(pan), `pan ${pan}`).toBe(true);
