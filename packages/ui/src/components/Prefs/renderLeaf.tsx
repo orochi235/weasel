@@ -125,7 +125,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
             ...ctx,
             pref: variant,
             update: tagged(key, ctx.update),
-            ...(draft ? { drafts: { update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),
+            ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),
           });
         }}
       </UnionPicker>
