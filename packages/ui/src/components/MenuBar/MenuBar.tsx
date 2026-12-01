@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLatest } from '@weasel-js/react';
+import { isNode } from '@weasel-js/gestures';
 import type { OpenMenu } from '@weasel-js/routing';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { PrefsBar, barReader } from '../PrefsBar/PrefsBar';
@@ -100,7 +101,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   if (opened !== null && (disabled.has(opened.key) || !menus.some((m) => m.key === opened.key))) setOpened(null);
 
   const inside = useCallback(
-    (t: EventTarget | null) => t instanceof Node && [...buttons.current.values()].some((b) => b.contains(t)),
+    (t: EventTarget | null) => isNode(t) && [...buttons.current.values()].some((b) => b.contains(t)),
     [],
   );
 
@@ -183,6 +184,6 @@ function barHandle(bar: { readonly current: HTMLElement | null }, open: (key: st
   return {
     focus: () => bar.current?.querySelector<HTMLElement>('[role="menuitem"][tabindex="0"]')?.focus(),
     open,
-    hasFocus: () => bar.current?.contains(document.activeElement) ?? false,
+    hasFocus: () => bar.current?.contains(bar.current.ownerDocument.activeElement) ?? false,
   };
 }

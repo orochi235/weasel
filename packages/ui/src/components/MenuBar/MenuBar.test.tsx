@@ -248,6 +248,21 @@ describe('MenuBar', () => {
     expect(document.activeElement).toBe(app);
   });
 
+  it('gives focus back in another document it is drawn into, as a same-origin popout is', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument!;
+    const before = doc.body.appendChild(doc.createElement('button'));
+    const host = doc.body.appendChild(doc.createElement('div'));
+    render(<ActionsProvider><RegisterActions actions={ACTIONS} /><MenuBar schema={SCHEMA} /></ActionsProvider>, { container: host });
+    const file = doc.querySelector<HTMLElement>('[role="menuitem"]')!;
+    act(() => before.focus());
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'Escape' });
+    expect(doc.activeElement).toBe(before);
+    cleanup();
+    frame.remove();
+  });
+
   it('gives focus back to where it was after a menu opened by press is escaped twice', () => {
     const { file } = setup();
     const before = screen.getByRole('button', { name: 'Before' });

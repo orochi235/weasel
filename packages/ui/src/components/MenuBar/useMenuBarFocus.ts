@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type FocusEvent } from 'react';
+import { isElement } from '@weasel-js/gestures';
 
 /** An element held by a ref: the menubar, or the wrapper its menus' panels portal into. */
 type Holder = { readonly current: HTMLElement | null };
@@ -22,16 +23,17 @@ export function useMenuBarFocus(bar: Holder, panels: Holder, open: boolean) {
       // A task, not a microtask: a native event runs microtasks between listeners, before the menu sees the key.
       timer = setTimeout(() => { escaped.current = false; });
     };
-    window.addEventListener('keydown', key, true);
+    const win = bar.current?.ownerDocument.defaultView ?? window;
+    win.addEventListener('keydown', key, true);
     return () => {
-      window.removeEventListener('keydown', key, true);
+      win.removeEventListener('keydown', key, true);
       clearTimeout(timer);
     };
-  }, []);
+  }, [bar]);
 
   // Reads only refs, so it is built once and its functions are stable.
   const moves = useMemo(() => focusMoves(bar, panels, returnTo, escaped), [bar, panels]);
-  useFocusBackOnClose(open, moves.leave);
+  useFocusBackOnClose(bar, open, moves.leave);
   return moves;
 }
 
@@ -42,8 +44,10 @@ function focusMoves(
   escaped: { readonly current: boolean },
 ) {
   const outside = (el: Element) => !bar.current?.contains(el) && !panels.current?.contains(el);
+  // The bar's own document, which a same-origin popout makes another window's; its elements fail `instanceof` here.
+  const doc = () => bar.current?.ownerDocument ?? document;
   const remember = (el: Element | null) => {
-    returnTo.current = el instanceof HTMLElement && el !== document.body ? el : null;
+    returnTo.current = isElement(el) && el !== el.ownerDocument.body && 'focus' in el ? el as HTMLElement : null;
   };
 
   const leave = (from: HTMLElement | null) => {
@@ -58,32 +62,33 @@ function focusMoves(
      *  nowhere, as when the window is refocused, keeps what was remembered. */
     onFocus: (e: FocusEvent) => {
       const from = e.relatedTarget;
-      if (from instanceof Element && outside(from)) remember(from);
+      if (isElement(from) && outside(from)) remember(from);
     },
     /** A menu is opening, and will take focus. */
     opening: () => {
-      const el = document.activeElement;
+      const el = doc().activeElement;
       if (!el || outside(el)) remember(el);
     },
     leave,
     /** A menu has closed: if focus was in it, Escape puts it on the title and anything else leaves the bar. */
     closed: (title: HTMLElement | undefined) => {
-      const el = document.activeElement;
+      const el = doc().activeElement;
       if (!el || !panels.current?.contains(el)) return;
       if (escaped.current) title?.focus();
-      else leave(el instanceof HTMLElement ? el : null);
+      else leave(el as HTMLElement);
     },
   };
 }
 
 /** A menu gone with focus inside it, which leaves focus on the page, hands it back as leaving the bar does: for a
  *  menu closed by its title turning disabled or hidden, which no `close` saw. */
-function useFocusBackOnClose(open: boolean, leave: (from: HTMLElement | null) => void): void {
+function useFocusBackOnClose(bar: Holder, open: boolean, leave: (from: HTMLElement | null) => void): void {
   const wasOpen = useRef(false);
   useLayoutEffect(() => {
     const was = wasOpen.current;
     wasOpen.current = open;
-    const at = document.activeElement;
-    if (was && !open && (at === null || at === document.body)) leave(null);
+    const doc = bar.current?.ownerDocument ?? document;
+    const at = doc.activeElement;
+    if (was && !open && (at === null || at === doc.body)) leave(null);
   });
 }
