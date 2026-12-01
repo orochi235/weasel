@@ -39,12 +39,14 @@ export function addTemplatePage<TData, TLayer extends string, TPose>(
   // A scene with content and no pages gets a page around that content first, so it stays off the template's page.
   const held = doc === null && scene.roots.length > 0 ? contentPageOf(scene as never) : null;
   const pages: readonly Page[] = doc?.pages ?? (held !== null ? [{ id: held.id, width: held.width, height: held.height }] : []);
+  // The held page's run starts where the content is, since placing content on pages does not move it.
+  const layout = held !== null ? { origin: { x: held.x, y: held.y } } : doc?.layout;
   const id = nextPageId(pages);
   const at = Math.max(0, Math.min(index ?? pages.length, pages.length));
-  const placeAt = (page: Page) => layoutPages([...pages.slice(0, at), page, ...pages.slice(at)], doc?.layout)[at]!;
+  const placeAt = (page: Page) => layoutPages([...pages.slice(0, at), page, ...pages.slice(at)], layout)[at]!;
   const { page, specs } = pageSpecs(template.page(id, size), placeAt, draw);
   scene.batch('Add page', () => {
-    if (held !== null) setPages(scene, { pages });
+    if (held !== null) setPages(scene, { pages, layout });
     addPage(scene, page, { index: at });
     addOnPages(scene, specs as unknown as readonly AddNodeSpec<TData, TLayer, TPose>[]);
   });

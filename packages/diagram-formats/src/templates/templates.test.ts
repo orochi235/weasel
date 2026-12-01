@@ -78,11 +78,13 @@ describe('page templates', () => {
 
   it('gives a scene\'s pageless content a page of its own before the template\'s', () => {
     const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
-    for (const spec of diagramScene({ nodes: [{ id: 'a', at: { x: 50, y: 40 }, width: 60, height: 30 }], edges: [] }, { layout: 'none' })) scene.add(spec as never);
+    for (const spec of diagramScene({ nodes: [{ id: 'a', at: { x: 500, y: 40 }, width: 60, height: 30 }], edges: [] }, { layout: 'none' })) scene.add(spec as never);
     const pie = addTemplatePage(scene, PAGE_TEMPLATES['plot:pie']!, { theme: THEME, measure: MEASURE });
     const doc = documentFromScene(scene);
     expect(doc.pages.map((p) => [p.id, p.kind])).toEqual([['page-1', 'graph'], [pie, 'plot']]);
     expect((doc.pages[0] as GraphPage).data.nodes.map((n) => n.id)).toEqual(['a']);
+    // Content far from the origin still sits inside its own page.
+    expect((doc.pages[0] as GraphPage).data.nodes[0]!.at?.x).toBe(0);
   });
 
   it('draws an added page in the theme the scene names, when given none', () => {
