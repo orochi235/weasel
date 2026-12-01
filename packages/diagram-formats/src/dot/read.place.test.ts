@@ -59,4 +59,13 @@ describe('reading DOT places and sizes', () => {
     expect(page('digraph { a [shape=doublecircle] }').data.nodes[0]!.outline).toBe('doubleEllipse');
     expect(readDot('digraph { a [shape=box, peripheries=2] }').warnings).toContain('DOT attributes a diagram does not hold were dropped: peripheries.');
   });
+
+  it('reads the drawn ring count, and warns when the outline draws a different one', () => {
+    const dropped = 'DOT attributes a diagram does not hold were dropped: peripheries.';
+    expect(page('digraph { a [shape=doublecircle, peripheries=1] }').data.nodes[0]!.outline).toBe('ellipse');
+    expect(readDot('digraph { a [shape=ellipse, peripheries=3] }').warnings).toContain(dropped);
+    expect(readDot('digraph { a [shape=doublecircle, peripheries=3] }').warnings).toContain(dropped);
+    expect(readDot('digraph { a [shape=doublecircle] }').warnings).not.toContain(dropped);
+    expect(readDot('digraph { a [shape=ellipse, peripheries=2] }').warnings).not.toContain(dropped);
+  });
 });

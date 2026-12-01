@@ -91,12 +91,12 @@ function read(text: string): ImportResult {
     const problem = pageProblem(p as Record<string, unknown>, (kind as PageKind | undefined) ?? 'graph', json.version);
     if (problem !== null) throw new Error(`A weasel diagram document with a page ${problem}`);
   }
-  const repeated = repeatedId(json.pages as Record<string, unknown>[], json.version);
-  if (repeated !== null) throw new Error(`A weasel diagram document that uses the id ${JSON.stringify(repeated)} twice`);
   const cross = (json as { crossPageEdges?: unknown }).crossPageEdges;
   if (cross !== undefined && !(Array.isArray(cross) && cross.every(isEdge))) {
     throw new Error('A weasel diagram document whose crossPageEdges is not a list of edges with string from and to');
   }
+  const repeated = repeatedId(json.pages as Record<string, unknown>[], json.version, cross);
+  if (repeated !== null) throw new Error(`A weasel diagram document that uses the id ${JSON.stringify(repeated)} twice`);
   const theme = (json as { theme?: unknown }).theme;
   if (theme !== undefined && typeof theme !== 'string') {
     const errors = diagramThemeErrors(theme);
@@ -116,20 +116,20 @@ function read(text: string): ImportResult {
   return { document, warnings: [] };
 }
 
-/** The first id two pages share, or two nodes, containers, lanes, or clusters anywhere in the document; `null` for none.
+/** The first id two pages share, or two nodes, edges, containers, lanes, or clusters anywhere in the document; `null` for none.
  *  A page may share an item's id, since a scene renames a page node whose id is taken. */
-function repeatedId(pages: readonly Record<string, unknown>[], version: number): string | null {
+function repeatedId(pages: readonly Record<string, unknown>[], version: number, crossPageEdges: unknown): string | null {
   const ids = (list: unknown): unknown[] => (Array.isArray(list) ? list.map((item) => (isRecord(item) ? item.id : undefined)) : []);
   const items = pages.flatMap((page) => {
     if ((page.kind ?? 'graph') !== 'graph') return [];
     const d = page.data as Record<string, unknown>;
     const containers = Array.isArray(d.containers) ? d.containers : [];
     return [
-      ...ids(d.nodes), ...ids(containers), ...ids(d[version < 2 ? 'groups' : 'clusters']),
+      ...ids(d.nodes), ...ids(d.edges), ...ids(containers), ...ids(d[version < 2 ? 'groups' : 'clusters']),
       ...containers.flatMap((c) => (isRecord(c) ? ids(c.lanes) : [])),
     ];
   });
-  return firstRepeat(pages.map((p) => p.id)) ?? firstRepeat(items);
+  return firstRepeat(pages.map((p) => p.id)) ?? firstRepeat([...items, ...ids(crossPageEdges)]);
 }
 
 function firstRepeat(ids: readonly unknown[]): string | null {

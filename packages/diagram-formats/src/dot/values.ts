@@ -54,6 +54,20 @@ export function labelLines(label: DotValue, self: string | undefined, graph: str
   return lines.length === 1 && lines[0] === '' ? [] : lines;
 }
 
+/** A record label's fields, in order: split at each `|`, `{` and `}`, its `<port>` tags dropped, and each field trimmed,
+ *  its escapes left for {@link labelLines} to read. An empty field is left out. */
+export function recordFields(text: string): string[] {
+  const fields = [''];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === '\\' && i < text.length - 1) fields[fields.length - 1] += c + text[++i]!;
+    else if (c === '|' || c === '{' || c === '}') fields.push('');
+    else if (c === '<') while (i < text.length - 1 && text[i] !== '>') i += text[i] === '\\' ? 2 : 1;
+    else fields[fields.length - 1] += c;
+  }
+  return fields.map((f) => f.trim()).filter((f) => f !== '');
+}
+
 /** `text` as a quoted DOT string: backslashes and quotes escaped, an `&` that would start an entity as `&amp;`, line
  *  breaks, a line's own included, as `\n`, and a last line left empty closed by one more, since {@link labelLines} reads a final `\n` as
  *  ending the line before it. */
@@ -86,18 +100,19 @@ function x11Color(name: string): string {
   return name;
 }
 
-/** A color as CSS reads it: the first of a list, an HSV triple as hex, `none` and `invis` as transparent, a bare or X11 name as
+/** A color as CSS reads it, a bare name in `colorscheme`'s scheme: the first of a list, an HSV triple as hex, `none` and `invis` as transparent, a bare or X11 name as
  *  Graphviz's X11 scheme draws it, and an SVG scheme's name as CSS's. `undefined`
  *  for a color in another scheme, such as Brewer's `/blues9/3`, which names an entry of a palette CSS does not have. */
-export function dotColor(value: string): string | undefined {
+export function dotColor(value: string, colorscheme = ''): string | undefined {
   const first = value.split(':')[0]!.split(';')[0]!.trim();
   const hsv = /^([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)$/.exec(first);
   if (hsv !== null) return hsvHex(Number(hsv[1]), Number(hsv[2]), Number(hsv[3]));
   if (/^(?:none|invis)$/i.test(first)) return 'transparent';
-  const scheme = /^\/([^/]*)\/(.*)$/.exec(first);
-  if (scheme === null) return first.startsWith('#') ? first : x11Color(first);
-  if (/^svg$/i.test(scheme[1]!)) return scheme[2];
-  return /^(?:|x11)$/i.test(scheme[1]!) ? x11Color(scheme[2]!) : undefined;
+  if (first.startsWith('#')) return first;
+  const [, named = '', name = first] = /^\/([^/]*)\/(.*)$/.exec(first) ?? [];
+  const scheme = (named || colorscheme).trim();
+  if (/^svg$/i.test(scheme)) return name;
+  return /^(?:|x11)$/i.test(scheme) ? x11Color(name) : undefined;
 }
 
 const OUTLINES: Readonly<Record<string, Outline>> = {
@@ -105,6 +120,7 @@ const OUTLINES: Readonly<Record<string, Outline>> = {
   ellipse: 'ellipse', oval: 'ellipse', circle: 'ellipse', doublecircle: 'doubleEllipse', point: 'ellipse',
   diamond: 'diamond', hexagon: 'hexagon', parallelogram: 'parallelogram', trapezium: 'trapezoid',
   cylinder: 'cylinder', note: 'note', folder: 'folder', tab: 'folder', octagon: 'octagon', triangle: 'triangle', box3d: 'cube',
+  record: 'rect', mrecord: 'roundRect',
 };
 
 /** The attribute naming the outline a node really has, where its DOT shape is only an approximation.
@@ -126,10 +142,14 @@ const SAME_NAMES: ReadonlySet<string> = new Set([
   'diamond', 'ellipse', 'hexagon', 'parallelogram', 'cylinder', 'note', 'folder', 'octagon', 'triangle',
 ]);
 
+/** The rings Graphviz draws a shape with when `peripheries` is not set. */
+export const ringsOf = (shape: string): number => (shape.toLowerCase() === 'doublecircle' ? 2 : 1);
+
 /** The outline a shape, its style, and its count of rings draw as, or `null` for a shape the diagram has none for. */
-export function outlineOf(shape: string, styles: readonly string[], peripheries = 1): Outline | null {
+export function outlineOf(shape: string, styles: readonly string[], peripheries = ringsOf(shape)): Outline | null {
   const outline = getOwn(OUTLINES, shape.toLowerCase());
   if (outline === undefined) return null;
+  if (outline === 'doubleEllipse' && peripheries < 2) return 'ellipse';
   if (outline === 'ellipse' && peripheries >= 2 && shape.toLowerCase() !== 'point') return 'doubleEllipse';
   return outline === 'rect' && styles.includes('rounded') ? 'roundRect' : outline;
 }

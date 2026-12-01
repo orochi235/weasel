@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isPageStructure, pageIdOf, pagesOf, placedPagesOf } from '@weasel-js/core';
-import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, DIAGRAM_TYPES, DIAGRAM_TYPE_DOC_KEY, type DiagramTheme, type DiagramTypeDoc } from '@weasel-js/diagram';
+import { createScene, isPageStructure, pageIdOf, pagesOf, placedPagesOf, type RectPose } from '@weasel-js/core';
+import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, DIAGRAM_TYPES, diagramScene, withDiagramRegistry, DIAGRAM_TYPE_DOC_KEY, type DiagramTheme, type DiagramTypeDoc } from '@weasel-js/diagram';
 import type { PlotKind } from '@weasel-js/plot';
 import type { DiagramDocument, GraphPage } from '../document';
 import { documentFromScene } from '../fromScene';
@@ -16,6 +16,11 @@ const sceneOf = (template: PageTemplate) => {
 };
 
 describe('page templates', () => {
+  it('miss on an id that names an Object.prototype member', () => {
+    expect(PAGE_TEMPLATES.toString).toBeUndefined();
+    expect(PAGE_TEMPLATES.constructor).toBeUndefined();
+  });
+
   it('cover every diagram type, the sequence diagram, and every chart kind', () => {
     const groups = Object.values(PAGE_TEMPLATES).map((t) => t.group);
     expect(groups.filter((g) => g === 'diagram')).toHaveLength(Object.keys(DIAGRAM_TYPES).length);
@@ -69,6 +74,15 @@ describe('page templates', () => {
     scene.undo();
     expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['page-1']);
     expect(documentFromScene(scene).pages).toHaveLength(1);
+  });
+
+  it('gives a scene\'s pageless content a page of its own before the template\'s', () => {
+    const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    for (const spec of diagramScene({ nodes: [{ id: 'a', at: { x: 50, y: 40 }, width: 60, height: 30 }], edges: [] }, { layout: 'none' })) scene.add(spec as never);
+    const pie = addTemplatePage(scene, PAGE_TEMPLATES['plot:pie']!, { theme: THEME, measure: MEASURE });
+    const doc = documentFromScene(scene);
+    expect(doc.pages.map((p) => [p.id, p.kind])).toEqual([['page-1', 'graph'], [pie, 'plot']]);
+    expect((doc.pages[0] as GraphPage).data.nodes.map((n) => n.id)).toEqual(['a']);
   });
 
   it('draws an added page in the theme the scene names, when given none', () => {

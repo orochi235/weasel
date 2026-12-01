@@ -10,10 +10,10 @@ import { compositeKey, freshId, getOwn } from '@weasel-js/registry';
 import { checkedColor } from '../colorCheck';
 import type { ImportResult } from '../document';
 import { graphPage } from '../graphRead';
-import { COMPASS_POINTS, parseDot, type DotNodeRef } from './parse';
+import { COMPASS_POINTS, parseDot, type DotNodeRef, type DotValue } from './parse';
 import { clusterName, DotReader, type RawEdge } from './scopes';
 import { POINTS_PER_INCH, positions, round, str, type Attrs } from './positions';
-import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, stylesOf } from './values';
+import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, recordFields, ringsOf, stylesOf } from './values';
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = { TB: 'down', BT: 'up', LR: 'right', RL: 'left' };
 const COMPASS_PORTS = new Set(['n', 'e', 's', 'w']);
@@ -27,7 +27,7 @@ const keyword = (attrs: Attrs, key: string) => str(attrs, key) || undefined;
  *  for one naming a color a diagram cannot draw. */
 function colorAttr(r: DotReader, attrs: Attrs, key: string): string | undefined {
   const raw = str(attrs, key);
-  return raw === undefined || raw === '' ? undefined : checkedColor(dotColor(raw) ?? raw, 'DOT', (lead, item) => r.warnings.list(lead, item));
+  return raw === undefined || raw === '' ? undefined : checkedColor(dotColor(raw, str(attrs, 'colorscheme')) ?? raw, 'DOT', (lead, item) => r.warnings.list(lead, item));
 }
 
 /** An attribute as a number; `undefined` for one unset or set to `""`, Graphviz's default, and, with a warning, for
@@ -75,6 +75,15 @@ function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unset
 }
 
 const REGULAR_SHAPES = new Set(['circle', 'doublecircle', 'square']);
+/** Attributes Graphviz draws with that a diagram has no place for, warned of when set. */
+const DROPPED_ATTRS = ['fontsize', 'fontname', 'xlabel'];
+
+function warnDropped(r: DotReader, attrs: Attrs): void {
+  for (const key of DROPPED_ATTRS) if (str(attrs, key)) r.warnings.list('DOT attributes a diagram does not hold were dropped', key);
+}
+
+/** Shapes Graphviz draws with no outline. */
+const BARE_SHAPES = new Set(['plaintext', 'plain', 'none']);
 
 /** Whether Graphviz draws a node with equal width and height: a shape that always is, or `regular` set true. */
 function isRegular(shape: string, attrs: Attrs): boolean {
@@ -83,7 +92,14 @@ function isRegular(shape: string, attrs: Attrs): boolean {
   return flag === 'true' || flag === 'yes' || (/^[+-]?\d+$/.test(flag) && Number(flag) !== 0);
 }
 
+/** A node's lines; a record's are its fields', one or more lines each. */
+function nodeLines(label: DotValue, shape: string, id: string, graph: string): string[] {
+  if (label.html || !/^m?record$/i.test(shape)) return labelLines(label, id, graph);
+  return recordFields(label.value).flatMap((field) => labelLines({ ...label, value: field }, id, graph));
+}
+
 function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
+  warnDropped(r, attrs);
   const styles = stylesIn(r, attrs, 'node');
   const shape = keyword(attrs, 'shape') ?? 'ellipse';
   const named = keyword(attrs, OUTLINE_ATTR);
@@ -91,13 +107,16 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   if (named !== undefined && !known) r.warnings.list('DOT outlines a diagram does not have were read from the shape', named);
   const rings = numberAttr(r, attrs, 'peripheries');
   let outline: Outline | null = known ? named : outlineOf(shape, styles, rings);
-  if (rings !== undefined && rings !== 1 && outline !== 'doubleEllipse') r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
+  if ((rings ?? ringsOf(shape)) !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
+  const bare = BARE_SHAPES.has(shape.toLowerCase());
   if (outline === null) {
-    r.warnings.list('DOT shapes read as rectangles', shape);
+    if (!bare) r.warnings.list('DOT shapes read as rectangles', shape);
     outline = 'rect';
   }
   const point = shape.toLowerCase() === 'point';
-  const colors = nodeColors(r, attrs, point ? [...styles, 'filled'] : styles, point ? 'black' : 'lightgrey');
+  const drawn = nodeColors(r, attrs, point ? [...styles, 'filled'] : styles, point ? 'black' : 'lightgrey');
+  // Graphviz draws a bare shape's text alone, filled only when its style says so.
+  const colors = bare && !known ? { fill: 'transparent', ...drawn, stroke: 'transparent' } : drawn;
   // Graphviz holds a node's size to at least 0.01in.
   let width = atLeast(numberAttr(r, attrs, 'width'), 0.01);
   let height = atLeast(numberAttr(r, attrs, 'height'), 0.01);
@@ -107,7 +126,7 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   else if (isRegular(shape, attrs)) width = height = Math.max(width ?? 0, height ?? 0) || 0.5;
   return {
     id,
-    lines: point ? [] : labelLines(attrs.get('label') ?? { value: '\\N' }, id, r.graph.id ?? ''),
+    lines: point ? [] : nodeLines(attrs.get('label') ?? { value: '\\N' }, shape, id, r.graph.id ?? ''),
     outline,
     ...(width !== undefined ? { width: round(width * POINTS_PER_INCH) } : {}),
     ...(height !== undefined ? { height: round(height * POINTS_PER_INCH) } : {}),
@@ -138,6 +157,7 @@ function marker(r: DotReader, name: string | undefined): MarkerRef | null {
 }
 
 function readEdge(r: DotReader, e: RawEdge): DataEdge {
+  warnDropped(r, e.attrs);
   const styles = stylesIn(r, e.attrs, 'edge');
   const given = keyword(e.attrs, 'dir');
   if (given !== undefined && !DIRS.has(given)) r.warnings.list('DOT dir values Graphviz does not know were read as the default', given);
@@ -161,7 +181,7 @@ function readEdge(r: DotReader, e: RawEdge): DataEdge {
   const names = { edge: `${e.tail.id}${r.graph.directed ? '->' : '--'}${e.head.id}`, tail: e.tail.id, head: e.head.id };
   const textOf = (key: string) => {
     const value = e.attrs.get(key);
-    const joined = value === undefined ? '' : labelLines(value, undefined, r.graph.id ?? '', names).join(' ');
+    const joined = value === undefined ? '' : labelLines(value, undefined, r.graph.id ?? '', names).join('\n');
     return joined === '' ? undefined : joined;
   };
   const lines = [textOf('label')].filter((l) => l !== undefined);
@@ -203,7 +223,7 @@ function readCluster(
   const lines = label === undefined ? [] : labelLines(label, undefined, clusterName(id));
   return {
     id: ids.get(id)!, role: 'container',
-    ...(lines.length > 0 ? { label: lines.join(' ') } : {}),
+    ...(lines.length > 0 ? { label: lines.join('\n') } : {}),
     ...(members.length > 0 ? { members } : {}),
     ...(Object.keys(colors).length > 0 ? { colors } : {}),
   };
