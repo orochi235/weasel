@@ -29,3 +29,20 @@ describe('ActionsWidget', () => {
     expect(screen.queryByText('dep-missing')).toBeNull();
   });
 });
+
+const bound = (id: string, defaultBinding: unknown): Action => ({
+  id, label: id, defaultBinding, invoker: { timing: 'immediate', run: () => {} },
+}) as unknown as Action;
+const bindingCell = (action: Action): string => {
+  const { container, unmount } = render(<DepRegistryProvider><ActionsWidget actions={[action]} /></DepRegistryProvider>);
+  const text = [...container.querySelectorAll('tr')].at(-1)?.textContent ?? '';
+  unmount();
+  return text;
+};
+
+describe('ActionsWidget binding column', () => {
+  it('shows a dash for an action whose bindings resolve to none', () => {
+    // Icon, Group, Binding and Enabled each show a dash.
+    expect(bindingCell(bound('none', [])).split('—')).toHaveLength(5);
+  });
+});

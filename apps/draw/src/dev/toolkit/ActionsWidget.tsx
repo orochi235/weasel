@@ -48,10 +48,11 @@ const ACTION_COLUMNS: readonly DataGridColumn<ActionRow>[] = [
 ];
 
 function renderBinding(action: Action): ReactNode {
-  if (!action.defaultBinding) return <span className={s.empty}>—</span>;
+  const bindings = actionBindings(action);
+  if (bindings.length === 0) return <span className={s.empty}>—</span>;
   return (
     <span className={s.bindingList}>
-      {actionBindings(action).map(({ spec }, i) => (
+      {bindings.map(({ spec }, i) => (
         <span key={i} className={s.bindingItem}>
           {i > 0 && <span className={s.bindingSep}>or</span>}
           {renderSpec(spec)}
