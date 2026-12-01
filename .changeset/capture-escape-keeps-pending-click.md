@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-`captureGesture` captures a click held back for a double click when Escape is pressed before the double-click window ends, as it does for any other key, instead of resolving `null`.
+`captureGesture` keeps a click waiting for a double click when Escape comes in the window. It resolves to that click, as for any other key, rather than `null`.
 
 <!-- entry: rank=-5 fix -->

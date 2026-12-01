@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-`captureGesture` and `captureKey` record a character typed with AltGr, such as `@` on a German layout, without the Ctrl and Alt AltGr reports, so the binding matches inside an open keymap.
+`captureKey` records a character typed with AltGr, such as `@` on a German layout, without AltGr's Ctrl and Alt. The binding then matches inside an open keymap.
 
 <!-- entry: rank=0 fix -->
