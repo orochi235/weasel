@@ -3,6 +3,7 @@
    the width it takes anyway, so a row that fits lays out as it did. Only rows holding a kind named here
    wrap: a textarea or a renderer's own control sits beside its label however wide it is. */
 .rowInline:has(
+    > .readoutPair,
     > input[type='range'],
     > .numberField,
     > .fieldUnitGroup,
@@ -24,7 +25,8 @@
 }
 
 /* The track breaks the line at its floor, and grows no wider than the track a row draws beside a short label. */
-.row.rowInline > input[type='range'] {
+.row.rowInline > input[type='range'],
+.readoutPair > input[type='range'] {
   flex: 1 1 calc(var(--wzl-prop-track-min, 64px) + 2 * var(--wzl-slider-track-slop));
   min-inline-size: min(100%, calc(var(--wzl-prop-track-min, 64px) + 2 * var(--wzl-slider-track-slop)));
   max-inline-size: max-content;
@@ -42,6 +44,27 @@
 
 .row.rowInline:has(> input[type='range']) > .readoutAfter {
   margin-inline-start: calc(-1 * var(--wzl-prop-readout-reserve, 3.5em));
+}
+
+/* A paired readout breaks with its control as one box, so it needs no reserve handed back: where the two
+   cannot share a line, the readout takes the next one at the row's end. A negative margin there pulled a
+   readout wider than the reserve past the row's start edge. */
+.readoutPair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: inherit;
+  row-gap: var(--wzl-space-1);
+  flex: 1 1 calc(var(--wzl-prop-track-min, 64px) + 2 * var(--wzl-slider-track-slop) + var(--wzl-prop-readout-reserve, 3.5em));
+  max-inline-size: max-content;
+}
+
+/* The track's slop is press area, not ink: the readout sits over it, where the reserve put it before. */
+.readoutPair > input[type='range'] {
+  margin-inline-end: calc(-1 * var(--wzl-slider-track-slop));
+}
+
+.readoutPair > .readoutAfter {
+  margin-inline-start: auto;
 }
 
 /* A surface that wraps a slider's track and readout in a slot of its own (PrefsForm's) gives the slot both. */
