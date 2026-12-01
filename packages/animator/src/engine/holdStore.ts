@@ -1,4 +1,4 @@
-import { angle as angleChannel, kit, mix, patch, sum, vec, type Channel, type Handle, type Mix } from '@msb235/blits';
+import { angle as angleChannel, role, sum, vec, type Channel, type RoleFold } from '@msb235/blits';
 
 /**
  * One hold on each of any number of a store's rows, its values and weights kept as rows of flat
@@ -74,8 +74,6 @@ interface Layer extends HoldLayer {
   pooled: boolean;
   /** The rows whose sources are asked every frame. */
   asked: Set<number>;
-  /** Each held row's voice in the store's mix. */
-  voices: (Handle<number> | undefined)[];
 }
 
 const share = (w: number): number => (w > 0 ? Math.min(w, 1) : 0);
@@ -90,7 +88,7 @@ function wider<A extends Float64Array | Uint8Array | Int32Array>(a: A, length: n
 function makeLayer(rows: number, n: number, pooled: boolean): Layer {
   return {
     values: new Float64Array(rows * n), weights: new Float64Array(rows), has: new Uint8Array(rows),
-    covers: null, sources: [], pooled, asked: new Set(), voices: [],
+    covers: null, sources: [], pooled, asked: new Set(),
   };
 }
 
@@ -110,18 +108,14 @@ function ask(l: Layer, row: number, n: number): void {
   if (src.value && share(l.weights[row]!) > 0) src.value(l.values, row * n);
 }
 
-type HoldPose = { v: number[] };
-
-/** The mix a store's holds play in: one subject a row, one `axes`-wide channel. A row's holds
- *  are members of one role, so blits weighs them as alternatives: each axis takes `w / max(1,
- *  total)` of each hold's distance from the committed value, and an angle meets the others at the
- *  direction they average to, the short way round. */
-function holdMix(n: number, angle: Uint8Array): Mix<number, HoldPose> {
+/** How a row's holds fold: as members of one blits role over an `axes`-wide channel, so they
+ *  are alternatives. Each axis takes `w / max(1, total)` of each hold's distance from the
+ *  committed value, and an angle meets the others at the direction they average to, the short
+ *  way round. */
+function holdRole(n: number, angle: Uint8Array): RoleFold {
   const turn = angle.some((a) => a) ? angleChannel({ turn: 2 * Math.PI }) : null;
   const each: Channel<number>[] = Array.from({ length: n }, (_, a) => (angle[a] ? turn! : sum()));
-  const m = mix<number, HoldPose>(kit<HoldPose>({ v: vec(each) as unknown as Channel<number[]> }), { lanes: false });
-  m.sync(0);
-  return m;
+  return role(vec(each) as unknown as Channel<number[]>);
 }
 
 /** `read` writes row `row`'s committed value into `out` from `at`. `angles` are the axes that
@@ -149,48 +143,34 @@ export function createHoldStore(
   };
   let pass = 0;
 
-  const blend = holdMix(n, angle);
-  const pose = blend.pose();
-  /** The committed value a fold is against, from `baseAt`, and the hold it leaves out. */
-  let base: ArrayLike<number> = new Float64Array(n);
-  let baseAt = 0;
-  let skipping: HoldLayer | null = null;
-  /** The weight `l` holds `row`'s axis `a` at in a fold leaving out `skipping`. */
-  const holds = (l: Layer, row: number, a: number): number =>
-    (l === skipping || !l.has[row] || (l.covers && !l.covers[row * n + a]) ? 0 : share(l.weights[row]!));
-
-  /** `l`'s hold on `row` as a member of the row's `hold` role: its distance from the committed
-   *  value, at its weight, over the axes it covers. */
-  const cue = (l: Layer, row: number): Handle<number> => {
-    const out = new Array<number>(n);
-    const at = patch<number, HoldPose>(0, () => {
-      const from = row * n;
-      for (let a = 0; a < n; a++) out[a] = l.values[from + a]! - base[baseAt + a]!;
-      return { v: out };
-    }, { writes: ['v'] });
-    const covers = l.covers?.subarray(row * n, (row + 1) * n);
-    return blend.cue({
-      patch: at, subjects: [row], role: 'hold', loop: false, freeze: 'after',
-      weight: () => (l === skipping || !l.has[row] ? 0 : share(l.weights[row]!)),
-      ...(covers && { axes: { v: Array.from(covers, (c) => (c ? 1 : 0)) } }),
-    });
-  };
+  const holdFold = holdRole(n, angle);
+  /** One row's holds as `holdFold` reads them, axis by axis: grown to the most a row has had. */
+  let values = new Float64Array(n);
+  let weights = new Float64Array(n);
+  const out = new Float64Array(n);
+  const taken = new Float64Array(n);
 
   const fold: HoldStore['fold'] = (row, committed, at, skip, delta, total) => {
-    base = committed;
-    baseAt = at;
-    skipping = skip;
-    try {
-      blend.touch(row);
-      const v = blend.probe(row, pose).v;
+    const k = store.count[row]!;
+    if (values.length < k * n) {
+      values = new Float64Array(k * n);
+      weights = new Float64Array(k * n);
+    }
+    let m = 0;
+    for (const l of layers) {
+      if (!l.has[row]) continue;
+      const from = row * n;
+      const w = l === skip ? 0 : share(l.weights[row]!);
       for (let a = 0; a < n; a++) {
-        let weight = 0;
-        for (const l of layers) weight += holds(l, row, a);
-        total[a] = weight;
-        delta[a] = weight > 0 ? v[a]! : 0;
+        values[a * k + m] = l.values[from + a]! - committed[at + a]!;
+        weights[a * k + m] = l.covers && !l.covers[from + a] ? 0 : w;
       }
-    } finally {
-      skipping = null;
+      m++;
+    }
+    holdFold(values, weights, m, out, 0, taken, 0);
+    for (let a = 0; a < n; a++) {
+      total[a] = taken[a]!;
+      delta[a] = taken[a]! > 0 ? out[a]! : 0;
     }
   };
 
@@ -242,7 +222,6 @@ export function createHoldStore(
         if (!sources.fixed) l.asked.add(row);
         if (sources.covers) (l.covers ??= new Uint8Array(cap * n).fill(1)).set(sources.covers, row * n);
       }
-      l.voices[row] = cue(l, row);
       if (store.count[row]++ > 0) return;
       store.place[row] = size;
       store.held[size++] = row;
@@ -252,8 +231,6 @@ export function createHoldStore(
       if (!l.has[row]) return;
       l.has[row] = 0;
       l.sources[row] = undefined;
-      l.voices[row]?.fade({ over: 0 });
-      l.voices[row] = undefined;
       l.asked.delete(row);
       l.covers?.fill(1, row * n, (row + 1) * n);
       if (--store.count[row]! > 0) return;
@@ -262,7 +239,6 @@ export function createHoldStore(
       store.held[at] = last;
       store.place[last] = at;
       store.place[row] = -1;
-      blend.drop(row);
       store.delta.fill(0, row * n, (row + 1) * n);
       store.cover.fill(0, row * n, (row + 1) * n);
     },

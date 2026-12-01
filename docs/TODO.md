@@ -355,21 +355,15 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   blits, linked through alpo until a release carries it). What is left is scheduling, split into
   arcs that each land alone with animator's suite unchanged. Every wait, a stagger's next item included, is a
   silent blits timer voice woken by `marks` (`timers.ts`, 2026-12-01); an animation re-arms its timer with
-  `sleep` (renamed from `defer` on Mike's ruling, 2026-12-01). A row's holds are members of one
-  blits role on a mix of the store's own, each a voice whose weight is the hold's and whose `axes`
-  are the ones it covers, so blits weighs them against the committed value and meets angles at
-  their mean direction (`holdStore.ts`, 2026-12-01). What is left:
-  1. **Holds cost 10–15× what they did per frame.** Measured here under load 25–60 (2026-12-01): 1000
-     held rows took ~0.9–1.3 ms a frame against ~55–65 µs for the old in-animator fold; one `pull` a
-     frame in place of a `probe` a row changed nothing. Why (measured 2026-12-01, throwaway benches
-     against blits `replaces-velocity`): the hold voices *are* laned (`describe()` says `on`), but
-     each names one subject, and blits' fill rests a lane of one subject (`fill.ts`, `n === 1`), so
-     every subject folds on the general path. There a role costs ~0.85–1.2 µs a subject against
-     ~0.07–0.12 µs for the same keys voice without a role, flat from 100 to 4000 subjects, so the
-     cost is `foldRoles` itself, not host-fed values. Even a plain fn voice on the general path costs
-     ~0.29 µs a subject, 4× the old fold. So reaching 2× needs both cheaper roles and voices that
-     span many rows (one per hold layer, reading its rows' values from a column) so the fill
-     runs. Closes when 1000 held rows cost within 2× the old fold on one fleet node.
+  `sleep` (renamed from `defer` on Mike's ruling, 2026-12-01). A row's holds fold through blits'
+  `role()`, a role's fold over flat arrays with no mix (blits `replaces-velocity`, unreleased): each
+  hold's weight on the axes it covers, its distance from the committed value, angles meeting at their
+  mean direction (`holdStore.ts`, 2026-12-01). A voice per hold on a mix cost 10–15× the old
+  in-animator fold, and no shape of voices came near 2×. What is left:
+  1. **Measure holds on the fleet.** Here under load 30 (2026-12-01), 1000 held rows cost 1.4× the old
+     fold (122 against 86 µs a frame with one hold a row, 240 against 174 with two). Closes when one
+     fleet node puts 1000 held rows within 2× the old fold, once blits is released and the fleet can
+     install `role()`.
   2. **A quaternion target.** A target's angle axes run on blits' `angle()` lanes (2026-12-01); a
      rotation in space still has no target, since every offset in `offsets.ts` adds axis by axis
      and a quaternion's compose by the Hamilton product. Closes when a quaternion target's lane uses
