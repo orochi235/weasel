@@ -191,6 +191,20 @@ describe('TilePyramid floor', () => {
   });
 });
 
+describe('TilePyramid search depths', () => {
+  it('ends a frame whose standInLevels and finerLevels are Infinity', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, Fake>({
+      scheme, maxBytes: 64 * TILE_BYTES, minCount: 16, bytesPerTile: TILE_BYTES, fadeMs: 0,
+      bytesOf: () => TILE_BYTES, release: () => {}, floor: () => planeFloor(scheme, TILE, BOUNDS),
+      standInLevels: Infinity, finerLevels: Infinity,
+    });
+    const bake = (k: PlaneTileKey): Fake => ({ id: scheme.idOf(k), freed: false });
+    pyramid.run(view(0, 0, 0.1), 0, bake, { ...budget, tiles: 100 });
+    const frame = pyramid.run(view(100, 100, 4096, 400, 300), 1, () => null, { ...budget, tiles: 0 });
+    expect(frame.draws.length).toBeGreaterThan(0);
+  });
+});
+
 describe('TilePyramid draws', () => {
   it('gives each draw a source of its own', () => {
     const { pyramid, bake } = setup();

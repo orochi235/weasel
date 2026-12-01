@@ -244,8 +244,15 @@ export class TilePyramid<K, V, P> {
   private drawsFor(onScreen: readonly K[], frame: number, now: number, floorLevel: number) {
     const { scheme } = this.opts;
     const fadeMs = this.opts.fadeMs ?? 160;
-    const up = this.opts.standInLevels ?? 8;
-    const down = this.opts.finerLevels ?? 2;
+    // No search goes past the levels held, so an `Infinity` of either option ends.
+    let coarsest = Infinity, finest = -Infinity;
+    for (const t of this.cache.tiles()) {
+      const l = scheme.levelOf(t.key);
+      if (l < coarsest) coarsest = l;
+      if (l > finest) finest = l;
+    }
+    const upTo = this.opts.standInLevels ?? 8;
+    const downTo = this.opts.finerLevels ?? 2;
     const coarse: TileDraw<K, P>[] = [];
     const fine: TileDraw<K, P>[][] = [];
     const own: TileDraw<K, P>[] = [];
@@ -262,6 +269,8 @@ export class TilePyramid<K, V, P> {
     };
     const fadeOf = (t: HeldTile<K, P>): number => (fadeMs > 0 ? Math.min(1, Math.max(0, (now - t.bornAt) / fadeMs)) : 1);
     for (const at of onScreen) {
+      const up = Math.max(0, Math.min(upTo, scheme.levelOf(at) - coarsest));
+      const down = Math.max(0, Math.min(downTo, finest - scheme.levelOf(at)));
       const t = this.cache.get(scheme.idOf(at));
       const alpha = t === undefined ? 0 : fadeOf(t);
       if (t !== undefined && alpha >= 1) {
