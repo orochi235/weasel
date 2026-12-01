@@ -51,7 +51,7 @@ function landing(m: Affine, a: PenAnchor, b: PenAnchor, tol: number): boolean | 
 /**
  * The pairing that makes `set` its own image under `m`, or `null` when it is
  * not one: every anchor, handles included, must land on a distinct anchor
- * within `tolerance` on each axis.
+ * within `tolerance` on each axis, and every segment on a segment.
  */
 export function anchorSymmetry(set: AnchorSet, m: Affine, tolerance = 1e-6): AnchorSymmetry | null {
   const n = anchorCount(set);
@@ -74,7 +74,22 @@ export function anchorSymmetry(set: AnchorSet, m: Affine, tolerance = 1e-6): Anc
     partners.push(found);
     flips.push(flip);
   }
-  return { m, partners, flips };
+  return segmentsLand(set, m, partners, tolerance) ? { m, partners, flips } : null;
+}
+
+/** Whether every segment of `set` lands on a segment, either way along it, with its controls on that one's. */
+function segmentsLand(set: AnchorSet, m: Affine, partners: readonly number[], tol: number): boolean {
+  for (let i = 0; i < partners.length; i++) {
+    const n = nextFlat(set, i);
+    if (n < 0) continue;
+    const a = anchorAt(set, i)!, b = anchorAt(set, n)!;
+    const pa = anchorAt(set, partners[i])!, pb = anchorAt(set, partners[n])!;
+    const out = image(m, a.outHandle), into = image(m, b.inHandle);
+    const forward = nextFlat(set, partners[i]) === partners[n] && near(out, pa.outHandle, tol) && near(into, pb.inHandle, tol);
+    const backward = nextFlat(set, partners[n]) === partners[i] && near(out, pa.inHandle, tol) && near(into, pb.outHandle, tol);
+    if (!forward && !backward) return false;
+  }
+  return true;
 }
 
 /** Every transform in `group` that `set` is its own image under, paired. */

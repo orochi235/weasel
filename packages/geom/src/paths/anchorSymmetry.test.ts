@@ -45,6 +45,14 @@ describe('anchorSymmetry', () => {
     expect(anchorSymmetry(set, ACROSS_50)).toBeNull();
     expect(anchorSymmetry(set, ACROSS_50, 0.01)?.partners).toEqual([0, 3, 2, 1]);
   });
+
+  it('answers null when the anchors mirror but the segments joining them do not', () => {
+    // (0, 0) → (100, 0) → (50, 50): its mirror runs (100, 0) → (0, 0) → (50, 50).
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 50 }]], closed: [false] };
+    expect(anchorSymmetry(set, ACROSS_50)).toBeNull();
+    set.closed[0] = true;
+    expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([1, 0, 2]);
+  });
 });
 
 describe('translateAnchorsSymmetric', () => {
