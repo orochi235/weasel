@@ -4,6 +4,7 @@ import {
   RECT_POSE_DESCRIPTOR,
   rotatePoint,
   fixedCornerOf,
+  movedEdges,
 } from '@weasel-js/core';
 import type { PoseDescriptor, RotatedPose, ResizeAnchor, Bounds } from '@weasel-js/core';
 
@@ -77,12 +78,7 @@ export function computeProposedBounds(
     dx = dxL;
     dy = dyL;
   }
-  let nx = ob.x, ny = ob.y, nw = ob.width, nh = ob.height;
-  if (anchor.x === 'min') nw = ob.width + dx;
-  else if (anchor.x === 'max') { nx = ob.x + dx; nw = ob.width - dx; }
-  if (anchor.y === 'min') nh = ob.height + dy;
-  else if (anchor.y === 'max') { ny = ob.y + dy; nh = ob.height - dy; }
-  return { x: nx, y: ny, width: nw, height: nh };
+  return movedEdges(ob, anchor, dx, dy);
 }
 
 /** World-space fixed corner of a rotated rect for the given anchor. */
