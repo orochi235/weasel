@@ -422,6 +422,16 @@ describe('MenuBar conditions', () => {
     expect(now).toContain(second);
   });
 
+  it('judges an entry beside the titles against the bar’s own schema when an over schema is given', () => {
+    const schema = pref.group('', {
+      view: pref.group('View', { grid: pref.boolean('Grid', true) }, { as: 'menu' }),
+      zoom: { ...pref.number('Zoom', 100), showIf: { path: 'view.grid' } },
+    });
+    const over = pref.group('', { theme: pref.boolean('Theme', false) });
+    render(<ActionsProvider><MenuBar schema={schema} over={over} /></ActionsProvider>);
+    expect(screen.getByRole('menubar').parentElement!.textContent).toContain('Zoom');
+  });
+
   const MIXED: PrefGroup = pref.group('', {
     on: pref.boolean('On', false),
     file: { ...pref.group('File', { new: pref.action('file.new') }, { as: 'menu' }) },

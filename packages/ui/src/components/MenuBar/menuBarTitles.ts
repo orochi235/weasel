@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { applyPrefConditions, isPrefLeaf, prefJudge, type PrefGroup } from '@weasel-js/prefs';
+import { applyPrefConditions, isPrefLeaf, prefJudge, prefLeaves, type PrefGroup } from '@weasel-js/prefs';
 import { accessLetter } from '@weasel-js/menu';
 
 /** One stretch of a menu bar: a menu group's title, or a run of anything else, drawn as a bar. */
@@ -62,3 +62,17 @@ export function shownMenuBar(
   }
   return { titles, disabled };
 }
+
+/** `values` with each leaf of the bar's `schema` outside `run` filled in as the bar reads it, so a run drawn as a bar
+ *  of its own judges its conditions as the whole bar does, though its reads fall back to `run` and `over` alone. */
+export function runValues(
+  schema: PrefGroup, run: PrefGroup, values: Readonly<Record<string, unknown>> | undefined, read: (path: string) => unknown,
+): Readonly<Record<string, unknown>> {
+  const filled: Record<string, unknown> = { ...values };
+  for (const path of prefLeaves(schema).keys()) {
+    const top = path.split('.', 1)[0]!;
+    if (!Object.hasOwn(run.children, top) && !Object.hasOwn(filled, path)) setOwn(filled, path, read(path));
+  }
+  return filled;
+}
+

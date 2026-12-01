@@ -11,7 +11,7 @@ import { barMenuRoot } from '../Bar/barMenuRoot';
 import { OpenPanels } from '../Menu/ContextMenuHost';
 import { menuUnder } from '../Menu/menuUnder';
 import { useMenuPortal } from '../Menu/useMenuPortal';
-import { shownMenuBar, type MenuBarPart as Title } from './menuBarTitles';
+import { runValues, shownMenuBar, type MenuBarPart as Title } from './menuBarTitles';
 import { MenuBarTitle } from './MenuBarTitle';
 import { useMenuBarFocus } from './useMenuBarFocus';
 import { MenuBarHandleContext, type MenuAccessChord, type MenuBarHandle } from './menuBarHandle';
@@ -158,7 +158,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
           ))}
         </div>
         {titles.map((t) => t.kind === 'other' && (
-          <PrefsBar key={t.key} schema={t.schema} over={over ?? schema} values={values} onChange={onChange} />
+          <PrefsBar key={t.key} schema={t.schema} over={over ?? schema} values={runValues(schema, t.schema, values, read)} onChange={onChange} />
         ))}
       </div>
       {opened?.menu && target && createPortal(
