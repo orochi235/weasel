@@ -191,6 +191,17 @@ describe('TilePyramid floor', () => {
   });
 });
 
+describe('TilePyramid floor below the view', () => {
+  it('stands the floor in for a view coarser than it by more than finerLevels', () => {
+    const { pyramid, bake } = setup();
+    pyramid.run(view(0, 0, 0.1), 0, bake, { ...budget, tiles: 100 });
+    const floor = planeFloor(scheme, TILE, BOUNDS);
+    const frame = pyramid.run(view(0, 0, 0.001), 1, () => null, { ...budget, tiles: 0 });
+    expect(floor[0]!.z - frame.level).toBeGreaterThan(2);
+    expect(frame.draws.filter((d) => d.tile.key.z === floor[0]!.z)).toHaveLength(floor.length);
+  });
+});
+
 describe('TilePyramid search depths', () => {
   it('ends a frame whose standInLevels and finerLevels are Infinity', () => {
     const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, Fake>({

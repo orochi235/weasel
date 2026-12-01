@@ -4,7 +4,7 @@
  * in what order under a budget. The payload and how it is baked are the caller's.
  */
 import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
-import type { TileBox, TileScheme, WantedTile } from './scheme';
+import { boxesMeet, type TileBox, type TileScheme, type WantedTile } from './scheme';
 
 /** One quad of a frame: draw `tile`'s payload over `at`'s bounds, sampling `source` of it, at `alpha`. */
 export interface TileDraw<K, P> {
@@ -144,7 +144,7 @@ export class TilePyramid<K, V, P> {
     const pending = order.length - baked + unfinished + waiting;
 
     const floorLevel = Math.min(...floor.map((k) => scheme.levelOf(k)));
-    const { draws, fading, stale } = this.drawsFor(onScreen, frame, now, floorLevel);
+    const { draws, fading, stale } = this.drawsFor(onScreen, frame, now, floor, floorLevel);
     const workingSet = onScreen.length + ring.length + floor.length;
     this.cache.trim(frame, workingSet);
     this.trimInFlight(Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT));
@@ -241,7 +241,7 @@ export class TilePyramid<K, V, P> {
     return { order: out, waiting };
   }
 
-  private drawsFor(onScreen: readonly K[], frame: number, now: number, floorLevel: number) {
+  private drawsFor(onScreen: readonly K[], frame: number, now: number, floor: readonly K[], floorLevel: number) {
     const { scheme } = this.opts;
     const fadeMs = this.opts.fadeMs ?? 160;
     // No search goes past the levels held, so an `Infinity` of either option ends.
@@ -292,7 +292,8 @@ export class TilePyramid<K, V, P> {
         from = anc.key;
       }
       coarse.push(...chain.reverse());
-      this.finerHeld(at, down, 1, (child, depth) => {
+      const floorBoxes = floor.map((k) => scheme.boundsOf(k));
+      this.finerHeld(at, down, 1, floorBoxes, floorLevel, (child, depth) => {
         mark(child);
         const a = fadeOf(child);
         if (a < 1) fading = true;
@@ -319,13 +320,19 @@ export class TilePyramid<K, V, P> {
     }
   }
 
-  private finerHeld(key: K, levels: number, depth: number, visit: (t: HeldTile<K, P>, depth: number) => void): void {
-    if (levels <= 0) return;
+  /** The held tiles within `levels` below `key`, or past them the floor tiles under it. */
+  private finerHeld(
+    key: K, levels: number, depth: number, floorBoxes: readonly Float64Array[], floorLevel: number,
+    visit: (t: HeldTile<K, P>, depth: number) => void,
+  ): void {
     const { scheme } = this.opts;
+    const past = levels <= 0;
+    if (past && !(scheme.levelOf(key) < floorLevel)) return;
     for (const c of scheme.childrenOf(key)) {
+      if (past && !floorBoxes.some((f) => boxesMeet(scheme.boundsOf(c), f, scheme.dim))) continue;
       const t = this.cache.get(scheme.idOf(c));
-      if (t !== undefined) visit(t, depth);
-      else this.finerHeld(c, levels - 1, depth + 1, visit);
+      if (t !== undefined && (!past || this.cache.isFloor(t.id))) visit(t, depth);
+      else this.finerHeld(c, levels - 1, depth + 1, floorBoxes, floorLevel, visit);
     }
   }
 }
