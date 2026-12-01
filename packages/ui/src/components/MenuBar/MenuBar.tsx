@@ -105,16 +105,6 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     [],
   );
 
-  // The next title along that can open, wrapping.
-  const neighbor = (key: string, dir: -1 | 1) => {
-    let i = menus.findIndex((m) => m.key === key);
-    for (let n = 0; n < menus.length; n++) {
-      i = (i + dir + menus.length) % menus.length;
-      if (!disabled.has(menus[i]!.key)) return menus[i]!.key;
-    }
-    return key;
-  };
-
   const handle = useMemo(() => barHandle(bar, (key) => showNow.current(key, 'keyboard')), [showNow]);
 
   const onTitleKey = (e: KeyboardEvent<HTMLButtonElement>, key: string) => {
@@ -169,7 +159,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
             close={close}
             labelledBy={titleId(opened.key)}
             inside={inside}
-            onEdge={(dir) => { const to = neighbor(opened.key, dir); if (to !== opened.key) show(to, 'keyboard'); }}
+            onEdge={(dir) => { const to = neighborIn(menus, disabled, opened.key, dir); if (to !== opened.key) show(to, 'keyboard'); }}
             releaseRuns={opened.release}
           />
         </div>,
@@ -186,4 +176,14 @@ function barHandle(bar: { readonly current: HTMLElement | null }, open: (key: st
     open,
     hasFocus: () => bar.current?.contains(bar.current.ownerDocument.activeElement) ?? false,
   };
+}
+
+/** The next title of `menus` along from `key` that can open, wrapping; `key` itself when no other can. */
+function neighborIn(menus: readonly MenuTitle[], disabled: ReadonlySet<string>, key: string, dir: -1 | 1): string {
+  let i = menus.findIndex((m) => m.key === key);
+  for (let n = 0; n < menus.length; n++) {
+    i = (i + dir + menus.length) % menus.length;
+    if (!disabled.has(menus[i]!.key)) return menus[i]!.key;
+  }
+  return key;
 }
