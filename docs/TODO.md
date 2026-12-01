@@ -354,10 +354,11 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   their velocity; the voices an interrupt stops play on until it has cued (2026-12-01; unreleased in
   blits, linked through alpo until a release carries it). What is left is scheduling, split into
   arcs that each land alone with animator's suite unchanged. In the order they unblock each other:
-  1. **Delays and staggers as cue times.** `defer`, `due` and `wakes.ts` become a cue's start time
-     or blits' `stagger`, and a voiceless run (a handoff, a hold) waits on a silent timer voice. What
-     wakes an unticked animation then is blits' indexed due query, being built on blits' unreleased
-     `replaces-velocity` branch (2026-11-30). Closes when `wakes.ts` and `Table.defer` are gone.
+  1. **Delays and staggers as cue times.** Every wait, voiced or not, a stagger's next item
+     included, is a silent blits timer voice whose `due` mark is the end of the wait, woken by
+     `marks` (`timers.ts`, 2026-12-01); `wakes.ts` is gone. `Table.defer` keeps its name, now
+     re-arming the timer, because `frame.due.test.ts` calls it and the suite may not change.
+     Closes when Mike rules on renaming it (with that test) or keeping it.
   2. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
      Closes when `holdStore.ts` folds no values itself.
   3. **Rotations on curved channels.** The codec's lanes are linear vecs, so a rotation takes the
