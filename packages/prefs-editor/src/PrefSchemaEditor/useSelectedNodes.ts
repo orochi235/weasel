@@ -17,10 +17,11 @@ export function useSelectedNodes(schema: SchemaRoot, targets: ReadonlyArray<stri
   // What the selected nodes hold themselves, which none of them is shown or enabled by.
   const ownPaths = useMemo(() => found.flatMap(([p, n]) => valuePathsAt(schema, p, n)), [schema, found]);
   // The fields of the schema a reference names into, by its own path rule: a layout's pointers name its dialog's.
+  // None of the selected nodes' own fields: a reference never names what holds it.
   const fields = useMemo(() => {
-    const all = prefFieldChoices(over ?? schema);
+    const all = over ? prefFieldChoices(over) : prefFieldChoices(schema).filter((f) => !ownPaths.includes(f.path));
     const aliases = nodes.filter((n): n is PrefLeaf => isPrefLeaf(n) && n.kind === 'alias');
     return aliases.length > 0 && aliases.length === nodes.length ? aliasChoices(over ?? schema, aliases, all) : all;
-  }, [schema, over, nodes]);
+  }, [schema, over, nodes, ownPaths]);
   return { nodes, ownPaths, fields };
 }

@@ -30,4 +30,14 @@ describe('the pair attribute', () => {
     fireEvent.blur(box);
     expect(seen.pair).toEqual({ with: 'pose.y', label: 'Line s' });
   });
+
+  it('keeps a leading space typed into an empty row label', () => {
+    const seen: { pair?: PrefPair } = {};
+    renderWithIcons(<Pair seen={seen} />);
+    const box = screen.getByRole('textbox', { name: 'Row label' });
+    fireEvent.change(box, { target: { value: ' ' } });
+    expect(box).toHaveValue(' ');
+    fireEvent.blur(box);
+    expect(seen.pair).toEqual({ with: 'pose.y' });
+  });
 });
