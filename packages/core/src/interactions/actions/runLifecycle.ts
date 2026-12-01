@@ -196,14 +196,14 @@ export interface ClosingRun<TCtx> {
 
 /**
  * The close a transform action runs from its `finally`, commit or cancel:
- * drop the preview overrides, tell the behaviors, then fire `onRunEnd`,
- * which fires even when a behavior's `onSettled` throws; the first error is
+ * drop the preview overrides, tell the behaviors, then fire `onRunEnd`.
+ * Every step runs even when one before it throws; the first error is
  * rethrown.
  */
 export function closeRun<TCtx>(gesture: ClosingRun<TCtx>, committed: boolean): void {
-  gesture.hold.drop();
-  gesture.previews.clear();
   runEvery([
+    () => gesture.hold.drop(),
+    () => gesture.previews.clear(),
     () => runBehaviorSettled(gesture.behaviors, gesture.ctx, committed),
     () => gesture.lifecycle.end(committed),
   ], (step) => step());

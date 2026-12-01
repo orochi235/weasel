@@ -140,4 +140,15 @@ describe('closeRun', () => {
     expect(() => closeRun(closing(refuse, onRunEnd), false)).toThrow('refused');
     expect(onRunEnd).toHaveBeenCalledWith(false);
   });
+
+  it('still clears the previews, settles the behaviors, and fires onRunEnd when the hold\'s drop throws', () => {
+    const onRunEnd = vi.fn();
+    const onSettled = vi.fn();
+    const gesture = { ...closing(onSettled, onRunEnd), hold: { drop: refuse } as never };
+    gesture.previews.set('a', {});
+    expect(() => closeRun(gesture, true)).toThrow('refused');
+    expect(gesture.previews.size).toBe(0);
+    expect(onSettled).toHaveBeenCalledWith('ctx', true);
+    expect(onRunEnd).toHaveBeenCalledWith(true);
+  });
 });
