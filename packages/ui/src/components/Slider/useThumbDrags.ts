@@ -90,7 +90,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
         const buffer = release();
         setDragged(null);
         if (!buffer) return;
-        if (droppedOff && props.onRemoveThumb?.(index)) {
+        if (droppedOff && handlers.onRemoveThumb(index)) {
           const next = copy(buffer.filter((_, i) => i !== index));
           onInput(next);
           onChange(next);

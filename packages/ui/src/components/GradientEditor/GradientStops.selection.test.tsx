@@ -81,4 +81,16 @@ describe('GradientEditor selection', () => {
     expect(document.activeElement).toBe(handle(2));
   });
 
+  it('hands the selection to the neighbor of a stop pressed and dragged off the track', () => {
+    renderWithIcons(<Live initial={THREE} />);
+    const third = handle(3);
+    stubRect(third.parentElement!, { left: 0, width: 200, top: 0, bottom: 24, height: 24 });
+    fireEvent.pointerDown(third, { clientX: 200, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.focus(third);
+    expect(screen.getByRole('group', { name: 'Stop 3 of 3' })).toBeInTheDocument();
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 100, pointerId: 1 });
+    expect(screen.getByRole('group', { name: 'Stop 2 of 2' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Stop 2')).toHaveValue('#00ff00');
+  });
 });
