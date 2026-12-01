@@ -1,5 +1,5 @@
 import {
-  layoutBoxOf,
+  contentBoxOf,
   type Scene,
   SceneViewCanvas,
   type SceneViewCanvasProps,
@@ -43,7 +43,7 @@ export function sceneLensView<C>(
   host: HTMLElement,
   request: LensSourceRequest<C>,
 ): View {
-  const box = layoutBoxOf(host);
+  const box = contentBoxOf(host);
   const aim = {
     x: (request.reticle.x - box.left) / box.scale.x,
     y: (request.reticle.y - box.top) / box.scale.y,

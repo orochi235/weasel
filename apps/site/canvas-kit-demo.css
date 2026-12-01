@@ -518,8 +518,8 @@ a:hover { text-decoration: underline; }
   align-items: flex-start;
 }
 
-/* Sized by its canvas. The border is the surface's, so the canvas's border box is the
- * content box it draws in, which is where pointer coordinates are measured from. */
+/* Sized by its canvas. The border is the surface's, so the hit target, placed in the
+ * surface's px, shares an origin with what the canvas draws. */
 .ckd-gestures-surface {
   position: relative;
   border: 1px solid var(--wzl-border-strong);

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useLatest, useVisibleRaf } from '@weasel-js/react';
-import { clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
+import { clientToCanvasRect, contentBoxOf } from '@weasel-js/routing';
 import type { View } from 'core/viewport/view';
 import { clientToWorld } from 'core/viewport/clientToWorld';
 
@@ -73,7 +73,7 @@ function pointerAt(
   client: { x: number; y: number },
 ): HudPointer {
   if (!canvas || !view) return { client, world: null, inCanvas: false };
-  const box = layoutBoxOf(canvas);
+  const box = contentBoxOf(canvas);
   const [lx, ly] = clientToCanvasRect(box, client.x, client.y);
   const inCanvas = lx >= 0 && lx <= box.width && ly >= 0 && ly <= box.height;
   const [x, y] = toWorld?.(client.x, client.y) ?? clientToWorld(client.x, client.y, box, view);

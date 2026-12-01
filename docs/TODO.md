@@ -43,15 +43,6 @@ Owner tags, after the priority (2026-10-26):
   warning before the merge applies. Any fixed wait is a guess; warning only at unmount or on a dev-only timer
   are the other shapes. Scour defect core.canvas.SceneCanvas.part2_1 D4.
 
-- **(P2) [agent] Client-to-canvas mapping measures a canvas's border box, but it draws in its content box.**
-  `layoutBoxOf` (`packages/routing/src/viewport/clientToCanvas.ts`) reads `getBoundingClientRect()`, which
-  includes the border, so `clientToCanvas`, `dragPointOf` and `<SceneCanvas>`'s `useClientToWorld` put every
-  point on a bordered canvas one border width right of and below the pointer. The site's `.ckd-canvas` has a
-  1px border, so this reaches most demos (read from the code, not measured in each); the gestures demo now keeps
-  the border off its canvas. Too big for the fix pass that found it: the box every mapping and `readback.ts`
-  share changes meaning, and with it each consumer's origin. Closes when a point mapped on a canvas with a
-  border lands on the pixel under the pointer, in a browser test beside `clientToCanvas.ts`.
-
 - **(P2) [agent] A multi-member layout drop places one member at a time against a stale container.**
   `placeAll` (`packages/editing/src/actions/move/layout/dropPass.ts`) asks the strategy for each dragged
   child in turn, and `LayoutStrategy`'s `getDropTargets`/`reflowPoses`/`commitDrop` take one `dragged`.

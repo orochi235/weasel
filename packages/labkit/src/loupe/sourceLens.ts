@@ -10,7 +10,7 @@ import {
   sourceRegion,
 } from '@weasel-js/loupe';
 import { createPart } from '@weasel-js/registry';
-import { layoutBoxOf } from '@weasel-js/routing';
+import { contentBoxOf } from '@weasel-js/routing';
 
 /** Anything a lens can be pointed at for its pixels: a `CanvasSource`, a
  *  canvas, or a context on one. */
@@ -37,7 +37,7 @@ export function resolveLoupeSource(source: LoupeSource | undefined): CanvasSourc
 
 /**
  * Where a source canvas sits over the lens's host, in the host's CSS px: its
- * own `box` if it has one, else the canvas's laid-out box measured against the
+ * own `box` if it has one, else the canvas's content box measured against the
  * host, else — for an offscreen canvas, or one not on the page — the whole
  * host.
  */
@@ -45,17 +45,18 @@ export function sourceBoxIn(source: CanvasSource, host: HTMLElement | null): Rec
   const own = source.box?.();
   if (own) return own;
   // Client px over the host's own scale: a zoomed stage or a scaled ancestor shows it larger than it lays out.
-  const box = host ? layoutBoxOf(host) : null;
+  const box = host ? contentBoxOf(host) : null;
   const c = source.canvas;
   if (typeof HTMLCanvasElement !== 'undefined' && c instanceof HTMLCanvasElement && c.isConnected) {
-    const r = c.getBoundingClientRect();
+    // Its content box, which its buffer is stretched across: a border or padding on the canvas draws no pixels.
+    const r = contentBoxOf(c);
     if (r.width > 0 && r.height > 0) {
       const scale = box?.scale ?? { x: 1, y: 1 };
       return {
         x: (r.left - (box?.left ?? 0)) / scale.x,
         y: (r.top - (box?.top ?? 0)) / scale.y,
-        width: r.width / scale.x,
-        height: r.height / scale.y,
+        width: (r.width * r.scale.x) / scale.x,
+        height: (r.height * r.scale.y) / scale.y,
       };
     }
   }

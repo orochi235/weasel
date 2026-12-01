@@ -6,7 +6,7 @@ import {
   type LoupePoint,
   sourceRegion,
 } from '@weasel-js/loupe';
-import { layoutBoxOf } from '@weasel-js/routing';
+import { contentBoxOf } from '@weasel-js/routing';
 import { drawSourceLens, type LoupeSource, resolveLoupeSource, sourceBoxIn } from '../sourceLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell } from './frameCell';
@@ -34,7 +34,7 @@ export const CAPTURE_HOLD_MS = 1000;
 /** The reticle in the px `box` is measured in: `host`'s own, or client px with no host. */
 function aimIn(host: HTMLElement | null, reticle: LoupePoint): LoupePoint {
   if (!host) return reticle;
-  const b = layoutBoxOf(host);
+  const b = contentBoxOf(host);
   return { x: (reticle.x - b.left) / b.scale.x, y: (reticle.y - b.top) / b.scale.y };
 }
 

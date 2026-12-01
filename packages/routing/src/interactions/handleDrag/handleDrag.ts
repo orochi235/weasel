@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { clientScaleOf, clientToCanvasRect, layoutBoxOf } from '../../viewport/clientToCanvas';
+import { clientScaleOf, clientToCanvasRect, contentBoxOf } from '../../viewport/clientToCanvas';
 import { openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../pointerSession';
 import { flatParentOf } from '../elementAt';
 import { isPrimaryPress } from '@weasel-js/gestures';
@@ -37,8 +37,8 @@ export interface UseHandleDragOptions<T extends HTMLElement | SVGElement> {
   /** Escape cancels the drag, reported as `onCancel('escape')`. Default `false`. */
   escape?: boolean;
   /**
-   * Element whose `getBoundingClientRect()` defines the local coordinate
-   * space. Defaults to the handle target's owning `<svg>` if it has one,
+   * Element whose content box, inside its border and padding, defines the
+   * local coordinate space: where an `<svg>` or a canvas draws. Defaults to the handle target's owning `<svg>` if it has one,
    * otherwise the target itself.
    */
   getRect?: (target: T) => Element;
@@ -203,7 +203,7 @@ export function useHandleDrag<T extends HTMLElement | SVGElement>(
       const { getRect, onStart } = optsRef.current;
       const rectEl = getRect ? getRect(target) : defaultRectEl(target);
       // Measured once: by default the box is the handle's own, which the drag moves.
-      const box = layoutBoxOf(rectEl);
+      const box = contentBoxOf(rectEl);
       const scrollers = scrollersOf(rectEl);
       const scrolled = scrollOf(scrollers);
       const localOf = (clientX: number, clientY: number): HandleDragPoint => {

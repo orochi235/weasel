@@ -1,8 +1,8 @@
 import { type RefObject, useLayoutEffect, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { watchResize } from '@weasel-js/react';
-import { layoutBoxOf } from './clientToCanvas';
+import { contentBoxOf } from './clientToCanvas';
 
-/** An element's size in CSS pixels. */
+/** An element's content-box size in CSS pixels. */
 export interface ElementSize {
   width: number;
   height: number;
@@ -28,9 +28,9 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   let pending: ReturnType<typeof setTimeout> | undefined;
   let changed: (() => void) | null = null;
   const measure = (target = el): boolean => {
-    // The layout box, not the client rect: an ancestor transform shows the element larger or smaller without
-    // resizing what it lays out or paints in, and changes without the observer hearing of it.
-    const rect = target ? layoutBoxOf(target) : UNMEASURED;
+    // The content box, as the observer watches it, and not the client rect: an ancestor transform shows the
+    // element larger or smaller without resizing what it lays out or paints in.
+    const rect = target ? contentBoxOf(target) : UNMEASURED;
     if (rect.width === size.width && rect.height === size.height) return false;
     size = { width: rect.width, height: rect.height };
     return true;
@@ -76,7 +76,8 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   };
 }
 
-/** An element's CSS-pixel size, `0 × 0` until it is mounted, and measured before the first frame that shows it.
+/** An element's content-box size in CSS px, inside its border and padding: `0 × 0` until it is mounted, and
+ *  measured before the first frame that shows it.
  *  Re-measured whenever a `ResizeObserver` reports it resized, and when the ref
  *  comes to hold another element. */
 export function useElementSize(containerRef: RefObject<HTMLElement | null>, options?: ElementSizeOptions): ElementSize {

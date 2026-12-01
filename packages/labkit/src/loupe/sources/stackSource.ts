@@ -1,4 +1,4 @@
-import { layoutBoxOf } from '@weasel-js/core';
+import { contentBoxOf } from '@weasel-js/core';
 import { createSampler, type LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import { drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
@@ -21,7 +21,7 @@ export const NO_STACK = 'no canvas stack here';
 
 /** The reticle in `el`'s own px. */
 function aimIn(el: HTMLElement, reticle: LoupePoint): LoupePoint {
-  const box = layoutBoxOf(el);
+  const box = contentBoxOf(el);
   return { x: (reticle.x - box.left) / box.scale.x, y: (reticle.y - box.top) / box.scale.y };
 }
 

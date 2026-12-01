@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { canvasToClient, clientToCanvas, clientToCanvasRect, layoutBoxOf, scrolledPlaceOf } from './clientToCanvas';
+import { afterEach, describe, expect, it } from 'vitest';
+import { canvasToClient, clientToCanvas, clientToCanvasRect, contentBoxOf, layoutBoxOf, scrolledPlaceOf } from './clientToCanvas';
 
 /** A 200×100 element laid out at client (10, 20), shown at `scale` by an ancestor transform. */
 function shown(scale: number, layout = { width: 200, height: 100 }): HTMLElement {
@@ -36,6 +36,36 @@ describe('clientToCanvas under an ancestor transform', () => {
     const el = document.createElement('div');
     el.getBoundingClientRect = () => ({ left: 5, top: 5, width: 50, height: 50 }) as DOMRect;
     expect(clientToCanvas(el, 30, 30)).toEqual([25, 25]);
+  });
+});
+
+describe('contentBoxOf', () => {
+  afterEach(() => { document.body.replaceChildren(); });
+
+  /** `shown(scale)` with a 3px border and 5px × 7px padding, layout size including both. In the document, which a
+   *  computed style needs. */
+  function bordered(scale: number): HTMLElement {
+    const el = shown(scale, { width: 200 + 20, height: 100 + 16 });
+    el.style.border = '3px solid';
+    el.style.padding = '5px 7px';
+    document.body.append(el);
+    return el;
+  }
+
+  it('takes the border and padding off the layout box, scaled as the element is shown', () => {
+    expect(contentBoxOf(bordered(2))).toEqual({ left: 30, top: 36, width: 200, height: 100, scale: { x: 2, y: 2 } });
+    expect(layoutBoxOf(bordered(2))).toMatchObject({ left: 10, top: 20, width: 220, height: 116 });
+  });
+
+  it('is the box clientToCanvas and canvasToClient map against', () => {
+    const el = bordered(1);
+    expect(clientToCanvas(el, 20, 28)).toEqual([0, 0]);
+    expect(canvasToClient(el, 200, 100)).toEqual([220, 128]);
+  });
+
+  it('reads an object that is not an element as having no inset', () => {
+    const box = { getBoundingClientRect: () => ({ left: 5, top: 6, width: 50, height: 40 }) };
+    expect(contentBoxOf(box)).toEqual({ left: 5, top: 6, width: 50, height: 40, scale: { x: 1, y: 1 } });
   });
 });
 
