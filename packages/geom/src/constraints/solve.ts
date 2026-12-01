@@ -267,15 +267,16 @@ function solveWith(
   const out = unpack(x, points);
   const skipped = new Set(opts.skip ?? []);
   const collapsed = collapsedBy(points, out, constraints, skipped);
+  const judgedAt = Math.max(tolerance, CONSTRAINT_TOLERANCE);
   const unsatisfied = [...new Set([
     ...unsatisfiedConstraints(out, constraints, {
-      axisAngle: opts.axisAngle, axisAngles: opts.axisAngles, reference: opts.reference,
+      axisAngle: opts.axisAngle, axisAngles: opts.axisAngles, reference: opts.reference, tolerance: judgedAt,
     }),
     ...collapsed,
   ])].sort((a, b) => a - b);
   return {
     points: out,
-    converged: maxAbs(r) <= Math.max(tolerance, CONSTRAINT_TOLERANCE) && unsatisfied.every((i) => skipped.has(i)),
+    converged: maxAbs(r) <= judgedAt && unsatisfied.every((i) => skipped.has(i)),
     iterations,
     unsatisfied,
   };
