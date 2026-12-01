@@ -35,9 +35,12 @@ For the session picking this up: what is in flight and what has no other home. O
     weasel links it through alpo (`.alpo.local.json`; re-link with `alpo link blits --from <that worktree>`).
     Mike, 2026-12-01: "don't release it yet. you might change your mind and need more changes". So blits stays
     unreleased until the arcs are done, and never pushed or published without his word.
-  - **Holds may need blits work, unchecked.** `holdStore.ts`'s "committed value takes what's left" weighting was
-    never matched to a blits capability. Read blits' role folding (`src/roles.ts`, `src/role.ts`) before briefing
-    that arc; a gap goes to blits first.
+  - **Holds arc landed (`59b12a0257`, 2026-12-01):** a row's holds are one blits `hold` role on a
+    mix of the store's own (`holdStore.ts`, `holdMix` + `cue`); `foldRow` is gone. 53 hold-touching
+    test files passed here one at a time; types unchecked. **It regressed:** 1000 held rows ~0.9–1.3
+    ms/frame against ~55–65 µs (local, load 25–60). Batching into one `pull` changed nothing; the cost
+    is blits' general-path role fold (host-read patch + signal weight never lane). TODO item 1 of
+    the animator entry.
   - **Testing while linked:** the fleet can't see an alpo link (it installs blits 1.7.0), so arc tests run here,
     one file at a time with `--maxWorkers=1`. A hook here refuses `tsc`, `npm run typecheck` and multi-file
     vitest, so typecheck can't run until blits is released; say so in each arc's report. Once blits is released,
@@ -45,10 +48,25 @@ For the session picking this up: what is in flight and what has no other home. O
   - **Angle lanes landed (`c387b01b0b`, 2026-12-01):** a target's angle axes play on blits'
     `angle()`; absolute springs and tweens keep plain lanes. blits may answer a blended angle a whole
     turn off (seen in `codec.angles.test.ts`); nothing in the suite noticed.
-  - Arc order left: holds, then the quaternion target. Holds first because a quaternion target would
-    otherwise need its own algebra inside `holdStore.ts`, which the holds arc deletes. The pitch for
-    the quaternion target (unbuilt, not yet approved) is in the session's last report: `rotations` on
-    `TargetAxes` like `angles`, a lane channel per quaternion block, shown = lane ⊗ committed.
+  - **What is left, in order** (Mike, 2026-12-01: "don't stop until it's done"):
+    1. **Holds' frame cost, in blits.** Make a role run on a lane when its members' values come
+       from host columns (or give blits a lane-able "host-fed member" voice), then point
+       `holdStore.ts`'s `cue` at it. Bench: a throwaway vitest file timing `store.frame()` for
+       1/10/100/1000 rows, old store from `git show 7e1f87e1b0:packages/animator/src/engine/holdStore.ts`
+       against the new; delete it after. Closes at within 2× old on one fleet node.
+    2. **Quaternion target** (approved in principle; the shape below is my pitch, not yet ruled):
+       `rotations` on `TargetAxes` like `angles` (the 4-axis blocks that are unit quaternions); a
+       lane channel per block on blits' `quat()`; shown = lane ⊗ committed (Hamilton product), not
+       axis-by-axis add. Touches `offsets.ts` (every offset adds per axis), `lanes.ts`
+       (`createLaneMix` builds one `vec`; a quat block needs its own channel), `target.ts`
+       (`TargetAxes`), and `holdStore.ts` (a quat block's hold channel becomes `quat()` too, so
+       the role slerps). Closes when a quaternion target's lane uses `quat()`.
+    3. **Fleet before/after for Arc 5** (handed-off spring start 85–97 µs vs 32–50 µs) and the holds
+       change, on one node, `--kind bench`, once blits is released (the fleet can't see the alpo link).
+    4. **Release blits** only on Mike's word: `replaces-velocity` worktree, then `alpo sweep`, then
+       typecheck (`npm run typecheck`) and a real `test:fleet`; then a batch to merge to `main`.
+    5. Retire the animator TODO entry and write the weasel–blits seam doc (TODO "Write down the
+       weasel–blits seam"), then delete this section.
   - Decisions made in conversation (2026-11-30), not in code:
     - Frame loop: the host decides when frames happen (`useVisibleRaf`), blits says what is due. Recorded in TODO.
     - A `cancelKey` is a blits **tag**, not a role: animations under one key add, and a role's members blend.
