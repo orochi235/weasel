@@ -78,6 +78,17 @@ describe('plane scheme levels deep past exact tile indices', () => {
     }
   });
 
+  it('keeps tile edges exact when tilePx is not a power of two', () => {
+    // 500 = 125 · 4: an edge, index · 125 · 2^(2-z), is exact while index · 125 stays within 2^53.
+    const odd = createPlaneScheme(500);
+    const x = 3e14;
+    const box = [x, x, x + 1e-3, x + 1e-3];
+    const z = odd.levelFor({ box, pxPerUnit: Infinity }, undefined);
+    for (const { key } of odd.wanted({ box, pxPerUnit: Infinity }, z)) {
+      expect(Math.abs(key.x + 1) * 125).toBeLessThanOrEqual(2 ** 53);
+    }
+  });
+
   it('throws rather than walking tile indices that are not exact integers', () => {
     expect(() => scheme.keysMeeting([1, 1, 1.0000001, 1.0000001], 62)).toThrow(RangeError);
     expect(() => scheme.keysMeeting([0, 0, Infinity, 1], 0)).toThrow(RangeError);
