@@ -131,9 +131,10 @@ export function synthesizeInput(input: ResolutionInput): InputEvent {
     }
 
     case 'pointerDown': {
-      // The eager, `stage: 'press'` dispatch of the same physical press.
+      // The eager, `stage: 'press'` dispatch of the same physical press, which
+      // only a primary press makes.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'pointerdown', ...mods, ...button, stage: 'press', affordance: hit, bodyTarget, bodyKind };
+      return { kind: 'pointerdown', ...mods, stage: 'press', affordance: hit, bodyTarget, bodyKind };
     }
   }
 }

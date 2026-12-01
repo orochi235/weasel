@@ -184,7 +184,7 @@ export function ResolutionWidget({
             onSelectionChange={setDirection}
           />
         )}
-        {(gesture === 'drag' || gesture === 'pointerDown') && (
+        {gesture === 'drag' && (
           <Select<PointerButton>
             label="button"
             orientation="row"

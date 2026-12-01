@@ -80,6 +80,11 @@ describe('synthesizeInput', () => {
     expect(matchSpec(e, spec, false)).toBe(true);
   });
 
+  it('makes a pointerDown press primary whatever button is picked, as only a primary press dispatches one', () => {
+    const e = synthesizeInput({ gesture: 'pointerDown', target: 'empty', mods: {}, button: 'middle' });
+    expect(matchSpec(e, { kind: 'pointerDown', target: 'empty' } as GestureSpec, false)).toBe(true);
+  });
+
   it('gives a wheel its target, so a target-gated wheel binding can match', () => {
     const onEmpty = synthesizeInput({ gesture: 'wheel', target: 'empty', mods: {} });
     expect(matchSpec(onEmpty, { kind: 'wheel', target: 'empty' } as GestureSpec, false)).toBe(true);
