@@ -38,4 +38,16 @@ describe('offsetCornerTraces', () => {
     expect(trace.end.x).toBeCloseTo(20);
     expect(trace.end.y).toBeCloseTo(-2);
   });
+
+  it('keeps its trace exact far from 0', () => {
+    const X = 1e7 + 0.25;
+    const far = withCorner(
+      new PathBuilder().autoOrigin().moveTo(X, X).lineTo(X + 100, X).lineTo(X + 100, X + 100).lineTo(X, X + 100).close().build(),
+      0, { shape: 'round', radius: 10 },
+    );
+    const [trace] = offsetCornerTraces(far, 2);
+    expect(trace.start.x).toBeCloseTo(X - 2, 6);
+    expect(trace.start.y).toBeCloseTo(X + 10, 6);
+    expect(trace.end.x).toBeCloseTo(X + 10, 6);
+  });
 });

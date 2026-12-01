@@ -46,7 +46,7 @@ export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] 
     if (!(radius > 0)) continue;
     const at = { x: v.x - (b.x * sign * distance) / Math.sin(half), y: v.y - (b.y * sign * distance) / Math.sin(half) };
     const reach = radius * 2 + 1;
-    const wedge = new PathBuilder()
+    const wedge = new PathBuilder().autoOrigin()
       .moveTo(at.x + din.x * reach, at.y + din.y * reach)
       .lineTo(at.x, at.y)
       .lineTo(at.x + dout.x * reach, at.y + dout.y * reach)
