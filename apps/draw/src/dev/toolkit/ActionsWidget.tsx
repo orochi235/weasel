@@ -76,7 +76,7 @@ function renderSpec(spec: GestureSpec): ReactNode {
     }
   }
   let label: string = spec.kind;
-  if (spec.kind === 'click' || spec.kind === 'drag') {
+  if ('target' in spec) {
     const t = spec.target;
     if (typeof t === 'string') label = `${spec.kind}(${t})`;
   } else if (spec.kind === 'multiTouch') {

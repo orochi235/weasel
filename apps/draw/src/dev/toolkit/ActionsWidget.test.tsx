@@ -45,4 +45,9 @@ describe('ActionsWidget binding column', () => {
     // Icon, Group, Binding and Enabled each show a dash.
     expect(bindingCell(bound('none', [])).split('—')).toHaveLength(5);
   });
+
+  it('names the target of every spec kind that has one', () => {
+    expect(bindingCell(bound('dbl', { kind: 'doubleClick', target: 'empty' }))).toContain('doubleClick(empty)');
+    expect(bindingCell(bound('down', { kind: 'pointerDown', target: 'selected-body' }))).toContain('pointerDown(selected-body)');
+  });
 });
