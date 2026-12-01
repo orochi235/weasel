@@ -4574,3 +4574,6 @@ Calls the lanes made without a ruling:
   warns once in development that a read after the browser has shown the frame answers transparent black, and still
   reads; a read inside the frame's own task is correct. Refusing such a context when a renderer opens it, as one
   without a stencil is refused, was the alternative, and that breaks a caller that never reads back.
+- 2026-12-01 (the fixer's call): a straight `ImageBitmap` upload on WebGL keeps its texels exactly only when its data
+  says `bitmapAlpha: 'straight'`; without it the bitmap still goes through a premultiplying 2D canvas, silently. WebGL
+  has no way to learn what a bitmap holds, and warning on every untold straight upload would fire for every font atlas.

@@ -142,10 +142,11 @@ function upload(gl: WebGL2RenderingContext, format: GpuTextureFormat, data: GpuT
     const internal = format === 'r8' ? gl.R8 : gl.RGBA;
     const texels = format === 'r8' ? gl.RED : gl.RGBA;
     const { premultiply } = data;
+    const send = (source: TexImageSource) => gl.texImage2D(gl.TEXTURE_2D, 0, internal, texels, gl.UNSIGNED_BYTE, source);
     if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     try {
-      withFlagHonoringSource(data.source, (source) =>
-        gl.texImage2D(gl.TEXTURE_2D, 0, internal, texels, gl.UNSIGNED_BYTE, source));
+      if (data.bitmapAlpha === (premultiply ? 'premultiplied' : 'straight')) send(data.source);
+      else withFlagHonoringSource(data.source, send);
     } finally {
       // Put back even on a throw: it would premultiply every later upload too.
       if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
