@@ -108,6 +108,29 @@ describe('d3Bind transition — an item interrupted on its node', () => {
     expect(s.scene.current.get('b' as never)).toBeUndefined();
   });
 
+  it('ends a transition chained after its parent ended with an item dropped', async () => {
+    const s = setup();
+    let t!: ReturnType<ReturnType<typeof two>['transition']>;
+    let parentEnd!: Promise<void>;
+    act(() => {
+      const sel = two(s);
+      t = sel.transition().duration(100);
+      parentEnd = t.end();
+      void sel.filter((d) => d.id === 'a').transition().duration(100).end();
+    });
+    s.play(200);
+    await parentEnd;
+    let childEnded = false;
+    act(() => {
+      void t.transition().duration(100).pose(() => ({ x: 7, y: 0, width: 10, height: 10 })).end().then(() => { childEnded = true; });
+    });
+    await Promise.resolve();
+    s.play(200);
+    await Promise.resolve();
+    expect(childEnded).toBe(true);
+    expect(s.x('b')).toBe(7);
+  });
+
   it('starts no transition chained after the interrupt, which would interrupt the newer one', async () => {
     const s = setup();
     act(() => {

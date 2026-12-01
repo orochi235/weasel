@@ -36,6 +36,8 @@ interface Stage {
   /** Stop item `i` in this transition and every one chained after it, as if
    *  it had finished without running what waits on it; `interrupted`, as an interrupt. */
   cancelItem(i: number, interrupted?: boolean): void;
+  /** Whether item `i` was dropped from this transition: interrupted, lost, or canceled. */
+  dropped(i: number): boolean;
 }
 
 /**
@@ -252,7 +254,11 @@ function makeStage<TData, TPose>(
       ids.forEach((_, i) => runs.track(i));
       if (parent) {
         parent.schedule();
-        ids.forEach((_, i) => parent.whenItemDone(i, () => runItem(i), deferReady));
+        // An item the parent dropped before this one existed never reached it through `cancelItem`.
+        ids.forEach((_, i) => {
+          if (parent.dropped(i)) stage.cancelItem(i);
+          else parent.whenItemDone(i, () => runItem(i), deferReady);
+        });
       } else {
         seeds = seedFromPoses(scene, ids, priorPoses, present);
         ids.forEach((_, i) => runItem(i));
@@ -276,6 +282,7 @@ function makeStage<TData, TPose>(
       for (const child of children) child.cancelItem(i, interrupted);
       progress.settle();
     },
+    dropped: (i) => progress.dropped(i),
   };
   stage.root = parent ? parent.root : stage;
 
