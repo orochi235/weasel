@@ -77,7 +77,7 @@ function setup({ accessChord, schema = SCHEMA }: { accessChord?: MenuAccessChord
       </ActionsProvider>
     </DepRegistryProvider>,
   );
-  return { file: screen.getByRole('menuitem', { name: 'File' }) };
+  return { file: screen.queryByRole('menuitem', { name: 'File' })! };
 }
 
 const rowNames = () => screen.getAllByRole('menuitem').filter((el) => el.closest('[role="menu"]')).map((el) => el.textContent);
@@ -174,6 +174,27 @@ describe('MenuBar keys', () => {
     fireEvent.keyDown(edit, altF);
     expect(screen.queryByRole('menu')).toBeNull();
     expect(ran).toEqual(['app.find']);
+  });
+
+  it('opens the title whose letter a press types, not the one under that physical key on QWERTY', () => {
+    const schema = pref.group('', {
+      a: { ...pref.group('Arrange', { new: pref.action('file.new') }, { as: 'menu' }), access: 'a' },
+      q: { ...pref.group('Query', { open: pref.action('file.open') }, { as: 'menu' }), access: 'q' },
+    });
+    setup({ schema });
+    const arrange = screen.getByRole('menuitem', { name: 'Arrange' });
+    act(() => arrange.focus());
+    // AZERTY: the key typing `q` sits where QWERTY has A.
+    fireEvent.keyDown(arrange, { key: 'q', code: 'KeyA', altKey: true });
+    expect(rowNames()).toEqual(['Open']);
+  });
+
+  it('opens nothing for a letter that a press’s physical key bears on QWERTY but that it does not type', () => {
+    const { file } = setup();
+    act(() => file.focus());
+    // Dvorak: the QWERTY F key types `u`.
+    fireEvent.keyDown(file, { key: 'u', code: 'KeyF', altKey: true });
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('leaves the access chord to a focused text input', () => {

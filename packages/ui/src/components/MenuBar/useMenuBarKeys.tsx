@@ -18,14 +18,12 @@ const NO_ELEMENT = { current: null };
 const NO_MODIFIERS = { alt: false, ctrl: false, meta: false, shift: false };
 const NO_ACTION = { kind: null, id: null };
 
-/** The physical key a letter or digit sits on, so a chord whose modifier changes the character typed still matches. */
-function codeOf(letter: string): string | undefined {
-  if (/^[a-z]$/i.test(letter)) return `Key${letter.toUpperCase()}`;
-  if (/^[0-9]$/.test(letter)) return `Digit${letter}`;
-  return undefined;
-}
-
-/** `menu.open`'s bindings: one per declared letter. A schema never declares one letter twice (`menuBarTitles` throws). */
+/**
+ * `menu.open`'s bindings: one per declared letter, matched by the letter a press types. A chord that types no Latin
+ * letter, as macOS Option does, falls back to the letter its key bears (`matchKeyEvent`); naming a `code` here would
+ * match that key whatever it types, so on AZERTY or Dvorak it would open a title other than the one underlined.
+ * A schema never declares one letter twice (`menuBarTitles` throws).
+ */
 export function openBindings(titles: readonly AccessTitle[], chord: MenuAccessChord): Action['defaultBinding'] {
   const seen = new Set<string>();
   return titles.flatMap(({ key, access }) => {
@@ -33,9 +31,8 @@ export function openBindings(titles: readonly AccessTitle[], chord: MenuAccessCh
     if (!letter) return [];
     if (seen.has(letter)) return [];
     seen.add(letter);
-    const code = codeOf(letter);
     return [{
-      spec: { kind: 'key' as const, key: letter, ...(code ? { code } : {}), mods: { ...chord }, phase: [...INITIAL] },
+      spec: { kind: 'key' as const, key: letter, mods: { ...chord }, phase: [...INITIAL] },
       opts: { id: `menu.open.${letter}`, params: { menu: key } },
     }];
   });
