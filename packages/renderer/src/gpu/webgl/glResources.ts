@@ -123,7 +123,20 @@ function wrapOf(gl: WebGL2RenderingContext, wrap: GpuSampling['wrapS']): number 
   return wrap === 'repeat' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
 }
 
+/** Set every unpack parameter an upload reads, which another user of the context may have left set. */
+function resetUnpack(gl: WebGL2RenderingContext): void {
+  gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+  gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+  gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+}
+
 function upload(gl: WebGL2RenderingContext, format: GpuTextureFormat, data: GpuTextureData): void {
+  resetUnpack(gl);
   if ('source' in data) {
     const internal = format === 'r8' ? gl.R8 : gl.RGBA;
     const texels = format === 'r8' ? gl.RED : gl.RGBA;
@@ -202,6 +215,7 @@ export function writeSubTexture(
   x: number, y: number, width: number, height: number, data: ArrayBufferView,
 ): void {
   cache.withTexture(texture.handle, () => {
+    resetUnpack(gl);
     if (texture.format === 'r8') {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RED, gl.UNSIGNED_BYTE, data);
