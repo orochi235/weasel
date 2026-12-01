@@ -5,29 +5,32 @@ import { slottedTools, toolSetSignature, toolSlotOf, useToolReflection } from '.
 
 const tool = (id: string): Tool => ({ id, bindings: [] }) as unknown as Tool;
 
-function api(active: string | null, routed: string | null = active): ToolsApi {
+function api(active: string | null, held: string | null = null): ToolsApi {
   return {
     registry: { ellipse: tool('ellipse'), select: tool('select') },
     ambient: [],
     active,
-    routed,
+    routed: held ?? active,
+    hotkeyEngaged: held,
   } as unknown as ToolsApi;
 }
 
 describe('useToolReflection', () => {
-  it("reports the canvas's routed tool, not the first registry id", () => {
+  it("reports the canvas's active tool, not the first registry id", () => {
     const { result } = renderHook(() => useToolReflection());
     act(() => result.current.onToolsCreated(api('select')));
     expect(result.current.activeToolId).toBe('select');
   });
 
-  it('follows the active tool as it changes, and prefers a held tool', () => {
+  it('follows the active tool as it changes, and reports a held tool on the hotkey stack', () => {
     const { result } = renderHook(() => useToolReflection());
     act(() => result.current.onToolsCreated(api('select')));
     act(() => result.current.onToolsCreated(api('ellipse')));
     expect(result.current.activeToolId).toBe('ellipse');
+    expect(result.current.hotkeyStack).toEqual([]);
     act(() => result.current.onToolsCreated(api('ellipse', 'select')));
-    expect(result.current.activeToolId).toBe('select');
+    expect(result.current.activeToolId).toBe('ellipse');
+    expect(result.current.hotkeyStack).toEqual(['select']);
     act(() => result.current.onToolsCreated(api(null)));
     expect(result.current.activeToolId).toBe('');
   });

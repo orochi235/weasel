@@ -56,6 +56,7 @@ const STUB_DEP_REGISTRY: DepRegistry = {
 };
 
 const NO_OVERRIDES: ResolvedBindingOverrides = new Map();
+const NO_HELD: readonly string[] = [];
 
 const DEFAULT_TARGET: string = 'selected-body' satisfies (typeof RESOLUTION_BODY_TARGETS)[number];
 
@@ -63,6 +64,7 @@ export function ResolutionWidget({
   tools,
   actions,
   activeToolId,
+  hotkeyStack = NO_HELD,
   apple = isApplePlatform(),
   bindingOverrides = NO_OVERRIDES,
 }: {
@@ -71,6 +73,8 @@ export function ResolutionWidget({
   tools: readonly Tool[];
   actions: readonly Action[];
   activeToolId: string;
+  /** The held hotkey tools, newest last, as the dispatcher reads them: a held tool outranks the active one. */
+  hotkeyStack?: readonly string[];
   /** Whether a `mod` binding means Cmd rather than Ctrl, as the live canvas reads it. */
   apple?: boolean;
   /** The binding overrides in force (the actions registry's `bindingOverrides()`), laid over the tools' bindings
@@ -142,7 +146,7 @@ export function ResolutionWidget({
         actions: { list: () => actions },
         depRegistry: STUB_DEP_REGISTRY,
         activeToolId,
-        hotkeyStack: [],
+        hotkeyStack,
         entriesById: new Map(tools.map((t) => [t.id, t])),
         apple,
         bindingOverrides: () => bindingOverrides,
@@ -151,7 +155,7 @@ export function ResolutionWidget({
       // winner distinguishes "outranked" from "outranked AND disabled".
       { evaluateShadowed: true },
     );
-  }, [gesture, target, mods, key, direction, button, actions, activeToolId, tools, apple, bindingOverrides]);
+  }, [gesture, target, mods, key, direction, button, actions, activeToolId, hotkeyStack, tools, apple, bindingOverrides]);
 
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Resolution · ${candidates.length}`}>

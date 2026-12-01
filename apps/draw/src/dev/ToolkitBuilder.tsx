@@ -109,6 +109,7 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
           tools={reflection.tools}
           actions={actions}
           activeToolId={reflection.activeToolId}
+          hotkeyStack={reflection.hotkeyStack}
           bindingOverrides={actionsRegistry?.bindingOverrides()}
         />
       </section>

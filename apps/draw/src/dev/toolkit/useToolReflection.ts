@@ -16,8 +16,10 @@ export interface ToolReflection {
   slots: ToolSlots;
   routes: readonly RegistryEntry[];
   conflicts: readonly Conflict[];
-  /** The tool input routes to now (`ToolsApi.routed`, else `active`), or `''` with none. */
+  /** The tool in the active slot (`ToolsApi.active`), or `''` with none. */
   activeToolId: string;
+  /** The held hotkey tool (`ToolsApi.hotkeyEngaged`), as the dispatcher's hotkey stack reads it, or none. */
+  hotkeyStack: readonly string[];
 }
 
 type SlotSource = Pick<ToolsApi, 'registry' | 'ambient'>;
@@ -72,9 +74,11 @@ export function useToolReflection(): ToolReflection {
   const toolsRef = useRef<ToolsApi | null>(null);
   const [toolsSig, setToolsSig] = useState<string>('');
   const [activeToolId, setActiveToolId] = useState<string>('');
+  const [heldToolId, setHeldToolId] = useState<string>('');
   const onToolsCreated = (api: ToolsApi) => {
     toolsRef.current = api;
-    setActiveToolId(api.routed ?? api.active ?? '');
+    setActiveToolId(api.active ?? '');
+    setHeldToolId(api.hotkeyEngaged ?? '');
     const sig = toolSetSignature(api);
     setToolsSig((prev) => (prev === sig ? prev : sig));
   };
@@ -105,6 +109,7 @@ export function useToolReflection(): ToolReflection {
 
   const routes = useMemo(() => buildRouteRegistry(toolList), [toolList]);
   const conflicts = useMemo(() => findConflicts(toolList), [toolList]);
+  const hotkeyStack = useMemo(() => (heldToolId ? [heldToolId] : []), [heldToolId]);
 
-  return { onToolsCreated, defs: toolDefs, tools: toolList, slots: toolSlots, routes, conflicts, activeToolId };
+  return { onToolsCreated, defs: toolDefs, tools: toolList, slots: toolSlots, routes, conflicts, activeToolId, hotkeyStack };
 }
