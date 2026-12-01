@@ -78,7 +78,17 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     sync();
   };
 
-  const onKeyDown = (e: KeyboardEvent) => { if (!imeKey(e)) on.keydown(e); };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (imeKey(e)) return;
+    on.keydown(e);
+    // A printable key the widget declines is typing, not a shortcut: the edit takes it, and the
+    // `preventDefault` keeps it from the dispatcher's bindings and from arriving again as input.
+    const t = target();
+    if (t && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && [...e.key].length === 1) {
+      e.preventDefault();
+      t.insert(e.key);
+    }
+  };
   const onKeyUp = (e: KeyboardEvent) => { if (!imeKey(e)) on.keyup(e); };
   const onUpdate = (e: CompositionEvent) => { target()?.compose(e.data); };
   const onEnd = (e: CompositionEvent) => {
