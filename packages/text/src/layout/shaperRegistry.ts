@@ -71,9 +71,9 @@ export function shapesWithFeature(
 
 /** Code point blocks whose letters join, reorder or stack, so a layout that
  *  sets each code point as its own glyph draws them wrong: Arabic, Syriac,
- *  Thaana, N'Ko, the Indic scripts, Tibetan, Myanmar, Khmer and Mongolian. */
+ *  Thaana, N'Ko, Mandaic, the Indic scripts, Tibetan, Myanmar, Khmer and Mongolian. */
 const SHAPED_BLOCKS: ReadonlyArray<readonly [number, number]> = [
-  [0x0600, 0x07ff], [0x0860, 0x08ff], [0x0900, 0x0dff], [0x0f00, 0x0fff],
+  [0x0600, 0x07ff], [0x0840, 0x085f], [0x0860, 0x08ff], [0x0900, 0x0dff], [0x0f00, 0x0fff],
   [0x1000, 0x109f], [0x1780, 0x18af], [0xa8e0, 0xa8ff], [0xfb50, 0xfdff], [0xfe70, 0xfefc],
 ];
 
