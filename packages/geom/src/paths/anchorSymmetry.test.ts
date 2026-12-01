@@ -154,4 +154,10 @@ describe('bendSegmentSymmetric', () => {
     expect(b.inHandle!.x).toBeCloseTo(100 - a.outHandle!.x, 9);
     expect(b.inHandle!.y).toBeCloseTo(a.outHandle!.y, 9);
   });
+  it('answers false, as bendSegment does, for a grip on a subpath past the end', () => {
+    const set = kite();
+    const sym = anchorSymmetry(set, ACROSS_50)!;
+    expect(bendSegmentSymmetric(set, { sub: 2, segIdx: 0, t: 0.5 }, 10, 0, [sym])).toBe(false);
+    expect(bendSegmentSymmetric(set, { sub: 0, segIdx: 9, t: 0.5 }, 10, 0, [sym])).toBe(false);
+  });
 });

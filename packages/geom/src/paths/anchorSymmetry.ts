@@ -1,5 +1,5 @@
 import { transformPoint, type Affine } from '../affine';
-import { anchorAt, anchorCount, translateAnchorBy, type AnchorSet } from './anchorEdits';
+import { anchorAt, anchorCount, flatAnchorIndex, translateAnchorBy, type AnchorSet } from './anchorEdits';
 import { isAnchorSmooth, type PenAnchor } from './anchors';
 import { bendSegment, type BendGrip } from './bendSegment';
 import type { Point } from './cubicMath';
@@ -201,13 +201,6 @@ export function moveHandleSymmetric(
   return true;
 }
 
-/** Flat index of anchor `idx` of subpath `sub`. */
-function flatOf(set: AnchorSet, sub: number, idx: number): number {
-  let flat = idx;
-  for (let k = 0; k < sub; k++) flat += set.anchors[k].length;
-  return flat;
-}
-
 /** Flat index of the anchor after `flat` along its subpath, or -1 at an open end. */
 function nextFlat(set: AnchorSet, flat: number): number {
   let start = 0;
@@ -237,8 +230,8 @@ export function bendSegmentSymmetric(
   syms: readonly AnchorSymmetry[],
 ): boolean {
   if (syms.length === 0) return bendSegment(set, grip, dx, dy);
-  const ia = flatOf(set, grip.sub, grip.segIdx);
-  const ib = nextFlat(set, ia);
+  const ia = flatAnchorIndex(set, grip.sub, grip.segIdx);
+  const ib = ia < 0 ? -1 : nextFlat(set, ia);
   if (ib < 0) return false;
   const a = anchorAt(set, ia)!;
   const b = anchorAt(set, ib)!;
