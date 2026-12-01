@@ -109,7 +109,7 @@ export { parsesAsColor } from './cssColor';
 export { chromaAt, type ChromaCurve, type ChromaCurvePoint } from './chromaCurve';
 export { colorRamp, rampColor, type ColorRampOptions } from './ramp';
 export { solidColorOf, strokeColorOf, type PaintSlot } from './paintValue';
-export { paintPreviewCss, sampledCssStops } from './paintPreview';
+export { paintPreviewCss, rampSamples, sampledCssStops, type RampSample } from './paintPreview';
 export {
   isGradientPaint,
   resolveGradientStops,

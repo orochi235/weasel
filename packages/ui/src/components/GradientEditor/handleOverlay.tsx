@@ -1,5 +1,6 @@
-import { createContext, useContext, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { useHandleDrag } from '@weasel-js/routing/react';
+import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
@@ -22,14 +23,19 @@ export interface OverlayPoint {
  *  write that ends it. */
 export type EditPhase = 'input' | 'commit';
 
-/** What an overlay's points report about an edit's bounds: one starting, and one canceled. */
+/** What an overlay's points report about an edit's bounds: one starting, one ending without a commit, and one
+ *  canceled. */
 export interface EditSession {
   begin: () => void;
-  /** `sent` says whether the edit sent anything to `onInput`, which then hears the value it began from. */
-  cancel: (sent: boolean) => void;
+  /** A press released without a commit: an edit that previewed anything is put back and canceled. */
+  end: () => void;
+  /** An edit that sent anything to `onInput` sends it the value it began from, then cancels. */
+  cancel: () => void;
+  /** Whether a drag on any of the overlay's points is under way. */
+  active: () => boolean;
 }
 
-const NO_SESSION: EditSession = { begin: () => {}, cancel: () => {} };
+const NO_SESSION: EditSession = { begin: () => {}, end: () => {}, cancel: () => {}, active: () => false };
 const SessionContext = createContext<EditSession>(NO_SESSION);
 /** The overlay's hold, which every point it draws answers to. */
 const HoldContext = createContext<ControlHold | null>(null);
@@ -37,7 +43,8 @@ const HoldContext = createContext<ControlHold | null>(null);
 /**
  * The edit protocol an overlay runs over its whole value: the draft a commit-only caller sees, a commit that
  * changed nothing dropped, and a canceled drag sent back to the value it began from rather than one rebuilt
- * from the handle's pixels.
+ * from the handle's pixels. An edit that previewed something and then changed nothing ends as a cancel, so a caller
+ * that opened something on `onInput` hears it close.
  */
 export function useOverlayEdit<V>(value: V, cb: EditCallbacks<V>): {
   shown: V;
@@ -46,24 +53,34 @@ export function useOverlayEdit<V>(value: V, cb: EditCallbacks<V>): {
 } {
   const { shown, onInput, onChange, onCancel } = useEditDraft(value, cb);
   const valueRef = useLatest(value);
-  const from = useRef<{ value: V } | null>(null);
+  const edit = useRef<{ from: V; sent: boolean } | null>(null);
+  const close = (): { from: V; sent: boolean } | null => {
+    const open = edit.current;
+    edit.current = null;
+    return open;
+  };
+  const cancel = (open: { from: V; sent: boolean } | null): void => {
+    if (open?.sent) onInput(open.from);
+    onCancel();
+  };
   const emit = (next: V, phase: EditPhase): void => {
     if (phase === 'input') {
+      if (edit.current) edit.current.sent = true;
       onInput(next);
       return;
     }
-    const base = from.current ? from.current.value : valueRef.current;
-    from.current = null;
-    if (!deepEqual(next, base)) onChange(next);
+    const open = close();
+    if (!deepEqual(next, open ? open.from : valueRef.current)) onChange(next);
+    else if (open?.sent) cancel(open);
   };
   const session: EditSession = {
-    begin: () => { from.current = { value: valueRef.current }; },
-    cancel: (sent) => {
-      const start = from.current;
-      from.current = null;
-      if (sent && start) onInput(start.value);
-      onCancel();
+    begin: () => { edit.current = { from: valueRef.current, sent: false }; },
+    end: () => {
+      const open = close();
+      if (open?.sent) cancel(open);
     },
+    cancel: () => cancel(close()),
+    active: () => edit.current !== null,
   };
   return { shown, emit, session };
 }
@@ -79,7 +96,7 @@ export function HandleOverlay(props: {
   hold?: HoldProps;
   children: ReactNode;
 }): ReactElement {
-  const hold = useControlHold(props.hold ?? {});
+  const hold = useControlHold(props.hold ?? {}, { readonlyRole: false });
   return hold.wrap(
     <svg
       className={[s.overlay, props.className].filter(Boolean).join(' ')}
@@ -133,38 +150,36 @@ export function DragPoint({
   // A held point sends no edit, so it has no edit to begin or cancel either.
   const session = hold?.refuses ? NO_SESSION : live;
   const onDrag = hold ? hold.gate(onPointDrag) : onPointDrag;
-  const sent = useRef(false);
-  const dragging = useRef(false);
   // Where on the handle the press landed, so the point keeps that offset from the pointer.
   const grab = useRef<OverlayPoint>({ x: 0, y: 0 });
   const held = (p: OverlayPoint): OverlayPoint => ({ x: p.x - grab.current.x, y: p.y - grab.current.y });
   const drag = useHandleDrag<SVGCircleElement>({
     onStart: (p) => {
       session.begin();
-      sent.current = false;
-      dragging.current = true;
       grab.current = { x: p.x - at.x, y: p.y - at.y };
     },
     onMove: (p) => {
-      sent.current = true;
       onDrag(held(p), 'input');
     },
     onEnd: ({ point, moved }) => {
-      dragging.current = false;
       if (moved) onDrag(held(point), 'commit');
+      else session.end();
     },
-    onCancel: () => {
-      dragging.current = false;
-      session.cancel(sent.current);
-    },
+    onCancel: () => session.cancel(),
     escape: true,
   });
+  const onPointerDown = (e: ReactPointerEvent<SVGCircleElement>): void => {
+    // The drag's preventDefault suppresses the focus a press would give the point, and the arrow keys are on it.
+    if (isPrimaryPress(e) && !hold?.unreachable) e.currentTarget.focus();
+    drag.onPointerDown(e);
+  };
   const onKeyDown = (e: ReactKeyboardEvent<SVGCircleElement>): void => {
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
     e.preventDefault();
-    // A step mid-drag would commit, and take the drag's start with it, under the pointer's own edit.
-    if (dragging.current) return;
+    // A step mid-drag, on this point or another, would commit, and take the drag's start with it, under the
+    // pointer's own edit.
+    if (session.active()) return;
     const along = (move.dx - move.dy) * KEY_STEP;
     const next = axis
       ? { x: at.x + axis.x * along, y: at.y + axis.y * along }
@@ -188,6 +203,7 @@ export function DragPoint({
       {...hold?.focus}
       onKeyDown={onKeyDown}
       {...drag}
+      onPointerDown={onPointerDown}
     />
   );
 }

@@ -54,6 +54,14 @@ describe('GradientHandles', () => {
     }
   });
 
+  it('keeps a linear endpoint dropped on the other one pixel apart, along the line it had', () => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    drag('Gradient end', { x: 10, y: 20 });
+    // One overlay pixel is half a unit under the 2× zoom.
+    expect(onChange.mock.calls[0][0]).toMatchObject({ from: { x: 0, y: 0 }, to: { x: 0.5, y: 0 } });
+  });
+
   it('maps a dragged endpoint back into gradient space', () => {
     const onChange = vi.fn();
     render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
@@ -151,6 +159,28 @@ describe('GradientHandles', () => {
     fireEvent.keyDown(handle, { key: 'Escape' });
     expect(onChange).not.toHaveBeenCalled();
     expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
+  });
+
+  it('ignores an arrow key on one handle while another is dragged', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
+    const end = screen.getByLabelText('Gradient end');
+    const start = screen.getByLabelText('Gradient start');
+    fireEvent.pointerDown(end, { clientX: 110, clientY: 20, pointerId: 1 });
+    fireEvent.pointerMove(end, { clientX: 200, clientY: 120, pointerId: 1 });
+    fireEvent.keyDown(start, { key: 'ArrowRight' });
+    fireEvent.keyDown(start, { key: 'Escape' });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
+  });
+
+  it('focuses a pressed handle, so the arrow keys after a drag move that handle', () => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    screen.getByLabelText('Gradient start').focus();
+    drag('Gradient end', { x: 130, y: 20 });
+    expect(screen.getByLabelText('Gradient end')).toHaveFocus();
   });
 
   it('draws a commit-only caller\'s drag, and commits it once', () => {
@@ -278,6 +308,33 @@ describe('GradientHandles edits', () => {
     render(<GradientHandles value={conic} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} onCancel={onCancel} width={400} height={300} />);
     fireEvent.keyDown(press('Gradient angle'), { key: 'Escape' });
     expect(onInput).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  const linear: GradientPaint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, stops: STOPS, units: 'local' };
+
+  it('cancels a previewed drag released where it began, rather than ending it with no word', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} onCancel={onCancel} width={400} height={300} />);
+    const handle = press('Gradient end');
+    fireEvent.pointerMove(handle, { clientX: 200, clientY: 60, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
+  });
+
+  it('cancels a press that previewed without moving the handle', () => {
+    const onInput = vi.fn();
+    const onCancel = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} onCancel={onCancel} width={400} height={300} />);
+    const handle = press('Gradient end');
+    fireEvent.pointerMove(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 110, clientY: 20, pointerId: 1 });
+    expect(onInput).toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 

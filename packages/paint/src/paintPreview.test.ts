@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { paintPreviewCss } from './paintPreview';
+import { paintPreviewCss, sampledCssStops } from './paintPreview';
 import type { Paint } from './paint';
 
 const STOPS = [
@@ -101,5 +101,18 @@ describe('paintPreviewCss', () => {
       expect(css).toContain('#0000ff 100.0%');
     }
     expect(lch).toContain('50.0%');
+  });
+});
+
+describe('sampledCssStops', () => {
+  const pos = (t: number) => `${t}`;
+  const jump = (t: number) => (t < 0.3 ? 'red' : 'blue');
+
+  it('reads a break from both sides, so a jump between samples stays a hard edge', () => {
+    expect(sampledCssStops(jump, 2, pos, [0.3])).toBe('red 0, red 0.3, blue 0.3, blue 0.5, blue 1');
+  });
+
+  it('places one stop at a break the ramp is smooth through, and none for a break at an end', () => {
+    expect(sampledCssStops(() => 'gray', 2, pos, [0, 0.25, 0.5, 1])).toBe('gray 0, gray 0.25, gray 0.5, gray 1');
   });
 });

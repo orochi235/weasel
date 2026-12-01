@@ -30,6 +30,12 @@
   cursor: grabbing;
 }
 
+/* A held overlay's handles move nothing, so they must not look draggable. */
+.overlay[data-held] .handle,
+.overlay[data-held] .handle:active {
+  cursor: default;
+}
+
 .handle:focus-visible {
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: 2px;
