@@ -40,7 +40,9 @@ export interface MenuBarProps {
 }
 
 type MenuTitle = Extract<Title, { kind: 'menu' }>;
-interface Opened { key: string; menu: OpenMenu; release: boolean }
+/** The bar's open title. `menu` is null for a title the pointer passed onto with no rows to show, which keeps the bar
+ *  tracking the pointer with nothing drawn. */
+interface Opened { key: string; menu: OpenMenu | null; release: boolean }
 export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
 
 /**
@@ -58,7 +60,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const [active, setActive] = useState<string | null>(null);
   const seq = useRef(0);
   const openedNow = useLatest(opened);
-  const focus = useMenuBarFocus(bar, opened !== null);
+  const focus = useMenuBarFocus(bar, opened?.menu != null);
   const idBase = useId();
   const titleId = (key: string) => `${idBase}-${encodeURIComponent(key)}`;
   const { anchor, target } = useMenuPortal();
@@ -71,7 +73,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     if (source !== 'pointer') setActive(key);
     const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange, over: over ?? schema });
     if (entries.length === 0) {
-      setOpened(null);
+      setOpened(source === 'pointer' && opened !== null ? { key, menu: null, release: false } : null);
       // A menu unmounting with focus in it would drop focus out of the bar.
       if (source === 'keyboard' || opened !== null) el.focus();
       return;
@@ -135,7 +137,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
               id={titleId(t.key)}
               name={t.name}
               access={t.access}
-              expanded={opened?.key === t.key}
+              expanded={opened?.key === t.key && opened.menu !== null}
               disabled={disabled.has(t.key)}
               tabbable={t.key === activeKey}
               register={(el) => { if (el) buttons.current.set(t.key, el); else buttons.current.delete(t.key); }}
@@ -151,7 +153,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
           <PrefsBar key={t.key} schema={t.schema} over={over ?? schema} values={values} onChange={onChange} />
         ))}
       </div>
-      {opened && target && createPortal(
+      {opened?.menu && target && createPortal(
         <OpenPanels
           key={opened.menu.seq}
           open={opened.menu}

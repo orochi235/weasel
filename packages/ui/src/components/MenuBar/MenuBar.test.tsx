@@ -407,6 +407,22 @@ describe('MenuBar conditions', () => {
     expect(document.activeElement).toBe(view);
   });
 
+  it('keeps tracking the pointer past a title with no rows, opening the next title it moves onto', () => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <MenuBar schema={pref.group('', { ...MIXED.children, edit: SCHEMA.children.edit! })} values={{ on: false }} />
+      </ActionsProvider>,
+    );
+    const view = screen.getByRole('menuitem', { name: 'View' });
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
+    fireEvent.pointerEnter(view);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(view.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(rowNames()).toEqual(['Undo']);
+  });
+
   it('closes an open menu whose title becomes disabled', () => {
     openThenFlip('Edit');
     expect(screen.queryByRole('menu')).toBeNull();
