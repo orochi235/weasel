@@ -50,11 +50,11 @@ function focusMoves(
   };
 
   return {
-    /** Goes on the menubar element: a title taking focus from outside the bar and its menus. */
+    /** Goes on the menubar element: a title taking focus from outside the bar and its menus. Focus arriving from
+     *  nowhere, as when the window is refocused, keeps what was remembered. */
     onFocus: (e: FocusEvent) => {
       const from = e.relatedTarget;
-      if (from instanceof Element && !outside(from)) return;
-      remember(from instanceof Element ? from : null);
+      if (from instanceof Element && outside(from)) remember(from);
     },
     /** A menu is opening, and will take focus. */
     opening: () => {

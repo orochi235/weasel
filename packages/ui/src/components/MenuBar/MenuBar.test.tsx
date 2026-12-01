@@ -222,6 +222,16 @@ describe('MenuBar', () => {
     expect(bar.parentElement!.textContent).toContain('Zoom');
   });
 
+  it('still gives focus back after a title regains focus from nowhere, as when the window is refocused', () => {
+    const { file } = setup();
+    const before = screen.getByRole('button', { name: 'Before' });
+    act(() => before.focus());
+    act(() => file.focus());
+    fireEvent.focusIn(file, { relatedTarget: null });
+    fireEvent.keyDown(file, { key: 'Escape' });
+    expect(document.activeElement).toBe(before);
+  });
+
   it('gives focus back to where it was after a menu opened by press is escaped twice', () => {
     const { file } = setup();
     const before = screen.getByRole('button', { name: 'Before' });
