@@ -42,7 +42,13 @@ For the session picking this up: what is in flight and what has no other home. O
     one file at a time with `--maxWorkers=1`. A hook here refuses `tsc`, `npm run typecheck` and multi-file
     vitest, so typecheck can't run until blits is released; say so in each arc's report. Once blits is released,
     `alpo sweep` moves the pins and each arc gets a real `test:fleet`.
-  - Arc order left: rotations (with a new quaternion target in animator); holds.
+  - **Angle lanes landed (`c387b01b0b`, 2026-12-01):** a target's angle axes play on blits'
+    `angle()`; absolute springs and tweens keep plain lanes. blits may answer a blended angle a whole
+    turn off (seen in `codec.angles.test.ts`); nothing in the suite noticed.
+  - Arc order left: holds, then the quaternion target. Holds first because a quaternion target would
+    otherwise need its own algebra inside `holdStore.ts`, which the holds arc deletes. The pitch for
+    the quaternion target (unbuilt, not yet approved) is in the session's last report: `rotations` on
+    `TargetAxes` like `angles`, a lane channel per quaternion block, shown = lane ⊗ committed.
   - Decisions made in conversation (2026-11-30), not in code:
     - Frame loop: the host decides when frames happen (`useVisibleRaf`), blits says what is due. Recorded in TODO.
     - A `cancelKey` is a blits **tag**, not a role: animations under one key add, and a role's members blend.
