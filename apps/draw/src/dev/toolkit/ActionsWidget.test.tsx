@@ -50,4 +50,9 @@ describe('ActionsWidget binding column', () => {
     expect(bindingCell(bound('dbl', { kind: 'doubleClick', target: 'empty' }))).toContain('doubleClick(empty)');
     expect(bindingCell(bound('down', { kind: 'pointerDown', target: 'selected-body' }))).toContain('pointerDown(selected-body)');
   });
+
+  it('names a drag button other than the primary', () => {
+    expect(bindingCell(bound('pan', { kind: 'drag', button: 'middle', target: 'empty' }))).toContain('drag:middle(empty)');
+    expect(bindingCell(bound('move', { kind: 'drag', button: 'primary', target: 'empty' }))).toContain('drag(empty)');
+  });
 });
