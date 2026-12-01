@@ -11,11 +11,13 @@ const FEATURES = [presets.selection];
 type Data = { label: string; paint?: () => void };
 type Pose = { x: number; y: number; width: number; height: number };
 
-/** Hands every canvas a recording WebGL2 context, since jsdom has none. */
-export function stubWebGL(): void {
+/** Hands every canvas a recording WebGL2 context, since jsdom has none, and returns what puts
+ *  `getContext` back — so `beforeAll(stubWebGL)` undoes it after the file's tests. */
+export function stubWebGL(): () => void {
   const recorder = createGLRecorder();
   const proto = HTMLCanvasElement.prototype as unknown as { getContext: (...args: unknown[]) => unknown };
-  proto.getContext = vi.fn((kind: unknown) => (kind === 'webgl2' ? recorder.gl : null));
+  const spy = vi.spyOn(proto, 'getContext').mockImplementation((kind: unknown) => (kind === 'webgl2' ? recorder.gl : null));
+  return () => spy.mockRestore();
 }
 
 const AMBIENT = [devtools];
