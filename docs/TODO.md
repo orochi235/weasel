@@ -358,8 +358,10 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   `sleep` (renamed from `defer` on Mike's ruling, 2026-12-01). In the order they unblock each other:
   1. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
      Closes when `holdStore.ts` folds no values itself.
-  2. **Rotations on curved channels.** The codec's lanes are linear vecs, so a rotation takes the
-     straight path. Closes when a rotation target's lane uses blits' `angle()` or `quat()`.
+  2. **A quaternion target.** A target's angle axes run on blits' `angle()` lanes (2026-12-01); a
+     rotation in space still has no target, since every offset in `offsets.ts` adds axis by axis
+     and a quaternion's compose by the Hamilton product. Closes when a quaternion target's lane uses
+     blits' `quat()`.
 
   Closes when every arc above has.
 - **(P2) [maintainer] Write down the weasel–blits seam.** One dated table of what lives where: motion

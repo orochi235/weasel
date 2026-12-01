@@ -121,7 +121,7 @@ export function joinTween(lanes: Lanes, s: TweenStart): Voice {
     throw new Error(`codec: tween ${s.id} goes from ${s.from.length} axes to ${s.to.length}`);
   }
   const shared = s.on !== undefined;
-  const slot = lanes.join(s.from.length, shared ? s.on : s.id, shared ? zeros(s.from.length) : s.atEnd ? s.to : s.from);
+  const slot = lanes.join(s.from.length, shared ? s.on : s.id, shared ? zeros(s.from.length) : s.atEnd ? s.to : s.from, s.angles);
   return { kind: 'tween', slot, from: s.from, queued: s } as Voice;
 }
 
@@ -130,7 +130,7 @@ export function joinSpring(lanes: Lanes, s: SpringStart): Voice {
   const { replaces, ...start } = s;
   const sp = { ...start, from: s.from.slice(), to: s.to && s.to.slice(), velocity: s.velocity.slice() };
   const shared = s.on !== undefined;
-  const slot = lanes.join(sp.axes, shared ? s.on : s.id, shared ? new Array<number>(sp.axes).fill(0) : sp.from);
+  const slot = lanes.join(sp.axes, shared ? s.on : s.id, shared ? new Array<number>(sp.axes).fill(0) : sp.from, s.angles);
   return { kind: 'spring', slot, handle: cueSpring(slot.lane.mix, slot.key, sp, replaces), from: sp.from, spring: sp };
 }
 
@@ -139,7 +139,7 @@ export function joinPath(lanes: Lanes, s: PathStart, fault: (id: number, error: 
   const shared = s.on !== undefined;
   const from = s.at(0);
   const last = s.atEnd ? s.at(1) : undefined;
-  const slot = lanes.join(s.axes, shared ? s.on : s.id, shared ? zeros(s.axes) : last ?? from);
+  const slot = lanes.join(s.axes, shared ? s.on : s.id, shared ? zeros(s.axes) : last ?? from, s.angles);
   const v = { kind: 'path', slot, from, last, path: s } as Voice;
   const patch = fnPatch<unknown, Out>(s.ms, (phase) => {
     v.phase = phase;

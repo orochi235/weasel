@@ -22,6 +22,9 @@ export interface TweenStart {
   /** The `cancelKey` its animation holds: a spring that {@link SpringStart.replaces} it takes
    *  over from this voice. */
   tag?: string;
+  /** Indexes of its axes that are angles in radians, which blits takes the short way round.
+   *  Every voice on one subject gives the same. */
+  angles?: readonly number[];
 }
 export interface SpringStart {
   id: number; axes: number;
@@ -37,6 +40,8 @@ export interface SpringStart {
   clock?: number;
   /** As {@link TweenStart.tag}. */
   tag?: string;
+  /** As {@link TweenStart.angles}. */
+  angles?: readonly number[];
   /** A tag whose voices on its subject it takes over from as it is cued, starting at their
    *  velocity added to its own: blits' `replaces`. */
   replaces?: string;
@@ -53,6 +58,8 @@ export interface PathStart {
   clock?: number;
   /** As {@link TweenStart.tag}. */
   tag?: string;
+  /** As {@link TweenStart.angles}. */
+  angles?: readonly number[];
 }
 /** A voice's own value and velocity, apart from any other voice on its subject. */
 export interface Own { value: number[]; velocity: number[] }

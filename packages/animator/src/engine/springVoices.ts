@@ -77,7 +77,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
       id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
-      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold, tag: o.tag, replaces,
+      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold, tag: o.tag, replaces, angles: s.axes.angles,
     }));
     adjust(v, from, 1);
   };

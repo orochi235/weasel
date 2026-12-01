@@ -48,8 +48,8 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   const behind = goBehind(s, own, () => times(own(), share), share);
   const on = runsOn(s as never, behind);
   seat(s as never, on, path
-    ? codec.path({ id, on, ms, axes: ax.count, at: offsetAt, atEnd, tag: o.cancelKey })
-    : codec.tween({ id, on, ms, ease: easing, from: first, to: new Array<number>(ax.count).fill(0), atEnd, tag: o.cancelKey }));
+    ? codec.path({ id, on, ms, axes: ax.count, at: offsetAt, atEnd, tag: o.cancelKey, angles: ax.angles })
+    : codec.tween({ id, on, ms, ease: easing, from: first, to: new Array<number>(ax.count).fill(0), atEnd, tag: o.cancelKey, angles: ax.angles }));
   bumpOn(s as never, behind, own(), 1);
 
   let left = false;
