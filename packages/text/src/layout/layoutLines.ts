@@ -211,9 +211,14 @@ function wordGaps(entries: readonly Entry[]): Set<number> {
   while (first < entries.length && hangs(entries[first].cp)) first++;
   let last = entries.length - 1;
   while (last > first && hangs(entries[last].cp)) last--;
-  for (let k = first + 1; k < last; k++) if (entries[k].cp === 32) gaps.add(k);
+  for (let k = first + 1; k < last; k++) if (separatesWords(entries[k].cp)) gaps.add(k);
   return gaps;
 }
+
+/** CSS Text's word-separator characters, the ones justification widens. */
+const separatesWords = (cp: number): boolean =>
+  cp === 0x20 || cp === 0xa0 || cp === 0x1361 || cp === 0x10100 || cp === 0x10101
+  || cp === 0x1039f || cp === 0x1091f;
 
 /** Where a line's ink starts for `align`. With no box to align in, a line
  *  anchors on its own width, as the canvas-2D `renderLabel` does. */
