@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import type { Tool, ToolsApi } from '@weasel-js/core';
+import type { Action, ResolvedBindingOverrides, Tool, ToolsApi } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { slottedTools, toolSetSignature, toolSlotOf, useToolReflection } from './useToolReflection';
 
@@ -45,6 +45,34 @@ describe('useToolReflection', () => {
     act(() => result.current.onToolsCreated(bound('click')));
     expect(result.current.tools[0]!.bindings![0]!.spec.kind).toBe('click');
     expect(result.current.routes.map((r) => r.gesture)).toEqual(['click']);
+  });
+});
+
+describe('routes and conflicts in force', () => {
+  const keyed = (id: string, k: string): Tool =>
+    ({ id, bindings: [{ spec: { kind: 'key', key: k }, actionId: `${id}.run` }] }) as unknown as Tool;
+  const set = (registry: Tool[], ambient: Tool[]): ToolsApi =>
+    ({ registry: Object.fromEntries(registry.map((t) => [t.id, t])), ambient, active: null, routed: null }) as unknown as ToolsApi;
+
+  it('reports no tie between registry tools, which take turns in the active slot', () => {
+    const { result } = renderHook(() => useToolReflection());
+    act(() => result.current.onToolsCreated(set([keyed('rect', 'L'), keyed('ellipse', 'L')], [])));
+    expect(result.current.conflicts).toEqual([]);
+  });
+
+  it("lays binding overrides over the tools' routes and conflicts", () => {
+    const overrides = new Map([['b#0', { kind: 'key', key: 'L' }]]) as ResolvedBindingOverrides;
+    const { result } = renderHook(() => useToolReflection({ bindingOverrides: overrides }));
+    act(() => result.current.onToolsCreated(set([], [keyed('a', 'L'), keyed('b', 'M')])));
+    expect(result.current.routes.map((r) => r.arg)).toEqual(['L', 'L']);
+    expect(result.current.conflicts.map((c) => c.ownerIds)).toEqual([['a', 'b']]);
+  });
+
+  it("checks the actions' bindings against the tools'", () => {
+    const actions = [{ id: 'act', defaultBinding: { kind: 'key', key: 'L' } }] as unknown as Action[];
+    const { result } = renderHook(() => useToolReflection({ actions }));
+    act(() => result.current.onToolsCreated(set([], [keyed('a', 'L')])));
+    expect(result.current.conflicts).toHaveLength(1);
   });
 });
 

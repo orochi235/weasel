@@ -74,9 +74,10 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
     systemLayers: [{ id: 'default' }],
     initial: INITIAL_NODES,
   });
-  const reflection = useToolReflection();
   const actions = useRegisteredActions();
   const actionsRegistry = useActionsRegistry();
+  const bindingOverrides = actionsRegistry?.bindingOverrides();
+  const reflection = useToolReflection({ actions, bindingOverrides });
   const pathToolsTools = usePathToolsTools();
   const features: FeaturePreset[] = [
     ...namedFeatures(base, ...tools), ...(paths ? [pathTools.pathTools] : []), ...(text ? [textTools.textTools] : []),
@@ -110,7 +111,7 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
           actions={actions}
           activeToolId={reflection.activeToolId}
           hotkeyStack={reflection.hotkeyStack}
-          bindingOverrides={actionsRegistry?.bindingOverrides()}
+          bindingOverrides={bindingOverrides}
         />
       </section>
 
