@@ -17,6 +17,17 @@ For the session picking this up: what is in flight and what has no other home. O
   - **Same-tick spring-on-spring velocity fixed in blits (Mike's call, 2026-12-01):** a voice no frame has played
     yet reads at its start, so `replaces` lends it (blits `c0338d3c`, fleet suite green, 4112 tests; typecheck
     clean). Pinned in animator by `useAnimator.target.test.tsx` ("before any frame has drawn it").
+  - **Delays-and-staggers arc landed (`8aee4d30f0`, `f9259cdf3b`, 2026-12-01):** every wait is a silent blits
+    timer voice (`engine/timers.ts`), woken by `marks`; a stagger sleeps on its own timer until its next item.
+    `wakes.ts` is gone. All 130 animator files passed here one at a time, plus `timers.test.ts`; types unchecked.
+    No changeset (nothing consumer-visible).
+    - **Open ruling for Mike:** the arc's TODO item closes on whether `Table.defer` (now re-arming the timer)
+      keeps its name or is renamed with the one `frame.due.test.ts` call. Ask; don't decide.
+    - Unpinned: a timer re-armed as `clock + (next − clock)` can land a float step short, starting a stagger
+      item one frame late if a frame falls exactly there. The old heap had the same kind of edge.
+  - **Fleet can't carry the alpo link** — filed as onto TODO (P1) "A job does not carry the libraries its
+    repository reads through alpo" (onto `9cf07b9`). Until it lands, a full animator pass is ~50 min of one core
+    here; Mike noticed the machine slow. Prefer running only the files an arc touches.
   - weasel pins alpo 0.4.1, which fixed `vitest list` over every project hanging (alpo `6d8e48b`).
   - **blits:** everything the arcs asked for is on `~/src/blits/.worktrees/replaces-velocity`, green on the fleet
     after merging `axis-vec` in (293 files, lint and typecheck clean): `replaces: tag` (`85f6b217`), marks indexed
@@ -32,7 +43,7 @@ For the session picking this up: what is in flight and what has no other home. O
     one file at a time with `--maxWorkers=1`. A hook here refuses `tsc`, `npm run typecheck` and multi-file
     vitest, so typecheck can't run until blits is released; say so in each arc's report. Once blits is released,
     `alpo sweep` moves the pins and each arc gets a real `test:fleet`.
-  - Arc order left: delays and staggers; rotations (with a new quaternion target in animator); holds.
+  - Arc order left: rotations (with a new quaternion target in animator); holds.
   - Decisions made in conversation (2026-11-30), not in code:
     - Frame loop: the host decides when frames happen (`useVisibleRaf`), blits says what is due. Recorded in TODO.
     - A `cancelKey` is a blits **tag**, not a role: animations under one key add, and a role's members blend.
