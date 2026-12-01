@@ -1,5 +1,6 @@
-import type { Tool, ToolDef, ToolsApi } from '@weasel-js/core';
-import { buildRouteRegistry, type Conflict, findConflicts, type RegistryEntry } from '@weasel-js/core/routing';
+import type { Action, ResolvedBindingOverrides, Tool, ToolDef, ToolsApi } from '@weasel-js/core';
+import { buildRouteRegistry, type Conflict, type RegistryEntry } from '@weasel-js/core/routing';
+import { overriddenBindings, reportRouteConflicts, type ToolShortcuts } from '@weasel-js/routing';
 import { useMemo, useRef, useState } from 'react';
 import { hasOwnKey } from '@weasel-js/registry';
 
@@ -14,10 +15,14 @@ export interface ToolReflection {
   defs: readonly ToolDef[];
   tools: readonly Tool[];
   slots: ToolSlots;
+  /** The keys that switch to each tool, as the canvas reads them (`ToolsApi.shortcuts`). */
+  shortcuts: ToolShortcuts;
   routes: readonly RegistryEntry[];
   conflicts: readonly Conflict[];
-  /** The tool input routes to now (`ToolsApi.routed`, else `active`), or `''` with none. */
+  /** The tool in the active slot (`ToolsApi.active`), or `''` with none. */
   activeToolId: string;
+  /** The held hotkey tool (`ToolsApi.hotkeyEngaged`), as the dispatcher's hotkey stack reads it, or none. */
+  hotkeyStack: readonly string[];
 }
 
 type SlotSource = Pick<ToolsApi, 'registry' | 'ambient'>;
@@ -65,17 +70,41 @@ export function toolSetSignature(api: SlotSource & { shortcuts?: ToolsApi['short
   return JSON.stringify({ slots, tools, shortcuts: api.shortcuts }, signatureReplacer);
 }
 
+/** What lays over the tools' own bindings on the live canvas. */
+export interface ToolReflectionScope {
+  /** The registered actions, whose bindings take part in conflicts. */
+  actions?: readonly Action[];
+  /** The binding overrides in force (the actions registry's `bindingOverrides()`). */
+  bindingOverrides?: ResolvedBindingOverrides | undefined;
+}
+
+const NO_ACTIONS: readonly Action[] = [];
+const SILENT = (): void => {};
+const NO_SHORTCUTS: ToolShortcuts = {};
+
 /** What a canvas's live tool set declares: its defs, its routes, and where two of them tie. */
-export function useToolReflection(): ToolReflection {
+export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: ToolReflectionScope = {}): ToolReflection {
   // `useTools` rebuilds the api literal each render, so track what it declares rather than
   // its identity, and the routed tool apart, so we don't spin in a render loop.
   const toolsRef = useRef<ToolsApi | null>(null);
+  const lastToolsRef = useRef<readonly Tool[]>([]);
+  const generationRef = useRef(0);
   const [toolsSig, setToolsSig] = useState<string>('');
   const [activeToolId, setActiveToolId] = useState<string>('');
+  const [heldToolId, setHeldToolId] = useState<string>('');
   const onToolsCreated = (api: ToolsApi) => {
     toolsRef.current = api;
-    setActiveToolId(api.routed ?? api.active ?? '');
-    const sig = toolSetSignature(api);
+    setActiveToolId(api.active ?? '');
+    setHeldToolId(api.hotkeyEngaged ?? '');
+    // The signature cannot see a function or eligibility change, but `useTools` keeps a tool's object
+    // while it is unchanged, so a new object is a new tool.
+    const tools = slottedTools(api).map(({ tool }) => tool);
+    const last = lastToolsRef.current;
+    if (tools.length !== last.length || tools.some((t, i) => t !== last[i])) {
+      lastToolsRef.current = tools;
+      generationRef.current += 1;
+    }
+    const sig = `${generationRef.current}:${toolSetSignature(api)}`;
     setToolsSig((prev) => (prev === sig ? prev : sig));
   };
 
@@ -103,8 +132,30 @@ export function useToolReflection(): ToolReflection {
     };
   }, [toolsSig]);
 
-  const routes = useMemo(() => buildRouteRegistry(toolList), [toolList]);
-  const conflicts = useMemo(() => findConflicts(toolList), [toolList]);
+  // The bindings as the dispatcher reads them, overrides laid over each tool's own.
+  const slottedInForce = useMemo(() => {
+    void toolsSig;
+    const tools = toolsRef.current;
+    if (!tools) return [];
+    return slottedTools(tools).map(({ slot, tool }) => ({
+      slot,
+      tool: bindingOverrides?.size
+        ? { ...tool, bindings: overriddenBindings(tool.bindings ?? [], tool.id, bindingOverrides) }
+        : tool,
+    }));
+  }, [toolsSig, bindingOverrides]);
+  const routes = useMemo(() => buildRouteRegistry(slottedInForce.map((e) => e.tool)), [slottedInForce]);
+  // Registry tools take turns in the active slot, so only ties one scope can hold at once count.
+  const conflicts = useMemo(() => reportRouteConflicts({
+    registry: slottedInForce.filter((e) => e.slot === 'registry').map((e) => e.tool),
+    ambient: slottedInForce.filter((e) => e.slot === 'ambient').map((e) => e.tool),
+    actions,
+  }, SILENT), [slottedInForce, actions]);
+  const shortcuts = useMemo<ToolShortcuts>(() => {
+    void toolsSig;
+    return toolsRef.current?.shortcuts ?? NO_SHORTCUTS;
+  }, [toolsSig]);
+  const hotkeyStack = useMemo(() => (heldToolId ? [heldToolId] : []), [heldToolId]);
 
-  return { onToolsCreated, defs: toolDefs, tools: toolList, slots: toolSlots, routes, conflicts, activeToolId };
+  return { onToolsCreated, defs: toolDefs, tools: toolList, slots: toolSlots, shortcuts, routes, conflicts, activeToolId, hotkeyStack };
 }

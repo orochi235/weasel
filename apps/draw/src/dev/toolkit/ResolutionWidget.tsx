@@ -14,7 +14,7 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { Select } from '@weasel-js/ui/components/Select';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { isApplePlatform, type PointerButton } from '@weasel-js/gestures';
+import { isApplePlatform, parseTargetSpec, type PointerButton, type TargetSpec } from '@weasel-js/gestures';
 import { type ReactElement, useMemo, useState } from 'react';
 import {
   AFFORDANCE_PREFIX,
@@ -56,6 +56,7 @@ const STUB_DEP_REGISTRY: DepRegistry = {
 };
 
 const NO_OVERRIDES: ResolvedBindingOverrides = new Map();
+const NO_HELD: readonly string[] = [];
 
 const DEFAULT_TARGET: string = 'selected-body' satisfies (typeof RESOLUTION_BODY_TARGETS)[number];
 
@@ -63,6 +64,7 @@ export function ResolutionWidget({
   tools,
   actions,
   activeToolId,
+  hotkeyStack = NO_HELD,
   apple = isApplePlatform(),
   bindingOverrides = NO_OVERRIDES,
 }: {
@@ -71,6 +73,8 @@ export function ResolutionWidget({
   tools: readonly Tool[];
   actions: readonly Action[];
   activeToolId: string;
+  /** The held hotkey tools, newest last, as the dispatcher reads them: a held tool outranks the active one. */
+  hotkeyStack?: readonly string[];
   /** Whether a `mod` binding means Cmd rather than Ctrl, as the live canvas reads it. */
   apple?: boolean;
   /** The binding overrides in force (the actions registry's `bindingOverrides()`), laid over the tools' bindings
@@ -111,11 +115,9 @@ export function ResolutionWidget({
     const affordances = new Set<string>();
     const nodes = new Set<string>();
     for (const entry of buildRouteRegistry(contributions)) {
-      if (entry.target?.startsWith(AFFORDANCE_PREFIX)) {
-        affordances.add(entry.target.slice(AFFORDANCE_PREFIX.length));
-      } else if (entry.target?.startsWith(KIND_PREFIX)) {
-        nodes.add(entry.target.slice(KIND_PREFIX.length));
-      }
+      const parsed = entry.target === undefined ? null : parseTargetSpec(entry.target as TargetSpec);
+      if (parsed?.form === 'affordance') affordances.add(parsed.kind);
+      else if (parsed?.form === 'kind') nodes.add(parsed.requireSelected ? `${parsed.kind}:selected` : parsed.kind);
     }
     return {
       affordanceKinds: [...affordances].sort(),
@@ -142,7 +144,7 @@ export function ResolutionWidget({
         actions: { list: () => actions },
         depRegistry: STUB_DEP_REGISTRY,
         activeToolId,
-        hotkeyStack: [],
+        hotkeyStack,
         entriesById: new Map(tools.map((t) => [t.id, t])),
         apple,
         bindingOverrides: () => bindingOverrides,
@@ -151,7 +153,7 @@ export function ResolutionWidget({
       // winner distinguishes "outranked" from "outranked AND disabled".
       { evaluateShadowed: true },
     );
-  }, [gesture, target, mods, key, direction, button, actions, activeToolId, tools, apple, bindingOverrides]);
+  }, [gesture, target, mods, key, direction, button, actions, activeToolId, hotkeyStack, tools, apple, bindingOverrides]);
 
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Resolution · ${candidates.length}`}>

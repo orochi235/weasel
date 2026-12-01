@@ -24,6 +24,9 @@ describe('text', () => {
     expect(decodeEntities('&xa; &xcafe; &#xa9;')).toBe('&xa; &xcafe; ©');
     expect(decodeEntities('#xa; #x41; &xa;', true)).toBe('#xa; #x41; &xa;');
     expect(decodeEntities('&#1114112; &#x110000; &#1114111;')).toBe('&#1114112; &#x110000; \u{10ffff}');
+    // A name may hold digits after its first letter, as `frac12` and `sup2` do.
+    expect(decodeEntities('&frac12; cup, m&sup2;')).toBe('½ cup, m²');
+    expect(decodeEntities('x#sup2;', true)).toBe('x²');
   });
 
   it('reads every HTML 4 named reference, by its exact case', () => {
