@@ -54,6 +54,14 @@ describe('GradientHandles', () => {
     }
   });
 
+  it('keeps a linear endpoint dropped on the other one pixel apart, along the line it had', () => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    drag('Gradient end', { x: 10, y: 20 });
+    // One overlay pixel is half a unit under the 2× zoom.
+    expect(onChange.mock.calls[0][0]).toMatchObject({ from: { x: 0, y: 0 }, to: { x: 0.5, y: 0 } });
+  });
+
   it('maps a dragged endpoint back into gradient space', () => {
     const onChange = vi.fn();
     render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
