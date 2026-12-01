@@ -1,5 +1,5 @@
 import { createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
-import type { IconRef } from './names';
+import { toIconRef, type IconRef } from './names';
 import type { IconGlyph, IconTable, IconVariantLoader } from './table';
 import { createVariants, type IconVariantState } from './variants';
 
@@ -79,6 +79,10 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
         throw new TypeError(`an icon table needs a string namespace and owner and an object of icons, got ${String(t?.namespace)}`);
       }
       for (const name of Object.keys(icons)) {
+        // A ref a saved value cannot read back would be listed and picked, then lost on load.
+        if (toIconRef(`${t.namespace}:${name}`) === undefined) {
+          throw new TypeError(`an icon's namespace and name are each non-empty, with no colon or space, got "${t.namespace}:${name}"`);
+        }
         assertGlyph((icons as Record<string, unknown>)[name], `${t.namespace}:${name}`);
       }
     }

@@ -82,6 +82,15 @@ describe('createIconRegistry', () => {
     expect(r.owner('core')).toBeUndefined();
   });
 
+  it('refuses a table whose refs a saved value could not read back, registering nothing', () => {
+    const r = createIconRegistry();
+    for (const [namespace, name] of [['', 'x'], ['ui', 'a:b'], ['u i', 'x'], ['ui', '']]) {
+      const table = { namespace, owner: '@weasel-js/ui', icons: { [name!]: glyph('g') } } as IconTable;
+      expect(() => r.add([core({ undo: 'u' }), table])).toThrow(TypeError);
+    }
+    expect(r.entries()).toEqual([]);
+  });
+
   it('keeps a glyph in its place when its table is released and added back in the same tick', async () => {
     const r = createIconRegistry();
     const base = core({ undo: 'u' });
