@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`anchorSymmetry` answers `null` for a path whose anchors and handles map onto each other but whose segments do not, such as an open path whose mirror image joins its anchors in another order.
+`anchorSymmetry` answers `null` for a path whose segments do not map onto its own. An open path whose mirror image joins the same points in another order is no longer taken as symmetric.
 
 <!-- entry: fix -->

@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`bendSegmentSymmetric` answers `false` for a grip naming a subpath or anchor the set no longer has, as `bendSegment` does, rather than throwing or bending another subpath's segment.
+`bendSegmentSymmetric` answers `false` for a grip naming a segment the set no longer has. It used to throw or bend another subpath's segment, where `bendSegment` answers `false`.
 
 <!-- entry: fix -->

@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`restoreCorners` keeps a corner spec stored on the anchor a closing line ends on, where the corner at a closed contour's start is read from, when it folds other corners back in.
+`restoreCorners` keeps a corner spec stored on a closed contour's closing anchor. That is where the corner at the contour's start is read from when the path closes with a line.
 
 <!-- entry: fix -->
