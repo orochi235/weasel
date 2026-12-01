@@ -17,4 +17,11 @@ describe('SurfaceDeclarations', () => {
     expect(mounted).toEqual(['view:inset', 'view:inset', 'marker:pin', 'marker:pin']);
     expect(error.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
   });
+
+  it('keys a repeated id apart from an id that looks like its repeat', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<SurfaceDeclarations views={[{ id: 'a' }, { id: 'a' }, { id: 'a#1' }]} entries={[]} added={[]} />);
+    expect(mounted).toEqual(['view:a', 'view:a', 'view:a#1']);
+    expect(error.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
+  });
 });
