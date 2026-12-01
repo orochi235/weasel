@@ -361,10 +361,15 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   their mean direction (`holdStore.ts`, 2026-12-01). What is left:
   1. **Holds cost 10–15× what they did per frame.** Measured here under load 25–60 (2026-12-01): 1000
      held rows took ~0.9–1.3 ms a frame against ~55–65 µs for the old in-animator fold; one `pull` a
-     frame in place of a `probe` a row changed nothing. The time is blits' general-path role fold:
-     a hold's voice reads host values and a signal weight, so it never runs on a lane. Fix in blits
-     (a role on a lane, fed by host columns), then measure on the fleet. Closes when 1000 held
-     rows cost within 2× the old fold on one fleet node.
+     frame in place of a `probe` a row changed nothing. Why (measured 2026-12-01, throwaway benches
+     against blits `replaces-velocity`): the hold voices *are* laned (`describe()` says `on`), but
+     each names one subject, and blits' fill rests a lane of one subject (`fill.ts`, `n === 1`), so
+     every subject folds on the general path. There a role costs ~0.85–1.2 µs a subject against
+     ~0.07–0.12 µs for the same keys voice without a role, flat from 100 to 4000 subjects, so the
+     cost is `foldRoles` itself, not host-fed values. Even a plain fn voice on the general path costs
+     ~0.29 µs a subject, 4× the old fold. So reaching 2× needs both cheaper roles and voices that
+     span many rows (one per hold layer, reading its rows' values from a column) so the fill
+     runs. Closes when 1000 held rows cost within 2× the old fold on one fleet node.
   2. **A quaternion target.** A target's angle axes run on blits' `angle()` lanes (2026-12-01); a
      rotation in space still has no target, since every offset in `offsets.ts` adds axis by axis
      and a quaternion's compose by the Hamilton product. Closes when a quaternion target's lane uses
