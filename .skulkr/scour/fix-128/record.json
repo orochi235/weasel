@@ -1,0 +1,303 @@
+{
+ "run": 128,
+ "area": "diagram.part1",
+ "commit": "81262ec26d582c69fd0ccfab0280b16b8a63b877",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-12-01T20:30:38.491Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "81262ec26d582c69fd0ccfab0280b16b8a63b877",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramFit.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramFit.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/DiagramView.tsx",
+      "packages/diagram/src/diagramFit.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/batchedEdits.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/batchedEdits.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/bodyRelayout.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/bodyRelayout.ts",
+      "packages/diagram/src/body.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/connect.ts",
+      "packages/diagram/src/connectTargets.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/connectTargets.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/dataContainerPlace.ts",
+      "packages/diagram/src/dataContainers.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/dataContainerPlace.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/buildBody.ts",
+      "packages/diagram/src/fromData.ts",
+      "packages/diagram/src/stencil.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/cluster.ts",
+      "packages/diagram/src/layered/plan.ts",
+      "packages/diagram/src/tree.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/dataClusters.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/dataColors.ts",
+      "packages/diagram/src/theme/styleField.ts",
+      "packages/diagram/src/theme/themeWrites.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramEditing.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "not a defect",
+     "line": "[D10] scour, opening fit's memo omits `fit.bounds` — not a defect (could not reproduce): I tried four scenarios: `bounded` turned on after mount, and new specs whose bounds shrink to just around, inside, or across the fitted view, including one with the canvas size stubbed. In every one the later refit landed without any change. My explanation is the canvas doesn't move a fitted view onto new bounds before the next refit, but I didn't confirm it in the canvas code, so a real browser may still differ.",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour, `fit()` and the settle fit hit a 0 × 0 box before measurement — fixed f4bf572d9a",
+     "sha": "f4bf572d9a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour, bounded view's limits ignore where a live layout moved nodes — fixed f4bf572d9a",
+     "sha": "f4bf572d9a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour, batched edit goes to the latest `onEdit` rather than the one current when reported — fixed dfa6f43e66",
+     "sha": "dfa6f43e66"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] scour, queued batched edit still calls `onEdit` after unmount — fixed dfa6f43e66",
+     "sha": "dfa6f43e66"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour, `relayoutBodies` re-measures a row with no text node at the default style — fixed 1e22bf8c3e",
+     "sha": "1e22bf8c3e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] scour, `relayoutBodies` measures a field row as a label and drops its `room` — fixed 1e22bf8c3e (reads the label from the row's existing `bodyField`; `BodyLayout.rooms` records `room`)",
+     "sha": "1e22bf8c3e"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] scour, `startFrom: 'body'` starts from a body with no ports — fixed b5f361ac79",
+     "sha": "b5f361ac79"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour, a connect can glue to a body whose every port `showsPort` hides — fixed b5f361ac79 (strict call recorded in `docs/unruled.md`)",
+     "sha": "b5f361ac79"
+    },
+    {
+     "id": "D6",
+     "verdict": "not a defect",
+     "line": "[D6] scour, nested unboxed pool gets no lane boxes — not a defect: `resolveContainers` drops a pool named as a member (its own test, \"ignores a pool named as a member\"), so a pool is always a root region and layout always places it. I checked this with a test, which passed on the unfixed code.",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour, a pool box too small for its lanes lets them stack past it — fixed 76452c74f3 (the box grows along its stack; call recorded in `docs/unruled.md`)",
+     "sha": "76452c74f3"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour, `buildBody` leaves have world poses but name a `parent` — fixed 6572737f1f (documents that every pose is in world and that the specs go through `localizeWorldPoses` before inserting, as `diagramScene` does; docs only, so no test)",
+     "sha": "6572737f1f"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour, layered and tree layouts reserve no room for a cluster's `minWidth` when ranks run along x — fixed c00e855919 (both now widen their rank gaps through chain's `bandGaps`, via a new `rankedGaps`)",
+     "sha": "c00e855919"
+    },
+    {
+     "id": "D11",
+     "verdict": "not a defect",
+     "line": "[D11] scour, `clusterBoxes` ignores member margins — not a defect: its only caller, `diagramScene`, passes it footprints already grown by each member's margin (`fromData.ts:229`), and did so at e368628b30 too.",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour, a data node's own `colors.header` and `colors.headerText` are missing from `ownStyle` — fixed be8d56a903, c475305e36 (new `BandField` type and an `ownBand` trait field, which `setDiagramStyle` clears as it clears `ownStyle`; its changeset is `minor` because it adds API)",
+     "sha": "be8d56a903"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour, deleting a region misses nodes nested behind a plain group — fixed 221d2579e9",
+     "sha": "221d2579e9"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour128-diagram.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 412,
+     "total": 412
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 6.762140800000001,
+   "minutes": 40.4289
+  },
+  {
+   "n": 2,
+   "on": "24ad38fd120702a11a6d884ce39fef13c8efe928",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramViewProps.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/StencilGhost.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] worldAt returns client coordinates as world coordinates when unmounted (scour): fixed f2eeacb4fd. The changeset is `major` (`breaking fix api`) because the return type changes to `Vec2 | null`, and EffectEditor's `addStage` now falls back to a free spot when it gets null.",
+     "sha": "f2eeacb4fd"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] container stencil ghost is drawn dashed but the inserted container is not (scour): fixed d07e7929ee. The ghost now reads its width and dash through `outlineOf`, as `'region'` for a container and `'body'` for a shape.",
+     "sha": "d07e7929ee"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour128-diagram.part1-b2",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 220,
+     "total": 220
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5804692,
+   "minutes": 9.8063
+  }
+ ]
+}
