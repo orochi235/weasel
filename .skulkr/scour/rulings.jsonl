@@ -89,3 +89,4 @@
 {"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D5","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 0d99b4af4b","date":"2026-12-01T00:36:50.125Z"}
 {"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D14","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel a7c8cc2dae","date":"2026-12-01T00:36:50.579Z"}
 {"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D11","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel e75feb904f","date":"2026-12-01T00:36:51.043Z"}
+{"area":"core.canvas.SceneCanvas.part2_1","commit":"fb21e432a321f017cfe730cf4b2a1324c1044e7c","id":"D12","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 4179f9c84c","date":"2026-12-01T00:36:51.534Z"}
