@@ -167,3 +167,4 @@
 {"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D20","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 15219354ab","date":"2026-12-01T03:24:01.776Z"}
 {"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D25","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 5241fa4c20","date":"2026-12-01T03:24:03.514Z"}
 {"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D27","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel a2decc7c21","date":"2026-12-01T03:24:05.007Z"}
+{"area":"hud","commit":"6be7338b8bdce6605ac6e3dc75ee21365f18be5e","id":"D18","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel cd062cbb10","date":"2026-12-01T03:24:06.826Z"}
