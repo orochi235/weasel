@@ -161,7 +161,7 @@ function readEdge(r: DotReader, e: RawEdge): DataEdge {
   const names = { edge: `${e.tail.id}${r.graph.directed ? '->' : '--'}${e.head.id}`, tail: e.tail.id, head: e.head.id };
   const textOf = (key: string) => {
     const value = e.attrs.get(key);
-    const joined = value === undefined ? '' : labelLines(value, undefined, r.graph.id ?? '', names).join(' ');
+    const joined = value === undefined ? '' : labelLines(value, undefined, r.graph.id ?? '', names).join('\n');
     return joined === '' ? undefined : joined;
   };
   const lines = [textOf('label')].filter((l) => l !== undefined);
@@ -203,7 +203,7 @@ function readCluster(
   const lines = label === undefined ? [] : labelLines(label, undefined, clusterName(id));
   return {
     id: ids.get(id)!, role: 'container',
-    ...(lines.length > 0 ? { label: lines.join(' ') } : {}),
+    ...(lines.length > 0 ? { label: lines.join('\n') } : {}),
     ...(members.length > 0 ? { members } : {}),
     ...(Object.keys(colors).length > 0 ? { colors } : {}),
   };

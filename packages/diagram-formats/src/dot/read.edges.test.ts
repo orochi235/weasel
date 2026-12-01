@@ -21,6 +21,12 @@ describe('reading DOT edge ends', () => {
     expect(asGraph(document.pages[0]!).data.edges[0]!.fromPort).toBeUndefined();
     expect(warnings).toEqual(['DOT ports a diagram does not have were dropped: b:p.']);
   });
+
+  it('keeps the lines of a multi-line edge or cluster label', () => {
+    const p = page('digraph { subgraph cluster_k { label="top\\nbottom"; a } a -> b [label="yes\\nretry", taillabel="1\\n2"] }');
+    expect(p.data.edges[0]).toMatchObject({ label: 'yes\nretry', endLabels: { from: '1\n2' } });
+    expect(p.data.containers![0]!.label).toBe('top\nbottom');
+  });
 });
 
 describe('reading DOT styles and arrowheads', () => {
