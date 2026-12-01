@@ -14,10 +14,9 @@ For the session picking this up: what is in flight and what has no other home. O
     at a time against the linked blits. **Its types are unchecked**: the hook here refuses tsc. Its agent rebuilt
     blits' gitignored `dist` on the fleet, because the linked `dist` predated `9be26320`; rebuild it the same way
     after any blits change, or vitest reads stale blits.
-  - **A behavior loss awaits Mike's call:** a spring interrupting another spring before any frame has read it now
-    inherits no velocity, because blits lends nothing from a voice that has had no frame. No test pins it. Per the
-    animator rule in CLAUDE.md it is fixed in blits (a voice's velocity readable before its first frame) or its loss
-    is stated and decided. Ask him; don't decide it.
+  - **Same-tick spring-on-spring velocity fixed in blits (Mike's call, 2026-12-01):** a voice no frame has played
+    yet reads at its start, so `replaces` lends it (blits `c0338d3c`, fleet suite green, 4112 tests; typecheck
+    clean). Pinned in animator by `useAnimator.target.test.tsx` ("before any frame has drawn it").
   - weasel pins alpo 0.4.1, which fixed `vitest list` over every project hanging (alpo `6d8e48b`).
   - **blits:** everything the arcs asked for is on `~/src/blits/.worktrees/replaces-velocity`, green on the fleet
     after merging `axis-vec` in (293 files, lint and typecheck clean): `replaces: tag` (`85f6b217`), marks indexed
