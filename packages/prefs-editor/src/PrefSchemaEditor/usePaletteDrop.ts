@@ -10,7 +10,7 @@ import type { PaletteDrag } from './Palette';
 import type { DropOutside } from './StructurePane';
 
 /** Every path above `path`, nearest last. */
-const ancestorsOf = (path: string): string[] =>
+export const ancestorsOf = (path: string): string[] =>
   keysOf(path).slice(0, -1).map((_, i, keys) => pathOf(keys.slice(0, i + 1))!);
 
 /** What a drop does to the schema and the tree: write the schema, move what it holds, open rows and select one. */
