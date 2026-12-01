@@ -38,6 +38,11 @@ describe('lineItems', () => {
     expect(items.map((item) => item.in)).toEqual(['', undefined]);
   });
 
+  it('leaves a Bar.Item with no `in` out of the reorder units', () => {
+    const items = lineItems([<BarItem key="a" id="zoom"><b /></BarItem>], true);
+    expect(items[0]!.in).toBeUndefined();
+  });
+
   it('marks a keyed group as a unit of the top level', () => {
     const items = lineItems([<BarGroup key="history"><b /></BarGroup>, <i key="save" />], true);
     expect(items.filter((item) => !item.divider).map((item) => [item.key, item.in])).toEqual([['history', ''], ['save', '']]);
