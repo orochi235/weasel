@@ -175,6 +175,14 @@ describe('GradientHandles', () => {
     expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
   });
 
+  it('focuses a pressed handle, so the arrow keys after a drag move that handle', () => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    screen.getByLabelText('Gradient start').focus();
+    drag('Gradient end', { x: 130, y: 20 });
+    expect(screen.getByLabelText('Gradient end')).toHaveFocus();
+  });
+
   it('draws a commit-only caller\'s drag, and commits it once', () => {
     const onChange = vi.fn();
     render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);

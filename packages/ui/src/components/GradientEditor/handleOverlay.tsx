@@ -1,5 +1,6 @@
-import { createContext, useContext, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { useHandleDrag } from '@weasel-js/routing/react';
+import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
@@ -167,6 +168,11 @@ export function DragPoint({
     onCancel: () => session.cancel(),
     escape: true,
   });
+  const onPointerDown = (e: ReactPointerEvent<SVGCircleElement>): void => {
+    // The drag's preventDefault suppresses the focus a press would give the point, and the arrow keys are on it.
+    if (isPrimaryPress(e) && !hold?.unreachable) e.currentTarget.focus();
+    drag.onPointerDown(e);
+  };
   const onKeyDown = (e: ReactKeyboardEvent<SVGCircleElement>): void => {
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
@@ -197,6 +203,7 @@ export function DragPoint({
       {...hold?.focus}
       onKeyDown={onKeyDown}
       {...drag}
+      onPointerDown={onPointerDown}
     />
   );
 }
