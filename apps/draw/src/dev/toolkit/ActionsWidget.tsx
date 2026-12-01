@@ -68,11 +68,13 @@ function renderSpec(spec: GestureSpec): ReactNode {
   const shortcut = keySpecShortcut(spec);
   if (shortcut) return <KeySequence keys={keyLegendsFromShortcut(shortcut)} variant="inverse" />;
   const mods: LogicalModSpec[] = [];
+  const forbidden: LogicalModSpec[] = [];
   if ('mods' in spec && spec.mods) {
     for (const name of MOD_ORDER) {
       const held = spec.mods[name];
       if (held === true) mods.push({ name });
       else if (held === 'optional') mods.push({ name, optional: true });
+      else if (held === false) forbidden.push({ name });
     }
   }
   let label: string = spec.kind;
@@ -90,6 +92,12 @@ function renderSpec(spec: GestureSpec): ReactNode {
         <>
           <span className={s.bindingSep}>+</span>
           <KeySequence keys={keyLegendsFromMods(mods)} variant="inverse" />
+        </>
+      )}
+      {forbidden.length > 0 && (
+        <>
+          <span className={s.bindingSep}>without</span>
+          <KeySequence keys={keyLegendsFromMods(forbidden)} variant="inverse" />
         </>
       )}
     </>

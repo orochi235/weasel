@@ -51,6 +51,11 @@ describe('ActionsWidget binding column', () => {
     expect(bindingCell(bound('down', { kind: 'pointerDown', target: 'selected-body' }))).toContain('pointerDown(selected-body)');
   });
 
+  it('names a modifier the binding forbids', () => {
+    expect(bindingCell(bound('plain', { kind: 'drag', mods: { shift: false } }))).toContain('without');
+    expect(bindingCell(bound('any', { kind: 'drag' }))).not.toContain('without');
+  });
+
   it('names a drag button other than the primary', () => {
     expect(bindingCell(bound('pan', { kind: 'drag', button: 'middle', target: 'empty' }))).toContain('drag:middle(empty)');
     expect(bindingCell(bound('move', { kind: 'drag', button: 'primary', target: 'empty' }))).toContain('drag(empty)');
