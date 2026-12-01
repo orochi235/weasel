@@ -30,6 +30,19 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
+  `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
+  `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
+  the same tool unchecked under any other id. d35ead741d made the check read the patch tool on purpose, and
+  `toolRegistry.test.ts` "says once that a preset's own tool is left out" holds it. Scour defect
+  core.canvas.SceneCanvas.part2_1 D15 asks for the opposite. Closes on a ruling either way.
+
+- **(P3) [human] How long should the `actions` prop wait before warning that a partial entry has no default?**
+  `useActionsPropResolver` warns after one microtask, so an action a contribution registers in a later commit
+  (after the handle is `ready`, or after a viewport config change) draws a false "no default with this id"
+  warning before the merge applies. Any fixed wait is a guess; warning only at unmount or on a dev-only timer
+  are the other shapes. Scour defect core.canvas.SceneCanvas.part2_1 D4.
+
 - **(P2) [agent] Client-to-canvas mapping measures a canvas's border box, but it draws in its content box.**
   `layoutBoxOf` (`packages/routing/src/viewport/clientToCanvas.ts`) reads `getBoundingClientRect()`, which
   includes the border, so `clientToCanvas`, `dragPointOf` and `<SceneCanvas>`'s `useClientToWorld` put every
