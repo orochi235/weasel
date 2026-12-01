@@ -175,6 +175,7 @@ function barHandle(bar: { readonly current: HTMLElement | null }, open: (key: st
     focus: () => bar.current?.querySelector<HTMLElement>('[role="menuitem"][tabindex="0"]')?.focus(),
     open,
     hasFocus: () => bar.current?.contains(bar.current.ownerDocument.activeElement) ?? false,
+    element: () => bar.current,
   };
 }
 

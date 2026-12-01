@@ -16,6 +16,8 @@ export interface MenuBarHandle {
   open(key: string): void;
   /** Whether focus is on one of the bar's titles. */
   hasFocus(): boolean;
+  /** The bar's `menubar` element, while mounted. */
+  element(): HTMLElement | null;
 }
 
 /** The enclosing bar's handle, for the key layer drawn inside it. */

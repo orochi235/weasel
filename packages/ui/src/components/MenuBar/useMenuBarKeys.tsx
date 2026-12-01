@@ -4,6 +4,7 @@ import { DEFAULT_ALLOWED_CAPABILITIES, buildRuleCtx, type Action, type ActionsRe
 import { useLatest } from '@weasel-js/react';
 import { accessLetter } from '@weasel-js/menu';
 import { MenuBarHandleContext, type MenuAccessChord, type MenuBarHandle } from './menuBarHandle';
+import { barNearestFocus, joinBars } from './menuBarNearest';
 
 /** A title the key layer can open: its key and its declared access letter. */
 export interface AccessTitle {
@@ -75,7 +76,8 @@ function KeyLayer({ titles, chord, bar, focusable }: {
 
 /**
  * Registers `menu.bar` and `menu.open` in the registry in scope, and listens for their keys. `menu.bar` is left out
- * while the bar has no title to focus (`focusable` false), so F10 passes on.
+ * while the bar has no title to focus (`focusable` false), so F10 passes on. With several bars mounted, whichever
+ * hears F10 first focuses the one nearest focus (`barNearestFocus`).
  */
 export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccessChord, bar: MenuBarHandle, focusable: boolean): void {
   const registry = useActionsRegistry() as ActionsRegistry;
@@ -88,7 +90,7 @@ export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccess
       id: 'menu.bar',
       label: 'Focus Menu Bar',
       defaultBinding: [{ spec: { kind: 'key', key: 'F10', phase: [...INITIAL] }, opts: { id: 'menu.bar.key', inFields: true } }],
-      invoker: { timing: 'immediate', run: () => { barNow.current.focus(); } },
+      invoker: { timing: 'immediate', run: () => { barNearestFocus(barNow.current).focus(); } },
     }] : [];
     return [
       ...focusBar,
@@ -108,6 +110,8 @@ export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccess
       },
     ];
   }, [shape, barNow]);
+
+  useEffect(() => (focusable ? joinBars(bar) : undefined), [bar, focusable]);
 
   useEffect(() => {
     const releases = actions.map((a) => registry.register(a));

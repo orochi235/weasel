@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import {
   ActionsProvider,
   ActiveToolContextProvider,
@@ -85,6 +85,23 @@ const rowNames = () => screen.getAllByRole('menuitem').filter((el) => el.closest
 const altF = { key: 'ƒ', code: 'KeyF', altKey: true };
 const altE = { key: '´', code: 'KeyE', altKey: true };
 
+/** Two panes, each with its own bar and a field. */
+function setupTwo() {
+  render(
+    <DepRegistryProvider>
+      <ActionsProvider>
+        <ActiveToolContextProvider>
+          <RegisterActions actions={ACTIONS} />
+          <section aria-label="Left"><MenuBar schema={SCHEMA} label="Left bar" /><input aria-label="Left field" /></section>
+          <section aria-label="Right"><MenuBar schema={SCHEMA} label="Right bar" /><input aria-label="Right field" /></section>
+        </ActiveToolContextProvider>
+      </ActionsProvider>
+    </DepRegistryProvider>,
+  );
+  const fileIn = (bar: string) => within(screen.getByRole('menubar', { name: bar })).getByRole('menuitem', { name: 'File' });
+  return { left: fileIn('Left bar'), right: fileIn('Right bar') };
+}
+
 describe('MenuBar keys', () => {
   it('focuses the first title on F10', () => {
     const { file } = setup();
@@ -98,6 +115,19 @@ describe('MenuBar keys', () => {
     act(() => input.focus());
     fireEvent.keyDown(input, { key: 'F10', code: 'F10' });
     expect(document.activeElement).toBe(file);
+  });
+
+  it('focuses only the bar nearest focus on F10 when two are mounted', () => {
+    const { left, right } = setupTwo();
+    const rightField = screen.getByRole('textbox', { name: 'Right field' });
+    act(() => rightField.focus());
+    fireEvent.keyDown(rightField, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(right);
+    fireEvent.keyDown(right, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(right);
+    act(() => { (document.activeElement as HTMLElement).blur(); });
+    fireEvent.keyDown(window, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(left);
   });
 
   it('leaves F10 to the app and the browser while the bar has no title', () => {
