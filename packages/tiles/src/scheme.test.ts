@@ -45,6 +45,13 @@ describe('planeFloor aligned boxes', () => {
   });
 });
 
+describe('planeFloor points', () => {
+  it('holds point-sized content', () => {
+    const keys = planeFloor(createPlaneScheme(256), 256, [300, 300, 300, 300]);
+    expect(keys).toEqual([{ z: 0, x: 1, y: 1 }]);
+  });
+});
+
 describe('planeFloor far from the origin', () => {
   it('holds a line of no width at a large coordinate in at most floorTiles a side', () => {
     const scheme = createPlaneScheme(512);
