@@ -721,6 +721,12 @@ these entries are what is left of them.
   extra bake per edit that meets a tile mid-bake (scour tiles D14). Decide the contract: whether a repeat null
   counts against the cap, and whether an edit restarts a bake in flight (`dirty` would then clear its
   in-flight record). Closes when `TileBudget` and `bake`'s doc say which and both follow it.
+- **(P3) [human] Past exact tile indices, should a plane pyramid draw live instead of coarse?** The plane
+  scheme's `levelFor` (`packages/tiles/src/scheme.ts`) caps the level where tile indices stay exact, so a view
+  1e18 units out zoomed to level 3 draws tiles of a far coarser level, blurred (scour tiles D10). Answering a
+  non-finite level there would make `run` draw live, as past `maxLevel`, but `scheme.test.ts` "keeps the level
+  where every tile index on screen is an exact integer" asserts a finite clamped level on purpose (b095133f3b).
+  Closes when the scheme's doc says which and a test holds it.
 
 ## Backends (WebGL future)
 
