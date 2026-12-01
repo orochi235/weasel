@@ -36,7 +36,7 @@ function setup(schema = SCHEMA) {
       <MenuBar schema={schema} />
     </ActionsProvider>,
   );
-  return { file: screen.getByRole('menuitem', { name: 'File' }), edit: screen.getByRole('menuitem', { name: 'Edit' }) };
+  return { file: screen.queryByRole('menuitem', { name: 'File' })!, edit: screen.queryByRole('menuitem', { name: 'Edit' })! };
 }
 
 const rowNames = () => screen.getAllByRole('menuitem').filter((el) => el.closest('[role="menu"]')).map((el) => el.textContent);
@@ -89,6 +89,14 @@ describe('MenuBar', () => {
     fireEvent.pointerEnter(edit, { pointerType: 'touch' });
     fireEvent.pointerDown(edit, { pointerType: 'touch' });
     expect(screen.getByRole('menu').getAttribute('aria-labelledby')).toBe(edit.id);
+  });
+
+  it('names the open menu by its title when the title’s key holds a space', () => {
+    setup(pref.group('', { 'my tools': pref.group('Tools', { new: pref.action('file.new') }, { as: 'menu' }) }));
+    const tools = screen.getByRole('menuitem', { name: 'Tools' });
+    fireEvent.pointerDown(tools);
+    const ids = screen.getByRole('menu').getAttribute('aria-labelledby')!.split(/\s+/);
+    expect(ids.map((id) => document.getElementById(id))).toEqual([tools]);
   });
 
   it('runs the row a press on a title is released over', () => {

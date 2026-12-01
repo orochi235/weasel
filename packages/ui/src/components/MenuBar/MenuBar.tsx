@@ -60,7 +60,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const openedNow = useLatest(opened);
   const focus = useMenuBarFocus(bar, opened !== null);
   const idBase = useId();
-  const titleId = (key: string) => `${idBase}-${key}`;
+  const titleId = (key: string) => `${idBase}-${encodeURIComponent(key)}`;
   const { anchor, target } = useMenuPortal();
 
   const show = (key: string, source: OpenMenu['source'], release = false) => {
