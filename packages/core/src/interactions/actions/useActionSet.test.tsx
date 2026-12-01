@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { useEffect } from 'react';
 import { act, render } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import type { Action, ActionsRegistry, SelectionApi } from '@weasel-js/routing';
@@ -63,6 +64,31 @@ describe('useStandardDeps change notices', () => {
     expect(heard).toEqual([]);
     rerender(['a']);
     expect(heard).toHaveLength(1);
+  });
+});
+
+describe('useStandardDeps sources', () => {
+  it('read the source beneath for a key the caller left out', () => {
+    const view = { x: 3 };
+    const operands = ['n9'];
+    let registry!: DepRegistry;
+    function Earlier() {
+      const reg = useDepRegistry();
+      useEffect(() => {
+        const offView = reg.register('view' as never, (() => view) as never);
+        const offOperands = reg.register('operands' as never, (() => operands) as never);
+        return () => { offView(); offOperands(); };
+      }, [reg]);
+      return null;
+    }
+    function Probe() {
+      registry = useDepRegistry();
+      useStandardDeps({ selection: selectionOf(['a']) });
+      return <Earlier />;
+    }
+    render(<DepRegistryProvider><Probe /></DepRegistryProvider>);
+    expect(registry.get('view' as never)).toBe(view);
+    expect(registry.get('operands' as never)).toBe(operands);
   });
 });
 

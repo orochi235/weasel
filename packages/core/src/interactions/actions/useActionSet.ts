@@ -33,8 +33,9 @@ export interface StandardDeps {
 /**
  * Publish each of `deps` as a live source in the nearest dep registry under
  * its canonical name; the source reads the latest value at invocation time.
- * `activeTool` falls back to the active-tool context, and `operands` to the
- * registry's `selection`, whoever sources it. Whenever the scene or
+ * A key `deps` leaves out reads the source beneath. `activeTool` falls back to
+ * the active-tool context first, and `operands` to the registry's `selection`
+ * last, whoever sources it. Whenever the scene or
  * the history changes, or the selection does, it tells the registry, so chrome
  * showing an action's `enabled` or `active` state reads it again. A no-op with
  * no registry in scope.
@@ -51,16 +52,16 @@ export function useStandardDeps(deps: StandardDeps): void {
     const keys = ['selection', 'view', 'scene', 'history'] as const;
     for (const key of keys) {
       unregisters.push(
-        depReg.register(key as DepName, () => depsRef.current[key] as DepSchema[DepName]),
+        depReg.register(key as DepName, (below) => (depsRef.current[key] ?? below()) as DepSchema[DepName]),
       );
     }
     unregisters.push(
-      depReg.register('operands', () =>
-        (depsRef.current.operands ?? depReg.get('selection')) as DepSchema['operands']),
+      depReg.register('operands', (below) =>
+        (depsRef.current.operands ?? below() ?? depReg.get('selection')) as DepSchema['operands']),
     );
     unregisters.push(
-      depReg.register('activeTool' as DepName, () =>
-        (depsRef.current.activeTool ?? activeToolCtxRef.current) as DepSchema[DepName],
+      depReg.register('activeTool' as DepName, (below) =>
+        (depsRef.current.activeTool ?? activeToolCtxRef.current ?? below()) as DepSchema[DepName],
       ),
     );
     return () => { for (const u of unregisters) u(); };
