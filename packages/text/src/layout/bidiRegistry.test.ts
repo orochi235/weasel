@@ -6,7 +6,7 @@ import { layoutRuns } from './layoutRuns';
 import type { LayoutRunsOptions } from './layoutOpts';
 import { cachedLayoutRuns, _resetLayoutCacheForTests } from './layoutCache';
 import { layoutTextPose } from './textPoseLayout';
-import { registerBidi, paragraphDirection, _resetBidiWarningForTests } from './bidiRegistry';
+import { registerBidi, paragraphDirection, warnRtlWithoutEngine, _resetBidiWarningForTests } from './bidiRegistry';
 import type { BidiEngine } from './bidiSeam';
 import type { ResolvedRun } from '../runs/resolveRuns';
 
@@ -196,5 +196,18 @@ describe('paragraphDirection', () => {
 
   it('is ltr with no engine', () => {
     expect(paragraphDirection(HEBREW)).toBe('ltr');
+  });
+});
+
+describe('warnRtlWithoutEngine', () => {
+  it.each([
+    ["N'Ko", '\u07ca\u07cb'],
+    ['Samaritan', '\u0800\u0801'],
+    ['Mandaic', '\u0840\u0841'],
+  ])('warns about %s letters', (_name, text) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warnRtlWithoutEngine([...text].map((c) => c.codePointAt(0)!));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
