@@ -228,4 +228,14 @@ describe('captureGesture', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', cancelable: true }));
     expect(await got).toEqual(key('b'));
   });
+
+  it('waits past a dead key and a key an IME is composing', async () => {
+    const got = captureGesture(window, { kinds: ['key'] });
+    const press = (init: KeyboardEventInit): void => { window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init })); };
+    press({ key: 'Dead', code: 'Backquote' });
+    press({ key: 'Process', code: 'KeyA' });
+    press({ key: 'Escape', isComposing: true });
+    press({ key: 'b', code: 'KeyB' });
+    expect(await got).toEqual(key('b'));
+  });
 });
