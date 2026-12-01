@@ -32,7 +32,7 @@ export interface GlTexture extends GpuTexture {
   deleted: boolean;
   width: number;
   height: number;
-  /** Whether levels past 0 hold mipmaps of level 0's size; until they do, sampling reads level 0 alone. */
+  /** Whether levels past 0 hold mipmaps of level 0's image; until they do, sampling reads level 0 alone. */
   mipmapped: boolean;
 }
 
@@ -199,16 +199,21 @@ export function createTexture(
   return texture;
 }
 
+/** Sample level 0 alone until mipmaps are generated again: a write leaves levels past 0 holding the old image. */
+function dropMips(gl: WebGL2RenderingContext, texture: GlTexture): void {
+  if (!texture.mipmapped) return;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+  texture.mipmapped = false;
+}
+
 export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
-  const resized = width !== texture.width || height !== texture.height;
   cache.withTexture(texture.handle, () => {
     upload(gl, texture.format, data);
-    if (resized && texture.mipmapped) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+    dropMips(gl, texture);
   });
   texture.width = width;
   texture.height = height;
-  if (resized) texture.mipmapped = false;
 }
 
 export function writeSubTexture(
@@ -225,6 +230,7 @@ export function writeSubTexture(
     } else {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
     }
+    dropMips(gl, texture);
   });
 }
 

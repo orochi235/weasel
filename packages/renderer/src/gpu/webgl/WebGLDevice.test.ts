@@ -303,7 +303,7 @@ describe('WebGLDevice mipmapped textures', () => {
   const maxLevels = (rec: GLRecorder): unknown[] =>
     argsOf(rec, 'texParameteri').filter(([, pname]) => pname === rec.gl.TEXTURE_MAX_LEVEL).map(([, , v]) => v);
 
-  it('samples level 0 alone until mipmaps are made, and again once a write resizes it, as WebGPU does', () => {
+  it('samples level 0 alone until mipmaps are made, and again once a write replaces the image, as WebGPU does', () => {
     const { rec, gpu } = setup();
     const tex = gpu.createTexture('rgba8', MIPMAPPED, { width: 4, height: 4, data: new Uint8Array(64) });
     expect(maxLevels(rec)).toEqual([0]);
@@ -312,7 +312,7 @@ describe('WebGLDevice mipmapped textures', () => {
     expect(maxLevels(rec)).toEqual([1000]);
     rec.reset();
     gpu.writeTexture(tex, { width: 4, height: 4, data: new Uint8Array(64) });
-    expect(maxLevels(rec)).toEqual([]);
+    expect(maxLevels(rec)).toEqual([0]);
     gpu.writeTexture(tex, { width: 8, height: 8, data: new Uint8Array(256) });
     expect(maxLevels(rec)).toEqual([0]);
   });

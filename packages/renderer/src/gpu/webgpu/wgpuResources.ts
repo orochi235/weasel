@@ -48,6 +48,8 @@ export interface WgpuTexture extends GpuTexture, Tracked {
   width: number;
   height: number;
   mipLevels: number;
+  /** Whether `view` reads every level; until `generateMipmaps` fills them with level 0's image it reads level 0 alone. */
+  mipmapped: boolean;
   sampling: GpuSampling;
   /** Advanced whenever `gpu` is replaced, so a bind group made over the old one is not reused. */
   version: number;
@@ -150,7 +152,7 @@ export function createTexture(
   const gpu = gpuTexture(host.device, format, width, height);
   const texture: WgpuTexture = {
     kind: 'texture', id: nextTextureId++, format, gpu, view: gpu.createView(), width, height, mipLevels: 1,
-    sampling, version: 0, usedIn: -1, deleted: false,
+    mipmapped: false, sampling, version: 0, usedIn: -1, deleted: false,
   };
   upload(host, texture, data);
   return texture;
@@ -160,7 +162,8 @@ export function createTexture(
 export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GPUTexture, width: number, height: number, mipLevels: number): void {
   host.retire(texture.gpu);
   texture.gpu = gpu;
-  texture.view = gpu.createView();
+  texture.view = gpu.createView({ mipLevelCount: 1 });
+  texture.mipmapped = false;
   texture.width = width;
   texture.height = height;
   texture.mipLevels = mipLevels;
@@ -191,6 +194,22 @@ function writeRegion(host: ResourceHost, texture: WgpuTexture, x: number, y: num
   );
 }
 
+/** Sample level 0 alone until mipmaps are generated again: a write leaves levels past 0 holding the old image. */
+function dropMips(texture: WgpuTexture): void {
+  if (!texture.mipmapped) return;
+  texture.view = texture.gpu.createView({ mipLevelCount: 1 });
+  texture.mipmapped = false;
+  texture.version++;
+}
+
+/** Sample every level, once `generateMipmaps` has filled them. */
+export function sampleMips(texture: WgpuTexture): void {
+  if (texture.mipmapped) return;
+  texture.view = texture.gpu.createView();
+  texture.mipmapped = true;
+  texture.version++;
+}
+
 export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
   const resized = width !== texture.width || height !== texture.height;
@@ -201,6 +220,7 @@ export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: Gpu
     replaceTexture(host, texture, gpuTexture(host.device, texture.format, width, height, levels), width, height, levels);
   } else {
     host.beforeWrite(texture);
+    dropMips(texture);
   }
   if (!empty) upload(host, texture, data);
 }
@@ -209,6 +229,7 @@ export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: num
   height: number, data: ArrayBufferView): void {
   checkTextureWrite(texture, texture.format, x, y, width, height, data);
   host.beforeWrite(texture);
+  dropMips(texture);
   writeRegion(host, texture, x, y, width, height, data);
 }
 
