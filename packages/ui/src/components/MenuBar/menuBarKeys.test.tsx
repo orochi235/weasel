@@ -92,6 +92,14 @@ describe('MenuBar keys', () => {
     expect(document.activeElement).toBe(file);
   });
 
+  it('focuses the bar on F10 from a text field', () => {
+    const { file } = setup();
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    act(() => input.focus());
+    fireEvent.keyDown(input, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(file);
+  });
+
   it('leaves F10 to the app and the browser while the bar has no title', () => {
     setup({ schema: pref.group('', { on: pref.boolean('On', false) }) });
     const event = createEvent.keyDown(window, { key: 'F10', code: 'F10' });

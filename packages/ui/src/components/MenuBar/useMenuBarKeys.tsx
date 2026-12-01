@@ -87,7 +87,7 @@ export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccess
     const focusBar: Action[] = withBar ? [{
       id: 'menu.bar',
       label: 'Focus Menu Bar',
-      defaultBinding: [{ spec: { kind: 'key', key: 'F10', phase: [...INITIAL] }, opts: { id: 'menu.bar.key' } }],
+      defaultBinding: [{ spec: { kind: 'key', key: 'F10', phase: [...INITIAL] }, opts: { id: 'menu.bar.key', inFields: true } }],
       invoker: { timing: 'immediate', run: () => { barNow.current.focus(); } },
     }] : [];
     return [
