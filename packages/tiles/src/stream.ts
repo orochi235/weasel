@@ -75,7 +75,7 @@ export class TileStream<K, V, P> {
     };
     for (const w of scheme.wanted(view, level)) if (!w.ring) want(w.key);
     for (const w of scheme.wanted(view, level)) if (w.ring) want(w.key);
-    if (ahead) for (const w of scheme.wanted(ahead, level)) want(w.key);
+    if (ahead !== undefined) for (const w of scheme.wanted(ahead, level)) want(w.key);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;
