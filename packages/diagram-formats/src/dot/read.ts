@@ -75,6 +75,8 @@ function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unset
 }
 
 const REGULAR_SHAPES = new Set(['circle', 'doublecircle', 'square']);
+/** Shapes Graphviz draws with no outline. */
+const BARE_SHAPES = new Set(['plaintext', 'plain', 'none']);
 
 /** Whether Graphviz draws a node with equal width and height: a shape that always is, or `regular` set true. */
 function isRegular(shape: string, attrs: Attrs): boolean {
@@ -92,12 +94,15 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   const rings = numberAttr(r, attrs, 'peripheries');
   let outline: Outline | null = known ? named : outlineOf(shape, styles, rings);
   if ((rings ?? ringsOf(shape)) !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
+  const bare = BARE_SHAPES.has(shape.toLowerCase());
   if (outline === null) {
-    r.warnings.list('DOT shapes read as rectangles', shape);
+    if (!bare) r.warnings.list('DOT shapes read as rectangles', shape);
     outline = 'rect';
   }
   const point = shape.toLowerCase() === 'point';
-  const colors = nodeColors(r, attrs, point ? [...styles, 'filled'] : styles, point ? 'black' : 'lightgrey');
+  const drawn = nodeColors(r, attrs, point ? [...styles, 'filled'] : styles, point ? 'black' : 'lightgrey');
+  // Graphviz draws a bare shape's text alone, filled only when its style says so.
+  const colors = bare && !known ? { fill: 'transparent', ...drawn, stroke: 'transparent' } : drawn;
   // Graphviz holds a node's size to at least 0.01in.
   let width = atLeast(numberAttr(r, attrs, 'width'), 0.01);
   let height = atLeast(numberAttr(r, attrs, 'height'), 0.01);

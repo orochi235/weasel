@@ -109,6 +109,15 @@ describe('reading DOT', () => {
     expect(readDot('graph g { a [shape=star]; b [shape=box3d] }').warnings).toContain('DOT shapes read as rectangles: star.');
   });
 
+  it('reads plaintext, plain and none shapes as bare text, filled only when styled so', () => {
+    const { document, warnings } = readDot('graph { a [shape=plaintext]; b [shape=none]; c [shape=plain, style=filled, fillcolor=red] }');
+    const colors = asGraph(document.pages[0]!).data.nodes.map((n) => n.colors);
+    expect(colors).toEqual([
+      { fill: 'transparent', stroke: 'transparent' }, { fill: 'transparent', stroke: 'transparent' }, { fill: 'red', stroke: 'transparent' },
+    ]);
+    expect(warnings.some((w) => w.startsWith('DOT shapes read as rectangles'))).toBe(false);
+  });
+
   it('reads HTML labels as their text', () => {
     expect(node(page(fixture('shapes.dot')).data, 'html').lines).toEqual(['Bold', 'and & more']);
   });
