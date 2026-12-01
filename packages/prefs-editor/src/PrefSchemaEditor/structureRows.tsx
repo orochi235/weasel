@@ -27,6 +27,8 @@ export const nodeLabel = (name: string, key: string): ReactNode => (name ? <>{na
 
 /** A leaf's label, in the plain weight where a group's is bolder. */
 export const leafLabel = (label: ReactNode): ReactNode => <span className={s.treeLeaf}>{label}</span>;
+/** The badge a leaf row carries in every tree: its value type where it names one, else its kind. */
+export const leafBadge = (leaf: PrefLeaf): ReactNode => <PrefKindBadge kind={leaf.type ?? leaf.kind} />;
 
 const countBadge = (n: number) => <Badge size="xs" emphasis="low" variant="subtle" className={s.treeCount}>{n}</Badge>;
 
@@ -64,7 +66,7 @@ export function toTreeNodes(node: SchemaNode, path: string | null, changed: Read
       trailing: grouping
         // Its glyph says how a grouping is drawn, so it carries no badge to say it again.
         ? <>{mark?.(p)}{countBadge(leafCount([child], actions))}</>
-        : <>{mark?.(p)}<PrefKindBadge kind={(child as PrefLeaf).type ?? (child as PrefLeaf).kind} /></>,
+        : <>{mark?.(p)}{leafBadge(child as PrefLeaf)}</>,
       ...(kids ? { children: toTreeNodes(child, p, changed, mark, over, actions) } : {}),
       ...(run ? { children: run } : {}),
     }, { text: [name, key], tags: drawn?.tags ?? child.tags });
