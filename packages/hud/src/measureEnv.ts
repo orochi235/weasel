@@ -17,7 +17,7 @@ export function hudMeasureEnv(
   return {
     token(name) {
       const raw = (overrides && getOwn(overrides, name)) ?? getOwn(tokens, name);
-      return raw !== undefined && raw.includes('var(') ? expandVars(raw, tokens) : raw;
+      return raw !== undefined && raw.includes('var(') ? expandVars(raw, overrides ? { ...tokens, ...overrides } : tokens) : raw;
     },
     text: (text, spec) => ({ width: textWidth(text, spec.size, family), ...lineExtent(family, spec.size) }),
   };
