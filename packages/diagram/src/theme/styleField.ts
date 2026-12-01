@@ -10,3 +10,7 @@ export type FontField = 'size';
 /** A part of a shape's or connector's outline the author can set by hand, which a theme then leaves
  *  alone: its width and its dash. */
 export type LineField = 'width' | 'dash';
+
+/** A body's header color the author can set by hand, which a theme then leaves alone: its band
+ *  (`header`) and its text (`headerText`). */
+export type BandField = 'header' | 'headerText';

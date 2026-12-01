@@ -1,21 +1,26 @@
 /** Which of a data item's own colors `diagramScene` lists in its trait's `ownStyle`. */
 import type { Row } from './body';
 import type { EdgeStyle, NodeStyle } from './dataTypes';
-import type { LineField, StyleField } from './theme/styleField';
+import type { BandField, LineField, StyleField } from './theme/styleField';
 import type { DiagramNode } from './types';
 
 const NODE_FIELDS: readonly StyleField[] = ['fill', 'stroke', 'text'];
+const BAND_FIELDS: readonly BandField[] = ['header', 'headerText'];
 
 const ownLineOf = (width: unknown, dash: unknown): { ownLine?: LineField[] } => {
   const line: LineField[] = [...(width !== undefined ? ['width' as const] : []), ...(dash !== undefined ? ['dash' as const] : [])];
   return line.length > 0 ? { ownLine: line } : {};
 };
 
-/** The `ownStyle` and `ownLine` a node, container, or lane given `colors` carries: `{}` when it sets
- *  no color and no outline. */
-export function ownNodeStyle(colors: Partial<NodeStyle> | undefined): { ownStyle?: StyleField[]; ownLine?: LineField[] } {
+/** The `ownStyle`, `ownBand`, and `ownLine` a node, container, or lane given `colors` carries: `{}`
+ *  when it sets no color and no outline. */
+export function ownNodeStyle(colors: Partial<NodeStyle> | undefined): { ownStyle?: StyleField[]; ownBand?: BandField[]; ownLine?: LineField[] } {
   const own = NODE_FIELDS.filter((f) => colors?.[f] !== undefined);
-  return { ...(own.length > 0 ? { ownStyle: own } : {}), ...ownLineOf(colors?.strokeWidth, colors?.dash) };
+  const band = BAND_FIELDS.filter((f) => colors?.[f] !== undefined);
+  return {
+    ...(own.length > 0 ? { ownStyle: own } : {}), ...(band.length > 0 ? { ownBand: band } : {}),
+    ...ownLineOf(colors?.strokeWidth, colors?.dash),
+  };
 }
 
 /** The `ownStyle` an edge given `colors` carries, its stroke as `stroke` and its label as `text`, and
