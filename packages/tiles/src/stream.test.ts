@@ -80,6 +80,22 @@ describe('TileStream', () => {
   });
 });
 
+describe('TileStream views a fixed level cannot serve', () => {
+  it('falls back to a coarser level for a view that would want more than maxHeld tiles', () => {
+    const { stream, started } = setup(4, 64);
+    const far: PlaneTileView = { box: [0, 0, 1e6, 1e6], pxPerUnit: 1e-4 };
+    const fine = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme, level: 4, maxConcurrent: 4, maxHeld: 64, load: () => new Promise(() => {}), release: () => {},
+    });
+    expect(() => fine.update(far)).not.toThrow();
+    expect(fine.waiting + fine.inFlight).toBeLessThanOrEqual(64);
+    expect(fine.waiting + fine.inFlight).toBeGreaterThan(0);
+    expect(() => fine.update({ box: [1e18, 1e18, 1e18 + 300, 1e18 + 200], pxPerUnit: 1 })).not.toThrow();
+    stream.update(view(0, 0));
+    expect(started.every((id) => id.startsWith('0/'))).toBe(true);
+  });
+});
+
 describe('TileStream.dispose', () => {
   it('releases every payload when one release throws', async () => {
     const released: string[] = [];
