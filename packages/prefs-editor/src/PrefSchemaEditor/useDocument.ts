@@ -61,13 +61,7 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
       rebuildOp: (name, args) => (name === SWAP ? swapOp((args as Swap<V>).before, (args as Swap<V>).after, hand) : null),
     }),
   );
-  useSyncExternalStore(history.subscribe, history.getVersion);
-  useEffect(() => {
-    if (same(value, emitted.current)) return;
-    emitted.current = value;
-    history.clear();
-  }, [value, history, same]);
-
+  useSyncExternalStore(history.subscribe, history.getVersion, history.getVersion);
   // The draft follows every step, with the steps around it; back at the baseline there is nothing to keep.
   const [draftSavedAt, setDraftSavedAt] = useState(() => opened?.savedAt ?? null);
   const keep = () => {
@@ -77,6 +71,14 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
     else codec.saveDraft(draftKey, emitted.current, base, history.serialize(), savedAt, draftStorage);
     setDraftSavedAt(savedAt);
   };
+  useEffect(() => {
+    if (same(value, emitted.current)) return;
+    emitted.current = value;
+    history.clear();
+    // The draft follows the host's value too, or the next editor would open the edits just dropped.
+    keep();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new value from the host is the only thing that sets this off
+  }, [value, history, same]);
   useEffect(() => {
     if (!opened || draftKey === undefined) return;
     hand(opened.value);

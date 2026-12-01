@@ -5,7 +5,7 @@ import {
   kindChoices, leafOf, nodeAt, parentPath, type PrefTypes, type SchemaNode, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
 import type { NewNode } from './AddNodeDialog';
-import type { PaletteLanding } from './usePaletteDrop';
+import { ancestorsOf, type PaletteLanding } from './usePaletteDrop';
 
 /** Where an add lands: inside the lead if it holds children, else after it. */
 function addTargetOf(schema: SchemaRoot, lead: string | null): { parent: string | null; index?: number } {
@@ -44,7 +44,7 @@ export function useNodeAdder(schema: SchemaRoot, lead: string | null, pageless: 
     setAdding(null);
     const { parent, index } = target;
     landing.onChange(addNode(schema, parent, key, node, index));
-    if (parent !== null) landing.onExpandedChange((e) => new Set(e).add(parent));
+    if (parent !== null) landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(parent), parent]));
     landing.onSelect([joinPath(parent, key)]);
   };
   return {

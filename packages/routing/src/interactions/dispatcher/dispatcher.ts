@@ -42,7 +42,7 @@ import type { CancelAllOptions, Dispatcher, DispatcherContext } from './dispatch
 import { isUiGestureId } from './gestureIds';
 
 export type {
-  Dispatcher, DispatcherContext, KeyReach, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate, UiOngoingControl,
+  CancelAllOptions, Dispatcher, DispatcherContext, KeyReach, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate, UiOngoingControl,
 } from './dispatcherApi';
 export { createDispatchTrace, createTraceRing } from './dispatchTrace';
 export type { DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing } from './dispatchTrace';
