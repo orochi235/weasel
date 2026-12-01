@@ -130,9 +130,9 @@ export function ResolutionWidget({
   ];
   const target = targetOptions.some((o) => o.value === pickedTarget) ? pickedTarget : DEFAULT_TARGET;
 
-  // `wheel` and `key` events carry no target for the matcher to read, so the
-  // picker would be a control with no effect.
-  const targetApplies = gesture !== 'wheel' && gesture !== 'key';
+  // A `key` event carries no target for the matcher to read, so the picker
+  // would be a control with no effect.
+  const targetApplies = gesture !== 'key';
 
   const candidates = useMemo(() => {
     const dispatcher = createDispatcher();

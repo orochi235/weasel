@@ -103,10 +103,10 @@ export function synthesizeInput(input: ResolutionInput): InputEvent {
     }
 
     case 'wheel': {
-      // Wheel specs never match on target; the picker's target selection is
-      // inert for this gesture. `up` is a negative deltaY, as the matcher reads it.
+      // `up` is a negative deltaY, as the matcher reads it.
       const deltaY = input.direction === 'up' ? -1 : 1;
-      return { kind: 'wheel', ...mods, deltaX: 0, deltaY, clientX: 0, clientY: 0 };
+      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
+      return { kind: 'wheel', ...mods, deltaX: 0, deltaY, clientX: 0, clientY: 0, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'click': {

@@ -80,6 +80,14 @@ describe('synthesizeInput', () => {
     expect(matchSpec(e, spec, false)).toBe(true);
   });
 
+  it('gives a wheel its target, so a target-gated wheel binding can match', () => {
+    const onEmpty = synthesizeInput({ gesture: 'wheel', target: 'empty', mods: {} });
+    expect(matchSpec(onEmpty, { kind: 'wheel', target: 'empty' } as GestureSpec, false)).toBe(true);
+    expect(matchSpec(onEmpty, { kind: 'wheel', target: 'affordance:hud' } as GestureSpec, false)).toBe(false);
+    const onHud = synthesizeInput({ gesture: 'wheel', target: 'affordance:hud', mods: {} });
+    expect(matchSpec(onHud, { kind: 'wheel', target: 'affordance:hud' } as GestureSpec, false)).toBe(true);
+  });
+
   it('scrolls the way the picked wheel direction says, so a directional wheel binding can match', () => {
     const up: GestureSpec = { kind: 'wheel', direction: 'up' };
     const down: GestureSpec = { kind: 'wheel', direction: 'down' };
