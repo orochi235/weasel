@@ -144,7 +144,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.1",
-    "@msb235/alpo": "0.4.0",
+    "@msb235/alpo": "0.4.1",
     "@playwright/test": "^1.65.0",
     "@resvg/resvg-js": "2.6.2",
     "@testing-library/dom": "^10.4.0",
