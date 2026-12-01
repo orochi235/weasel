@@ -126,9 +126,15 @@ export class TilePyramid<K, V, P> {
     const ring = wanted.filter((w) => w.ring).map((w) => w.key);
     this.cache.pinFloor(floor.map((k) => scheme.idOf(k)));
 
-    // Room the byte bound leaves past the screen, its stand-ins and the floor: tiles baked past it
-    // would be evicted before they were used, and baked again.
-    const room = per === undefined ? Infinity : Math.max(0, Math.floor(this.cache.maxBytes / per) - (2 * n + floor.length));
+    // Room the byte bound leaves past the screen, its stand-ins and the floor, and past what is held
+    // and what the screen and floor still need: tiles baked past it would be evicted before they were
+    // used, and baked again. Without `bytesPerTile`, a held tile's mean size stands in for it.
+    const max = this.cache.maxBytes;
+    const reserved = per === undefined ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length));
+    const size = per ?? (this.cache.count > 0 ? this.cache.bytes / this.cache.count : undefined);
+    const room = (missing: number): number => (size === undefined || !Number.isFinite(max)
+      ? reserved
+      : Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes) / size) - missing)));
     const { order, waiting } = this.bakeOrder(floor, onScreen, ring, level, view, frame, room);
     let baked = 0, unfinished = 0;
     const start = budget.clock();
@@ -219,19 +225,23 @@ export class TilePyramid<K, V, P> {
     return t.dirtiedAt < frame - 1 ? 'stale' : 'waiting';
   }
 
-  /** Floor, then what is missing on screen, then what is stale there, then the first `room` of the
-   *  level above and the ring; and how many stale tiles wait out their hold before they can join it. */
-  private bakeOrder(floor: readonly K[], onScreen: readonly K[], ring: readonly K[], level: number, view: V, frame: number, room: number): { order: K[]; waiting: number } {
+  /** Floor, then what is missing on screen, then what is stale there, then up to `room` of the level
+   *  above and the ring that need a bake; and how many stale tiles wait out their hold before they can join it. */
+  private bakeOrder(
+    floor: readonly K[], onScreen: readonly K[], ring: readonly K[], level: number, view: V, frame: number,
+    room: (missing: number) => number,
+  ): { order: K[]; waiting: number } {
     const { scheme } = this.opts;
     const seen = new Set<string>();
     const out: K[] = [];
-    let waiting = 0;
+    let waiting = 0, missing = 0;
     const take = (k: K, want: 'missing' | 'stale' | 'either') => {
       const id = scheme.idOf(k);
       if (seen.has(id)) return;
       const need = this.needs(k, frame);
       if (need === null || (want !== 'either' && (need === 'missing') !== (want === 'missing'))) return;
       seen.add(id);
+      if (need === 'missing') missing++;
       if (need === 'waiting') waiting++;
       else out.push(k);
     };
@@ -239,7 +249,13 @@ export class TilePyramid<K, V, P> {
     for (const k of onScreen) take(k, 'missing');
     for (const k of onScreen) take(k, 'stale');
     const extra = [...scheme.wanted(view, level - 1).filter((w) => !w.ring).map((w) => w.key), ...ring];
-    for (const k of extra.slice(0, room)) take(k, 'either');
+    // A tile already held costs no room.
+    const left = room(missing);
+    const before = out.length + waiting;
+    for (const k of extra) {
+      if (out.length + waiting - before >= left) break;
+      take(k, 'either');
+    }
     return { order: out, waiting };
   }
 

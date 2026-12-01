@@ -239,6 +239,44 @@ describe('TilePyramid partial bakes', () => {
   });
 });
 
+describe('TilePyramid prefetch room', () => {
+  it('spends the room on the ring once the level above is held', () => {
+    const v: PlaneTileView = { box: [0, 0, 1000, 1000], pxPerUnit: 1, ring: 1 };
+    const level = scheme.levelFor(v, undefined);
+    const shown = (z: number) => scheme.wanted(v, z).filter((w) => !w.ring);
+    const n = shown(level).length, above = shown(level - 1).length;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
+      scheme, bytesOf: () => TILE_BYTES, release: () => {}, floor: () => [], fadeMs: 0,
+      bytesPerTile: TILE_BYTES, maxBytes: (2 * n + above) * TILE_BYTES,
+    });
+    pyramid.run(v, 0, () => ({}), { ...budget, tiles: 100 });
+    const asked: PlaneTileKey[] = [];
+    pyramid.run(v, 1, (k) => { asked.push(k); return {}; }, { ...budget, tiles: 100 });
+    const ring = new Set(scheme.wanted(v, level).filter((w) => w.ring).map((w) => scheme.idOf(w.key)));
+    expect(asked.some((k) => ring.has(scheme.idOf(k)))).toBe(true);
+  });
+});
+
+describe('TilePyramid prefetch without bytesPerTile', () => {
+  it('settles a still view with nothing pending and nothing rebaked', () => {
+    const v = view(0, 0, 1);
+    const z = scheme.levelFor(v, undefined);
+    const onScreen = scheme.wanted(v, z).filter((w) => !w.ring).length;
+    let made = 0;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
+      scheme, bytesOf: () => TILE_BYTES, release: () => {}, floor: () => planeFloor(scheme, TILE, BOUNDS), fadeMs: 0,
+      minCount: 16, maxBytes: (onScreen + 4) * TILE_BYTES,
+    });
+    const bake = () => { made++; return {}; };
+    let last = pyramid.run(v, 0, bake, { ...budget, tiles: 3 });
+    for (let f = 1; f < 60; f++) last = pyramid.run(v, f, bake, { ...budget, tiles: 3 });
+    expect(last.pending).toBe(0);
+    const before = made;
+    pyramid.run(v, 60, bake, { ...budget, tiles: 3 });
+    expect(made).toBe(before);
+  });
+});
+
 describe('TilePyramid clear', () => {
   it('holds a bake asked before a clear as stale when it arrives after it', () => {
     const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
