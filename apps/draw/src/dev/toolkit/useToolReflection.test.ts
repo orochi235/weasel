@@ -42,6 +42,18 @@ describe('useToolReflection', () => {
     expect(result.current.shortcuts).toEqual(shortcuts);
   });
 
+  it('serves a new tool object when only a function or its eligibility changed', () => {
+    const withTarget = (kindOf: () => boolean): ToolsApi => ({
+      registry: { rect: { id: 'rect', bindings: [{ spec: { kind: 'drag', target: { kindOf } }, actionId: 'insert' }] } },
+      ambient: [], active: 'rect', routed: 'rect',
+    }) as unknown as ToolsApi;
+    const second = () => false;
+    const { result } = renderHook(() => useToolReflection());
+    act(() => result.current.onToolsCreated(withTarget(() => true)));
+    act(() => result.current.onToolsCreated(withTarget(second)));
+    expect((result.current.tools[0]!.bindings![0]!.spec as unknown as { target: { kindOf: unknown } }).target.kindOf).toBe(second);
+  });
+
   it('serves the new bindings when a tool keeps its id but rebinds', () => {
     const bound = (kind: string): ToolsApi => ({
       registry: { rect: { id: 'rect', bindings: [{ spec: { kind }, actionId: 'insert' }] } },

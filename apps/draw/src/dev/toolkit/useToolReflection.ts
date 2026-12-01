@@ -87,6 +87,8 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
   // `useTools` rebuilds the api literal each render, so track what it declares rather than
   // its identity, and the routed tool apart, so we don't spin in a render loop.
   const toolsRef = useRef<ToolsApi | null>(null);
+  const lastToolsRef = useRef<readonly Tool[]>([]);
+  const generationRef = useRef(0);
   const [toolsSig, setToolsSig] = useState<string>('');
   const [activeToolId, setActiveToolId] = useState<string>('');
   const [heldToolId, setHeldToolId] = useState<string>('');
@@ -94,7 +96,15 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
     toolsRef.current = api;
     setActiveToolId(api.active ?? '');
     setHeldToolId(api.hotkeyEngaged ?? '');
-    const sig = toolSetSignature(api);
+    // The signature cannot see a function or eligibility change, but `useTools` keeps a tool's object
+    // while it is unchanged, so a new object is a new tool.
+    const tools = slottedTools(api).map(({ tool }) => tool);
+    const last = lastToolsRef.current;
+    if (tools.length !== last.length || tools.some((t, i) => t !== last[i])) {
+      lastToolsRef.current = tools;
+      generationRef.current += 1;
+    }
+    const sig = `${generationRef.current}:${toolSetSignature(api)}`;
     setToolsSig((prev) => (prev === sig ? prev : sig));
   };
 
