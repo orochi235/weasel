@@ -2,7 +2,7 @@ import type { Hud } from './hud';
 import type { HudHost } from './host';
 import { recordHudOn } from './loupe/loupeRoutes';
 import type { CanvasExtensionApi, RenderLayer, LayerHit, View } from '@weasel-js/core';
-import { clientToCanvas, viewToTransform } from '@weasel-js/core';
+import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
 import {
   DEFAULT_FONT_FAMILY,
@@ -147,7 +147,7 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): 
   };
 
   const detachLayer = api.registerLayer(layer);
-  const detachFocus = api.element ? wireFocus(api.element, hud, hitAt) : () => {};
+  const detachFocus = api.element ? wireFocus(api.element, hud, (cx, cy) => hitAt(...clientToHud(api, cx, cy))) : () => {};
 
   hud.bind(canvasHost(api));
 
@@ -172,9 +172,7 @@ function canvasHost(api: CanvasExtensionApi): HudHost {
     requestRedraw: api.requestRedraw,
     subscribeFrame: api.subscribeFrame,
     toCanvas: (client) => {
-      const element = api.element;
-      if (!element) return { x: client.x, y: client.y };
-      const [x, y] = clientToCanvas(element, client.x, client.y);
+      const [x, y] = clientToHud(api, client.x, client.y);
       return { x, y };
     },
     size: () => {
@@ -182,4 +180,11 @@ function canvasHost(api: CanvasExtensionApi): HudHost {
       return { width, height };
     },
   };
+}
+
+/** A client point in the HUD's space, through the canvas's own `clientToWorld` (and any override it was given) and
+ *  its view, as the layer's hit-test maps it. */
+function clientToHud(api: CanvasExtensionApi, clientX: number, clientY: number): [number, number] {
+  const [wx, wy] = api.clientToWorld(clientX, clientY);
+  return worldToScreen(wx, wy, viewToTransform(api.getView()));
 }

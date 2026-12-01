@@ -1,5 +1,4 @@
 import type { Hud } from './hud';
-import { clientToCanvas } from '@weasel-js/core';
 import { claimsOf, isFocusable, type HudKeyEvent, type Widget } from './widget';
 import { hideVisually, mirrorFocusedTree } from './accessibleMirror';
 import { wireTextInput } from './textInputHost';
@@ -23,10 +22,10 @@ function keyEvent(e: KeyboardEvent, type: HudKeyEvent['type']): HudKeyEvent {
 export function wireFocus(
   element: HTMLElement,
   hud: Hud,
-  hitAt: (sx: number, sy: number) => Widget | null,
+  hitAtClient: (clientX: number, clientY: number) => Widget | null,
 ): () => void {
   const onPointerDown = (e: PointerEvent) => {
-    const hit = hitAt(...clientToCanvas(element, e.clientX, e.clientY));
+    const hit = hitAtClient(e.clientX, e.clientY);
     // A widget that does not claim `pointer` lets the press through to the
     // scene, so it takes no focus from it either.
     const takes = hit !== null && claimsOf(hit).includes('pointer') && isFocusable(hit);
