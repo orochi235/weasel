@@ -70,11 +70,12 @@ function readPairKerning(bytes: ArrayBuffer): PairKerning | null {
   if (kernLookups.size === 0) return null;
 
   const subtablesOf = new Map<number, number[]>();
+  const subtablesAt = new Map<number, number[]>();
   const lookupSets: number[][][] = [];
   for (const indexes of lookupIndexSets(v, gpos, kernLookups, spend)) {
     const set: number[][] = [];
     for (const index of indexes) {
-      if (!subtablesOf.has(index)) subtablesOf.set(index, pairSubtables(v, lookupList, index));
+      if (!subtablesOf.has(index)) subtablesOf.set(index, pairSubtables(v, lookupList, index, subtablesAt, spend));
       const subtables = subtablesOf.get(index)!;
       if (subtables.length > 0) set.push(subtables);
     }
@@ -180,14 +181,23 @@ function workBudget(bytes: number): (steps: number) => void {
   };
 }
 
-/** The PairPos subtables of lookup `index`, extensions unwrapped. */
-function pairSubtables(v: DataView, lookupList: number, index: number): number[] {
-  const subtables: number[] = [];
+/**
+ * The PairPos subtables of lookup `index`, extensions unwrapped. Indexes sharing one lookup share its walk, kept in
+ * `walked` by the lookup's offset, and each walk is charged to `spend`.
+ */
+function pairSubtables(
+  v: DataView, lookupList: number, index: number, walked: Map<number, number[]>, spend: (steps: number) => void,
+): number[] {
+  let subtables: number[] = [];
   inRange(() => {
     if (index >= v.getUint16(lookupList)) return;
     const lookup = lookupList + v.getUint16(lookupList + 2 + index * 2);
+    const known = walked.get(lookup);
+    if (known) { subtables = known; return; }
+    walked.set(lookup, subtables);
     const type = v.getUint16(lookup);
     const count = v.getUint16(lookup + 4);
+    spend(count);
     for (let j = 0; j < count; j++) {
       let sub = lookup + v.getUint16(lookup + 6 + j * 2);
       let subType = type;
