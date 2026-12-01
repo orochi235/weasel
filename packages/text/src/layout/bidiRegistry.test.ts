@@ -135,6 +135,14 @@ describe('layoutRuns — an omitted direction is the paragraph\'s own', () => {
     expect(leftmost(out, 1)).toBe(0);
   });
 
+  it('sets a blank line on the edge of the text around it', () => {
+    registerBidi(bidi);
+    const between = layoutRuns([RUN(`${HEBREW}\n\n${HEBREW}`)], start);
+    expect(between.lines[1].x0).toBeCloseTo(between.lines[0].x1, 10);
+    const leading = layoutRuns([RUN(`\n${HEBREW}`)], start);
+    expect(leading.lines[0].x0).toBeCloseTo(leading.lines[1].x1, 10);
+  });
+
   it('puts `end` on the other edge', () => {
     registerBidi(bidi);
     expect(leftmost(layoutRuns([RUN(HEBREW)], { ...OPTS, align: 'end' }))).toBe(0);
