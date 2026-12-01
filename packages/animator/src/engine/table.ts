@@ -246,24 +246,36 @@ export function createTable(host: TableHost): Table {
       remove(a);
       fireCompletion(a.id);
     },
-    cancelAll(cleared) {
-      const retired: ActiveAnimation[] = [];
-      // Over the table as it stands: one an earlier `onCancel` retired is not canceled twice. A
-      // throw from one, a target's setter, cancels the rest all the same and goes on after.
-      const [threw, thrown] = attempt(() => each(animations.values(), (a) => {
-        if (retiring.has(a.id)) return;
-        retiring.add(a.id);
-        retired.push(a);
-        try { a.onCancel?.(); } finally { codec.stop(a.id); }
-      }));
-      roster.clear();
-      for (const a of retired) retiring.delete(a.id);
-      cleared();
-      for (const a of retired) fireCompletion(a.id);
-      // One reported ended already, from an `onDone` that called this, was not canceled.
-      if (hub.watched) for (const a of retired) if (!a.ended) hub.emit({ type: 'cancel', animation: infoOf(a) });
-      if (threw) throw thrown;
-    },
+    cancelAll: (cleared) => cancelEvery({ animations, retiring, codec, hub, clear: roster.clear, fireCompletion }, cleared),
     watchCompletion,
   };
+}
+
+interface CancelEveryParts {
+  animations: Map<number, ActiveAnimation>;
+  retiring: Set<number>;
+  codec: TableHost['codec'];
+  hub: TableHost['hub'];
+  clear: () => void;
+  fireCompletion: (id: number) => void;
+}
+
+/** {@link Table.cancelAll}: every animation on the table canceled, `cleared` run once none is left. */
+function cancelEvery({ animations, retiring, codec, hub, clear, fireCompletion }: CancelEveryParts, cleared: () => void): void {
+  const retired: ActiveAnimation[] = [];
+  // Over the table as it stands: one an earlier `onCancel` retired is not canceled twice. A
+  // throw from one, a target's setter, cancels the rest all the same and goes on after.
+  const [threw, thrown] = attempt(() => each(animations.values(), (a) => {
+    if (retiring.has(a.id)) return;
+    retiring.add(a.id);
+    retired.push(a);
+    try { a.onCancel?.(); } finally { codec.stop(a.id); }
+  }));
+  clear();
+  for (const a of retired) retiring.delete(a.id);
+  cleared();
+  for (const a of retired) fireCompletion(a.id);
+  // One reported ended already, from an `onDone` that called this, was not canceled.
+  if (hub.watched) for (const a of retired) if (!a.ended) hub.emit({ type: 'cancel', animation: infoOf(a) });
+  if (threw) throw thrown;
 }
