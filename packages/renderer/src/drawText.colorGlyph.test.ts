@@ -105,7 +105,7 @@ describe('drawText — an emoji', () => {
     const upload = calls.find((c) => c.name === 'texImage2D' && c.args[3] === 1024 && c.args[2] === gl.RGBA)!;
     expect(upload.args.slice(2, 8)).toEqual([gl.RGBA, 1024, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE]);
     expect(ctx.textureCache.has(colorPageTextureId(0))).toBe(true);
-    const page = calls.slice(0, calls.indexOf(upload)).findLast((c) => c.name === 'bindTexture')!;
+    const page = calls.slice(0, calls.indexOf(upload)).reverse().find((c) => c.name === 'bindTexture')!;
     expect(page).toBeDefined();
     const draw = calls.findIndex((c) => c.name === 'drawElements');
     const bound = calls.slice(0, draw).filter((c) => c.name === 'bindTexture' && c.args[1] === page.args[1]);
