@@ -443,6 +443,15 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   the shared value lives, how undo records an edit to it, and which panel shows it (2026-11-16). Closes when two
   trials in one workspace can declare a shared param and an edit in either reaches both.
 
+- **(P3) [agent] A lab reloads under you on every edit vite can't hot-swap.** An edit to an instrument file
+  (which exports more than components, so React can't refresh it) makes vite send `full-reload`, and the trial's
+  clock and view reset mid-look. Wanted: a `@weasel-js/labkit/vite` plugin that wraps the client environment's
+  `hot.send` to turn `full-reload` into a custom `lab:stale` event, leaving CSS and component hot updates alone,
+  and `<Lab>` in dev showing one sticky toast (fixed `id`) reading "New version available" with a **Reload**
+  button. `ToastOptions` has no action today, so it needs a public `action: { label, onPress }`. A server restart
+  still reloads: vite's client calls `location.reload()` after reconnecting, with no hook to stop it (2026-12-01).
+  Closes when an edit to an instrument file in a lab shows the toast and the page stays put until Reload.
+
 - **(P2) [maintainer] labkit's `DragDropCapability.pickUp` is declared and never called.** Its doc promises
   dragging an existing item back out of the canvas, but nothing in labkit reads it, and its `HitResult` argument
   has no producer: a trial's canvas dispatcher (`CameraInput`) mounts no `affordanceAt` or `classifyTarget`, so
