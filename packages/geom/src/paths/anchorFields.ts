@@ -86,20 +86,22 @@ export function writeAnchorField(
     for (const [flat, d] of deltas) translateAnchorBy(set, flat, d.x, d.y);
     return true;
   }
-  let changed = false;
   const side = field.startsWith('in') ? 'in' : 'out';
+  // Every target is read before any handle moves: under `syms` one anchor's move also moves its images.
+  const targets = new Map<number, Point>();
   for (const flat of new Set(flatIndexes)) {
     const a = anchorAt(set, flat);
     if (!a) continue;
     const h = handleOf(a, side);
     if (!h) continue;
     const to = handleTarget(a, h, field.slice(side.length) as 'X' | 'Y' | 'Angle' | 'Length', entry);
-    if (to.x === h.x && to.y === h.y) continue;
+    if (to.x !== h.x || to.y !== h.y) targets.set(flat, to);
+  }
+  for (const [flat, to] of targets) {
     if (syms.length > 0) moveHandleSymmetric(set, flat, side, to.x, to.y, false, syms);
     else moveHandleTo(set, flat, side, to.x, to.y, false);
-    changed = true;
   }
-  return changed;
+  return targets.size > 0;
 }
 
 type Point = { x: number; y: number };

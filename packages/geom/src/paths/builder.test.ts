@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { worldCoords } from './pathOrigin';
-import { PathBuilder, asPolygonPath, polygonFromPoints, polylineFromPoints, rectPath } from './builder';
+import { PathBuilder, asPolygonPath, polygonFromPoints, polylineFromPoints, rectPath, regularPolygonPath, starPath } from './builder';
 import { withCorner } from './cornerSpec';
 import type { PolygonPath } from '../path';
 import { countPathAnchors } from './anchors';
@@ -88,5 +88,13 @@ describe('asPolygonPath', () => {
   it('hands a polygon back as it is', () => {
     const p = polygonFromPoints([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }]);
     expect(asPolygonPath(p)).toBe(p);
+  });
+});
+
+describe('regularPolygonPath and starPath', () => {
+  it('throw on a count that is not a whole number at least the least shape', () => {
+    for (const n of [Infinity, NaN, 2.5, 2]) expect(() => regularPolygonPath({ x: 0, y: 0 }, 10, n)).toThrow(RangeError);
+    for (const n of [Infinity, NaN, 1.5, 1]) expect(() => starPath({ x: 0, y: 0 }, 10, n)).toThrow(RangeError);
+    expect(regularPolygonPath({ x: 0, y: 0 }, 10, 3).commands).toHaveLength(4);
   });
 });

@@ -44,6 +44,14 @@ describe('restoreCorners', () => {
     expect(anchorCount(back)).toBe(3);
   });
 
+  it("keeps a spec held on a closed contour's closing anchor", () => {
+    const source = withCorners('M0 0 L10 0 L10 10 L0 10 Z', { 1: BEVEL });
+    // The bevel drawn at (10, 0), and a closing line onto (0, 0) whose end holds that corner's spec.
+    const drawn = withCorners('M0 0 L8 0 L10 2 L10 10 L0 10 L0 0 Z', { 5: ROUND });
+    const back = restoreCorners(drawn, cornerTraces(source));
+    expect(cornersByPoint(back)).toEqual({ '10,0': BEVEL, '0,0': ROUND });
+  });
+
   it('leaves a corner expanded when its cut is no longer drawn', () => {
     const source = withCorners('M0 0 L10 0 L10 10', { 1: ROUND });
     const other = withCorners('M0 0 L10 0 L10 10', { 1: { shape: 'round', radius: 4 } });

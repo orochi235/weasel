@@ -47,12 +47,12 @@ export function anchorCount(set: AnchorSet): number {
   return n;
 }
 
-/** Flat index → `(sub, idx)`. Returns null when out of range. */
+/** Flat index → `(sub, idx)`. Returns null when out of range or not a whole number. */
 export function locateAnchor(
   set: AnchorSet,
   flatIndex: number,
 ): { sub: number; idx: number } | null {
-  if (flatIndex < 0) return null;
+  if (!Number.isInteger(flatIndex) || flatIndex < 0) return null;
   let remaining = flatIndex;
   for (let sub = 0; sub < set.anchors.length; sub++) {
     const len = set.anchors[sub].length;
@@ -62,10 +62,10 @@ export function locateAnchor(
   return null;
 }
 
-/** `(sub, idx)` → flat index. Returns -1 when out of range. */
+/** `(sub, idx)` → flat index. Returns -1 when out of range or not whole numbers. */
 export function flatAnchorIndex(set: AnchorSet, sub: number, idx: number): number {
-  if (sub < 0 || sub >= set.anchors.length) return -1;
-  if (idx < 0 || idx >= set.anchors[sub].length) return -1;
+  if (!Number.isInteger(sub) || sub < 0 || sub >= set.anchors.length) return -1;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= set.anchors[sub].length) return -1;
   let base = 0;
   for (let s = 0; s < sub; s++) base += set.anchors[s].length;
   return base + idx;

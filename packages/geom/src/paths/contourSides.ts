@@ -38,7 +38,8 @@ export function windingOf(contours: readonly (readonly CubicSegment[])[], px: nu
  * contour's direction of travel (y down: `[ty, -tx]` for tangent `t`), `-1`
  * when to the left, by which side of it `contours` leaves unfilled under
  * `'nonzero'`. `null` when neither side or both are unfilled, as for a contour
- * inside the fill or one with no area.
+ * inside the fill or one with no area, or when its longest segment has no
+ * tangent at its middle.
  */
 export function outsideSide(contours: readonly (readonly CubicSegment[])[], i: number): 1 | -1 | null {
   const segs = contours[i]!;
@@ -56,6 +57,7 @@ export function outsideSide(contours: readonly (readonly CubicSegment[])[], i: n
   let tx = l.c[6] - l.c[4], ty = l.c[7] - l.c[5];
   if (tx === 0 && ty === 0) { tx = seg.c[6] - seg.c[0]; ty = seg.c[7] - seg.c[1]; }
   const tl = Math.hypot(tx, ty);
+  if (!(tl > 0)) return null;
   const eps = longest * 1e-4;
   const nx = (ty / tl) * eps, ny = (-tx / tl) * eps;
   const right = windingOf(contours, mx + nx, my + ny) === 0;

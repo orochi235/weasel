@@ -27,4 +27,27 @@ describe('offsetCornerTraces', () => {
     expect(trace.anchor.y).toBeCloseTo(52);
     expect(trace.spec.radius).toBeCloseTo(8);
   });
+
+  it('resizes a corner clamped to its short edge from the cut it draws', () => {
+    const narrow = withCorner(
+      new PathBuilder().moveTo(0, 0).lineTo(20, 0).lineTo(20, 100).lineTo(0, 100).close().build(),
+      0, { shape: 'round', radius: 30 },
+    );
+    const [trace] = offsetCornerTraces(narrow, 2);
+    expect(trace.spec.radius).toBeCloseTo(22);
+    expect(trace.end.x).toBeCloseTo(20);
+    expect(trace.end.y).toBeCloseTo(-2);
+  });
+
+  it('keeps its trace exact far from 0', () => {
+    const X = 1e7 + 0.25;
+    const far = withCorner(
+      new PathBuilder().autoOrigin().moveTo(X, X).lineTo(X + 100, X).lineTo(X + 100, X + 100).lineTo(X, X + 100).close().build(),
+      0, { shape: 'round', radius: 10 },
+    );
+    const [trace] = offsetCornerTraces(far, 2);
+    expect(trace.start.x).toBeCloseTo(X - 2, 6);
+    expect(trace.start.y).toBeCloseTo(X + 10, 6);
+    expect(trace.end.x).toBeCloseTo(X + 10, 6);
+  });
 });

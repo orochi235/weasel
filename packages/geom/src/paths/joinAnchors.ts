@@ -122,7 +122,8 @@ export function joinAnchorsAt(set: AnchorSet, flatA: number, flatB: number, opti
 
 /**
  * The two open-subpath ends nearest each other that `accept` allows, on two
- * different subpaths. Null when there are no two such subpaths.
+ * different subpaths, a lone anchor among them. Null when there are no two
+ * such subpaths.
  */
 export function nearestOpenEnds(
   set: AnchorSet,
@@ -130,8 +131,9 @@ export function nearestOpenEnds(
 ): [SubpathEnd, SubpathEnd] | null {
   const ends: { end: SubpathEnd; at: PenAnchor }[] = [];
   set.anchors.forEach((sub, s) => {
-    if (set.closed[s] || sub.length < 2) return;
-    ends.push({ end: { sub: s, end: 'first' }, at: sub[0] });
+    if (set.closed[s] || sub.length === 0) return;
+    // A lone anchor is one end, which `subpathEndAt` calls its last.
+    if (sub.length > 1) ends.push({ end: { sub: s, end: 'first' }, at: sub[0] });
     ends.push({ end: { sub: s, end: 'last' }, at: sub[sub.length - 1] });
   });
   let best: [SubpathEnd, SubpathEnd] | null = null;

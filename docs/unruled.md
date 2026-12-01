@@ -4568,3 +4568,10 @@ Calls the lanes made without a ruling:
 - 2026-11-30 (my call, scour fix 116): a dev server's walk for icon tables stops at the root of the git repository
   holding the app (a `.git` file or directory) when no workspace root comes first, rather than at the app's own
   package root, which would drop the `node_modules` of an enclosing project the app genuinely resolves from.
+
+## Audit scour fix 126 (2026-12-01): geom paths, part one
+
+- 2026-12-01 (the fixer's call): geom's `regularPolygonPath` throws a `RangeError` unless `sides` is a whole number of at
+  least 3, and `starPath` unless `points` is a whole number of at least 2. `Infinity` looped without end; a fraction drew
+  a wedge with a short last edge, and fewer sides a line or nothing. Core's shape generators already round and clamp to
+  3–32 before calling.

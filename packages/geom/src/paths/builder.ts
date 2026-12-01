@@ -250,13 +250,15 @@ export function ellipsePath(
 }
 
 /** Closed regular n-gon centered at `center`, circumscribed by `radius`.
- *  `rotation` is in radians; default 0 puts the first vertex on the +x axis. */
+ *  `rotation` is in radians; default 0 puts the first vertex on the +x axis.
+ *  Throws a `RangeError` unless `sides` is a whole number of at least 3. */
 export function regularPolygonPath(
   center: { x: number; y: number },
   radius: number,
   sides: number,
   rotation = 0,
 ): PolygonPath {
+  requireCount('regularPolygonPath', 'sides', sides, 3);
   const b = new PathBuilder().autoOrigin();
   for (let i = 0; i < sides; i++) {
     const a = rotation + (i / sides) * Math.PI * 2;
@@ -269,7 +271,8 @@ export function regularPolygonPath(
 }
 
 /** Closed n-pointed star centered at `center`, alternating `outerRadius` and
- *  `innerRadius` (default `outerRadius / 2`). `rotation` is in radians. */
+ *  `innerRadius` (default `outerRadius / 2`). `rotation` is in radians.
+ *  Throws a `RangeError` unless `points` is a whole number of at least 2. */
 export function starPath(
   center: { x: number; y: number },
   outerRadius: number,
@@ -277,6 +280,7 @@ export function starPath(
   innerRadius: number = outerRadius / 2,
   rotation = 0,
 ): PolygonPath {
+  requireCount('starPath', 'points', points, 2);
   const b = new PathBuilder().autoOrigin();
   const n = points * 2;
   for (let i = 0; i < n; i++) {
@@ -288,6 +292,10 @@ export function starPath(
   }
   b.close();
   return b.build();
+}
+
+function requireCount(fn: string, name: string, n: number, min: number): void {
+  if (!Number.isInteger(n) || n < min) throw new RangeError(`${fn}: ${name} must be a whole number of at least ${min}, got ${n}`);
 }
 
 /** Open 2-vertex polyline from `a` to `b` — strokeable, not fillable. */

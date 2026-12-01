@@ -12,7 +12,7 @@ import { flatAnchorIndices } from './cornerCarry';
 import { decodeContours, type Contour, type Seg } from './cornerSegments';
 import type { Point } from './cubicMath';
 import type { CornerPiece } from './cornerShape';
-import { compactCorners, withoutCorners, type CornerSpec } from './cornerSpec';
+import { compactCorners, cornerSpecAt, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerCuts } from './corners';
 import { distance, lerpPoint } from '../points2';
 
@@ -252,7 +252,8 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
         span.forEach((k) => used.add(k));
         runs.push(run);
       }
-      const specs = c.anchors.map((_a, k) => result.corners?.[c.first + k] ?? null);
+      const specOf = (flat: number | undefined) => (flat === undefined ? null : cornerSpecAt(result, flat));
+      const specs = c.anchors.map((_a, k) => specOf(c.first + k) ?? (k === 0 ? specOf(c.twin) : null));
       const folded = runs.length > 0 ? foldContour(c, runs, specs, tolerance) : null;
       if (runs.length > 0 && !folded) {
         runs.forEach((r) => rejected.add(r.trace));
