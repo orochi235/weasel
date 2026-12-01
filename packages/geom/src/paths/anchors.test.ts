@@ -84,6 +84,15 @@ describe('pathToAnchors', () => {
 
 
 describe('anchorsToPath', () => {
+  it('measures anchors moved far out from an origin when the path it reshapes has none', () => {
+    const like = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).build();
+    expect(like.origin).toBeUndefined();
+    const far = pathToAnchors(like).anchors.map((sub) => sub.map((a) => ({ x: a.x + 1e7 + 0.25, y: a.y })));
+    const out = anchorsToPath(far, [false], like);
+    expect(out.origin).toBeDefined();
+    expect(pathToAnchors(out).anchors[0].map((a) => a.x)).toEqual([1e7 + 0.25, 1e7 + 10.25, 1e7 + 10.25]);
+  });
+
   it('keeps each corner on its anchor past a closed subpath whose last anchor folds onto its first', () => {
     const bevel = (radius: number) => ({ shape: 'bevel' as const, radius });
     const anchors: PenAnchor[][] = [
