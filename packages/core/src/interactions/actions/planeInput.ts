@@ -34,7 +34,9 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { NodeAtPointDep, SnapDep, ViewApi } from './depSchema';
 import { finiteThroughout } from './finiteFrame';
 import type { SnapBegin } from './snapDep';
-import { multiply, type Affine, type Point } from '@weasel-js/geom';
+import { multiply, type Affine, type Point, type Rect } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
+import { insertPreviewExtent, type InsertPreviewOverlay } from '../../canvas/insertPreviewExtent';
 import type { ImmediateParams } from '@weasel-js/routing';
 
 /** Which scene layer an invocation edits, read once as it starts. `undefined`
@@ -294,16 +296,25 @@ function overlayFromPlane(ov: OngoingOverlay, m: PlaneMap): OngoingOverlay {
       return { ...ov, points: ov.points.map(pt) };
     case 'reason':
       return { ...ov, at: pt(ov.at) };
-    case 'insertPreview':
+    case 'insertPreview': {
+      const lands = ov.lands ?? radialLandsUnder(ov, m);
       return {
         ...ov,
         bounds: rectFromPlane(m, ov.bounds),
-        extras: insertExtrasFromPlane(ov.extras, m),
-        ...(ov.lands ? { lands: rectFromPlane(m, ov.lands) } : {}),
+        extras: insertExtrasFromPlane(ov.shape, ov.extras, m),
+        ...(lands ? { lands: rectFromPlane(m, lands) } : {}),
         ...(ov.anchorPoint ? { anchorPoint: pt(ov.anchorPoint) } : {}),
         ...(ov.copies ? { copies: ov.copies.map((a) => affineFromPlane(m, a)) } : {}),
       };
+    }
   }
+}
+
+/** Where a radial insert drawn in the plane lands, when `m` scales the plane's
+ *  axes apart: one radius cannot carry that, so the preview is fitted to it. */
+function radialLandsUnder(ov: InsertPreviewOverlay, m: PlaneMap): Rect | undefined {
+  if (m.scale.x === m.scale.y || (ov.shape !== 'polygon' && ov.shape !== 'star')) return undefined;
+  return insertPreviewExtent(ov).bounds;
 }
 
 /** `a`, an affine of the plane's world, as the one of the camera's world that
@@ -314,19 +325,27 @@ function affineFromPlane(m: PlaneMap, a: Affine): Affine {
   return multiply(multiply(out, a), into);
 }
 
+/** Which `extras` keys each kit insert shape carries geometry in: points, and radii. */
+const PLANE_EXTRAS: Readonly<Record<string, { points: readonly string[]; radii: readonly string[] }>> = {
+  line: { points: ['a', 'b'], radii: [] },
+  polygon: { points: ['center'], radii: ['radius'] },
+  star: { points: ['center'], radii: ['outerRadius'] },
+  pencil: { points: [], radii: [] },
+};
+
 /** The geometry the kit's insert kinds carry in `extras`, in the camera's
  *  world. A consumer kind's extras are opaque, and pass through. */
-function insertExtrasFromPlane(extras: unknown, m: PlaneMap): unknown {
-  if (extras === null || typeof extras !== 'object') return extras;
+function insertExtrasFromPlane(shape: string, extras: unknown, m: PlaneMap): unknown {
+  const keys = getOwn(PLANE_EXTRAS, shape);
+  if (!keys || extras === null || typeof extras !== 'object') return extras;
   const e = extras as Record<string, unknown>;
   const pt = (p: unknown) => fromPlane(m, p as Point);
-  // Radial kinds inscribe in a square, so one scale carries a radius.
+  // Under a map scaling the axes apart, `radialLandsUnder` fits the shape.
   const r = (v: unknown) => (typeof v === 'number' ? v / ((m.scale.x + m.scale.y) / 2) : v);
   const out: Record<string, unknown> = { ...e };
-  for (const key of ['a', 'b', 'center'] as const) if (e[key]) out[key] = pt(e[key]);
-  if ('radius' in e) out['radius'] = r(e['radius']);
-  if ('outerRadius' in e) out['outerRadius'] = r(e['outerRadius']);
-  if (Array.isArray(e['samples'])) {
+  for (const key of keys.points) if (e[key]) out[key] = pt(e[key]);
+  for (const key of keys.radii) if (key in e) out[key] = r(e[key]);
+  if (shape === 'pencil' && Array.isArray(e['samples'])) {
     out['samples'] = (e['samples'] as DragSample[]).map((s) => ({ ...s, ...pt(s) }));
   }
   return out;

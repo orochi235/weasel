@@ -3,10 +3,10 @@
  * moves under a held drag, and what it leaves alone.
  */
 import { describe, it, expect } from 'vitest';
-import type { Action, DragSample, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { Action, DragSample, InvocationCtx, OngoingInvoker, OngoingOverlay } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import {
-  asNodeId, type RectPose, type Scene, type View, inPlane, selectionLayer,
+  asNodeId, insertPreviewExtent, resolveOverlays, type RectPose, type Scene, type View, inPlane, selectionLayer,
 } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { ViewApi } from '@weasel-js/core/engine';
@@ -82,5 +82,40 @@ describe('inPlane under a camera that moves mid-drag', () => {
     const trail = seen[1].drag!.points!;
     expect(trail[0]).toEqual(first);
     expect({ x: trail[0].x, y: trail[0].y }).toEqual(seen[1].drag!.start);
+  });
+});
+
+describe('inPlane insert previews', () => {
+  function previewing(scene: S, preview: OngoingOverlay) {
+    const action = inPlane({
+      id: 'previewOnly', label: 'Preview only',
+      invoker: { timing: 'ongoing', start: () => ({ overlay: () => preview }) },
+    } as Action, () => 'sky');
+    const view: ViewApi = { get: () => CAMERA, set: () => {} };
+    const handle = (action.invoker as OngoingInvoker).start(ctxAt(scene, view, { x: 0, y: 0 }, { x: 0, y: 0 }));
+    return handle.overlay!() as Extract<OngoingOverlay, { kind: 'insertPreview' }>;
+  }
+
+  it('passes a consumer kind\'s extras through untouched, whatever their keys', () => {
+    const extras = { center: { x: 4, y: 4 }, radius: 4, a: { x: 1, y: 1 }, samples: [{ x: 1, y: 1 }] };
+    const out = previewing(skyScene({ pan: 1, zoom: 0 }), {
+      kind: 'insertPreview', shape: 'sticker', extras, bounds: { x: 0, y: 0, width: 8, height: 8 },
+    });
+    expect(out.extras).toEqual(extras);
+  });
+
+  it('draws a polygon in a plane that scales its axes apart as it lands, stretched on screen', () => {
+    // x: the sky does not zoom, so plane x = 2·camera x − 100; y: it zooms with the camera, so plane y = camera y.
+    const ov: OngoingOverlay = {
+      kind: 'insertPreview', shape: 'polygon', bounds: { x: 40, y: 40, width: 20, height: 20 },
+      extras: { kind: 'polygon', center: { x: 50, y: 50 }, radius: 10, sides: 4, rotation: 0 },
+    };
+    const plane = insertPreviewExtent(ov).bounds;
+    const [drawn] = resolveOverlays([previewing(skyScene({ pan: 1, zoom: { x: 0, y: 1 } }), ov)]);
+    const b = (drawn as Extract<ReturnType<typeof resolveOverlays>[number], { kind: 'insertPreview' }>).bounds;
+    expect(b.x).toBeCloseTo((plane.x + 100) / 2, 9);
+    expect(b.width).toBeCloseTo(plane.width / 2, 9);
+    expect(b.y).toBeCloseTo(plane.y, 9);
+    expect(b.height).toBeCloseTo(plane.height, 9);
   });
 });
