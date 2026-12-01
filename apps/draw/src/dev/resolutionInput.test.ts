@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { matchSpec, type GestureSpec } from '@weasel-js/gestures';
-import { synthesizeInput, isPredicateTarget, RESOLUTION_GESTURES, RESOLUTION_BODY_TARGETS } from './resolutionInput';
+import { synthesizeInput, isPredicateTarget, keyNamesOf, RESOLUTION_GESTURES, RESOLUTION_BODY_TARGETS } from './resolutionInput';
 import { hitPredicate } from '@weasel-js/core';
 
 describe('synthesizeInput', () => {
@@ -25,6 +25,13 @@ describe('synthesizeInput', () => {
     expect((e as { affordance?: { kind: string } }).affordance).toEqual({ kind: 'rotate-handle' });
     // bodyTarget is absent: the press landed on chrome, not on a body.
     expect((e as { bodyTarget?: string }).bodyTarget).toBeUndefined();
+  });
+
+  it('matches a double-click or context menu on a chrome target', () => {
+    for (const gesture of ['doubleClick', 'contextMenu'] as const) {
+      const e = synthesizeInput({ gesture, target: 'affordance:layer:a', mods: {} });
+      expect(matchSpec(e, { kind: gesture, target: 'affordance:layer:a' } as GestureSpec, false)).toBe(true);
+    }
   });
 
   it('sets a key for key gestures so the spec key matcher has something to compare', () => {
@@ -73,6 +80,19 @@ describe('synthesizeInput', () => {
     expect(matchSpec(e, spec, false)).toBe(true);
   });
 
+  it('makes a pointerDown press primary whatever button is picked, as only a primary press dispatches one', () => {
+    const e = synthesizeInput({ gesture: 'pointerDown', target: 'empty', mods: {}, button: 'middle' });
+    expect(matchSpec(e, { kind: 'pointerDown', target: 'empty' } as GestureSpec, false)).toBe(true);
+  });
+
+  it('gives a wheel its target, so a target-gated wheel binding can match', () => {
+    const onEmpty = synthesizeInput({ gesture: 'wheel', target: 'empty', mods: {} });
+    expect(matchSpec(onEmpty, { kind: 'wheel', target: 'empty' } as GestureSpec, false)).toBe(true);
+    expect(matchSpec(onEmpty, { kind: 'wheel', target: 'affordance:hud' } as GestureSpec, false)).toBe(false);
+    const onHud = synthesizeInput({ gesture: 'wheel', target: 'affordance:hud', mods: {} });
+    expect(matchSpec(onHud, { kind: 'wheel', target: 'affordance:hud' } as GestureSpec, false)).toBe(true);
+  });
+
   it('scrolls the way the picked wheel direction says, so a directional wheel binding can match', () => {
     const up: GestureSpec = { kind: 'wheel', direction: 'up' };
     const down: GestureSpec = { kind: 'wheel', direction: 'down' };
@@ -100,5 +120,11 @@ describe('isPredicateTarget', () => {
   it('is false for string targets and for no target', () => {
     expect(isPredicateTarget({ kind: 'drag', target: 'empty' })).toBe(false);
     expect(isPredicateTarget({ kind: 'drag' })).toBe(false);
+  });
+});
+
+describe('keyNamesOf', () => {
+  it('lists case variants of one key once, as the matcher folds case', () => {
+    expect(keyNamesOf([{ kind: 'key', key: 'z' }, { kind: 'key', key: 'Z' }, { kind: 'key', key: 'a' }] as GestureSpec[])).toEqual(['a', 'z']);
   });
 });

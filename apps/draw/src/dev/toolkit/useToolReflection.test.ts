@@ -54,6 +54,12 @@ describe('tool slots', () => {
     expect(toolSlotOf(slots, 'hand')).toBe('registry');
     expect(toolSlotOf(slots, 'resize')).toBe('ambient');
   });
+
+  it('counts an id in both slots once, under registry', () => {
+    const { result } = renderHook(() => useToolReflection());
+    act(() => result.current.onToolsCreated({ ...both, active: 'hand', routed: 'hand' } as unknown as ToolsApi));
+    expect(result.current.slots).toEqual({ registry: ['hand'], ambient: ['resize'] });
+  });
 });
 
 describe('toolSetSignature', () => {

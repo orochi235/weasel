@@ -15,9 +15,7 @@
  *    matches a `pointerdown` event whose `stage` is NOT `'press'`.
  *  - A `pointerDown` spec matches the OTHER dispatch of the same physical
  *    press: `kind: 'pointerdown'` with `stage: 'press'`.
- *  - `click`/`drag`/`pointerDown` specs run their `kindOf` predicate against
- *    `event.affordance`. `doubleClick`/`contextMenu` specs run it against
- *    `event.target` instead — those event shapes have no `affordance` field.
+ *  - Every targeted spec runs its `kindOf` predicate against `event.affordance`.
  */
 import type { InputEvent, BodyTarget, EventModifiers, GestureSpec, PointerButton } from '@weasel-js/gestures';
 
@@ -105,28 +103,25 @@ export function synthesizeInput(input: ResolutionInput): InputEvent {
     }
 
     case 'wheel': {
-      // Wheel specs never match on target; the picker's target selection is
-      // inert for this gesture. `up` is a negative deltaY, as the matcher reads it.
+      // `up` is a negative deltaY, as the matcher reads it.
       const deltaY = input.direction === 'up' ? -1 : 1;
-      return { kind: 'wheel', ...mods, deltaX: 0, deltaY, clientX: 0, clientY: 0 };
+      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
+      return { kind: 'wheel', ...mods, deltaX: 0, deltaY, clientX: 0, clientY: 0, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'click': {
-      // click's kindOf predicate reads `affordance`, not `target`.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
       return { kind: 'click', ...mods, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'doubleClick': {
-      // doubleClick's kindOf predicate reads `target`; there is no
-      // `affordance` field on DoubleClickEvent.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'doubleclick', ...mods, target: hit, bodyTarget, bodyKind };
+      return { kind: 'doubleclick', ...mods, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'contextMenu': {
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'contextmenu', ...mods, target: hit, bodyTarget, bodyKind };
+      return { kind: 'contextmenu', ...mods, affordance: hit, bodyTarget, bodyKind };
     }
 
     case 'drag': {
@@ -136,9 +131,10 @@ export function synthesizeInput(input: ResolutionInput): InputEvent {
     }
 
     case 'pointerDown': {
-      // The eager, `stage: 'press'` dispatch of the same physical press.
+      // The eager, `stage: 'press'` dispatch of the same physical press, which
+      // only a primary press makes.
       const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'pointerdown', ...mods, ...button, stage: 'press', affordance: hit, bodyTarget, bodyKind };
+      return { kind: 'pointerdown', ...mods, stage: 'press', affordance: hit, bodyTarget, bodyKind };
     }
   }
 }
@@ -154,10 +150,11 @@ export function isPredicateTarget(spec: unknown): boolean {
  *  picker offers for the `key` gesture, since an event with no key matches
  *  no binding. */
 export function keyNamesOf(specs: Iterable<GestureSpec>): string[] {
-  const keys = new Set<string>();
+  // Keyed by lower case: the matcher compares keys case-insensitively.
+  const keys = new Map<string, string>();
   for (const spec of specs) {
     if (spec.kind !== 'key') continue;
-    for (const k of Array.isArray(spec.key) ? spec.key : [spec.key]) keys.add(k);
+    for (const k of Array.isArray(spec.key) ? spec.key : [spec.key]) if (!keys.has(k.toLowerCase())) keys.set(k.toLowerCase(), k);
   }
-  return [...keys].sort();
+  return [...keys.values()].sort();
 }

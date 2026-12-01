@@ -1,6 +1,7 @@
 import type { Tool, ToolDef, ToolsApi } from '@weasel-js/core';
 import { buildRouteRegistry, type Conflict, findConflicts, type RegistryEntry } from '@weasel-js/core/routing';
 import { useMemo, useRef, useState } from 'react';
+import { hasOwnKey } from '@weasel-js/registry';
 
 /** The ids a canvas mounted in each of its two tool slots, sorted. */
 export interface ToolSlots { registry: readonly string[]; ambient: readonly string[] }
@@ -97,7 +98,8 @@ export function useToolReflection(): ToolReflection {
     if (!tools) return { registry: [] as string[], ambient: [] as string[] };
     return {
       registry: Object.keys(tools.registry).sort(),
-      ambient: tools.ambient.map((t) => t.id).sort(),
+      // A tool in both slots counts as registry, as `slottedTools` lists it.
+      ambient: tools.ambient.map((t) => t.id).filter((id) => !hasOwnKey(tools.registry, id)).sort(),
     };
   }, [toolsSig]);
 

@@ -19,6 +19,11 @@ describe('inspector route projection', () => {
       .toEqual(['[*:*] drop', '[*:*] paste']);
   });
 
+  it("routes a tool's own bindings when it has no def", () => {
+    expect(collectDeclaredRoutes(undefined, [{ spec: { kind: 'drop' }, actionId: 'act' }] as unknown as ToolDef['bindings'], [], new Map()).map((r) => r.route))
+      .toEqual(['[*:*] drop']);
+  });
+
   it('agrees with the kit for every binding it projects', () => {
     const specs = [
       { kind: 'drop' },
