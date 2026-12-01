@@ -347,22 +347,21 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   `onTick` reads its value from blits' lane; one on a target still reads its two voices each frame for
   the value it hands `onTick`, since they share the target's subject. An animation with voices reads
   its clock from them and paces them with one rate (`voiceClocks.ts`, 2026-11-30); the schedule
-  keeps a clock only for one with none. What is left is scheduling, split into arcs that each land
+  keeps a clock only for one with none. A spring or coast handed to the compositor is sampled into
+  keyframes from that same blits voice, cued alone on a mix of its own, and ends as it lands
+  (2026-11-30). What is left is scheduling, split into arcs that each land
   alone with animator's suite unchanged. In the order they unblock each other:
-  2. **Delays and staggers as cue times.** `defer`, `due` and `wakes.ts` become a cue's start time
+  1. **Delays and staggers as cue times.** `defer`, `due` and `wakes.ts` become a cue's start time
      or blits' `stagger`. What wakes an unticked animation then is blits' `mix.marks` and `inert`,
      so this waits on "Who owns the frame loop" below. Closes when `wakes.ts` and `Table.defer` are
      gone.
-  3. **Replace and interrupt as roles.** A `cancelKey` claim becomes a blits role, and an interrupt
+  2. **Replace and interrupt as roles.** A `cancelKey` claim becomes a blits role, and an interrupt
      keeps velocity by handing the role over rather than `velocityUnder` and a re-cue. Where it could
      lose behavior: `onCancel` timing, and leaving the value where a cancel left it. Closes when
      `velocityUnder` is gone and `cancelByKey` stops no voice itself.
-  4. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
+  3. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
      Closes when `holdStore.ts` folds no values itself.
-  5. **Handoff sampled from blits.** `handoff/motion.ts` solves springs in closed form a second time,
-     and bounds their rest with `earliestRest`, to sample keyframes for `Element.animate`. Closes when
-     it samples the voice instead.
-  6. **Rotations on curved channels.** The codec's lanes are linear vecs, so a rotation takes the
+  4. **Rotations on curved channels.** The codec's lanes are linear vecs, so a rotation takes the
      straight path. Closes when a rotation target's lane uses blits' `angle()` or `quat()`.
 
   Closes when every arc above has.

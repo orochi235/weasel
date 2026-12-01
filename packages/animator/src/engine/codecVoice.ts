@@ -1,6 +1,6 @@
 import {
   patch as fnPatch, spring as springPatch, tween as tweenPatch,
-  type Handle, type Motion, type Patch,
+  type Handle, type Mix, type Motion, type Patch,
 } from '@msb235/blits';
 import type { Lanes, Out, Slot } from './lanes';
 import type { Own, PathStart, SpringStart, TweenStart } from './codec';
@@ -86,9 +86,12 @@ export function cueQueued(v: Voice, fault: (id: number, error: unknown) => void)
   if (v.queuedRate !== undefined) v.handle.rate = v.queuedRate;
 }
 
+/** What {@link cueSpring} reads of a spring's start. */
+export type SpringCue = Pick<SpringStart, 'from' | 'to' | 'velocity' | 'stiffness' | 'damping' | 'mass' | 'settle'>;
+
 // A voice cued now reads voice time 0 at codec time `time`. Each patch holds its subject at rest
 // at `from`, and the codec releases it with a `to` or `push` timed at 0.
-export function cueSpring(slot: Slot, sp: SpringStart): Handle<unknown> {
+export function cueSpring(mix: Mix<unknown, Out>, key: unknown, sp: SpringCue): Handle<unknown> {
   // With no target the spring force is zero whatever the stiffness: a spring of stiffness 0 coasts.
   const patch: Patch<unknown, Out, void> = springPatch<unknown, Out, number[]>('v', {
     from: sp.from, to: sp.from, stiffness: sp.to == null ? 0 : sp.stiffness, damping: sp.damping, mass: sp.mass,
@@ -96,9 +99,9 @@ export function cueSpring(slot: Slot, sp: SpringStart): Handle<unknown> {
       settle: sp.settle, settleBy: 'length' as const, settleOn: sp.to == null ? 'speed' as const : 'reach' as const,
     }),
   });
-  const handle = slot.lane.mix.cue({ patch, subjects: [slot.key] });
-  if (sp.to) handle.to(slot.key, sp.to, 0);
-  handle.push(slot.key, sp.velocity, 0);
+  const handle = mix.cue({ patch, subjects: [key] });
+  if (sp.to) handle.to(key, sp.to, 0);
+  handle.push(key, sp.velocity, 0);
   return handle;
 }
 
@@ -117,7 +120,7 @@ export function joinSpring(lanes: Lanes, s: SpringStart): Voice {
   const sp = { ...s, from: s.from.slice(), to: s.to && s.to.slice(), velocity: s.velocity.slice() };
   const shared = s.on !== undefined;
   const slot = lanes.join(sp.axes, shared ? s.on : s.id, shared ? new Array<number>(sp.axes).fill(0) : sp.from);
-  return { kind: 'spring', slot, handle: cueSpring(slot, sp), from: sp.from, spring: sp };
+  return { kind: 'spring', slot, handle: cueSpring(slot.lane.mix, slot.key, sp), from: sp.from, spring: sp };
 }
 
 /** A path's voice, its `at` throwing to `fault` as {@link cueQueued}'s `ease` does. */

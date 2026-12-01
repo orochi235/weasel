@@ -99,7 +99,7 @@ function playAt(rewinds: Rewinds<Voice>, v: Voice, rate: number): void {
 function recueSpring(rewinds: Rewinds<Voice>, v: Voice, next: SpringStart): void {
   const rate = v.handle.rate;
   v.handle.fade({ over: 0 });
-  const handle = cueSpring(v.slot, next);
+  const handle = cueSpring(v.slot.lane.mix, v.slot.key, next);
   handle.rate = rate;
   v.handle = handle;
   v.spring = next;

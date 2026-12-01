@@ -77,6 +77,11 @@ export interface Lanes {
   frame(time: number): void;
 }
 
+/** A mix of one `axes`-wide channel, `v`, that sums its voices: what each lane plays on. */
+export function createLaneMix(axes: number): Mix<unknown, Out> {
+  return mix<unknown, Out>(kit<Out>({ v: vec(axes, sum()) }));
+}
+
 /** Takes `s` out of its lane's places, moving the last one into the gap. */
 function depart(s: Slot): void {
   const l = s.lane;
@@ -133,7 +138,7 @@ export function createLanes(placeOf?: (key: object) => LanePlace | undefined): L
     const key = group ?? axes;
     let l = lanes.get(key);
     if (!l) {
-      const m = mix<unknown, Out>(kit<Out>({ v: vec(axes, sum()) }));
+      const m = createLaneMix(axes);
       m.sync(now);
       l = {
         key, axes, mix: m, keys: [], slots: [], tags: new Int32Array(0), pending: new Set(),
