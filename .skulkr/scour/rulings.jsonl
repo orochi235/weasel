@@ -129,3 +129,4 @@
 {"area":"diagram-formats","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D65","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel 8077cc2f6e","date":"2026-12-01T02:34:47.540Z"}
 {"area":"diagram-formats","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D66","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel d674c263a3","date":"2026-12-01T02:34:48.069Z"}
 {"area":"diagram-formats","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D67","ruling":"fixed","why":"fixed by hand in the inline spot-fix experiment","in":"weasel f01c5472e0","date":"2026-12-01T02:34:48.756Z"}
+{"area":"diagram-formats","commit":"e368628b3040756c18b348d5f430643e730b71cb","id":"D60","ruling":"dismiss","why":"DataNode.width and height are minimums the content grows past, as Graphviz's default size is; the box is not pinned at 54x36","date":"2026-12-01T02:34:49.240Z"}
