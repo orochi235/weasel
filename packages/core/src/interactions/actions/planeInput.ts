@@ -326,7 +326,8 @@ function affineFromPlane(m: PlaneMap, a: Affine): Affine {
 }
 
 /** Which `extras` keys each kit insert shape carries geometry in: points, and radii. */
-const PLANE_EXTRAS: Readonly<Record<string, { points: readonly string[]; radii: readonly string[] }>> = {
+type PlaneExtraKey = 'a' | 'b' | 'center' | 'radius' | 'outerRadius';
+const PLANE_EXTRAS: Readonly<Record<string, { points: readonly PlaneExtraKey[]; radii: readonly PlaneExtraKey[] }>> = {
   line: { points: ['a', 'b'], radii: [] },
   polygon: { points: ['center'], radii: ['radius'] },
   star: { points: ['center'], radii: ['outerRadius'] },
@@ -338,11 +339,11 @@ const PLANE_EXTRAS: Readonly<Record<string, { points: readonly string[]; radii: 
 function insertExtrasFromPlane(shape: string, extras: unknown, m: PlaneMap): unknown {
   const keys = getOwn(PLANE_EXTRAS, shape);
   if (!keys || extras === null || typeof extras !== 'object') return extras;
-  const e = extras as Record<string, unknown>;
+  const e = extras as Partial<Record<PlaneExtraKey | 'samples', unknown>>;
   const pt = (p: unknown) => fromPlane(m, p as Point);
   // Under a map scaling the axes apart, `radialLandsUnder` fits the shape.
   const r = (v: unknown) => (typeof v === 'number' ? v / ((m.scale.x + m.scale.y) / 2) : v);
-  const out: Record<string, unknown> = { ...e };
+  const out: Partial<Record<PlaneExtraKey | 'samples', unknown>> = { ...e };
   for (const key of keys.points) if (e[key]) out[key] = pt(e[key]);
   for (const key of keys.radii) if (Object.hasOwn(e, key)) out[key] = r(e[key]);
   if (shape === 'pencil' && Array.isArray(e['samples'])) {
