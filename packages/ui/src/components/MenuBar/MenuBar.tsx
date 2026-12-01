@@ -5,6 +5,7 @@ import type { OpenMenu } from '@weasel-js/routing';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { PrefsBar, barReader } from '../PrefsBar/PrefsBar';
 import { useBarMenuResolver } from '../Bar/BarMenu';
+import { useDisabled, useReadOnly } from '../Disabled';
 import { barMenuRoot } from '../Bar/barMenuRoot';
 import { OpenPanels } from '../Menu/ContextMenuHost';
 import { menuUnder } from '../Menu/menuUnder';
@@ -44,6 +45,7 @@ type MenuTitle = Extract<Title, { kind: 'menu' }>;
  *  tracking the pointer with nothing drawn. */
 interface Opened { key: string; menu: OpenMenu | null; release: boolean }
 export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
+const ignore = (): void => {};
 
 /**
  * A bar of menus across the top of an app: a title per menu group, each opening its group as the context menu's
@@ -51,8 +53,12 @@ export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
  */
 export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', accessChord = DEFAULT_ACCESS_CHORD, className }: MenuBarProps) {
   const read = barReader(schema, values, over);
-  const { titles, disabled } = shownMenuBar(schema, read, over);
+  const shown = shownMenuBar(schema, read, over);
+  const { titles } = shown;
   const menus = titles.filter((t): t is MenuTitle => t.kind === 'menu');
+  // A Disabled scope disables every title, as a failing `enableIf` does one; a ReadOnly one opens rows that write nothing.
+  const disabled = useDisabled().disabled ? new Set(menus.map((m) => m.key)) : shown.disabled;
+  const write = useReadOnly().readOnly && onChange ? ignore : onChange;
   const resolve = useBarMenuResolver();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const bar = useRef<HTMLDivElement>(null);
@@ -71,7 +77,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     if (!title || !el || disabled.has(key)) return;
     // The tabbable title is the one that last had focus; a menu the pointer opens does not move it.
     if (source !== 'pointer') setActive(key);
-    const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange, over: over ?? schema });
+    const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange: write, over: over ?? schema });
     if (entries.length === 0) {
       setOpened(source === 'pointer' && opened !== null ? { key, menu: null, release: false } : null);
       // A menu unmounting with focus in it would drop focus out of the bar.

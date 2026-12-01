@@ -6,6 +6,7 @@ import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { MenuBar } from './MenuBar';
 import { menuBarTitles } from './menuBarTitles';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
+import { Disabled, ReadOnly } from '../Disabled';
 
 afterEach(cleanup);
 
@@ -427,5 +428,34 @@ describe('MenuBar conditions', () => {
     openThenFlip('Edit');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Edit' }).getAttribute('aria-expanded')).not.toBe('true');
+  });
+});
+
+describe('MenuBar in a Disabled or ReadOnly scope', () => {
+  const VIEW: PrefGroup = pref.group('', { view: pref.group('View', { grid: pref.boolean('Grid', false) }, { as: 'menu' }) });
+
+  it('opens no title inside a Disabled scope', () => {
+    render(<ActionsProvider><Disabled><MenuBar schema={VIEW} /></Disabled></ActionsProvider>);
+    const view = screen.getByRole('menuitem', { name: 'View' });
+    expect(view.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.pointerDown(view);
+    act(() => view.focus());
+    fireEvent.keyDown(view, { key: 'ArrowDown' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('writes nothing from a menu row inside a ReadOnly scope', () => {
+    const changes: unknown[] = [];
+    render(
+      <ActionsProvider>
+        <ReadOnly><MenuBar schema={VIEW} values={{ 'view.grid': false }} onChange={(path, value) => changes.push([path, value])} /></ReadOnly>
+      </ActionsProvider>,
+    );
+    const view = screen.getByRole('menuitem', { name: 'View' });
+    act(() => view.focus());
+    fireEvent.keyDown(view, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Grid' })).toBeDefined();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' });
+    expect(changes).toEqual([]);
   });
 });
