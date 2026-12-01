@@ -171,12 +171,17 @@ export function createTexture(
   const handle = gl.createTexture();
   if (!handle) throw new Error('createTexture returned null');
   const texture: GlTexture = { kind: 'texture', handle, format, sampling, deleted: false, ...textureSize(data), mipmapped: false };
-  cache.withTexture(handle, () => {
-    upload(gl, format, data);
-    applySampling(gl, sampling);
-    // GL's default of 1000 leaves a mipmap filter reading levels nothing has filled, which samples black; WebGPU reads level 0.
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
-  });
+  try {
+    cache.withTexture(handle, () => {
+      upload(gl, format, data);
+      applySampling(gl, sampling);
+      // GL's default of 1000 leaves a mipmap filter reading levels nothing has filled, which samples black; WebGPU reads level 0.
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+    });
+  } catch (err) {
+    gl.deleteTexture(handle);
+    throw err;
+  }
   return texture;
 }
 
