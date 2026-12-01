@@ -56,33 +56,42 @@ export function MenuBarKeys({ titles, disabled, chord }: {
     <DepRegistryProvider>
       <ActionsProvider>
         <ActiveToolContextProvider>
-          {bar && <KeyLayer titles={open} chord={chord} bar={bar} />}
+          {bar && <KeyLayer titles={open} chord={chord} bar={bar} focusable={titles.length > 0} />}
         </ActiveToolContextProvider>
       </ActionsProvider>
     </DepRegistryProvider>
   );
 }
 
-function KeyLayer({ titles, chord, bar }: { titles: readonly AccessTitle[]; chord: MenuAccessChord; bar: MenuBarHandle }) {
-  useMenuBarKeys(titles, chord, bar);
+function KeyLayer({ titles, chord, bar, focusable }: {
+  titles: readonly AccessTitle[];
+  chord: MenuAccessChord;
+  bar: MenuBarHandle;
+  focusable: boolean;
+}) {
+  useMenuBarKeys(titles, chord, bar, focusable);
   return null;
 }
 
-/** Registers `menu.bar` and `menu.open` in the registry in scope, and listens for their keys. */
-export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccessChord, bar: MenuBarHandle): void {
+/**
+ * Registers `menu.bar` and `menu.open` in the registry in scope, and listens for their keys. `menu.bar` is left out
+ * while the bar has no title to focus (`focusable` false), so F10 passes on.
+ */
+export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccessChord, bar: MenuBarHandle, focusable: boolean): void {
   const registry = useActionsRegistry() as ActionsRegistry;
   const barNow = useLatest(bar);
-  const shape = JSON.stringify([titles.map((t) => [t.key, t.access]), chord]);
+  const shape = JSON.stringify([titles.map((t) => [t.key, t.access]), chord, focusable]);
 
   const actions = useMemo((): Action[] => {
-    const [pairs, mods] = JSON.parse(shape) as [[string, string][], MenuAccessChord];
+    const [pairs, mods, withBar] = JSON.parse(shape) as [[string, string][], MenuAccessChord, boolean];
+    const focusBar: Action[] = withBar ? [{
+      id: 'menu.bar',
+      label: 'Focus Menu Bar',
+      defaultBinding: [{ spec: { kind: 'key', key: 'F10', phase: [...INITIAL] }, opts: { id: 'menu.bar.key' } }],
+      invoker: { timing: 'immediate', run: () => { barNow.current.focus(); } },
+    }] : [];
     return [
-      {
-        id: 'menu.bar',
-        label: 'Focus Menu Bar',
-        defaultBinding: [{ spec: { kind: 'key', key: 'F10', phase: [...INITIAL] }, opts: { id: 'menu.bar.key' } }],
-        invoker: { timing: 'immediate', run: () => { barNow.current.focus(); } },
-      },
+      ...focusBar,
       {
         id: 'menu.open',
         label: 'Open Menu',

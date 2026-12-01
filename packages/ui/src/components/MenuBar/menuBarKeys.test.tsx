@@ -92,6 +92,13 @@ describe('MenuBar keys', () => {
     expect(document.activeElement).toBe(file);
   });
 
+  it('leaves F10 to the app and the browser while the bar has no title', () => {
+    setup({ schema: pref.group('', { on: pref.boolean('On', false) }) });
+    const event = createEvent.keyDown(window, { key: 'F10', code: 'F10' });
+    fireEvent(window, event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it('opens a title’s menu on Alt and its access letter with focus in the bar, first row highlighted', () => {
     const { file } = setup();
     act(() => file.focus());
