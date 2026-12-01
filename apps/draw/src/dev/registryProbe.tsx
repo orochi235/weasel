@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { type Action, actionBindings, actionItems, checkEnabled, createActionDeps, type DepRegistry, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
+import { type Action, actionBindings, actionItems, checkEnabled, createActionDeps, type DepRegistry, eligibleNow, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';
@@ -220,8 +220,9 @@ export function summarizeSurface(tool: { bindings?: readonly { spec: { kind: str
   };
 }
 
-/** An action's `enabled` answer with the deps it requires, as chrome asks it; `undefined` when it has no predicate. */
-function snapshotEnabled(action: Action, depReg: DepRegistry | null): ActionEntry['enabled'] {
+/** An action's `enabled` answer with the deps it requires, behind its eligibility rule, as chrome asks it; `undefined` when it has no predicate and is eligible. */
+export function snapshotEnabled(action: Action, depReg: DepRegistry | null): ActionEntry['enabled'] {
+  if (!eligibleNow(action, depReg?.get('ruleCtx'))) return { enabled: false, reason: 'ineligible' };
   if (!action.enabled) return undefined;
   const { enabled, reason } = checkEnabled(action, depReg ? createActionDeps(action, depReg) : undefined);
   return enabled ? { enabled: true } : { enabled: false, reason: reason ?? 'disabled' };

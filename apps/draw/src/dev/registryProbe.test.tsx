@@ -6,7 +6,7 @@ import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { DRAW_MENU_BAR } from '../menuBar';
 import { EDITOR_CONTEXT_MENUS } from '@weasel-js/editor';
 import { DRAW_MENUS } from '../menus';
-import { RegistryProbe, summarizeSurface, type RegistrySnapshot } from './registryProbe';
+import { RegistryProbe, snapshotEnabled, summarizeSurface, type RegistrySnapshot } from './registryProbe';
 import { GESTURE_CATALOG_KEYS } from './registryEntries';
 
 // jsdom doesn't implement getContext or pointer capture; stub minimally so
@@ -242,6 +242,13 @@ describe('RegistryProbe', () => {
       } as unknown as Action);
     });
     await waitFor(() => expect(snapshots.at(-1)?.actions.find((a) => a.id === 'probe.needsDep')?.enabled).toEqual({ enabled: true }));
+  });
+
+  it('snapshots an action its eligibility rule rules out as not enabled', () => {
+    const gated = { id: 'probe.gated', eligible: { when: () => false }, invoker: { timing: 'immediate', run: () => {} } } as unknown as Action;
+    const depReg = { get: (key: string) => (key === 'ruleCtx' ? () => ({}) : undefined) } as unknown as Parameters<typeof snapshotEnabled>[1];
+    expect(snapshotEnabled(gated, depReg)).toEqual({ enabled: false, reason: 'ineligible' });
+    expect(snapshotEnabled(gated, null)).toBeUndefined();
   });
 });
 
