@@ -27,7 +27,7 @@ const keyword = (attrs: Attrs, key: string) => str(attrs, key) || undefined;
  *  for one naming a color a diagram cannot draw. */
 function colorAttr(r: DotReader, attrs: Attrs, key: string): string | undefined {
   const raw = str(attrs, key);
-  return raw === undefined || raw === '' ? undefined : checkedColor(dotColor(raw) ?? raw, 'DOT', (lead, item) => r.warnings.list(lead, item));
+  return raw === undefined || raw === '' ? undefined : checkedColor(dotColor(raw, str(attrs, 'colorscheme')) ?? raw, 'DOT', (lead, item) => r.warnings.list(lead, item));
 }
 
 /** An attribute as a number; `undefined` for one unset or set to `""`, Graphviz's default, and, with a warning, for

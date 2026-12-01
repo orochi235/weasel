@@ -35,6 +35,10 @@ describe('DOT values', () => {
     expect(dotColor('/x11/Gray')).toBe('#bebebe');
     expect(dotColor('purple')).toBe('#a020f0');
     expect(dotColor('/svg/green')).toBe('green');
+    expect(dotColor('gray', 'svg')).toBe('gray');
+    expect(dotColor('//gray', 'svg')).toBe('gray');
+    expect(dotColor('3', 'blues9')).toBeUndefined();
+    expect(dotColor('/x11/gray', 'svg')).toBe('#bebebe');
     expect(dotColor('gray50')).toBe('#7f7f7f');
     expect(dotColor('gray90')).toBe('#e5e5e5');
     expect(dotColor('grey100')).toBe('#ffffff');
