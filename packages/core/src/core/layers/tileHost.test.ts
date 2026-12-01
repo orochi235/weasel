@@ -3,6 +3,7 @@ import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { drawLayers, type RenderLayer } from './render';
 import { createTileHost, type TileBaker } from './tileHost';
+import { GUTTER } from './tileSplit';
 import type { TileOptions } from './tiles';
 
 const DIMS = { width: 400, height: 300, dpr: 1 };
@@ -147,5 +148,27 @@ describe('a tiled layer', () => {
     expect(draws).toEqual(['live', 'live', 'live']);
     expect(warn.mock.calls.filter((c) => String(c[0]).includes('screen-tiled'))).toHaveLength(1);
     warn.mockRestore();
+  });
+});
+
+describe('the byte budget', () => {
+  it('bounds every tiled layer of the canvas together, not each one alone', () => {
+    const baker = fakeBaker();
+    const tileBytes = (t: TileTexture) => t.size * t.size * 4;
+    const side = 64 + 2 * GUTTER;
+    const bytes = 40 * side * side * 4;
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100, bytes }, () => 0);
+    const opts: TileOptions = { tilePx: 64, fadeMs: 0 };
+    const draw = () => [RECT];
+    for (let f = 0; f < 30; f++) {
+      const view = { x: f * 400, y: 0, scale: { x: 1, y: 1 } };
+      host.layerFrame('a', opts, view, DIMS, draw, undefined);
+      host.layerFrame('b', opts, view, DIMS, draw, undefined);
+      host.layerFrame('c', opts, view, DIMS, draw, undefined);
+      host.endFrame();
+    }
+    const held = [...baker.held].reduce((n, t) => n + tileBytes(t), 0);
+    expect(held).toBeGreaterThan(0);
+    expect(held).toBeLessThanOrEqual(bytes);
   });
 });

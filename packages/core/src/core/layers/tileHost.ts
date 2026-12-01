@@ -85,6 +85,9 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
     }
   };
 
+  // Each tiled layer may hold an equal part of the canvas's bytes, so together they hold no more.
+  const maxBytes = () => share.bytes / Math.max(1, layers.size);
+
   const pyramidFor = (id: string, opts: TileOptions): LayerTiles => {
     const tilePx = opts.tilePx ?? DEFAULT_TILE_PX;
     let l = layers.get(id);
@@ -93,7 +96,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       l = undefined;
     }
     if (!l) {
-      l = createLayerTiles(baker, share.bytes, tilePx, opts, clock);
+      l = createLayerTiles(baker, maxBytes, tilePx, opts, clock);
       layers.set(id, l);
     }
     l.live.opts = opts;
@@ -181,12 +184,13 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
 }
 
 /** A layer's tile pyramid and bakes. The pyramid reads `live.opts` each frame, so the options a layer passes later take effect. */
-function createLayerTiles(baker: TileBaker, maxBytes: number, tilePx: number, opts: TileOptions, clock: () => number): LayerTiles {
+function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: number, opts: TileOptions, clock: () => number): LayerTiles {
   const scheme = createPlaneScheme(tilePx);
   const size = tilePx + 2 * GUTTER;
   const live = { opts };
   const pyramid: Pyramid = new TilePyramid({
-    scheme, maxBytes, bytesPerTile: size * size * 4,
+    scheme, bytesPerTile: size * size * 4,
+    get maxBytes() { return maxBytes(); },
     get maxLevel() { return live.opts.maxLevel; },
     get fadeMs() { return live.opts.fadeMs ?? 160; },
     bytesOf: (t) => t.size * t.size * 4,
