@@ -4,6 +4,8 @@ import { claimsOf, isFocusable, type HudKeyEvent, type Widget } from './widget';
 import { hideVisually, mirrorFocusedTree } from './accessibleMirror';
 import { wireTextInput } from './textInputHost';
 
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Meta', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS']);
+
 function keyEvent(e: KeyboardEvent, type: HudKeyEvent['type']): HudKeyEvent {
   return {
     type, key: e.key, code: e.code,
@@ -40,8 +42,10 @@ export function wireFocus(
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.defaultPrevented) return;
     const f = liveFocused();
-    // Any key on a focused widget means the keyboard is in use: show the ring.
-    if (f && !hud.focusVisible) hud.focus(f, { visible: true });
+    // A key on a focused widget means the keyboard is in use: show the ring. As with
+    // `:focus-visible`, a modifier alone or a Ctrl/Meta/Alt chord does not count.
+    const chord = e.ctrlKey || e.metaKey || e.altKey || MODIFIER_KEYS.has(e.key);
+    if (f && !hud.focusVisible && !chord) hud.focus(f, { visible: true });
     if (f?.onKey?.(keyEvent(e, 'keydown'))) { e.preventDefault(); return; }
     if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
     const direction = e.shiftKey ? 'prev' : 'next';
