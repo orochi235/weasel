@@ -33,7 +33,7 @@ const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', '
  * press is told a click or a drag by the dispatcher's own recognizer, at its
  * drag threshold, and a middle or secondary drag keeps its `button`; a click
  * is held back for a double click only when both are asked for, and a key
- * pressed meanwhile settles on it. A bare modifier key is waited past. Escape,
+ * pressed meanwhile, Escape included, settles on it. A bare modifier key is waited past. Escape,
  * or an abort, resolves `null`. What it takes is `preventDefault`ed and
  * stopped, the click a browser follows a press with included, and the rest of
  * a press still held when it settles, so nothing else acts on it. The pointer
@@ -71,9 +71,9 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
     listen('keydown', (e) => {
       const k = e as KeyboardEvent;
       if (MODIFIER_KEYS.has(k.key)) return;
-      const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
       // A click waiting out the double-click window came first; the key is not the capture's.
-      if (!escape && capture?.flush()) return;
+      if (capture?.flush()) return;
+      const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
       if (!escape && !keyKind) return;
       take(k);
       done(escape || !keyKind ? null : { ...specOf(keyKind, k, apple), key: k.key });

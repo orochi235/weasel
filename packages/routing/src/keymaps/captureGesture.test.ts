@@ -211,4 +211,12 @@ describe('captureGesture', () => {
     ctl.abort();
     expect(await aborted).toBeNull();
   });
+
+  it('settles on a click held back for a double click when Escape comes in the window', async () => {
+    vi.useFakeTimers();
+    const got = captureGesture(window, { kinds: ['click', 'doubleClick'] });
+    clickAt(10, 10);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(await got).toEqual({ kind: 'click' });
+  });
 });
