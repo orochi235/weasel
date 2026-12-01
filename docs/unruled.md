@@ -4568,3 +4568,9 @@ Calls the lanes made without a ruling:
 - 2026-11-30 (my call, scour fix 116): a dev server's walk for icon tables stops at the root of the git repository
   holding the app (a `.git` file or directory) when no workspace root comes first, rather than at the app's own
   package root, which would drop the `node_modules` of an enclosing project the app genuinely resolves from.
+## Audit scour fix 125 (2026-12-01): renderer's GPU layer
+
+- 2026-12-01 (the fixer's call): reading the canvas back from a WebGL context made without `preserveDrawingBuffer`
+  warns once in development that a read after the browser has shown the frame answers transparent black, and still
+  reads; a read inside the frame's own task is correct. Refusing such a context when a renderer opens it, as one
+  without a stencil is refused, was the alternative, and that breaks a caller that never reads back.

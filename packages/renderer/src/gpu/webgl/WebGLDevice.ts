@@ -6,6 +6,7 @@ import type {
   GpuProgram, GpuProgramOptions, GpuProgramSource, GpuRect, GpuSampling, GpuTarget, GpuTargetDesc, GpuTexture,
   GpuTextureData, GpuTextureFormat,
 } from '../types';
+import { warnOnce } from '../../warnOnce';
 import { GlCache } from './glCache';
 import { GlProgram, type GlProgramHost } from './GlProgram';
 import * as res from './glResources';
@@ -274,6 +275,12 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   readonly readCanvasSync = (rect: GpuRect): Uint8Array => {
     const gl = this.gl;
+    // A stub that cannot answer is taken to preserve its buffer.
+    if (typeof gl.getContextAttributes === 'function' && gl.getContextAttributes()?.preserveDrawingBuffer === false) {
+      warnOnce('webgl-read-unpreserved', 'weasel: this WebGL context was made without `preserveDrawingBuffer`, so reading '
+        + 'the canvas once the browser has shown the frame answers transparent black; make it with '
+        + '`CANVAS_CONTEXT_ATTRIBUTES` from `@weasel-js/core`.');
+    }
     const bytes = new Uint8Array(rect.width * rect.height * 4);
     this.cache.bindFramebuffer(null);
     readRgba(gl, rect, bytes);
