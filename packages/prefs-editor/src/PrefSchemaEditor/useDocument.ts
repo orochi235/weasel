@@ -61,7 +61,7 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
       rebuildOp: (name, args) => (name === SWAP ? swapOp((args as Swap<V>).before, (args as Swap<V>).after, hand) : null),
     }),
   );
-  useSyncExternalStore(history.subscribe, history.getVersion);
+  useSyncExternalStore(history.subscribe, history.getVersion, history.getVersion);
   useEffect(() => {
     if (same(value, emitted.current)) return;
     emitted.current = value;
