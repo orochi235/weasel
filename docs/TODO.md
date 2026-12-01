@@ -713,6 +713,14 @@ these entries are what is left of them.
   `drawLayers`); the render worker's scene layers, which bake there through the worker's renderer; a
   parallax layer tiled through its plane's view; a whole-view crossfade when the shown level changes
   (each tile fades in on its own now). Closes when each has shipped with a test.
+- **(P3) [human] Does a repeat null from a pyramid's `bake` do work?** `TilePyramid.run` counts every null
+  answer against `budget.tiles` (`packages/tiles/src/pyramid.ts`, `run`), so an async baker that answers null
+  until its worker finishes bakes only `tiles` keys at a time (scour tiles D7). Core's `tileSplit` baker does
+  part of a tile on each repeat call, so its nulls are work; and it throws the part away when an edit meets it,
+  while the pyramid assumes a null bake keeps its pre-edit work and marks the finished tile stale, costing one
+  extra bake per edit that meets a tile mid-bake (scour tiles D14). Decide the contract: whether a repeat null
+  counts against the cap, and whether an edit restarts a bake in flight (`dirty` would then clear its
+  in-flight record). Closes when `TileBudget` and `bake`'s doc say which and both follow it.
 
 ## Backends (WebGL future)
 

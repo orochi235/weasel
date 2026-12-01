@@ -37,6 +37,21 @@ describe('planeFloor floorTiles', () => {
   });
 });
 
+describe('planeFloor aligned boxes', () => {
+  it('takes the level the span fills when the box meets no more than floorTiles a side there', () => {
+    const keys = planeFloor(createPlaneScheme(512), 512, [0, 0, 512, 512], 2);
+    expect(keys).toHaveLength(4);
+    expect(keys.every((k) => k.z === 1)).toBe(true);
+  });
+});
+
+describe('planeFloor points', () => {
+  it('holds point-sized content', () => {
+    const keys = planeFloor(createPlaneScheme(256), 256, [300, 300, 300, 300]);
+    expect(keys).toEqual([{ z: 0, x: 1, y: 1 }]);
+  });
+});
+
 describe('planeFloor far from the origin', () => {
   it('holds a line of no width at a large coordinate in at most floorTiles a side', () => {
     const scheme = createPlaneScheme(512);

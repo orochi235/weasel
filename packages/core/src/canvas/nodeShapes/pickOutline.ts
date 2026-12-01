@@ -6,8 +6,8 @@ import {
   asPolygonPath, pathContainsPoint, pathThroughPoseFrame, poseFrameOf, strokeHitTest,
   type CurveSpan, type Path,
 } from '@weasel-js/geom';
-import type { StrokeTrim } from '@weasel-js/paint';
-import { trimSpan } from '@weasel-js/stroke';
+import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/paint';
+import { markerPlacements, trimSpan } from '@weasel-js/stroke';
 import { hasSlop, slopForStrokeHit, widenSlop, type PickSlop } from 'core/viewport/screenSlop';
 import type { NodeInk } from '../nodeShapeTypes';
 
@@ -47,6 +47,11 @@ export function inkCovers(
 ): boolean {
   const inside = pathContainsPoint(fill, x, y);
   if (ink.filled && inside) return true;
+  // A stroke with no paint draws only its heads, so only they are grabbable.
+  if (ink.stroke && ink.stroke.paint == null) {
+    return headsCover(trimmed?.drawn ?? fill, ink.stroke, ink, x, y, opts)
+      || (ink.filled && outlineWithin(fill, x, y, 0, opts.tolerance));
+  }
   const slop = widenSlop(opts.tolerance, (inside ? ink.insetPx : ink.outsetPx) ?? 0, opts.scale);
   const reach = inside ? ink.inset : ink.outset;
   if (trimmed === undefined) return outlineWithin(fill, x, y, reach, slop);
@@ -61,4 +66,23 @@ function outlineWithin(
   const { extra, opts: hit } = slopForStrokeHit(slop);
   const r = reach + extra;
   return (r > 0 || hasSlop(slop)) && strokeHitTest(path, x, y, r, span ? { ...hit, span } : hit);
+}
+
+/** Whether (x, y) is within the heads' reach of one of `stroke`'s heads on `path`. */
+function headsCover(path: Path, stroke: Stroke, ink: NodeInk, x: number, y: number, opts: PickReach): boolean {
+  const scale = opts.scale ?? 1;
+  const w = stroke.width ?? 1;
+  const width = typeof w === 'object' ? w.px / (Math.abs(scale) > 0 ? Math.abs(scale) : 1) : resolveScreenLength(w, scale);
+  const sites = markerPlacements(path, stroke, width, undefined);
+  if (sites.length === 0) return false;
+  const origin = path.kind === 'polygon' ? path.origin : undefined;
+  const slop = widenSlop(opts.tolerance, ink.outsetPx ?? 0, opts.scale);
+  return sites.some((at) => {
+    const dx = x - (at.x + (origin?.x ?? 0)), dy = y - (at.y + (origin?.y ?? 0));
+    if (typeof slop === 'object') {
+      const s = slop.scale;
+      return Math.hypot(dx * s.x, dy * s.y) <= slop.px + ink.outset * Math.min(Math.abs(s.x), Math.abs(s.y));
+    }
+    return Math.hypot(dx, dy) <= ink.outset + (slop ?? 0);
+  });
 }

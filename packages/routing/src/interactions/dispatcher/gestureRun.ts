@@ -120,9 +120,9 @@ function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, excep
 }
 
 /** End every gesture in flight, with a context that carries no event. */
-export function endAllGestures(run: GestureRun, reason: Reason): void {
+export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureId: string) => boolean): void {
   const stubCtx = uiInvocationCtx({});
-  const ending = run.inFlight.takeAll();
+  const ending = run.inFlight.takeAll(keep);
   run.endings++;
   run.facts.clear();
   run.opened.clear();
