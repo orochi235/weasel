@@ -54,6 +54,20 @@ export function labelLines(label: DotValue, self: string | undefined, graph: str
   return lines.length === 1 && lines[0] === '' ? [] : lines;
 }
 
+/** A record label's fields, in order: split at each `|`, `{` and `}`, its `<port>` tags dropped, and each field trimmed,
+ *  its escapes left for {@link labelLines} to read. An empty field is left out. */
+export function recordFields(text: string): string[] {
+  const fields = [''];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === '\\' && i < text.length - 1) fields[fields.length - 1] += c + text[++i]!;
+    else if (c === '|' || c === '{' || c === '}') fields.push('');
+    else if (c === '<') while (i < text.length - 1 && text[i] !== '>') i += text[i] === '\\' ? 2 : 1;
+    else fields[fields.length - 1] += c;
+  }
+  return fields.map((f) => f.trim()).filter((f) => f !== '');
+}
+
 /** `text` as a quoted DOT string: backslashes and quotes escaped, an `&` that would start an entity as `&amp;`, line
  *  breaks, a line's own included, as `\n`, and a last line left empty closed by one more, since {@link labelLines} reads a final `\n` as
  *  ending the line before it. */
@@ -106,6 +120,7 @@ const OUTLINES: Readonly<Record<string, Outline>> = {
   ellipse: 'ellipse', oval: 'ellipse', circle: 'ellipse', doublecircle: 'doubleEllipse', point: 'ellipse',
   diamond: 'diamond', hexagon: 'hexagon', parallelogram: 'parallelogram', trapezium: 'trapezoid',
   cylinder: 'cylinder', note: 'note', folder: 'folder', tab: 'folder', octagon: 'octagon', triangle: 'triangle', box3d: 'cube',
+  record: 'rect', mrecord: 'roundRect',
 };
 
 /** The attribute naming the outline a node really has, where its DOT shape is only an approximation.

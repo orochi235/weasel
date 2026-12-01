@@ -10,10 +10,10 @@ import { compositeKey, freshId, getOwn } from '@weasel-js/registry';
 import { checkedColor } from '../colorCheck';
 import type { ImportResult } from '../document';
 import { graphPage } from '../graphRead';
-import { COMPASS_POINTS, parseDot, type DotNodeRef } from './parse';
+import { COMPASS_POINTS, parseDot, type DotNodeRef, type DotValue } from './parse';
 import { clusterName, DotReader, type RawEdge } from './scopes';
 import { POINTS_PER_INCH, positions, round, str, type Attrs } from './positions';
-import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, ringsOf, stylesOf } from './values';
+import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, recordFields, ringsOf, stylesOf } from './values';
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = { TB: 'down', BT: 'up', LR: 'right', RL: 'left' };
 const COMPASS_PORTS = new Set(['n', 'e', 's', 'w']);
@@ -92,6 +92,12 @@ function isRegular(shape: string, attrs: Attrs): boolean {
   return flag === 'true' || flag === 'yes' || (/^[+-]?\d+$/.test(flag) && Number(flag) !== 0);
 }
 
+/** A node's lines; a record's are its fields', one or more lines each. */
+function nodeLines(label: DotValue, shape: string, id: string, graph: string): string[] {
+  if (label.html || !/^m?record$/i.test(shape)) return labelLines(label, id, graph);
+  return recordFields(label.value).flatMap((field) => labelLines({ ...label, value: field }, id, graph));
+}
+
 function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   warnDropped(r, attrs);
   const styles = stylesIn(r, attrs, 'node');
@@ -120,7 +126,7 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   else if (isRegular(shape, attrs)) width = height = Math.max(width ?? 0, height ?? 0) || 0.5;
   return {
     id,
-    lines: point ? [] : labelLines(attrs.get('label') ?? { value: '\\N' }, id, r.graph.id ?? ''),
+    lines: point ? [] : nodeLines(attrs.get('label') ?? { value: '\\N' }, shape, id, r.graph.id ?? ''),
     outline,
     ...(width !== undefined ? { width: round(width * POINTS_PER_INCH) } : {}),
     ...(height !== undefined ? { height: round(height * POINTS_PER_INCH) } : {}),

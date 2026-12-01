@@ -109,6 +109,13 @@ describe('reading DOT', () => {
     expect(readDot('graph g { a [shape=star]; b [shape=box3d] }').warnings).toContain('DOT shapes read as rectangles: star.');
   });
 
+  it('reads a record label\'s fields as lines, without their port tags', () => {
+    const { document, warnings } = readDot('digraph { a [shape=record, label="<f0> left|<f1> mid\\|bar|{<f2> right|x}"]; b [shape=Mrecord, label="one|two"] }');
+    const nodes = asGraph(document.pages[0]!).data.nodes;
+    expect(nodes.map((n) => [n.outline, n.lines])).toEqual([['rect', ['left', 'mid|bar', 'right', 'x']], ['roundRect', ['one', 'two']]]);
+    expect(warnings.some((w) => w.startsWith('DOT shapes read as rectangles'))).toBe(false);
+  });
+
   it('warns of the font and external-label attributes it drops', () => {
     expect(readDot('digraph { node [fontsize=20, fontname="Courier"]; a -> b [xlabel="x"] }').warnings)
       .toContain('DOT attributes a diagram does not hold were dropped: fontsize, fontname, xlabel.');
