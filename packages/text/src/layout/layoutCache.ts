@@ -264,7 +264,6 @@ function structuralLayout(
   // The evicted entry is refilled in place.
   const filled = full ? fill(structural[oldest], opts, bidi, laid) : structuralEntry(opts, bidi, laid);
   filled.hash = hash; filled.runs = runs; filled.used = ++clock;
-  entry.listed = filled;
   const cols = columnsOf(laid);
   if (cols !== null) cols.listed = true;
   if (!full) structural.push(filled);
@@ -285,11 +284,9 @@ function structuralLayout(
 export function evictRunsForRefill(runs: readonly ResolvedRun[]): void {
   const entry = entryOf(runs);
   if (entry === undefined) return;
-  const s = entry.listed;
-  if (s !== null && s.runs === runs) {
-    // Left in the list unmatchable and oldest, for the next layout to refill.
-    blank(s);
-  }
+  // Every option set these runs were laid out under filled an entry of its own.
+  // Each is left in the list unmatchable and oldest, for the next layout to refill.
+  for (let i = 0; i < structural.length; i++) if (structural[i].runs === runs) blank(structural[i]);
   const p = entry.painting;
   disown(entry.variants);
   // After the layouts went back: a painting that went with them needs no key.

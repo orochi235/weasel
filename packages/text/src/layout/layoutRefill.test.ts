@@ -49,6 +49,17 @@ describe('refilling a runs array in place', () => {
     expect(textOf([RUN_PLAIN('AB 12')])).toBe('AB 12');
   });
 
+  it('lays out the new content under every option set the old content was laid out under', () => {
+    const runs: ResolvedRun[] = [{ ...RUN_PLAIN('AB'), sizeMap: [32, 32] }];
+    const wide = { ...OPTS, alignWidth: 300 };
+    cachedLayoutRuns(runs, OPTS, 'read');
+    cachedLayoutRuns(runs, wide, 'read');
+    evictRunsForRefill(runs);
+    runs[0].sizeMap = [16, 16];
+    const fresh = layoutRuns([{ ...RUN_PLAIN('AB'), sizeMap: [16, 16] }], OPTS);
+    expect(cachedLayoutRuns(runs, OPTS, 'read').bounds).toEqual(fresh.bounds);
+  });
+
   it('paints other runs on a shared layout with their own fill, not the refilled one', () => {
     const red = solidFill('#f00'), blue = solidFill('#00f');
     const a = [{ ...RUN_PLAIN('AB 12'), fill: red }];
