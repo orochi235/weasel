@@ -58,11 +58,11 @@ export const COUPLED_ROTATION_DESCRIPTOR: PoseDescriptor<Rect> = {
   },
 };
 
-// ─── Resize math (mirrors `src/interactions/actions/defaults/resize.ts`) ───
+// ─── Resize math (mirrors `packages/editing/src/actions/resize/frame.ts`) ───
 
-/** World-frame `(dx, dy)` projected by `R(-rotation)`, then anchor-relative
- *  bounds math applied in the local frame. Matches `computeProposedBounds` in
- *  the kit's `resizeAction` invoker. */
+/** World-frame `(dx, dy)` projected by `R(-rotation)`, then core's `movedEdges`
+ *  in the local frame, as `computeProposedBounds` in the editing package's
+ *  resize frame does. */
 export function computeProposedBounds(
   ob: Bounds,
   anchor: ResizeAnchor,
