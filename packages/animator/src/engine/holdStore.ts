@@ -1,4 +1,4 @@
-import { wrapAngle } from '@weasel-js/geom';
+import { angle as angleChannel, kit, mix, patch, sum, vec, type Channel, type Handle, type Mix } from '@msb235/blits';
 
 /**
  * One hold on each of any number of a store's rows, its values and weights kept as rows of flat
@@ -74,6 +74,8 @@ interface Layer extends HoldLayer {
   pooled: boolean;
   /** The rows whose sources are asked every frame. */
   asked: Set<number>;
+  /** Each held row's voice in the store's mix. */
+  voices: (Handle<number> | undefined)[];
 }
 
 const share = (w: number): number => (w > 0 ? Math.min(w, 1) : 0);
@@ -88,7 +90,7 @@ function wider<A extends Float64Array | Uint8Array | Int32Array>(a: A, length: n
 function makeLayer(rows: number, n: number, pooled: boolean): Layer {
   return {
     values: new Float64Array(rows * n), weights: new Float64Array(rows), has: new Uint8Array(rows),
-    covers: null, sources: [], pooled, asked: new Set(),
+    covers: null, sources: [], pooled, asked: new Set(), voices: [],
   };
 }
 
@@ -108,51 +110,18 @@ function ask(l: Layer, row: number, n: number): void {
   if (src.value && share(l.weights[row]!) > 0) src.value(l.values, row * n);
 }
 
-/**
- * Row `row`'s holds in `layers`, without `skip`, as one distance from `committed` per axis. On
- * each axis the holds over it are alternatives: one weighs `w / max(1, total)`, and what their
- * weights leave short of 1 is the committed value's. An angle goes by way of the direction the
- * holds average to, so two holds turn the short way toward each other.
- */
-function foldRow(
-  layers: readonly Layer[], angle: Uint8Array, n: number, row: number,
-  committed: ArrayLike<number>, at: number, skip: HoldLayer | null, delta: number[], total: number[],
-): void {
-  const base = row * n;
-  const holds = (l: Layer, a: number): number =>
-    (l === skip || !l.has[row] || (l.covers && !l.covers[base + a]) ? 0 : share(l.weights[row]!));
-  for (let a = 0; a < n; a++) {
-    const c = committed[at + a]!;
-    let weight = 0;
-    let sum = 0;
-    let sin = 0;
-    let cos = 0;
-    for (let h = 0; h < layers.length; h++) {
-      const l = layers[h]!;
-      const w = holds(l, a);
-      if (!(w > 0)) continue;
-      const v = l.values[base + a]!;
-      weight += w;
-      if (!angle[a]) sum += w * (v - c);
-      else {
-        sin += w * Math.sin(v);
-        cos += w * Math.cos(v);
-      }
-    }
-    if (weight > 0 && angle[a]) {
-      // Where the directions cancel out there is no way round between them: each from committed.
-      const mean = Math.hypot(sin, cos) < 1e-9 ? null : Math.atan2(sin, cos);
-      for (let h = 0; h < layers.length; h++) {
-        const l = layers[h]!;
-        const w = holds(l, a);
-        if (!(w > 0)) continue;
-        const v = l.values[base + a]!;
-        sum += w * (mean === null ? wrapAngle(v - c) : wrapAngle(mean - c) + wrapAngle(v - mean));
-      }
-    }
-    total[a] = weight;
-    delta[a] = weight > 0 ? sum / Math.max(1, weight) : 0;
-  }
+type HoldPose = { v: number[] };
+
+/** The mix a store's holds play in: one subject a row, one `axes`-wide channel. A row's holds
+ *  are members of one role, so blits weighs them as alternatives: each axis takes `w / max(1,
+ *  total)` of each hold's distance from the committed value, and an angle meets the others at the
+ *  direction they average to, the short way round. */
+function holdMix(n: number, angle: Uint8Array): Mix<number, HoldPose> {
+  const turn = angle.some((a) => a) ? angleChannel({ turn: 2 * Math.PI }) : null;
+  const each: Channel<number>[] = Array.from({ length: n }, (_, a) => (angle[a] ? turn! : sum()));
+  const m = mix<number, HoldPose>(kit<HoldPose>({ v: vec(each) as unknown as Channel<number[]> }), { lanes: false });
+  m.sync(0);
+  return m;
 }
 
 /** `read` writes row `row`'s committed value into `out` from `at`. `angles` are the axes that
@@ -180,8 +149,50 @@ export function createHoldStore(
   };
   let pass = 0;
 
-  const fold: HoldStore['fold'] = (row, committed, at, skip, delta, total) =>
-    foldRow(layers, angle, n, row, committed, at, skip, delta, total);
+  const blend = holdMix(n, angle);
+  const pose = blend.pose();
+  /** The committed value a fold is against, from `baseAt`, and the hold it leaves out. */
+  let base: ArrayLike<number> = new Float64Array(n);
+  let baseAt = 0;
+  let skipping: HoldLayer | null = null;
+  /** The weight `l` holds `row`'s axis `a` at in a fold leaving out `skipping`. */
+  const holds = (l: Layer, row: number, a: number): number =>
+    (l === skipping || !l.has[row] || (l.covers && !l.covers[row * n + a]) ? 0 : share(l.weights[row]!));
+
+  /** `l`'s hold on `row` as a member of the row's `hold` role: its distance from the committed
+   *  value, at its weight, over the axes it covers. */
+  const cue = (l: Layer, row: number): Handle<number> => {
+    const out = new Array<number>(n);
+    const at = patch<number, HoldPose>(0, () => {
+      const from = row * n;
+      for (let a = 0; a < n; a++) out[a] = l.values[from + a]! - base[baseAt + a]!;
+      return { v: out };
+    }, { writes: ['v'] });
+    const covers = l.covers?.subarray(row * n, (row + 1) * n);
+    return blend.cue({
+      patch: at, subjects: [row], role: 'hold', loop: false, freeze: 'after',
+      weight: () => (l === skipping || !l.has[row] ? 0 : share(l.weights[row]!)),
+      ...(covers && { axes: { v: Array.from(covers, (c) => (c ? 1 : 0)) } }),
+    });
+  };
+
+  const fold: HoldStore['fold'] = (row, committed, at, skip, delta, total) => {
+    base = committed;
+    baseAt = at;
+    skipping = skip;
+    try {
+      blend.touch(row);
+      const v = blend.probe(row, pose).v;
+      for (let a = 0; a < n; a++) {
+        let weight = 0;
+        for (const l of layers) weight += holds(l, row, a);
+        total[a] = weight;
+        delta[a] = weight > 0 ? v[a]! : 0;
+      }
+    } finally {
+      skipping = null;
+    }
+  };
 
   const scratchDelta = new Array<number>(n);
   const scratchTotal = new Array<number>(n);
@@ -231,6 +242,7 @@ export function createHoldStore(
         if (!sources.fixed) l.asked.add(row);
         if (sources.covers) (l.covers ??= new Uint8Array(cap * n).fill(1)).set(sources.covers, row * n);
       }
+      l.voices[row] = cue(l, row);
       if (store.count[row]++ > 0) return;
       store.place[row] = size;
       store.held[size++] = row;
@@ -240,6 +252,8 @@ export function createHoldStore(
       if (!l.has[row]) return;
       l.has[row] = 0;
       l.sources[row] = undefined;
+      l.voices[row]?.fade({ over: 0 });
+      l.voices[row] = undefined;
       l.asked.delete(row);
       l.covers?.fill(1, row * n, (row + 1) * n);
       if (--store.count[row]! > 0) return;
@@ -248,6 +262,7 @@ export function createHoldStore(
       store.held[at] = last;
       store.place[last] = at;
       store.place[row] = -1;
+      blend.drop(row);
       store.delta.fill(0, row * n, (row + 1) * n);
       store.cover.fill(0, row * n, (row + 1) * n);
     },

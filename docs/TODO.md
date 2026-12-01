@@ -355,9 +355,16 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   blits, linked through alpo until a release carries it). What is left is scheduling, split into
   arcs that each land alone with animator's suite unchanged. Every wait, a stagger's next item included, is a
   silent blits timer voice woken by `marks` (`timers.ts`, 2026-12-01); an animation re-arms its timer with
-  `sleep` (renamed from `defer` on Mike's ruling, 2026-12-01). In the order they unblock each other:
-  1. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
-     Closes when `holdStore.ts` folds no values itself.
+  `sleep` (renamed from `defer` on Mike's ruling, 2026-12-01). A row's holds are members of one
+  blits role on a mix of the store's own, each a voice whose weight is the hold's and whose `axes`
+  are the ones it covers, so blits weighs them against the committed value and meets angles at
+  their mean direction (`holdStore.ts`, 2026-12-01). What is left:
+  1. **Holds cost 10–15× what they did per frame.** Measured here under load 25–60 (2026-12-01): 1000
+     held rows took ~0.9–1.3 ms a frame against ~55–65 µs for the old in-animator fold; one `pull` a
+     frame in place of a `probe` a row changed nothing. The time is blits' general-path role fold:
+     a hold's voice reads host values and a signal weight, so it never runs on a lane. Fix in blits
+     (a role on a lane, fed by host columns), then measure on the fleet. Closes when 1000 held
+     rows cost within 2× the old fold on one fleet node.
   2. **A quaternion target.** A target's angle axes run on blits' `angle()` lanes (2026-12-01); a
      rotation in space still has no target, since every offset in `offsets.ts` adds axis by axis
      and a quaternion's compose by the Hamilton product. Closes when a quaternion target's lane uses
