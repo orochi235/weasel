@@ -166,6 +166,33 @@ function itemDelay<TData>(delay: ((d: TData, i: number) => number) | null, d: TD
   return Math.max(0, ms);
 }
 
+/** Whether item `i`'s node is still the one its join bound, not removed or replaced under its id. */
+function presentIn<TData, TPose>(ctx: TransitionCtx<TData, TPose>, i: number): boolean {
+  const token = ctx.scene.incarnation(ctx.ids[i]);
+  return token !== undefined && token === ctx.incarnations.get(ctx.ids[i]);
+}
+
+/** Run each of a child stage's `count` items once its `parent` finishes it. An item the parent
+ *  dropped before the child existed never reached it through `cancelItem`, so it is dropped here. */
+function queueBehind(parent: Stage, child: Stage, count: number, run: (i: number) => void, defer: boolean): void {
+  for (let i = 0; i < count; i++) {
+    if (parent.dropped(i)) child.cancelItem(i);
+    else parent.whenItemDone(i, () => run(i), defer);
+  }
+}
+
+/** `fn()`, or null once item `i` is dropped through `drop` because it threw: a delay or pose
+ *  callback that throws drops its item, as an interrupt does, so the rest still run and end. */
+function orDrop<T>(i: number, drop: (i: number) => void, fn: () => T): T | null {
+  try {
+    return fn();
+  } catch (err) {
+    console.error(`d3Bind.transition: a callback threw for item ${i}; dropping it`, err);
+    drop(i);
+    return null;
+  }
+}
+
 function makeStage<TData, TPose>(
   ctx: TransitionCtx<TData, TPose>,
   parent: Stage | null,
@@ -186,10 +213,7 @@ function makeStage<TData, TPose>(
 
   const finishItem = (i: number): void => progress.finish(i, () => runs.untrack(i));
 
-  const present = (i: number): boolean => {
-    const token = scene.incarnation(ids[i]);
-    return token !== undefined && token === ctx.incarnations.get(ids[i]);
-  };
+  const present = (i: number): boolean => presentIn(ctx, i);
 
   /** The scene can lose a node mid-tween (an undo, any outside `remove`), or
    *  swap in another under the same id. Stop the item through the whole chain,
@@ -200,34 +224,18 @@ function makeStage<TData, TPose>(
     return true;
   };
 
-  /** A delay or pose callback that throws drops its item, as an interrupt does, so the rest still run and end. */
-  const failed = (i: number, err: unknown): null => {
-    console.error(`d3Bind.transition: a callback threw for item ${i}; dropping it`, err);
-    stage.root.cancelItem(i, true);
-    return null;
-  };
-
+  const interrupt = (i: number): void => stage.root.cancelItem(i, true);
   const runItem = (i: number): void => {
     // Dropped already: interrupted on its node while it waited its turn on a microtask.
     if (progress.canceled || progress.done(i) || lost(i)) return;
-    let delayMs: number;
-    try {
-      delayMs = itemDelay(settings.delay, data[i], i);
-    } catch (err) {
-      failed(i, err);
-      return;
-    }
+    const delayMs = orDrop(i, interrupt, () => itemDelay(settings.delay, data[i], i));
+    if (delayMs === null) return;
     // Read when the delay ends, as d3 does: where the node stands then, and `start` only then.
     // With nothing to tween it still starts on its node, interrupting the transition of its name there.
     const prepare = (): readonly TweenJob[] | null => {
       if (lost(i)) return null;
-      let jobs: readonly TweenJob[];
-      try {
-        jobs = itemJobs(ctx, settings, i, itemEnds(ctx, i, settings.pose, seeds), () => lost(i));
-      } catch (err) {
-        return failed(i, err);
-      }
-      progress.start();
+      const jobs = orDrop(i, interrupt, () => itemJobs(ctx, settings, i, itemEnds(ctx, i, settings.pose, seeds), () => lost(i)));
+      if (jobs) progress.start();
       return jobs;
     };
     runs.launch(i, prepare, delayMs, () => progress.canceled || progress.done(i), () => finishItem(i));
@@ -254,11 +262,7 @@ function makeStage<TData, TPose>(
       ids.forEach((_, i) => runs.track(i));
       if (parent) {
         parent.schedule();
-        // An item the parent dropped before this one existed never reached it through `cancelItem`.
-        ids.forEach((_, i) => {
-          if (parent.dropped(i)) stage.cancelItem(i);
-          else parent.whenItemDone(i, () => runItem(i), deferReady);
-        });
+        queueBehind(parent, stage, ids.length, runItem, deferReady);
       } else {
         seeds = seedFromPoses(scene, ids, priorPoses, present);
         ids.forEach((_, i) => runItem(i));
