@@ -198,15 +198,33 @@ function makeStage<TData, TPose>(
     return true;
   };
 
+  /** A delay or pose callback that throws drops its item, as an interrupt does, so the rest still run and end. */
+  const failed = (i: number, err: unknown): null => {
+    console.error(`d3Bind.transition: a callback threw for item ${i}; dropping it`, err);
+    stage.root.cancelItem(i, true);
+    return null;
+  };
+
   const runItem = (i: number): void => {
     // Dropped already: interrupted on its node while it waited its turn on a microtask.
     if (progress.canceled || progress.done(i) || lost(i)) return;
-    const delayMs = itemDelay(settings.delay, data[i], i);
+    let delayMs: number;
+    try {
+      delayMs = itemDelay(settings.delay, data[i], i);
+    } catch (err) {
+      failed(i, err);
+      return;
+    }
     // Read when the delay ends, as d3 does: where the node stands then, and `start` only then.
     // With nothing to tween it still starts on its node, interrupting the transition of its name there.
     const prepare = (): readonly TweenJob[] | null => {
       if (lost(i)) return null;
-      const jobs = itemJobs(ctx, settings, i, itemEnds(ctx, i, settings.pose, seeds), () => lost(i));
+      let jobs: readonly TweenJob[];
+      try {
+        jobs = itemJobs(ctx, settings, i, itemEnds(ctx, i, settings.pose, seeds), () => lost(i));
+      } catch (err) {
+        return failed(i, err);
+      }
       progress.start();
       return jobs;
     };

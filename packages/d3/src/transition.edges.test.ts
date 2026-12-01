@@ -324,3 +324,22 @@ describe('d3Bind transition — a NaN delay', () => {
     warn.mockRestore();
   });
 });
+
+describe('d3Bind transition — a throwing callback', () => {
+  it('drops the item whose delay threw, still runs the rest, and ends', async () => {
+    const s = setup();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    act(() => void s.bind([{ id: 'a', x: 0 }, { id: 'b', x: 0 }, { id: 'c', x: 0 }]));
+    let end!: Promise<void>;
+    act(() => {
+      end = s.bind([{ id: 'a', x: 100 }, { id: 'b', x: 100 }, { id: 'c', x: 100 }]).transition().duration(100).ease(linear)
+        .delay((d) => { if (d.id === 'b') throw new Error('no offset'); return 0; }).end();
+    });
+    s.play(200);
+    expect(s.x('a')).toBe(100);
+    expect(s.x('c')).toBe(100);
+    await expect(end).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+});
