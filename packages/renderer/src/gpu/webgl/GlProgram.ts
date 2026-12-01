@@ -106,13 +106,14 @@ export class GlProgram implements GpuProgram {
     return shader;
   }
 
-  /** Whether the program has finished compiling and linking, asked without waiting for it. */
+  /** Whether the program has finished compiling and linking, asked without waiting for it. A failed one has
+   *  finished too: it answers `true`, as WebGPU's does, and throws its `ShaderCompileError` from its first use. */
   ready(): boolean {
     if (this.pending === null) return true;
     const status = this.host.completionStatus;
-    // A lost context, or a restored one the extension is not enabled on again, answers null: `settle` knows both.
+    // A lost context, or a restored one the extension is not enabled on again, answers null: `finish` knows both.
     if (status !== null && this.host.gl.getProgramParameter(this.handle!, status) === false) return false;
-    this.settle();
+    this.finish();
     return true;
   }
 
@@ -121,8 +122,12 @@ export class GlProgram implements GpuProgram {
    * Every read of a location comes through here, so a program used before it is ready waits for it then.
    */
   settle(): void {
+    if (this.pending !== null) this.finish();
     if (this.failure) throw this.failure;
-    if (this.pending === null) return;
+  }
+
+  /** Wait for the link, record a failure, and run the lookups asked for meanwhile. */
+  private finish(): void {
     const gl = this.host.gl;
     const [vs, fs] = this.stages!;
     this.stages = null;
@@ -138,7 +143,7 @@ export class GlProgram implements GpuProgram {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
       gl.deleteProgram(this.handle);
-      throw this.failure;
+      return;
     }
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);

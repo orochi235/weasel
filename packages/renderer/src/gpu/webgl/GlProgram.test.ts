@@ -182,6 +182,15 @@ describe('GlProgram compiling in the background', () => {
     expect(named('getAttribLocation')).toHaveLength(0);
   });
 
+  it('reports a failed link as ready, every time, and throws it from the first use', () => {
+    linkFails = true;
+    done = true;
+    const prog = new GlProgram(host(), VERT_SRC, FRAG_SRC);
+    expect(prog.ready()).toBe(true);
+    expect(prog.ready()).toBe(true);
+    expect(() => prog.settle()).toThrow(expect.objectContaining({ stage: 'link' }));
+  });
+
   it('throws a failed link at the first use, and at every use after', () => {
     linkFails = true;
     const prog = new GlProgram(host(), VERT_SRC, FRAG_SRC);
