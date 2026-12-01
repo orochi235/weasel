@@ -55,6 +55,7 @@ describe('createAudioEngine refuses a voice number that is not finite', () => {
     for (const bad of [
       { refDistance: Number.NaN }, { maxDistance: Number.POSITIVE_INFINITY }, { rolloffFactor: Number.NaN },
       { panWidth: Number.NaN }, { right: { x: Number.NaN, y: 0 } },
+      { refDistance: -1 }, { maxDistance: -1 }, { rolloffFactor: -1 },
     ]) {
       expect(() => engine.setListener({ x: 0, y: 0 }, bad)).toThrow(RangeError);
     }

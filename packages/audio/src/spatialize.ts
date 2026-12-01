@@ -25,12 +25,20 @@ export interface SpatialOptions {
   right?: SpatialPoint;
 }
 
-/** Throws a `RangeError` on a listener at a point, or with options, that are not finite, or an unknown rolloff. */
+/** Throws on a distance option that is negative or not finite, as a `PannerNode` refuses one. */
+function checkDistance(what: string, value: number | undefined): void {
+  if (value !== undefined && !(value >= 0 && value < Infinity)) {
+    throw new RangeError(`@weasel-js/audio: a ${what} is a finite number, 0 or more, not ${value}`);
+  }
+}
+
+/** Throws a `RangeError` on a listener at a point, or with options, that are not finite, a
+ *  negative `refDistance`, `maxDistance` or `rolloffFactor`, or an unknown rolloff. */
 export function checkListener(at: SpatialPoint, opts: SpatialOptions = {}): void {
   checkPoint('listener', at);
-  checkFinite('listener refDistance', opts.refDistance);
-  checkFinite('listener maxDistance', opts.maxDistance);
-  checkFinite('listener rolloffFactor', opts.rolloffFactor);
+  checkDistance('listener refDistance', opts.refDistance);
+  checkDistance('listener maxDistance', opts.maxDistance);
+  checkDistance('listener rolloffFactor', opts.rolloffFactor);
   checkFinite('listener panWidth', opts.panWidth);
   checkPoint('listener right', opts.right);
   if (opts.rolloff !== undefined && opts.rolloff !== 'inverse' && opts.rolloff !== 'linear') {
