@@ -18,12 +18,13 @@ const HANDLE = '[role="slider"]';
 type StopThumb = Thumb & { color: string };
 
 /** A handle's face: the stop's own color over the checker, so a translucent stop reads as one. */
-function StopFace({ color, selected }: { color: string; selected: boolean }): ReactElement {
+function StopFace({ color, selected, dragged }: { color: string; selected: boolean; dragged: boolean }): ReactElement {
   return (
     <span
       className={s.stop}
       data-stop=""
       data-selected={selected ? '' : undefined}
+      data-dragged={dragged ? '' : undefined}
       style={{ '--stop': color } as CSSProperties}
     />
   );
@@ -100,7 +101,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     color: stop.color,
     label: String(order.indexOf(index) + 1),
     valueText: position.format(stop.offset),
-    shape: { render: () => <StopFace color={stop.color} selected={index === selected} /> },
+    shape: { render: ({ active }) => <StopFace color={stop.color} selected={index === selected} dragged={active} /> },
   }));
 
   const paintTrack = paintGradientTrack({
@@ -124,6 +125,8 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
           const index = handleEls().indexOf(e.target as HTMLElement);
           if (index < 0) return;
           e.preventDefault();
+          // The drag's release would commit every thumb it holds, putting the stop back.
+          if (trackRef.current?.querySelector('[data-stop][data-dragged]')) return;
           remove(index, true);
         }}
       >
