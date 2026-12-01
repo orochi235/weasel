@@ -93,19 +93,23 @@ export function createKeymapStack(): KeymapStack {
     else op();
   };
 
-  /** Count input against every held level; true when one had none yet. */
-  const markUsed = (): boolean => {
-    if (!levels.some((l) => l.heldBy !== undefined && !l.usedWhileHeld)) return false;
-    levels = levels.map((l) => (l.heldBy === undefined ? l : { ...l, usedWhileHeld: true }));
+  /** Count input against every held level `counts`; true when one had none yet. */
+  const markUsed = (counts: (l: Level) => boolean = () => true): boolean => {
+    const unused = (l: Level) => l.heldBy !== undefined && !l.usedWhileHeld && counts(l);
+    if (!levels.some(unused)) return false;
+    levels = levels.map((l) => (unused(l) ? { ...l, usedWhileHeld: true } : l));
     return true;
   };
 
   const settle = (): void => {
     const before = levels;
     // Levels opened by this very input are exempt: the leader that opened one
-    // is part of the input, not the input it was opened for.
+    // is part of the input, not the input it was opened for. It is still input for the held levels beneath.
     const opened = (l: Level) => l.openedIn === serial && depth > 0;
-    if (levels.some(opened)) return;
+    if (levels.some(opened)) {
+      if (markUsed((l) => !opened(l))) notify();
+      return;
+    }
     const used = markUsed();
     while (levels.length > 0 && levels.at(-1)!.heldBy === undefined) levels = levels.slice(0, -1);
     if (used || levels !== before) notify();
