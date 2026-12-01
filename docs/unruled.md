@@ -4583,3 +4583,9 @@ Calls the lanes made without a ruling:
   down or running it past the box. A box with room to spare still gives the spare to the last lane.
 - 2026-12-01 (the fixer's call): a connection starts from or lands on a body only when it has a port `showsPort` shows,
   and a body end is drawn to one of those, as a port end already was.
+
+## Audit scour fix 132 (2026-12-01): GradientEditor
+
+- 2026-12-01 (the fixer's call): a `GradientEditor` holding its own selection keeps the selected stop's index when
+  `value` changes, since it cannot tell another document's gradient from an undo of its own edit. A host that shows
+  one editor for one document after another gives it a `key` per document, or owns `selectedStop`.

@@ -46,8 +46,10 @@ export interface GradientEditorProps extends HoldProps {
   /**
    * Which stop the stop editor is on, as an index into `value.stops`. Omit it
    * and the editor keeps its own selection, starting on the first stop along
-   * the gradient. Pass it to share the selection with something else that
-   * shows the stops, such as handles on the artwork.
+   * the gradient, and keeps it across a new `value`, which may be an undo of
+   * its own edit; an editor shown for one document after another takes a
+   * `key` per document. Pass it to share the selection with something else
+   * that shows the stops, such as handles on the artwork.
    */
   selectedStop?: number;
   /** The reader picked a stop, or an edit moved the selection: a stop was
