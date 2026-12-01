@@ -68,7 +68,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const [active, setActive] = useState<string | null>(null);
   const seq = useRef(0);
   const openedNow = useLatest(opened);
-  const focus = useMenuBarFocus(bar, panels, opened?.menu != null);
+  const focus = useMenuBarFocus(bar, panels);
   const idBase = useId();
   const titleId = (key: string) => `${idBase}-${encodeURIComponent(key)}`;
   const { anchor, target } = useMenuPortal();

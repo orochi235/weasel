@@ -386,6 +386,23 @@ describe('MenuBar conditions', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Before' }));
   });
 
+  it('gives focus back to what had it when the focused title becomes hidden', () => {
+    const tree = (on: boolean) => (
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <button type="button">Before</button>
+        <MenuBar schema={GATED} values={{ on }} />
+      </ActionsProvider>
+    );
+    const { rerender } = render(tree(true));
+    const before = screen.getByRole('button', { name: 'Before' });
+    act(() => before.focus());
+    act(() => screen.getByRole('menuitem', { name: 'File' }).focus());
+    rerender(tree(false));
+    expect(screen.queryByRole('menuitem', { name: 'File' })).toBeNull();
+    expect(document.activeElement).toBe(before);
+  });
+
   const MIXED: PrefGroup = pref.group('', {
     on: pref.boolean('On', false),
     file: { ...pref.group('File', { new: pref.action('file.new') }, { as: 'menu' }) },

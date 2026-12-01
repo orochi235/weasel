@@ -7,10 +7,10 @@ type Holder = { readonly current: HTMLElement | null };
 /**
  * Where focus goes as a menu bar is entered and left. What had focus before the bar is remembered when a title
  * takes focus from outside or a menu opens with focus outside, and is given back when the bar is left: on Escape
- * from a title with no menu open, and when a menu closes any way but Escape, which lands on its title instead.
- * `open` says a menu is open, so one gone with focus inside it, closed by no `close`, still hands focus back.
+ * from a title with no menu open, when a menu closes any way but Escape, which lands on its title instead, and when
+ * the title or menu holding focus goes away.
  */
-export function useMenuBarFocus(bar: Holder, panels: Holder, open: boolean) {
+export function useMenuBarFocus(bar: Holder, panels: Holder) {
   const returnTo = useRef<HTMLElement | null>(null);
   // True only while an Escape keydown is being handled; read when a menu closes.
   const escaped = useRef(false);
@@ -33,7 +33,7 @@ export function useMenuBarFocus(bar: Holder, panels: Holder, open: boolean) {
 
   // Reads only refs, so it is built once and its functions are stable.
   const moves = useMemo(() => focusMoves(bar, panels, returnTo, escaped), [bar, panels]);
-  useFocusBackOnClose(bar, open, moves.leave);
+  useFocusBackOnLoss(bar, panels, moves.leave);
   return moves;
 }
 
@@ -80,15 +80,24 @@ function focusMoves(
   };
 }
 
-/** A menu gone with focus inside it, which leaves focus on the page, hands it back as leaving the bar does: for a
- *  menu closed by its title turning disabled or hidden, which no `close` saw. */
-function useFocusBackOnClose(bar: Holder, open: boolean, leave: (from: HTMLElement | null) => void): void {
-  const wasOpen = useRef(false);
-  useLayoutEffect(() => {
-    const was = wasOpen.current;
-    wasOpen.current = open;
+/** Focus dropped to the page by the element holding it in the bar or a menu going away, closed or hidden by no
+ *  `close` (a title or its menu turning disabled or hidden), is handed back as leaving the bar does. */
+function useFocusBackOnLoss(bar: Holder, panels: Holder, leave: (from: HTMLElement | null) => void): void {
+  const held = useRef<Element | null>(null);
+  useEffect(() => {
     const doc = bar.current?.ownerDocument ?? document;
-    const at = doc.activeElement;
-    if (was && !open && (at === null || at === doc.body)) leave(null);
+    const track = (e: Event) => {
+      const t = e.target;
+      held.current = isElement(t) && (bar.current?.contains(t) || panels.current?.contains(t)) ? t : null;
+    };
+    doc.addEventListener('focusin', track, true);
+    return () => doc.removeEventListener('focusin', track, true);
+  }, [bar, panels]);
+  useLayoutEffect(() => {
+    const was = held.current;
+    if (!was || was.isConnected) return;
+    held.current = null;
+    const at = was.ownerDocument.activeElement;
+    if (at === null || at === was.ownerDocument.body) leave(null);
   });
 }
