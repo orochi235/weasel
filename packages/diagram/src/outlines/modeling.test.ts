@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath } from '@weasel-js/geom';
-import { outlineDetail } from '../outline';
+import { contentBox, outlineDetail } from '../outline';
 
 describe('component', () => {
   it.each([
@@ -13,6 +13,17 @@ describe('component', () => {
     expect(got.y).toBeGreaterThanOrEqual(b.y);
     expect(got.x + got.width).toBeLessThanOrEqual(b.x + b.width);
     expect(got.y + got.height).toBeLessThanOrEqual(b.y + b.height);
+  });
+
+  it.each([
+    { x: 0, y: 0, width: 80, height: 40 },
+    { x: 0, y: 0, width: 60, height: 40 },
+    { x: 5, y: 0, width: 20, height: 10 },
+  ])('keeps its content clear of the glyph in a narrow box, %o', (b) => {
+    const glyph = boundsOfPath(outlineDetail('component', b)!);
+    const c = contentBox('component', b);
+    expect(c.width).toBeGreaterThanOrEqual(0);
+    expect(c.x + c.width).toBeLessThanOrEqual(glyph.x + 1e-9);
   });
 
   it('draws its glyph at full size in a roomy box', () => {

@@ -11,13 +11,15 @@ const ICON = { width: 14, height: 12, tab: { width: 6, height: 3 }, margin: 6 };
 const ICON_SIDE = ICON.margin * 2 + ICON.width + ICON.tab.width / 2;
 /** The height the glyph and its margins take; a box shorter than this or narrower than `ICON_SIDE` shrinks the glyph. */
 const ICON_TALL = ICON.margin * 2 + ICON.height;
+/** How far the glyph shrinks in a `w` by `h` box; the room the content clears for it shrinks the same. */
+const iconScaleFor = (w: number, h: number): number => Math.max(0, Math.min(1, w / ICON_SIDE, h / ICON_TALL));
 
 const component: OutlineDef = {
   path: ({ x, y, width: w, height: h }) => rectPath(x, y, w, h),
   // The UML component glyph in the top-right corner: a body with two tabs across its left edge,
   // the edge broken where each tab crosses it.
   detail: ({ x, y, width: w, height: h }) => {
-    const s = Math.max(0, Math.min(1, w / ICON_SIDE, h / ICON_TALL));
+    const s = iconScaleFor(w, h);
     const margin = ICON.margin * s, iw = ICON.width * s, ih = ICON.height * s, tw = ICON.tab.width * s, th = ICON.tab.height * s;
     const left = x + w - margin - iw;
     const top = y + margin;
@@ -30,7 +32,7 @@ const component: OutlineDef = {
     return b.build();
   },
   content: ({ x, y, width: w, height: h }) => {
-    const side = Math.min(ICON_SIDE, w / 4);
+    const side = Math.min(ICON_SIDE * iconScaleFor(w, h), w / 2);
     return { x: x + side, y, width: w - side * 2, height: h };
   },
   boxForContent: (c) => ({ width: c.width + ICON_SIDE * 2, height: c.height }),
