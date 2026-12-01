@@ -79,6 +79,15 @@ describe('commitRunOps — whether the commit landed', () => {
     expect(() => commitRunOps(at, transient(), boom)).toThrow('refused');
   });
 
+  it('runs no follower on an empty batch, as finishTransformOps does', () => {
+    const finish = vi.fn((all: Op[]) => [...all, ...into()]);
+    const { scene, at } = target('takes');
+    const before = scene.historyIndex();
+    expect(commitRunOps({ ...at, finish }, recorded(), [])).toBe(true);
+    expect(finish).not.toHaveBeenCalled();
+    expect(scene.historyIndex()).toBe(before);
+  });
+
   it('takes a consumer applyOps at its word', () => {
     const applyOps = vi.fn();
     expect(commitRunOps(target('refuses', applyOps).at, recorded(), into())).toBe(true);

@@ -11,7 +11,7 @@ import { SceneArrivalRefused } from 'core/scene/arrivals';
 import type { Scene } from 'core/scene/types';
 import type { BehaviorEnd } from 'interactions/gestures/types';
 import type { NodeId, PoseHold } from 'core/scene/types';
-import type { TransformFinisher } from './transformFinish';
+import { finishBatch, type TransformFinisher } from './transformFinish';
 
 /** The lifecycle options, as a binding's params or the resize policy carry
  *  them. */
@@ -98,7 +98,7 @@ export function commitRunOps(
   lifecycle: RunLifecycle,
   given: Op[],
 ): boolean {
-  const ops = target.finish ? target.finish(given, lifecycle.labelFor(given)) : given;
+  const ops = finishBatch(target.finish, given, lifecycle.labelFor(given));
   if (!ops) return false;
   if (lifecycle.transient) {
     try {
