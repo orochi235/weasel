@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { matchSpec, type GestureSpec } from '@weasel-js/gestures';
-import { synthesizeInput, isPredicateTarget, RESOLUTION_GESTURES, RESOLUTION_BODY_TARGETS } from './resolutionInput';
+import { synthesizeInput, isPredicateTarget, keyNamesOf, RESOLUTION_GESTURES, RESOLUTION_BODY_TARGETS } from './resolutionInput';
 import { hitPredicate } from '@weasel-js/core';
 
 describe('synthesizeInput', () => {
@@ -107,5 +107,11 @@ describe('isPredicateTarget', () => {
   it('is false for string targets and for no target', () => {
     expect(isPredicateTarget({ kind: 'drag', target: 'empty' })).toBe(false);
     expect(isPredicateTarget({ kind: 'drag' })).toBe(false);
+  });
+});
+
+describe('keyNamesOf', () => {
+  it('lists case variants of one key once, as the matcher folds case', () => {
+    expect(keyNamesOf([{ kind: 'key', key: 'z' }, { kind: 'key', key: 'Z' }, { kind: 'key', key: 'a' }] as GestureSpec[])).toEqual(['a', 'z']);
   });
 });

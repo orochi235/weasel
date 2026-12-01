@@ -149,10 +149,11 @@ export function isPredicateTarget(spec: unknown): boolean {
  *  picker offers for the `key` gesture, since an event with no key matches
  *  no binding. */
 export function keyNamesOf(specs: Iterable<GestureSpec>): string[] {
-  const keys = new Set<string>();
+  // Keyed by lower case: the matcher compares keys case-insensitively.
+  const keys = new Map<string, string>();
   for (const spec of specs) {
     if (spec.kind !== 'key') continue;
-    for (const k of Array.isArray(spec.key) ? spec.key : [spec.key]) keys.add(k);
+    for (const k of Array.isArray(spec.key) ? spec.key : [spec.key]) if (!keys.has(k.toLowerCase())) keys.set(k.toLowerCase(), k);
   }
-  return [...keys].sort();
+  return [...keys.values()].sort();
 }
