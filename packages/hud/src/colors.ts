@@ -9,6 +9,6 @@ import { colorSourceLiteral, type ColorSourceContext } from '@weasel-js/theme';
 export function hudColor(ctx: ColorSourceContext): (source: ColorSource) => string | undefined {
   return (source) => {
     const literal = colorSourceLiteral(source, ctx);
-    return (literal && colorLiteralToHex(literal)) ?? undefined;
+    return (literal ? colorLiteralToHex(literal) : null) ?? undefined;
   };
 }
