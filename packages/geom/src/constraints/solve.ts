@@ -208,7 +208,8 @@ export function solveConstraints(
 ): SolveConstraintsResult {
   const held = [...(opts.held ?? [])];
   const heldHandles = [...(opts.heldHandles ?? [])];
-  const withHeld = { ...opts, held, heldHandles };
+  const skip = [...(opts.skip ?? [])];
+  const withHeld = { ...opts, held, heldHandles, skip };
   if (held.length > 0 || heldHandles.length > 0) {
     const still = solveWith(points, constraints, withHeld, 0);
     if (still.converged) return still;
