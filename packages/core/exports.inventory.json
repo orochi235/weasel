@@ -125,6 +125,7 @@
     "CameraProps": "type",
     "CanDropIntoDep": "type",
     "CanSwapDep": "type",
+    "CancelAllOptions": "type",
     "CanvasBackend": "type",
     "CanvasBackendProvider": "const",
     "CanvasDebugSink": "type",

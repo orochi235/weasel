@@ -185,7 +185,7 @@ export {
 } from './interactions/dispatcher/dispatcher';
 export type {
   DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing, DispatcherContext, KeyReach, UiOngoingControl,
-  ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, Dispatcher,
+  ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions, Dispatcher,
 } from './interactions/dispatcher/dispatcher';
 export * from './interactions/dispatcher/dispatchRecord';
 export * from './interactions/dispatcher/matcher';
