@@ -10,6 +10,7 @@ import { flattenActionBindings } from './detail/GestureDetail';
 import * as Weasel from '@weasel-js/core';
 import { defaultNodeProperties, type NodePropertiesEntry } from '@weasel-js/core';
 import { FEATURE_NAMES } from '@weasel-js/editing';
+import { DRAW_PRESETS } from './drawPresets';
 
 describe('registryData static collectors', () => {
   it('collectIcons lists every draw glyph alongside the actions\' glyphs', () => {
@@ -50,9 +51,10 @@ describe('registryData static collectors', () => {
     expect(new Set(icons.map((i) => i.id)).size).toBe(icons.length);
   });
 
-  it('collectBundles lists every core preset, each with the tools its includes mount', () => {
+  it('collectBundles lists every preset draw mounts, each with the tools its includes mount', () => {
     const bundles = collectBundles();
-    expect(bundles.map((b) => b.id)).toEqual([...FEATURE_NAMES]);
+    expect(bundles.map((b) => b.id)).toEqual(DRAW_PRESETS.map((d) => d.id));
+    expect(bundles.map((b) => b.id)).toEqual(expect.arrayContaining([...FEATURE_NAMES, 'pathTools', 'text']));
     const draw = bundles.find((b) => b.id === 'draw')!;
     expect([...draw.tools].sort()).toEqual(['hand', 'lasso', 'select']);
     expect(draw.atom).toBe(false);

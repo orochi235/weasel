@@ -3,7 +3,6 @@ import * as ops from '@weasel-js/core/ops';
 import type { NodePropertiesEntry } from '@weasel-js/core';
 import { DRAW_NODE_PROPERTIES, DRAW_PRESETS } from './drawPresets';
 import { flattenActionBindings } from './detail/GestureDetail';
-import { FEATURE_NAMES } from '@weasel-js/editing';
 import { parseRoute as kitParseRoute, type ParsedRoute as KitParsedRoute } from '@weasel-js/core/routing';
 import { type PrefObject, prefSectionLeaves } from '@weasel-js/prefs';
 import { iconSpecRefs, toIconRef } from '@weasel-js/icons';
@@ -68,15 +67,15 @@ export function collectIcons(actions: readonly ActionEntry[]): readonly IconEntr
   return out;
 }
 
-/** Core's named presets, in the order `FEATURE_NAMES` lists them, each with the tools its includes mount. */
+/** Every preset draw can mount (`DRAW_PRESETS`), each with the tools its includes mount. */
 export function collectBundles(): readonly BundleEntry[] {
   const byId = new Map(DRAW_PRESETS.map((d) => [d.id, d]));
   const toolsOf = (id: string): string[] => {
     const d = byId.get(id)!;
     return [...new Set([...d.includes.flatMap(toolsOf), ...d.tools])];
   };
-  return FEATURE_NAMES.map((id) => {
-    const d = byId.get(id)!;
+  return DRAW_PRESETS.map((d) => {
+    const id = d.id;
     return { kind: 'bundle', id, label: d.label, atom: d.atom, tools: toolsOf(id), includes: d.includes };
   });
 }
