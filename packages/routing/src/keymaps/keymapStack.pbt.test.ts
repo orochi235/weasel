@@ -78,10 +78,12 @@ class Model {
   end(): void {
     this.depth--;
     if (this.depth > 0) return;
-    const ops = this.pending;
-    this.pending = [];
     this.depth = 1;
-    for (const op of ops) op();
+    while (this.pending.length > 0) {
+      const ops = this.pending;
+      this.pending = [];
+      for (const op of ops) op();
+    }
     this.depth = 0;
     this.verdict = null;
   }

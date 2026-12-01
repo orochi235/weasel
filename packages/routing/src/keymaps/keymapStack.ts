@@ -183,11 +183,16 @@ export function createKeymapStack(): KeymapStack {
       } finally {
         depth--;
         if (depth === 0) {
-          const ops = pending;
-          pending = [];
           // Applied as part of this input, so a level it opened is still exempt.
+          // An op's subscribers may queue more, so drain until none are left.
           depth = 1;
-          try { for (const op of ops) op(); } finally { depth = 0; }
+          try {
+            while (pending.length > 0) {
+              const ops = pending;
+              pending = [];
+              for (const op of ops) op();
+            }
+          } finally { depth = 0; pending = []; }
           verdict = null;
         }
       }
