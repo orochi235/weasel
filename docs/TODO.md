@@ -864,6 +864,12 @@ these entries are what is left of them.
 
 `apps/chart`, a Visio-style diagram editor with a pipeline mode, built on `@weasel-js/diagram`.
 
+- **(P3) [human] How should a DOT node placed by `pos` stay centered there once its box grows to fit its label?**
+  `positions` (`packages/diagram-formats/src/dot/positions.ts`) sets `at` to the `pos` center minus half the 54×36
+  default, and `DataNode.width` is only a minimum, so a long label grows the box from that corner and the node ends up
+  right of `pos`, where Graphviz centers it. The reader can't measure text; the fix is either measuring at read time
+  or recording the center for the scene to honor. Scour defect diagram-formats D68. Closes on a ruling either way.
+
 - **(P3) [agent] A shape whose only text row is its header loses its own text color on export** (2026-11-28).
   `diagramScene` paints the text color only on body rows below a header, so a collapsed class box, or one with no
   fields, has nowhere in the scene that holds it, and `readShape` (`diagram-formats/src/sceneReaders.ts`) cannot read
