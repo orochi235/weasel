@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { Icon, PrefKindBadge, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
+import { Icon, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
 import { seekRows, soughtRow } from './rowSearch';
 import { GROUP_ICON, type PaletteDrag } from './Palette';
 import { keyOf, type SchemaNode, unplacedAt } from '@weasel-js/prefs/edit';
 import s from './PrefSchemaEditor.module.css';
-import { leafLabel, nodeLabel } from './structureRows';
+import { leafBadge, leafLabel, nodeLabel } from './structureRows';
 import { nodeIcon } from './nodeIcon';
 import { icon } from '../icons.gen';
 
@@ -19,7 +19,7 @@ function toRows(group: PrefGroup, path: string): TreeNode[] {
     const label = nodeLabel(child.name, key);
     const row = soughtRow({ id, label, ...(child.description ? { tooltip: child.description } : {}) }, { text: [child.name, key], tags: child.tags });
     return isPrefLeaf(child)
-      ? { ...row, label: leafLabel(label), leading: nodeIcon(child, false), trailing: <PrefKindBadge kind={child.kind} /> }
+      ? { ...row, label: leafLabel(label), leading: nodeIcon(child, false), trailing: leafBadge(child) }
       : { ...row, leading: <Icon size={16} name={GROUP_ICON[child.as ?? 'section']} />, children: toRows(child, id) };
   });
 }
