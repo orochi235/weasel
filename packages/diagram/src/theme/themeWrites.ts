@@ -8,7 +8,7 @@ import { laneMiddle, regionAxisOf } from '../containers/laneStack';
 import { deepEqual } from '@weasel-js/registry';
 import { edgeStrokeOf } from '../edgeStroke';
 import { roleEdgeStyle, roleStyle, themeLabelFamily, themeLabelFont } from './resolve';
-import type { DiagramTheme, FontField, LineField, StyleField } from './types';
+import type { BandField, DiagramTheme, FontField, LineField, StyleField } from './types';
 
 /** A scene node as {@link themeWrites} reads it. */
 export interface ThemedNode {
@@ -29,13 +29,16 @@ export interface ThemedScene {
 
 type Trait = Record<string, unknown> & {
   style?: string; ownStyle?: readonly StyleField[]; ownFont?: readonly FontField[]; ownLine?: readonly LineField[];
+  ownBand?: readonly BandField[];
 };
 type Paint = { paint?: { color?: string } & Record<string, unknown> } & Record<string, unknown>;
 type Data = Record<string, unknown> & { diagram?: Trait; fill?: Paint; stroke?: Paint; text?: unknown; style?: Record<string, unknown> };
 
 /** A box's colors and outline, and the ones its author set, and whether the author set its text size.
  *  Its text rows take `style.text`. */
-interface Look { style: NodeStyle; kind: OutlineKind; own: ReadonlySet<StyleField>; ownLine: ReadonlySet<LineField>; ownSize: boolean }
+interface Look {
+  style: NodeStyle; kind: OutlineKind; own: ReadonlySet<StyleField>; ownBand: ReadonlySet<BandField>; ownLine: ReadonlySet<LineField>; ownSize: boolean;
+}
 
 const traitOf = (data: unknown): Trait | null => {
   const d = (data as Data | null)?.diagram;
@@ -70,7 +73,7 @@ function laneIndex(scene: ThemedScene, node: ThemedNode): number {
 function boxLook(scene: ThemedScene, node: ThemedNode, theme: DiagramTheme): Look | null {
   const trait = traitOf(node.data);
   if (trait === null || 'from' in trait || 'label' in trait || 'anchor' in trait || 'mark' in trait) return null;
-  const marks = { own: ownOf(trait), ownLine: ownLineOf(trait), ownSize: ownsSize(trait) };
+  const marks = { own: ownOf(trait), ownBand: new Set(trait.ownBand ?? []), ownLine: ownLineOf(trait), ownSize: ownsSize(trait) };
   const role = containerRole(trait);
   if (role === 'pool') return { style: theme.lane.header, kind: 'region', ...marks };
   if (role === 'lane') {
@@ -122,6 +125,7 @@ const isHeaderRow = (data: Data, owner: ThemedNode): boolean =>
  *  its band, in the box's fill, the author's or the theme's, unless the theme names one; a `text` color never reaches it. */
 function rowColor(data: Data, owner: ThemedNode, look: Look): string | undefined {
   if (!isHeaderRow(data, owner)) return look.own.has('text') ? undefined : look.style.text;
+  if (look.ownBand.has('headerText')) return undefined;
   if (look.style.headerText !== undefined) return look.style.headerText;
   if (!look.own.has('fill')) return look.style.fill;
   const own = (owner.data as Data).fill?.paint?.color;
@@ -131,6 +135,7 @@ function rowColor(data: Data, owner: ThemedNode, look: Look): string | undefined
 /** `data`'s header band in `look`'s, `null` to drop a band color so the band follows the stroke,
  *  or `undefined` when nothing changes. */
 function paintBand(data: Data, look: Look): Paint | null | undefined {
+  if (look.ownBand.has('header')) return undefined;
   const want = look.style.header;
   if (want === undefined || traitOf(data)?.header === undefined) return data.headerFill === undefined ? undefined : null;
   return recolored(data.headerFill as Paint | undefined, want);

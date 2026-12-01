@@ -1,7 +1,7 @@
 import { pathToD } from '@weasel-js/geom';
 import type { ReactElement } from 'react';
 import type { ContainerStencil } from './containers/containerStencils';
-import { NODE_STROKE_WIDTH, type NodeStyle } from './dataTypes';
+import { outlineOf, type NodeStyle } from './dataTypes';
 import { outlineDetail, outlinePath, outlineSolid } from './outline';
 import type { DiagramStencil } from './stencil';
 
@@ -20,13 +20,13 @@ export interface StencilGhostProps {
  */
 export function StencilGhost({ stencil, style, scale = 1 }: StencilGhostProps): ReactElement {
   const own = 'outline' in stencil ? { ...style, ...stencil.style } : style;
-  const width = own.strokeWidth ?? NODE_STROKE_WIDTH;
+  const { width, dash } = outlineOf(own, 'outline' in stencil ? 'body' : 'region');
   const bounds = { x: width / 2, y: width / 2, ...stencil.size };
   const outline = 'outline' in stencil ? stencil.outline : 'rect';
   const detail = outlineDetail(outline, bounds);
   const solid = outlineSolid(outline, bounds);
   const box = { width: stencil.size.width + width, height: stencil.size.height + width };
-  const stroke = { stroke: own.stroke, strokeWidth: width, strokeDasharray: own.dash?.join(' ') };
+  const stroke = { stroke: own.stroke, strokeWidth: width, strokeDasharray: dash?.join(' ') };
   return (
     <svg
       width={box.width * scale} height={box.height * scale} viewBox={`0 0 ${box.width} ${box.height}`}

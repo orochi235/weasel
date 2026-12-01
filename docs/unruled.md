@@ -4575,3 +4575,11 @@ Calls the lanes made without a ruling:
   least 3, and `starPath` unless `points` is a whole number of at least 2. `Infinity` looped without end; a fraction drew
   a wedge with a short last edge, and fewer sides a line or nothing. Core's shape generators already round and clamp to
   3–32 before calling.
+
+## Audit scour fix 128 (2026-12-01): diagram, part one
+
+- 2026-12-01 (the fixer's call): a data pool whose `box` is too small for its lanes grows along its stack to hold them,
+  each lane at least its least size and a given `size` kept whole, rather than keeping the box and cutting the last lane
+  down or running it past the box. A box with room to spare still gives the spare to the last lane.
+- 2026-12-01 (the fixer's call): a connection starts from or lands on a body only when it has a port `showsPort` shows,
+  and a body end is drawn to one of those, as a port end already was.

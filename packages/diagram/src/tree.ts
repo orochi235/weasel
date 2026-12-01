@@ -16,7 +16,8 @@
  * space and buys an invariant an author can rely on — a subtree's extent is a
  * rectangle, and dragging one never lands it inside another.
  */
-import { packClusters, rankGaps } from './cluster';
+import { packClusters } from './cluster';
+import { rankedGaps } from './chainClusters';
 import type { Graph, GraphNode } from './graph';
 import {
   DEFAULT_NODE_GAP,
@@ -157,7 +158,7 @@ const treeOnce: LayoutFn = (graph, opts = {}) => {
   const depths = [...bands.keys()].sort((a, b) => a - b);
   const rowsAt = depths.map((at) => rows.get(at)!);
   const clustered = (graph.clusters?.length ?? 0) > 0;
-  const gaps = clustered ? rankGaps(graph, rowsAt, axes, rankGap) : depths.slice(1).map(() => rankGap);
+  const gaps = clustered ? rankedGaps(graph, rowsAt, axes, rankGap) : depths.slice(1).map(() => rankGap);
   const bandStart = new Map<number, number>();
   let along = 0;
   for (const [i, at] of depths.entries()) {

@@ -3,7 +3,8 @@
  * edge runs, read off where its placeholders were placed.
  */
 import type { Vec2 } from '@weasel-js/core/math';
-import { packClusters, rankGaps } from '../cluster';
+import { packClusters } from '../cluster';
+import { rankedGaps } from '../chainClusters';
 import type { Graph, GraphEdge } from '../graph';
 import { backEdges } from './cycles';
 import {
@@ -124,7 +125,7 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
     rows = turned;
     packed = across();
   }
-  const spaced = clustered ? rankGaps(graph, rows, axes, rankGap) : rows.slice(1).map(() => rankGap);
+  const spaced = clustered ? rankedGaps(graph, rows, axes, rankGap) : rows.slice(1).map(() => rankGap);
   // A gap keeps the room its clusters' insets take on top of `rankGap`.
   const minGaps = spaced.map((gap) => gap - rankGap + rankGap * MIN_GAP);
   // A label's row splits one gap between two ranks; each side keeps

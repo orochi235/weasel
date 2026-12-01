@@ -30,7 +30,7 @@ import {
   type Vec2,
 } from '@weasel-js/core';
 import { getOwn, isDev } from '@weasel-js/registry';
-import { bodyAt, createTargets, DEFAULT_SNAP_RADIUS, isBodyEnd, type ConnectEnd } from './connectTargets';
+import { createTargets, DEFAULT_SNAP_RADIUS, isBodyEnd, type ConnectEnd } from './connectTargets';
 import { DEFAULT_EDGE_STYLE } from './dataStyles';
 import { EDGE_DERIVE_PATH, ROUTERS, type edgeDerivePath, type Router } from './edge';
 import { firstSight } from './firstSight';
@@ -276,7 +276,7 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
     const pressed = portScratchOf(ctx.drag?.affordance);
     if (pressed !== null) return pressed.port;
     if (opts.startFrom !== 'body') return null;
-    return bodyAt(opts.participants, ctx.world, { ...opts, view: ctx.deps.view })?.end ?? null;
+    return targets.bodyEndAt(ctx.world, ctx.deps.view)?.end ?? null;
   }
 
   return {

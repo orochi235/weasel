@@ -33,11 +33,17 @@ const NO_MARQUEE = { areaSelect: null };
 /** `id`, a region, and every node and region inside it, into `out`. */
 function regionAndMembers(scene: AnyScene, id: string, out: Set<string>): void {
   out.add(id);
+  membersIn(scene, id, out);
+}
+
+/** Every node and region under `id`, into `out`, through any plain group between them. */
+function membersIn(scene: AnyScene, id: string, out: Set<string>): void {
   for (const child of scene.childrenOf(id as never)) {
     const node = scene.get(child);
     if (node === undefined || child === titleIdOf(id)) continue;
     if (diagramContainerOf(node) !== null) regionAndMembers(scene, child, out);
     else if (dataKeyReader(node) !== null) out.add(child);
+    else if (node.kind === 'group') membersIn(scene, child, out);
   }
 }
 

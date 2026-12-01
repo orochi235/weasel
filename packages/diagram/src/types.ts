@@ -2,7 +2,7 @@ import type { Vec2 } from '@weasel-js/core/math';
 import type { ClusterInset } from './cluster';
 import type { Outline } from './outline';
 import type { DiagramContainer } from './containers/trait';
-import type { FontField, LineField, StyleField } from './theme/styleField';
+import type { BandField, FontField, LineField, StyleField } from './theme/styleField';
 import type { Row } from './body';
 
 /**
@@ -84,6 +84,8 @@ export interface DiagramNode {
   ownFont?: readonly FontField[];
   /** The parts of its outline the author set by hand, which a theme leaves as they are. */
   ownLine?: readonly LineField[];
+  /** The header colors the author set by hand, which a theme leaves as they are. */
+  ownBand?: readonly BandField[];
   /** On a built body whose rows are all text or dividers: how it stacks them, so it can be laid out
    *  again when their text changes size. Each row's text node carries its place as `bodyRow`. */
   body?: BodyLayout;
@@ -113,6 +115,14 @@ export interface BodyLayout {
   heights?: readonly number[];
   /** The divider rows, by place. The outline painter draws their rules. */
   dividers?: readonly BodyDivider[];
+  /** The `field` rows given a `room`, by place, so one is measured again with the room it was built with. */
+  rooms?: readonly BodyRoom[];
+}
+
+/** A field row's `room` in a {@link BodyLayout}, by its place among the rows. */
+export interface BodyRoom {
+  index: number;
+  room: string;
 }
 
 /** A divider row of a {@link BodyLayout}: its place among the rows, and its `inset`. */

@@ -61,6 +61,10 @@ export interface BuildBodyOptions<TData, TLayer extends string, TPose extends Bo
  * the kit's own text painter draws them and text editing, styling, and
  * selection work on them unchanged. The returned pose is `at` grown to fit the
  * body, never shrunk.
+ *
+ * Every pose is in `at`'s frame, the world, leaves included, though with `id` set each leaf names
+ * the body as its `parent`. A scene stores a child in its parent's frame, so pass the specs through
+ * `localizeWorldPoses` before inserting them, as `diagramScene` does.
  */
 export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
   spec: BodySpec,

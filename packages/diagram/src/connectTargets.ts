@@ -145,6 +145,19 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
   const frame = frameFor(opts);
   const portOpts: PortsOptions<TPose> = { frame, ...(opts.read ? { read: opts.read } : {}) };
 
+  /** The ports a connect may glue an end on `participant` to: those `showsPort` lets show. */
+  function shownPorts(node: unknown, pose: TPose): Port[] {
+    const all = portsOf(node as never, pose, portOpts);
+    return opts.showsPort === undefined ? all : all.filter(opts.showsPort);
+  }
+
+  /** The body under `at` a connect may start from or land on, or `null`. A body with no port to
+   *  show is nothing, since an edge glued to it has nothing to route to. */
+  function bodyEndAt(at: Vec2, view: ConnectView): BodyHit<TPose> | null {
+    const body = bodyAt(opts.participants, at, { ...portOpts, view });
+    return body === null || shownPorts(body.participant.node, body.participant.pose).length === 0 ? null : body;
+  }
+
   /** The nearest port in reach that `canConnect` does not silently turn away, or `null`. */
   function portTarget(from: ConnectEnd, at: Vec2, view: ConnectView): Landing | null {
     let best: Landing | null = null;
@@ -164,14 +177,12 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     return best;
   }
 
-  /** What the pointer at `at` is over: a port in reach beats the body under
-   *  it. A body with no ports is nothing, since an edge glued to it has
-   *  nothing to route to. */
+  /** What the pointer at `at` is over: a port in reach beats the body under it. */
   function landing(from: ConnectEnd, at: Vec2, view: ConnectView): Landing | null {
     const port = portTarget(from, at, view);
     if (port !== null || !opts.bodies) return port;
-    const body = bodyAt(opts.participants, at, { ...portOpts, view });
-    if (body === null || portsOf(body.participant.node, body.participant.pose, portOpts).length === 0) return null;
+    const body = bodyEndAt(at, view);
+    if (body === null) return null;
     const verdict = opts.canConnect(from, body.end);
     return verdict === false ? null : { end: body.end, refuse: refusalOf(verdict) };
   }
@@ -203,7 +214,7 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     const participant = participantOf(end.nodeId);
     if (participant === undefined) return null;
     const dep = { node: participant.node, pose: participant.pose } as unknown as DerivedDep<TPose>;
-    const all = (d: DerivedDep<TPose>): Port[] => portsOf(d.node as never, d.pose, portOpts);
+    const all = (d: DerivedDep<TPose>): Port[] => shownPorts(d.node, d.pose);
     return resolveEnd({}, dep, toward, portOpts, all) ?? null;
   }
 
@@ -245,6 +256,6 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     return participant === undefined ? null : frame.box(participant.pose);
   }
 
-  return { target, landing, portFor, preview, boxOf };
+  return { target, landing, bodyEndAt, portFor, preview, boxOf };
 }
 
