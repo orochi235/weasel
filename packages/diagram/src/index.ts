@@ -384,7 +384,7 @@ export type { LayoutDiagramOptions } from './layoutAction';
 export { DIVIDER_HEIGHT, HEADER_ASIDE_GAP, HEADER_PAD } from './body';
 export { HEADER_ASIDE_OPACITY } from './dataColors';
 export { roundRectOutline } from './outlines/figures';
-export type { BodyDivider, BodyLayout, HeaderBand } from './types';
+export type { BodyDivider, BodyLayout, BodyRoom, HeaderBand } from './types';
 export { bodyFollower } from './bodyFollower';
 export { UML_GROUP, UML_STENCILS } from './stencils/uml';
 export { ERD_GROUP, ERD_STENCILS } from './stencils/erd';

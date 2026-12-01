@@ -115,6 +115,14 @@ export interface BodyLayout {
   heights?: readonly number[];
   /** The divider rows, by place. The outline painter draws their rules. */
   dividers?: readonly BodyDivider[];
+  /** The `field` rows given a `room`, by place, so one is measured again with the room it was built with. */
+  rooms?: readonly BodyRoom[];
+}
+
+/** A field row's `room` in a {@link BodyLayout}, by its place among the rows. */
+export interface BodyRoom {
+  index: number;
+  room: string;
 }
 
 /** A divider row of a {@link BodyLayout}: its place among the rows, and its `inset`. */

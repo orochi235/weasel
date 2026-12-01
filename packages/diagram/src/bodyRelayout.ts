@@ -8,7 +8,7 @@ import {
   headerOf, layoutBody, measureBody, rowHeights, growToBody, stackRows, type BodySpec, type MeasureRowText, type Row, type RowBox, type RowTextStyle,
 } from './body';
 import type { Bounds } from './outline';
-import type { BodyDivider, BodyLayout, DiagramNode, HeaderBand } from './types';
+import type { BodyDivider, BodyLayout, BodyRoom, DiagramNode, HeaderBand } from './types';
 import { rectsEqual, type Rect } from '@weasel-js/geom';
 
 /** The `body` record a body built from `spec` carries, or `undefined` for one that cannot be laid
@@ -16,12 +16,25 @@ import { rectsEqual, type Rect } from '@weasel-js/geom';
 export function bodyLayoutOf(spec: BodySpec, trait: DiagramNode, measure?: MeasureRowText): { body: BodyLayout } | Record<string, never> {
   if (trait.margin !== undefined || !spec.rows.every((r) => r.kind === 'header' || r.kind === 'label' || r.kind === 'field' || r.kind === 'divider')) return {};
   const dividers = dividersOf(spec.rows);
+  const rooms = roomsOf(spec.rows);
   return {
     body: {
       padding: spec.padding ?? 8, gap: spec.gap ?? 4, verticalAlign: spec.verticalAlign ?? 'center', rows: spec.rows.length,
-      heights: rowHeights(spec, measure), ...(dividers.length > 0 ? { dividers } : {}),
+      heights: rowHeights(spec, measure), ...(dividers.length > 0 ? { dividers } : {}), ...(rooms.length > 0 ? { rooms } : {}),
     },
   };
+}
+
+function roomsOf(rows: readonly Row[]): BodyRoom[] {
+  return rows.flatMap((r, index) => (r.kind === 'field' && r.room !== undefined ? [{ index, room: r.room }] : []));
+}
+
+/** The row a text node stands for: the field `label` names (its `bodyField`), with the value after
+ *  the label and the room it was built with, or a plain label once its label has been edited away. */
+function textRow(text: string, style: RowTextStyle, label: unknown, room: string | undefined): Row {
+  const prefix = typeof label === 'string' ? `${label}: ` : null;
+  if (prefix === null || !text.startsWith(prefix)) return { kind: 'label', text, style };
+  return { kind: 'field', label: label as string, value: text.slice(prefix.length), style, ...(room !== undefined ? { room } : {}) };
 }
 
 const dividerRow = (d: BodyDivider): Row => (d.inset === undefined ? { kind: 'divider' } : { kind: 'divider', inset: d.inset });
@@ -54,7 +67,7 @@ export function recordedLayout(trait: DiagramNode, box: Bounds): RowBox[] | null
 }
 
 type TextData = {
-  text?: unknown; bodyRow?: unknown; bodyAside?: unknown;
+  text?: unknown; bodyRow?: unknown; bodyAside?: unknown; bodyField?: unknown;
   style?: { fontSize?: number; fontFamily?: string; fontWeight?: number; fontStyle?: string; letterSpacing?: number };
 };
 
@@ -108,15 +121,19 @@ export function relayoutBodies(scene: RelayoutScene, ids: Iterable<string>, meas
       return typeof t === 'string' ? t : '';
     };
     const dividers = new Map((layout.dividers ?? []).map((d) => [d.index, d]));
+    const rooms = new Map((layout.rooms ?? []).map((r) => [r.index, r.room]));
     const rows: Row[] = Array.from({ length: layout.rows }, (_, i): Row => {
       const divider = dividers.get(i);
       if (divider !== undefined) return dividerRow(divider);
+      // A row built with no node can't be read back, so it keeps the height it was built at.
+      const recorded = layout.heights?.[i];
+      if (!rowNodes.has(i) && recorded !== undefined) return { kind: 'slot', height: recorded };
       const data = scene.get(rowNodes.get(i) as never)?.data as TextData | undefined;
       const text = textOf(rowNodes.get(i));
       const style = rowStyle(data?.style);
       // The band records its text's line box, so the room left either side of it is the header's pad.
       const band = i === 0 ? trait.header : undefined;
-      if (band === undefined) return { kind: 'label', text, style };
+      if (band === undefined) return textRow(text, style, data?.bodyField, rooms.get(i));
       const aside = asideNode === undefined ? {} : { aside: textOf(asideNode) };
       return { kind: 'header', text, style, pad: (band.height - band.text.height) / 2, ...aside };
     });
