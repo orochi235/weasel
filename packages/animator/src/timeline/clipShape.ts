@@ -110,6 +110,8 @@ function timeline(v: unknown, where: string, depth: number): void {
     else if (t.kind === 'event') events(t, at);
     else if (t.kind === 'timeline') {
       need(typeof t.at === 'number', `${at}'s at`, 'is not a number');
+      need(t.window === undefined || isPair(t.window), `${at}'s window`, 'is not two times');
+      optionalString(t.shown, `${at}'s shown`);
       retiming(t, at);
       timeline(t.timeline, `${at}'s timeline`, depth + 1);
     } else refuse(at, 'is not a sampled, event, or timeline track');
