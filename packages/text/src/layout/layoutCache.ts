@@ -235,7 +235,9 @@ export function cachedLayoutRuns(
 export function evictRuns(runs: readonly ResolvedRun[]): void {
   const entry = dropEntry(runs);
   if (entry === undefined) return;
+  const p = entry.painting;
   disown(entry.variants);
+  if (p !== null) settlePainting(p, runs);
   giveEntry(entry);
 }
 
