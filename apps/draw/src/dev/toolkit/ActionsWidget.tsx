@@ -1,4 +1,4 @@
-import { type Action, actionBindings, type ActionItem, type GestureSpec, keySpecShortcut } from '@weasel-js/core';
+import { type Action, actionBindings, type ActionItem, eligibleNow, type GestureSpec, keySpecShortcut, useOptionalDepRegistry } from '@weasel-js/core';
 import { type ActionState, useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
@@ -9,12 +9,13 @@ import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { type ReactElement, type ReactNode, useMemo } from 'react';
 import s from '../ToolkitBuilder.module.css';
 
-interface ActionRow { id: string; action: Action; state: ActionState }
+interface ActionRow { id: string; action: Action; state: ActionState; eligible: boolean }
 
 export function ActionsWidget({ actions }: { actions: readonly Action[] }): ReactElement {
   const items = useMemo(() => actions.map((action): ActionItem => ({ key: action.id, action, label: action.label ?? action.id, tags: action.tags ?? [] })), [actions]);
   const states = useActionStates(items);
-  const rows = actions.map((action, i): ActionRow => ({ id: action.id, action, state: states[i]! }));
+  const ruleCtx = useOptionalDepRegistry()?.get('ruleCtx');
+  const rows = actions.map((action, i): ActionRow => ({ id: action.id, action, state: states[i]!, eligible: eligibleNow(action, ruleCtx) }));
   return (
     <PropertyPanel stance="debug" className={s.widget} title={`Actions · ${actions.length}`}>
       <div className={s.widgetBodyScrollY}>
@@ -65,7 +66,8 @@ function renderBinding(action: Action): ReactNode {
 const MOD_ORDER = ['mod', 'ctrl', 'meta', 'shift', 'alt'] as const;
 
 function renderSpec(spec: GestureSpec): ReactNode {
-  const shortcut = keySpecShortcut(spec);
+  // The chip has no optional modifier, so a spec with one takes the long label.
+  const shortcut = 'mods' in spec && spec.mods && Object.values(spec.mods).includes('optional') ? undefined : keySpecShortcut(spec);
   if (shortcut) return <KeySequence keys={keyLegendsFromShortcut(shortcut)} variant="inverse" />;
   const mods: LogicalModSpec[] = [];
   const forbidden: LogicalModSpec[] = [];
@@ -79,7 +81,9 @@ function renderSpec(spec: GestureSpec): ReactNode {
   }
   let label: string = spec.kind;
   if (spec.kind === 'drag' && spec.button && spec.button !== 'primary') label = `drag:${spec.button}`;
-  if ('target' in spec) {
+  if (spec.kind === 'key' || spec.kind === 'keyHeld') {
+    label = `${label}(${[spec.key].flat().map((k) => (k === ' ' ? 'Space' : k)).join(' | ')})`;
+  } else if ('target' in spec) {
     const t = spec.target;
     if (typeof t === 'string') label = `${label}(${t})`;
   } else if (spec.kind === 'multiTouch') {
@@ -104,9 +108,8 @@ function renderSpec(spec: GestureSpec): ReactNode {
   );
 }
 
-function renderEnabled({ action, state }: ActionRow): ReactNode {
-  if (!action.enabled) return <span className={s.empty}>—</span>;
-  return state.disabled
-    ? <span className={s.enabledNo}>{state.disabledReason ?? 'ineligible'}</span>
-    : <span className={s.enabledOk}>yes</span>;
+function renderEnabled({ action, state, eligible }: ActionRow): ReactNode {
+  if (state.disabled) return <span className={s.enabledNo}>{state.disabledReason || (eligible ? 'disabled' : 'ineligible')}</span>;
+  if (!action.enabled && !action.eligible) return <span className={s.empty}>—</span>;
+  return <span className={s.enabledOk}>yes</span>;
 }

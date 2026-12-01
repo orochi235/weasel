@@ -17,6 +17,12 @@ function ProvideDep() {
   return null;
 }
 
+function ProvideRuleCtx() {
+  const reg = useDepRegistry();
+  useEffect(() => reg.register('ruleCtx' as never, (() => () => ({})) as never), [reg]);
+  return null;
+}
+
 describe('ActionsWidget', () => {
   it("asks an action's enabled predicate with the deps it requires", async () => {
     render(
@@ -27,6 +33,19 @@ describe('ActionsWidget', () => {
     );
     expect(await screen.findByText('yes')).toBeTruthy();
     expect(screen.queryByText('dep-missing')).toBeNull();
+  });
+
+  it('shows an action eligibility disables as ineligible, and one its predicate disables as disabled', async () => {
+    const gated = { id: 'gated', eligible: { when: () => false }, invoker: { timing: 'immediate', run: () => {} } } as unknown as Action;
+    const off = { id: 'off', enabled: () => false, invoker: { timing: 'immediate', run: () => {} } } as unknown as Action;
+    render(
+      <DepRegistryProvider>
+        <ProvideRuleCtx />
+        <ActionsWidget actions={[gated, off]} />
+      </DepRegistryProvider>,
+    );
+    expect(await screen.findByText('ineligible')).toBeTruthy();
+    expect(screen.getByText('disabled')).toBeTruthy();
   });
 });
 
@@ -49,6 +68,15 @@ describe('ActionsWidget binding column', () => {
   it('names the target of every spec kind that has one', () => {
     expect(bindingCell(bound('dbl', { kind: 'doubleClick', target: 'empty' }))).toContain('doubleClick(empty)');
     expect(bindingCell(bound('down', { kind: 'pointerDown', target: 'selected-body' }))).toContain('pointerDown(selected-body)');
+  });
+
+  it('names the key of a key binding that holds ctrl or meta', () => {
+    expect(bindingCell(bound('k', { kind: 'key', key: 'k', mods: { ctrl: true } }))).toContain('key(k)');
+    expect(bindingCell(bound('held', { kind: 'keyHeld', key: ' ', mods: { meta: true } }))).toContain('keyHeld(Space)');
+  });
+
+  it('shows an optional shift', () => {
+    expect(bindingCell(bound('o', { kind: 'key', key: 'k', mods: { shift: 'optional' } }))).toContain('key(k)');
   });
 
   it('names a modifier the binding forbids', () => {
