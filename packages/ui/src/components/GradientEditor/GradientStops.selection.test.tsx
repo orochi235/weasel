@@ -55,4 +55,20 @@ describe('GradientEditor selection', () => {
     expect(screen.getByRole('group', { name: 'Stop 1 of 3' })).toBeInTheDocument();
   });
 
+  it('reports the stop an add selects once', () => {
+    const picks = vi.fn();
+    renderWithIcons(<Owned initial={THREE} picks={picks} />);
+    pressTrackAt(50);
+    expect(picks.mock.calls).toEqual([[3]]);
+  });
+
+  it('reports the selection a removal moves once', () => {
+    const picks = vi.fn();
+    renderWithIcons(<Owned initial={THREE} picks={picks} />);
+    fireEvent.focus(handle(2));
+    picks.mockClear();
+    fireEvent.keyDown(handle(2), { key: 'Delete' });
+    expect(picks.mock.calls).toEqual([[0]]);
+  });
+
 });

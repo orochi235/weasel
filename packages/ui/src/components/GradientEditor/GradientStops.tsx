@@ -62,9 +62,13 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const handleEls = (): HTMLElement[] => Array.from(trackRef.current?.querySelectorAll<HTMLElement>(HANDLE) ?? []);
+  // Set while a landing focuses its handle: the selection it reports is already sent.
+  const landing = useRef(false);
   const focusNext = useFocusAfterCommit(stops.length, (index, how) => {
     select(index, how.report);
-    if (how.focus) handleEls()[index]?.focus();
+    if (!how.focus) return;
+    landing.current = true;
+    try { handleEls()[index]?.focus(); } finally { landing.current = false; }
   });
   const commit = (next: GradientPaint): void => {
     focusNext.committing();
@@ -111,6 +115,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
       <div
         ref={trackRef}
         onFocus={(e) => {
+          if (landing.current) return;
           const index = handleEls().indexOf(e.target as HTMLElement);
           if (index >= 0) select(index);
         }}
