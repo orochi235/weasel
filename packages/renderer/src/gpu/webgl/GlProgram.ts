@@ -39,8 +39,8 @@ export class GlProgram implements GpuProgram {
   private readonly uniforms = new Map<string, WebGLUniformLocation>();
   private readonly arrays = new Map<string, GlArray>();
   private readonly attributes = new Map<string, number>();
-  /** Each sampler's unit, by name, and an array's first. */
-  private readonly samplerUnits = new Map<string, number>();
+  /** Each sampler's unit, by name, and an array's first, with how many units it takes. */
+  private readonly samplerUnits = new Map<string, { readonly base: number; readonly size: number }>();
   /** What each unit this program samples holds, by unit. */
   readonly textures: (GpuTexture | null)[] = [];
   /** The stages, held until the link is known to have succeeded, for their logs if it did not. */
@@ -148,6 +148,7 @@ export class GlProgram implements GpuProgram {
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);
     gl.deleteShader(fs);
+    this.assignSamplerUnits();
     for (const lookup of lookups) {
       if (lookup.kind === 'uniforms') this.lookupUniforms(lookup.names);
       else if (lookup.kind === 'arrays') this.lookupUniformArrays(lookup.decls);
@@ -241,26 +242,48 @@ export class GlProgram implements GpuProgram {
     if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, count);
   }
 
-  /** Units are handed out in the order samplers are first set, an array's as
-   *  one block, and each sampler uniform is written once, when its unit is. */
+  /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
+   *  samples the unset texel, as on WebGPU, rather than whatever unit 0 holds. A context that reports none
+   *  (a stub) has a unit handed out when a sampler is first set. */
+  private assignSamplerUnits(): void {
+    const gl = this.host.gl;
+    const handle = this.handle!;
+    const count: unknown = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
+    if (typeof count !== 'number') return;
+    const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
+    for (let i = 0; i < count; i++) {
+      const info = gl.getActiveUniform(handle, i);
+      if (!info || !types.includes(info.type)) continue;
+      const loc = gl.getUniformLocation(handle, info.name);
+      if (loc !== null) this.assignSamplerUnit(info.name.replace(/\[0\]$/, ''), loc, info.size);
+    }
+  }
+
+  private assignSamplerUnit(name: string, loc: WebGLUniformLocation, size: number): { base: number; size: number } {
+    const unit = { base: this.textures.length, size };
+    for (let i = 0; i < size; i++) this.textures.push(null);
+    this.samplerUnits.set(name, unit);
+    this.host.use(this);
+    const gl = this.host.gl;
+    if (size === 1) gl.uniform1i(loc, unit.base);
+    else gl.uniform1iv(loc, Int32Array.from({ length: size }, (_, i) => unit.base + i));
+    return unit;
+  }
+
+  /** Each sampler uniform is written once, when its unit is given. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
     this.settle();
-    let base = this.samplerUnits.get(name);
-    const size = this.arrays.get(name)?.size ?? 1;
-    if (base === undefined) {
+    let unit = this.samplerUnits.get(name);
+    if (unit === undefined) {
       const loc = this.at(name);
       if (loc === undefined) return;
+      const size = this.arrays.get(name)?.size ?? 1;
       checkSamplerIndex(name, index, size);
-      base = this.textures.length;
-      for (let i = 0; i < size; i++) this.textures.push(null);
-      this.samplerUnits.set(name, base);
-      const gl = this.host.gl;
-      if (size === 1) gl.uniform1i(loc, base);
-      else gl.uniform1iv(loc, Int32Array.from({ length: size }, (_, i) => base! + i));
+      unit = this.assignSamplerUnit(name, loc, size);
     } else {
-      checkSamplerIndex(name, index, size);
+      checkSamplerIndex(name, index, unit.size);
     }
-    this.textures[base + index] = texture;
+    this.textures[unit.base + index] = texture;
   }
 }
 
