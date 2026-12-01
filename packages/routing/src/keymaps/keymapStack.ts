@@ -94,11 +94,10 @@ export function createKeymapStack(): KeymapStack {
   };
 
   /** Count input against every held level `counts`; true when one had none yet. */
-  const markUsed = (counts: (l: Level) => boolean = () => true): boolean => {
-    const unused = (l: Level) => l.heldBy !== undefined && !l.usedWhileHeld && counts(l);
-    if (!levels.some(unused)) return false;
-    levels = levels.map((l) => (unused(l) ? { ...l, usedWhileHeld: true } : l));
-    return true;
+  const markUsed = (counts?: (l: Level) => boolean): boolean => {
+    const before = levels;
+    levels = withUsed(levels, counts);
+    return levels !== before;
   };
 
   const settle = (): void => {
@@ -184,15 +183,8 @@ export function createKeymapStack(): KeymapStack {
         depth--;
         if (depth === 0) {
           // Applied as part of this input, so a level it opened is still exempt.
-          // An op's subscribers may queue more, so drain until none are left.
           depth = 1;
-          try {
-            while (pending.length > 0) {
-              const ops = pending;
-              pending = [];
-              for (const op of ops) op();
-            }
-          } finally { depth = 0; pending = []; }
+          try { drain(() => { const ops = pending; pending = []; return ops; }); } finally { depth = 0; pending = []; }
           verdict = null;
         }
       }
@@ -206,4 +198,15 @@ function dropUndefinedHeld(l: Level): Level {
   if (l.heldBy !== undefined) return l;
   const { heldBy: _, ...rest } = l;
   return rest;
+}
+
+/** Run the ops `next` hands over until it hands over none: one may queue more, through a subscriber it notifies. */
+function drain(next: () => readonly (() => void)[]): void {
+  for (let ops = next(); ops.length > 0; ops = next()) for (const op of ops) op();
+}
+
+/** `levels` with input counted against every held one `counts`, or `levels` itself when each had some already. */
+function withUsed(levels: Level[], counts: (l: Level) => boolean = () => true): Level[] {
+  const unused = (l: Level) => l.heldBy !== undefined && !l.usedWhileHeld && counts(l);
+  return levels.some(unused) ? levels.map((l) => (unused(l) ? { ...l, usedWhileHeld: true } : l)) : levels;
 }
