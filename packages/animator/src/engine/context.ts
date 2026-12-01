@@ -26,9 +26,13 @@ export interface ActiveAnimation extends Waiting {
   paused: boolean;
   timeScale: number;
   /** Its own clock, in virtual ms, as it stood when the animator's clock read `anchor`. Between
-   *  the two it runs at its own rate, so no frame has to advance it. */
+   *  the two it runs at its own rate, so no frame has to advance it. Unread where it is `voiced`. */
   base: number;
   anchor: number;
+  /** Its clock is its voices': the codec keeps it, under its id. */
+  voiced: boolean;
+  /** Where a voiced clock woke for its `due`, below which it reads no lower while it plays forward. */
+  floor: number;
   /** Counts registrations: a frame ticks in this order. */
   seq: number;
   /** Where its clock starts, in virtual ms: its end, for one started there to play backward.
@@ -54,7 +58,7 @@ export interface ActiveAnimation extends Waiting {
 }
 
 export type AnimationSeed =
-  Omit<ActiveAnimation, 'paused' | 'timeScale' | 'base' | 'anchor' | 'seq' | 'rewinding' | keyof Waiting>
+  Omit<ActiveAnimation, 'paused' | 'timeScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Waiting>
   & {
     /** Registers under an existing `cancelKey` without canceling whoever
      *  holds it. For an animation re-registering itself — a revived

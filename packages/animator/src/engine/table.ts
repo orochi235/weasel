@@ -6,10 +6,11 @@ import type { Codec } from './codec';
 import { createCompletions } from './completions';
 import type { ActiveAnimation, AnimationSeed } from './context';
 import { createRoster } from './roster';
+import type { Schedule } from './schedule';
 
 /** What {@link createTable} needs of the animator around it. */
 export interface TableHost {
-  codec: Pick<Codec, 'stop' | 'has' | 'rate'>;
+  codec: Pick<Codec, 'stop' | 'rate' | 'clockOf' | 'seat' | 'release'>;
   hub: AnimatorEventHub;
   /** The animator's clock: the virtual ms its frames have advanced it by. */
   elapsed(): number;
@@ -140,10 +141,38 @@ function infoOf(a: ActiveAnimation): AnimationInfo {
   return a.info;
 }
 
+/** Sets each animation's pace: its schedule, and the rate its voices play at. */
+function createPace(
+  schedule: Schedule, codec: Pick<Codec, 'rate'>, animations: Map<number, ActiveAnimation>,
+) {
+  /** Plays `a`'s voices at the rate its pause, time scale and the animator's direction give it. */
+  const rerate = (a: ActiveAnimation): void => {
+    const rate = schedule.rateOf(a);
+    if (a.voiced) codec.rate(a.id, rate);
+    a.onRate?.(a.paused, a.timeScale, rate);
+  };
+  return {
+    rerate,
+    pace(a: ActiveAnimation, paused: boolean, timeScale: number): void {
+      schedule.pace(a, paused, timeScale);
+      rerate(a);
+    },
+    turn(flip: () => void): void {
+      schedule.turn(animations.values(), flip);
+      for (const a of [...animations.values()]) if (animations.get(a.id) === a) rerate(a);
+    },
+  };
+}
+
 export function createTable(host: TableHost): Table {
   const { codec, hub } = host;
-  const roster = createRoster(host.elapsed, host.direction);
-  const { animations, schedule, remove } = roster;
+  const roster = createRoster(host.elapsed, host.direction, codec);
+  const { animations, schedule } = roster;
+  /** Takes `a` off the table, and its clock out of the codec. */
+  const remove = (a: ActiveAnimation): void => {
+    roster.remove(a);
+    if (a.voiced) codec.release(a.id);
+  };
   const { fire: fireCompletion, watch: watchCompletion } = createCompletions((id) => animations.has(id));
 
   const reportEnd = (id: number): void => {
@@ -180,16 +209,7 @@ export function createTable(host: TableHost): Table {
     each([...roster.under(key)], (a) => retire(a.id, by));
   };
 
-  /** Hands `a`'s voices the rate its schedule now gives it. */
-  const rerate = (a: ActiveAnimation): void => {
-    const rate = schedule.rateOf(a);
-    if (codec.has(a.id)) codec.rate(a.id, rate);
-    a.onRate?.(a.paused, a.timeScale, rate);
-  };
-  const pace = (a: ActiveAnimation, paused: boolean, timeScale: number): void => {
-    schedule.pace(a, paused, timeScale);
-    rerate(a);
-  };
+  const { rerate, pace, turn } = createPace(schedule, codec, animations);
 
   const register = (seed: AnimationSeed): AnimationHandle => {
     const anim = seed as ActiveAnimation;
@@ -219,10 +239,7 @@ export function createTable(host: TableHost): Table {
     under: roster.under,
     on: roster.on,
     pace,
-    turn(flip) {
-      schedule.turn(animations.values(), flip);
-      for (const a of [...animations.values()]) if (animations.get(a.id) === a) rerate(a);
-    },
+    turn,
     direction: host.direction,
     clockOf: schedule.clockOf,
     rateOf: schedule.rateOf,
@@ -251,6 +268,7 @@ export function createTable(host: TableHost): Table {
         try { a.onCancel?.(); } finally { codec.stop(a.id); }
       }));
       roster.clear();
+      for (const a of retired) if (a.voiced) codec.release(a.id);
       cleared();
       for (const a of retired) fireCompletion(a.id);
       // One reported ended already, from an `onDone` that called this, was not canceled.

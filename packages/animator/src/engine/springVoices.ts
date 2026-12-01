@@ -4,7 +4,7 @@ import { bump, bumpOn, minus, plus, runsOn, seat } from './offsets';
 
 /** What {@link createSpringVoices} takes. */
 export interface SpringVoicesOptions {
-  /** The animation's id, which its first voice takes. */
+  /** The animation's id, which its first voice takes, and whose clock every one keeps. */
   id: number;
   nextId(): number;
   stiffness: number;
@@ -35,7 +35,6 @@ export interface SpringVoices {
   rest(from: readonly number[], velocity: readonly number[], coast: boolean): void;
   /** Sets the animation's velocity, by way of the rest. */
   push(velocity: readonly number[]): void;
-  rate(rate: number): void;
   /** Whether every voice has landed, as of the last frame. */
   landed(): boolean;
   /** The fewest ms after the last frame before every voice can have landed. */
@@ -51,7 +50,6 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
   const moving = { id: -1 };
   const resting = { id: -1 };
   let first = true;
-  let rate = 1;
   let coasting = false;
 
   const of = (v: { id: number }): Own =>
@@ -73,10 +71,9 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     first = false;
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
-      id: v.id, on, axes: n, from: from.slice(), to, velocity: velocity.slice(),
+      id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
       stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold,
     }));
-    if (rate !== 1) codec.rate(v.id, rate);
     adjust(v, from, 1);
   };
 
@@ -108,10 +105,6 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
       const v = minus(velocity, of(moving).velocity);
       if (resting.id < 0) cue(resting, zeros(), v, coasting ? null : zeros());
       else codec.push(resting.id, v);
-    },
-    rate(r) {
-      rate = r;
-      for (const v of [moving, resting]) if (v.id >= 0 && codec.has(v.id)) codec.rate(v.id, r);
     },
     landsIn: () => Math.max(moving.id < 0 ? 0 : codec.landsIn(moving.id), resting.id < 0 ? 0 : codec.landsIn(resting.id)),
     landed: () => (moving.id < 0 || codec.landed(moving.id)) && (resting.id < 0 || codec.landed(resting.id)),

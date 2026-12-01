@@ -139,7 +139,6 @@ export function startOffsetPhysics<T>(
   let ticked = false;
   if (!o.onTick) seed.due = 0;
   seed.onCancel = () => leave(true);
-  seed.onRate = (_paused, _timeScale, rate) => voices.rate(rate);
   seed.velocity = () => voices.own().velocity;
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }

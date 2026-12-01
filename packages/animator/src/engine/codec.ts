@@ -2,7 +2,8 @@ import {
   cueQueued, cueSpring, joinPath, joinSpring, joinTween, motionOf, ownOf, springMotion, type Voice,
 } from './codecVoice';
 import { createLanes, type LaneColumns, type LanePlace, type Reader, type Slot } from './lanes';
-import { createRewinds } from './rewinds';
+import { createRewinds, type Rewinds } from './rewinds';
+import { createVoiceClocks } from './voiceClocks';
 
 export type { Reader } from './lanes';
 
@@ -14,6 +15,9 @@ export interface TweenStart {
   on?: unknown;
   /** Starts it at its end, to play backward. */
   atEnd?: boolean;
+  /** The clock it keeps time for, and plays at the rate of: an animation's, where several voices
+   *  make one up. Default: its own, `id`. */
+  clock?: number;
 }
 export interface SpringStart {
   id: number; axes: number;
@@ -25,6 +29,8 @@ export interface SpringStart {
   settle?: number;
   /** As {@link TweenStart.on}. */
   on?: unknown;
+  /** As {@link TweenStart.clock}. */
+  clock?: number;
 }
 export interface PathStart {
   id: number; ms: number; axes: number;
@@ -34,6 +40,8 @@ export interface PathStart {
   on?: unknown;
   /** As {@link TweenStart.atEnd}. */
   atEnd?: boolean;
+  /** As {@link TweenStart.clock}. */
+  clock?: number;
 }
 /** A voice's own value and velocity, apart from any other voice on its subject. */
 export interface Own { value: number[]; velocity: number[] }
@@ -51,8 +59,16 @@ export interface Codec {
   /** Starts spring `id` over from `from` at `velocity`, toward `to` or coasting. */
   recue(id: number, from: number[], velocity: number[], to: number[] | null): void;
   push(id: number, velocity: number[]): void;
-  /** Plays `id` at rate `rate` from where it is, without a jump. */
+  /** Plays the voices keeping clock `id`'s time at `rate` from where they are, without a jump,
+   *  and any voice that joins it after. */
   rate(id: number, rate: number): void;
+  /** Clock `id` now, in ms: its voices' time, read from them. Undefined where no voice has kept
+   *  it, or once it is released. */
+  clockOf(id: number): number | undefined;
+  /** Sets clock `id` to read `at` from here: where the animation it times starts. */
+  seat(id: number, at: number): void;
+  /** Forgets clock `id`, whose animation has left. */
+  release(id: number): void;
   /** Whether `id`, played backward, has got back to its start: its subject shows its first
    *  frame from then until it stops. */
   rewound(id: number): boolean;
@@ -72,6 +88,24 @@ export interface Codec {
   columns(group: object): LaneColumns | null;
 }
 
+/** Plays `v` at `rate` from where it is; one still queued takes it as it is cued. */
+function playAt(rewinds: Rewinds<Voice>, v: Voice, rate: number): void {
+  rewinds.rate(v, rate);
+  if (v.queued) v.queuedRate = rate;
+  else v.handle.rate = rate;
+}
+
+/** Cues spring voice `v` afresh as `next`, at the rate it played at. */
+function recueSpring(rewinds: Rewinds<Voice>, v: Voice, next: SpringStart): void {
+  const rate = v.handle.rate;
+  v.handle.fade({ over: 0 });
+  const handle = cueSpring(v.slot, next);
+  handle.rate = rate;
+  v.handle = handle;
+  v.spring = next;
+  rewinds.recued(v);
+}
+
 /** `placeOf` answers where a shared subject's voices run, for one kept in a lane of its own.
  *  `fault` hears a throw from a voice's own `ease` or `at` as a frame reads it, which then reads
  *  on as linear progress or where the voice last stood; by default the throw goes on. */
@@ -85,7 +119,16 @@ export function createCodec(
   // keeps the caller's objects together rather than each a voice apart, which the frame loop reads.
   const queue: Voice[] = [];
   const rewinds = createRewinds<Voice>();
+  const clocks = createVoiceClocks();
   let time = 0;
+
+  const play = (v: Voice, rate: number): void => playAt(rewinds, v, rate);
+  /** Puts `v` on its clock, at the clock's rate. */
+  const keep = (v: Voice, id: number, clock: number | undefined): void => {
+    voices.set(id, v);
+    const rate = clocks.join(clock ?? id, v);
+    if (rate !== 1) play(v, rate);
+  };
 
   const get = (id: number): Voice => {
     const v = voices.get(id);
@@ -93,19 +136,13 @@ export function createCodec(
     return v;
   };
 
-  const respring = (v: Voice, next: SpringStart): void => {
-    const rate = v.handle.rate;
-    v.handle.fade({ over: 0 });
-    const handle = cueSpring(v.slot, next);
-    handle.rate = rate;
-    v.handle = handle;
-    v.spring = next;
-    rewinds.recued(v);
-  };
+  const respring = (v: Voice, next: SpringStart): void => clocks.recue(v, () => recueSpring(rewinds, v, next));
 
   function stop(id: number): void {
     const v = voices.get(id);
     if (!v) return;
+    // Ahead of the voice going: the clock reads where it stood.
+    clocks.leave(v);
     if (v.queued) v.queued = undefined;
     else v.handle.fade({ over: 0 });
     rewinds.remove(v);
@@ -123,20 +160,20 @@ export function createCodec(
     },
     tween(s) {
       const v = joinTween(lanes, s);
-      voices.set(s.id, v);
+      keep(v, s.id, s.clock);
       queue.push(v);
       return v.slot;
     },
     spring(s) {
       const v = joinSpring(lanes, s);
-      voices.set(s.id, v);
+      keep(v, s.id, s.clock);
       const reader = v.slot as Slot & SpringReader;
       if (s.on === undefined) reader.motion = () => springMotion(v);
       return reader;
     },
     path(s) {
       const v = joinPath(lanes, s, fault);
-      voices.set(s.id, v);
+      keep(v, s.id, s.clock);
       return v.slot;
     },
     retarget(id, to) {
@@ -165,11 +202,11 @@ export function createCodec(
       v.handle.push(v.slot.key, velocity);
     },
     rate(id, rate) {
-      const v = get(id);
-      rewinds.rate(v, rate);
-      if (v.queued) v.queuedRate = rate;
-      else v.handle.rate = rate;
+      for (const v of clocks.rate(id, rate)) play(v, rate);
     },
+    clockOf: (id) => clocks.read(id),
+    seat: (id, at) => clocks.seat(id, at),
+    release: (id) => clocks.release(id),
     rewound: (id) => { const v = voices.get(id); return v !== undefined && rewinds.has(v); },
     stop,
     has: (id) => voices.has(id),

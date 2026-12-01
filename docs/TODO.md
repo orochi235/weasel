@@ -345,15 +345,14 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
 - **(P2) [agent] Rebuild animator as a front end over blits.** Every spring and coast moves on blits'
   closed forms and comes to rest when blits says its voices have landed (2026-11-27), and a spring with
   `onTick` reads its value from blits' lane; one on a target still reads its two voices each frame for
-  the value it hands `onTick`, since they share the target's subject. What is left is scheduling,
-  split into arcs that each land alone with animator's suite unchanged. In the order they unblock
-  each other:
-  1. **Voice clocks.** A tween, spring or path ends and paces on its own voice: its `rate` and
-     `elapsed` are the animation's clock, and a tween ends where its voice freezes. Closes when
-     `schedule.ts` keeps `base`/`anchor`/`turn` only for animations with no voice (timelines, loops),
-     and `codec.rate` no longer mirrors a schedule.
+  the value it hands `onTick`, since they share the target's subject. An animation with voices reads
+  its clock from them and paces them with one rate (`voiceClocks.ts`, 2026-11-30); the schedule
+  keeps a clock only for one with none. What is left is scheduling, split into arcs that each land
+  alone with animator's suite unchanged. In the order they unblock each other:
   2. **Delays and staggers as cue times.** `defer`, `due` and `wakes.ts` become a cue's start time
-     or blits' `stagger`. Closes when `wakes.ts` and `Table.defer` are gone.
+     or blits' `stagger`. What wakes an unticked animation then is blits' `mix.marks` and `inert`,
+     so this waits on "Who owns the frame loop" below. Closes when `wakes.ts` and `Table.defer` are
+     gone.
   3. **Replace and interrupt as roles.** A `cancelKey` claim becomes a blits role, and an interrupt
      keeps velocity by handing the role over rather than `velocityUnder` and a re-cue. Where it could
      lose behavior: `onCancel` timing, and leaving the value where a cancel left it. Closes when

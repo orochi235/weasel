@@ -1,6 +1,6 @@
 import type { TargetState } from '../target';
 import type { ActiveAnimation } from './context';
-import { createSchedule, type Schedule } from './schedule';
+import { createSchedule, type Schedule, type VoiceTime } from './schedule';
 
 /** The animations on the table, and the ways a frame and the API find them. */
 export interface Roster {
@@ -29,10 +29,10 @@ function file<K>(index: Map<K, Set<ActiveAnimation>>, key: K, a: ActiveAnimation
   } else if (set?.delete(a) && set.size === 0) index.delete(key);
 }
 
-/** `elapsed` and `direction` answer the animator's clock, as {@link createSchedule} takes them. */
-export function createRoster(elapsed: () => number, direction?: () => number): Roster {
+/** `elapsed`, `direction` and `voices` are as {@link createSchedule} takes them. */
+export function createRoster(elapsed: () => number, direction?: () => number, voices?: VoiceTime): Roster {
   const animations = new Map<number, ActiveAnimation>();
-  const schedule = createSchedule(elapsed, direction);
+  const schedule = createSchedule(elapsed, direction, voices);
   // A start interrupts its key and a stop empties its target, and a search of the table for
   // either costs more the more is running.
   const byKey = new Map<string, Set<ActiveAnimation>>();

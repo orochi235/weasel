@@ -25,6 +25,8 @@ export interface Voice {
    *  frame has, when it stands at rest as a queued tween does. */
   path?: PathStart;
   phase?: number;
+  /** The clock it keeps time for: see {@link TweenStart.clock}. */
+  clock?: number;
 }
 
 export const zeros = (n: number): number[] => new Array<number>(n).fill(0);
