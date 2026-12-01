@@ -365,6 +365,24 @@ describe('MenuBar conditions', () => {
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'View' }));
   });
 
+  it('leaves the menu as it is on Right off a row when no other title can open', () => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <MenuBar schema={pref.group('', { file: WITH_SUBMENU.children.file! })} />
+      </ActionsProvider>,
+    );
+    const file = screen.getByRole('menuitem', { name: 'File' });
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'ArrowDown' });
+    const menu = screen.getByRole('menu');
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    fireEvent.keyDown(menu, { key: 'ArrowRight' });
+    const now = screen.getByRole('menu');
+    expect(now).toBe(menu);
+    expect(document.getElementById(now.getAttribute('aria-activedescendant')!)?.textContent).toBe('New');
+  });
+
   it('closes an open menu when a disabled title is pressed', () => {
     const file = openFile();
     fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Edit' }));

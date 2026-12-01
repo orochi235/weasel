@@ -157,7 +157,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
           close={close}
           labelledBy={titleId(opened.key)}
           inside={inside}
-          onEdge={(dir) => show(neighbor(opened.key, dir), 'keyboard')}
+          onEdge={(dir) => { const to = neighbor(opened.key, dir); if (to !== opened.key) show(to, 'keyboard'); }}
           releaseRuns={opened.release}
         />,
         target,
