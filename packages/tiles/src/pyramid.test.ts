@@ -239,6 +239,20 @@ describe('TilePyramid partial bakes', () => {
   });
 });
 
+describe('TilePyramid clear', () => {
+  it('holds a bake asked before a clear as stale when it arrives after it', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
+      scheme, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    const v: PlaneTileView = { box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 };
+    pyramid.run(v, 0, () => null, { ...budget, tiles: 100 });
+    pyramid.clear();
+    const frame = pyramid.run(v, 1, () => ({}), { ...budget, tiles: 100 });
+    expect(frame.stale).toHaveLength(1);
+    expect(frame.pending).toBeGreaterThan(0);
+  });
+});
+
 describe('TilePyramid byte bound', () => {
   it('stops lowering the level once a coarser one would not put fewer tiles on screen', () => {
     const floor = planeFloor(scheme, TILE, BOUNDS, 8);
