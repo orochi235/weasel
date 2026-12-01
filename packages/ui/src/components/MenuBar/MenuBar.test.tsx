@@ -83,11 +83,11 @@ describe('MenuBar', () => {
     expect(rowNames()).toEqual(['Undo']);
   });
 
-  it('switches to another title’s menu on a touch tap, whose pointerenter comes just before its press', () => {
+  it.each(['touch', 'pen'])('switches to another title’s menu on a %s tap, whose pointerenter comes just before its press', (pointerType) => {
     const { file, edit } = setup();
     fireEvent.pointerDown(file);
-    fireEvent.pointerEnter(edit, { pointerType: 'touch' });
-    fireEvent.pointerDown(edit, { pointerType: 'touch' });
+    fireEvent.pointerEnter(edit, { pointerType });
+    fireEvent.pointerDown(edit, { pointerType });
     expect(screen.getByRole('menu').getAttribute('aria-labelledby')).toBe(edit.id);
   });
 
