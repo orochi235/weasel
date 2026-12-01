@@ -39,7 +39,7 @@ import { warnShapingWithoutEngine } from './shaperRegistry';
 import { LayoutColumns } from './layoutColumns';
 import { measureRuns, type Entry } from './layoutEntries';
 import { mirrorEntries } from './mirrorEntries';
-import { breakLines, placeLine, type LineOptions } from './layoutLines';
+import { breakLines, placeLine, releaseLines, LAYOUT_SCRATCH_MAX, type LineOptions } from './layoutLines';
 import { resolveLayoutOpts, type LayoutRunsOptions } from './layoutOpts';
 import { rejoinSplitPairs } from '../runs/codePointCuts';
 import type { BidiEngine } from './bidiSeam';
@@ -268,8 +268,18 @@ export function layoutRuns(
     y += line.height;
   }
   lines.length = broken.length;
+  if (entries.length > LAYOUT_SCRATCH_MAX) {
+    releaseLines();
+    ENTRIES.length = 0;
+    CPS.length = 0;
+  }
   if (cols === null) return { lines, bounds: { width, height: y } };
   cols.bounds.width = width;
   cols.bounds.height = y;
   return (cols.laid ??= { lines, bounds: cols.bounds });
+}
+
+/** Test helper: how many entries and code points the layout scratch holds. */
+export function _layoutScratchForTests(): { entries: number; cps: number } {
+  return { entries: ENTRIES.length, cps: CPS.length };
 }

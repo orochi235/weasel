@@ -63,8 +63,13 @@ const NONE: readonly Entry[] = [];
 /** The entries the width callbacks below read, set for one {@link breakLines}
  *  call and cleared after it, so the wrap builds no closure a call. */
 let cur = NONE;
-/** `sum[k]`: width of entries `[0, k)` set end to end. Grown, never shrunk. */
-let sum: number[] = doubles(64);
+/** Most entries the scratch here and in `layoutRuns` grows to; a longer text
+ *  gets arrays of its own for the call. */
+export const LAYOUT_SCRATCH_MAX = 1 << 16;
+/** `sum[k]`: width of entries `[0, k)` set end to end. Grown to
+ *  {@link LAYOUT_SCRATCH_MAX}, never shrunk. */
+let sharedSum: number[] = doubles(64);
+let sum = sharedSum;
 /** Indices of the tabs among `cur`, ascending. */
 const tabs: number[] = [];
 /** The lines a call broke, and every line object any call has made, reused by
@@ -122,7 +127,8 @@ export function breakLines(
   opts: LineOptions,
 ): Line[] {
   const { lineHeight } = opts;
-  if (sum.length < entries.length + 1) sum = doubles(entries.length + 1);
+  if (entries.length > LAYOUT_SCRATCH_MAX) sum = doubles(entries.length + 1);
+  else if (sharedSum.length < entries.length + 1) sum = sharedSum = doubles(entries.length + 1);
   sum[0] = 0;
   let tabCount = 0;
   brokenCount = 0;
@@ -135,6 +141,8 @@ export function breakLines(
   cur = entries;
   wrapSpans(cps, opts, tabCount === 0 ? flatWidth : tabbedWidth, pushSpan, hyphenWidth);
   cur = NONE;
+  sum = sharedSum;
+  if (tabCount > LAYOUT_SCRATCH_MAX) tabs.length = 0;
   // A pooled line this call left unused would otherwise hold the last layout's entries for good.
   for (let i = brokenCount; i < broken.length; i++) truncate(broken[i].entries, 0);
   broken.length = brokenCount;
@@ -174,6 +182,13 @@ export function breakLines(
     line.srcEnd = entries[line.end - 1].srcEnd;
   }
   return broken;
+}
+
+/** Let go of the lines the last {@link breakLines} call broke, and their
+ *  entries, once its caller is done reading them. */
+export function releaseLines(): void {
+  for (let i = 0; i < broken.length; i++) broken[i].entries.length = 0;
+  broken.length = 0;
 }
 
 /** The widest `entries[start, end)` measures to its ink before each break
