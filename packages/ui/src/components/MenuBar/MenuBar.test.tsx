@@ -99,6 +99,15 @@ describe('MenuBar', () => {
     expect(ids.map((id) => document.getElementById(id))).toEqual([tools]);
   });
 
+  it('keeps the title that last had focus tabbable after the pointer opens and closes another', () => {
+    const { file, edit } = setup();
+    act(() => file.focus());
+    fireEvent.pointerDown(edit);
+    fireEvent.pointerDown(edit);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect([file.tabIndex, edit.tabIndex]).toEqual([0, -1]);
+  });
+
   it('runs the row a press on a title is released over', () => {
     const { file } = setup();
     fireEvent.pointerDown(file);

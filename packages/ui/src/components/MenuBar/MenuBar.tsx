@@ -67,7 +67,8 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     const title = menus.find((m) => m.key === key);
     const el = buttons.current.get(key);
     if (!title || !el || disabled.has(key)) return;
-    setActive(key);
+    // The tabbable title is the one that last had focus; a menu the pointer opens does not move it.
+    if (source !== 'pointer') setActive(key);
     const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange, over: over ?? schema });
     if (entries.length === 0) {
       setOpened(null);
