@@ -1,6 +1,6 @@
 import type { Transport } from '@msb235/blits';
 import type { createEmitter } from '@weasel-js/registry';
-import { passesOf, placeOf } from './place';
+import { passesOf, passPoint, placeOf } from './place';
 import type { ClockSpec } from './types';
 import { checkDuration, checkLoop, checkOrigin, checkSpeed } from './validate';
 
@@ -54,14 +54,9 @@ export function passOf(run: Run): { pass: number; into: number } {
 export function placeIn(run: Run, pass: number, into: number): void {
   const last = Math.ceil(passesOf(run.loop)) - 1;
   const within = Math.min(Math.max(0, into), run.duration);
-  const at = Math.min(pass, last);
-  // A pass's end is written as the next pass's start, which is how `placeOf` finds the line. A sum from the later
-  // half of a pass that rounds onto or past that line stands at its end.
-  const line = (at + 1) * run.duration;
-  const sum = at * run.duration + within;
-  const end = within > 0 && (within === run.duration || (within > run.duration / 2 && sum >= line));
+  const { elapsed, end } = passPoint(Math.min(pass, last), within, run.duration);
   // Far out a pass's start and the time into it sum past the double range; an endless run holds the largest time.
-  run.elapsed = Math.min(Number.MAX_VALUE, clamp(run, end ? line : sum));
+  run.elapsed = Math.min(Number.MAX_VALUE, clamp(run, elapsed));
   run.edge = run.elapsed > 0 && end;
 }
 

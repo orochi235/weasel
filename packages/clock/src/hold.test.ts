@@ -255,3 +255,13 @@ describe('holdPosition after the declared duration changed', () => {
     expect(after.clock.elapsed).toBe(4500);
   });
 });
+
+describe('holdPosition far out', () => {
+  it('stands a time that rounds onto its pass line at that pass end, as placeIn does', () => {
+    const pass = 9_007_199_254_741;
+    const h = createClock({ duration: 1000, loop: true, origin: -1.5 });
+    holdPosition(h, { elapsed: pass * 1000 + 998, duration: 1000, origin: 0 });
+    expect(h.clock.pass).toBe(pass);
+    expect(h.clock.phase).toBe(1);
+  });
+});
