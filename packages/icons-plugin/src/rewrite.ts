@@ -1,5 +1,5 @@
 import MagicString, { type SourceMap } from 'magic-string';
-import { qualify } from '../../icons/src/names.ts';
+import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
 import { parseModule } from './parse.ts';
 import { unshadowedUses } from './scope.ts';
@@ -12,7 +12,7 @@ const LONE_SURROGATE = /[\uD800-\uDFFF]/gu;
 export interface RewriteResult {
   readonly code: string;
   readonly map: SourceMap;
-  /** Calls whose argument is not a string literal, left as calls. */
+  /** Calls whose argument is not a string literal naming an icon, left as calls. */
   readonly dynamic: number;
 }
 
@@ -98,12 +98,13 @@ export function rewriteIconCalls(
   let others = 0;
   unshadowedUses(parsed.program, new Set(locals.keys()), (node, callee) => {
     const name = literalArg(node.arguments as Node[]);
-    if (name === undefined || !NAME.test(name)) {
+    const qualified = name !== undefined && NAME.test(name) ? refFor(locals.get(callee)!, name) : undefined;
+    if (qualified === undefined) {
       dynamic++;
       return;
     }
     // A lone surrogate written bare reaches the bundler's UTF-8 output as U+FFFD, naming another glyph.
-    const ref = qualify(locals.get(callee)!, name).replace(LONE_SURROGATE, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
+    const ref = qualified.replace(LONE_SURROGATE, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
     s.overwrite(node.start as number, node.end as number, `${annotationAt(code, node.start as number)}'${ref}'`);
   }, () => others++);
   if (others > 0) {
