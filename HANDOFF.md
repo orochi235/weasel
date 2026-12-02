@@ -52,11 +52,15 @@ For the session picking this up: what is in flight and what has no other home. O
   - **What is left, in order** (Mike, 2026-12-01: "don't stop until it's done"):
     1. **Holds on the fleet:** rerun the bench above on one node once blits is released. Closes at
        within 2× old.
-    2. **Quaternion target:** plan approved 2026-12-01, unbuilt:
-       `docs/superpowers/plans/2026-12-01-quaternion-target.md`. Mike chose the exact version: every
-       path composes a block by the Hamilton product, including `adjust`, `beside`, and `behind`
-       shares. Task 3's blits spike (a `vec` taking a `quat()` member) decides whether lanes stay
-       one channel.
+    2. **Quaternion target landed (`12b9443ddb`, 2026-12-01):** `TargetAxes.rotations`; every offset
+       goes through `engine/offsetMath.ts`; lanes play a block as a `quat()` member of blits' `vec`
+       (blits `5d69b388`, on `replaces-velocity`, fleet green, 295 files); holds fold it through
+       `role(quat())`. Its own tests pass here; **types unchecked**. The full animator pass (133
+       files, one at a time) was at 65/133 with no failure when this was written, but blits' `dist`
+       was rebuilt mid-pass, so **rerun files 1–70** (`scratchpad/quat-pass.sh` reads a file list;
+       the log names each file's verdict). Known approximation: two voices on one rotation compose
+       in the order the target reads them (slot, adjust, moves, beside), which matches cue order
+       except when a `replaces` spring cues its rest before its move.
     3. **Fleet before/after for Arc 5** (handed-off spring start 85–97 µs vs 32–50 µs) and the holds
        change, on one node, `--kind bench`, once blits is released (the fleet can't see the alpo link).
     4. **Release blits** only on Mike's word: `replaces-velocity` worktree, then `alpo sweep`, then

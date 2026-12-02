@@ -364,10 +364,12 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
      fold (122 against 86 µs a frame with one hold a row, 240 against 174 with two). Closes when one
      fleet node puts 1000 held rows within 2× the old fold, once blits is released and the fleet can
      install `role()`.
-  2. **A quaternion target.** A target's angle axes run on blits' `angle()` lanes (2026-12-01); a
-     rotation in space still has no target, since every offset in `offsets.ts` adds axis by axis
-     and a quaternion's compose by the Hamilton product. Closes when a quaternion target's lane uses
-     blits' `quat()`.
+  2. **Measure a quaternion member's cost.** `TargetAxes.rotations` landed (2026-12-01, `12b9443ddb`):
+     a lane plays each block as a `quat()` member of its `vec`. blits measured a vec with a quat
+     member at 2–7× a plain one (springs 6.6 ms a frame at 10,000 subjects against 1.0), and its
+     lane path slower than lanes off under springs (blits TODO). Closes when weasel's
+     `tests/perf/target-reads` on one fleet node puts a quaternion target within 3× a plain one of
+     as many axes, once blits is released.
 
   Closes when every arc above has.
 - **(P2) [maintainer] Write down the weasel–blits seam.** One dated table of what lives where: motion
