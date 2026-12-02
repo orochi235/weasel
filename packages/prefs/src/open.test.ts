@@ -269,7 +269,8 @@ describe('openPrefsSync over localStorage', () => {
     localStorage.clear();
     // What `clear()` in another tab fires here: no key, no values.
     window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
-    expect(store.isSet('density')).toBe(false);
+    // The open wrote the record, so the clear is read back from storage rather than taken as heard.
+    await vi.waitFor(() => expect(store.isSet('density')).toBe(false));
     expect(await store.flush()).toBe(true);
     expect(localStorage.getItem('c.$version')).toBe('1');
     await store.close();
