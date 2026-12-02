@@ -109,6 +109,7 @@ function useWarpTool(kind: WarpKind, options: WarpToolOptions, settings: WarpSet
         return deps.get('actionParams')?.(`${kind}.drag` as const, given) ?? given;
       },
       scene: () => deps.get('scene') as never,
+      operands: () => deps.get('operands')?.get(),
       outlines: () => deps.get('createOutlinesAdapter'),
       live: state.live,
     });
@@ -132,7 +133,7 @@ function useWarpTool(kind: WarpKind, options: WarpToolOptions, settings: WarpSet
     const tool = defineTool({
       id: kind,
       ...(keybinding ? { keybinding } : {}),
-      hookName: `use${kind[0].toUpperCase()}${kind.slice(1)}Tool`,
+      hookName: `use${kind[0].toUpperCase()}${kind.slice(1)}WarpTool`,
       capabilities: ['creates-shapes'],
       cursor: kind === 'pin' ? 'crosshair' : 'default',
       actions,

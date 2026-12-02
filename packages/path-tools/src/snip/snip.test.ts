@@ -112,4 +112,13 @@ describe('snipPathAction', () => {
     expect((batches[0].ops[0].args as { id: string }).id).toBe('line');
     expect(poseOf(batches[0].ops[0])).toEqual([20, 0, 30, 0]);
   });
+
+  it('builds the scene\'s outlines once per plan, not once per stroke it tries', () => {
+    const paths = Object.fromEntries(Array.from({ length: 20 }, (_, k) => [`p${k}`, `M${k * 100} 0 H${k * 100 + 50}`]));
+    const { deps } = setup(paths);
+    const scene = (deps as { scene: { renderOrderNodes: () => unknown[] } }).scene;
+    const walk = vi.spyOn(scene, 'renderOrderNodes');
+    expect(planSnip(deps, { press: { x: 25, y: 500 } })).toBeNull();
+    expect(walk.mock.calls.length).toBeLessThanOrEqual(2);
+  });
 });

@@ -1,7 +1,8 @@
 /**
- * The controls of the selection's warp, as a hit-tested layer: a plane warp's
+ * The controls of the warp over the operands (the selection, unless a host
+ * sources its own), as a hit-tested layer: a plane warp's
  * corners and the quad they make, a cloth warp's mesh points and the grid
- * lines through them, a pin warp's pins. Over a selection holding no warp of
+ * lines through them, a pin warp's pins. Over operands holding no warp of
  * the kind, the controls of a fresh one are shown where it would start.
  */
 import {
@@ -31,6 +32,8 @@ export interface WarpHandleLayerSource {
   /** What a fresh warp is made with. */
   settings(): WarpSettings;
   scene(): AnyScene | undefined;
+  /** The ids the warp actions act on; absent, the selection. */
+  operands?(): readonly string[] | undefined;
   /** What tells text from other nodes; absent, text gets no controls. */
   outlines?(): Pick<CreateOutlinesAdapter, 'getOutline'> | undefined;
   live: WarpLive;
@@ -56,13 +59,13 @@ const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 const boxPath = (b: WarpRect): PolygonPath =>
   pathFromD(`M ${b.x} ${b.y} H ${b.x + b.width} V ${b.y + b.height} H ${b.x} Z`) as PolygonPath;
 
-/** One group per warp the selection shares, then one for a fresh warp over
- *  whatever selected paths hold none and the selected text. */
+/** One group per warp the operands share, then one for a fresh warp over
+ *  whatever of their paths hold none and their text. */
 function groupsOf(src: WarpHandleLayerSource, state: ChromeState): ControlGroup[] {
   const scene = src.scene();
   if (!scene || !src.active()) return [];
   const outlines = src.outlines?.();
-  const leaves = warpLeavesOf(scene, state.selection, outlines, (id) => src.live.get(id));
+  const leaves = warpLeavesOf(scene, src.operands?.() ?? state.selection, outlines, (id) => src.live.get(id));
   const { held, bare } = splitByWarp(leaves.paths, src.kind);
   const box = freshWarpBox(scene, leaves, src.kind);
   const out: ControlGroup[] = [];

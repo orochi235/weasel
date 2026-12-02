@@ -219,15 +219,22 @@ export function createAddPinAction(): Action {
     id: 'pin.addPin',
     label: `${WARP_LABELS.pin} — add pin`,
     tags: pathOperationTags('brush'),
-    requires: [...BEGINS],
+    requires: [...BEGINS, 'actionParams'],
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {
         const at = clickPoint(params);
         if (!at) return;
         const { session, box } = beginOnText(deps, 'pin', 'Add Pin');
+        // A click cannot wait for a face to load, and a pin laid over the text's box would miss it.
+        if (session.drop()) {
+          session.cancel();
+          return;
+        }
+        // Every pin warp begins here, so it is made with the settings `pin.drag` is tuned to, as plane and cloth warps are.
+        const settings = deps.actionParams?.('pin.drag', params ?? {}) ?? params ?? {};
         const next = new Map<string, { target: WarpTarget; shape: { pose: unknown; data: unknown } }>();
-        for (const target of warpTargets(deps, 'pin', params ?? {}, box)) {
+        for (const target of warpTargets(deps, 'pin', settings, box)) {
           const { warp } = target.held;
           const back = invert(target.toWorld);
           if (warp.kind !== 'pin' || !back) continue;

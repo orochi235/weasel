@@ -4621,3 +4621,8 @@ Calls the lanes made without a ruling:
   overridden icon stays filed under the package that owns its namespace; `overridden` and the reflection's sources
   say who replaced it. An override in a namespace no table claims reports the override's source, since `owner` is a
   string and nobody else owns it.
+## Audit scour fix 138 (2026-12-01): path-tools, part three
+
+- 2026-12-01 (the fixer's call): an Add Pin click on text whose face is still loading does nothing and warns through
+  `notices`, rather than waiting for the face or pinning only the selected paths. The click starts the face's load, so
+  the next click converts the text.

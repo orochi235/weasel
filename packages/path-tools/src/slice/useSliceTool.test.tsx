@@ -314,6 +314,22 @@ describe('useSliceTool — through <SceneCanvas>', () => {
     expect(commit.mock.calls[0][0]).toEqual([{ x: 20, y: 20 }, { x: 200, y: 120 }]);
   });
 
+  it('cuts along a Shift-drag with no points placed, and places a point with one pending', () => {
+    const { commit, canvas } = mount();
+    const shiftDrag = (from: Pt, to: Pt) => {
+      const at = (type: string, p: Pt) =>
+        canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: p.x, clientY: p.y, pointerId: 1, shiftKey: true }));
+      at('pointerdown', from);
+      at('pointermove', to);
+      at('pointerup', to);
+    };
+    act(() => { shiftDrag({ x: 20, y: 20 }, { x: 200, y: 120 }); });
+    expect(commit.mock.calls[0]?.[0]).toEqual([{ x: 20, y: 20 }, { x: 200, y: 120 }]);
+    act(() => { click(canvas, 20, 20); });
+    act(() => { shiftDrag({ x: 100, y: 100 }, { x: 200, y: 150 }); });
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
   it('places a point where a drag ends while a cut is pending, rather than cutting', () => {
     const { commit, canvas } = mount();
     act(() => { click(canvas, 20, 20); });

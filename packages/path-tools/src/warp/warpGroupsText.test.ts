@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PathBuilder } from '@weasel-js/geom';
 import type { InvocationCtx, OngoingInvoker, ImmediateInvoker } from '@weasel-js/routing';
-import { asNodeId } from '@weasel-js/core';
+import { asNodeId, createOperandList } from '@weasel-js/core';
 import { loadTestFont, outlineScene, registerTestFont, TEXT } from '../shared/testing/outlineScene';
 import { loadFontOutlines } from '@weasel-js/font';
 import { heldPathWarpOf } from './pathWarp';
@@ -154,12 +154,39 @@ describe('a warp over selected text', () => {
     expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Plane Warp']);
   });
 
+  it('leaves text whose face is still loading alone when a pin is placed on it, and says so', () => {
+    registerTestFont();
+    const { scene, deps, notices } = textScene();
+    const before = JSON.stringify(scene.toJSON());
+    (createAddPinAction().invoker as ImmediateInvoker).run(deps, { press: { x: 50, y: 50 } } as never);
+    expect(JSON.stringify(scene.toJSON())).toBe(before);
+    expect(notices.warn).toHaveBeenCalledTimes(1);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+
   it('leaves text whose face has no outlines, and says so', () => {
     const { scene, deps, notices } = textScene('nowhere');
     dragFresh(deps, { x: 200, y: 120 }, { x: 240, y: 160 });
     expect(scene.get(asNodeId('t'))?.data.text).toBe('Hi');
     expect(notices.warn).toHaveBeenCalledTimes(1);
     expect(scene.history.undoDepth()).toBe(0);
+  });
+
+  it('warps text held in operands that are not the selection, and puts them back on cancel', () => {
+    for (const reason of ['commit', 'cancel'] as const) {
+      const { scene, deps } = textScene();
+      scene.setSelection([]);
+      const operands = createOperandList([asNodeId('t')]);
+      dragFresh({ ...(deps as object), operands } as never, { x: 200, y: 120 }, { x: 240, y: 160 }, reason);
+      if (reason === 'cancel') {
+        expect(operands.get()).toEqual(['t']);
+        continue;
+      }
+      expect(scene.get(asNodeId('t'))).toBeUndefined();
+      const warped = scene.renderOrderNodes().filter((n) => heldPathWarpOf(n.data)).map((n) => n.id);
+      expect(warped.length).toBeGreaterThan(0);
+      expect(operands.get().length).toBeGreaterThan(0);
+    }
   });
 
   it('converts the text when a pin is placed on it', () => {

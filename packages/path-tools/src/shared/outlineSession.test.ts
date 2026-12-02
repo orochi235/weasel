@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { asNodeId, NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { outlineSession } from './outlineSession';
+import { loadTestFont, outlineScene, TEXT } from './testing/outlineScene';
+import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
+
+withTextPainter();
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -39,4 +43,19 @@ describe('outlineSession', () => {
       expect(notices.warn).toHaveBeenCalledTimes(1);
     });
   }
+});
+
+describe('outlineSession commit', () => {
+  it('puts the text back and closes its journal when the gesture\'s own commit throws', async () => {
+    await loadTestFont();
+    const { scene, add, deps } = outlineScene();
+    add('t', TEXT());
+    scene.history.clear();
+    const session = outlineSession(deps as unknown as ActionDeps, [asNodeId('t')], 'Warp');
+    expect(session.convert().length).toBeGreaterThan(0);
+    expect(() => session.commit(() => { throw new Error('boom'); }, 'Warp')).toThrow('boom');
+    expect(scene.get(asNodeId('t'))?.data.text).toBe('Hi');
+    expect(scene.history.undoDepth()).toBe(0);
+    scene.history.beginJournal({ label: 'next' }).cancel();
+  });
 });
