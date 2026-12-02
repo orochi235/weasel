@@ -2,7 +2,7 @@
   "libs": {
     "blits": {
       "packages": [
-        "@msb235/*"
+        "@msb235/blits*"
       ],
       "repo": "~/src/blits",
       "via": "vite"
