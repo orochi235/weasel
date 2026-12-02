@@ -182,7 +182,12 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
     covers,
     fixed: o.fixed === true,
   });
-  ctx.touch(state, true);
+  try {
+    ctx.touch(state, true);
+  } catch (error) {
+    leaveHold(ctx, state, layer, covers, false);
+    throw error;
+  }
 
   const leave = (commit: boolean): void => {
     if (gone) return;

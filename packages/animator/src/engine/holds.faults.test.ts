@@ -20,6 +20,17 @@ describe('a hold that throws as it opens', () => {
     expect(target.active).toBe(false);
   });
 
+  it('lets go of its target when its first fold throws', () => {
+    const a = hosted();
+    let fail = false;
+    const target = createTarget<number>({ get: () => { if (fail) throw new Error('get'); return 0; }, set: () => {} });
+    fail = true;
+    expect(() => a.animator.hold({ target, value: 5 })).toThrow('get');
+    fail = false;
+    expect(target.active).toBe(false);
+    a.tick(16);
+    expect(target.read()).toBe(0);
+  });
 });
 
 describe('a hold whose value throws as a frame reads it', () => {
