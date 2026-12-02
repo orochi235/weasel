@@ -44,6 +44,7 @@ function LibraryFilter({ libraries, hidden, onHiddenChange }: LibraryFilterProps
       <ToggleChips
         aria-labelledby={librariesId}
         sweep
+        refill
         items={chips}
         value={on}
         onChange={(next) => onHiddenChange(Object.fromEntries(libraries.map((library) => [library, !next.includes(library)])))}

@@ -28,17 +28,20 @@ const index = [primary, ghost, slider];
 const withIndexPages = [...index, ...indexEntries(index)];
 const buttonIndex = withIndexPages.find((e) => e.id === indexId('Kit/Button')) as IndexEntry;
 
-const tree: LabContribution[] = [
-  { id: 'fg-stories', region: 'sidebar', render: (ctx) => <StoryTree ctx={ctx} index={index} /> },
+const treeOf = (stories: readonly IndexEntry[]): LabContribution[] => [
+  { id: 'fg-stories', region: 'sidebar', render: (ctx) => <StoryTree ctx={ctx} index={stories} /> },
 ];
+const tree = treeOf(index);
+/** The stories with a second package beside Kit, so Kit can be turned off. */
+const twoPackages = treeOf([...index, entry('Extra/Widget', 'Default')]);
 
-function Harness({ storage }: { storage: StorageAdapter }) {
+function Harness({ storage, chrome = tree }: { storage: StorageAdapter; chrome?: LabContribution[] }) {
   const { instruments } = useStoryRegistry(withIndexPages, { frameUrl: '/frame.html' });
   return (
     <Lab
       instruments={instruments}
       opening={[slider.id]}
-      labChrome={tree}
+      labChrome={chrome}
       addTrial={false}
       storageKey="tree-test"
       storage={storage}
@@ -50,8 +53,8 @@ const trialsOf = (e: IndexEntry) => screen.queryAllByRole('region', { name: `Tri
 const allTrials = () => screen.queryAllByRole('region', { name: /^Trial / });
 
 /** Mounts the lab and switches the sidebar to the folder tree, which these tests exercise. */
-async function mount(storage: StorageAdapter = createMemoryAdapter()) {
-  const view = renderWithIcons(<Harness storage={storage} />);
+async function mount(storage: StorageAdapter = createMemoryAdapter(), chrome = tree) {
+  const view = renderWithIcons(<Harness storage={storage} chrome={chrome} />);
   const treeEl = await screen.findByRole('tree', { name: 'Stories' });
   fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
   return { treeEl, view };
@@ -499,16 +502,16 @@ describe('StoryTree', () => {
 
   it('does not call a story missing when only the package filter hides it', async () => {
     history.replaceState(null, '', `/#/${primary.id}`);
-    await mount();
+    await mount(createMemoryAdapter(), twoPackages);
     const packages = await screen.findByRole('group', { name: 'Packages' });
-    fireEvent.click(within(packages).getByRole('button', { pressed: true }));
+    fireEvent.click(within(packages).getByRole('button', { name: 'Kit' }));
     await waitFor(() => expect(screen.queryByRole('treeitem', { name: named('Kit') })).toBeNull());
     expect(document.querySelector('.fg-route-miss')).toBeNull();
   });
 
   it('lists the packages as toggle badges, and keeps one turned off across a remount', async () => {
     const backing = new Map<string, unknown>();
-    const first = await mount(createMemoryAdapter(backing));
+    const first = await mount(createMemoryAdapter(backing), twoPackages);
     const chip = () => within(screen.getByRole('group', { name: 'Packages' })).getByRole('button', { name: 'Kit' });
     expect(chip()).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(chip());
@@ -516,10 +519,20 @@ describe('StoryTree', () => {
     await waitFor(() => expect(screen.queryByRole('treeitem', { name: named('Kit') })).toBeNull());
     first.view.unmount();
     await waitFor(() => expect([...backing.keys()].some((key) => key.includes('fg-tree-libraries'))).toBe(true));
-    renderWithIcons(<Harness storage={createMemoryAdapter(backing)} />);
+    renderWithIcons(<Harness storage={createMemoryAdapter(backing)} chrome={twoPackages} />);
     await screen.findByRole('group', { name: 'Packages' });
     expect(chip()).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('treeitem', { name: named('Kit') })).toBeNull();
+  });
+
+  it('turns every package on when the last one on is turned off', async () => {
+    await mount(createMemoryAdapter(), twoPackages);
+    const packages = await screen.findByRole('group', { name: 'Packages' });
+    const chip = (name: string) => within(packages).getByRole('button', { name });
+    fireEvent.click(chip('Extra'));
+    fireEvent.click(chip('Kit'));
+    expect(chip('Kit')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Extra')).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
