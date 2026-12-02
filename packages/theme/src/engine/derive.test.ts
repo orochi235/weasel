@@ -379,13 +379,10 @@ describe('derive', () => {
   });
 
   it('reports a categorical ramp with more anchors than steps', () => {
-    const anchors = [10, 120, 240].map((hue, i) => ({ name: 'abc'[i], hue, lightness: 0.7 }));
-    const { tokens, issues } = derive({ name: 'x', ramps: { sw: { kind: 'categorical', steps: ['a', 'b'], anchors } } });
-    expect(issues).toEqual([
-      { kind: 'invalid', path: 'ramps.sw.anchors', message: '3 anchors for 2 steps; the ones past the last step are left out' },
-      { kind: 'infeasible-ramp', ramp: 'sw' },
-    ]);
-    expect(Object.keys(tokens)).toEqual(['sw-a', 'sw-b']);
+    const anchors = [30, 150, 270, 30].map((hue, i) => ({ name: 'abcd'[i], hue, lightness: 0.7 }));
+    const { tokens, issues } = derive({ name: 'x', ramps: { sw: { kind: 'categorical', steps: ['a', 'b', 'c'], anchors } } });
+    expect(issues).toEqual([{ kind: 'invalid', path: 'ramps.sw.anchors', message: '4 anchors for 3 steps; the ones past the last step are left out' }]);
+    expect(Object.keys(tokens)).toEqual(['sw-a', 'sw-b', 'sw-c']);
   });
 
   it('reads a short or eight-digit hex as a ramp anchor or surface gate', () => {

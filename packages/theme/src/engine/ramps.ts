@@ -87,14 +87,15 @@ export function lightnessRamp(p: LightnessParams): Record<string, string> {
 
 /**
  * Step name → hex from the palette generator: an anchor fills the step its name names, and the other swatches fill the
- * remaining steps in palette order. `feasible` is false when no palette met the gates; the colors are then its best
+ * remaining steps in palette order. Anchors past the last step are left out. `feasible` is false when no palette met the gates; the colors are then its best
  * unconstrained attempt.
  */
 export function categoricalRamp(
   steps: readonly string[],
   gates: Partial<Constraints>,
-  anchors: readonly Anchor[],
+  given: readonly Anchor[],
 ): { colors: Record<string, string>; feasible: boolean } {
+  const anchors = given.slice(0, steps.length);
   const palette = generate({ ...DEFAULT_CONSTRAINTS, ...gates, count: steps.length, anchors });
   // An anchor fills its named step unless an earlier anchor named it first, as `rampColors` reports.
   const claims = anchors.map((a, i) => steps.includes(a.name) && anchors.findIndex((b) => b.name === a.name) === i);
