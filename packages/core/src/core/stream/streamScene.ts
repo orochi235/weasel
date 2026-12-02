@@ -89,7 +89,8 @@ export function streamScene<TData, TLayer extends string, TPose>(
     scheme, level: 0, maxConcurrent: opts.maxConcurrent ?? 4, maxHeld: opts.maxCells ?? 64,
     load: async (k, signal) => {
       const specs = await source.load(cellOf(k), signal);
-      if (signal.aborted) return [];
+      // A source honoring `signal` may answer only part of the cell: fail, so a cell wanted again loads afresh.
+      signal.throwIfAborted();
       const fresh = specs.filter((spec) => spec.id === undefined || (!adopted.has(spec.id) && scene.get(spec.id) === undefined));
       const ids = scene.untracked(() => fresh.map((spec) => scene.add(spec)));
       fresh.forEach((spec, i) => {

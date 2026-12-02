@@ -151,4 +151,27 @@ describe('a streamed scene', () => {
     expect(scene.canUndo()).toBe(false);
     stream.dispose();
   });
+
+  it('loads afresh a cell wanted again while its aborted load settles', async () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const gates: (() => void)[] = [];
+    const stream = streamScene(scene, {
+      cellSize: CELL,
+      load: async (cell, signal) => {
+        if (cell.x !== 0 || cell.y !== 0) return [];
+        await new Promise<void>((r) => gates.push(r));
+        return signal.aborted ? [] : [{ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: box, data: fill }];
+      },
+    }, { maxCells: 1, margin: 0, lead: 0 });
+    const small = { width: 50, height: 50 };
+    stream.update({ x: 0, y: 0, scale: { x: 1, y: 1 } }, small);
+    stream.update({ x: 50_000, y: 50_000, scale: { x: 1, y: 1 } }, small);
+    stream.update({ x: 0, y: 0, scale: { x: 1, y: 1 } }, small);
+    gates.shift()!();
+    for (let k = 0; k < 5; k++) await flush();
+    gates.shift()?.();
+    for (let k = 0; k < 5; k++) await flush();
+    expect(scene.get(asNodeId('a'))).toBeDefined();
+    stream.dispose();
+  });
 });
