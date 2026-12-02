@@ -185,7 +185,7 @@ describe('createCanvasSource', () => {
   });
 
   it('holds no reader when requestRedraw throws on the first retain', () => {
-    const requestRedraw = vi.fn(() => { throw new Error('boom'); });
+    const requestRedraw = vi.fn((): void => { throw new Error('boom'); });
     const s = createCanvasSource(gl(false), { requestRedraw });
     expect(() => s.retain()).toThrow('boom');
     requestRedraw.mockImplementation(() => undefined);
