@@ -11,8 +11,11 @@ import * as ops from '@weasel-js/core/ops';
 export function cancelInsert(
   session: Pick<InsertSession, 'behaviors' | 'gestureCtx' | 'priorSelection' | 'selection'>,
 ): void {
-  runBehaviorCancel(session.behaviors, session.gestureCtx);
-  restoreSelection(session);
+  try {
+    runBehaviorCancel(session.behaviors, session.gestureCtx);
+  } finally {
+    restoreSelection(session);
+  }
 }
 
 /** Commit the insert. Returns whether it committed: a behavior's ops reached
