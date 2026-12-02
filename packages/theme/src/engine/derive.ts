@@ -37,14 +37,17 @@ function settleEntry(entry: unknown, path: string, ctx: SettleContext): SettledE
   }
   const r: Record<string, unknown> = { ...raw };
   let settled = true;
+  let stepsSettled = true;
   for (const key of PARAMS) {
     if (!hasOwnKey(raw, key)) continue;
     const s = settle(raw[key], `${path}.${key}`, ctx);
     r[key] = s.value;
     settled = s.ok && settled;
+    if (key === 'steps') stepsSettled = s.ok;
   }
   const steps = Array.isArray(r.steps) && r.steps.every((x) => typeof x === 'string') ? (r.steps as string[]) : undefined;
-  const problem = steps || settled ? stepsProblem(r.steps) : undefined;
+  // A step list that settled is checked whatever else failed, so each problem shows on its own.
+  const problem = stepsSettled ? stepsProblem(r.steps) : undefined;
   if (problem !== undefined) {
     issues.push({ kind: 'invalid', path: `${path}.steps`, message: problem });
     return { ok: false, steps };

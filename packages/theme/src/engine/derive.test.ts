@@ -90,6 +90,13 @@ describe('derive', () => {
     expect(Object.keys(tokens)).toEqual(['surface']);
   });
 
+  it('reports bad steps on a ramp whose other parameters also fail to settle', () => {
+    const ramps = { blue: { kind: 'lightness', steps: 'abc', hue: '{seeds.nope}', lightness: [0.9, 0.2] } } as unknown as ThemeDefinition['ramps'];
+    const { issues } = derive({ name: 'x', ramps });
+    expect(issues).toContainEqual({ kind: 'invalid', path: 'ramps.blue.steps', message: 'expected a list of step names' });
+    expect(issues.some((i) => i.kind === 'invalid' && i.path === 'ramps.blue.hue')).toBe(true);
+  });
+
   it('throws on a reference that dangles only at this selection', () => {
     const def = {
       name: 'x',
