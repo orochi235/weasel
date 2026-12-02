@@ -6,8 +6,10 @@ import { clearedSelection, restoreSelection } from './session';
 import type {} from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
-/** What the dispatcher lays under an immediate action's params for a click. */
-const CLICK_FIELDS = ['world', 'press', 'affordance', 'mods', 'roles'] as const;
+/** What the dispatcher lays under an immediate action's params for a pointer event (`immediateRunParams`). */
+const CLICK_FIELDS = [
+  'world', 'press', 'clientX', 'clientY', 'affordance', 'bodyTarget', 'bodyKind', 'mods', 'roles', 'viewId', 'held', 'carry',
+] as const;
 
 const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 

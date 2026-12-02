@@ -54,6 +54,15 @@ describe('placeAction', () => {
     expect(insert.calls[0].extras).toEqual({ kind: 'sticky', originMode: 'center', padding: 4 });
   });
 
+  it('leaves the click\'s client point, hit body, and view out of the extras', () => {
+    const insert = makeInsertDep();
+    click({
+      kind: 'sticky', size: { width: 40, height: 20 },
+      clientX: 3, clientY: 4, bodyTarget: { id: 'a' }, bodyKind: 'node', viewId: 'v', affordance: null,
+    }, { insert });
+    expect(insert.calls[0].extras).toEqual({ kind: 'sticky', originMode: 'center' });
+  });
+
   it('hands the style its params carry on as extras.style, as a drag does', () => {
     const insert = makeInsertDep();
     const fill = { kind: 'solid', color: '#123456' };
