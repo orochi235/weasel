@@ -135,6 +135,22 @@ describe('usePointerStylus', () => {
     expect(result.current.pressure).toBeCloseTo(0.7);
   });
 
+  it('listens to nothing while handed a null element, as for an empty ref', () => {
+    const el = document.createElement('div');
+    const { result, rerender } = renderHook(({ target }) => usePointerStylus(target, { maxFps: Infinity }), {
+      initialProps: { target: null as Element | null },
+    });
+    act(() => {
+      dispatchMove(window, { pointerType: 'pen', pressure: 0.3 });
+      hover(document.documentElement, 'pointerenter');
+    });
+    expect(result.current.pressure).toBe(0);
+    expect(result.current.hovering).toBe(false);
+    rerender({ target: el });
+    act(() => { dispatchMove(el, { pointerType: 'pen', pressure: 0.4 }); });
+    expect(result.current.pressure).toBeCloseTo(0.4);
+  });
+
   it('filters by the committed options, not an abandoned render\'s', () => {
     function Probe({ stylusOnly }: { stylusOnly: boolean }) {
       usePointerStylus(undefined, { maxFps: Infinity, stylusOnly });

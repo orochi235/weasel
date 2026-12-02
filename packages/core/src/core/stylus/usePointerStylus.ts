@@ -39,8 +39,8 @@ export interface UsePointerStylusOptions {
 /**
  * Subscribe to pointer events on a target element (defaults to `window`)
  * and expose the most recent stylus snapshot. A ref target is read after
- * every commit: the hook listens to nothing while the ref is empty, and
- * moves to whatever element the ref holds next.
+ * every commit: the hook listens to nothing while the ref is empty, or
+ * while `target` is `null`, and moves to whatever element it names next.
  *
  * The hook does NOT consume pointerdown / pointerup — leave gesture handling
  * to the dispatcher. Re-renders are throttled by default (`maxFps`); pass
@@ -63,8 +63,8 @@ export function usePointerStylus(
   // eslint-disable-next-line react-hooks/exhaustive-deps -- binds listeners, sets no state itself; runs per commit by design
   useEffect(() => {
     // A ref by its shape: `instanceof` misses an element from another window, such as a popout's.
-    const el: EventTarget | null = target == null ? window : 'current' in target ? target.current : target;
-    if (bound.current?.el === el) return;
+    const el: EventTarget | null = target === undefined ? window : target === null ? null : 'current' in target ? target.current : target;
+    if ((bound.current?.el ?? null) === el) return;
     bound.current?.off();
     bound.current = el ? { el, off: listen(el, setState, lastCommit, optsRef) } : null;
   });
