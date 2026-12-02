@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecordChange } from './records';
-import { cloneEqual } from './cloneEqual';
+import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createRemote, type RemoteOptions } from './remote';
 
 /** A remote over `values` whose record `x` is contested: another writer set it while a write of ours was on its way. */
@@ -15,6 +15,7 @@ function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read
     live: () => true,
     read,
     same: cloneEqual,
+    sameNow: cloneEqualNow,
     retryMs: 1000,
     retryMaxMs: 30_000,
     applied: (c) => applied.push(c),

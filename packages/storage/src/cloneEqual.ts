@@ -12,6 +12,12 @@ export async function cloneEqual(a: unknown, b: unknown): Promise<boolean> {
   return true;
 }
 
+/** {@link cloneEqual} without waiting: false where it would have to read a `Blob`'s bytes to tell. */
+export function cloneEqualNow(a: unknown, b: unknown): boolean {
+  const blobs: [Blob, Blob][] = [];
+  return walk(a, b, new Map(), blobs) && blobs.length === 0;
+}
+
 type Seen = Map<object, Set<object>>;
 
 function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolean {

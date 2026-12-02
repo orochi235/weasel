@@ -70,3 +70,31 @@ describe('localStorageAdapter where the browser refuses site data', () => {
     await cache.close();
   });
 });
+
+describe('a first read landing on a seeded cache', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('reports only the records storage holds differently', async () => {
+    const backing = new Map<string, unknown>([
+      ['p:a', { n: 1 }],
+      ['p:b', 2],
+    ]);
+    const cache = openRecordsSync({ storage: blockedAtFirst(backing, 1), prefix: 'p:' });
+    cache.seed([
+      ['a', { n: 1 }],
+      ['b', 1],
+    ]);
+    const heard: string[] = [];
+    cache.subscribe((changes) => heard.push(...changes.map((c) => c.name)));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(cache.writable).toBe(true);
+    expect(heard).toEqual(['b']);
+  });
+});

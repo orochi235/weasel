@@ -17,6 +17,8 @@ export interface RemoteOptions {
   read(key: string): Promise<unknown>;
   /** Whether `read`, read back from storage, is what writing `held` stored. */
   same(held: unknown, read: unknown): boolean | Promise<boolean>;
+  /** `same` without waiting, false where it cannot tell. */
+  sameNow(held: unknown, read: unknown): boolean;
   /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` waits for our next write. */
   retryMs: number | false;
   retryMaxMs: number;
@@ -55,6 +57,7 @@ export function createRemote(o: RemoteOptions): Remote {
         if (!o.values.has(name)) continue;
         o.values.delete(name);
       } else {
+        if (o.values.has(name) && o.sameNow(o.values.get(name), value)) continue;
         o.values.set(name, value);
       }
       applied.push({ name, value, origin: 'remote' });
