@@ -167,7 +167,7 @@ function buildCache(
 
   let unsubscribe = writable() ? storage.subscribe?.(prefix, remote.apply) : undefined;
 
-  const stopFlushingOnLeave = onLeave(() => void queue.flush());
+  const stopFlushingOnLeave = onLeave(() => void queue.flush(true));
 
   const remove = (name: string): void => {
     // An unread cache cannot tell what storage holds, so it queues the delete.
@@ -195,7 +195,7 @@ function buildCache(
     },
     delete: remove,
     subscribe: changed.subscribe,
-    flush: queue.flush,
+    flush: () => queue.flush(),
     pending: (name) => queue.owns(name),
     read: firstRead.read,
     whenRead: firstRead.whenRead,

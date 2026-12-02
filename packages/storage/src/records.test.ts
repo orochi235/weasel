@@ -357,6 +357,52 @@ describe('writing', () => {
     await cache.close();
   });
 
+  it('sends a write made while a batch is on its way at once when the page hides', async () => {
+    let release = (): void => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const inner = createMemoryAdapter();
+    // The first write lands in storage at once but reports back late, as a slow IndexedDB transaction does.
+    const set = vi.fn(async (key: string, value: unknown) => {
+      await inner.set(key, value);
+      if (value === 1) await gate;
+    });
+    const cache = await openRecords({ storage: { ...inner, set }, prefix: PREFIX });
+    cache.set('x', 1);
+    const first = cache.flush();
+    cache.set('x', 2);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(set.mock.calls.map(([, v]) => v)).toEqual([1, 2]);
+    release();
+    await first;
+    await tick();
+    expect(await inner.get('lk:t:x')).toBe(2);
+    expect(cache.pending('x')).toBe(false);
+    await cache.close();
+  });
+
+  it('does not send again an older write that fails beside a newer one sent when the page hides', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let reject = (): void => {};
+    const inner = createMemoryAdapter();
+    const set = vi.fn(async (key: string, value: unknown) => {
+      if (value === 1) return new Promise<void>((_, r) => (reject = () => r(new Error('quota'))));
+      await inner.set(key, value);
+    });
+    const cache = await openRecords({ storage: { ...inner, set }, prefix: PREFIX });
+    cache.set('x', 1);
+    const first = cache.flush();
+    cache.set('x', 2);
+    window.dispatchEvent(new Event('pagehide'));
+    await tick();
+    reject();
+    await first;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(set.mock.calls.map(([, v]) => v)).toEqual([1, 2]);
+    expect(cache.pending('x')).toBe(false);
+    await cache.close();
+    warn.mockRestore();
+  });
+
   it('sends queued writes on close, and none after', async () => {
     const backing = new Map<string, unknown>();
     const cache = await openRecords({ storage: createMemoryAdapter(backing), prefix: PREFIX });
