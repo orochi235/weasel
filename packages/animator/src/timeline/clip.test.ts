@@ -4,6 +4,7 @@ import { skeletonAxes } from '../rig/skeletonAxes';
 import { IDENTITY_JOINT, type SkeletonPose, type Skeleton } from '../rig/types';
 import { createTarget, type Target } from '../target';
 import { bindClip, toClip, type Clip, type ClipBinder, type ClipKey, type ClipSampledTrack } from './clip';
+import { makeTimeline } from './createTimeline.test-harness';
 import { sampleTrack } from './sampleTrack';
 import type { EventTrack, NestedTimeline, SampledTrack, TimelineTrack, Track } from './types';
 
@@ -103,6 +104,12 @@ describe('bindClip', () => {
 });
 
 describe('toClip', () => {
+  it("takes a running timeline's tracks, duration and loop as its docs call it", () => {
+    const { handle } = makeTimeline({ duration: 1000, loop: true, tracks: [{ kind: 'event', events: [{ t: 600, name: 'end' }] }] });
+    const clip = toClip({ tracks: handle.tracks(), duration: handle.duration(), loop: handle.loop() });
+    expect(clip).toMatchObject({ duration: 1000, loop: true, tracks: [{ kind: 'event', events: [{ t: 600, name: 'end' }] }] });
+  });
+
   it('answers the clip a timeline was bound from, through JSON', () => {
     const back = toClip(bindClip(CLIP, binder()));
     expect(JSON.parse(JSON.stringify(back))).toEqual(CLIP);
