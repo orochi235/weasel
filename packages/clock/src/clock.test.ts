@@ -666,3 +666,17 @@ describe('clockPosition partway through a ramp', () => {
     expect(again.ramping).toBe(false);
   });
 });
+
+describe('reset after the run was made longer', () => {
+  it('opens a start past the declared end where the clock first opened', () => {
+    const h = createClock({ duration: 1000, start: 5000 });
+    expect(h.clock.elapsed).toBe(1000);
+    h.clock.loop = true;
+    h.reset();
+    expect(h.clock.elapsed).toBe(1000);
+    const endless = createClock({ duration: 1000, start: Number.POSITIVE_INFINITY });
+    endless.clock.duration = Number.POSITIVE_INFINITY;
+    endless.reset();
+    expect(endless.clock.elapsed).toBe(1000);
+  });
+});

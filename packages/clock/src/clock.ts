@@ -293,7 +293,8 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   if (spec.start === 'end' && !Number.isFinite(declaredEnd))
     throw new RangeError("a clock that opens at its 'end' is declared a run that ends");
   const opening = (): number => {
-    if (spec.start !== 'end') return clamp(run, spec.start ?? 0);
+    // Clamped to the declared run too, so a run made longer or endless since opens where it first did.
+    if (spec.start !== 'end') return Math.min(clamp(run, spec.start ?? 0), declaredEnd);
     const end = Number.isFinite(run.span) ? run.span : declaredEnd;
     if (!Number.isFinite(end)) throw new RangeError("a run that never ends has no 'end' to start at");
     return end;
