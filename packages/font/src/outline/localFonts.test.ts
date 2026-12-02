@@ -31,6 +31,8 @@ describe('parseFontStyle', () => {
     expect(parseFontStyle('ExtraBold').weight).toBe(800);
     expect(parseFontStyle('UltraBold').weight).toBe(800);
     expect(parseFontStyle('ExtraLight').weight).toBe(200);
+    expect(parseFontStyle('ExtraHeavy').weight).toBe(950);
+    expect(parseFontStyle('Ultra Heavy').weight).toBe(950);
   });
 
   it('reads a two-word weight the same as its one-word spelling', () => {

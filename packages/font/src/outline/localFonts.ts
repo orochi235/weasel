@@ -53,7 +53,7 @@ export function canQueryLocalFonts(): boolean {
  * and "Bold" would otherwise claim every heavier face for 700.
  */
 const WEIGHT_WORDS: readonly (readonly [string, number])[] = [
-  ['extrablack', 950], ['ultrablack', 950],
+  ['extrablack', 950], ['ultrablack', 950], ['extraheavy', 950], ['ultraheavy', 950],
   ['extrabold', 800], ['ultrabold', 800],
   ['extralight', 200], ['ultralight', 200],
   ['semibold', 600], ['demibold', 600],
