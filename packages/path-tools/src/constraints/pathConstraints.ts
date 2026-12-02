@@ -37,7 +37,7 @@ export function constraintAxisOf(node: EditableShape | null | undefined): number
  */
 export function conflictsIn(path: PolygonPath, constraints: readonly PathConstraint[], axisAngle: number): number[] {
   const points = pathAnchorPoints(path);
-  const failing = unsatisfiedConstraints(points, constraints, { axisAngle });
+  const failing = unsatisfiedConstraints(points, constraints, { axisAngle, float32: true });
   if (failing.length === 0) return [];
   const set = new Set([...failing, ...conflictingConstraints(points, constraints, { axisAngle })]);
   return [...set].sort((a, b) => a - b);

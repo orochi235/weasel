@@ -3,7 +3,7 @@
  * hold only by collapsing what they measure.
  */
 
-import { constraintApplies, pack, type ConstraintPoint } from './points';
+import { constraintApplies, FLOAT32_EPSILON, pack, type ConstraintPoint } from './points';
 import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
 import type { AnchorPair, PathConstraint } from './types';
 
@@ -89,6 +89,11 @@ export interface UnsatisfiedConstraintsOptions {
   reference?: readonly (ConstraintPoint | undefined)[];
   /** Default {@link CONSTRAINT_TOLERANCE}. */
   tolerance?: number;
+  /**
+   * Whether the points were stored as float32, as a path's are: each residual is then also allowed the
+   * rounding that storing its coordinates can put into it, which passes the tolerance far from the origin.
+   */
+  float32?: boolean;
 }
 
 /**
@@ -109,6 +114,17 @@ export function unsatisfiedConstraints(
   x.set(packed);
   const param = packed.length;
   const r = new Float64Array(2);
+  const slack = new Float64Array(2);
+  const n = points.length;
+  // How far storing coordinate `v` as a float32 can move it: a handle's offset rounds with its anchor.
+  const magnitude = (v: number) => {
+    if (v < 2 * n) return Math.abs(x[v]);
+    const anchor = 2 * Math.floor((v - 2 * n) / 4) + (v % 2);
+    return Math.abs(x[anchor]) + Math.abs(x[anchor] + x[v]);
+  };
+  const rounding = opts.float32 && param > 0
+    ? (k: number, v: number, d: number) => { if (v < param) slack[k] += Math.abs(d) * magnitude(v) * FLOAT32_EPSILON / 2; }
+    : undefined;
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!constraintApplies(c, points)) {
@@ -122,9 +138,10 @@ export function unsatisfiedConstraints(
       return;
     }
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length);
-    writeResiduals(c, x, spaceOf(i), r, 0, undefined, param);
+    slack.fill(0);
+    writeResiduals(c, x, spaceOf(i), r, 0, rounding, param);
     for (let k = 0; k < residualRows(c); k++) {
-      if (!(Math.abs(r[k]) <= tolerance)) {
+      if (!(Math.abs(r[k]) <= tolerance + slack[k])) {
         out.push(i);
         return;
       }

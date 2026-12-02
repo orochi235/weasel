@@ -123,4 +123,16 @@ describe('constrainPathsEdit', () => {
     expect(r.items[1].path).toBe(sq);
     expect(r.items[1].unsatisfied).toEqual([0]);
   });
+  it('takes a constraint that held to the precision a path stores, far from the origin', () => {
+    const path = poly([100000.1, 100000.2], [100030.3, 100040.9], [100060, 100000]);
+    const [a, b] = pathAnchorPoints(path);
+    // Off by less than a float32 step at 1e5, as a length solved exactly and then stored would be.
+    const length = Math.hypot(b.x - a.x, b.y - a.y) + 0.003;
+    const edit = drag(path, 2, 5, 5);
+    const r = constrainPathsEdit([
+      { before: path, after: edit.path, constraints: [{ kind: 'length', segment: [0, 1], length }], origins: edit.origins },
+    ]);
+    expect(r.items[0].unsatisfied).toEqual([]);
+    expect(r.converged).toBe(true);
+  });
 });

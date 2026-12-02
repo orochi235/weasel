@@ -154,7 +154,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
 
   const wasAll = was.flat();
   const nowAll = now.flat();
-  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles }));
+  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true }));
   // An `onPath` whose segment the edit split or broke has no segment left to hold its anchor on;
   // one whose subpath the edit turned round reads its segment the way the path now runs it.
   const remapped = remapConstraints(all, wasAnchor);

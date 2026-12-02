@@ -71,3 +71,17 @@ describe('held anchors', () => {
     expect(r.points[1].y).toBeCloseTo(10, 6);
   });
 });
+
+describe('unsatisfiedConstraints with float32', () => {
+  const pts = [P(100000, 100000), P(100030, 100040)];
+  const off = (by: number): PathConstraint[] => [{ kind: 'length', segment: [0, 1], length: 50 + by }];
+
+  it('allows the rounding float32 storage puts into a residual', () => {
+    expect(unsatisfiedConstraints(pts, off(0.003))).toEqual([0]);
+    expect(unsatisfiedConstraints(pts, off(0.003), { float32: true })).toEqual([]);
+  });
+
+  it('still reports a constraint off by more than storage can explain', () => {
+    expect(unsatisfiedConstraints(pts, off(0.1), { float32: true })).toEqual([0]);
+  });
+});
