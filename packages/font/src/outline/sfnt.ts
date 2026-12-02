@@ -66,6 +66,30 @@ export function tableOf(bytes: ArrayBuffer, tag: string): DataView | null {
   }
 }
 
+/**
+ * Throws unless each of `tags` is listed at most once in a single font's directory and lies inside the file. `tableOf`
+ * reads the first record with a tag and none that runs past the end, while opentype.js reads the last one at its
+ * offset whatever its length, so for such a table a check run ahead of opentype.js would read other bytes than it
+ * parses. Other tables may lie anywhere: one that nothing reads costs nothing.
+ */
+export function checkTableRecords(bytes: ArrayBuffer, tags: readonly string[]): void {
+  let records: TableRecord[];
+  try {
+    records = readTableDirectory(new DataView(bytes), 0);
+  } catch {
+    throw new Error('the font is truncated: its table directory runs past the end of the file');
+  }
+  const seen = new Set<string>();
+  for (const r of records) {
+    if (!tags.includes(r.tag)) continue;
+    if (seen.has(r.tag)) throw new Error(`the font is damaged: table "${r.tag}" is listed twice`);
+    if (r.offset + r.length > bytes.byteLength) {
+      throw new Error(`the font is truncated: table "${r.tag}" runs past the end of the file`);
+    }
+    seen.add(r.tag);
+  }
+}
+
 /** The PostScript name of a single font, or `null` when it carries none or its `name` table cannot be read. */
 export function postScriptNameOf(bytes: ArrayBuffer): string | null {
   return memberName(new DataView(bytes), 0);

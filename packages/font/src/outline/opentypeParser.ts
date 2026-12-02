@@ -11,7 +11,7 @@
  */
 
 import { OUTLINE_PRECISION, type FaceEmbedding, type OutlineFace, type OutlineParser } from './OutlineFace';
-import { isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection, tableOf } from './sfnt';
+import { checkTableRecords, isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection, tableOf } from './sfnt';
 import { checkCff } from './cffCheck';
 import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
@@ -242,6 +242,8 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
         `no member of the font file is named "${postScriptName}" (it holds ${member.names.join(', ')})`);
     }
     const single = member.bytes;
+    // The tables the checks below read, and the ones that decide which outlines opentype.js reads.
+    checkTableRecords(single, ['cmap', 'CFF ', 'CFF2', 'glyf', 'loca']);
     // A variable font's nameID 6 names its default instance, the only one whose outlines opentype.js draws.
     if (postScriptName !== undefined && tableOf(single, 'fvar')) {
       const defaultName = postScriptNameOf(single);
