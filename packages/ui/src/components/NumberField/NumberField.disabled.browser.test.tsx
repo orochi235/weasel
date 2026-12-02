@@ -12,7 +12,7 @@ test.each([
   ['held disabled', { disabledReason: 'Locked by the layer' }],
 ])('a %s NumberField leaves its steppers at full opacity inside the dimmed frame', (_, extra) => {
   render(<NumberField aria-label="Width" defaultValue={4} disabled {...extra} />);
-  for (const name of ['Increment', 'Decrement']) {
+  for (const name of ['Increase Width', 'Decrease Width']) {
     expect(getComputedStyle(screen.getByRole('button', { name })).opacity).toBe('1');
   }
 });

@@ -238,6 +238,11 @@ function UnitFieldBody({
           disabled={disabled}
           atMax={typing.spent('ArrowUp')}
           atMin={typing.spent('ArrowDown')}
+          naming={{
+            locale: locale.locale,
+            fieldLabel: field['aria-label'] ?? '',
+            labelledBy: field['aria-label'] ? undefined : field['aria-labelledby'],
+          }}
         />
       )}
     </div>

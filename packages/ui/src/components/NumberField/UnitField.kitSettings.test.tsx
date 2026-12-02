@@ -20,7 +20,7 @@ function heldFor(settings: KitSettingsOverrides | undefined, ...waits: number[])
   vi.useFakeTimers();
   const host: ReactNode = <Host />;
   render(settings === undefined ? host : <KitSettingsProvider value={settings}>{host}</KitSettingsProvider>);
-  fireEvent.pointerDown(screen.getByRole('button', { name: 'Increment' }));
+  fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }));
   for (const ms of waits) act(() => { vi.advanceTimersByTime(ms); });
   return (screen.getByRole('spinbutton', { name: 'Count' }) as HTMLInputElement).value;
 }

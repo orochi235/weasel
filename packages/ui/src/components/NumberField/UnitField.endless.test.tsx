@@ -30,11 +30,11 @@ describe('UnitField at an endless end', () => {
 
   it('leaves the increment stepper live at the bound, as the arrow key steps past it', () => {
     render(<UnitField value={10} onChange={() => {}} minValue={0} maxValue={10} endless="max" steppers aria-label="Cap" />);
-    expect(screen.getByRole('button', { name: 'Increment' })).not.toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Decrement' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Increase/ })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Decrease/ })).not.toBeDisabled();
     cleanup();
     render(<UnitField value={Infinity} onChange={() => {}} minValue={0} maxValue={10} endless="max" steppers aria-label="Cap" />);
-    expect(screen.getByRole('button', { name: 'Increment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Increase/ })).toBeDisabled();
   });
 });
 

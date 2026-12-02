@@ -386,9 +386,9 @@ describe('PropertyField number', () => {
   it('draws steppers only when asked', () => {
     const onChange = vi.fn();
     const { rerender } = render(<PropertyControl kind="number" name="N" value={1} onChange={onChange} />);
-    expect(screen.queryByRole('button', { name: 'Increment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Increase/ })).toBeNull();
     rerender(<PropertyControl kind="number" name="N" value={1} steppers onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Increment' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Increase/ }));
     expect(onChange).toHaveBeenLastCalledWith(2);
   });
 });
