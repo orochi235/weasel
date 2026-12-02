@@ -63,7 +63,7 @@ describe('axisDependencies', () => {
   it('reads no reference out of a description, which derive never settles', () => {
     const def: ThemeDefinition = {
       ...D,
-      ramps: { ...D.ramps, tint: { kind: 'lightness', steps: ['1'], lightness: [0.5], describe: { 1: 'over {surface}' } } },
+      ramps: { ...D.ramps, tint: { kind: 'lightness', steps: ['1', '2'], lightness: [0.5, 0.4], describe: { 1: 'over {surface}' } } },
       semantics: { ...D.semantics, note: { value: '1px', type: 'dimension', description: 'drawn over var(--wzl-surface) and {line}' } },
       pins: { ...D.pins, 'pin-note': { value: '2px', type: 'dimension', description: 'beside var(--wzl-surface)' } },
     };
