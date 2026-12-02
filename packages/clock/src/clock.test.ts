@@ -692,3 +692,12 @@ describe('a pass too short to count', () => {
     expect(Number.isNaN(clock.elapsed)).toBe(false);
   });
 });
+
+describe('the end of a fractional loop', () => {
+  it('reads the phase where the last, partial pass ends', () => {
+    const { clock } = started({ duration: 1000, loop: 2.5, rate: 1 });
+    clock.sync(5000);
+    expect(clock.ended).toBe(true);
+    expect([clock.pass, clock.phase]).toEqual([2, 0.5]);
+  });
+});

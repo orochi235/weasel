@@ -59,7 +59,8 @@ export interface Clock {
   readonly elapsed: number;
   /** Which pass `elapsed` falls in, 0 first; the last once the run is over. */
   readonly pass: number;
-  /** How far through its pass, 0 to 1; 1 once the run is over. 0 with no duration. */
+  /** How far through its pass, 0 to 1. Once the run is over, where its last pass ends: 1, or the part of a pass a
+   *  fractional `loop` leaves (0.5 for `loop: 2.5`); `ended` says the run is over. 0 with no duration. */
   readonly phase: number;
   /** ms per pass; `Infinity` for a run that never ends. A write keeps `pass`
    *  and `phase`, so the playhead holds its place in the content. */
