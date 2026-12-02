@@ -1,0 +1,217 @@
+{
+ "run": 144,
+ "area": "core.canvas.part2_1",
+ "commit": "888faf153556c18bd46cd1a54696f63d3e0177e0",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "started": "2026-12-02T15:38:59.988Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "888faf153556c18bd46cd1a54696f63d3e0177e0",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/lod/lodWalk.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/lod/lodWalk.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/lod/lodWalk.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/kitRequirements.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/kitRequirements.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/lod/lodState.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/lod/lodState.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/nodeShapeRegistry.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/nodeShapeRegistry.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/insertPreviewExtent.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/layerOrder.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/paintedCursorLayer.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/pasteShape.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/pickIndex/scenePickIndex.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] groups never read their painter's ladder (scour): fixed 46363830c7",
+     "sha": "46363830c7"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] a lod naming one rung twice breaks hysteresis (scour): fixed 0565e0e483",
+     "sha": "0565e0e483"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] a ladder sized Infinity picks the coarsest rung under a zero-scale view (scour): fixed 2e8839b862",
+     "sha": "2e8839b862"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a number after a wildcard (`1.x.7`) is silently dropped (scour): fixed c659cc2f29",
+     "sha": "c659cc2f29"
+    },
+    {
+     "id": "D12",
+     "verdict": "not a defect",
+     "line": "[D12] satisfiesRange rejects an empty range that npm reads as `*` (scour): not a defect. `kitRequirements.test.ts` asserts on purpose that `satisfiesRange('1.0.0', '')` is null, and the module claims only npm's everyday subset. Reading an empty requirement as invalid is the stricter call, and it is already the pinned behavior.",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] collapsedAbove is documented as the nearest collapsed ancestor but returns the outermost (scour): fixed d0116613ba. The outermost answer is deliberate (a collapsed group hides every collapsed group inside it), so the doc comment was corrected and the code left alone.",
+     "sha": "d0116613ba"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] a scene layer's level-of-detail record outlives the layer (scour): fixed c335da77f6, with the changeset level raised to minor in 5732b63c5a because it adds API. `LodState` gains `keep(keys)`. The scene slot calls it with its canvas layer keys, and each layer's walk now records under those keys.",
+     "sha": "c335da77f6"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] resetNodeShapesForTests leaves the memoized evaluation order serving removed painters (scour): fixed ad641ef25e",
+     "sha": "ad641ef25e"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] the default registry's id-conflict check does not see the built-ins (scour): fixed 5c8609c2fe",
+     "sha": "5c8609c2fe"
+    },
+    {
+     "id": "D11",
+     "verdict": "not a defect",
+     "line": "[D11] non-finite sides or points in an insert preview's extras reach the path builders as NaN (scour): not a defect (no longer applies). `shapeCountFor` already sends NaN to the default and clamps an infinite count into range. Other non-finite fields still produced NaN bounds; that is fixed under the extra entry below.",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `after: ''` counts as an anchor in the both-anchors check but not in placement (scour): fixed 64eae6c8f7. `layerOrder.pbt.test.ts` already treats an empty anchor as no anchor, so the both-anchors check now agrees with it instead of throwing. Nothing was added to `docs/unruled.md`.",
+     "sha": "64eae6c8f7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] the painted cursor averages signed view scales, so a mirrored view shrinks or hides it (scour): fixed e95665a277",
+     "sha": "e95665a277"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] clipboardFault names the wrong item when a parent chain runs into a loop it is not part of (scour): fixed 45b3f12b1c",
+     "sha": "45b3f12b1c"
+    },
+    {
+     "id": "D7",
+     "verdict": "not a defect",
+     "line": "[D7] the pick index goes stale when painters or outside geometry change (scour): not a defect (no longer applies). `scene.changesSince` resets its journal whenever the node-memo or outside generation moves, so a built index rebuilds after either change. A test pinning this behavior landed in d0c0728e37.",
+     "sha": null
+    }
+   ],
+   "commits": 15,
+   "branch": "scour144-core.canvas.part2_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2791,
+     "total": 2791
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 4.041101,
+   "minutes": 26.2967
+  }
+ ]
+}
