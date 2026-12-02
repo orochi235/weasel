@@ -120,3 +120,16 @@ describe('frameWriter', () => {
     expect(alphas.has('a')).toBe(false);
   });
 });
+
+describe('a frame whose write throws', () => {
+  it('sends the scene whole next frame, so the changes it took reach the worker', () => {
+    const { page, sync, copy } = pair();
+    const throwing = { data: (): D => { throw new Error('boom'); } };
+    page.overrides.set(id('a'), throwing);
+    page.update(id('a'), { data: { fill: 'red' } });
+    expect(() => sync()).toThrow('boom');
+    page.overrides.clear(id('a'), throwing);
+    sync();
+    expect(copy().nodes.get(id('a'))?.data).toEqual({ fill: 'red' });
+  });
+});
