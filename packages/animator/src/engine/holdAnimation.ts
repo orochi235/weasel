@@ -15,6 +15,7 @@ export function startHold<T>(ctx: AnimationContext, o: HoldOptions<T>): HoldHand
   const seed = {
     id, kind: 'hold', cancelKey: o.cancelKey, label: o.label, target,
     keepExisting: o.interrupt === false,
+    targetOnly: o.interrupt === 'target',
     idle: fixed,
     // It leaves when released or canceled, and has nothing to do on a frame.
     due: Infinity,

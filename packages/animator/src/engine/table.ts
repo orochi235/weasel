@@ -210,7 +210,8 @@ export function createTable(host: TableHost): Table {
 
   const cancelByKey = (key: string, by?: ActiveAnimation): void => {
     // A copy: each one leaves the set as it is retired, and its `onCancel` may retire others.
-    each([...roster.under(key)], (a) => retire(a.id, by));
+    const only = by?.targetOnly ? by.target : undefined;
+    each([...roster.under(key)], (a) => { if (!only || a.target === only) retire(a.id, by); });
   };
 
   const { rerate, pace, turn } = createPace(schedule, codec, animations);

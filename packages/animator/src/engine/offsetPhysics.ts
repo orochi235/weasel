@@ -112,7 +112,7 @@ export function startOffsetPhysics<T>(
   });
   const interrupts = o.interrupt !== false;
   const seed = {
-    id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts,
+    id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   ctx.targets.check(s as never);
   const { replaces, carried } = !interrupted && o.cancelKey != null && interrupts

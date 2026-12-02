@@ -1,6 +1,6 @@
 import { bindingOf, COMPOSITOR_PROPERTIES, type ElementBinding } from '../../elementTarget';
 import type { TargetState } from '../../target';
-import type { CompositorMode } from '../../targetTypes';
+import type { CompositorMode, Interrupt } from '../../targetTypes';
 import type { HandoffHost } from './handoffs';
 
 /** What decides whether a call can be handed to the compositor. */
@@ -8,7 +8,7 @@ export interface Asking {
   compositor?: CompositorMode;
   onTick?: unknown;
   cancelKey?: string;
-  interrupt?: boolean;
+  interrupt?: Interrupt;
 }
 
 /** Why `o` on `s` must run on the main thread; null where it can go to the compositor once

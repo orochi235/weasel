@@ -12,6 +12,8 @@ export interface ActiveAnimation extends Timed {
   label?: string;
   /** The target it moves, where it has one. */
   target?: TargetState;
+  /** Interrupts only the holders of its key on its own `target`: `interrupt: 'target'`. */
+  targetOnly?: boolean;
   /** Built the first time something reports on this entry, then shared. */
   info?: AnimationInfo;
   /** 0–1 where the animation has an end to measure against. */

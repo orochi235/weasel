@@ -61,6 +61,24 @@ describe('createReflowTransition', () => {
     expect(two.overrides.has(a)).toBe(false);
   });
 
+  it.each([
+    ['a pose with axes', {}],
+    ['a lerped pose', { geometry: { lerp: (a: RectPose, b: RectPose, t: number) => ({ ...a, x: a.x + (b.x - a.x) * t }) } }],
+  ])('leaves another reflow\'s glide of the same id running when a spring retargets, on %s', (_, geometry) => {
+    const { animator, frame, a } = setup();
+    const one = sceneOf(a, at(0));
+    const two = sceneOf(a, at(0));
+    const first = createReflowTransition(one, animator(), { ...geometry, spring: { preset: 'stiff' } });
+    const second = createReflowTransition(two, animator(), { ...geometry, ...TWEEN });
+    act(() => { first.glide(a, at(100)); second.glide(a, at(100)); });
+    frame(0);
+    frame(50);
+    act(() => { first.glide(a, at(200)); });
+    frame(100);
+    expect(second.poseOf(a)?.x).toBe(100);
+    expect(animator().isActive(`reflow:${a}`)).toBe(true);
+  });
+
   it('glides from where the node is shown to the target, then holds it there', () => {
     const { animator, frame, scene, a, where } = setup();
     const reflow = createReflowTransition(scene, animator(), TWEEN);

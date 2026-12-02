@@ -19,7 +19,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   const id = interrupted ?? ctx.nextId();
   const interrupts = o.interrupt !== false;
   const seed = {
-    id, kind: 'tween', cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts,
+    id, kind: 'tween', cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   ctx.targets.check(s as never);
   // Ahead of reading the committed value: an interrupted animation commits where it stopped.

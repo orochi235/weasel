@@ -377,12 +377,6 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   loop (2026-11-30): the host decides when frames happen (`useVisibleRaf`), and blits answers what is
   due on each one; weasel does not use blits' `ticker`/`loop()`. Write it once the clock spike, the
   springs work and the animator rebuild report. Closes when it's in `docs/`.
-- **(P3) A spring interrupts a key on every target, so two reflows on one animator cross.** Two
-  `createReflowTransition`s sharing an animator glide a node of the same id under one `reflow:<id>`
-  key; a spring retarget in one interrupts the other's glide, which stops short and keeps its override
-  until that reflow is asked again. Stopping and disposing already touch only the reflow's own glides.
-  Needs an interrupt scoped to one target, with its velocity handoff, in animator or blits. Closes
-  when a spring in one reflow leaves the other's same-id glide running.
 
 ## Audio
 

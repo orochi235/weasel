@@ -40,7 +40,7 @@ function begin(
   ahead(s);
   const interrupts = o.interrupt !== false;
   const seed = {
-    id: ctx.nextId(), kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts,
+    id: ctx.nextId(), kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   if (o.cancelKey != null && interrupts) ctx.interrupt(o.cancelKey, seed);
   if (!free(hs.host, s)) {

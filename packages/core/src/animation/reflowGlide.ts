@@ -57,7 +57,8 @@ export function animateGlide<TPose>(
   const label = o.label ?? 'reflow';
   if (g.target) {
     // A spring interrupts what is moving the node and takes its velocity; a timed glide adds to it.
-    if (o.spring) return animator.spring<TPose>({ target: g.target, to, ...o.spring, cancelKey, label, onDone });
+    // Only on this glide's target: another reflow on the animator may glide a node of the same id.
+    if (o.spring) return animator.spring<TPose>({ target: g.target, to, ...o.spring, cancelKey, interrupt: 'target', label, onDone });
     return animator.tween<TPose>({
       target: g.target, to, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, interrupt: false, label, onDone,
       interpolate: lerp && ((a, b, t) => lerp(a, b, t)),
@@ -69,7 +70,10 @@ export function animateGlide<TPose>(
     g.entry.pose = lerp(from, to, p);
     shown();
   };
-  // The shared key is what retargets: the new animation interrupts the old.
-  if (o.spring) return animator.spring<number>({ from: 0, to: 1, ...o.spring, cancelKey, label, onTick, onDone });
-  return animator.tween<number>({ from: 0, to: 1, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, label, onTick, onDone });
+  // The new animation replaces this glide's own and leaves another reflow's under the same key.
+  g.handle?.cancel();
+  if (o.spring) return animator.spring<number>({ from: 0, to: 1, ...o.spring, cancelKey, interrupt: false, label, onTick, onDone });
+  return animator.tween<number>({
+    from: 0, to: 1, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, interrupt: false, label, onTick, onDone,
+  });
 }
