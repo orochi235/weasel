@@ -64,6 +64,14 @@ describe('derive', () => {
     expect(issues).toContainEqual({ kind: 'missing-axis-value', path: 'semantics.edge.step', axis: 'mode', value: 'light' });
   });
 
+  it('reports an untyped semantic or component as untyped in its own layer, not as a pin', () => {
+    const { issues } = derive({ name: 'x', semantics: { radius: { value: '4px' } }, components: { 'chip-r': '2px' } });
+    expect(issues).toEqual([
+      { kind: 'untyped', token: 'radius', layer: 'semantics' },
+      { kind: 'untyped', token: 'chip-r', layer: 'components' },
+    ]);
+  });
+
   it('throws on a dangling reference', () => {
     expect(() => derive({ ...T, pins: { a: { value: '{nope}', type: 'color' } } })).toThrow(/nope/);
   });
