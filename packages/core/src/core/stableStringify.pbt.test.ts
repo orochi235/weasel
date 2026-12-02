@@ -1,7 +1,7 @@
 /**
  * Property tests for `stableStringify`: for anything `JSON.stringify` writes, it writes the same JSON with every
  * object's keys sorted, so key order never matters, and the bare word `undefined` where JSON writes nothing; what JSON throws on
- * or writes as `null` it writes as a tag instead.
+ * or writes as `null`, an array's undefined among it, it writes as a tag instead.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -11,14 +11,17 @@ import { stableStringify } from './stableStringify';
 const N = 300;
 const T = timeoutFor(N, 2);
 
-/** JSON text of plain data, keys sorted: the answer `stableStringify` should give for anything JSON reads back so. */
+/** JSON text of plain data, keys sorted, and an array slot JSON writes as `null` for nothing tagged: the answer
+ *  `stableStringify` should give for anything JSON reads back so. */
 function canonical(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(canonical);
   if (v === null || typeof v !== 'object') return v;
   return Object.fromEntries(Object.keys(v).sort().map((k) => [k, canonical((v as Record<string, unknown>)[k])]));
 }
 const oracle = (v: unknown): string => {
-  const text = JSON.stringify(v);
+  const text = JSON.stringify(v, function (this: unknown, _k, member: unknown) {
+    return Array.isArray(this) && (member === undefined || typeof member === 'function' || typeof member === 'symbol') ? { $type: 'undefined' } : member;
+  });
   return text === undefined ? 'undefined' : JSON.stringify(canonical(JSON.parse(text)));
 };
 

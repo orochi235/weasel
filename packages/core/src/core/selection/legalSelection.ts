@@ -6,7 +6,7 @@ import { sameList } from '@weasel-js/registry';
 /** `ids` as the scene's own selection would hold them (`Scene.selectable`). */
 export type Selectable = (ids: readonly NodeId[]) => readonly NodeId[];
 
-const views = new WeakMap<SelectionApi, { selectable: Selectable; view: SelectionApi }>();
+const views = new WeakMap<SelectionApi, WeakMap<Selectable, SelectionApi>>();
 
 /** Write `selectable(api.get())` back to `api` when it drops anything: what the scene does to its
  *  own selection when an edit removes, hides or locks a selected node. */
@@ -25,8 +25,10 @@ export function settleSelection(api: SelectionApi, selectable: Selectable): void
  * One view per `api` and `selectable`, so it is as stable a memo or effect dependency as `api`.
  */
 export function legalSelection(api: SelectionApi, selectable: Selectable): SelectionApi {
-  const cached = views.get(api);
-  if (cached && cached.selectable === selectable) return cached.view;
+  let byRule = views.get(api);
+  if (!byRule) views.set(api, byRule = new WeakMap());
+  const cached = byRule.get(selectable);
+  if (cached) return cached;
   const narrow = (ids: readonly NodeId[]) => [...selectable(ids)];
   const settle = (): void => { settleSelection(api, selectable); };
   // Narrowed on every read, since a lock or removal changes what `selectable` keeps under an
@@ -39,23 +41,40 @@ export function legalSelection(api: SelectionApi, selectable: Selectable): Selec
     return kept;
   };
   const get = () => read(api.get());
+  // A write naming a node `selectable` never keeps would reach `api`'s subscribers before `settle` takes it back.
+  const outOfReach = (id: NodeId) => selectable([id]).length === 0;
   const view: SelectionApi = {
     get current() { return get(); },
     get,
     contains: (id) => get().includes(id),
     set: (ids) => api.set(narrow(ids)),
-    add(id) { api.add(id); settle(); },
+    add(id) {
+      if (outOfReach(id)) return;
+      api.add(id);
+      settle();
+    },
     remove: api.remove,
-    toggle(id) { api.toggle(id); settle(); },
+    toggle(id) {
+      if (!outOfReach(id)) api.toggle(id);
+      else if (api.contains(id)) api.remove(id);
+      settle();
+    },
     clear: api.clear,
-    applyClick(id, modifiers, between) { api.applyClick(id, modifiers, between); settle(); },
+    applyClick(id, modifiers, between) {
+      const intent = outOfReach(id) ? api.intentOf(modifiers) : null;
+      if (intent === 'replace' || intent === 'alone') api.set([]);
+      else if (intent === 'toggle') { if (api.contains(id)) api.remove(id); }
+      // A range reaches past `id` to the nodes between, which only `api` can work out.
+      else api.applyClick(id, modifiers, between);
+      settle();
+    },
     intentOf: api.intentOf,
     adapterMethods: {
       getSelection: () => read(api.adapterMethods.getSelection()),
       setSelection: (ids) => api.adapterMethods.setSelection(narrow(ids)),
     },
   };
-  views.set(api, { selectable, view });
+  byRule.set(selectable, view);
   return view;
 }
 

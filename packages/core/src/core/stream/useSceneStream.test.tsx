@@ -57,4 +57,27 @@ describe('useSceneStream', () => {
     expect(scene.get(asNodeId('n0_0'))).toBeDefined();
     expect(stream!.stats().nodes).toBe(scene.nodes.size);
   });
+
+  it('loads a new source where the view already is', async () => {
+    const { scene } = countedScene();
+    const other: SceneSource<Data, 'main', RectPose> = {
+      cellSize: 100,
+      load: async (cell) => [{
+        id: asNodeId(`o${cell.x}_${cell.y}`), kind: 'mark', layer: 'main',
+        pose: { x: cell.box[0], y: cell.box[1], width: 10, height: 10 }, data: { fill: null },
+      }],
+    };
+    let stream: SceneStream | null = null;
+    const Probe = ({ src }: { src: SceneSource<Data, 'main', RectPose> }) => { stream = useSceneStream(scene, src, { margin: 0 }); return null; };
+    const { rerender } = render(<Probe src={source} />);
+    await act(async () => {
+      stream!.update(VIEW, DIMS);
+      for (let k = 0; k < 5; k++) await flush();
+    });
+    expect(scene.get(asNodeId('n0_0'))).toBeDefined();
+    rerender(<Probe src={other} />);
+    await act(async () => { for (let k = 0; k < 5; k++) await flush(); });
+    expect(scene.get(asNodeId('n0_0'))).toBeUndefined();
+    expect(scene.get(asNodeId('o0_0'))).toBeDefined();
+  });
 });
