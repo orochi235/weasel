@@ -1366,6 +1366,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   subset of them too, valued at the left-out axes' defaults, so an element stamping only `data-wzl-mode` (as the site's
   color mode does) reads such a token at that mode. Attributes split across nested elements still do not combine: one
   stamping only `data-wzl-density` reads the left-out mode at its default, not at an ancestor's.
+- Ruled 2026-11-30 (Mike, scour fix 150): `derive` reads an inherited entry at an axis value only a descendant adds
+  as the theme that wrote it would at its default, as `tokenAt` and the stylesheet already did, so the parent's `by`
+  entries report no missing value there and a child's rule measuring them sees what the runtime shows.
 - Open (2026-11-11, theme second pass): a token a theme produces at only some selections still shows at the others
   in the stylesheet, which cannot unset it: a reference to it there reads the value from where it is declared, while
   `resolveTheme` has no token. Only a definition with issues does this. The same holds across `extends`: a child

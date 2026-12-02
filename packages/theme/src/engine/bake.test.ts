@@ -3,6 +3,7 @@ import { pick, type AxisDefs } from '../axes';
 import type { ThemeDefinition } from '../definition';
 import { tokenAt } from '../chainTokens';
 import { bake, bakeChain } from './bake';
+import { derive } from './derive';
 
 const P: ThemeDefinition = {
   name: 'p',
@@ -129,6 +130,26 @@ describe('bake', () => {
 
     it('bakes to no tokens when it overrides nothing, leaving the new value to fall through', () => {
       expect(bake({ name: 'c3', extends: 'p1', axes: threeModes }, lookup).tokens).toEqual({});
+    });
+
+    it('derives an inherited by-mode entry at the parent default where the child adds a value, as the runtime reads it', () => {
+      const got = derive({ name: 'c3', extends: 'p1', axes: threeModes }, { mode: 'hc' }, lookup);
+      expect(got.issues).toEqual([]);
+      expect(got.tokens.gap).toMatchObject({ value: '4' });
+    });
+
+    it("runs a child's own rule over an inherited by-mode color at the parent default there", () => {
+      const colors: ThemeDefinition = {
+        name: 'p2',
+        axes: twoModes,
+        ramps: { gray: { kind: 'lightness', steps: ['50', '900'], lightness: [0.97, 0.16] } },
+        semantics: { surface: { ramp: 'gray', step: { by: 'mode', dark: '900', light: '50' } } },
+      };
+      const child: ThemeDefinition = { name: 'c4', extends: 'p2', axes: threeModes, semantics: { ink: { ramp: 'gray', contrast: { min: 4.5, against: ['surface'] } } } };
+      const got = derive(child, { mode: 'hc' }, () => colors);
+      expect(got.issues).toEqual([]);
+      expect(got.tokens.ink.value).toBe('{gray-50}');
+      expect(pick(bake(child, () => colors).tokens.ink, { mode: 'hc' })).toMatchObject({ ok: true, value: { value: '{gray-50}' } });
     });
   });
 
