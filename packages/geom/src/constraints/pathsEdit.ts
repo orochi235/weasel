@@ -163,7 +163,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const reference = wasAnchor.map((old) => (old === undefined ? undefined : wasAll[old]));
   // A path the edit left alone gives way only when the edited ones cannot, but an anchor held
   // on a segment still follows the segment.
-  const sliding = new Set(kept.flatMap((c) => (c.kind === 'onPath' ? [c.anchor] : [])));
+  const sliding = new Set(kept.flatMap((c, i) => (c.kind === 'onPath' && !skip.includes(i) ? [c.anchor] : [])));
   const still = (i: number) => {
     const { item } = itemOf(i, nowStart);
     const it = items[item];

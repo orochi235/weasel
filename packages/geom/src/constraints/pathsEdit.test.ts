@@ -104,4 +104,20 @@ describe('constrainPathsEdit', () => {
     expect(r.items[0].constraints).toEqual([]);
     expect(r.items[1].constraints).toEqual([]);
   });
+  it('holds an untouched path\'s anchor whose onPath already failed and is skipped', () => {
+    const tri = poly([200, 0], [250, -50], [230, -100]);
+    // Anchor 4 is meant to sit on segment 0 → 1 but does not, so the solve skips that constraint.
+    const sq = poly([0, 0], [100, 0], [100, 100], [0, 100], [50, -50]);
+    // The triangle's first side keeps the length of the square's side from anchor 4 to anchor 0.
+    const link: PathLink = { constraint: { kind: 'equalLength', segments: [[0, 1], [7, 3]] }, paths: [0, 1] };
+    const edit = drag(tri, 1, 10, 0);
+    const r = constrainPathsEdit([
+      { before: tri, after: edit.path, constraints: [], origins: edit.origins },
+      { before: sq, after: sq, constraints: [{ kind: 'onPath', anchor: 4, segment: [0, 1] }] },
+    ], [link]);
+    expect(r.converged).toBe(true);
+    expect(r.links[0].satisfied).toBe(true);
+    expect(r.items[1].path).toBe(sq);
+    expect(r.items[1].unsatisfied).toEqual([0]);
+  });
 });
