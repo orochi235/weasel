@@ -135,6 +135,18 @@ describe('usePointerStylus', () => {
     expect(result.current.pressure).toBeCloseTo(0.7);
   });
 
+  it('stops hovering when it moves off a hovered element', () => {
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    const { result, rerender } = renderHook(({ target }) => usePointerStylus(target, { maxFps: Infinity }), {
+      initialProps: { target: first },
+    });
+    act(() => { hover(first, 'pointerenter'); });
+    expect(result.current.hovering).toBe(true);
+    rerender({ target: second });
+    expect(result.current.hovering).toBe(false);
+  });
+
   it('listens to nothing while handed a null element, as for an empty ref', () => {
     const el = document.createElement('div');
     const { result, rerender } = renderHook(({ target }) => usePointerStylus(target, { maxFps: Infinity }), {
