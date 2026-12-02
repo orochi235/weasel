@@ -92,7 +92,8 @@ export function streamScene<TData, TLayer extends string, TPose>(
       // A source honoring `signal` may answer only part of the cell: fail, so a cell wanted again loads afresh.
       signal.throwIfAborted();
       const fresh = specs.filter((spec) => spec.id === undefined || (!adopted.has(spec.id) && scene.get(spec.id) === undefined));
-      const ids = scene.untracked(() => fresh.map((spec) => scene.add(spec)));
+      // The stream's edits are not the user's: a lock keeps neither a cell's nodes out nor its dropped ones in.
+      const ids = scene.untracked(() => scene.unlocked(() => fresh.map((spec) => scene.add(spec))));
       fresh.forEach((spec, i) => {
         streamed.add(ids[i]!);
         const up = [...(spec.parent ? [spec.parent] : []), ...(Array.isArray(spec.dependsOn) ? spec.dependsOn : [])];
@@ -111,7 +112,7 @@ export function streamScene<TData, TLayer extends string, TPose>(
         holders.delete(id);
       }
       const drop = live.filter((id) => !kept.has(id));
-      if (drop.length > 0) scene.untracked(() => scene.removeMany(drop));
+      if (drop.length > 0) scene.untracked(() => scene.unlocked(() => scene.removeMany(drop)));
     },
     ...(opts.onError ? { onError: (k: PlaneTileKey, e: unknown) => opts.onError!(cellOf(k), e) } : {}),
   });

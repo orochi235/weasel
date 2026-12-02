@@ -174,4 +174,16 @@ describe('a streamed scene', () => {
     expect(scene.get(asNodeId('a'))).toBeDefined();
     stream.dispose();
   });
+
+  it('streams in and drops a cell on a locked layer', async () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const stream = streamScene(scene, oneCell(() => [{ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: box, data: fill }]), { maxCells: 1, margin: 0 });
+    scene.setLayerLocked('main', true);
+    await settle(stream, 0);
+    expect(scene.get(asNodeId('a'))).toBeDefined();
+    await settle(stream, 50_000);
+    expect(scene.get(asNodeId('a'))).toBeUndefined();
+    expect(stream.stats().nodes).toBe(0);
+    stream.dispose();
+  });
 });
