@@ -86,6 +86,8 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
   };
   let edit = 0;
   let pass = 0;
+  // Each `apply`'s number: one an `onTick` started from inside another (a seek) supersedes it.
+  let applying = 0;
   const shownTrackOf = createShownTracks();
 
   const openOn = (st: SampledTrack<unknown>, h: Held): TrackHold => {
@@ -132,9 +134,9 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
     h.where = where;
   };
 
-  const visit = (tracks: Track[], t: number, path: string): void => {
+  const visit = (tracks: Track[], t: number, path: string, mine: number): void => {
     for (const track of tracks) {
-      if (gone()) return;
+      if (gone() || applying !== mine) return;
       if (track.kind === 'sampled') {
         const st = track as SampledTrack<unknown>;
         const v = sampleTrack(st, t, cacheFor(st));
@@ -146,7 +148,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
         const nested = `${path}/${placementId(track)}`;
         if (track.shown) place(shownTrackOf(track), nested, inside ? 1 : 0, t);
         // Left unvisited, its tracks' holds are let go below, as an edit's removed tracks are.
-        if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested);
+        if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested, mine);
       }
     }
   };
@@ -154,7 +156,9 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
   return {
     apply(tracks, t) {
       pass += 1;
-      visit(tracks, t, '');
+      const mine = applying += 1;
+      visit(tracks, t, '', mine);
+      if (applying !== mine) return;
       // A track an edit took out of the timeline, or emptied, was not sampled this pass.
       for (const [st, runs] of held) {
         for (const [path, h] of runs) {

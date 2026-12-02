@@ -41,3 +41,23 @@ describe("a seek from a sampled track's onTick during a frame", () => {
     expect(tl.handle.time()).toBe(150);
   });
 });
+
+describe("a seek from one track's onTick", () => {
+  it('leaves the tracks after it showing the time it sought to', () => {
+    const seen: number[] = [];
+    let handle: TimelineHandle | null = null;
+    let sought = false;
+    const keys = [{ t: 0, value: 0 }, { t: 1000, value: 1000 }];
+    const tl = makeTimeline({
+      tracks: [
+        { kind: 'sampled', keys, onTick: (v: number) => { if (!sought && v >= 50) { sought = true; handle!.seek(500); } } },
+        { kind: 'sampled', keys, onTick: (v: number) => { seen.push(v); } },
+      ],
+    });
+    handle = tl.handle;
+    tl.advance(0);
+    tl.advance(60);
+    expect(seen.at(-1)).toBe(500);
+    expect(seen).not.toContain(60);
+  });
+});
