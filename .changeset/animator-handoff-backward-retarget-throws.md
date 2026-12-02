@@ -2,6 +2,6 @@
 '@weasel-js/animator': patch
 ---
 
-`setTarget` and `setVelocity` on a compositor spring or coast that was taken back to the main thread while playing backward now throw, rather than doing nothing, until it reaches its start.
+A compositor spring taken back while playing backward throws on `setTarget` and `setVelocity`. Until it reaches its start they throw rather than doing nothing.
 
 <!-- entry: fix behavior -->

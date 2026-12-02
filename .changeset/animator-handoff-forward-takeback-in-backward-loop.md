@@ -2,6 +2,6 @@
 '@weasel-js/animator': patch
 ---
 
-A compositor run taken back by an animation that a loop playing backward starts now carries on from where it stood, rather than jumping to its destination.
+A compositor run taken back from inside a loop playing backward carries on from where it stood. It no longer jumps to its destination.
 
 <!-- entry: fix -->

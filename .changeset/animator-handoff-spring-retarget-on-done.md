@@ -2,6 +2,6 @@
 '@weasel-js/animator': patch
 ---
 
-A compositor spring's `setTarget` called from its own `onDone` is ignored, as a main-thread spring's is, rather than moving the target to the new destination with nothing animating it.
+A compositor spring ignores `setTarget` from its own `onDone`, as a main-thread spring does. The target no longer jumps to the new destination.
 
 <!-- entry: fix -->
