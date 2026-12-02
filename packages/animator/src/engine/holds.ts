@@ -157,6 +157,8 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
   const ax = s.axes;
   const state = s as unknown as TargetState;
   const covers = checkHold(ctx, state, o.value(), o.axes);
+  // Read as `value` is, so a weight that throws as the hold opens goes to whoever opened it.
+  o.weight();
   state.handoff?.release();
   let gone = false;
   let broken = false;

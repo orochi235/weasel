@@ -10,6 +10,18 @@ function hosted() {
   return { animator: h.animator, tick: (t: number) => { now = t; h.tick(t); } };
 }
 
+describe('a hold that throws as it opens', () => {
+  it('throws a throwing weight to the caller, as it does a throwing value', () => {
+    const a = hosted();
+    const target = createTarget<number>({ get: () => 0, set: () => {} });
+    expect(() => a.animator.hold({ target, value: 5, weight: () => { throw new Error('weight'); }, cancelKey: 'k' }))
+      .toThrow('weight');
+    expect(a.animator.isActive('k')).toBe(false);
+    expect(target.active).toBe(false);
+  });
+
+});
+
 describe('a hold whose value throws as a frame reads it', () => {
   it('weighs nothing on that same frame', () => {
     const a = hosted();
