@@ -170,8 +170,8 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
     : (out: Float64Array, at: number) => out.set(ax.to(o.value()), at);
   const { layer } = enterHold(ctx, state, (store, row) => store.free(row), {
     value: (out, at) => {
-      if (broken) return;
-      try { write(out, at); } catch (error) { fail(error); }
+      if (broken) return false;
+      try { write(out, at); return true; } catch (error) { fail(error); return false; }
     },
     weight: () => {
       if (broken) return 0;

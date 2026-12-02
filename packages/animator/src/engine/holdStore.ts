@@ -16,8 +16,9 @@ export interface HoldLayer {
 
 /** Where a row's hold in a layer gets its value and weight, when the layer is not written. */
 export interface HoldSources {
-  /** Writes the value to hold into `out` from `at`. */
-  value?(out: Float64Array, at: number): void;
+  /** Writes the value to hold into `out` from `at`; `false` where it could not, and the row
+   *  then weighs nothing until asked again. */
+  value?(out: Float64Array, at: number): boolean | void;
   weight?(): number;
   /** The axes it holds, nonzero at each; null for all of them. */
   covers?: Uint8Array | null;
@@ -105,7 +106,7 @@ function ask(l: Layer, row: number, n: number): void {
   const src = l.sources[row];
   if (!src) return;
   if (src.weight) l.weights[row] = src.weight();
-  if (src.value && share(l.weights[row]!) > 0) src.value(l.values, row * n);
+  if (src.value && share(l.weights[row]!) > 0 && src.value(l.values, row * n) === false) l.weights[row] = 0;
 }
 
 /**
