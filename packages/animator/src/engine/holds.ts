@@ -127,10 +127,8 @@ export function leaveHold(ctx: AnimationContext, s: TargetState, layer: HoldLaye
       ctx.targets.holding(store, -1);
       s.held -= 1;
       if (s.held === 0) s.holds = null;
-    }
-    if (s.held === 0) {
       // Nothing stands in front of the committed value now, so it takes what waited beside it.
-      const beside = s.beside;
+      const beside = s.held === 0 ? s.beside : null;
       if (beside) {
         setBeside(s, null);
         absorb(s, beside);

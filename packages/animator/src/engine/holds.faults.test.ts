@@ -58,3 +58,27 @@ describe('a hold whose value throws as a frame reads it', () => {
     expect(target.read()).toBe(0);
   });
 });
+
+describe('releasing the last hold on a target whose setter throws', () => {
+  it('still takes up what waited beside the hold', () => {
+    const a = hosted();
+    let v = 0;
+    let failOnce = false;
+    const target = createTarget<number>({
+      get: () => v,
+      set: (n) => { if (failOnce) { failOnce = false; throw new Error('set'); } v = n; },
+    });
+    const h = a.animator.hold({ target, value: 50 });
+    a.tick(0);
+    const tw = a.animator.tween({ target, from: 8, to: 0, ms: 1000, easing: linear });
+    a.tick(0);
+    tw.cancel();
+    failOnce = true;
+    expect(() => h.release()).toThrow('set');
+    // The 8 the canceled tween left beside the hold is committed, not left waiting on a target nothing holds.
+    expect(v).toBe(8);
+    a.animator.tween({ target, to: 8, ms: 1000, easing: linear });
+    a.tick(16);
+    expect(target.read()).toBeCloseTo(8, 9);
+  });
+});
