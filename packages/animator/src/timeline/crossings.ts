@@ -19,6 +19,8 @@ export interface Crossings {
   book(virtualNow: number): void;
   /** Stops every booking still ahead, while the playhead stands where they were booked from. */
   retract(): void;
+  /** Playback stopped mid-frame: the frame books nothing more, whatever rate it started at. */
+  halt(): void;
   /** After a seek landed. */
   sought(landed: Landing): void;
   /** After the entry's clock restarted at 0. */
@@ -36,9 +38,10 @@ export function createCrossings(
   let rate = 0;
   // A frame that wrapped forward fires the outgoing lap's tail in `fire`, after the frame is sampled.
   let tail = false;
+  let halted = false;
 
   return {
-    frame(r) { rate = r; tail = false; },
+    frame(r) { rate = r; tail = false; halted = false; },
     wrapped(laps) {
       if (rate !== 0 && laps > 0) { tail = true; return; }
       events.place(laps > 0 ? -Infinity : pos.time(), false);
@@ -56,8 +59,9 @@ export function createCrossings(
       }
       return rate > 0 ? events.to(opts.tracks, pos.time()) : rate < 0 && events.back(pos.time());
     },
-    book(virtualNow) { booker?.tick(virtualNow, rate); },
+    book(virtualNow) { if (!halted) booker?.tick(virtualNow, rate); },
     retract() { booker?.retract(); },
+    halt() { halted = true; },
     sought(landed) {
       if (landed.laps > 0 && report?.watched) report.lap(pos.lap());
       events.place(landed.at, true);

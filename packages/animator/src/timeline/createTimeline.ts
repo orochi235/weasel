@@ -116,7 +116,7 @@ export function createTimeline(
     ...entry.base,
     // Not just `onCancel`: canceling a finished timeline never reaches the animator, yet a seek must not revive it.
     cancel() { onCancel(); entry.base.cancel(); },
-    pause() { entry.pause(); crossings.retract(); playbackChanged(); },
+    pause() { entry.pause(); crossings.retract(); crossings.halt(); playbackChanged(); },
     // A finished timeline turned toward the end it stands away from plays again.
     resume() { entry.resume(); rearm(); playbackChanged(); },
     setTimeScale(s) { entry.setTimeScale(s); rearm(); playbackChanged(); },
