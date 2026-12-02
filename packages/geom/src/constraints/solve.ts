@@ -49,7 +49,10 @@ export interface SolveConstraintsOptions {
 export interface SolveConstraintsResult {
   /** Every anchor, moved, with its handles. */
   points: ConstraintPoint[];
-  /** Whether every constraint the solve took holds within its tolerance. */
+  /**
+   * Whether every constraint not skipped holds, judged at the larger of `tolerance` and
+   * {@link CONSTRAINT_TOLERANCE}: false when one cannot apply.
+   */
   converged: boolean;
   iterations: number;
   /** Indices of the constraints that do not hold in `points`, skipped ones included. */
@@ -212,9 +215,11 @@ export function solveConstraints(
   const withHeld = { ...opts, held, heldHandles, skip };
   if (held.length > 0 || heldHandles.length > 0) {
     const still = solveWith(points, constraints, withHeld, 0);
-    if (still.converged) return still;
+    // One that cannot apply fails either way, so it is no reason to move what the edit held.
+    if (still.result.unsatisfied.every((i) => skip.includes(i) || !constraintApplies(constraints[i], points))
+      && still.settled) return still.result;
   }
-  return solveWith(points, constraints, withHeld, HELD_MOBILITY);
+  return solveWith(points, constraints, withHeld, HELD_MOBILITY).result;
 }
 
 function solveWith(
@@ -222,7 +227,7 @@ function solveWith(
   constraints: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
   heldMobility: number,
-): SolveConstraintsResult {
+): { result: SolveConstraintsResult; settled: boolean } {
   const { maxIterations = 100, tolerance = 1e-7 } = opts;
   const sys = buildSystem(points, constraints, opts, heldMobility);
   const x = new Float64Array(sys.size);
@@ -274,10 +279,9 @@ function solveWith(
     }),
     ...collapsed,
   ])].sort((a, b) => a - b);
+  const settled = maxAbs(r) <= judgedAt;
   return {
-    points: out,
-    converged: maxAbs(r) <= judgedAt && unsatisfied.every((i) => skipped.has(i)),
-    iterations,
-    unsatisfied,
+    result: { points: out, converged: settled && unsatisfied.every((i) => skipped.has(i)), iterations, unsatisfied },
+    settled,
   };
 }

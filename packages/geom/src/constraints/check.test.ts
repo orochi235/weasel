@@ -57,3 +57,17 @@ describe('non-finite values', () => {
     })).toEqual([0]);
   });
 });
+
+describe('held anchors', () => {
+  it('stay put when the only constraint failing is one that cannot apply', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'tangent', anchor: 2 },
+      { kind: 'horizontal', segment: [0, 1] },
+    ];
+    const r = solveConstraints([P(0, 10), P(100, 0), P(50, 50)], constraints, { held: [0] });
+    expect(r.converged).toBe(false);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.points[0]).toEqual(P(0, 10));
+    expect(r.points[1].y).toBeCloseTo(10, 6);
+  });
+});
