@@ -161,7 +161,7 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
     setTarget(next) {
       const child = run.child as PhysicsHandle<T> | null;
       if (child) { child.setTarget?.(next); return; }
-      if (!ctx.has(seed.id)) return;
+      if (run.gone) return;
       const [at, v] = here();
       const was = dest;
       if (next == null) {
@@ -182,7 +182,7 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
     setVelocity(v) {
       const child = run.child as PhysicsHandle<T> | null;
       if (child) { child.setVelocity?.(v); return; }
-      if (!ctx.has(seed.id)) return;
+      if (run.gone) return;
       run.replace(motionFrom(here()[0], axesFor(ax, v, 'setVelocity')));
     },
   };
