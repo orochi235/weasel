@@ -6,8 +6,8 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight: releases page, icon dropdowns, forge Globals (2026-12-02 ~00:20)
 
-On `main`, unpushed; `git log --oneline @{u}..HEAD` lists it. Nothing has had a batch run: each piece passed its own
-files, lint, and typecheck on the fleet. All of Mike's requests below are built and committed:
+Pushed to `main` through `1d0d306796`; `test:batch` on that commit passed (2026-12-02: 3,691 test files, 416 browser
+files, and the postbuild). All of Mike's requests below are built and committed:
 
 - Mike, 2026-12-01: "on the sites releases page, we need to do a better job of separating new functionality from bugfixes,
   most of which probably shouldn't be listed at all unless you seek them out, the same way you'd specify --verbose on a
@@ -17,8 +17,8 @@ files, lint, and typecheck on the fleet. All of Mike's requests below are built 
   table where each row is two left-aligned cells?"
 - Mike, 2026-12-02: "in forge, can we divide the global settings into subpanels? one for font-related things"
 
-Left, none of it asked for: the batch run; a rebuild of `ui`'s `dist` (`npm run build -w @weasel-js/ui`), which skulkr's
-dashboard reads, so it still draws the old dropdown. `/forge`'s built page (`forge/index.html`) has not been built.
+Nothing left. `ui-input`, `ui`, and `ui-canvas` `dist` were rebuilt here after the push; skulkr's dashboard reads `ui`'s
+and was not looked at in a browser.
 
 Calls made without a ruling:
 
