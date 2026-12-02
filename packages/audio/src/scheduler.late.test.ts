@@ -78,4 +78,28 @@ describe('createAudioEngine onLate', () => {
     expect(ctx._oscillators).toHaveLength(1);
     expect(onLate.mock.calls).toEqual([[150, 500]]);
   });
+
+  it('keeps firing and re-arming when onLate throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let nowMs = 0;
+    let pass: (() => void) | null = null;
+    const scheduler = createScheduler({
+      now: () => nowMs,
+      setTimer: (cb) => { pass = cb; return 1; },
+      clearTimer: () => { pass = null; },
+      onLate: () => { throw new Error('telemetry down'); },
+    });
+    scheduler.start();
+    const fired: number[] = [];
+    scheduler.schedule(500, (w) => fired.push(w));
+    scheduler.schedule(510, (w) => fired.push(w));
+    nowMs = 620;
+    const run = pass!;
+    pass = null;
+    run();
+    expect(fired).toEqual([500, 510]);
+    expect(pass).not.toBeNull();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
 });

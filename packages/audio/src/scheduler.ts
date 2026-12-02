@@ -101,7 +101,11 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     queue = rest;
     due.sort((a, b) => a.when - b.when);
     for (const entry of due) {
-      if (entry.waited && entry.when < now) opts.onLate?.(now - entry.when, entry.when);
+      try {
+        if (entry.waited && entry.when < now) opts.onLate?.(now - entry.when, entry.when);
+      } catch (err) {
+        console.error('@weasel-js/audio scheduler: onLate threw', err);
+      }
       try {
         entry.fire(entry.when);
       } catch (err) {
