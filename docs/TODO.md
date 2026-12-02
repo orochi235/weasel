@@ -359,17 +359,20 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   `role()`, a role's fold over flat arrays with no mix (blits `replaces-velocity`, unreleased): each
   hold's weight on the axes it covers, its distance from the committed value, angles meeting at their
   mean direction (`holdStore.ts`, 2026-12-01). A voice per hold on a mix cost 10–15× the old
-  in-animator fold, and no shape of voices came near 2×. What is left:
-  1. **Measure holds on the fleet.** Here under load 30 (2026-12-01), 1000 held rows cost 1.4× the old
-     fold (122 against 86 µs a frame with one hold a row, 240 against 174 with two). Closes when one
-     fleet node puts 1000 held rows within 2× the old fold, once blits is released and the fleet can
-     install `role()`.
-  2. **Measure a quaternion member's cost.** `TargetAxes.rotations` landed (2026-12-01, `12b9443ddb`):
-     a lane plays each block as a `quat()` member of its `vec`. blits measured a vec with a quat
-     member at 2–7× a plain one (springs 6.6 ms a frame at 10,000 subjects against 1.0), and its
-     lane path slower than lanes off under springs (blits TODO). Closes when weasel's
-     `tests/perf/target-reads` on one fleet node puts a quaternion target within 3× a plain one of
-     as many axes, once blits is released.
+  in-animator fold, and no shape of voices came near 2×.
+  Holds met their bound on teitou (2026-12-02): 1000 rows held by `holdRows` cost 1.15× main, and
+  a tween under a hold 1.02× (`tests/perf/recorded/animator-over-blits-2026-12-02`). What is left:
+  1. **A rotation target costs 31× a plain one, 8× with an unreleased blits fix.** On teitou (2026-12-02), 1000 springing four-axis
+     targets read 3.1 ms a frame with one rotation against 0.10 ms plain. Most of that was blits'
+     `landsIn` answering 0 for a motion in a space, so animator asked `landed` every frame and
+     solved each voice again; blits `space-lands-in` (`22b6d42b`, unreleased) bounds it, and with
+     it and a read that builds no arrays a frame is 1.5 ms against 0.19 plain here. The rest is
+     blits' sphere solve for the two voices a spring keeps. Closes when
+     `tests/perf/bench/animator-arcs.bench.ts` on one fleet node puts a rotation within 3× plain.
+  2. **A spring handed to the compositor starts 4× slower than on main.** 91 against 22 µs a start
+     on teitou (2026-12-02, same bench): `physicsMotion` builds a blits mix for each one and plays
+     it to landing. Closes when that bench puts it within 1.5× main, or Mike rules the cost
+     acceptable.
 
   Closes when every arc above has.
 
