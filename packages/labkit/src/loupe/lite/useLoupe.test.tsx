@@ -404,6 +404,8 @@ describe('useLoupe', () => {
     renderThenAbandon({ sample: committed }, { sample: abandoned }, (p) => (
       <Harness sample={p.sample} seen={(l) => seen.push(l)} />
     ));
+    // A hidden lens picks nothing, so show it first.
+    move(40, 25);
     expect(seen[0]?.pick()).toBe('#111111');
     expect(abandoned).not.toHaveBeenCalled();
   });

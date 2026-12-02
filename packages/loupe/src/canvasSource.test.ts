@@ -184,6 +184,29 @@ describe('createCanvasSource', () => {
     expect(String(warn.mock.calls[0][0])).not.toMatch(/nothing has called capture/);
   });
 
+  it('holds no reader when requestRedraw throws on the first retain', () => {
+    const requestRedraw = vi.fn((): void => { throw new Error('boom'); });
+    const s = createCanvasSource(gl(false), { requestRedraw });
+    expect(() => s.retain()).toThrow('boom');
+    requestRedraw.mockImplementation(() => undefined);
+    s.retain();
+    expect(requestRedraw).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not warn of a missing capture while captures find the canvas empty', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const c = canvas(0, 32);
+    const s = createCanvasSource(gl(false, c));
+    s.retain();
+    s.capture();
+    for (let t = 1000; t <= 5000; t += 500) {
+      clock.mockReturnValue(t);
+      expect(s.frame()).toBeNull();
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('answers no frame once a capture finds the canvas empty', () => {
     const c = canvas(64, 32);
     const s = createCanvasSource(gl(false, c));
@@ -229,8 +252,35 @@ describe('createCanvasSource', () => {
     s.pixel({ x: 1, y: 1 });
     made[0]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
     expect(s.pixel({ x: 1, y: 1 })).toBeNull();
+    vi.spyOn(FakeOffscreen.prototype, 'getContext').mockImplementation(function (this: FakeOffscreen) {
+      this.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
+      return this.ctx;
+    });
     expect(s.pixel({ x: 1, y: 1 })).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the canvas again once it is clean, through a probe the taint never reached', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = createCanvasSource(canvas());
+    s.pixel({ x: 1, y: 1 });
+    made[0]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
+    expect(s.pixel({ x: 1, y: 1 })).toBeNull();
+    expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
+  });
+
+  it('copies the next capture into a fresh canvas once a read finds the last copy tainted', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = createCanvasSource(gl(false, canvas(64, 32)));
+    s.retain();
+    s.capture();
+    const tainted = s.frame();
+    s.pixel({ x: 1, y: 1 });
+    made[1]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
+    expect(s.pixel({ x: 1, y: 1 })).toBeNull();
+    s.capture();
+    expect(s.frame()).not.toBe(tainted);
+    expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
   });
 
   it('makes one probe canvas, even when it gets no context', () => {

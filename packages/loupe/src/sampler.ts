@@ -124,21 +124,19 @@ export function createSampler(sources: readonly PixelSource[] | (() => readonly 
  * A canvas source as one layer of a sampled picture: a surface point in CSS
  * px lands on the pixel of the source's frame laid over `box`, scaled
  * per axis, so a canvas stretched unevenly is read correctly too. Nothing is
- * read while `box` answers `null`. It does not hold `source`: a captured one
+ * read while `box` answers `null` or has no area. It does not hold `source`: a captured one
  * answers only while something has it retained.
  */
 export function canvasPixelSource(source: CanvasSource, box: () => Rect | null): PixelSource {
   return {
     pixel(p) {
       const b = box();
-      if (!b) return null;
+      if (!b || !(b.width > 0 && b.height > 0)) return null;
       // The frame's own size: a capture taken before the canvas was resized still covers the box.
       const frame = source.frame() as { width: number; height: number } | null;
       if (!frame) return null;
       const { width, height } = frame;
-      const kx = b.width > 0 ? width / b.width : 1;
-      const ky = b.height > 0 ? height / b.height : 1;
-      return source.pixel({ x: (p.x - b.x) * kx, y: (p.y - b.y) * ky });
+      return source.pixel({ x: ((p.x - b.x) * width) / b.width, y: ((p.y - b.y) * height) / b.height });
     },
   };
 }
