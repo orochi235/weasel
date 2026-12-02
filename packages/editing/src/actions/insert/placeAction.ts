@@ -11,6 +11,8 @@ const CLICK_FIELDS = [
   'world', 'press', 'clientX', 'clientY', 'affordance', 'bodyTarget', 'bodyKind', 'mods', 'roles', 'viewId', 'held', 'carry',
 ] as const;
 
+const positiveFinite = (n: number) => Number.isFinite(n) && n > 0;
+
 const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 
 /** The keys a click held, and the roles the dispatcher resolved them to (`ImmediateParams`). */
@@ -54,7 +56,7 @@ export const placeAction: Action = inPlane(defineAction({
       const pressed = click?.press ?? click?.world;
       if (!dep || !size || !pressed) return;
       const { x, y } = pressed;
-      if (!(size.width > 0 && size.height > 0)) return;
+      if (!(positiveFinite(size.width) && positiveFinite(size.height))) return;
 
       const prior = deps.operands ? [...deps.operands.get()] : [];
       deps.operands?.set([]);

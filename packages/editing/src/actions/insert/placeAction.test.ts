@@ -54,6 +54,13 @@ describe('placeAction', () => {
     expect(insert.calls[0].extras).toEqual({ kind: 'sticky', originMode: 'center', padding: 4 });
   });
 
+  it('places nothing for an infinite size, asked or from minSize', () => {
+    const insert = makeInsertDep();
+    click({ kind: 'sticky', size: { width: Infinity, height: 20 } }, { insert });
+    click({ kind: 'sticky', size: { width: 40, height: 20 }, minSize: { width: 0, height: Infinity } }, { insert });
+    expect(insert.calls).toHaveLength(0);
+  });
+
   it('leaves the click\'s client point, hit body, and view out of the extras', () => {
     const insert = makeInsertDep();
     click({
