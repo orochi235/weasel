@@ -12,20 +12,22 @@ export interface IconRegistryProviderProps {
   children: ReactNode;
 }
 
-/** A registry this component owns, holding `icons` until they change and offering `variants`. */
+/** A registry this component owns, holding `icons` until they change and offering `variants`, and the icons it holds. */
 function useOwnedRegistry(
   icons: IconRegistryProviderProps['icons'],
   variants: IconRegistryProviderProps['variants'],
-): IconRegistry {
+): { registry: IconRegistry; held: IconRegistryProviderProps['icons'] } {
   // The first tables register here so the first render can draw them; the effect below takes over their release.
   const [{ registry, seed }] = useState(() => {
     const created = createIconRegistry();
     if (variants) created.provideVariants(variants);
     return { registry: created, seed: icons && { icons, release: created.add(icons) } };
   });
+  const [held, setHeld] = useState(icons);
   const seedTaken = useRef(false);
   const provided = useRef(variants);
   useEffect(() => {
+    setHeld(icons);
     if (!seedTaken.current) {
       seedTaken.current = true;
       if (seed && seed.icons === icons) return seed.release;
@@ -38,12 +40,12 @@ function useOwnedRegistry(
     provided.current = variants;
     registry.provideVariants(variants ?? {}, { replace: true });
   }, [registry, variants]);
-  return registry;
+  return { registry, held };
 }
 
 /** Holds one icon registry for everything below it. */
 export function IconRegistryProvider({ icons, variants, children }: IconRegistryProviderProps) {
-  const registry = useOwnedRegistry(icons, variants);
+  const { registry } = useOwnedRegistry(icons, variants);
   return <IconRegistryContext.Provider value={registry}>{children}</IconRegistryContext.Provider>;
 }
 
@@ -54,8 +56,11 @@ export function IconRegistryProvider({ icons, variants, children }: IconRegistry
 export function IconRegistryScope({ icons, variants, children }: Partial<IconRegistryProviderProps> & { children: ReactNode }) {
   const parent = useContext(IconRegistryContext);
   const own = icons !== undefined || variants !== undefined || !parent;
-  const registry = useOwnedRegistry(own ? icons : undefined, own ? variants : undefined);
-  return <IconRegistryContext.Provider value={own ? registry : parent}>{children}</IconRegistryContext.Provider>;
+  const owned = own ? icons : undefined;
+  const { registry, held } = useOwnedRegistry(owned, own ? variants : undefined);
+  // Taking over from a parent, the registry gets its tables in an effect; until then the parent's glyphs still draw.
+  const ready = !parent || held !== undefined || owned === undefined;
+  return <IconRegistryContext.Provider value={own && ready ? registry : parent}>{children}</IconRegistryContext.Provider>;
 }
 
 /** Mount an empty {@link IconRegistryProvider} only when none is already in scope. */
