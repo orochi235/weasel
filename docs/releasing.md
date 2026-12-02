@@ -71,8 +71,13 @@ The body ends with an entry marker naming what kind of change it is:
 | `internal` | does nothing a consumer can observe (and takes no other tag) |
 
 Give every tag that holds: a fix that moves pixels is `fix visual`. The page
-lists an entry under the first of Breaking, New, Changed, Performance, Fixes and
-Internal that its tags reach, and folds Fixes and Internal away.
+lists an entry under one of Breaking, New, Changed, Performance, Fixes, and
+Internal, by the first tag it carries in the order `GROUP_BY_TAG`
+(`apps/shared/releases.ts`) sets. A `fix` is a fix whatever else it carries,
+`api` and `perf` included, unless it is also `breaking`, `deprecates`, or `new`;
+so a capability added by a fix needs `new` to be listed. Fixes and Internal are
+left off the page until a reader turns on its switch or picks a tag; a picked
+fix still shows as a highlight.
 
 `rank=N` is a suggestion of how far up its release the entry sorts, read like a
 z-index: unset is 0, higher sorts first, negative sinks. Rough anchors: 0 for an
@@ -94,7 +99,7 @@ a fix.
 
 The Releases page shows a release's picks above its groups. A release with no
 picks and at least eight entries shows its three highest-ranked entries outside
-Internal there instead, marked as not curated. Entries published before markers existed take their tags and rank from
+Fixes and Internal there instead, marked as not curated. Entries published before markers existed take their tags and rank from
 `scripts/release/history-meta.json`, keyed by changeset hash; none of them is
 picked.
 

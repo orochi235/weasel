@@ -820,7 +820,8 @@ these entries are what is left of them.
 - **(P2) [maintainer] Make the changelogs something a reader can use** (2026-11-21). The audit rounds write
   a changeset per fix, so 3,827 were pending before 2.0.0 and `packages/core/CHANGELOG.md` was already
   13,131 lines: a reader deciding whether to upgrade gets thousands of one-line fixes with a few real
-  changes buried in them, on the site's Releases page and in every package's `CHANGELOG.md` alike. Needs
+  changes buried in them, in every package's `CHANGELOG.md`. The site's Releases page lists fixes only when asked
+  (2026-12-01: 203 of the 2,677 pending entries are listed). Needs
   a design for what a release's notes are (grouping, rollups of fixes by area, what gets its own entry,
   what the per-package files hold) and the maintainer's ruling on it. Closes when the ruled design ships
   in `scripts/release/` and the next release's notes are written that way.

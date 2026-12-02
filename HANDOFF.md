@@ -11,23 +11,20 @@ files and typecheck on the fleet, except the last edit to forge's `StoryTree.tes
 
 Left, in this order, each quoted:
 
-1. Mike: "on the sites releases page, we need to do a better job of separating new functionality from bugfixes, most of
-   which probably shouldn't be listed at all unless you seek them out, the same way you'd specify --verbose on a cli
-   cmd". Not started. Today `apps/site/ReleaseSection.tsx` folds Fixes and Internal into `<details>` (`Groups`,
-   `FoldedGroup`), and each release's total and breakdown (`ReleaseCount`) still counts them.
-2. Mike, of skulkr's queued ramp pref (its kouhai t-813): "let's poach it from there and build it". weasel's half is
+1. Mike, of skulkr's queued ramp pref (its kouhai t-813): "let's poach it from there and build it". weasel's half is
    built (`pref.ramp`, an enum option's `ramp`, `RampSwatch`, `colorRampCss`). skulkr's half is not: `map.scheme` and
    `map.schemes.*` in `dashboard/src/audits/dashPrefs.ts` move to it, from `heatSchemes.ts` (`thermal` is the theme's
    `--audit-depth-0` to `-4`, so its ramp is those `var()`s). Link the dashboard with alpo. skulkr's checkout had another
    session's uncommitted `queueCut` work; `docs/HANDOFF.md` there still lists the ramp as untouched.
-3. Mike: "what is LastOperationPanel? either the name is too specific or it doesn't belong in this list of basic ui
+2. Mike: "what is LastOperationPanel? either the name is too specific or it doesn't belong in this list of basic ui
    controls". Answered in chat with a proposal to move it to `ui-canvas`; waits on his yes, since moving it breaks imports.
 
 Calls made without a ruling: the sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and
-`radio` enums draw no ramp, as they draw no icon; a ramp is an enum leaf, not a new pref kind.
+`radio` enums draw no ramp, as they draw no icon; a ramp is an enum leaf, not a new pref kind. On the Releases
+page, fixes and internal changes are unlisted behind a switch (`?verbose=1`), a `fix` that is also `api` or `perf` counts
+as a fix, and a release of only fixes keeps its row.
 
-- The site's running `dev:kit` (13 days old, an ended session's) has not loaded the `/forge` redirect; a fresh server
-  answers it 302 to forge. The built page (`forge/index.html`) has not been built.
+- `/forge`'s built page (`forge/index.html`) has not been built.
 - Trap: a fetch with `--to .` had left theme's whole `dist` in the repo root, and root `react.js` shadowed React in forge
   and on the fleet (`does not provide an export named 'isValidElement'`). Moved out, each identical to
   `packages/theme/dist`, and forge's `.vite-forge` cache cleared. `other-commit/` and `.onto-fetch-cache.json` stay.

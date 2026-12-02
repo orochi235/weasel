@@ -48,7 +48,7 @@ describe('the tag filter', () => {
     ]);
   });
 
-  it('keeps only the entries carrying the chosen tag, with Fixes open rather than folded', async () => {
+  it('keeps only the entries carrying the chosen tag, with fixes listed though the switch is off', async () => {
     render(<Releases />);
     await userEvent.click(kind('fix'));
     expect(await titles()).toEqual(['core fix', 'geom fix']);
@@ -96,6 +96,27 @@ describe('the tag filter', () => {
     await userEvent.click(kind('fix'));
     await userEvent.click(pkg('All'));
     expect(window.location.search).toBe('');
+  });
+});
+
+describe('the fixes switch', () => {
+  const verbose = () => screen.getByRole('switch', { name: /^List fixes and internal changes too/ });
+
+  it('lists fixes only once turned on, and keeps that in the URL', async () => {
+    render(<Releases />);
+    expect(await titles()).toEqual(['core new api', 'geom faster']);
+    expect(verbose().closest('label')!.textContent).toContain('2');
+    await userEvent.click(verbose());
+    expect(await titles()).toEqual(['core fix', 'core new api', 'geom faster', 'geom fix']);
+    expect(window.location.search).toBe('?verbose=1');
+    await userEvent.click(pkg('All'));
+    expect(verbose()).toBeChecked();
+  });
+
+  it('restores from the URL', async () => {
+    window.history.replaceState(null, '', '/?verbose=1');
+    render(<Releases />);
+    expect(await titles()).toHaveLength(4);
   });
 });
 
