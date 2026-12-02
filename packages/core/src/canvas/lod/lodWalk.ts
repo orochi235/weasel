@@ -122,7 +122,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const own = node.lod;
       const group = node.kind === 'group';
       if (own === undefined && !ladders && !(collapse !== undefined && group)) return null;
-      const ladder = ladders && !group ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
+      const ladder = ladders ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
       const r = own !== undefined ? nodeLodRungs(own, ladder)
         : ladder !== undefined ? ladderRungs(ladder)
         : group ? collapsed : null;
