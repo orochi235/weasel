@@ -1,3 +1,5 @@
+import { getOwn } from '@weasel-js/registry';
+
 /** A stepper's accessible name in one locale, given the name of the field it steps. */
 interface StepperLabels {
   increase: (a: { fieldLabel: string }) => string;
@@ -44,9 +46,9 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
 
 /** The stepper labels for `locale`: its own, else the first for its language, else US English. */
 export function stepperLabelsFor(locale: string): StepperLabels {
-  const own = LABELS[locale];
+  const own = getOwn(LABELS, locale);
   if (own) return own;
   const language = locale.split('-')[0];
   const kin = Object.keys(LABELS).find((l) => l.split('-')[0] === language);
-  return kin ? LABELS[kin] : LABELS['en-US'];
+  return getOwn(LABELS, kin ?? 'en-US') ?? LABELS['en-US'];
 }
