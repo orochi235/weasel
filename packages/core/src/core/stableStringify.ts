@@ -4,7 +4,9 @@
  * `{"$type":"bigint","value":"10"}`, a `NaN` or infinite number as `{"$type":"number","value":"NaN"}`, a reference to an object that contains it as `{"$type":"cycle"}`. An object of
  * its own with a `$type` key is written as `{"$type":"object","value":…}`, so it never reads as a tag. A value JSON
  * writes nothing for (`undefined`, a function, a symbol) is the bare word `undefined`, which no JSON text equals, left
- * out as an object member, and `{"$type":"undefined"}` in an array, where JSON writes `null`.
+ * out as an object member, and `{"$type":"undefined"}` in an array, where JSON writes `null`. A `Map` or `Set`, which
+ * JSON writes as `{}`, is `{"$type":"Map","size":1,"entries":[["a",1]]}` or the same with `"Set"` and its members, in
+ * the order of their written text, so insertion order never matters.
  */
 const dropped = (v: unknown): boolean => v === undefined || typeof v === 'function' || typeof v === 'symbol';
 
@@ -28,6 +30,12 @@ export function stableStringify(value: unknown): string {
           const out = sorted(member, String(i));
           return dropped(out) ? { $type: 'undefined' } : out;
         });
+      }
+      if (v instanceof Map || v instanceof Set) {
+        const entries = [...v instanceof Map ? v.entries() : v.values()].map((e, i) => sorted(e, String(i)))
+          .map((e) => (dropped(e) ? { $type: 'undefined' } : e));
+        const byText = entries.map((e) => [JSON.stringify(e), e] as const).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+        return { $type: v instanceof Map ? 'Map' : 'Set', size: v.size, entries: byText.map(([, e]) => e) };
       }
       // Members JSON leaves out are left out here, so none (a `toJSON` among them) reaches the final write.
       const members = Object.fromEntries(
