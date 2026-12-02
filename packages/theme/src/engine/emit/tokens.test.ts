@@ -72,6 +72,16 @@ describe('generateTokens', () => {
     expect(result.problems.join('\n')).toMatch(/"path":"axes".*only one axis may carry a color scheme/);
   });
 
+  it('returns a reference cycle or a dangling reference as a problem, with the other themes\' problems', () => {
+    const cycle: ThemeDefinition = { name: 'loop', extends: weasel.name, pins: { a: { value: '{b}', type: 'color' }, b: { value: '{a}', type: 'color' } } };
+    const dangling: ThemeDefinition = { name: 'lost', extends: weasel.name, pins: { c: { value: '{nope}', type: 'color' } } };
+    const result = generateTokens([weasel, cycle, dangling]);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems.some((p) => p.startsWith('loop ') && p.includes('Reference cycle'))).toBe(true);
+    expect(result.problems.some((p) => p.startsWith('lost ') && p.includes('"nope"'))).toBe(true);
+  });
+
   it('refuses an axis whose default is not one of its values, naming both', () => {
     const mode = { default: 'dusk', values: weasel.axes!.mode.values };
     const result = generateTokens([{ ...weasel, axes: { ...weasel.axes, mode } }]);
