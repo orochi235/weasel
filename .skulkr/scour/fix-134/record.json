@@ -1,0 +1,220 @@
+{
+ "run": 134,
+ "area": "text.layout",
+ "commit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+ "on": "main",
+ "ledgerCommit": "471ca1528c407484acdf7c57c5ade381f11336f3",
+ "size": 16,
+ "started": "2026-12-01T23:32:08.026Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutLines.ts",
+      "packages/text/src/layout/layoutRuns.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutLines.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutRuns.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/arrayPool.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/arrayPool.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/bidiRegistry.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/shaperRegistry.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutCache.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutCache.ts",
+      "packages/text/src/layout/runsEntries.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/decorationMetrics.ts",
+      "packages/text/src/layout/paintRuns.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutColumns.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/lineBreak/lineBreaks.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/lineBreak/wrapLines.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/testing/fontFixtures.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: line-breaking and measuring scratch grew without bound — fixed df6b6834af. `sum` grows only to 1 << 16, and a longer text gets its own array for the call. A text past that bound also lets go of the tab scratch, the broken lines' entries, `ENTRIES` and `CPS` once it is laid out.",
+     "sha": "df6b6834af"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: justify widened only U+0020 — fixed 8e202ee557. It now widens CSS Text's word separators: U+0020, U+00A0, U+1361, U+10100, U+10101, U+1039F and U+1091F. U+3000 is not on CSS's list.",
+     "sha": "8e202ee557"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour: a blank line in a right-to-left text aligned as left-to-right under `direction: 'auto'` — fixed 1f80f35a08. A blank line now takes the direction of the line with text before it; blank lines opening a text take the first line with text after them. I made this call myself and recorded it in `docs/unruled.md`.",
+     "sha": "1f80f35a08"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: the array pool never deleted an emptied bucket — fixed 1e58824738. Each pool now keeps at most 256 lengths and drops the least recently used one past that.",
+     "sha": "1e58824738"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: the array pool never evicted, so a full pool refused everything — fixed 1e58824738. A full pool drops its least recently used lengths to make room. One commit covers D6 and D12.",
+     "sha": "1e58824738"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: the right-to-left warning missed N'Ko, Samaritan and Mandaic — fixed 26a54aac11",
+     "sha": "26a54aac11"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: the shaping warning missed Mandaic — fixed 4576fb3f67",
+     "sha": "4576fb3f67"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour: evictRuns left the painting keyed on the runs it dropped — fixed 84db48b2c5",
+     "sha": "84db48b2c5"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: evictRunsForRefill blanked only the last structural entry a runs array filled — fixed 2ecbd3d86e. It now blanks every structural entry holding the runs, and the `listed` slot is gone from RunsEntry.",
+     "sha": "2ecbd3d86e"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour: decoration rules ran across the spaces at the ends of a line — fixed e3e76986aa. Rules are now cut to the line's first and last ink, as CSS's default `text-decoration-skip-spaces: start end` does. Two existing tests asserted the old reach, so I updated them.",
+     "sha": "e3e76986aa"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: recycled LayoutColumns kept every line box alive — fixed a81342dcf7. Recycling now keeps at most 256 boxes.",
+     "sha": "a81342dcf7"
+    },
+    {
+     "id": "D4",
+     "verdict": "not a defect",
+     "line": "[D4] scour: LB20a should keep a word-initial hyphen with a Hebrew letter — not a defect: Unicode's own LineBreakTest at the table's version expects a break between them (`× 002D ÷ 05D0 ÷`). With the change made, the conformance test failed on four cases, so I reverted it.",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "not a defect",
+     "line": "[D14] scour: a line broken at a soft hyphen could exceed the wrap width — not a defect: the wrap ends a line at a soft hyphen only if the hyphen fits too, and `softHyphen.test.ts:49` covers that. A seeded random probe of 20,000 wraps found no avoidable overflow. The only overflow left is a single word too wide for the line, which overflows the same way any word wider than the line does.",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: registerTallFont left global.fetch stubbed when registration threw — fixed 2261da9fa9",
+     "sha": "2261da9fa9"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour134-text.layout-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3703,
+     "total": 3703
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 4.5106578,
+   "minutes": 37.0912
+  }
+ ]
+}
