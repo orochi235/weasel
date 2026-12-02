@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
 import { stubReducedMotion } from '@weasel-js/react/testing/stubMatchMedia';
+import { RECT_POSE_DESCRIPTOR } from '../core/geometry/poseDescriptor';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
 import type { NodeId, RectPose } from '../core/scene/types';
@@ -63,7 +64,7 @@ describe('createReflowTransition', () => {
 
   it.each([
     ['a pose with axes', {}],
-    ['a lerped pose', { geometry: { lerp: (a: RectPose, b: RectPose, t: number) => ({ ...a, x: a.x + (b.x - a.x) * t }) } }],
+    ['a lerped pose', { geometry: { ...RECT_POSE_DESCRIPTOR, lerp: (a: RectPose, b: RectPose, t: number) => ({ ...a, x: a.x + (b.x - a.x) * t }) } }],
   ])('leaves another reflow\'s glide of the same id running when a spring retargets, on %s', (_, geometry) => {
     const { animator, frame, a } = setup();
     const one = sceneOf(a, at(0));

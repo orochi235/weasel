@@ -1,4 +1,5 @@
 import { lerp, wrapAngle } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import type { TargetAxes } from '../target';
 
 /**
@@ -16,12 +17,9 @@ import type { TargetAxes } from '../target';
  * `compose(a, b)` puts `a` outermost, as blits' `quat()` composes voices in the order they were cued.
  */
 
-const blocksOf = new WeakMap<object, Int32Array | null>();
-
 /** The first axis of each rotation block, checked against `axes` once; null where it has none. */
-export function rotationBlocks(axes: TargetAxes<unknown>): Int32Array | null {
-  let b = blocksOf.get(axes);
-  if (b !== undefined) return b;
+export const rotationBlocks = createPart((axes: TargetAxes<unknown>): Int32Array | null => {
+  let b: Int32Array | null;
   const r = axes.rotations;
   if (!r || r.length === 0) b = null;
   else {
@@ -38,9 +36,8 @@ export function rotationBlocks(axes: TargetAxes<unknown>): Int32Array | null {
     }
     b = Int32Array.from(r);
   }
-  blocksOf.set(axes, b);
   return b;
-}
+});
 
 /** `q` (four numbers from `at` in `a`) after `p` (from `bt` in `b`), into `out` from `ot`. `out` may be either. */
 function mul(a: ArrayLike<number>, at: number, b: ArrayLike<number>, bt: number, out: number[] | Float64Array, ot: number): void {

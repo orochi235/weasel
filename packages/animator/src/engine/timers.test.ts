@@ -10,7 +10,7 @@ function rig() {
     return timers.due().map((w) => w.name);
   };
   let seq = 0;
-  const one = (name: string) => ({ name, seq: seq++ });
+  const one = (name: string): Timed & { name: string } => ({ name, seq: seq++ });
   return { clock, timers, at, one };
 }
 
