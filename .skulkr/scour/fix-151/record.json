@@ -1,0 +1,255 @@
+{
+ "run": 151,
+ "area": "animator.engine_3",
+ "commit": "aaeedcd6298193616b516f6fe5499414767f71ae",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-12-02T21:20:14.269Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "aaeedcd6298193616b516f6fe5499414767f71ae",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holdAnimation.ts",
+      "packages/animator/src/engine/holds.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holds.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holds.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holds.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holds.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holds.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] a weight that throws as `animator.hold` starts reaches the next frame, not the caller (scour): fixed f7f7e2ee49",
+     "sha": "f7f7e2ee49"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] a committing release under holds that nearly cover the target scales its move by 1 / (1 − rest) and jumps at the 1e-9 cutoff (scour): fixed ebc4bb0fcc, then e1fa8e4167 to use geom's `lerp`. This one needed a behavior call nobody had made, and I made it and recorded it in `docs/unruled.md`. When the other holds leave the committed value less than 1% of an axis, a commit no longer keeps what that axis shows exactly. The move is capped at 100 times what the holds add, and eases to the released hold's own value as the other holds reach full cover. The model in `holds.pbt.test.ts` was updated to match.",
+     "sha": "ebc4bb0fcc"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] `leaveHold` skips the value waiting beside the hold when the committing setter throws (scour): fixed 9cad2f1a5d",
+     "sha": "9cad2f1a5d"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] a hold whose value throws keeps its weight and shows its stale value (scour): fixed 3dc8eaf24e",
+     "sha": "3dc8eaf24e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] `openHold` leaves the hold on its target when the first fold throws (scour): fixed 1e9a7cc2f5",
+     "sha": "1e9a7cc2f5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] a table's pooled hold layers are never dropped (scour): fixed 48b10a2b18. A pooled layer is now dropped when it holds no rows. The store replaces its layer list instead of editing it, so a release in the middle of a frame doesn't break that frame's pass over the layers.",
+     "sha": "48b10a2b18"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour151-animator.engine_3-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2859,
+     "total": 2859
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.8391642,
+   "minutes": 21.783383333333333
+  },
+  {
+   "n": 2,
+   "on": "5ed21d8d5902289b4b7b1b095a2ca076fe6f7d14",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/handoff/start.ts",
+      "packages/animator/src/engine/handoff/run.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/handoff/takeBack.ts",
+      "packages/animator/src/engine/handoff/start.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/handoff/run.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/handoff/takeBack.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] compositor spring's setTarget from its own onDone committed the new target with nothing animating it (scour): fixed b8c6a6b2f0",
+     "sha": "b8c6a6b2f0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] setTarget/setVelocity silently dropped on a spring taken back while playing backward (scour): fixed 244ab05ede. This is a strict call recorded in `docs/unruled.md`: both calls throw while the backward tween plays and do nothing once it ends, because honoring them would need a physics continuation that can run backward.",
+     "sha": "244ab05ede"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] taken-back run whose continuation throws as it starts stayed on the table headless (scour): fixed ef1bf599be",
+     "sha": "ef1bf599be"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] forward take-back inside a loop run backward snapped the target to its destination (scour): fixed fb4fe6e08e",
+     "sha": "fb4fe6e08e"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour151-animator.engine_3-b2",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2856,
+     "total": 2856
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.3880296000000003,
+   "minutes": 15.155083333333334
+  },
+  {
+   "n": 3,
+   "on": "b309bc8647ea8a96ac384f329f781969f856ae2b",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holdRows.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holdRows.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/holdRows.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour) A rows hold stayed registered with an empty layer after all its rows were let go: fixed ed2376fee3",
+     "sha": "ed2376fee3"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour) A rows hold released with `commit: false` left its share on a row that another hold still held: fixed 9f9e0d8146",
+     "sha": "9f9e0d8146"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour) `startHoldRows` leaked the hold when its first `touch()` threw: fixed 3d65ff5952. The only way I found to make that `touch()` throw was a throwing host `requestFrame`, so the new test uses that.",
+     "sha": "3d65ff5952"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour151-animator.engine_3-b3",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2857,
+     "total": 2857
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8206238000000001,
+   "minutes": 11.427316666666666
+  }
+ ]
+}
