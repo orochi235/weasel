@@ -212,6 +212,8 @@ function UnitFieldBody({
         autoComplete="off"
         autoFocus={autoFocus}
         aria-required={required || undefined}
+        // Mixed shows empty while it stands for values, so it never blocks a submit.
+        required={(required && !mixed) || undefined}
         aria-valuenow={Number.isFinite(value) ? value : undefined}
         aria-valuetext={shown?.spoken}
         aria-valuemin={minValue}

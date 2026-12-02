@@ -99,6 +99,17 @@ describe('UnitField, as NumberField', () => {
     expect(order).toEqual(['change', 'blur']);
   });
 
+  // As React Aria's `isRequired` does for `NumberField`: the browser refuses to submit the form.
+  it('keeps a form from submitting while required and empty', () => {
+    const { container, rerender } = render(<form><UnitField label="Width" required name="w" value={Number.NaN} onChange={none} /></form>);
+    const form = container.querySelector('form')!;
+    expect(form.checkValidity()).toBe(false);
+    rerender(<form><UnitField label="Width" required name="w" value={2} onChange={none} /></form>);
+    expect(form.checkValidity()).toBe(true);
+    rerender(<form><UnitField label="Width" required name="w" mixed value={Number.NaN} onChange={none} /></form>);
+    expect(form.checkValidity()).toBe(true);
+  });
+
   it('marks itself required', () => {
     render(<UnitField label="Width" required value={2} onChange={none} />);
     expect(screen.getByRole('spinbutton')).toHaveAttribute('aria-required', 'true');
