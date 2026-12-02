@@ -152,6 +152,47 @@ describe('a streamed scene', () => {
     stream.dispose();
   });
 
+  it('streams in and drops a cell on a locked layer', async () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const stream = streamScene(scene, oneCell(() => [{ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: box, data: fill }]), { maxCells: 1, margin: 0 });
+    scene.setLayerLocked('main', true);
+    await settle(stream, 0);
+    expect(scene.get(asNodeId('a'))).toBeDefined();
+    await settle(stream, 50_000);
+    expect(scene.get(asNodeId('a'))).toBeUndefined();
+    expect(stream.stats().nodes).toBe(0);
+    stream.dispose();
+  });
+
+  it('keeps a node a held cell\'s node sits under, and drops it with that cell', async () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const stream = streamScene(scene, {
+      cellSize: CELL,
+      load: async (cell) => {
+        if (cell.y !== 0) return [];
+        if (cell.x === 0) return [{ id: asNodeId('p'), kind: 'group', layer: 'main', pose: box, data: fill }];
+        if (cell.x === 1) return [{ id: asNodeId('c'), kind: 'mark', layer: 'main', parent: asNodeId('p'), pose: box, data: fill }];
+        return [];
+      },
+    }, { maxCells: 1, margin: 0 });
+    const at = async (x: number, width: number) => {
+      for (let k = 0; k < 20; k++) {
+        stream.update({ x, y: 0, scale: { x: 1, y: 1 } }, { width, height: 50 });
+        await flush();
+      }
+    };
+    await at(0, 150);
+    expect(scene.get(asNodeId('c'))?.parent).toBe(asNodeId('p'));
+    await at(110, 50);
+    expect(scene.get(asNodeId('c'))).toBeDefined();
+    expect(scene.get(asNodeId('p'))).toBeDefined();
+    expect(stream.stats().nodes).toBe(2);
+    await at(50_000, 50);
+    expect(scene.nodes.size).toBe(0);
+    expect(stream.stats().nodes).toBe(0);
+    stream.dispose();
+  });
+
   it('loads afresh a cell wanted again while its aborted load settles', async () => {
     const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const gates: (() => void)[] = [];
@@ -174,16 +215,5 @@ describe('a streamed scene', () => {
     expect(scene.get(asNodeId('a'))).toBeDefined();
     stream.dispose();
   });
-
-  it('streams in and drops a cell on a locked layer', async () => {
-    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    const stream = streamScene(scene, oneCell(() => [{ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: box, data: fill }]), { maxCells: 1, margin: 0 });
-    scene.setLayerLocked('main', true);
-    await settle(stream, 0);
-    expect(scene.get(asNodeId('a'))).toBeDefined();
-    await settle(stream, 50_000);
-    expect(scene.get(asNodeId('a'))).toBeUndefined();
-    expect(stream.stats().nodes).toBe(0);
-    stream.dispose();
-  });
 });
+
