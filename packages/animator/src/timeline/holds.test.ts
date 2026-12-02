@@ -72,3 +72,12 @@ describe('a nested timeline of negative duration', () => {
     expect(r.open.size).toBe(1);
   });
 });
+
+describe('one nested timeline track listed twice', () => {
+  it('holds its targets once for each place it is listed, as two track objects would', () => {
+    const nested: Track = { kind: 'timeline', at: 0, timeline: { tracks: [ramp()] } };
+    const r = rig(() => ({ duration: 200, tracks: [nested, nested] }));
+    r.frame(0);
+    expect(r.open.size).toBe(2);
+  });
+});

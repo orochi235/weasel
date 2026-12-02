@@ -52,6 +52,14 @@ interface Held {
 const sameAxes = (a: readonly (number | string)[] | undefined, b: readonly (number | string)[] | undefined): boolean =>
   a === b || (a !== undefined && b !== undefined && a.length === b.length && a.every((x, i) => x === b[i]));
 
+/** Which listing of `tracks[k]` in `tracks` it is, past the first: one track object listed twice is two runs. */
+function occurrence(tracks: Track[], k: number): string {
+  if (tracks.indexOf(tracks[k]) === k) return '';
+  let n = 0;
+  for (let i = 0; i < k; i += 1) if (tracks[i] === tracks[k]) n += 1;
+  return `#${n}`;
+}
+
 /** A window's `shown` as a track keyed throughout, so it is held, let go and swept as a track is;
  *  the same track for a nested timeline until its `shown` changes. */
 function createShownTracks(): (track: TimelineTrack) => SampledTrack<unknown> {
@@ -135,7 +143,8 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
   };
 
   const visit = (tracks: Track[], t: number, path: string, mine: number): void => {
-    for (const track of tracks) {
+    for (let k = 0; k < tracks.length; k += 1) {
+      const track = tracks[k];
       if (gone() || applying !== mine) return;
       if (track.kind === 'sampled') {
         const st = track as SampledTrack<unknown>;
@@ -145,7 +154,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
         st.onTick?.(v);
       } else if (track.kind === 'timeline') {
         const inside = !track.window || (t >= track.window[0] && t < track.window[1]);
-        const nested = `${path}/${placementId(track)}`;
+        const nested = `${path}/${placementId(track)}${occurrence(tracks, k)}`;
         if (track.shown) place(shownTrackOf(track), nested, inside ? 1 : 0, t);
         // Left unvisited, its tracks' holds are let go below, as an edit's removed tracks are.
         if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested, mine);
