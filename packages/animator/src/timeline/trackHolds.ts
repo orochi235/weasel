@@ -52,6 +52,38 @@ interface Held {
 const sameAxes = (a: readonly (number | string)[] | undefined, b: readonly (number | string)[] | undefined): boolean =>
   a === b || (a !== undefined && b !== undefined && a.length === b.length && a.every((x, i) => x === b[i]));
 
+/** Which listing of `tracks[k]` in `tracks` it is, past the first: one track object listed twice is two runs. */
+function occurrence(tracks: Track[], k: number): string {
+  if (tracks.indexOf(tracks[k]) === k) return '';
+  let n = 0;
+  for (let i = 0; i < k; i += 1) if (tracks[i] === tracks[k]) n += 1;
+  return `#${n}`;
+}
+
+/** Where the nested timeline track `tracks[k]` under `path` keeps its holds: by track object, so an edit elsewhere
+ *  leaves it where it is, and by listing, so one object listed twice is two runs. */
+function createNestedPaths(): (tracks: Track[], k: number, path: string) => string {
+  const ids = new WeakMap<object, number>();
+  let placed = 0;
+  return (tracks, k, path) => {
+    let id = ids.get(tracks[k]);
+    if (id === undefined) ids.set(tracks[k], id = placed += 1);
+    return `${path}/${id}${occurrence(tracks, k)}`;
+  };
+}
+
+function openHold(open: OpenTrackHold | undefined, st: SampledTrack<unknown>, h: Held): TrackHold {
+  if (!open) throw new Error('timeline: a track with a `target` needs a timeline made by an animator');
+  h.opened = { target: st.target!, weight: st.weight, axes: st.axes && [...st.axes] };
+  const w = st.weight ?? 1;
+  return typeof w === 'function'
+    ? open(st.target!, () => h.value, w, st.axes)
+    : open(st.target!, () => h.value, () => w, st.axes, true);
+}
+
+const stale = (st: SampledTrack<unknown>, o: Opened): boolean =>
+  o.target !== st.target || o.weight !== st.weight || !sameAxes(o.axes, st.axes);
+
 /** A window's `shown` as a track keyed throughout, so it is held, let go and swept as a track is;
  *  the same track for a nested timeline until its `shown` changes. */
 function createShownTracks(): (track: TimelineTrack) => SampledTrack<unknown> {
@@ -77,28 +109,14 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
   };
   // By track, then by the nested placements it is reached through: one track nested in two places is two runs.
   const held = new Map<SampledTrack<unknown>, Map<string, Held>>();
-  const placements = new WeakMap<object, number>();
-  let placed = 0;
-  const placementId = (track: object): number => {
-    let id = placements.get(track);
-    if (id === undefined) placements.set(track, id = placed += 1);
-    return id;
-  };
+  const nestedPath = createNestedPaths();
   let edit = 0;
   let pass = 0;
+  // Each `apply`'s number: one an `onTick` started from inside another (a seek) supersedes it.
+  let applying = 0;
   const shownTrackOf = createShownTracks();
 
-  const openOn = (st: SampledTrack<unknown>, h: Held): TrackHold => {
-    if (!open) throw new Error('timeline: a track with a `target` needs a timeline made by an animator');
-    h.opened = { target: st.target!, weight: st.weight, axes: st.axes && [...st.axes] };
-    const w = st.weight ?? 1;
-    return typeof w === 'function'
-      ? open(st.target!, () => h.value, w, st.axes)
-      : open(st.target!, () => h.value, () => w, st.axes, true);
-  };
-
-  const stale = (st: SampledTrack<unknown>, o: Opened): boolean =>
-    o.target !== st.target || o.weight !== st.weight || !sameAxes(o.axes, st.axes);
+  const openOn = (st: SampledTrack<unknown>, h: Held): TrackHold => openHold(open, st, h);
 
   const place = (st: SampledTrack<unknown>, path: string, value: unknown, t: number): void => {
     let runs = held.get(st);
@@ -132,9 +150,10 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
     h.where = where;
   };
 
-  const visit = (tracks: Track[], t: number, path: string): void => {
-    for (const track of tracks) {
-      if (gone()) return;
+  const visit = (tracks: Track[], t: number, path: string, mine: number): void => {
+    for (let k = 0; k < tracks.length; k += 1) {
+      const track = tracks[k];
+      if (gone() || applying !== mine) return;
       if (track.kind === 'sampled') {
         const st = track as SampledTrack<unknown>;
         const v = sampleTrack(st, t, cacheFor(st));
@@ -143,18 +162,32 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
         st.onTick?.(v);
       } else if (track.kind === 'timeline') {
         const inside = !track.window || (t >= track.window[0] && t < track.window[1]);
-        const nested = `${path}/${placementId(track)}`;
+        const nested = nestedPath(tracks, k, path);
         if (track.shown) place(shownTrackOf(track), nested, inside ? 1 : 0, t);
         // Left unvisited, its tracks' holds are let go below, as an edit's removed tracks are.
-        if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested);
+        if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested, mine);
+        else hide(track.timeline.tracks, t, nested);
       }
+    }
+  };
+
+  /** Holds every `shown` under a nested timeline that does not exist at `t` at 0, as its own window closing would. */
+  const hide = (tracks: Track[], t: number, path: string): void => {
+    for (let k = 0; k < tracks.length; k += 1) {
+      const track = tracks[k];
+      if (track.kind !== 'timeline') continue;
+      const nested = nestedPath(tracks, k, path);
+      if (track.shown) place(shownTrackOf(track), nested, 0, t);
+      hide(track.timeline.tracks, t, nested);
     }
   };
 
   return {
     apply(tracks, t) {
       pass += 1;
-      visit(tracks, t, '');
+      const mine = applying += 1;
+      visit(tracks, t, '', mine);
+      if (applying !== mine) return;
       // A track an edit took out of the timeline, or emptied, was not sampled this pass.
       for (const [st, runs] of held) {
         for (const [path, h] of runs) {

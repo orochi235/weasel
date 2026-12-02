@@ -1,9 +1,9 @@
 import { lerp } from '@weasel-js/geom';
-import { firstAfter, firstAtOrAfter, windowSpan } from './booking';
+import { bookEvent, firstAfter, firstAtOrAfter, windowSpan } from './booking';
 import type { TimelineReport } from './createTimeline';
 import { nestedLength } from './length';
 import { forwardRuns, retimed } from './nestedClock';
-import type { TimelineTrack, Track } from './types';
+import type { EventBooking, TimelineEvent, TimelineTrack, Track } from './types';
 
 
 /** Fires the events of `tracks` the playhead crossed going from `from` to `to`, at any depth.
@@ -57,12 +57,19 @@ export function createEventCursor(fire: FireEvents, gone: () => boolean): EventC
   };
 }
 
-/** `booked` says whether the timeline has a booking clock: an event with `book` on one that has
- *  none warns, once. */
-export function createEventFirer(report: TimelineReport | undefined, booked: boolean): FireEvents {
+/** `booking` is the timeline's booking clock: an event with `book` on a timeline with none warns, once. One inside a
+ *  retimed nested timeline, which the booker does not book ahead, is booked as it is crossed. */
+export function createEventFirer(report: TimelineReport | undefined, booking: EventBooking | undefined): FireEvents {
   // Track indexes from the root down to the track being fired, for `report`.
   const path: number[] = [];
   let warnedUnbooked = false;
+  let retimedDepth = 0;
+  const bookCrossed = (ev: TimelineEvent, lateBy: number): void => {
+    if (!booking) {
+      if (!warnedUnbooked) console.warn('timeline: an event has `book` but the timeline has no `booking` clock; it never books.');
+      warnedUnbooked = true;
+    } else if (retimedDepth > 0 && lateBy <= (booking.maxLate ?? Infinity)) bookEvent(ev, booking.clock.now());
+  };
   const fire: FireEvents = (tracks, from, to, fromOpen, moved, lateOf = (t) => to - t) => {
     for (let k = 0; k < tracks.length; k += 1) {
       const track = tracks[k];
@@ -78,10 +85,7 @@ export function createEventFirer(report: TimelineReport | undefined, booked: boo
             report.fire(track, path, ev, lateBy);
             path.pop();
           }
-          if (ev.book && !booked && !warnedUnbooked) {
-            warnedUnbooked = true;
-            console.warn('timeline: an event has `book` but the timeline has no `booking` clock; it never books.');
-          }
+          if (ev.book) bookCrossed(ev, lateBy);
           if (moved()) return true;
         }
       } else if (track.kind === 'timeline') {
@@ -107,7 +111,10 @@ export function createEventFirer(report: TimelineReport | undefined, booked: boo
         const span = run.to - run.from;
         const parentAt = (t: number): number => track.at
           + (span > 0 ? lerp(run.parentFrom, run.parentTo, (t - run.from) / span) : run.parentTo);
-        if (fire(track.timeline.tracks, run.from, run.to, run.opens || fromOpen, moved, (t) => lateOf(parentAt(t)))) return true;
+        retimedDepth += 1;
+        try {
+          if (fire(track.timeline.tracks, run.from, run.to, run.opens || fromOpen, moved, (t) => lateOf(parentAt(t)))) return true;
+        } finally { retimedDepth -= 1; }
       }
       return false;
     }

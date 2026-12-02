@@ -90,10 +90,10 @@ const isAfter = (a: Cursor, b: Cursor): boolean => a.lap > b.lap || (a.lap === b
 /** Cursors by track, then by placement: one track nested in two places is two runs of events. */
 type Cursors = Map<EventTrack, Map<string, Cursor>>;
 
-/** Names a placement of a track by the root time it starts at and where it stops, counting the ones a scan already
- *  met with the same two: a placement is the same one from scan to scan while the tree around it is. */
-function placeKey(scanned: Map<string, Cursor> | undefined, at: number, end: number): string {
-  const base = `${at}:${end}`;
+/** Names a placement of a track by the root time it starts at, counting the ones a scan already met there: a
+ *  placement is the same one from scan to scan while the tree around it is, wherever an edit makes it stop. */
+function placeKey(scanned: Map<string, Cursor> | undefined, at: number): string {
+  const base = `${at}`;
   let key = base;
   for (let n = 1; scanned?.has(key); n += 1) key = `${base}#${n}`;
   return key;
@@ -113,7 +113,7 @@ function pullBack(cursors: Cursors, at: Cursor): void {
 }
 
 /** Books `ev` for `when`, answering its stop handle, if any. */
-function bookEvent(ev: TimelineEvent, when: number): EventBookingHandle | undefined {
+export function bookEvent(ev: TimelineEvent, when: number): EventBookingHandle | undefined {
   try {
     return ev.book?.(when) ?? undefined;
   } catch (err) {
@@ -181,7 +181,7 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
     const duration = host.duration();
     const playhead = host.playhead();
     const { events } = track;
-    const place = placeKey(scanned.get(track), at, end);
+    const place = placeKey(scanned.get(track), at);
     let c = cursors.get(track)?.get(place) ?? start;
     for (;;) {
       const lapStart = lapsOf(c.lap - lap, duration);

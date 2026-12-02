@@ -21,10 +21,12 @@ interface Built {
    *  time, and the key's own value where blits would reach it as `a + (b - a) * ease(1)`. */
   exact: Map<number, unknown>;
   /** For a track that makes its own values, each interior key's time to a fresh value there, so
-   *  a caller changing its sample leaves the key alone; for a track on a target, every key's. */
+   *  a caller changing its sample leaves the key alone; for a track on a target or lerped field by
+   *  field, every key's. */
   fresh: Map<number, () => unknown> | null;
-  first: unknown;
-  last: unknown;
+  /** What it holds before its first key and after its last: fresh each call where `fresh` covers every key. */
+  first: () => unknown;
+  last: () => unknown;
   read: (v: unknown) => unknown;
 }
 
@@ -44,15 +46,23 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
     exact.set(k.t, k.value);
   }
   const span = t1 - t0;
-  const out: Built = { track, keys, patch: null, t0, span, exact, fresh: null, first: keys[0].value, last: keys[keys.length - 1].value, read: (v) => v };
+  const head = keys[0].value;
+  const tail = keys[keys.length - 1].value;
+  const out: Built = { track, keys, patch: null, t0, span, exact, fresh: null, first: () => head, last: () => tail, read: (v) => v };
   const { interpolator, interpolate } = track;
   const onTarget = track.target && !interpolator && !interpolate ? targetStops(track) : null;
+  const fields = !onTarget && !interpolator && !interpolate ? axesOf(head) : null;
   if (onTarget) {
     // A key answers as a sample between keys does: built from its axes, turns carried over.
     const { axes, stops } = onTarget;
     out.fresh = new Map(keys.map((k, i) => [k.t, () => axes.from(stops[i])]));
-    out.first = axes.from(stops[0]);
-    out.last = axes.from(stops[stops.length - 1]);
+    out.first = () => axes.from(stops[0]);
+    out.last = () => axes.from(stops[stops.length - 1]);
+  } else if (fields && fields.shape !== 'number') {
+    const copy = (v: unknown): unknown => fields.from(fields.to(v as T));
+    out.fresh = new Map(keys.map((k) => [k.t, () => copy(k.value)]));
+    out.first = () => copy(head);
+    out.last = () => copy(tail);
   }
   if (span <= 0) return out;
 
@@ -93,7 +103,7 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
     return out;
   }
 
-  const axes = axesOf(keys[0].value);
+  const axes = fields;
   if (!axes) return out;
   for (const k of keys) {
     if (axesOf(k.value)?.shape !== axes.shape) {
@@ -131,14 +141,14 @@ export function sampleTrack<T>(
     b = build(track, segmentCache);
     cache?.set(BUILT, b);
   }
-  if (Number.isNaN(t)) return b.first as T;
+  if (Number.isNaN(t)) return b.first() as T;
   const fresh = b.fresh?.get(t);
   if (fresh) return fresh() as T;
   const hit = b.exact.get(t);
   if (hit !== undefined || b.exact.has(t)) return hit as T;
   if (!b.patch) {
-    if (t < b.t0) return b.first as T;
-    if (t >= b.t0 + b.span) return b.last as T;
+    if (t < b.t0) return b.first() as T;
+    if (t >= b.t0 + b.span) return b.last() as T;
     throw new Error('sampleTrack: interpolate or interpolator is required for non-numeric keyframe values');
   }
   return b.read(b.patch.at((t - b.t0) / b.span, 0, NO_SETTING).v) as T;

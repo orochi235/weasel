@@ -85,3 +85,21 @@ describe('a nested timeline with a window', () => {
     expect(() => bindClip(clip, { target: () => undefined })).toThrow('no target named "layer.shown"');
   });
 });
+
+describe("a nested timeline's shown inside a parent's window", () => {
+  it('reads 0 once the parent window closes, and keeps 0 when the timeline ends', () => {
+    const { animator, frame } = setup();
+    const visible = cell(0);
+    const inner = { kind: 'timeline' as const, at: 0, timeline: { tracks: [] }, shown: visible.target };
+    act(() => {
+      animator.timeline({ duration: 800, tracks: [{ kind: 'timeline', at: 0, timeline: { duration: 800, tracks: [inner] }, window: [0, 500] }] });
+    });
+    frame(0);
+    frame(100);
+    expect(visible.shown).toBe(1);
+    frame(600);
+    expect(visible.shown).toBe(0);
+    frame(900);
+    expect(visible.committed).toBe(0);
+  });
+});

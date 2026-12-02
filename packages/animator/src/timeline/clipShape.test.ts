@@ -34,6 +34,13 @@ describe('checkClip', () => {
     expect(() => checkClip(nested({ window: [0, 10], shown: 'box' }))).not.toThrow();
   });
 
+  it('refuses a loop that is not a whole count, as a timeline does, naming it', () => {
+    const looped = (loop: unknown) => ({ version: 1, loop, tracks: [] });
+    expect(() => checkClip(looped(2.5))).toThrow("bindClip: the clip's loop is neither true, false nor a whole count.");
+    expect(() => checkClip(looped(3))).not.toThrow();
+    expect(() => checkClip(looped(true))).not.toThrow();
+  });
+
   it('takes keys at one time', () => {
     expect(() => checkClip(withKey({ t: 0, value: 1 }))).not.toThrow();
   });
