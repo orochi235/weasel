@@ -74,15 +74,22 @@ export function scenePathNodes(deps: ActionDeps | undefined): PathNode[] {
   return pathNodesOf(scene, ids);
 }
 
-/** The drawn outline of every leaf but `id`, locked ones included: what a
+/** The drawn outline of every leaf, locked ones included, by id: what a
  *  stroke is cut at or stopped by. */
-export function strokesBesides(deps: ActionDeps | undefined, id: string): Path[] {
+export function strokeOutlines(deps: ActionDeps | undefined): ReadonlyMap<string, Path> {
   const scene = deps?.scene as OrderedScene | undefined;
-  const out: Path[] = [];
+  const out = new Map<string, Path>();
   for (const node of renderOrder(deps)) {
-    if (node.kind !== 'mark' || node.id === id || !drawn(scene, node.id)) continue;
+    if (node.kind !== 'mark' || !drawn(scene, node.id)) continue;
     const outline = nodeOutline(node, shownNodeOf(scene!, node.id)?.pose);
-    if (outline) out.push(outline);
+    if (outline) out.set(node.id, outline);
   }
+  return out;
+}
+
+/** Every outline in `outlines` but `id`'s own. */
+export function outlinesBesides(outlines: ReadonlyMap<string, Path>, id: string): Path[] {
+  const out: Path[] = [];
+  for (const [at, path] of outlines) if (at !== id) out.push(path);
   return out;
 }

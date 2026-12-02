@@ -8,7 +8,7 @@ import {
 import { pref } from '@weasel-js/prefs-schema';
 import { anchorDataPatch, commitOps, type Op, type PathNode, reshapeOps, operandPathNodes, pathOperationTags } from '@weasel-js/core';
 import {
-  pressOf, scenePathNodes, strokeReachPref, strokesBesides, type StrokePress, type StrokePressParams,
+  outlinesBesides, pressOf, scenePathNodes, strokeOutlines, strokeReachPref, type StrokePress, type StrokePressParams,
 } from '../shared/scenePaths';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
@@ -118,10 +118,11 @@ function planExtend(deps: ActionDeps | undefined, params?: Readonly<ReachToMeetP
   const subjects = press ? endNearPress(all, press) : editing
     ? all.filter((n) => n.id === editing).map((node) => ({ node, ends: endsAt(node.path, deps!.editAnchors!.selectedAnchors) }))
     : operandPathNodes(deps).map((node) => ({ node, ends: openPathEnds(node.path) }));
+  const outlines = subjects.length > 0 ? strokeOutlines(deps) : new Map<string, never>();
   for (const { node, ends } of subjects) {
     if (node.path.kind !== 'polygon') continue;
     const selected = node.id === editing ? deps!.editAnchors!.selectedAnchors : new Set<number>();
-    const next = extendEnds(node.path, strokesBesides(deps, node.id), ends, opts, selected);
+    const next = extendEnds(node.path, outlinesBesides(outlines, node.id), ends, opts, selected);
     if (next) out.set(node.id, { node, ...next });
   }
   return out;

@@ -3,7 +3,7 @@ import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/
 import { snipPathAt, type SnipResult } from '@weasel-js/geom';
 import { commitOps, reshapeOps, type PathNode, pathOperationTags } from '@weasel-js/core';
 import { pref } from '@weasel-js/prefs-schema';
-import { pressOf, scenePathNodes, strokeReachPref, strokesBesides, type StrokePressParams } from '../shared/scenePaths';
+import { outlinesBesides, pressOf, scenePathNodes, strokeOutlines, strokeReachPref, type StrokePressParams } from '../shared/scenePaths';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
 import * as groups from '@weasel-js/core/groups';
@@ -25,9 +25,10 @@ export function planSnip(
   const press = pressOf(deps, params);
   if (!press) return null;
   const all = scenePathNodes(deps);
+  const outlines = strokeOutlines(deps);
   for (let i = all.length - 1; i >= 0; i--) {
     const target = all[i];
-    const result = snipPathAt(target.path, strokesBesides(deps, target.id), press.at, { radius: press.radius });
+    const result = snipPathAt(target.path, outlinesBesides(outlines, target.id), press.at, { radius: press.radius });
     if (result) return { target, result };
   }
   return null;
