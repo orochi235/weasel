@@ -39,8 +39,7 @@ For the session picking this up: what is in flight and what has no other home. O
     10–15× the old fold, and no shape of voices came near 2× (a mix pays 0.35–1.2 µs a subject).
     blits gained `role(channel)` (`568edbfb`, quat support `04f65939`): a role's fold over flat
     arrays, tested against a real mix on and off lanes. 1000 held rows now cost 1.4× the old fold
-    here under load 30. The 53 hold-touching files were running here one at a time when this was
-    written (`scratchpad/holds-results.txt` of session a7c49edd); check them before trusting the arc.
+    here under load 30. All 53 hold-touching files passed here one at a time; types unchecked.
     The throwaway benches (`packages/animator/src/engine/*.bench-tmp*`, untracked) stay until the
     fleet figure is taken, then go.
   - **Testing while linked:** the fleet can't see an alpo link (it installs blits 1.7.0), so arc tests run here,
