@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { axisScheme, axisValueProblem, enumerateAxisChoices, fullAxisChoice, pickAll, wzlAttr, type AxisDefs, type AxisChoice } from '../../axes.ts';
+import { axisScheme, axisValueProblem, enumerateAxisChoices, fullAxisChoice, pickAll, schemeAxesProblem, wzlAttr, type AxisDefs, type AxisChoice } from '../../axes.ts';
 import { tokenAt } from '../../chainTokens.ts';
 import { mixAlpha } from '../../dtcg/color.ts';
 import { refTarget, resolveTokens } from '../../dtcg/resolve.ts';
@@ -45,8 +45,8 @@ function checkSchemes({ name, axes }: BakedTheme): void {
       if (problem) throw new Error(`Theme "${name}": axis "${axis}": ${problem}`);
     }
   }
-  const carrying = Object.keys(axes).filter((a) => Object.values(axes[a].values).some((v) => v.scheme));
-  if (carrying.length > 1) throw new Error(`Theme "${name}": only one axis may carry a color scheme, but ${carrying.join(' and ')} do`);
+  const schemes = schemeAxesProblem(axes);
+  if (schemes) throw new Error(`Theme "${name}": ${schemes}`);
 }
 
 /** The theme's axes followed by any the default has and it lacks; a shared axis gets both themes' values. */

@@ -64,6 +64,14 @@ describe('generateTokens', () => {
     expect(result.problems.join('\n')).toMatch(/axes\.density.*no values/);
   });
 
+  it('refuses two axes carrying a color scheme as a problem, not a throw', () => {
+    const contrast = { default: 'high', values: { high: { scheme: 'dark' as const }, low: {} } };
+    const result = generateTokens([{ ...weasel, axes: { ...weasel.axes, contrast } }]);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems.join('\n')).toMatch(/"path":"axes".*only one axis may carry a color scheme/);
+  });
+
   it('refuses an axis whose default is not one of its values, naming both', () => {
     const mode = { default: 'dusk', values: weasel.axes!.mode.values };
     const result = generateTokens([{ ...weasel, axes: { ...weasel.axes, mode } }]);
