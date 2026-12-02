@@ -23,7 +23,8 @@ interface Node {
 }
 
 const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
-const VAR_REF = /var\(\s*--wzl-([\w-]+)/g;
+/** The head of a `var(--wzl-name …)` reference, any fallback after it left in place. */
+export const VAR_REF = /var\(\s*--wzl-([\w-]+)/g;
 
 const node = (): Node => ({ axes: new Set(), seeds: new Set(), edges: new Set() });
 

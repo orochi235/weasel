@@ -171,6 +171,17 @@ describe('emitCss', () => {
     }
   });
 
+  it('redeclares a token whose var() reference, with a fallback or inner spaces, reaches a token a theme changes', () => {
+    for (const pad of ['var(--wzl-gap, 4px)', 'var( --wzl-gap)']) {
+      const root: ThemeDefinition = { name: 'r', axes: MODE, pins: { gap: { value: '4px', type: 'dimension' }, pad: { value: pad, type: 'dimension' } } };
+      const wide: ThemeDefinition = { name: 'w', extends: 'r', pins: { gap: { value: '8px', type: 'dimension' } } };
+      const own = (def: ThemeDefinition, isDefault: boolean) => ({ baked: bake(def, () => root), deps: axisDependencies(def, () => root), isDefault });
+      const sheet = emitCss([own(root, true), own(wide, false)]);
+      const block = sheet.slice(sheet.indexOf("[data-wzl-theme='w'] {"));
+      expect(block.slice(0, block.indexOf('}'))).toContain(`--wzl-pad: ${pad};`);
+    }
+  });
+
   it('keeps what a non-default parent overrides in its own child', () => {
     const sheet = emitCss([input(base), input(child, false), input(grand, false)]);
     const got = computed(sheet, [{}, { theme: 'grand', mode: 'dark' }]);

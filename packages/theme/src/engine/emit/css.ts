@@ -5,7 +5,7 @@ import { mixAlpha } from '../../dtcg/color.ts';
 import { refTarget, resolveTokens } from '../../dtcg/resolve.ts';
 import type { RawToken } from '../../dtcg/types.ts';
 import type { BakedTheme } from '../bake.ts';
-import type { AxisDependency } from '../deps.ts';
+import { VAR_REF, type AxisDependency } from '../deps.ts';
 import { scrollbarRules, stylesScrollbars } from '../../scrollbars.ts';
 
 /** One theme to write as CSS: its baked tokens and the axes each token depends on. */
@@ -84,7 +84,7 @@ class Resolved {
     const token = this.token(name, sel);
     if (!token) return `<unset ${name}>`;
     if (stack.includes(name)) return '<cycle>';
-    const value = cssValue(name, token).replace(/var\(--wzl-([^)]+)\)/g, (_, n: string) => this.expanded(n, sel, [...stack, name]));
+    const value = cssValue(name, token).replace(VAR_REF, (_, n: string) => `var(${this.expanded(n, sel, [...stack, name])}`);
     memo.set(name, value);
     return value;
   }
