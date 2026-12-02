@@ -1,0 +1,248 @@
+{
+ "run": 147,
+ "area": "core.canvas.renderWorker",
+ "commit": "c161b89e0e0d33b55fd36a3ff740415f7abf7647",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-12-02T16:42:34.243Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c161b89e0e0d33b55fd36a3ff740415f7abf7647",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/frameSync.ts",
+      "packages/core/src/canvas/renderWorker/frameWriter.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/frameSync.ts",
+      "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/frameWriter.ts",
+      "packages/core/src/canvas/renderWorker/frameSync.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/liveClients.ts",
+      "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/protocol.ts",
+      "packages/core/src/canvas/renderWorker/frameWriter.ts",
+      "packages/core/src/canvas/SceneCanvas/useSceneWorkerSurface.ts",
+      "packages/core/src/canvas/renderWorker/workerStack.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/workerStack.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/workerStack.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/workerStack.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/requests.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/useWorkerStack.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: an uncloneable value in a frame freezes the worker canvas — fixed b05eb13df7 (the frame is still sent, minus each value the worker can't receive, with one warning naming each one; a frame that fails for any other reason now asks for the next frame)",
+     "sha": "b05eb13df7"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: animator calls queue without bound while no frame goes — fixed f45f0bbd86 (a run cancelled before its `play` went out never starts; for pause, resume, and time scale, only the last call of each kind is kept; `cancelAll` drops the runs queued before it; plays nobody cancelled still wait, as the `workerAnimator` doc now says)",
+     "sha": "f45f0bbd86"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: a write that throws after the scene diff is taken loses that diff — fixed 74ea958bbf",
+     "sha": "74ea958bbf"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: a start that throws after the canvas transfer leaves the canvas unmarked, so the next hold throws — fixed d7630a3fa8",
+     "sha": "d7630a3fa8"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: `<SceneCanvas worker>` drops the scene slot's `lod` options — fixed f271564cdc",
+     "sha": "f271564cdc"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] scour: a late `drawn { lost }` reply forces a second whole-scene resend — fixed a548462a72",
+     "sha": "a548462a72"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour: the layer-group warning is remembered page-wide by id, with no bound — fixed a8a221f067 (now remembered per canvas stack)",
+     "sha": "a8a221f067"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: a stack snapshot silently leaves out a worker that gave no answer — fixed 041f72fcd1",
+     "sha": "041f72fcd1"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: a stack id read skips a canvas whose buffer covers another area — fixed 041f72fcd1 (now also compares `x`/`y`)",
+     "sha": "041f72fcd1"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: a settle callback that throws leaves a promise pending forever and stops a drain — fixed bd0fd9bbc6",
+     "sha": "bd0fd9bbc6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] scour: a worker stack with no worker run reports `starting` forever — fixed 09b5815d27",
+     "sha": "09b5815d27"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour147-core.canvas.renderWorker-b1",
+   "verify": {
+    "ok": true,
+    "files": 38,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2610,
+     "total": 2610
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.3232662,
+   "minutes": 27.5982
+  },
+  {
+   "n": 2,
+   "on": "0c427406f122b39ec0fa084faa929416b3cef973",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/workerImages.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/workerImages.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderWorker/workerImages.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] A load stuck forever on a page disposed mid-load (scour): fixed 190751c385",
+     "sha": "190751c385"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] The worker host overwrote the module's own image loader and cleared it on dispose (scour): fixed 3275da425b. This adds a public `imageLoader()` getter to `@weasel-js/renderer` with a `minor` changeset tagged `api`. The worker now loads through the loader it found in place for sources no page serves. When the last host disposes, it puts that loader back, but only if its own loader is still the current one.",
+     "sha": "3275da425b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] An image copy sent after the worker's release, never closed, with transfer failure uncaught (scour): fixed 12950b83fe",
+     "sha": "12950b83fe"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour147-core.canvas.renderWorker-b2",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3247,
+     "total": 3247
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7143484,
+   "minutes": 13.402633333333334
+  }
+ ]
+}
