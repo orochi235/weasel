@@ -127,6 +127,14 @@ function onceEach(): (what: string, detail: unknown) => void {
   };
 }
 
+/** Canvases whose control has gone to a worker, which no other worker can take. */
+const HANDED_OVER = new WeakSet<HTMLCanvasElement>();
+
+/** Whether `canvas` was handed to a worker, even by a start that then threw. */
+export function wasHandedOver(canvas: HTMLCanvasElement): boolean {
+  return HANDED_OVER.has(canvas);
+}
+
 /** Start painting `inputs.scene` into `canvas` from `worker`, a worker whose module calls
  *  `serveSceneRender`. The canvas is the worker's from here on: the page can no longer open a
  *  context on it or set its size attributes.
@@ -201,6 +209,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   try {
     const dpr = resolveDpr(initial.dpr);
     const offscreen = canvas.transferControlToOffscreen();
+    HANDED_OVER.add(canvas);
     post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr }, [offscreen]);
     watch();
   } catch (e) {

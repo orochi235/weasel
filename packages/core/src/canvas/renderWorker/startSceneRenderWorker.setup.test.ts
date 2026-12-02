@@ -66,4 +66,13 @@ describe('holdRenderWorker, when setup throws', () => {
     expect(() => holdRenderWorker(canvas, start, inputs)).toThrow(error);
     expect(start).toHaveBeenCalledTimes(1);
   });
+
+  it('answers null for a canvas a failed start had already handed over', () => {
+    const { inputs, worker } = setup();
+    const canvas = fakeCanvas();
+    const error = new DOMException('could not be cloned', 'DataCloneError');
+    vi.mocked(worker.postMessage).mockImplementationOnce(() => { throw error; });
+    expect(() => holdRenderWorker(canvas, () => worker, inputs)).toThrow(error);
+    expect(holdRenderWorker(canvas, () => worker, inputs)).toBeNull();
+  });
 });
