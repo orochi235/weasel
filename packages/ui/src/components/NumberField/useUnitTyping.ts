@@ -61,17 +61,20 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     if (n !== began) onChange(n);
   }, settleWhenIdle);
 
-  // The last step sent, until a render brings `value` up to it: notches arriving before then step on from it.
+  // The last step sent, until a render brings `value` up to it. A wheel's notches can arrive before that render, so
+  // they step on from it; a key or a stepper waits for it, and never runs ahead of a caller that kept its value.
   const stepped = useRef<number | null>(null);
   useEffect(() => {
     stepped.current = null;
   });
-  const from = (): number => stepStart(draft === null ? stepped.current ?? value : read(draft), value, bounds.endless);
+  const from = (carry = false): number =>
+    stepStart(draft === null ? (carry ? stepped.current : null) ?? value : read(draft), value, bounds.endless);
   /** What `key` moves each of a mixed field's values by, while no typed value stands for them all: none for Home
    *  and End, which go to a bound, or for a field with no `onOffset` to send it to. */
   const offsetStep = (key: string): number | null =>
     mixed && onOffset && (draft === null || !holds(read(draft), bounds.endless)) ? spinKey(key, 0, { step: bounds.step }) : null;
-  const spin = (key: string): boolean => {
+  /** Steps by `key`'s name; `carry` steps on from a step not yet rendered, as a wheel's notches do. */
+  const spin = (key: string, carry = false): boolean => {
     const by = disabled ? null : offsetStep(key);
     if (by !== null && onOffset) {
       idle.stop();
@@ -80,9 +83,9 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
       onOffset(by);
       return true;
     }
-    const next = disabled ? null : spinKey(key, from(), bounds);
+    const next = disabled ? null : spinKey(key, from(carry), bounds);
     if (next === null) return false;
-    const began = typing.current?.from ?? stepped.current ?? value;
+    const began = typing.current?.from ?? (carry ? stepped.current : null) ?? value;
     stepped.current = next;
     idle.stop();
     setDraft(null);
@@ -92,7 +95,8 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     return true;
   };
   /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
-  const spent = (key: string): boolean => disabled || (offsetStep(key) === null && !canSpin(key, from(), bounds));
+  const spent = (key: string, carry = false): boolean =>
+    disabled || (offsetStep(key) === null && !canSpin(key, from(carry), bounds));
 
   const type = (typed: string) => {
     setDraft(typed);

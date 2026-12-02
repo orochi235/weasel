@@ -269,8 +269,8 @@ const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
  *  step scrolls it. */
 function useWheelSteps(
   input: RefObject<HTMLInputElement | null>,
-  spin: RefObject<(key: string) => boolean>,
-  spent: RefObject<(key: string) => boolean>,
+  spin: RefObject<(key: string, carry?: boolean) => boolean>,
+  spent: RefObject<(key: string, carry?: boolean) => boolean>,
 ): void {
   useEffect(() => {
     const el = input.current;
@@ -279,13 +279,13 @@ function useWheelSteps(
     const onWheel = (e: WheelEvent) => {
       if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0 || e.ctrlKey) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
-      if (spent.current(key)) return;
+      if (spent.current(key, true)) return;
       e.preventDefault();
       const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
       if (Math.abs(travel) < WHEEL_STEP_PX) return;
       travel = 0;
-      spin.current(key);
+      spin.current(key, true);
     };
     const onBlur = () => { travel = 0; };
     el.addEventListener('wheel', onWheel, { passive: false });
