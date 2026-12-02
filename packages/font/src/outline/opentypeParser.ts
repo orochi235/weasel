@@ -92,6 +92,7 @@ function createOutlineFace(
   const faceMetrics = faceMetricsFromTables({ unitsPerEm: upem, hhea, post, os2 });
   const ascender = faceMetrics?.ascent ?? font.ascender / upem;
   if (!Number.isFinite(ascender)) throw new Error('the font states no ascent; its hhea and OS/2 tables are missing or damaged');
+  const descender = faceMetrics?.descent ?? finiteOr(-font.descender / upem, 0);
   return {
     unitsPerEm: upem,
     ascender,
@@ -102,7 +103,7 @@ function createOutlineFace(
       const advance = advanceWidthOf(font, index);
       return advance === null ? null : advance / upem;
     },
-    ...(isSfnt(sfnt) ? { embedding: () => embeddingOf(font, sfnt, ascender, faceMetrics?.descent ?? 0) } : {}),
+    ...(isSfnt(sfnt) ? { embedding: () => embeddingOf(font, sfnt, ascender, descender) } : {}),
     kernOf(left: number, right: number): number {
       const l = font.charToGlyphIndex(String.fromCodePoint(left));
       const r = font.charToGlyphIndex(String.fromCodePoint(right));
@@ -185,7 +186,8 @@ function outlinesEmbeddable(os2: EmbedTables['os2']): boolean {
   return (os2?.version ?? 0) < 3 && (fsType & LOOSER_THAN_RESTRICTED) !== 0;
 }
 
-/** `ascent` and `descent` are the face's in ems, for a font whose `hhea` states none. */
+/** `ascent` and `descent` are the face's in ems, `descent` positive below the baseline: the embedding states the
+ *  vertical metrics the face sets text by. */
 function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent: number, descent: number): FaceEmbedding {
   // Typed `any` by the 1.x typings; read through the narrow shape instead.
   const t = font.tables as EmbedTables;
@@ -199,9 +201,9 @@ function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent
       return font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
     },
     advanceOfGlyph: (gid) => advanceWidthOf(font, gid) ?? 0,
-    ascent: finiteOr(font.ascender, ascent * font.unitsPerEm),
-    descent: finiteOr(font.descender, -descent * font.unitsPerEm),
-    capHeight: t.os2?.sCapHeight || finiteOr(font.ascender, ascent * font.unitsPerEm),
+    ascent: ascent * font.unitsPerEm,
+    descent: -descent * font.unitsPerEm,
+    capHeight: t.os2?.sCapHeight || ascent * font.unitsPerEm,
     italicAngle: t.post?.italicAngle ?? 0,
     bbox: [t.head?.xMin ?? 0, t.head?.yMin ?? 0, t.head?.xMax ?? 0, t.head?.yMax ?? 0],
   };
