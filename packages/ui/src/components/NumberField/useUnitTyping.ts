@@ -38,11 +38,13 @@ function stepStart(typed: number, value: number, endless: Endless | undefined): 
  * The text a person is typing into a number field, from first keystroke to commit: the draft, what each
  * keystroke sends to `onInput`, what blur, Enter, Escape, and a pause commit, and the steps an arrow takes.
  */
-export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, callbacks }: {
+export function useUnitTyping({ value, read, bounds, disabled, mixed = false, settleWhenIdle, callbacks }: {
   value: number;
   read: (typed: string) => number;
   bounds: Bounds;
   disabled: boolean;
+  /** The field stands for several values: with `onOffset`, a relative step moves each by its own amount. */
+  mixed?: boolean;
   settleWhenIdle?: boolean;
   callbacks: TypingCallbacks;
 }) {
@@ -64,7 +66,19 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
     stepped.current = null;
   });
   const from = (): number => stepStart(draft === null ? stepped.current ?? value : read(draft), value, bounds.endless);
+  /** What `key` moves each of a mixed field's values by, while no typed value stands for them all: none for Home
+   *  and End, which go to a bound, or for a field with no `onOffset` to send it to. */
+  const offsetStep = (key: string): number | null =>
+    mixed && onOffset && (draft === null || !holds(read(draft), bounds.endless)) ? spinKey(key, 0, { step: bounds.step }) : null;
   const spin = (key: string): boolean => {
+    const by = disabled ? null : offsetStep(key);
+    if (by !== null && onOffset) {
+      idle.stop();
+      setDraft(null);
+      typing.current = null;
+      onOffset(by);
+      return true;
+    }
     const next = disabled ? null : spinKey(key, from(), bounds);
     if (next === null) return false;
     const began = typing.current?.from ?? stepped.current ?? value;
@@ -77,7 +91,7 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
     return true;
   };
   /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
-  const spent = (key: string): boolean => disabled || !canSpin(key, from(), bounds);
+  const spent = (key: string): boolean => disabled || (offsetStep(key) === null && !canSpin(key, from(), bounds));
 
   const type = (typed: string) => {
     setDraft(typed);

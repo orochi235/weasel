@@ -186,6 +186,7 @@ function UnitFieldBody({
     read: reader(accepts, display, locale.locale),
     bounds: { step, min: minValue, max: maxValue, endless },
     disabled,
+    mixed,
     settleWhenIdle,
     callbacks: { onChange, onInput, onCancel, onOffset, onClear },
   });
