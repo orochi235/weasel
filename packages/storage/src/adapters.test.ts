@@ -183,6 +183,25 @@ describe('urlHashAdapter', () => {
     expect(window.location.href.endsWith('#')).toBe(false);
   });
 
+  it('reports no change, and keeps its records, when the fragment turns to an anchor', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('p:a', 1);
+    const heard: unknown[] = [];
+    const stop = urlHashAdapter.subscribe!('p:', (changes) => heard.push(...changes));
+    window.history.replaceState(null, '', '#section');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(heard).toEqual([]);
+    await urlHashAdapter.set('p:b', 2);
+    expect(await urlHashAdapter.list('p:')).toEqual([
+      ['p:a', 1],
+      ['p:b', 2],
+    ]);
+    window.history.replaceState(null, '', '#section');
+    await urlHashAdapter.delete('p:a');
+    expect(await urlHashAdapter.list('p:')).toEqual([['p:b', 2]]);
+    stop();
+  });
+
   it('keeps the history state a router left', async () => {
     window.history.replaceState({ route: 'lab' }, '', '#');
     await urlHashAdapter.set('k', 1);
