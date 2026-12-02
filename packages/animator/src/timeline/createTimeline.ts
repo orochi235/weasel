@@ -63,7 +63,7 @@ export function createTimeline(
     const parked = rate === 0 && (pos.onSeam() || pos.atEnd(false));
     if (!parked) pos.advance(virtualNow, crossings.wrapped);
 
-    const finished = pos.atEnd(false) && !parked;
+    const finished = rate >= 0 && pos.atEnd(false) && !parked;
     const rewound = rate < 0 && pos.atEnd(true);
     pos.clamp();
 
@@ -78,7 +78,7 @@ export function createTimeline(
     if ((finished || rewound) && !done && !sought) { done = true; opts.onDone?.(); playbackChanged(); }
     // Re-read: `onDone` may have seeked back or extended the duration, and
     // retiring the entry would strand the replay its own handler just started.
-    if (sought || (rewound ? pos.time() > 0 : pos.time() < pos.duration()) || parked) return false;
+    if (sought || (rate < 0 ? !pos.atEnd(true) : pos.time() < pos.duration()) || parked) return false;
     entry.retire();
     sampler.release();
     return true;
