@@ -279,3 +279,31 @@ describe('useClockLoop and a clock whose sync throws', () => {
     expect(fine.clock.elapsed).toBe(32);
   });
 });
+
+describe('useClockLoop and a target replaced while the loop sleeps', () => {
+  it('finds the new element and runs the clock again once it is in view', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const frames = makeFrames();
+      const registry = createClockRegistry();
+      let el = makeEl();
+      const handle = createClock({ rate: 1 });
+      const { clock } = handle;
+      registry.register('t1', handle, () => el);
+      mount(registry, frames);
+      frames.flushAt(0);
+      setIntersecting(el, false);
+      frames.flushAt(16);
+      const asleep = frames.requestFrame.mock.calls.length;
+      el = makeEl();
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(frames.requestFrame.mock.calls.length).toBe(asleep + 1);
+      frames.flushAt(32);
+      frames.flushAt(48);
+      expect(clock.elapsed).toBe(16);
+      expect(observedBy()).toContain(el);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
