@@ -133,8 +133,8 @@ describe('a handed-off spring retargeted from its own onDone', () => {
     let a!: PhysicsHandle<{ x: number }>;
     let b!: PhysicsHandle<{ x: number }>;
     act(() => {
-      a = animator.spring({ target: e.target, to: { x: 100 }, compositor: 'auto', onDone: () => { a.setTarget({ x: 200 }); } });
-      b = animator.spring({ target: p, to: { x: 100 }, compositor: 'off', onDone: () => { b.setTarget({ x: 200 }); } });
+      a = animator.physics({ target: e.target, to: { x: 100 }, compositor: 'auto', onDone: () => { a.setTarget({ x: 200 }); } });
+      b = animator.physics({ target: p, to: { x: 100 }, compositor: 'off', onDone: () => { b.setTarget({ x: 200 }); } });
     });
     step(0);
     for (let i = 0; i < 400 && animator.isActive(); i++) step(16);
@@ -149,7 +149,7 @@ describe('a handed-off spring taken back while it plays backward', () => {
     const { animator, step, timeline } = setup();
     const e = element(timeline);
     let a!: PhysicsHandle<{ x: number }>;
-    act(() => { a = animator.spring({ target: e.target, to: { x: 100 }, preset: 'gentle', compositor: 'auto' }); });
+    act(() => { a = animator.physics({ target: e.target, to: { x: 100 }, preset: 'gentle', compositor: 'auto' }); });
     step(0);
     for (let i = 0; i < 10; i++) step(16);
     act(() => { a.setTimeScale(-1); });
