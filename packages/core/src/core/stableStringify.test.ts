@@ -12,9 +12,23 @@ describe('stableStringify', () => {
     expect(stableStringify([2, 1])).not.toBe(stableStringify([1, 2]));
   });
 
-  it('writes what JSON writes for dates, undefined and functions', () => {
-    const value = { d: new Date(0), u: undefined, f: () => 1, list: [undefined, 1] };
-    expect(stableStringify(value)).toBe(JSON.stringify({ d: new Date(0), list: [undefined, 1] }));
+  it('writes what JSON writes for dates, and leaves out undefined and function members', () => {
+    const value = { d: new Date(0), u: undefined, f: () => 1, list: [1] };
+    expect(stableStringify(value)).toBe(JSON.stringify({ d: new Date(0), list: [1] }));
+  });
+
+  it('tells an undefined, a function or a symbol in an array from null', () => {
+    expect(stableStringify([undefined])).not.toBe(stableStringify([null]));
+    expect(stableStringify([() => 1, Symbol('s'), undefined])).toBe('[{"$type":"undefined"},{"$type":"undefined"},{"$type":"undefined"}]');
+  });
+
+  it('writes a Map or a Set by its contents, in any insertion order', () => {
+    expect(stableStringify(new Map([['a', 1]]))).not.toBe(stableStringify(new Map()));
+    expect(stableStringify(new Set([1]))).not.toBe(stableStringify(new Set([2])));
+    expect(stableStringify(new Map())).not.toBe(stableStringify(new Set()));
+    expect(stableStringify(new Map<string, unknown>([['b', { y: 1, x: 2 }], ['a', 1]]))).toBe(stableStringify(new Map<string, unknown>([['a', 1], ['b', { x: 2, y: 1 }]])));
+    expect(stableStringify(new Map([['a', 1]]))).toBe('{"$type":"Map","size":1,"entries":[["a",1]]}');
+    expect(stableStringify(new Set([2, 1]))).toBe(stableStringify(new Set([1, 2])));
   });
 
   it('tells NaN, each infinity, and null apart', () => {

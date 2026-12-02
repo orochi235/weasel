@@ -4669,3 +4669,9 @@ Calls the lanes made without a ruling:
   the alternative; that leaves a draw with no visible result holding an undo entry.
 - 2026-12-02 (the fixer's call): a scene-less insert hands a behavior's ops to `applyOps` (tracked, `transient`
   ignored, since there is no scene to apply untracked into), and with no `applyOps` warns and commits nothing.
+
+## Audit scour fix 149 (2026-12-02): core's stream and selection
+
+- 2026-12-02 (the fixer's call): `streamScene` adds a cell's nodes and removes a dropped cell's with the lock guard
+  lifted, since loading and unloading are not the user's edits. A locked layer still streams; keeping every locked
+  streamed node for good (adopting it) was the alternative, and it grows the scene with every locked cell the view passes.

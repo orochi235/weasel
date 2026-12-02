@@ -74,8 +74,11 @@ export function streamScene<TData, TLayer extends string, TPose>(
   // What each streamed node sits under or derives from, as its spec named it: undoing the removal of an
   // adopted node restores it there, so those have to stay too.
   const holders = new Map<NodeId, NodeId[]>();
+  // The cell each streamed node belongs to, as the list of ids its load answered.
+  const owner = new Map<NodeId, NodeId[]>();
   const adopt = (id: NodeId) => {
     if (!streamed.delete(id)) return;
+    owner.delete(id);
     adopted.add(id);
     const up = holders.get(id);
     holders.delete(id);
@@ -89,28 +92,47 @@ export function streamScene<TData, TLayer extends string, TPose>(
     scheme, level: 0, maxConcurrent: opts.maxConcurrent ?? 4, maxHeld: opts.maxCells ?? 64,
     load: async (k, signal) => {
       const specs = await source.load(cellOf(k), signal);
-      if (signal.aborted) return [];
+      // A source honoring `signal` may answer only part of the cell: fail, so a cell wanted again loads afresh.
+      signal.throwIfAborted();
       const fresh = specs.filter((spec) => spec.id === undefined || (!adopted.has(spec.id) && scene.get(spec.id) === undefined));
-      const ids = scene.untracked(() => fresh.map((spec) => scene.add(spec)));
+      // The stream's edits are not the user's: a lock keeps neither a cell's nodes out nor its dropped ones in.
+      const ids = scene.untracked(() => scene.unlocked(() => fresh.map((spec) => scene.add(spec))));
       fresh.forEach((spec, i) => {
         streamed.add(ids[i]!);
+        owner.set(ids[i]!, ids);
         const up = [...(spec.parent ? [spec.parent] : []), ...(Array.isArray(spec.dependsOn) ? spec.dependsOn : [])];
         if (up.length > 0) holders.set(ids[i]!, up);
       });
       return ids;
     },
     release: (_k, ids) => {
-      const live = ids.filter((id) => streamed.has(id) && scene.get(id) !== undefined);
+      const live = ids.filter((id) => streamed.has(id) && owner.get(id) === ids && scene.get(id) !== undefined);
       // Removing a node takes its subtree and dependents: one that would take a node the stream does not
-      // own (adopted, or the document's own) is the document's now too.
-      const kept = new Set(live.filter((id) => scene.removalClosure([id]).some((n) => !streamed.has(n))));
-      for (const id of kept) adopt(id);
+      // own (adopted, or the document's own) is the document's now too, and one that would take a node
+      // of a cell still held moves to that cell.
+      const kept = new Set<NodeId>();
+      for (const id of live) {
+        const taken = scene.removalClosure([id]);
+        if (taken.some((n) => !streamed.has(n))) {
+          adopt(id);
+          kept.add(id);
+          continue;
+        }
+        const heir = taken.map((n) => owner.get(n)).find((cell) => cell !== undefined && cell !== ids);
+        if (heir) {
+          heir.push(id);
+          owner.set(id, heir);
+          kept.add(id);
+        }
+      }
       for (const id of ids) {
+        if (owner.get(id) !== ids) continue;
         streamed.delete(id);
         holders.delete(id);
+        owner.delete(id);
       }
       const drop = live.filter((id) => !kept.has(id));
-      if (drop.length > 0) scene.untracked(() => scene.removeMany(drop));
+      if (drop.length > 0) scene.untracked(() => scene.unlocked(() => scene.removeMany(drop)));
     },
     ...(opts.onError ? { onError: (k: PlaneTileKey, e: unknown) => opts.onError!(cellOf(k), e) } : {}),
   });
