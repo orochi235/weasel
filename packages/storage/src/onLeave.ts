@@ -13,16 +13,18 @@ export interface OnLeaveOptions {
 export function onLeave(fn: () => void, options: OnLeaveOptions = {}): () => void {
   if (typeof window === 'undefined') return () => {};
   const capture = options.capture === true;
+  // A closure of its own, so two registrations of one `fn` each hold a listener and each stop removes only its own.
+  const onPageHide = (): void => fn();
   const onVisibility = (): void => {
     if (document.visibilityState === 'hidden') fn();
   };
   // Captured on the window, it runs before any listener on the document; uncaptured, on the document, it hears an
   // event dispatched there that does not bubble.
   const hears: EventTarget = capture ? window : document;
-  window.addEventListener('pagehide', fn, capture);
+  window.addEventListener('pagehide', onPageHide, capture);
   hears.addEventListener('visibilitychange', onVisibility, capture);
   return () => {
-    window.removeEventListener('pagehide', fn, capture);
+    window.removeEventListener('pagehide', onPageHide, capture);
     hears.removeEventListener('visibilitychange', onVisibility, capture);
   };
 }
