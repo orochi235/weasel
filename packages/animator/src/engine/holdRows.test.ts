@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { createHostedAnimator } from '../createHostedAnimator';
+import { createTargetTable } from '../targetTable';
+
+function hosted() {
+  let now = 0;
+  const h = createHostedAnimator({ now: () => now, requestFrame: () => {} });
+  return { animator: h.animator, tick: (t: number) => { now = t; h.tick(t); } };
+}
+
+describe('a rows hold', () => {
+  it('shows only the hold left on a row once another is released without commit', () => {
+    const a = hosted();
+    const table = createTargetTable({ axes: 1, set: () => {} });
+    for (let r = 0; r < 2; r++) table.add([0]);
+    const under = a.animator.holdRows({ table, cancelKey: 'under' });
+    under.values.set([10, 10]);
+    under.touch();
+    const top = a.animator.holdRows({ table, cancelKey: 'top' });
+    top.values.set([20, 20]);
+    top.touch();
+    a.tick(16);
+    expect(table.target(0).read()).toEqual([15]);
+    top.release({ commit: false });
+    a.tick(32);
+    expect(table.target(0).read()).toEqual([10]);
+    expect(table.target(1).read()).toEqual([10]);
+  });
+});

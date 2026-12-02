@@ -39,9 +39,14 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
     if (!h) return;
     held.delete(row);
     h.s.parts.delete(h.part);
-    leaveHold(ctx, h.s, layer, covers, commit);
-    // Read apart once, as the pass no longer shows it.
-    rows.mark(row);
+    try {
+      leaveHold(ctx, h.s, layer, covers, commit);
+    } finally {
+      // A hold left on the row folds again without this one's share.
+      if (store.count[row]! > 0) store.refold(row);
+      // Read apart once, as the pass no longer shows it.
+      rows.mark(row);
+    }
   };
   const touch = (): void => {
     for (const row of held.keys()) store.refold(row);
