@@ -125,6 +125,15 @@ describe('constrainPathEdit', () => {
     expect(a.outHandle).toEqual(pathToAnchors(edit.path).anchors[0][1].outHandle);
   });
 
+  it('returns the path itself when the solve moves nothing, even where a handle\'s offset rounds', () => {
+    // 21995.013671875 + (h - 21995.013671875) does not round back to h.
+    const h = 0.000009346417755295988;
+    const path = new PathBuilder().moveTo(0, 0).curveTo(10, 10, h, 10, 21995.013671875, 0).build() as PolygonPath;
+    const r = solvePathConstraints(path, [{ kind: 'horizontal', segment: [0, 1] }]);
+    expect(r.converged).toBe(true);
+    expect(r.path).toBe(path);
+  });
+
   it('drops every constraint when the anchors renumber and nothing says how', () => {
     const before = square();
     const after = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]) as PolygonPath;

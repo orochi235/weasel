@@ -55,14 +55,22 @@ export function pack(points: readonly ConstraintPoint[], at: (i: number) => Cons
   return x;
 }
 
-/** The points `x` holds, each with the handles its counterpart in `like` has. */
+/**
+ * The points `x` holds, each with the handles its counterpart in `like` has.
+ * A handle whose anchor and offset `x` leaves as `pack` wrote them comes back
+ * exactly, though the offset's round trip need not.
+ */
 export function unpack(x: Float64Array, like: readonly ConstraintPoint[]): ConstraintPoint[] {
   const n = like.length;
+  const coordinate = (anchor: number, offset: number, was: number, wasAnchor: number) =>
+    (anchor === wasAnchor && offset === was - wasAnchor ? was : anchor + offset);
+  const handle = (p: ConstraintPoint, h: { x: number; y: number }, out: ConstraintPoint, at: number) =>
+    ({ x: coordinate(out.x, x[at], h.x, p.x), y: coordinate(out.y, x[at + 1], h.y, p.y) });
   return like.map((p, i) => {
     const out: ConstraintPoint = { x: x[2 * i], y: x[2 * i + 1] };
     const h = handleAt(n, i);
-    if (p.inHandle) out.inHandle = { x: out.x + x[h], y: out.y + x[h + 1] };
-    if (p.outHandle) out.outHandle = { x: out.x + x[h + 2], y: out.y + x[h + 3] };
+    if (p.inHandle) out.inHandle = handle(p, p.inHandle, out, h);
+    if (p.outHandle) out.outHandle = handle(p, p.outHandle, out, h + 2);
     return out;
   });
 }
