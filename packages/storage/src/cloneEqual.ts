@@ -1,3 +1,5 @@
+import { getOwn } from '@weasel-js/registry';
+
 /** Whether `b` is what a structured clone of `a` could read back as: arrays and objects by their own keys, a `Map`
  *  or `Set` by its entries in order, a `Date` by its time, a buffer or typed array by its bytes, a `RegExp` by its
  *  source and flags, a boxed primitive by its value, an `Error` by its name, message, and cause, and a `Blob` or
@@ -62,7 +64,7 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
       const other = b as Record<string, unknown>;
       return (
         keys.length === Object.keys(b).length &&
-        keys.every((k) => Object.hasOwn(b, k) && eq((a as Record<string, unknown>)[k], other[k]))
+        keys.every((k) => Object.hasOwn(b, k) && eq((a as Record<string, unknown>)[k], getOwn(other, k)))
       );
     }
   }
