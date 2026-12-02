@@ -4626,3 +4626,9 @@ Calls the lanes made without a ruling:
 - 2026-12-01 (the fixer's call): an Add Pin click on text whose face is still loading does nothing and warns through
   `notices`, rather than waiting for the face or pinning only the selected paths. The click starts the face's load, so
   the next click converts the text.
+## Audit scour fix 139 (2026-12-02): clock
+
+- 2026-12-02 (the fixer's call): a clock declared `seekable: false` keeps its `elapsed` through a `declare`, an
+  `override`, and a `duration` or `loop` write, clamped to the run, so only a run that now ends before it moves it
+  back. A seekable clock still keeps its pass and the time shown within it. Refusing such a change on a clock that
+  is not seekable was the alternative; a lab's config edit redeclares a running clock, so a throw would land there.

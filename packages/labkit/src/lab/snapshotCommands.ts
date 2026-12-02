@@ -43,7 +43,7 @@ export function snapshotCommands(
         const spec = declaredClock(instrument, trial.config);
         current.updateTrialClock(
           trialId,
-          clockPosition(handle.clock, spec?.duration, spec?.origin),
+          clockPosition(handle.clock, spec?.duration, spec?.origin, spec?.loop),
         );
       }
       store.getState().saveSnapshot(trialId, name ?? fallback);

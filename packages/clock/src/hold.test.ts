@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createClock } from './clock';
+import { clockPosition, createClock } from './clock';
 import { holdAt, holdPosition, shownInPass } from './hold';
 
 describe('holdAt', () => {
@@ -240,5 +240,46 @@ describe('pending', () => {
     expect(position.pending()).toBeNull();
     const before = createClock({ duration: 1000, origin: 100 });
     expect(holdPosition(before, { elapsed: 50, origin: 0 }).pending()).toBe(-50);
+  });
+});
+
+describe('holdPosition after the declared duration changed', () => {
+  it('keeps the pass and shown time a record made at the declared duration stood in', () => {
+    const before = createClock({ duration: 1000, loop: true });
+    before.clock.seek(2500);
+    const at = clockPosition(before.clock, 1000, 0, true);
+    expect(at.duration).toBeUndefined();
+    const after = createClock({ duration: 2000, loop: true });
+    holdPosition(after, at);
+    expect(after.clock.pass).toBe(2);
+    expect(after.clock.elapsed).toBe(4500);
+  });
+});
+
+describe('holdPosition far out', () => {
+  it('stands a time that rounds onto its pass line at that pass end, as placeIn does', () => {
+    const pass = 9_007_199_254_741;
+    const h = createClock({ duration: 1000, loop: true, origin: -1.5 });
+    holdPosition(h, { elapsed: pass * 1000 + 998, duration: 1000, origin: 0 });
+    expect(h.clock.pass).toBe(pass);
+    expect(h.clock.phase).toBe(1);
+  });
+});
+
+describe('shownInPass far out', () => {
+  it('keeps a fractional origin on an elapsed too large to hold it', () => {
+    expect(shownInPass({ origin: 0.5, elapsed: 1e17, duration: 1000, pass: 1e14 })).toBe(0.5);
+  });
+});
+
+describe('a hold and a seek across its pass line', () => {
+  it('lets go when someone else moves the clock to the other side of the line it holds', () => {
+    const h = createClock({ duration: 1000, loop: true });
+    const hold = holdAt(h, 1000);
+    expect([h.clock.pass, h.clock.phase]).toEqual([0, 1]);
+    h.clock.seek(1000, 'start');
+    h.clock.duration = 2000;
+    expect(h.clock.elapsed).toBe(2000);
+    expect(hold.pending()).toBeNull();
   });
 });

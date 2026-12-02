@@ -259,3 +259,51 @@ describe('useClockLoop and a shadowed registration', () => {
     expect(a.clock.elapsed).toBe(32);
   });
 });
+
+describe('useClockLoop and a clock whose sync throws', () => {
+  it('syncs the other clocks and keeps the loop running, then rethrows', () => {
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    const broken = createClock({ rate: 1 });
+    const fine = createClock({ rate: 1 });
+    registry.register('broken', broken);
+    registry.register('fine', fine);
+    mount(registry, frames);
+    frames.flushAt(0);
+    vi.spyOn(broken.clock, 'sync').mockImplementation(() => {
+      throw new Error('a mix past its tape');
+    });
+    expect(() => frames.flushAt(16)).toThrow('a mix past its tape');
+    expect(fine.clock.elapsed).toBe(16);
+    expect(() => frames.flushAt(32)).toThrow('a mix past its tape');
+    expect(fine.clock.elapsed).toBe(32);
+  });
+});
+
+describe('useClockLoop and a target replaced while the loop sleeps', () => {
+  it('finds the new element and runs the clock again once it is in view', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const frames = makeFrames();
+      const registry = createClockRegistry();
+      let el = makeEl();
+      const handle = createClock({ rate: 1 });
+      const { clock } = handle;
+      registry.register('t1', handle, () => el);
+      mount(registry, frames);
+      frames.flushAt(0);
+      setIntersecting(el, false);
+      frames.flushAt(16);
+      const asleep = frames.requestFrame.mock.calls.length;
+      el = makeEl();
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(frames.requestFrame.mock.calls.length).toBe(asleep + 1);
+      frames.flushAt(32);
+      frames.flushAt(48);
+      expect(clock.elapsed).toBe(16);
+      expect(observedBy()).toContain(el);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

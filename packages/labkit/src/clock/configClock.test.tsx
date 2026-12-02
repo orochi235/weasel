@@ -122,7 +122,11 @@ describe('a clock declared from config', () => {
       clock.sync(600);
     });
     act(() => void window.dispatchEvent(new Event('pagehide')));
-    expect(store?.getState().trials[0]?.clock).toEqual({ elapsed: clock.elapsed, rate: 1 });
+    expect(store?.getState().trials[0]?.clock).toEqual({
+      elapsed: clock.elapsed,
+      rate: 1,
+      measured: clock.duration,
+    });
     expect(clock.elapsed).toBeGreaterThan(0);
   });
 
