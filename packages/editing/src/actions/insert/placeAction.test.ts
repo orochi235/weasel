@@ -54,6 +54,14 @@ describe('placeAction', () => {
     expect(insert.calls[0].extras).toEqual({ kind: 'sticky', originMode: 'center', padding: 4 });
   });
 
+  it('places no pencil stroke without samples, and keeps the selection', () => {
+    const insert = makeInsertDep();
+    const operands = makeSelection(['a']);
+    click({ kind: 'pencil', size: { width: 40, height: 20 } }, { insert, operands });
+    expect(insert.calls).toHaveLength(0);
+    expect(operands.get()).toEqual(['a']);
+  });
+
   it('places nothing for an infinite size, asked or from minSize', () => {
     const insert = makeInsertDep();
     click({ kind: 'sticky', size: { width: Infinity, height: 20 } }, { insert });

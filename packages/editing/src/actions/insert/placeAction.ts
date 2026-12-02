@@ -1,7 +1,7 @@
 import { defineAction, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
 import { inPlane, insertLayer, insertParent, minSizeOf } from '@weasel-js/core';
-import { insertShape } from './shape';
+import { insertShape, isCommittableExtent } from './shape';
 import { clearedSelection, restoreSelection } from './session';
 import type {} from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
@@ -81,6 +81,7 @@ export const placeAction: Action = inPlane(defineAction({
           (p) => (p === at ? landing : undefined),
           { x, y },
         );
+        if (!isCommittableExtent(bounds, extras)) return;
         committed = dep.commit(bounds, extras, ends, clearedSelection(prior)) !== null;
       } finally {
         if (!committed) restoreSelection({ priorSelection: prior, selection: deps.operands });

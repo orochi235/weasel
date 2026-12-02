@@ -129,7 +129,7 @@ function endLandings(start: unknown, end: unknown): InsertEnds['landings'] | und
 /** Whether a drag produced enough extent to be worth committing. The test
  *  is kind-aware because "zero size" isn't one shape:
  *   - pencil: a sample trail can be meaningful even when start ≈ end
- *     (a closed loop), so no guard at all.
+ *     (a closed loop), so only a trail with no samples is degenerate.
  *   - line: has no area by construction. An axis-aligned line has a
  *     zero-height (or zero-width) AABB and is perfectly valid — only
  *     a zero-LENGTH drag is degenerate. (Shift-constrain makes
@@ -139,7 +139,7 @@ function endLandings(start: unknown, end: unknown): InsertEnds['landings'] | und
  *     (`insertPreviewExtent`): a from-center polygon's is its radius, not the box. */
 export function isCommittableExtent(bounds: Rect, extras: InsertExtras): boolean {
   const kind = extras.kind;
-  if (kind === 'pencil') return true;
+  if (kind === 'pencil') return extras.samples.length > 0;
   if (kind === 'line') return bounds.width !== 0 || bounds.height !== 0;
   const { width, height } = insertPreviewExtent({ shape: kind, bounds, extras }).bounds;
   return width !== 0 && height !== 0;
