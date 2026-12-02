@@ -2,7 +2,7 @@ import type { Action, DragSample, InvocationCtx, OngoingOverlay } from '@weasel-
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
 import { shapeKindInfo, runBehaviorSettled, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf, finiteFrame } from '@weasel-js/core';
-import { SNAP_ROLE_MODS, SNAP_ROLES } from '@weasel-js/core/engine';
+import { SNAP_ROLE_MODS, SNAP_ROLES, poseDescriptorOf } from '@weasel-js/core/engine';
 import { cancelInsert, commitInsert } from './commit';
 import { carryStart, nextFrame } from './frame';
 import type { InsertLiveGesture } from './live';
@@ -47,7 +47,7 @@ export const insertAction: Action = inPlane(defineAction({
   group: INSERT_GROUP,
   eligible: { capability: 'creates-shapes' },
   modifierRoles: SNAP_ROLES,
-  requires: ['insert', 'insertLive', 'insertInto', 'canDropInto', 'operands', 'snap', 'scene', 'applyOps', 'view', 'kitSettings'],
+  requires: ['insert', 'insertLive', 'insertInto', 'canDropInto', 'operands', 'snap', 'scene', 'applyOps', 'view', 'kitSettings', 'poseDescriptor'],
   params: insertParams,
   invoker: {
     timing: 'ongoing',
@@ -96,7 +96,9 @@ export const insertAction: Action = inPlane(defineAction({
             resolved, frame, frame.points, gesture.userRotation, session.snap.landingAt, session.place.site,
           );
           const copies = copiesNow();
-          const lands = scene && insertLanding(scene, session.dep, bounds, extras, ends, session.place.parent);
+          const lands = scene && insertLanding(
+            scene, session.dep, bounds, extras, ends, session.place.parent, poseDescriptorOf(ctx.deps.poseDescriptor),
+          );
           return {
             kind: 'insertPreview',
             shape: extras.kind,
