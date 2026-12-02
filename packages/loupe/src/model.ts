@@ -173,10 +173,8 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     return true;
   };
 
-  const unsubscribeFrame = surface.subscribeFrame?.(() => {
-    if (disposed || dead()) return;
-    if (aimUnsampled && sampleColor()) aimUnsampled = false;
-  });
+  let unsubscribeFrame: (() => void) | undefined;
+  const framed = !!surface.subscribeFrame;
 
   const teardown = () => {
     if (disposed) return;
@@ -184,6 +182,13 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     unsubscribeFrame?.();
     opts.onDispose?.();
   };
+
+  unsubscribeFrame = surface.subscribeFrame?.(() => {
+    if (disposed || dead()) return;
+    if (aimUnsampled && sampleColor()) aimUnsampled = false;
+  });
+  // A surface may call back while subscribing, and that call can find the lens gone.
+  if (disposed) unsubscribeFrame?.();
 
   // A lens can be taken away by whatever owns it, without coming back through
   // `dispose`. Every entry point follows it down rather than keep working for a
@@ -196,7 +201,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
   /** The aim moved: sample it, now or on the frame that shows it. */
   const aimed = () => {
-    aimUnsampled = !!unsubscribeFrame || !sampleColor();
+    aimUnsampled = framed || !sampleColor();
     surface.changed();
   };
   const refuses = (p: LoupePoint) => disposed || dead() || blind(surface, p);

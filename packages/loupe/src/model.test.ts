@@ -352,3 +352,17 @@ describe('loupe model: a surface that answers later', () => {
     expect(then).toHaveBeenCalledWith(undefined, expect.any(Function));
   });
 });
+
+describe('loupe model: a lens taken away or out of sight', () => {
+  it('tears down, rather than throwing, on a surface that calls back while subscribing and finds the lens gone', () => {
+    const onDispose = vi.fn();
+    const unsubscribe = vi.fn();
+    const { surface } = stubSurface({
+      gone: () => true,
+      subscribeFrame: (fn) => { fn(); return unsubscribe; },
+    });
+    expect(() => createLoupeModel({ surface, onDispose })).not.toThrow();
+    expect(onDispose).toHaveBeenCalledTimes(1);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});
