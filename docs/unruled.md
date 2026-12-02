@@ -4223,6 +4223,11 @@ Calls the lanes made without a ruling:
 - 2026-11-23 (the fixer's call): the loupe model's `holdPin` takes the pin even over a point `pinAt` refuses (one the
   lens covers, or any while it is hidden), so a pin put back after a canceled gesture is never lost; it samples the
   aim only once the aim can be seen. Refusing such a pin, as `pinAt` does, was the alternative.
+## Scour fix 141 (2026-12-02): loupe
+
+- 2026-12-02 (the fixer's call): the loupe model's `pick` answers `null` and reports nothing while the lens is hidden,
+  with or without a point, as `resample` ignores a hidden lens. Sampling `p` itself, as `sourceAt` answers for a
+  hidden lens, was the alternative.
 ## Audit round seventy-nine (2026-11-23): renderer, part two
 
 - 2026-11-23 (the fixer's call): a paint kind declaring a program id that a kind of another id, registered and not yet

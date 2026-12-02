@@ -108,8 +108,8 @@ export interface LoupeModel {
    *  pin put back is never lost, but samples its color only once the lens is shown and does not cover it. */
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
-   *  `onPick`. Omit `p` to pick at the aim point. `null` where the point sampled
-   *  stands under the lens. Leaves the aim, and `color`, alone. */
+   *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
+   *  and where the point sampled stands under the lens. Leaves the aim, and `color`, alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
    *  point the lens magnifies there where it does, and `null` where that point stands under the lens too. An
@@ -252,7 +252,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     },
 
     pick(p) {
-      if (disposed || dead()) return null;
+      if (disposed || dead() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
       if (p) at = throughLens(surface, p, at, factor);
       else if (surface.covers(at)) at = null;

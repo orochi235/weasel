@@ -375,4 +375,15 @@ describe('loupe model: a lens taken away or out of sight', () => {
     expect(loupe.sourceAt({ x: 70, y: 50 })).toEqual({ x: 70, y: 50 });
     expect(onDispose).toHaveBeenCalledTimes(1);
   });
+
+  it('picks nothing while the lens is hidden, as sourceAt treats it as absent', () => {
+    const onPick = vi.fn();
+    const sample = vi.fn(() => '#010203');
+    const { surface } = stubSurface({ sample, hidden: () => true });
+    const loupe = createLoupeModel({ surface, onPick });
+    expect(loupe.pick({ x: 70, y: 50 })).toBeNull();
+    expect(loupe.pick()).toBeNull();
+    expect(sample).not.toHaveBeenCalled();
+    expect(onPick).not.toHaveBeenCalled();
+  });
 });
