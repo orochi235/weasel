@@ -77,3 +77,20 @@ describe('insert: the bounds a behavior is handed', () => {
     expect(seen.at(-1)).toEqual({ x: 10, y: 10, width: 20, height: 20 });
   });
 });
+
+describe('insert: a behavior whose onStart throws', () => {
+  it('cancels and settles the behaviors that had started, and rethrows', () => {
+    const s = scope();
+    const calls: string[] = [];
+    const first: InsertBehavior<unknown> = {
+      onStart: () => { calls.push('start'); },
+      onCancel: () => { calls.push('cancel'); },
+      onSettled: (_g, committed) => { calls.push(`settled ${committed}`); },
+    };
+    const second: InsertBehavior<unknown> = { onStart: () => { throw new Error('boom'); } };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const invoker = insertAction.invoker;
+    expect(() => invoker.start(s.ctx(0, 0), { params: { kind: 'rect' }, behaviors: [first, second] })).toThrow('boom');
+    expect(calls).toEqual(['start', 'cancel', 'settled false']);
+  });
+});
