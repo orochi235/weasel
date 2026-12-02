@@ -7,7 +7,8 @@ const IconRegistryContext = createContext<IconRegistry | null>(null);
 export interface IconRegistryProviderProps {
   /** Tables to register: `virtual:weasel-icons`'s default export, or tables imported by hand. A new value replaces the tables the last one registered. */
   icons?: IconTable | readonly IconTable[];
-  /** Variants a component may ask for by name, as dynamic imports: `{ all: () => import('virtual:weasel-icons/all') }`. A new value replaces the last, and a variant it no longer names drops the tables it loaded. */
+  /** Variants a component may ask for by name, as dynamic imports: `{ all: () => import('virtual:weasel-icons/all') }`. A new value replaces the last, and a variant it no longer names drops the tables it loaded.
+   * Keep it stable, as a module constant: a loader of another identity reopens a failed variant, and is kept for no run by a loaded or loading one. */
   variants?: Readonly<Record<string, IconVariantLoader>>;
   children: ReactNode;
 }
