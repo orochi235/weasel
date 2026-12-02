@@ -1,4 +1,4 @@
-import { type FocusEventHandler, type ReactNode, type Ref, type RefObject, useEffect, useRef } from 'react';
+import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useRef } from 'react';
 import { useObjectRef } from 'react-aria';
 import { decimal, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
@@ -94,8 +94,6 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   'aria-label'?: string;
   'aria-labelledby'?: string;
   'aria-describedby'?: string;
-  /** Receives the `<input>`, to move focus to it. */
-  ref?: Ref<HTMLInputElement>;
 }
 
 /** Which end of a `UnitField` its steppers sit at. */
@@ -122,9 +120,9 @@ function reader(accepts: Readonly<UnitTable> | undefined, display: Display, loca
  *
  * It takes the same `label`, `description` and `errorMessage` slots as
  * `NumberField`; with no label or `aria-label` of its own, it takes the name,
- * description and error of a `Field` around it. `ref` reaches the `<input>`.
+ * description and error of a `Field` around it. `ref` reaches the `<input>`, to move focus to it.
  */
-export function UnitField(props: UnitFieldProps) {
+export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, ref: Ref<HTMLInputElement>) {
   const { disabled, disabledReason, readOnly, readOnlyReason, label, orientation, description, errorMessage, invalid: invalidProp, required, name, width = 'fill', className, size, ...body } = props;
   const sized = useFieldSizeClass(size, className);
   const own = useFieldIds({ id: props.id, label: shows(label), description: shows(description), error: !!invalidProp && shows(errorMessage) });
@@ -140,12 +138,12 @@ export function UnitField(props: UnitFieldProps) {
   return hold.wrap(
     <div className={fieldRootClass({ orientation, width, fit: s.fit, className: sized })} {...(invalid ? { 'data-invalid': '' } : {})}>
       {own.labelId !== undefined && <label id={own.labelId} htmlFor={field.id} className={f.label}>{label}</label>}
-      <UnitFieldBody {...body} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} hold={hold} />
+      <UnitFieldBody {...body} inputRef={ref} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} hold={hold} />
       {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(shown) ? '' : String(shown)} disabled={hold.access.state === 'disabled'} />}
       <NativeFieldFoot ids={own} description={description} error={errorMessage} />
     </div>,
   );
-}
+});
 
 function UnitFieldBody({
   value: valueProp,
@@ -171,12 +169,12 @@ function UnitFieldBody({
   autoFocus,
   onFocus,
   onBlur,
-  ref,
+  inputRef,
   field,
   required,
-}: Omit<UnitFieldProps, keyof HoldProps | 'id' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'> & { hold: NativeHold; field: FieldControlAttrs; required?: boolean }) {
+}: Omit<UnitFieldProps, keyof HoldProps | 'id' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'> & { hold: NativeHold; field: FieldControlAttrs; required?: boolean; inputRef: Ref<HTMLInputElement> }) {
   const value = mixed ? Number.NaN : valueProp;
-  const input = useObjectRef(ref);
+  const input = useObjectRef(inputRef);
   const locale = { locale: useFieldLocale(localeProp) };
   const shown = Number.isNaN(value) ? null : qty(value, display, locale);
   const typing = useUnitTyping({
