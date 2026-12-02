@@ -101,8 +101,10 @@ function context2d(canvas: SourceCanvas, willReadFrequently = false): Ctx2D | nu
 }
 
 /** Reads one pixel of a frame through a 1×1 canvas made on first use: `null` where there is no 2D context to read
- *  through, or the frame is tainted by another origin's image. */
-function createProbe(): (frame: SourceCanvas, x: number, y: number) => Uint8ClampedArray | null {
+ *  through, or the frame is tainted by another origin's image, which it reports through `onTaint`. */
+function createProbe(
+  onTaint: (frame: SourceCanvas) => void,
+): (frame: SourceCanvas, x: number, y: number) => Uint8ClampedArray | null {
   let ctx: Ctx2D | null | undefined;
   let taintWarned = false;
   return (frame, x, y) => {
@@ -114,6 +116,9 @@ function createProbe(): (frame: SourceCanvas, x: number, y: number) => Uint8Clam
       return ctx.getImageData(0, 0, 1, 1).data;
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'SecurityError')) throw e;
+      // Taint never leaves a canvas that keeps its size, so the next read starts on a clean one.
+      ctx = undefined;
+      onTaint(frame);
       if (!taintWarned) {
         taintWarned = true;
         console.warn(
@@ -182,7 +187,10 @@ export function createCanvasSource(
   let snapshot: SourceCanvas | null = null;
   let current = false;
   const misses = createMissWatch();
-  const probe = createProbe();
+  let snapshotTainted = false;
+  const probe = createProbe((frame) => {
+    if (frame === snapshot) snapshotTainted = true;
+  });
   const frames = createEmitter();
 
   const source: CanvasSource = {
@@ -205,8 +213,10 @@ export function createCanvasSource(
         }
         return;
       }
-      if (!snapshot) snapshot = makeCanvas(width, height);
-      else if (snapshot.width !== width || snapshot.height !== height) {
+      if (!snapshot || snapshotTainted) {
+        snapshot = makeCanvas(width, height);
+        snapshotTainted = false;
+      } else if (snapshot.width !== width || snapshot.height !== height) {
         snapshot.width = width;
         snapshot.height = height;
       }
@@ -260,6 +270,7 @@ export function createCanvasSource(
           // Nothing copies frames now, so the last one only goes staler.
           current = false;
           snapshot = null;
+          snapshotTainted = false;
         }
       };
     },

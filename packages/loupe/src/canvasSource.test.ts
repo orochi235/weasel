@@ -252,8 +252,35 @@ describe('createCanvasSource', () => {
     s.pixel({ x: 1, y: 1 });
     made[0]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
     expect(s.pixel({ x: 1, y: 1 })).toBeNull();
+    vi.spyOn(FakeOffscreen.prototype, 'getContext').mockImplementation(function (this: FakeOffscreen) {
+      this.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
+      return this.ctx;
+    });
     expect(s.pixel({ x: 1, y: 1 })).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the canvas again once it is clean, through a probe the taint never reached', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = createCanvasSource(canvas());
+    s.pixel({ x: 1, y: 1 });
+    made[0]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
+    expect(s.pixel({ x: 1, y: 1 })).toBeNull();
+    expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
+  });
+
+  it('copies the next capture into a fresh canvas once a read finds the last copy tainted', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = createCanvasSource(gl(false, canvas(64, 32)));
+    s.retain();
+    s.capture();
+    const tainted = s.frame();
+    s.pixel({ x: 1, y: 1 });
+    made[1]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
+    expect(s.pixel({ x: 1, y: 1 })).toBeNull();
+    s.capture();
+    expect(s.frame()).not.toBe(tainted);
+    expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
   });
 
   it('makes one probe canvas, even when it gets no context', () => {
