@@ -261,6 +261,19 @@ describe('UnitField held stepper', () => {
     expect(onChange).toHaveBeenCalledWith(2);
   });
 
+  // A release made in another window never reaches the button.
+  it('ends a hold when the window loses focus', () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    render(<UnitField value={1} steppers onChange={onChange} aria-label="Width" />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }));
+    act(() => { vi.advanceTimersByTime(1000); });
+    act(() => { window.dispatchEvent(new Event('blur')); });
+    onChange.mockClear();
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   // A disabled button may never hear the release, so a hold the field stops taking has to end on its own.
   it('ends a hold when the field turns disabled, so re-enabling it steps nothing', () => {
     vi.useFakeTimers();
