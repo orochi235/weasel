@@ -203,7 +203,6 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
   let running = false;
   /** Counts starts, so a step that a stop and start in its `onStep` replaced books nothing. */
   let run = 0;
-  let inStep = false;
   /** Steps booked since `start`, not wrapped. */
   let count = 0;
   let nextAt = 0;
@@ -232,13 +231,10 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     // Every event is tried, and the next step booked, before the first throw is passed on:
     // otherwise one bad event would silence the rest of its step and every step after it.
     let failure: { err: unknown } | null = null;
-    inStep = true;
     try {
       opts.beforeStep?.(asked, when, count);
     } catch (err) {
       failure = { err };
-    } finally {
-      inStep = false;
     }
     // A length set in `beforeStep` applies to this step too.
     if (!loop && count >= length) running = false;
@@ -252,11 +248,9 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     // Read before `onStep`: a tempo set there starts with the next step, and
     // this one keeps the length its events were gated by.
     const ms = stepMs();
-    inStep = true;
     try {
       opts.onStep?.(step, when, count);
     } finally {
-      inStep = false;
       // Booked even when `onStep` throws, or `isPlaying()` stays true over a silent player.
       if (running && run === ran) {
         count += 1;
