@@ -126,6 +126,39 @@ function createProbe(): (frame: SourceCanvas, x: number, y: number) => Uint8Clam
   };
 }
 
+/** Warns, once each, of a captured source read while nothing holds it, and of one read for
+ *  {@link MISSED_MS_BEFORE_WARNING} with no capture landing; `reset` starts that wait over. */
+function createMissWatch(): { reset(): void; unheld(): void; missed(): void } {
+  let missedSince: number | null = null;
+  let warned = false;
+  let unheldWarned = false;
+  return {
+    reset() {
+      missedSince = null;
+    },
+    unheld() {
+      if (unheldWarned) return;
+      unheldWarned = true;
+      console.warn(
+        '[weasel loupe] A captured canvas source is being read while nothing holds it, so ' +
+          'capture() copies nothing and there is no frame to read. Call source.retain() ' +
+          'for as long as you read it, and call the release it returns when you stop.',
+      );
+    },
+    missed() {
+      const now = performance.now();
+      missedSince ??= now;
+      if (warned || now - missedSince < MISSED_MS_BEFORE_WARNING) return;
+      warned = true;
+      console.warn(
+        '[weasel loupe] A WebGL canvas without preserveDrawingBuffer is being read, ' +
+          'and nothing has called capture() on its source. Call source.capture() right ' +
+          'after drawing each frame, or pass requestRedraw if the canvas draws on demand.',
+      );
+    },
+  };
+}
+
 /**
  * Make a {@link CanvasSource} for a canvas, or for a context on one.
  *
@@ -148,9 +181,7 @@ export function createCanvasSource(
   let readers = 0;
   let snapshot: SourceCanvas | null = null;
   let current = false;
-  let missedSince: number | null = null;
-  let warned = false;
-  let unheldWarned = false;
+  const misses = createMissWatch();
   const probe = createProbe();
   const frames = createEmitter();
 
@@ -166,7 +197,7 @@ export function createCanvasSource(
       if (readers === 0) return;
       const { width, height } = canvas;
       if (width === 0 || height === 0) {
-        missedSince = null;
+        misses.reset();
         // The canvas shows nothing now; the last copy is of a picture that has gone.
         if (current) {
           current = false;
@@ -184,34 +215,15 @@ export function createCanvasSource(
       ctx.globalCompositeOperation = 'copy';
       ctx.drawImage(canvas, 0, 0);
       current = true;
-      missedSince = null;
+      misses.reset();
       frames.emit();
     },
 
     frame() {
       if (!captured) return canvas.width > 0 && canvas.height > 0 ? canvas : null;
       if (current && snapshot) return snapshot;
-      if (readers === 0) {
-        if (!unheldWarned) {
-          unheldWarned = true;
-          console.warn(
-            '[weasel loupe] A captured canvas source is being read while nothing holds it, so ' +
-              'capture() copies nothing and there is no frame to read. Call source.retain() ' +
-              'for as long as you read it, and call the release it returns when you stop.',
-          );
-        }
-        return null;
-      }
-      const now = performance.now();
-      missedSince ??= now;
-      if (!warned && now - missedSince >= MISSED_MS_BEFORE_WARNING) {
-        warned = true;
-        console.warn(
-          '[weasel loupe] A WebGL canvas without preserveDrawingBuffer is being read, ' +
-            'and nothing has called capture() on its source. Call source.capture() right ' +
-            'after drawing each frame, or pass requestRedraw if the canvas draws on demand.',
-        );
-      }
+      if (readers === 0) misses.unheld();
+      else misses.missed();
       return null;
     },
 
@@ -230,7 +242,7 @@ export function createCanvasSource(
       if (readers === 1 && captured) {
         // Whatever was copied before the last reader left may be long stale.
         current = false;
-        missedSince = null;
+        misses.reset();
         options.requestRedraw?.();
       }
       let held = true;
