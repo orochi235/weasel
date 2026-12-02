@@ -1,0 +1,179 @@
+{
+ "run": 149,
+ "area": "core.core",
+ "commit": "d89cd560b2aa6d42080a8fb798f50c77bb40d226",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-12-02T19:21:20.939Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d89cd560b2aa6d42080a8fb798f50c77bb40d226",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stream/streamScene.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stream/streamScene.ts",
+      "packages/tiles/src/stream.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stream/streamScene.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stream/streamScene.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/selection/legalSelection.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/selection/legalSelection.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stableStringify.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stableStringify.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stylus/usePointerStylus.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stylus/usePointerStylus.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stream/useSceneStream.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "not a defect",
+     "line": "[D1] failed cell load leaves its earlier nodes in the scene (scour): not a defect. `scene.untracked` reverts everything `fn` wrote when it throws (its doc says so, and I ran it), so a failed batch of adds is already all or nothing and a retry adds every node again.",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] cell left and re-entered mid-load is held empty (scour): fixed cd6c0bc2e1",
+     "sha": "cd6c0bc2e1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] dropping a cell removes streamed nodes of cells still held (scour): fixed 913afdcd8b",
+     "sha": "913afdcd8b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] release throws on a locked streamed node and the node stays for good (scour): fixed 9d3e9de8e5. The stream now adds and removes its own nodes with the lock guard lifted; that call is recorded in `docs/unruled.md`.",
+     "sha": "9d3e9de8e5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] legalSelection caches one view per api, not per api and rule (scour): fixed c786084bcd",
+     "sha": "c786084bcd"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] legalSelection's add, toggle and applyClick publish an illegal selection (scour): fixed da4bf5fafc. This covers a node that can never be selected on its own (locked, hidden, or missing). A legal node whose ancestor is selected, or a range click, still writes and then settles, because only the wrapped api knows its mode and range rules.",
+     "sha": "da4bf5fafc"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] stableStringify writes undefined in an array as null (scour): fixed 279dbbe290. Strict call: such slots now get the tag `{\"$type\":\"undefined\"}`, which the doc's own rule already called for.",
+     "sha": "279dbbe290"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] stableStringify writes every Map and Set as {} (scour): fixed 744c2c80aa",
+     "sha": "744c2c80aa"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] stylus hover stays on after the target changes (scour): fixed 4f8ca44cd8",
+     "sha": "4f8ca44cd8"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] usePointerStylus listens on window for a null element (scour): fixed aa69d77c0d",
+     "sha": "aa69d77c0d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] a new source loads nothing until the view moves (scour): fixed 7138e48f85",
+     "sha": "7138e48f85"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour149-core.core-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2578,
+     "total": 2578
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 2.7062798000000003,
+   "minutes": 20.488633333333333
+  }
+ ]
+}
