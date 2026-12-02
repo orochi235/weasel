@@ -332,6 +332,13 @@ describe('writing', () => {
     warn.mockRestore();
   });
 
+  it('reports itself not writable once closed', async () => {
+    const cache = await openRecords({ storage: createMemoryAdapter(), prefix: PREFIX });
+    expect(cache.writable).toBe(true);
+    await cache.close();
+    expect(cache.writable).toBe(false);
+  });
+
   it('sends queued writes when the page hides', async () => {
     const backing = new Map<string, unknown>();
     const cache = await openRecords({ storage: createMemoryAdapter(backing), prefix: PREFIX });

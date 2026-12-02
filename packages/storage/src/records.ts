@@ -30,7 +30,7 @@ export interface RecordCache {
   readonly prefix: string;
   /** False while writing is off, so nothing here can overwrite the records:
    *  until a first read that failed lands on a later try, and for good once
-   *  the opener marks them read-only. */
+   *  the opener marks them read-only or the cache is closed. */
   readonly writable: boolean;
   has(name: string): boolean;
   get(name: string): unknown;
@@ -180,7 +180,7 @@ function buildCache(
   const cache: OwnedRecordCache = {
     prefix,
     get writable() {
-      return writable();
+      return !closed && writable();
     },
     has: (name) => values.has(name),
     get: (name) => values.get(name),
