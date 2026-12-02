@@ -43,81 +43,24 @@ Traps:
 - skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), alpo-linked on 53e2f67afe. Its dashboard
   typecheck fails in four files that change did not touch, which nobody has checked against the commit before it.
 
-## In flight (2026-11-30)
+## In flight (2026-12-02)
 
-- **Animator over blits, branch `animator-over-blits` (this worktree).** Mike, 2026-11-30 ~23:20: "oh, right,
-  finish animator over blits". The TODO entry "Rebuild animator as a front end over blits" lists the open arcs;
-  `git log --oneline main..animator-over-blits` shows what landed (voice clocks, handoff sampled from blits, alpo
-  wiring, tsconfig paths moved into `tsconfig.base.json`, the alpo pin).
-  - **Interrupts arc landed (`84c1001559`, 2026-12-01):** all 131 animator test files pass unchanged, run here one
-    at a time against the linked blits. **Its types are unchecked**: the hook here refuses tsc. Its agent rebuilt
-    blits' gitignored `dist` on the fleet, because the linked `dist` predated `9be26320`; rebuild it the same way
-    after any blits change, or vitest reads stale blits.
-  - **Same-tick spring-on-spring velocity fixed in blits (Mike's call, 2026-12-01):** a voice no frame has played
-    yet reads at its start, so `replaces` lends it (blits `c0338d3c`, fleet suite green, 4112 tests; typecheck
-    clean). Pinned in animator by `useAnimator.target.test.tsx` ("before any frame has drawn it").
-  - **Delays-and-staggers arc landed (`8aee4d30f0`, `f9259cdf3b`, 2026-12-01):** every wait is a silent blits
-    timer voice (`engine/timers.ts`), woken by `marks`; a stagger sleeps on its own timer until its next item.
-    `wakes.ts` is gone. All 130 animator files passed here one at a time, plus `timers.test.ts`; types unchecked.
-    No changeset (nothing consumer-visible).
-    - `Table.defer` renamed `sleep` on Mike's ruling (2026-12-01), with the one `frame.due.test.ts` call.
-    - Unpinned: a timer re-armed as `clock + (next − clock)` can land a float step short, starting a stagger
-      item one frame late if a frame falls exactly there. The old heap had the same kind of edge.
-  - **Fleet can't carry the alpo link** — filed as onto TODO (P1) "A job does not carry the libraries its
-    repository reads through alpo" (onto `9cf07b9`). Until it lands, a full animator pass is ~50 min of one core
-    here; Mike noticed the machine slow. Prefer running only the files an arc touches.
-  - weasel pins alpo 0.4.1, which fixed `vitest list` over every project hanging (alpo `6d8e48b`).
-  - **blits:** everything the arcs asked for is on `~/src/blits/.worktrees/replaces-velocity`, level with blits
-    `main` since 2026-12-02 (`3289b731`, fleet green, 297 files; typecheck clean at `ffe005ad`): `replaces: tag` (`85f6b217`), marks indexed
-    by mix time with timers as silent voices (`3666e844`, `a519a000`), `mix.velocity(subject, { tag, channel? })`
-    and `patch(..., { velocity })` (`9be26320`), and `vec([sum(), angle({ turn })])` per-axis channels with lanes.
-    weasel links it through alpo (`.alpo.local.json`; re-link with `alpo link blits --from <that worktree>`).
-    Mike, 2026-12-01: "don't release it yet. you might change your mind and need more changes". So blits stays
-    unreleased until the arcs are done, and never pushed or published without his word.
-  - **Holds fold through blits' `role()` (`5776d54dd4`, 2026-12-01):** a mix of hold voices cost
-    10–15× the old fold, and no shape of voices came near 2× (a mix pays 0.35–1.2 µs a subject).
-    blits gained `role(channel)` (`568edbfb`, quat support `04f65939`): a role's fold over flat
-    arrays, tested against a real mix on and off lanes. 1000 held rows now cost 1.4× the old fold
-    here under load 30. All 53 hold-touching files passed here one at a time; types unchecked.
-    The throwaway benches (`packages/animator/src/engine/*.bench-tmp*`, untracked) stay until the
-    fleet figure is taken, then go.
-  - **Testing while linked:** the fleet can't see an alpo link (it installs blits 1.7.0), so arc tests run here,
-    one file at a time with `--maxWorkers=1`. A hook here refuses `tsc`, `npm run typecheck` and multi-file
-    vitest, so typecheck can't run until blits is released; say so in each arc's report. Once blits is released,
-    `alpo sweep` moves the pins and each arc gets a real `test:fleet`.
-  - **Angle lanes landed (`c387b01b0b`, 2026-12-01):** a target's angle axes play on blits'
-    `angle()`; absolute springs and tweens keep plain lanes. blits may answer a blended angle a whole
-    turn off (seen in `codec.angles.test.ts`); nothing in the suite noticed.
-  - **What is left, in order** (Mike, 2026-12-01: "don't stop until it's done"):
-    1. **Holds on the fleet:** rerun the bench above on one node once blits is released. Closes at
-       within 2× old.
-    2. **Quaternion target landed (`12b9443ddb`, 2026-12-01):** `TargetAxes.rotations`; every offset
-       goes through `engine/offsetMath.ts`; lanes play a block as a `quat()` member of blits' `vec`
-       (blits `5d69b388`, on `replaces-velocity`, fleet green, 295 files); holds fold it through
-       `role(quat())`. All 133 animator files pass here one at a time, files 1–70 rerun after blits'
-       `dist` was rebuilt mid-pass (14–70 of them on the tree with `main` merged, 2026-12-02); **types unchecked**.
-       Mike, 2026-12-01 ~23:00, on this arc: "build the whole fucking thing", then "gogogo". Known approximation: two voices on one rotation compose
-       in the order the target reads them (slot, adjust, moves, beside), which matches cue order
-       except when a `replaces` spring cues its rest before its move.
-    3. **Fleet before/after for Arc 5** (handed-off spring start 85–97 µs vs 32–50 µs) and the holds
-       change, on one node, `--kind bench`, once blits is released (the fleet can't see the alpo link).
-    4. **Release blits** only on Mike's word: `replaces-velocity` worktree, then `alpo sweep`, then
-       typecheck (`npm run typecheck`) and a real `test:fleet`; then a batch to merge to `main`.
-    5. Retire the animator TODO entry and recheck `docs/blits-seam.md` (written 2026-12-02) against
-       what merged, then delete this section.
-  - Decisions made in conversation (2026-11-30), not in code:
-    - Frame loop: the host decides when frames happen (`useVisibleRaf`), blits says what is due. Recorded in TODO.
-    - A `cancelKey` is a blits **tag**, not a role: animations under one key add, and a role's members blend.
-    - Interrupts-arc gaps and their fixes: a handed-off spring reads `mix.velocity` before it interrupts; a
-      compositor run being interrupted is read through its blits handle; path voices lend velocity through
-      function-patch velocity; row targets are one subject per row, in animator; fades and `lanes.leave` wait
-      until the interrupting start has cued; `cueSpring` carries velocity in the patch options, not as a `push`.
-    - Rotations: Mike approved all three: the per-axis `vec` in blits, all-angle targets, **and a new quaternion
-      target in animator inside this arc**.
-    - `replaces` sums velocities axis by axis, unweighted, not through the channel's merge.
-    - Link through alpo, never a hand-made symlink or a prerelease alpha.
-  - Arc 5 cost a handed-off spring's start about 85–97 µs, against 32–50 µs before, on a loaded local machine. A
-    fleet before/after is owed before merge (CLAUDE.md "Architectural changes ship with numbers").
+- **Animator over blits, branch `animator-over-blits` (this worktree).** Mike, 2026-12-01: "don't stop until it's
+  done". Every arc has landed; what is left is two costs in the TODO entry "Rebuild animator as a front end over
+  blits" (a rotation target, a compositor spring's start), then a batch to merge.
+  - blits 1.8.0 is released and pinned (2026-12-02, on Mike's "release it"; he said not a major). The branch's fleet
+    run at `76033ad258` passed every test; its gate failed typecheck and `check:part-caches`, fixed in `03c5fad6b9`
+    and rechecked on the fleet.
+  - weasel's `.alpo.json` signed blits up as `@msb235/*`, which caught `@msb235/alpo`; narrowed (`3a8948fd33`).
+  - **Linked again** through alpo to blits `.worktrees/space-lands-in` (`22b6d42b`, unreleased): `landsIn` for a
+    spring on a rotation. Releasing it (a patch) needs Mike's word. Until then the fleet tests this branch against
+    1.8.0 without the fix, and the link serves vite and vitest only: an esbuild bundle needs
+    `--alias:@msb235/blits=<that worktree>/dist/index.js`. Rebuild its `dist` on the fleet after any blits change
+    (`onto do --kind build --out dist --to dist -- npm run build`; `tsc` is refused here).
+  - Before/after runs: `tests/perf/recorded/animator-over-blits-2026-12-02`. `.worktrees/bench-main` is a detached
+    `main` holding an uncommitted copy of `animator-arcs.bench.ts`, for the "before" side; remove it once merged.
+  - Known approximation: two voices on one rotation compose in the order the target reads them (slot, adjust,
+    moves, beside), which matches cue order except when a `replaces` spring cues its rest before its move.
 
 - **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:
   - Task 12's outside consumers are moved on unpushed `loupe-on-lens` branches (2026-11-30): agnew `bcc2e06`
