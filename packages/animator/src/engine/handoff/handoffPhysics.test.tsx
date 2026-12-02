@@ -143,3 +143,23 @@ describe('a handed-off spring retargeted from its own onDone', () => {
     expect(e.target.read()).toEqual({ x: 100 });
   });
 });
+
+describe('a handed-off spring taken back while it plays backward', () => {
+  it('throws on setTarget and setVelocity while it plays, and ignores them once it has ended', () => {
+    const { animator, step, timeline } = setup();
+    const e = element(timeline);
+    let a!: PhysicsHandle<{ x: number }>;
+    act(() => { a = animator.spring({ target: e.target, to: { x: 100 }, preset: 'gentle', compositor: 'auto' }); });
+    step(0);
+    for (let i = 0; i < 10; i++) step(16);
+    act(() => { a.setTimeScale(-1); });
+    step(16);
+    act(() => { animator.hold({ target: e.target, value: { x: 7 } }); });
+    expect(() => a.setTarget({ x: 300 })).toThrow(/setTarget is unavailable while it plays backward/);
+    expect(() => a.setVelocity({ x: 300 })).toThrow(/setVelocity is unavailable while it plays backward/);
+    for (let i = 0; i < 20; i++) step(16);
+    expect(animator.live().map((r) => r.kind)).toEqual(['hold']);
+    expect(() => a.setTarget({ x: 300 })).not.toThrow();
+    expect(e.target.committed()).toEqual({ x: 100 });
+  });
+});
