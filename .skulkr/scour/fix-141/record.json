@@ -1,0 +1,177 @@
+{
+ "run": 141,
+ "area": "loupe",
+ "commit": "0eee11dca55f339072c0f41fc89ade6fcd2e85c6",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-12-02T13:08:05.714Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0eee11dca55f339072c0f41fc89ade6fcd2e85c6",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/canvasSource.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/canvasSource.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/canvasSource.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/sampler.ts",
+      "packages/loupe/src/canvasSource.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/aim.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour, a tainted canvas source never reads again after its canvas is clean: fixed 3b4940bbf7. After a SecurityError the probe drops its 1×1 context so the next read makes a fresh one, and the next capture copies into a new snapshot canvas.",
+     "sha": "3b4940bbf7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour, a captured source on a 0×0 canvas falsely warns that nothing calls `capture()`: fixed 195678955e.",
+     "sha": "195678955e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour, a `requestRedraw` that throws on the first `retain` leaves a reader counted with no release: fixed 68684fa066. Its test stub's type error is fixed in b1c95781dc.",
+     "sha": "68684fa066"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour, a box with no width or height still returns color and hides the layer below: fixed 36328ecb0d. This fixes `canvasPixelSource`. `sourceRegion`, which labkit's lens and capture call, still treats such a box as scale 1. Fixing it there would make labkit's capture divide by zero in `pixelSource.ts`, which is outside this area, so I left it.",
+     "sha": "36328ecb0d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour, a pinned `LoupeAim.now()` returns the surface's own `pointFor` object uncopied: fixed e10bc0a412.",
+     "sha": "e10bc0a412"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour141-loupe-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 608,
+     "total": 608
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 1.4889444,
+   "minutes": 14.204966666666667
+  },
+  {
+   "n": 2,
+   "on": "06e684f8115f526859601889e6784f72e7084421",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/model.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/model.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/loupe/src/model.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/model.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] createLoupeModel throws a ReferenceError when `subscribeFrame` calls back at once with the lens gone (scour): fixed e8f3455d57",
+     "sha": "e8f3455d57"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] `pick` maps through a hidden lens, though `sourceAt` treats a hidden lens as absent (scour): fixed 8e5d0d90d8. This needed a behavior call nobody had made. I made the strict one: `pick` returns `null` and reports nothing while the lens is hidden, and I recorded it in `docs/unruled.md`. The property test's model of `pick` is updated to match.",
+     "sha": "8e5d0d90d8"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] On a surface without `subscribeFrame`, a pin put back with `holdPin` keeps the previous aim's color (scour): fixed 21086b6744. On such a surface, every call into the model that changes state now takes the sample the aim is owed once the lens can see it. That includes an aim ignored while pinned. The query `sourceAt` and the aim-moving `pinAt` and `holdPin` don't take it. The model's teardown and frame subscription moved into `createLoupeLife` to keep `createLoupeModel` under the 120-line function cap. This commit also shortens the titles of the D4 and D3 changesets to under 140 characters.",
+     "sha": "21086b6744"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `sourceAt` doesn't check whether the lens is gone, so it maps points through a lens nobody can see (scour): fixed 0681fd5c1d",
+     "sha": "0681fd5c1d"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour141-loupe-b2",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 601,
+     "total": 601
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 1.4829266000000003,
+   "minutes": 13.120416666666667
+  }
+ ]
+}
