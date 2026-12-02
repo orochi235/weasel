@@ -9,7 +9,13 @@
 }
 
 .cell {
-  min-inline-size: 4rem;
+  min-inline-size: 2.5rem;
+  inline-size: 100%;
+}
+
+/* An input's own width, 20 characters, would hold its column open; a percentage lets the grid squeeze it to the
+   cell's minimum before it scrolls. */
+.cell input {
   inline-size: 100%;
 }
 
