@@ -2,6 +2,8 @@
 '@weasel-js/geom': patch
 ---
 
-A constraint that cannot apply, such as a `tangent` on an anchor that lost a handle, no longer makes `solveConstraints` and `constrainPathEdit` nudge the anchors and handles an edit held.
+A constraint that cannot apply no longer makes a solve nudge the anchors and handles an edit held.
+
+This covers `solveConstraints`, `constrainPathEdit` and `constrainPathsEdit`, for example with a `tangent` on an anchor that lost a handle.
 
 <!-- entry: fix -->

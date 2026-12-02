@@ -2,6 +2,8 @@
 '@weasel-js/geom': patch
 ---
 
-A constraint solve no longer reports failure when anchors it joins through a chain of `coincident` constraints meet, and it no longer excuses a collapse a skipped `coincident` names.
+A constraint solve no longer reports failure when anchors joined through a chain of `coincident` constraints meet.
+
+A collapse that only a skipped `coincident` would join is reported.
 
 <!-- entry: fix -->

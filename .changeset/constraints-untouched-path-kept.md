@@ -2,6 +2,8 @@
 '@weasel-js/geom': patch
 ---
 
-`solvePathConstraints` and `constrainPathsEdit` return a path the solve moved nothing on as the same object, where a handle far from its anchor's magnitude used to come back one rounding off as a new path.
+A path whose constraint solve moves nothing comes back as the same object.
+
+`solvePathConstraints` and `constrainPathsEdit` used to rebuild it when a handle sat far from its anchor's magnitude.
 
 <!-- entry: fix -->

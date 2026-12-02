@@ -2,6 +2,8 @@
 '@weasel-js/geom': patch
 ---
 
-`constrainPathEdit` and `constrainPathsEdit` keep a constraint naming an anchor its path does not have, unchanged and listed in `unsatisfied`, instead of dropping it from the constraints they return.
+Constraint edits keep a constraint naming an anchor its path lacks, and list it in `unsatisfied`.
+
+`constrainPathEdit` and `constrainPathsEdit` used to drop it from the constraints they return.
 
 <!-- entry: fix -->
