@@ -109,6 +109,7 @@ function useWarpTool(kind: WarpKind, options: WarpToolOptions, settings: WarpSet
         return deps.get('actionParams')?.(`${kind}.drag` as const, given) ?? given;
       },
       scene: () => deps.get('scene') as never,
+      operands: () => deps.get('operands')?.get(),
       outlines: () => deps.get('createOutlinesAdapter'),
       live: state.live,
     });
