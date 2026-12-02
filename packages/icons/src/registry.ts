@@ -137,7 +137,7 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
         ref: e.key as IconRef,
         glyph: e.value,
         owner: e.source!,
-        overridden: e.live.rank === OVERRIDE_RANK || e.shadowed.some((r) => r.rank === OVERRIDE_RANK),
+        overridden: e.live.rank === OVERRIDE_RANK && e.shadowed.some((r) => r.rank !== OVERRIDE_RANK),
       }));
       snapshot = { from, entries: Object.freeze(entries) };
       return snapshot.entries;

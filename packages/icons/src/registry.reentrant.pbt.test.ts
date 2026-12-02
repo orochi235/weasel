@@ -119,10 +119,10 @@ function perform(real: Real, act: Act, glyphs: Map<string, IconGlyph>, skip = 0)
 
 function top(m: Model, ref: string) {
   const over = m.overrides.filter((o) => o.ref === ref).at(-1);
-  if (over) return { glyph: over.glyph, owner: over.source, overridden: true };
   const i = ref.indexOf(':');
   const [ns, name] = [ref.slice(0, i), ref.slice(i + 1)];
   const t = m.tables.filter(({ t }) => t.namespace === ns && Object.hasOwn(t.icons, name)).at(-1);
+  if (over) return { glyph: over.glyph, owner: over.source, overridden: t !== undefined };
   return t && { glyph: t.t.icons[name]!, owner: t.t.owner, overridden: false };
 }
 

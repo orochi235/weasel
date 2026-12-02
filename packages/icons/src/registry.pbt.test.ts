@@ -39,10 +39,9 @@ const seen = (k: string) => tally.set(k, (tally.get(k) ?? 0) + 1);
 
 const top = (m: Model, ref: string): { glyph: IconGlyph; owner: string; overridden: boolean } | undefined => {
   const over = m.overrides.filter((o) => o.ref === ref).at(-1);
-  const layered = m.overrides.some((o) => o.ref === ref);
-  if (over) return { glyph: over.glyph, owner: over.source, overridden: layered };
   const [ns, name] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
   const t = m.tables.filter(({ t }) => t.namespace === ns && Object.hasOwn(t.icons, name)).at(-1);
+  if (over) return { glyph: over.glyph, owner: over.source, overridden: t !== undefined };
   return t && { glyph: t.t.icons[name]!, owner: t.t.owner, overridden: false };
 };
 

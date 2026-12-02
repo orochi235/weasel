@@ -181,6 +181,16 @@ describe('merged namespaces and overrides', () => {
     expect(r.get('core:undo')).toBeUndefined();
   });
 
+  it('reports an override as overridden only while a table glyph sits under it', () => {
+    const r = createIconRegistry();
+    r.override(ref('core:undo'), glyph('mine'), 'app');
+    expect(r.entries()[0]!.overridden).toBe(false);
+    const table = r.add(core({ undo: 'u' }));
+    expect(r.entries()[0]!.overridden).toBe(true);
+    table();
+    expect(r.entries()[0]!.overridden).toBe(false);
+  });
+
   it('releasing the override uncovers the table glyph', () => {
     const r = createIconRegistry(core({ undo: 'u' }));
     r.override(ref('core:undo'), glyph('mine'))();
