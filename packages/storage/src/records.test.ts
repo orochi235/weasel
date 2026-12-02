@@ -339,6 +339,14 @@ describe('writing', () => {
     expect(cache.writable).toBe(false);
   });
 
+  it('stops listening for the page leaving once writing stops', async () => {
+    const cache = await openRecords({ storage: createMemoryAdapter(), prefix: PREFIX });
+    const removed = vi.spyOn(window, 'removeEventListener');
+    cache.stopWriting();
+    expect(removed.mock.calls.map(([type]) => type)).toContain('pagehide');
+    removed.mockRestore();
+  });
+
   it('sends queued writes when the page hides', async () => {
     const backing = new Map<string, unknown>();
     const cache = await openRecords({ storage: createMemoryAdapter(backing), prefix: PREFIX });

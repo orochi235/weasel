@@ -217,6 +217,7 @@ function buildCache(
       queue.discard();
       firstRead.stopRetrying();
       unsubscribe?.();
+      stopFlushingOnLeave();
     },
   };
   return { cache, failed: firstRead.failed };
