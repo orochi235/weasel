@@ -92,6 +92,8 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
     if (id === undefined) placements.set(track, id = placed += 1);
     return id;
   };
+  /** Where the nested timeline track `tracks[k]` under `path` keeps its holds. */
+  const nestedPath = (tracks: Track[], k: number, path: string): string => `${path}/${placementId(tracks[k])}${occurrence(tracks, k)}`;
   let edit = 0;
   let pass = 0;
   // Each `apply`'s number: one an `onTick` started from inside another (a seek) supersedes it.
@@ -154,11 +156,23 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
         st.onTick?.(v);
       } else if (track.kind === 'timeline') {
         const inside = !track.window || (t >= track.window[0] && t < track.window[1]);
-        const nested = `${path}/${placementId(track)}${occurrence(tracks, k)}`;
+        const nested = nestedPath(tracks, k, path);
         if (track.shown) place(shownTrackOf(track), nested, inside ? 1 : 0, t);
         // Left unvisited, its tracks' holds are let go below, as an edit's removed tracks are.
         if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested, mine);
+        else hide(track.timeline.tracks, t, nested);
       }
+    }
+  };
+
+  /** Holds every `shown` under a nested timeline that does not exist at `t` at 0, as its own window closing would. */
+  const hide = (tracks: Track[], t: number, path: string): void => {
+    for (let k = 0; k < tracks.length; k += 1) {
+      const track = tracks[k];
+      if (track.kind !== 'timeline') continue;
+      const nested = nestedPath(tracks, k, path);
+      if (track.shown) place(shownTrackOf(track), nested, 0, t);
+      hide(track.timeline.tracks, t, nested);
     }
   };
 
