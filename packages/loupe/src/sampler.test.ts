@@ -79,6 +79,15 @@ describe('canvasPixelSource', () => {
     expect(pixel).toHaveBeenCalledWith({ x: 100, y: 75 });
   });
 
+  it('reads nothing from a box with no width or height, so a layer below shows through', () => {
+    const pixel = vi.fn(() => Uint8ClampedArray.from([1, 2, 3, 255]));
+    const canvas = { width: 200, height: 150 };
+    const source = { canvas, frame: () => canvas, pixel } as unknown as CanvasSource;
+    expect(canvasPixelSource(source, () => ({ x: 0, y: 0, width: 0, height: 50 })).pixel({ x: 0, y: 1 })).toBeNull();
+    expect(canvasPixelSource(source, () => ({ x: 0, y: 0, width: 50, height: 0 })).pixel({ x: 1, y: 0 })).toBeNull();
+    expect(pixel).not.toHaveBeenCalled();
+  });
+
   it('reads nothing while the source has no frame', () => {
     const pixel = vi.fn();
     const source = { canvas: { width: 1, height: 1 }, frame: () => null, pixel } as unknown as CanvasSource;
