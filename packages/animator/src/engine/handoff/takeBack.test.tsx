@@ -94,3 +94,23 @@ describe('a run whose target setter throws as it is canceled', () => {
     expect(e.made).toHaveLength(2);
   });
 });
+
+describe('a run whose continuation throws as it is taken back', () => {
+  it('leaves the table and never reports an end', () => {
+    const { animator, step, timeline } = setup();
+    let bad = false;
+    const e = element(timeline, 0, {}, () => { if (bad) throw new Error('set'); });
+    let done = 0;
+    act(() => { tween(animator, e.target, 100, { onDone: () => { done += 1; } }); });
+    step(0);
+    step(500);
+    bad = true;
+    expect(() => act(() => { animator.hold({ target: e.target, value: { x: 7 } }); })).toThrow('set');
+    bad = false;
+    expect(animator.live().map((r) => r.kind)).not.toContain('tween');
+    for (let i = 0; i < 8; i++) step(100);
+    expect(done).toBe(0);
+    act(() => { tween(animator, e.target, 0); });
+    expect(e.made).toHaveLength(2);
+  });
+});

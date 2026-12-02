@@ -58,11 +58,18 @@ function carryOn(
   const { ctx, table } = hs.host;
   // From its time scale, which keeps its sign while it is paused.
   const backward = a ? a.timeScale * table.direction() < 0 : false;
-  const child = ends.takeBack(motion, local, backward, () => {
-    if (!ctx.has(id)) return;
-    ctx.reportEnd(id);
-    try { ends.onDone?.(); } finally { ctx.finish(id); }
-  });
+  let child: AnimationHandle;
+  try {
+    child = ends.takeBack(motion, local, backward, () => {
+      if (!ctx.has(id)) return;
+      ctx.reportEnd(id);
+      try { ends.onDone?.(); } finally { ctx.finish(id); }
+    });
+  } catch (error) {
+    // The run has let go already: with nothing carrying it on, it leaves the table.
+    table.retire(id);
+    throw error;
+  }
   if (a?.paused) child.pause();
   if (a && a.timeScale !== 1) child.setTimeScale(a.timeScale);
   ctx.defer(id, Infinity);
