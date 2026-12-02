@@ -21,7 +21,7 @@ export function useRacField(own: OwnFieldSemantics & FieldStateProps): RacFieldP
   if (attrs.id !== undefined) props.id = attrs.id;
   if (attrs['aria-labelledby'] !== undefined) props['aria-labelledby'] = attrs['aria-labelledby'];
   if (attrs['aria-describedby'] !== undefined) props['aria-describedby'] = attrs['aria-describedby'];
-  const invalid = own.invalid || attrs['aria-invalid'];
+  const invalid = attrs['aria-invalid'] ?? own.invalid;
   if (invalid !== undefined) props.isInvalid = invalid;
   if (own.required !== undefined) props.isRequired = own.required;
   return props;

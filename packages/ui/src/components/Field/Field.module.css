@@ -34,11 +34,25 @@
   gap: var(--wzl-space-4);
 }
 
-/* A row's label keeps its own width beside a control that fills the row, and
-   pushes a control that keeps its own width to the end. */
-.row .label {
-  flex: 1 0 auto;
+/* A row's label keeps its own width while it fits and wraps when it does not,
+   pushing a control that keeps its own width to the end. Beside a control that
+   fills the row it wraps rather than take more than half. The rules name the
+   row's own slots, so a control nested in a row field keeps its own layout. */
+.row > .label {
+  flex: 0 1 auto;
+  margin-inline-end: auto;
 }
+
+.row > .label ~ .output { margin-inline-start: 0; }
+
+.row:has(> .control:not(.fit)) > .label,
+.control.row:not(.fit) > .label {
+  max-width: 50%;
+}
+
+/* A zero basis, so a filling control never wraps under its label in a row
+   field whose description or error wraps below. */
+.row > .control:not(.fit) { flex: 1 1 0; }
 
 /* A control fills its row. Beside its label, the label keeps its own width and
    the frame takes the rest; description and error (`below`) wrap onto a line of
@@ -54,9 +68,8 @@
   row-gap: var(--wzl-space-2);
 }
 
-.control.row .label { flex: 0 0 auto; }
-.control.row:not(.fit) .frame { flex: 1 1 0; min-width: 0; }
-.control.row .below { flex-basis: 100%; }
+.control.row:not(.fit) > .frame { flex: 1 1 0; min-width: 0; }
+.control.row > .below { flex-basis: 100%; }
 
 .fit {
   width: auto;
@@ -143,4 +156,4 @@
   row-gap: var(--wzl-space-2);
 }
 
-.row.footed .below { flex-basis: 100%; }
+.row.footed > .below { flex-basis: 100%; }

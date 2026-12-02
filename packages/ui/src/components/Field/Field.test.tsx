@@ -50,6 +50,11 @@ describe('Field', () => {
     expect(knob).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('names a control whose own aria-label or aria-labelledby is empty from its label', () => {
+    render(<Field label="Gain"><Knob aria-label="" /><Knob aria-labelledby="" /></Field>);
+    for (const knob of screen.getAllByRole('slider')) expect(knob).toHaveAccessibleName('Gain');
+  });
+
   it('treats a true slot as empty, as React draws it', () => {
     const { container } = render(<Field label="Gain" error={true} description={true}><Knob /></Field>);
     const knob = screen.getByRole('slider');
@@ -62,6 +67,15 @@ describe('Field', () => {
     const { container } = render(<Field output={empty}><Knob /></Field>);
     expect(container.querySelector('output')).toBeNull();
     expect(container.firstElementChild!.children).toHaveLength(1);
+  });
+
+  it.each([[[]], [[null, false, '']]])('reads an error or description of nothing to draw as none (%j)', (empty) => {
+    const { container } = render(<Field label="Gain" error={empty} description={empty}><Knob /></Field>);
+    const knob = screen.getByRole('slider');
+    expect(knob).not.toHaveAttribute('aria-invalid');
+    expect(knob).not.toHaveAttribute('aria-describedby');
+    expect(container.firstElementChild).not.toHaveAttribute('data-invalid');
+    expect(container.firstElementChild!.children).toHaveLength(2);
   });
 
   it('shows no error for an empty one', () => {
@@ -86,6 +100,12 @@ describe('Field', () => {
     expect(screen.getByRole('checkbox')).toBeChecked();
   });
 
+  it('focuses a control that is no labelable element from a click on its label', async () => {
+    render(<Field label="Gain"><Knob /></Field>);
+    await userEvent.click(screen.getByText('Gain'));
+    expect(screen.getByRole('slider')).toHaveFocus();
+  });
+
   it('focuses a button control from a click on its label, without pressing it', async () => {
     let presses = 0;
     function Trigger() {
@@ -95,6 +115,42 @@ describe('Field', () => {
     await userEvent.click(screen.getByText('Font'));
     expect(screen.getByRole('button')).toHaveFocus();
     expect(presses).toBe(0);
+  });
+
+  describe('its label', () => {
+    /** A text box of a consumer's own, which reads its field through the hook. */
+    function Box(props: OwnFieldSemantics) {
+      return <input {...useFieldControl(props)} />;
+    }
+    /** Every `for` in the document names an element there. */
+    function expectNoDanglingFor(): void {
+      for (const label of document.querySelectorAll('label[for]')) {
+        expect(document.getElementById(label.getAttribute('for')!)).not.toBeNull();
+      }
+    }
+
+    it("points at the id of a control that names itself, so a click focuses it", async () => {
+      render(<Field label="Size"><Box id="w" aria-label="Width" /></Field>);
+      expectNoDanglingFor();
+      await userEvent.click(screen.getByText('Size'));
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    it('points at nothing when its control names itself and carries no id of the field', () => {
+      render(<Field label="Size"><Box aria-label="Width" /><Box labeled /></Field>);
+      expectNoDanglingFor();
+      expect(screen.getByText('Size').tagName).toBe('SPAN');
+    });
+
+    it('stays on a control still claiming it when another lets go', () => {
+      function Two({ second }: { second: boolean }) {
+        return <Field label="Size"><Box id="a" />{second && <Box id="b" />}</Field>;
+      }
+      const { rerender } = render(<Two second />);
+      expect(screen.getByText('Size')).toHaveAttribute('for', 'b');
+      rerender(<Two second={false} />);
+      expect(screen.getByText('Size')).toHaveAttribute('for', 'a');
+    });
   });
 
   describe('group', () => {

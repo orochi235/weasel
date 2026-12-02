@@ -18,6 +18,8 @@ export interface SliderThumbProps<T extends Thumb> {
   geometry: SliderGeometry;
   /** The lowest and highest values the thumb can reach. */
   limits: readonly [number, number];
+  /** The slider's first thumb, which takes the id its field's label points at. */
+  first: boolean;
   /** The slider's own name and description; with none, its field's. */
   own: Pick<SliderProps<T>, 'aria-label' | 'aria-labelledby' | 'aria-describedby'>;
   hold: ThumbHoldAttrs;
@@ -37,12 +39,15 @@ export interface SliderThumbProps<T extends Thumb> {
 export function SliderThumb<T extends Thumb>(p: SliderThumbProps<T>): ReactElement {
   const { thumb, shape, active } = p;
   const naming = useFieldControl({ 'aria-label': p.own['aria-label'], 'aria-labelledby': p.own['aria-labelledby'], 'aria-describedby': p.own['aria-describedby'] });
-  const id = useId();
+  const fieldId = p.first ? naming.id : undefined;
+  const ownId = useId();
+  const id = fieldId ?? ownId;
   const customRender = typeof shape === 'object' && shape !== null ? shape.render : null;
   const cls = [s.thumb, p.geometry.curved && on.onRun, shape === 'notched' && s.notched, shape === 'dot' && s.dot, active && s.thumbActive].filter(Boolean).join(' ');
   return (
     <div
       ref={p.elRef}
+      id={fieldId}
       role="slider"
       {...p.hold}
       aria-orientation={p.geometry.curved ? undefined : 'horizontal'}
