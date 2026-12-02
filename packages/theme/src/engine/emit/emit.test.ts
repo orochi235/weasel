@@ -8,6 +8,7 @@ import { TOKEN_HOOKS } from '../../hooks';
 import { bake } from '../bake';
 import { axisDependencies } from '../deps';
 import { derive } from '../derive';
+import { substitute } from './cascade.fixture';
 import { cssValue, emitCss } from './css';
 import { emitManifest } from './manifest';
 import { emitThemes } from './themes';
@@ -84,7 +85,7 @@ function computed(sheet: string, chain: readonly Attrs[]): Record<string, string
     })),
     decls: m[2].split(';').map((d) => d.trim()).filter(Boolean).map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()] as const),
   }));
-  let inherited: Record<string, string> = {};
+  let inherited: Record<string, string | null> = {};
   chain.forEach((attrs, depth) => {
     const winners = new Map<string, { spec: number; value: string }>();
     for (const r of rules) {
@@ -93,27 +94,31 @@ function computed(sheet: string, chain: readonly Attrs[]): Record<string, string
       const spec = Math.max(...hits.map((s) => (s.root ? 1 : 0) + (s.where ? 0 : s.attrs.length)));
       for (const [p, value] of r.decls) if (spec >= (winners.get(p)?.spec ?? -1)) winners.set(p, { spec, value });
     }
-    const out = { ...inherited };
+    const out: Record<string, string | null> = { ...inherited };
     const done = new Set<string>();
     const resolving = new Set<string>();
-    const get = (p: string): string => {
+    const get = (p: string): string | null => {
       const w = winners.get(p);
-      if (!w || done.has(p)) return out[p] ?? `<unset ${p}>`;
+      if (!w || done.has(p)) return out[p] ?? null;
       if (resolving.has(p)) return '<cycle>';
       resolving.add(p);
-      out[p] = w.value.replace(/var\((--[\w-]+)\)/g, (_, n: string) => get(n));
+      out[p] = w.value === 'initial' ? null : substitute(w.value, get);
       done.add(p);
       return out[p];
     };
     for (const p of winners.keys()) get(p);
     inherited = out;
   });
-  return inherited;
+  return new Proxy({} as Record<string, string>, {
+    get: (_, p: string) => inherited[p] ?? `<unset ${p}>`,
+    ownKeys: () => Reflect.ownKeys(inherited),
+    getOwnPropertyDescriptor: (_, p: string) => ({ enumerable: true, configurable: true, value: inherited[p] ?? `<unset ${p}>` }),
+  });
 }
 
-/** Every token `def` derives at the innermost element's selection that the sheet computes differently. */
-function wrong(sheet: string, def: ThemeDefinition, chain: readonly Attrs[]): string[] {
-  const sel = Object.fromEntries(Object.entries(chain[chain.length - 1]).filter(([k]) => k !== 'theme'));
+/** Every token `def` derives at `at`, or the innermost element's selection, that the sheet computes differently. */
+function wrong(sheet: string, def: ThemeDefinition, chain: readonly Attrs[], at?: Attrs): string[] {
+  const sel = at ?? Object.fromEntries(Object.entries(chain[chain.length - 1]).filter(([k]) => k !== 'theme'));
   const { tokens } = derive(def, sel, lookup);
   const want = computed(`:root {\n${Object.entries(tokens).map(([n, t]) => `--wzl-${n}: ${cssValue(n, t)};`).join('\n')}\n}`, [{}]);
   const got = computed(sheet, chain);
@@ -144,7 +149,7 @@ describe('emitCss', () => {
       "[data-wzl-theme='e'][data-wzl-mode='light'],\n[data-wzl-mode='light'] {\n  color-scheme: light;\n  --wzl-surface: var(--wzl-paper);\n  --wzl-pad-edge: 0px;\n  --wzl-line: color-mix(in srgb, var(--wzl-surface) 20%, transparent);\n}\n",
     );
     expect(css).toContain(
-      "[data-wzl-theme='e'][data-wzl-density='compact'],\n[data-wzl-density='compact'] {\n  --wzl-gap: 3px;\n  --wzl-pad-edge: var(--wzl-pad);\n  --wzl-pad: var(--wzl-gap);\n}\n",
+      "[data-wzl-theme='e'][data-wzl-density='compact'],\n[data-wzl-density='compact'] {\n  --wzl-gap: 3px;\n  --wzl\\.pad-edge\\.0: var(--wzl\\.mode\\=light)0px;\n  --wzl-pad-edge: var(--wzl\\.pad-edge\\.0, var(--wzl-pad));\n  --wzl-pad: var(--wzl-gap);\n}\n",
     );
   });
 
@@ -177,8 +182,22 @@ describe('emitCss', () => {
       const wide: ThemeDefinition = { name: 'w', extends: 'r', pins: { gap: { value: '8px', type: 'dimension' } } };
       const own = (def: ThemeDefinition, isDefault: boolean) => ({ baked: bake(def, () => root), deps: axisDependencies(def, () => root), isDefault });
       const sheet = emitCss([own(root, true), own(wide, false)]);
-      const block = sheet.slice(sheet.indexOf("[data-wzl-theme='w'] {"));
+      const block = sheet.slice(sheet.indexOf(":root[data-wzl-theme='w'],"));
       expect(block.slice(0, block.indexOf('}'))).toContain(`--wzl-pad: ${pad};`);
+    }
+  });
+
+  it('keeps an outer axis value on an element stamping only another axis', () => {
+    const sheet = emitCss([input(base)]);
+    expect(wrong(sheet, base, [{ mode: 'light' }, { density: 'compact' }], { mode: 'light', density: 'compact' })).toEqual([]);
+    expect(wrong(sheet, base, [{ mode: 'light' }, { mode: 'dark' }, { density: 'compact' }], { mode: 'dark', density: 'compact' })).toEqual([]);
+  });
+
+  it('gives an element stamping an axis inside a non-default theme that theme\'s values there', () => {
+    for (const sheet of [emitCss([input(base), input(child, false)]), emitCss([input(child, false), input(base)])]) {
+      expect(wrong(sheet, child, [{}, { theme: 'child', mode: 'dark' }, { mode: 'light' }], { mode: 'light' })).toEqual([]);
+      expect(wrong(sheet, child, [{ mode: 'light' }, { theme: 'child', mode: 'light' }, { density: 'compact' }], { mode: 'light', density: 'compact' })).toEqual([]);
+      expect(wrong(sheet, base, [{}, { theme: 'child', mode: 'dark' }, { theme: 'base' }, { mode: 'light' }], { mode: 'light' })).toEqual([]);
     }
   });
 
@@ -208,7 +227,7 @@ describe('emitCss', () => {
       const own = (def: ThemeDefinition, isDefault: boolean) => ({ baked: bake(def), deps: axisDependencies(def), isDefault });
       return emitCss([own(tb, true), own(to, false)]);
     };
-    expect(sheetFor('toString')).toBe(sheetFor('density').replaceAll('data-wzl-density', 'data-wzl-toString'));
+    expect(sheetFor('toString')).toBe(sheetFor('density').replaceAll('data-wzl-density', 'data-wzl-toString').replaceAll('--wzl\\.density', '--wzl\\.toString'));
   });
 
   it("reads an inherited token at an axis value only the other theme declares as the default theme's own default", () => {
@@ -237,7 +256,7 @@ describe('emitCss', () => {
     const sheet = emitCss([input(base), input(child, false), { ...input(extra, false) }]);
     expect(computed(sheet, [{}, { theme: 'extra', mode: 'dark' }])['--wzl-brand']).toBe('#abcdef');
     for (const inner of ['base', 'child']) {
-      expect(computed(sheet, [{}, { theme: 'extra', mode: 'dark' }, { theme: inner, mode: 'dark' }])['--wzl-brand']).toBe('initial');
+      expect(computed(sheet, [{}, { theme: 'extra', mode: 'dark' }, { theme: inner, mode: 'dark' }])['--wzl-brand']).toBe('<unset --wzl-brand>');
     }
   });
 

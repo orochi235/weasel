@@ -15,11 +15,11 @@ import { bakeChain } from '../bake';
 import { AXES, definition } from '../definition.fixture';
 import { axisDependencies } from '../deps';
 import type { Lookup } from '../merge';
+import { substitute } from './cascade.fixture';
 import { cssValue, emitCss } from './css';
 
 const RUNS = 120;
 const SELECTIONS = enumerateAxisChoices(AXES);
-const VAR = /var\(--wzl-([\w-]+)\)/g;
 
 interface Rule {
   readonly selectors: readonly string[];
@@ -43,7 +43,7 @@ function parse(css: string): Rule[] {
       selectors = [];
       decls = null;
     } else {
-      const m = /^ {2}(--wzl-[\w-]+): (.*);$/.exec(line);
+      const m = /^ {2}(--wzl[^:]*): (.*);$/.exec(line);
       if (m) decls.set(m[1]!, m[2]!);
     }
   }
@@ -75,21 +75,25 @@ function computed(rules: readonly Rule[], attrs: Readonly<Record<string, string>
     if (spec < 0) continue;
     for (const [p, v] of rule.decls) if ((won.get(p)?.spec ?? -1) <= spec) won.set(p, { spec, value: v });
   }
-  return expander((n) => won.get(`--wzl-${n}`)?.value);
+  return expander((p) => won.get(p)?.value);
 }
 
-function expander(raw: (name: string) => string | undefined): (name: string) => string {
-  const expand = (name: string, stack: readonly string[]): string => {
-    if (stack.includes(name)) return '<cycle>';
-    const v = raw(name);
-    return v === undefined ? '<unset>' : v.replace(VAR, (_, n: string) => expand(n, [...stack, name]));
+/** Each property's value with every `var()` substituted; `<unset>` for one nothing validly declares. */
+function expander(raw: (property: string) => string | undefined): (name: string) => string {
+  const expand = (p: string, stack: readonly string[]): string | null => {
+    if (stack.includes(p)) return '<cycle>';
+    const v = raw(p);
+    return v === undefined || v === 'initial' ? null : substitute(v, (q) => expand(q, [...stack, p]));
   };
-  return (name) => expand(name, []);
+  return (name) => expand(`--wzl-${name}`, []) ?? '<unset>';
 }
 
 /** What the baked tokens say each token is at a selection, written as the sheet writes it. */
 const expected = (tokens: Readonly<Record<string, RawToken>>) =>
-  expander((n) => (Object.hasOwn(tokens, n) ? cssValue(n, tokens[n]!) : undefined));
+  expander((p) => {
+    const n = p.slice('--wzl-'.length);
+    return Object.hasOwn(tokens, n) ? cssValue(n, tokens[n]!) : undefined;
+  });
 
 const pair = fc.tuple(definition('root'), definition('kid')).map(([root, kid]) => {
   const defs: ThemeDefinition[] = [root, { ...kid, extends: 'root' }];

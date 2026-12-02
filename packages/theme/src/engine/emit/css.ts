@@ -7,6 +7,7 @@ import type { RawToken } from '../../dtcg/types.ts';
 import type { BakedTheme } from '../bake.ts';
 import { VAR_REF, type AxisDependency } from '../deps.ts';
 import { scrollbarRules, stylesScrollbars } from '../../scrollbars.ts';
+import { chainDecls, toggleDecls, type Context, type Stamp } from './contexts.ts';
 
 /** One theme to write as CSS: its baked tokens and the axes each token depends on. */
 export interface EmitInput {
@@ -125,7 +126,7 @@ const unset = (names: readonly string[]) => names.map((n) => `  --wzl-${n}: init
  * `:where()` so any axis block, and any consumer rule, outranks it. A non-default theme also needs `:root:where()`,
  * emitted right after `:root`, to outrank the default theme there.
  */
-function defaultsBlock(lines: string[], plan: Plan, names: readonly string[], onRoot = false): void {
+function defaultsBlock(lines: string[], plan: Plan, names: readonly string[], toggles: Toggles, onRoot = false): void {
   const decls = names.flatMap((n) => {
     const token = plan.value(n, {});
     return token ? [`  --wzl-${n}: ${cssValue(n, token)};`] : [];
@@ -134,16 +135,69 @@ function defaultsBlock(lines: string[], plan: Plan, names: readonly string[], on
     const scheme = axisScheme(plan.schemes, a, d.default);
     return scheme ? [`  color-scheme: ${scheme};`] : [];
   });
-  if (decls.length + schemes.length === 0) return;
   const where = `:where(${wzlAttr('theme', plan.theme)})`;
-  lines.push(...(onRoot ? [`:root${where},`] : []), `${where} {`, ...schemes, ...decls, '}', '');
+  const atDefaults = toggleDecls(toggles.axes, ([a, v]) => v === (getOwn(plan.axes, a)?.default ?? toggles.defaultOf(a)));
+  lines.push(...(onRoot ? [`:root${where},`] : []), `${where} {`, ...schemes, ...atDefaults, ...decls, '}', '');
 }
 
-function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string[]): void {
+/** Every axis value and theme a block can gate on, and each axis's default where no theme stamped says otherwise. */
+interface Toggles {
+  readonly axes: readonly Stamp[];
+  readonly themes: readonly Stamp[];
+  readonly defaultOf: (axis: string) => string | undefined;
+}
+
+function togglesOf(plans: readonly Plan[]): Toggles {
+  const axes = new Map<string, string>();
+  const stamps: Stamp[] = [];
+  for (const p of plans) {
+    for (const [a, d] of Object.entries(p.axes)) {
+      if (!axes.has(a)) axes.set(a, d.default);
+      for (const v of Object.keys(d.values)) if (!stamps.some(([x, y]) => x === a && y === v)) stamps.push([a, v]);
+    }
+  }
+  return { axes: stamps, themes: plans.slice(1).map((p): Stamp => ['theme', p.theme]), defaultOf: (a) => axes.get(a) };
+}
+
+/** Each axis value's and each theme's block setting its own toggle on and its siblings' off. */
+function toggleBlocks(lines: string[], toggles: Toggles, themes: readonly string[]): void {
+  for (const [a, v] of toggles.axes) {
+    lines.push(`${wzlAttr(a, v)} {`, ...toggleDecls(toggles.axes.filter(([x]) => x === a), ([, y]) => y === v), '}', '');
+  }
+  if (toggles.themes.length === 0) return;
+  for (const t of themes) lines.push(`${wzlAttr('theme', t)} {`, ...toggleDecls(toggles.themes, ([, y]) => y === t), '}', '');
+}
+
+/** `set`'s combinations of `axes`, the one with every axis at its default last. */
+function defaultLast(axes: AxisDefs, set: readonly string[]): AxisChoice[] {
+  const isDefault = (c: AxisChoice) => set.every((a) => getOwn(c, a) === getOwn(axes, a)!.default);
+  return combinations(axes, set).sort((a, b) => Number(isDefault(a)) - Number(isDefault(b)));
+}
+
+/**
+ * What `name` is in `plan`'s block for `combo`, at each value of the axes it varies on that the block leaves out, so
+ * an element stamping only some axes reads the rest from its ancestors; gated on `plan`'s theme when `themed`.
+ */
+function contextsOf(plan: Plan, name: string, combo: AxisChoice, themed: boolean): Context[] {
+  const left = plan.all(name).filter((a) => !Object.hasOwn(combo, a));
+  const theme: Stamp[] = themed ? [['theme', plan.theme]] : [];
+  const out = defaultLast(plan.axes, left).flatMap((c) => {
+    const token = plan.value(name, { ...combo, ...c });
+    return token ? [{ when: [...theme, ...left.map((a): Stamp => [a, getOwn(c, a)!])], value: cssValue(name, token) }] : [];
+  });
+  return out.every((x) => x.value === out[0]?.value) && out.length > 0 ? [{ when: theme, value: out[0].value }] : out;
+}
+
+/**
+ * `plan`'s axis blocks. `outer` are the themes whose values the blocks also carry, gated on their theme, for an element
+ * stamping an axis inside one of them: the default theme's unscoped blocks are the only ones such an element matches.
+ */
+function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string[], outer: readonly Plan[] = []): void {
   const { axes, names } = plan;
+  const covers = (p: Plan, n: string, set: readonly string[]) => p.all(n).length > 0 && set.every((a) => p.all(n).includes(a));
   for (const set of axisSets(axes)) {
-    // A token joins every set inside its own, so an element stamping only some of its axes reads the rest at their defaults.
-    const members = names.filter((n) => plan.all(n).length > 0 && set.every((a) => plan.all(n).includes(a)));
+    // A token joins every set inside its own; what it is at the axes left out comes from the element's ancestors.
+    const members = names.filter((n) => covers(plan, n, set) || outer.some((p) => p.names.includes(n) && covers(p, n, set)));
     const hasOwn = (n: string) => plan.own(n).length > 0;
     const ownFirst = [...members.filter(hasOwn), ...members.filter((n) => !hasOwn(n))];
     const schemeAxis = set.length === 1 ? set[0] : undefined;
@@ -153,8 +207,10 @@ function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string
       if (ownFirst.length === 0 && !scheme) continue;
       const attrs = set.map((a) => wzlAttr(a, getOwn(combo, a)!)).join('');
       const decls = ownFirst.flatMap((name) => {
-        const token = plan.value(name, combo);
-        return token ? [`  --wzl-${name}: ${cssValue(name, token)};`] : [];
+        const own = contextsOf(plan, name, combo, false);
+        if (own.length === 0) return [];
+        const themed = outer.filter((p) => p.names.includes(name)).flatMap((p) => contextsOf(p, name, combo, true));
+        return chainDecls(name, [...themed, ...own]);
       });
       lines.push(...selector(attrs), ...(scheme ? [`  color-scheme: ${scheme};`] : []), ...decls, '}', '');
     }
@@ -217,6 +273,18 @@ export function emitCss(themes: readonly EmitInput[]): string {
   ];
 
   const { axes, name: theme } = def.baked;
+  const defaultLacks = [...redeclared].filter((n) => !Object.hasOwn(def.baked.tokens, n));
+  const defPlan: Plan = {
+    theme,
+    axes,
+    schemes: axes,
+    names: Object.keys(def.baked.tokens),
+    all: (n) => getOwn(def.deps, n)?.all ?? [],
+    own: (n) => getOwn(def.deps, n)?.own ?? [],
+    value: (n, sel) => getOwn(pickAll(def.baked.tokens, fullAxisChoice(axes, sel)), n),
+    has: (n) => Object.hasOwn(def.baked.tokens, n),
+  };
+  const toggles = togglesOf([defPlan, ...others]);
   const rootValues = pickAll(def.baked.tokens, fullAxisChoice(axes, {}));
   // The default selection's scheme, not just its values: a surface that never calls
   // applyTheme would otherwise get dark colors with light native widgets.
@@ -229,11 +297,12 @@ export function emitCss(themes: readonly EmitInput[]): string {
     if (token.description) lines.push(`  /* ${token.description.replaceAll('*/', '* /')} */`);
     lines.push(`  --wzl-${name}: ${cssValue(name, token)};`);
   }
+  lines.push(...toggleDecls(toggles.axes, ([a, v]) => v === toggles.defaultOf(a)), ...toggleDecls(toggles.themes, () => false));
   lines.push('}', '');
-  for (const [i, plan] of others.entries()) defaultsBlock(lines, plan, diffed[i].resolved.names, true);
+  for (const [i, plan] of others.entries()) defaultsBlock(lines, plan, diffed[i].resolved.names, toggles, true);
+  toggleBlocks(lines, toggles, [theme, ...others.map((p) => p.theme)]);
 
   const reset = Object.keys(rootValues).filter((n) => redeclared.has(n) && (getOwn(def.deps, n)?.all.length ?? 0) === 0);
-  const defaultLacks = [...redeclared].filter((n) => !Object.hasOwn(def.baked.tokens, n));
   if (reset.length + defaultLacks.length > 0) {
     lines.push(
       `${wzlAttr('theme', theme)} {`,
@@ -244,18 +313,8 @@ export function emitCss(themes: readonly EmitInput[]): string {
     );
   }
 
-  const defPlan: Plan = {
-    theme,
-    axes,
-    schemes: axes,
-    names: Object.keys(def.baked.tokens),
-    all: (n) => getOwn(def.deps, n)?.all ?? [],
-    own: (n) => getOwn(def.deps, n)?.own ?? [],
-    value: (n, sel) => getOwn(pickAll(def.baked.tokens, fullAxisChoice(axes, sel)), n),
-    has: (n) => Object.hasOwn(def.baked.tokens, n),
-  };
-  defaultsBlock(lines, defPlan, defPlan.names);
-  blocks(lines, defPlan, (attrs) => [`${wzlAttr('theme', theme)}${attrs},`, `${attrs} {`]);
+  defaultsBlock(lines, defPlan, defPlan.names, toggles);
+  blocks(lines, defPlan, (attrs) => [`${wzlAttr('theme', theme)}${attrs},`, `${attrs} {`], others);
 
   for (const plan of others) {
     const invariant = plan.names.filter((n) => plan.all(n).length === 0);
