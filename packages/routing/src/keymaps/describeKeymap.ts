@@ -5,7 +5,7 @@
 import { detectPlatform, formatShortcut, keyLegendsFromMods, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
-import { boundVariant, keySpecShortcut } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundVariant, keySpecShortcut } from '../interactions/actions/actionShortcuts';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -111,25 +111,49 @@ export function describeKeymap(
   return { id: level.id, label: level.label, held: level.heldBy !== undefined, rows };
 }
 
+/** The chip of `def`'s leader under `overrides`, or `undefined` when no leader is a key. */
+function leaderChipOf(def: KeymapDef, overrides: ResolvedBindingOverrides): ShortcutInput | undefined {
+  return overriddenBindings(actionBindings({ id: keymapLeaderId(def.id), defaultBinding: leaderBindings(def) }), null, overrides)
+    .map((b) => keySpecShortcut(b.spec))
+    .find((c) => c !== undefined);
+}
+
+const throughLeader = (def: KeymapDef, chip: ShortcutInput, leader: ShortcutInput | undefined): ShortcutInput =>
+  leader ? { ...chip, leader: [{ label: def.label, shortcut: leader }] } : chip;
+
 /**
  * Every key in `def` as a menu chip, by action id, each carrying the path
  * through its leader (`Loupe ▸ 2`), under `overrides`. A keymap with no key
- * leader gives its keys no path.
+ * leader gives its keys no path. An action's entry holds the keys of all its
+ * variants; {@link keymapActionShortcuts} gives one variant's.
  */
 export function keymapShortcuts(
   def: KeymapDef,
   overrides: ResolvedBindingOverrides = NO_OVERRIDES,
 ): ReadonlyMap<string, readonly ShortcutInput[]> {
-  const leaderChip = overriddenBindings(actionBindings({ id: keymapLeaderId(def.id), defaultBinding: leaderBindings(def) }), null, overrides)
-    .map((b) => keySpecShortcut(b.spec))
-    .find((c) => c !== undefined);
+  const leaderChip = leaderChipOf(def, overrides);
   const out = new Map<string, ShortcutInput[]>();
   for (const b of overriddenBindings(def.bindings, def.id, overrides)) {
     if (b.spec.kind !== 'key') continue;
     const chip = keySpecShortcut(b.spec);
     if (!chip) continue;
-    const withPath: ShortcutInput = leaderChip ? { ...chip, leader: [{ label: def.label, shortcut: leaderChip }] } : chip;
-    out.set(b.actionId, [...(out.get(b.actionId) ?? []), withPath]);
+    out.set(b.actionId, [...(out.get(b.actionId) ?? []), throughLeader(def, chip, leaderChip)]);
   }
   return out;
+}
+
+/**
+ * The keys in `def` that run `action`, as {@link keymapShortcuts} draws them.
+ * With `params` (an `ActionItem`'s), only the keys whose binding runs it with
+ * those values, as `actionShortcuts` reads them, so each variant gets its own.
+ */
+export function keymapActionShortcuts(
+  def: KeymapDef,
+  action: Action,
+  params?: Readonly<Record<string, unknown>>,
+  overrides: ResolvedBindingOverrides = NO_OVERRIDES,
+): readonly ShortcutInput[] {
+  const leaderChip = leaderChipOf(def, overrides);
+  const bindings = overriddenBindings(def.bindings, def.id, overrides).filter((b) => b.actionId === action.id);
+  return bindingShortcuts(action, bindings, params, 'key').map((chip) => throughLeader(def, chip, leaderChip));
 }

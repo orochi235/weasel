@@ -4,7 +4,7 @@ import type { Action } from '../interactions/actions/action';
 import { resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { dynamicActionId } from '../interactions/actions/actionIds';
 import { tuneAction } from '../interactions/actions/tuning';
-import { describeKeymap, keymapShortcuts } from './describeKeymap';
+import { describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
 import type { KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
 
@@ -109,5 +109,21 @@ describe('keymapShortcuts', () => {
   it('follows an override of the leader', () => {
     const o = resolveBindingOverrides([{ 'keymap.loupe.leader': key('M') }]);
     expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut.key).toBe('M');
+  });
+
+  it('gives each variant of an action its own keys', () => {
+    const flip: Action = { id: 'flip', label: 'Flip', variants: [
+      { key: 'x', label: 'Flip Horizontal', params: { axis: 'x' } },
+      { key: 'y', label: 'Flip Vertical', params: { axis: 'y' } },
+    ] };
+    const flips: KeymapDef = { ...def, bindings: [
+      { spec: key('H'), actionId: dynamicActionId('flip'), opts: { params: { axis: 'x' } } },
+      { spec: key('V'), actionId: dynamicActionId('flip'), opts: { params: { axis: 'y' } } },
+    ] };
+    const keys = (params?: Record<string, unknown>) =>
+      keymapActionShortcuts(flips, flip, params).map((c) => formatShortcut(c, { platform: 'macos' }));
+    expect(keys({ axis: 'x' })).toEqual(['Loupe ▸ H']);
+    expect(keys({ axis: 'y' })).toEqual(['Loupe ▸ V']);
+    expect(keys()).toEqual(['Loupe ▸ H', 'Loupe ▸ V']);
   });
 });
