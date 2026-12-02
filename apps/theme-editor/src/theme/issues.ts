@@ -5,6 +5,7 @@ export function describeIssue(issue: Issue): string {
     case 'missing-axis-value':
       return `${issue.path} has no value for ${issue.axis}=${issue.value}`;
     case 'untyped-pin':
+    case 'untyped':
       return `${issue.token} needs a type`;
     case 'infeasible-ramp':
       return `no arrangement of ${issue.ramp} meets its gates`;
@@ -24,6 +25,7 @@ export function issuesAt(issues: readonly Issue[], layer: 'ramps' | 'scales' | '
   const owns = (i: Issue): boolean => {
     if (i.kind === 'infeasible-ramp') return layer === 'ramps' && i.ramp === name;
     if (i.kind === 'contrast-unmet' || i.kind === 'check-failed') return layer === 'semantics' && i.token === name;
+    if (i.kind === 'untyped') return i.layer === layer && i.token === name;
     return 'path' in i && (i.path === prefix || i.path.startsWith(`${prefix}.`));
   };
   return [...new Set(issues.filter(owns).map(describeIssue))];

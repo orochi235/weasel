@@ -49,6 +49,15 @@ export function axisValueProblem(value: string, entry: unknown): string | undefi
   return undefined;
 }
 
+/** Why the axes' color schemes cannot be written, or undefined: only one axis may carry `scheme`. */
+export function schemeAxesProblem(axes: AxisDefs): string | undefined {
+  const carrying = Object.keys(axes).filter((a) => {
+    const values: unknown = isPlainObject(axes[a]) ? axes[a].values : undefined;
+    return isPlainObject(values) && Object.values(values).some((v) => isPlainObject(v) && v.scheme !== undefined);
+  });
+  return carrying.length > 1 ? `only one axis may carry a color scheme, but ${carrying.join(' and ')} do` : undefined;
+}
+
 /** Whether `v` is a {@link ByAxis} value. */
 export function isByAxis(v: unknown): v is ByAxis<unknown> {
   return isPlainObject(v) && typeof v.by === 'string';

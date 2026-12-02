@@ -57,6 +57,11 @@ describe('defineTheme', () => {
     expect(() => defineTheme({ name: 'x', axes: { mode: { default: 'dark', values: { dark: scheme } } } })).toThrow(/neither "dark" nor "light"/);
   });
 
+  it('refuses a second axis carrying a color scheme, counting the axes it inherits', () => {
+    const contrast = { default: 'high', values: { high: { scheme: 'dark' as const } } };
+    expect(() => defineTheme({ name: 'x', axes: { contrast } })).toThrow(/only one axis may carry a color scheme, but mode and contrast do/);
+  });
+
   it('refuses an axis name an attribute or selector cannot carry', () => {
     expect(() => defineTheme({ name: 'x', axes: { 'my axis': { default: 'a', values: { a: {} } } } })).toThrow(/"my axis" cannot name an axis/);
     expect(() => defineTheme({ name: 'x', axes: { 'a.b': { default: 'a', values: { a: {} } } } })).toThrow(/"a\.b" cannot name an axis/);

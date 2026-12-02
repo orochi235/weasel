@@ -57,6 +57,23 @@ describe('toDtcg', () => {
     expect(valueOf(toDtcg(t).primitives, 'dimension', 'edge')).toBe('{dimension.space-md}');
   });
 
+  it('points an alias into the type group its target has in each mode', () => {
+    const t = defineTheme({
+      name: 'x',
+      extends: null,
+      axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } },
+      pins: {
+        w: { by: 'mode', dark: { value: '2', type: 'number' }, light: { value: '2px', type: 'dimension' } },
+        a: { by: 'mode', dark: { value: '{w}', type: 'number' }, light: { value: '{w}', type: 'dimension' } },
+        b: { value: '{w}', type: 'dimension' },
+      },
+    });
+    const doc = toDtcg(t);
+    expect(valueOf(doc.modes.dark, 'number', 'a')).toBe('{number.w}');
+    expect(valueOf(doc.modes.light, 'dimension', 'a')).toBe('{dimension.w}');
+    expect(valueOf(doc.modes.light, 'dimension', 'b')).toBe('{dimension.w}');
+  });
+
   it('leaves an alias bare when no theme in the chain has its target', () => {
     const t = defineTheme({ name: 'x', extends: null, pins: { a: { value: '{nope}', type: 'color' } } });
     expect(valueOf(toDtcg(t).primitives, 'color', 'a')).toBe('{nope}');

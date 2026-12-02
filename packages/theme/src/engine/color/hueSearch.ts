@@ -1,4 +1,4 @@
-import { contrast, CHROMA_WEIGHT, deltaE, hueGap, toLab, toLch } from './oklch.ts';
+import { contrast, CHROMA_WEIGHT, deltaE, hasHue, hueGap, toLab, toLch } from './oklch.ts';
 import { place, toHexPreview } from './placement.ts';
 import type { Constraints } from './generate.ts';
 import { wrapPositive } from '@weasel-js/geom';
@@ -9,6 +9,8 @@ type Lab = readonly [number, number, number];
 interface Placed {
   hex: string;
   hue: number;
+  /** False for a gray, whose hue is noise and holds no other hue away. */
+  hued: boolean;
   contrast: number;
   chroma: number;
   surfaceDistance: number;
@@ -44,6 +46,7 @@ function measure(hex: string, surface: string): Placed {
   return {
     hex,
     hue: lch.H,
+    hued: hasHue(lch.C),
     contrast: contrast(hex, surface),
     chroma: lch.C,
     surfaceDistance: deltaE(hex, surface),
@@ -68,6 +71,9 @@ function createPlacer(c: Constraints): (H: number) => Placed {
   };
 }
 
+/** The hue gap the gate reads: a gray is no hue's neighbor. */
+const gapOf = (a: Placed, b: Placed): number => (a.hued && b.hued ? hueGap(a.hue, b.hue) : 360);
+
 /**
  * How far a set is from legal, in one number: degrees of hue crowding plus
  * contrast shortfall. Zero means feasible. The search descends this first and
@@ -79,7 +85,7 @@ function penalty(m: readonly Placed[], g: Gates): number {
   if (g.minGapDeg > 0) {
     for (let i = 0; i < m.length; i += 1) {
       for (let j = i + 1; j < m.length; j += 1) {
-        const short = g.minGapDeg - hueGap(m[i].hue, m[j].hue);
+        const short = g.minGapDeg - gapOf(m[i], m[j]);
         if (short > 0) p += short;
       }
     }
@@ -131,7 +137,7 @@ function penaltyAt(m: readonly Placed[], i: number, g: Gates): number {
   for (let j = 0; j < m.length; j += 1) {
     if (j === i) continue;
     if (g.minGapDeg > 0) {
-      const short = g.minGapDeg - hueGap(x.hue, m[j].hue);
+      const short = g.minGapDeg - gapOf(x, m[j]);
       if (short > 0) p += short;
     }
     if (g.minDistance > 0) {
@@ -248,7 +254,8 @@ export function searchHues(c: Constraints): number[] | null {
 
   let best: number[] | null = null;
   let bestScore = -1;
-  for (const seed of seedRings(freeCount, c.anchors.map((a) => a.hue), g.minGapDeg)) {
+  const huedAnchors = c.anchors.filter((_, i) => anchors[i].hued).map((a) => a.hue);
+  for (const seed of seedRings(freeCount, huedAnchors, g.minGapDeg)) {
     const repaired = penalty(metaFor(seed), g) > 0 ? descend(seed, anchors, at, g, false, false) : seed;
     if (penalty(metaFor(repaired), g) > 0) continue;
     const tuned = descend(repaired, anchors, at, g, true, true);

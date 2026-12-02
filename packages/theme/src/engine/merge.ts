@@ -1,4 +1,4 @@
-import { setOwn, getOwn } from '@weasel-js/registry';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { type AxisChoice, type AxisDefs, fullAxisChoice, isByAxis, mergeAxes } from '../axes.ts';
 import type { ThemeDefinition } from '../definition.ts';
 import { alwaysDeclaredSteps, declaredSteps, stepsAt, type StepScope } from './steps.ts';
@@ -42,6 +42,33 @@ function fillFromParent(child: unknown, parent: unknown, axes: AxisDefs): unknow
   return out;
 }
 
+/**
+ * `v` with every `by` on an axis `own` declares given a branch for each value only `all` has, copied from the branch
+ * for `own`'s default: no block of the theme that wrote `v` matches a value a descendant added, so the runtime reads
+ * that theme at its default there.
+ */
+function widen(v: unknown, own: AxisDefs, all: AxisDefs): unknown {
+  if (Array.isArray(v)) return v.map((x) => widen(x, own, all));
+  if (!isPlainObject(v)) return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v)) setOwn(out, k, k === 'by' ? x : widen(x, own, all));
+  const axis = isByAxis(v) ? getOwn(own, v.by) : undefined;
+  if (!isPlainObject(axis) || !isPlainObject(axis.values) || typeof axis.default !== 'string' || !Object.hasOwn(out, axis.default)) return out;
+  const values: unknown = getOwn(all, v.by as string)?.values;
+  for (const value of isPlainObject(values) ? Object.keys(values) : []) {
+    if (!Object.hasOwn(axis.values, value) && !Object.hasOwn(out, value)) setOwn(out, value, out[axis.default]);
+  }
+  return out;
+}
+
+/** `def`'s own entries, each widened from `own` (its axes with everything it extends) to `all`. */
+function widenLayers(def: ThemeDefinition, own: AxisDefs, all: AxisDefs | undefined): ThemeDefinition {
+  if (all === undefined) return def;
+  const out: Record<string, unknown> = { ...def };
+  for (const layer of LAYERS) if (def[layer] !== undefined) out[layer] = widen(def[layer], own, all);
+  return out as unknown as ThemeDefinition;
+}
+
 /** A definition with its `extends` chain folded in. */
 export interface MergedChain {
   readonly def: ThemeDefinition;
@@ -72,20 +99,21 @@ export function mergeChain(def: ThemeDefinition, lookup?: Lookup): ThemeDefiniti
  * one, only a step declared at every selection replaces it.
  */
 export function foldChain(def: ThemeDefinition, lookup?: Lookup, selection?: AxisChoice): MergedChain {
-  if (selection === undefined) return fold(def, lookup, new Set(), undefined);
-  const axes = fold(def, lookup, new Set(), undefined).def.axes ?? {};
-  return fold(def, lookup, new Set(), fullAxisChoice(axes, selection));
+  const axes = fold(def, lookup, new Set(), undefined, undefined).def.axes ?? {};
+  return fold(def, lookup, new Set(), selection === undefined ? undefined : fullAxisChoice(axes, selection), axes);
 }
 
-function fold(def: ThemeDefinition, lookup: Lookup | undefined, seen: ReadonlySet<string>, sel: AxisChoice | undefined): MergedChain {
+/** `all` is the whole chain's axes, which every entry is widened to; undefined leaves entries as written. */
+function fold(def: ThemeDefinition, lookup: Lookup | undefined, seen: ReadonlySet<string>, sel: AxisChoice | undefined, all: AxisDefs | undefined): MergedChain {
   if (seen.has(def.name)) throw new Error(`extends cycle at theme "${def.name}"`);
-  if (!def.extends) return { def, replaced: { ramps: new Set(), scales: new Set() }, partly: new Set() };
+  if (!def.extends) return { def: widenLayers(def, def.axes ?? {}, all), replaced: { ramps: new Set(), scales: new Set() }, partly: new Set() };
   const parentDef = lookup?.(def.extends);
   if (!parentDef) throw new Error(`Theme "${def.name}" extends "${def.extends}", which is not defined`);
-  const { def: parent, replaced: above, partly: partlyAbove } = fold(parentDef, lookup, new Set([...seen, def.name]), sel);
+  const { def: parent, replaced: above, partly: partlyAbove } = fold(parentDef, lookup, new Set([...seen, def.name]), sel, all);
+  const axes = mergeAxes(parent.axes ?? {}, def.axes ?? {});
+  def = widenLayers(def, axes, all);
   const out: Record<string, unknown> = { ...def };
   for (const layer of LAYERS) out[layer] = { ...(parent[layer] ?? {}), ...(def[layer] ?? {}) };
-  const axes = mergeAxes(parent.axes ?? {}, def.axes ?? {});
   const read = stepReader({ axes, seeds: out.seeds as ThemeDefinition['seeds'] }, sel);
   const shadowed = ownTokens(def, read.always);
   const partly = new Set([...partlyAbove, ...[...ownTokens(def, read.any)].filter((n) => !shadowed.has(n))]);

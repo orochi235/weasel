@@ -23,7 +23,11 @@ interface Node {
 }
 
 const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
-const VAR_REF = /var\(\s*--wzl-([\w-]+)/g;
+/** The head of a `var(--wzl-name …)` reference, any fallback after it left in place. */
+export const VAR_REF = /var\(\s*--wzl-([\w-]+)/g;
+
+/** Keys `scan` passes over: a `by`'s axis name, and text `derive` never settles. */
+const UNREAD = new Set(['by', 'description', 'describe']);
 
 const node = (): Node => ({ axes: new Set(), seeds: new Set(), edges: new Set() });
 
@@ -46,7 +50,7 @@ function scan(v: unknown, into: Node): void {
   }
   if (typeof v === 'object' && v !== null) {
     if (isByAxis(v)) into.axes.add(v.by);
-    for (const [k, x] of Object.entries(v)) if (k !== 'by') scan(x, into);
+    for (const [k, x] of Object.entries(v)) if (!UNREAD.has(k)) scan(x, into);
   }
 }
 

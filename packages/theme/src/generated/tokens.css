@@ -280,10 +280,48 @@
   --wzl-space-md: var(--wzl-space-6);
   /* Alias for space-8. The t-shirt names name every other rung of the ladder. */
   --wzl-space-lg: var(--wzl-space-8);
+  --wzl\.mode\=dark: ;
+  --wzl\.mode\=light: initial;
+  --wzl\.density\=compact: initial;
+  --wzl\.density\=comfortable: ;
+  --wzl\.density\=roomy: initial;
+}
+
+[data-wzl-mode='dark'] {
+  --wzl\.mode\=dark: ;
+  --wzl\.mode\=light: initial;
+}
+
+[data-wzl-mode='light'] {
+  --wzl\.mode\=dark: initial;
+  --wzl\.mode\=light: ;
+}
+
+[data-wzl-density='compact'] {
+  --wzl\.density\=compact: ;
+  --wzl\.density\=comfortable: initial;
+  --wzl\.density\=roomy: initial;
+}
+
+[data-wzl-density='comfortable'] {
+  --wzl\.density\=compact: initial;
+  --wzl\.density\=comfortable: ;
+  --wzl\.density\=roomy: initial;
+}
+
+[data-wzl-density='roomy'] {
+  --wzl\.density\=compact: initial;
+  --wzl\.density\=comfortable: initial;
+  --wzl\.density\=roomy: ;
 }
 
 :where([data-wzl-theme='weasel']) {
   color-scheme: dark;
+  --wzl\.mode\=dark: ;
+  --wzl\.mode\=light: initial;
+  --wzl\.density\=compact: initial;
+  --wzl\.density\=comfortable: ;
+  --wzl\.density\=roomy: initial;
   --wzl-gray-50: #f5f5f6;
   --wzl-gray-100: #e6e7e9;
   --wzl-gray-200: #c9cbcf;

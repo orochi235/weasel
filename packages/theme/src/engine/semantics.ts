@@ -3,13 +3,12 @@ import { pick, type AxisChoice, type Varying } from '../axes.ts';
 import type { PinObject, SemanticRule } from '../definition.ts';
 import { refTarget } from '../dtcg/resolve.ts';
 import type { RawToken, TokenValue } from '../dtcg/types.ts';
-import { contrast, toLch } from './color/oklch.ts';
+import { contrast, solidHex, toLch } from './color/oklch.ts';
 import { settle, type SettleContext } from './entries.ts';
 import { checkProblem, ruleProblem } from './ruleShape.ts';
 import type { Issue } from './types.ts';
 import { maxOf, minOf } from '@weasel-js/geom';
 
-const HEX = /^#[0-9a-f]{6}$/i;
 const MAX_DEPTH = 32;
 
 export interface SemanticContext extends SettleContext {
@@ -79,7 +78,7 @@ export function deriveSemantics(
     if (typeof value !== 'string' || depth > MAX_DEPTH) return undefined;
     const v = value.trim();
     const m = refTarget(v);
-    if (m === null) return HEX.test(v) ? v.toLowerCase() : undefined;
+    if (m === null) return solidHex(v);
     return solid(ctx.pinned(m) ?? getOwn(ctx.tokens, m) ?? get(m)?.token ?? ctx.component(m), depth + 1);
   };
   const solid = (t: { readonly value: TokenValue; readonly alpha?: number } | undefined, depth = 0) =>
@@ -181,6 +180,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     for (const a of r.contrast.against) requireKnown(name, a, ctx.known);
     const steps = getOwn(ctx.ramps, r.ramp);
     if (!steps) return invalid(`no ramp "${r.ramp}"`);
+    if (steps.length === 0) return invalid(`ramp "${r.ramp}" has no steps`);
     if (r.contrast.against.length === 0) return invalid('contrast needs at least one surface');
     const colors = steps.map((s) => rampColor(r.ramp, s));
     const against = r.contrast.against.map((a) => env.color(`{${a}}`));
@@ -250,7 +250,7 @@ export function checkSemantics(
       if (t.alpha !== undefined || typeof t.value !== 'string') return undefined;
       const v = t.value.trim();
       const m = refTarget(v);
-      if (m === null) return HEX.test(v) ? v.toLowerCase() : undefined;
+      if (m === null) return solidHex(v);
       n = m;
     }
   };

@@ -1,8 +1,10 @@
 import {
+  byteHex,
   hexToOklchDeg,
   hexToRgbBytes,
   luminanceContrast,
   oklchDegToHex,
+  parseHexBytes,
   relativeLuminance,
   srgbU8ToOklab,
   type OklchDeg,
@@ -14,6 +16,12 @@ export type Lch = OklchDeg;
 
 /** A hex color to 0–255 channels, its alpha dropped. Throws on anything else. */
 export const hexToRgb: (hex: string) => [number, number, number] = hexToRgbBytes;
+
+/** An opaque hex color in any of paint's hex forms as lowercase `#rrggbb`; undefined for anything else, a translucent hex included. */
+export function solidHex(v: string): string | undefined {
+  const b = parseHexBytes(v.trim());
+  return b && b[3] === 255 ? `#${byteHex(b[0])}${byteHex(b[1])}${byteHex(b[2])}` : undefined;
+}
 
 /** OKLCH (lightness 0–1, chroma, hue in degrees) to `#rrggbb`. Chroma past the gamut is clipped at constant lightness. */
 export const toHex = oklchDegToHex;
@@ -41,6 +49,12 @@ export function hueGap(a: number, b: number): number {
   const d = Math.abs(a - b) % 360;
   return Math.min(d, 360 - d);
 }
+
+/**
+ * Whether a color's OKLCH hue means anything. Below this chroma a color reads as gray, and the hue `toLch` gives a
+ * gray hex is the angle of rounding noise, so hue gaps skip it.
+ */
+export const hasHue = (chroma: number): boolean => chroma >= 0.01;
 
 /** OKLab coordinates, for distance work. */
 export function toLab(hex: string): [number, number, number] {

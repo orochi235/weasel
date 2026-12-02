@@ -1364,8 +1364,15 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   handle a token that is missing.
 - 2026-11-21 (my call, audit round 64): `emitCss` declares a token that depends on several axes in the blocks of every
   subset of them too, valued at the left-out axes' defaults, so an element stamping only `data-wzl-mode` (as the site's
-  color mode does) reads such a token at that mode. Attributes split across nested elements still do not combine: one
-  stamping only `data-wzl-density` reads the left-out mode at its default, not at an ancestor's.
+  color mode does) reads such a token at that mode. Attributes split across nested elements combine (ruled
+  2026-11-30, Mike): an element stamping only `data-wzl-density` reads the mode its nearest ancestor stamped, and an
+  element stamping an axis inside a non-default theme reads that theme's values. Each axis value and theme sets a
+  toggle property (`--wzl\.mode\=light`, empty when on and `initial` when off), and a block whose token varies on what it
+  leaves out picks the value through `var()` fallbacks gated on them. An element stamping only `data-wzl-theme` still
+  reads that theme at its defaults.
+- Ruled 2026-11-30 (Mike, scour fix 150): `derive` reads an inherited entry at an axis value only a descendant adds
+  as the theme that wrote it would at its default, as `tokenAt` and the stylesheet already did, so the parent's `by`
+  entries report no missing value there and a child's rule measuring them sees what the runtime shows.
 - Open (2026-11-11, theme second pass): a token a theme produces at only some selections still shows at the others
   in the stylesheet, which cannot unset it: a reference to it there reads the value from where it is declared, while
   `resolveTheme` has no token. Only a definition with issues does this. The same holds across `extends`: a child

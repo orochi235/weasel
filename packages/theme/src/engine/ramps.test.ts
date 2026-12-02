@@ -44,6 +44,18 @@ describe('lightnessRamp', () => {
 });
 
 describe('categoricalRamp', () => {
+  it('leaves out anchors past the last step and searches with the rest', () => {
+    const anchors = [
+      { name: 'a', hue: 30, lightness: 0.7 },
+      { name: 'b', hue: 150, lightness: 0.7 },
+      { name: 'c', hue: 270, lightness: 0.7 },
+      { name: 'd', hue: 30, lightness: 0.7 },
+    ];
+    const steps = ['a', 'b', 'c'];
+    expect(categoricalRamp(steps, DEFAULT_CONSTRAINTS, anchors)).toEqual(categoricalRamp(steps, DEFAULT_CONSTRAINTS, anchors.slice(0, 3)));
+    expect(categoricalRamp(steps, DEFAULT_CONSTRAINTS, anchors.slice(0, 3)).feasible).toBe(true);
+  });
+
   it("leaves a step a later anchor names to that anchor, not to an earlier anchor's duplicate", () => {
     const anchors = [
       { name: 'a', hue: 30, lightness: 0.7 },

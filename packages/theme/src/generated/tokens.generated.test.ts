@@ -91,8 +91,9 @@ describe('shape and elevation', () => {
 });
 
 /** The body of one `<selector> { … }` block of the generated CSS. */
+/** The last rule headed by `selector`: an axis value's token block follows the one setting its toggles. */
 function block(selector: string): string {
-  const start = css.indexOf(`${selector} {`);
+  const start = css.lastIndexOf(`${selector} {`);
   return start < 0 ? '' : css.slice(start, css.indexOf('\n}', start));
 }
 

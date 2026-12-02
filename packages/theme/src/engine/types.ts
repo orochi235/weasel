@@ -18,6 +18,8 @@ export interface Provenance {
 export type Issue =
   | { readonly kind: 'missing-axis-value'; readonly path: string; readonly axis: string; readonly value: string }
   | { readonly kind: 'untyped-pin'; readonly token: string }
+  /** A semantic or component with no type of its own and no reference to take one from. */
+  | { readonly kind: 'untyped'; readonly token: string; readonly layer: 'semantics' | 'components' }
   | { readonly kind: 'infeasible-ramp'; readonly ramp: string }
   | {
       readonly kind: 'contrast-unmet';
