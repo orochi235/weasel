@@ -1,7 +1,7 @@
 import type { DragSample } from '@weasel-js/routing';
 import { resolveParams } from '@weasel-js/routing';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
-import { commitRunOps, readRunLifecycle, reduceBehaviorEnd, runBehaviorCancel } from '@weasel-js/core';
+import { commitRunOps, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorCancel } from '@weasel-js/core';
 import { clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
 import { insertShape, isCommittableExtent } from './shape';
 import * as ops from '@weasel-js/core/ops';
@@ -34,18 +34,8 @@ export function commitInsert(
   if (session.behaviors.length > 0) {
     const r = reduceBehaviorEnd(session.behaviors, session.gestureCtx);
     if (r === null) return false;
-    if (r !== undefined) {
-      if (!session.scene) return false;
-      return commitRunOps(
-        {
-          scene: session.scene,
-          applyOps: session.applyOps,
-          adapter: defaultCommitAdapter(session.scene, operandMethods(session.selection)),
-        },
-        readRunLifecycle(resolved, 'Insert', session.behaviors),
-        r.length > 0 ? [...selectionOps(session), ...r] : r,
-      );
-    }
+    // An empty claim lands nothing, so the press's selection clear is put back rather than lost unrecorded.
+    if (r !== undefined) return r.length > 0 && commitBehaviorOps(session, resolved, [...selectionOps(session), ...r]);
   }
 
   const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, session.snap.landingAt, session.place.site);
@@ -54,6 +44,29 @@ export function commitInsert(
 
   const id = session.dep.commit(bounds, extras, ends, clearedSelection(session.priorSelection));
   return id !== null;
+}
+
+/** Apply a behavior's answer: into the scene when there is one, else
+ *  through the consumer's `applyOps`, which owns the document. */
+function commitBehaviorOps(session: InsertSession, resolved: Record<string, unknown> | undefined, batch: Op[]): boolean {
+  const lifecycle = readRunLifecycle(resolved, 'Insert', session.behaviors);
+  if (session.scene) {
+    return commitRunOps(
+      {
+        scene: session.scene,
+        applyOps: session.applyOps,
+        adapter: defaultCommitAdapter(session.scene, operandMethods(session.selection)),
+      },
+      lifecycle,
+      batch,
+    );
+  }
+  if (session.applyOps) {
+    session.applyOps(batch, lifecycle.labelFor(batch));
+    return true;
+  }
+  console.warn('[weasel] insert: a behavior answered the release with ops, but the canvas has neither a scene nor applyOps to take them; nothing was inserted.');
+  return false;
 }
 
 /** The press's selection clear, as ops for a behavior's batch. */
