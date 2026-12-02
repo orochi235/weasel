@@ -151,8 +151,8 @@ export function capturePointer(
     if (!p) return;
     pressed.delete(p.pointerId);
     secondary.delete(p.pointerId);
-    const drag = dragPress;
-    dragPress = null;
+    const drag = dragPress?.pointerId === p.pointerId ? dragPress : null;
+    if (drag) dragPress = null;
     recognizer.release(sampleOf(p));
     if (!drag || !kinds.has('drag')) return;
     const spec: DragSpec = specOf('drag', drag, apple);
@@ -163,7 +163,7 @@ export function capturePointer(
     if (!p) return;
     pressed.delete(p.pointerId);
     secondary.delete(p.pointerId);
-    dragPress = null;
+    if (dragPress?.pointerId === p.pointerId) dragPress = null;
     recognizer.cancel(p.pointerId);
   });
   for (const type of TRAILING) {

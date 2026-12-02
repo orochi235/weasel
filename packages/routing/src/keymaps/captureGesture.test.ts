@@ -90,6 +90,22 @@ describe('captureGesture', () => {
     expect(k.defaultPrevented).toBe(false);
   });
 
+  it("leaves one pointer's drag to its own release when another pointer comes up or is canceled", async () => {
+    for (const end of ['pointerup', 'pointercancel']) {
+      const got = captureGesture(window, { kinds: ['drag'] });
+      let settled = false;
+      void got.then(() => { settled = true; });
+      fire('pointerdown', { pointerType: 'touch', clientX: 0, clientY: 0 });
+      fire('pointermove', { pointerType: 'touch', clientX: 40, clientY: 0 });
+      fire('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 0 });
+      fire(end, { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 0 });
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      fire('pointerup', { pointerType: 'touch', clientX: 40, clientY: 0 });
+      expect(await got).toEqual({ kind: 'drag' });
+    }
+  });
+
   it('captures a right click as a context menu, and keeps the native menu shut', async () => {
     const got = captureGesture(window, { kinds: ['click', 'contextMenu'] });
     fire('pointerdown', { button: 2, clientX: 0, clientY: 0, shiftKey: true });
