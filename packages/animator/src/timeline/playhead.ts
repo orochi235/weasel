@@ -5,11 +5,17 @@ const finite = (t: number): number => {
   return t;
 };
 
+/** Whether a root timeline plays `loop`: true, false, or a whole number of passes. */
+export function isWholeLoop(loop: boolean | number): boolean {
+  const passes = passesOf(loop);
+  return passes === Infinity || Number.isInteger(passes);
+}
+
 /** The laps a loop policy allows past the pass it starts on: a count is passes, as a clock's is.
  *  A root timeline counts whole laps, so a count that is not whole throws. */
 function lapsOf(loop: boolean | number): number {
   const passes = passesOf(loop);
-  if (passes !== Infinity && !Number.isInteger(passes)) {
+  if (!isWholeLoop(loop)) {
     throw new RangeError(`a timeline's loop is true, false or a whole number of passes, not ${passes}`);
   }
   return Math.max(1, passes) - 1;

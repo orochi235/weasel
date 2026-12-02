@@ -55,7 +55,7 @@ describe('a clip with blits easings and a loop', () => {
   });
 
   it('refuses a loop that is not true, false or a count', () => {
-    expect(() => bindClip({ ...clip, loop: 'twice' } as never, {})).toThrow("bindClip: the clip's loop is neither true, false nor a count.");
+    expect(() => bindClip({ ...clip, loop: 'twice' } as never, {})).toThrow("bindClip: the clip's loop is neither true, false nor a whole count.");
   });
 });
 
