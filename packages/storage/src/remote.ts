@@ -72,9 +72,11 @@ export function createRemote(o: RemoteOptions): Remote {
       return;
     }
     retryWait.delete(name);
-    if (!o.live() || o.owns(name) || taken.get(name) !== mark) return;
+    const stale = (): boolean => !o.live() || o.owns(name) || taken.get(name) !== mark;
+    if (stale()) return;
     const held = o.values.has(name);
-    if (value === undefined ? !held : held && cloneEqual(o.values.get(name), value)) return;
+    if (value === undefined ? !held : held && (await cloneEqual(o.values.get(name), value))) return;
+    if (stale()) return;
     apply([[o.prefix + name, value]]);
   }
 
