@@ -98,3 +98,16 @@ describe('a first read landing on a seeded cache', () => {
     expect(heard).toEqual(['b']);
   });
 });
+
+describe('a first read over a memory adapter', () => {
+  it('hears a peer write that lands after listing, before the read hands over to its lasting listener', async () => {
+    const backing = new Map<string, unknown>();
+    const peer = createMemoryAdapter(backing);
+    const opening = openRecords({ storage: createMemoryAdapter(backing), prefix: 'p:' });
+    void peer.set('p:x', 1);
+    const cache = await opening;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cache.get('x')).toBe(1);
+    await cache.close();
+  });
+});
