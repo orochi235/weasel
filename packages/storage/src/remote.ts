@@ -31,14 +31,16 @@ export interface RemoteOptions {
 export interface Remote {
   apply(changes: StorageChange[]): void;
   settled(name: string): void;
+  /** How many names it holds state for: a read-back, a contest, or a retry. */
+  tracked(): number;
 }
 
 export function createRemote(o: RemoteOptions): Remote {
   // Names another writer changed while only a write of ours was on its way. Which landed last is unknown until
   // ours has, so storage is read then: a substrate may report a write before it resolves to its writer.
   const contested = new Set<string>();
-  // How many changes from another writer each name has taken, so a read started before one does not undo it.
-  const taken = new Map<string, number>();
+  // Each read-back on its way, marked once another writer's change to its name is taken, so it does not undo that.
+  const reading = new Map<string, { overtaken: boolean }>();
   const retryWait = new Map<string, number>();
 
   const apply = (changes: StorageChange[]): void => {
@@ -52,7 +54,8 @@ export function createRemote(o: RemoteOptions): Remote {
         if (!o.queued(name)) contested.add(name);
         continue;
       }
-      taken.set(name, (taken.get(name) ?? 0) + 1);
+      const read = reading.get(name);
+      if (read) read.overtaken = true;
       if (value === undefined) {
         if (!o.values.has(name)) continue;
         o.values.delete(name);
@@ -67,7 +70,18 @@ export function createRemote(o: RemoteOptions): Remote {
   };
 
   async function reconcile(name: string): Promise<void> {
-    const mark = taken.get(name);
+    const prior = reading.get(name);
+    if (prior) prior.overtaken = true;
+    const mine = { overtaken: false };
+    reading.set(name, mine);
+    try {
+      await readBack(name, mine);
+    } finally {
+      if (reading.get(name) === mine) reading.delete(name);
+    }
+  }
+
+  async function readBack(name: string, mine: { overtaken: boolean }): Promise<void> {
     let value: unknown;
     try {
       value = await o.read(o.prefix + name);
@@ -76,7 +90,7 @@ export function createRemote(o: RemoteOptions): Remote {
       return;
     }
     retryWait.delete(name);
-    const stale = (): boolean => !o.live() || o.owns(name) || taken.get(name) !== mark;
+    const stale = (): boolean => !o.live() || o.owns(name) || mine.overtaken;
     if (stale()) return;
     const held = o.values.has(name);
     if (value === undefined ? !held : held && (await o.same(o.values.get(name), value))) return;
@@ -101,5 +115,5 @@ export function createRemote(o: RemoteOptions): Remote {
     });
   }
 
-  return { apply, settled };
+  return { apply, settled, tracked: () => reading.size + contested.size + retryWait.size };
 }

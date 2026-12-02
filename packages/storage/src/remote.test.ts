@@ -75,3 +75,36 @@ describe('reconciling a contested record', () => {
     expect(applied).toHaveLength(1);
   });
 });
+
+describe('another writer creating and deleting many records', () => {
+  it('leaves no state behind for names with nothing to read back', async () => {
+    const remote = createRemote({
+      prefix: 'p:',
+      values: new Map(),
+      owns: () => false,
+      queued: () => false,
+      live: () => true,
+      read: async () => undefined,
+      same: cloneEqual,
+      sameNow: cloneEqualNow,
+      retryMs: 1000,
+      retryMaxMs: 30_000,
+      applied: () => {},
+      overruled: () => {},
+    });
+    for (let i = 0; i < 100; i++) {
+      remote.apply([[`p:n${i}`, i]]);
+      remote.apply([[`p:n${i}`, undefined]]);
+    }
+    expect(remote.tracked()).toBe(0);
+  });
+
+  it('forgets a contested name once it is read back', async () => {
+    const { remote } = contestedRemote(new Map(), async () => 'B');
+    remote.settled('x');
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(remote.tracked()).toBe(0);
+  });
+});
