@@ -27,12 +27,29 @@ function segmentsOf(c: PathConstraint): AnchorPair[] {
 const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined) =>
   (h ? Math.hypot(h.x - p.x, h.y - p.y) : 0);
 
+/** For each anchor, a representative shared by every anchor `pairs` join to it, directly or through others. */
+function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
+  const parent = new Map<number, number>();
+  const find = (a: number): number => {
+    const p = parent.get(a);
+    if (p === undefined || p === a) return a;
+    const r = find(p);
+    parent.set(a, r);
+    return r;
+  };
+  for (const [a, b] of pairs) {
+    const [ra, rb] = [find(a), find(b)];
+    if (ra !== rb) parent.set(ra, rb);
+  }
+  return find;
+}
+
 /**
  * Constraints the solve satisfied only by shrinking what they measure to a
  * point — horizontal and vertical on one segment both hold once its ends
  * meet, and a tangent holds once a handle has no length. That is a conflict,
- * not a solution. A pair a constraint means to join, by `coincident` or a
- * zero `length`, is exempt.
+ * not a solution. A pair the solve means to join, through any chain of
+ * `coincident` or zero-`length` constraints it took, is exempt.
  */
 export function collapsedBy(
   from: readonly ConstraintPoint[],
@@ -40,22 +57,25 @@ export function collapsedBy(
   constraints: readonly PathConstraint[],
   skipped: ReadonlySet<number>,
 ): number[] {
-  const key = ([a, b]: AnchorPair) => (a < b ? `${a},${b}` : `${b},${a}`);
-  const joined = new Set(constraints.flatMap((c) =>
-    c.kind === 'coincident' ? [key(c.anchors)]
-      : c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? [key(c.segment)] : []));
+  const takes = (c: PathConstraint, i: number) => !skipped.has(i) && constraintApplies(c, from);
+  const root = joinedBy(constraints.flatMap((c, i) => {
+    if (!takes(c, i)) return [];
+    if (c.kind === 'coincident') return [c.anchors];
+    return c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? [c.segment] : [];
+  }));
+  const joined = ([a, b]: AnchorPair) => root(a) === root(b);
   const len = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => Math.hypot(p[b].x - p[a].x, p[b].y - p[a].y);
   const shrank = (was: number, now: number) => was > 10 * CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
   const out: number[] = [];
   constraints.forEach((c, i) => {
-    if (skipped.has(i) || !constraintApplies(c, from)) return;
+    if (!takes(c, i)) return;
     if (c.kind === 'tangent') {
       const [a, b] = [from[c.anchor], to[c.anchor]];
       if (shrank(handleLength(a, a.inHandle), handleLength(b, b.inHandle))
         || shrank(handleLength(a, a.outHandle), handleLength(b, b.outHandle))) out.push(i);
       return;
     }
-    if (segmentsOf(c).some((s) => !joined.has(key(s)) && shrank(len(from, s), len(to, s)))) out.push(i);
+    if (segmentsOf(c).some((s) => !joined(s) && shrank(len(from, s), len(to, s)))) out.push(i);
   });
   return out;
 }
