@@ -282,6 +282,19 @@ describe('event booking across transport changes', () => {
     expect(whens).toEqual([START + 150]);
   });
 
+  it('books again an event with no stop that a seek back behind where it was booked will cross again', () => {
+    const track: EventTrack = { kind: 'event', events: [] };
+    const r = rig({ duration: 1000, tracks: [track] });
+    const whens: number[] = [];
+    track.events = [{ t: 150, book: (when) => { whens.push(when); } }];
+    r.frame(0);
+    r.frame(90);
+    r.handle.seek(0);
+    r.frame(100);
+    r.frame(160);
+    expect(whens).toEqual([START + 150, START + 240]);
+  });
+
   it('books again an event a seek back past it will play again', () => {
     const track: EventTrack = { kind: 'event', events: [] };
     const r = rig({ duration: 1000, tracks: [track] });
