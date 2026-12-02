@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
+import { useLatest } from '@weasel-js/react';
 import { canSpin, clampToBounds, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
 import { useIdleSettle } from '../../useIdleSettle';
 
@@ -121,6 +122,11 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     setDraft(null);
   };
   const key = (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, canceled, spin);
+  // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it.
+  const left = useLatest(leave);
+  useEffect(() => () => {
+    if (typing.current !== null) left.current();
+  }, [left]);
   return { draft, spin, spent, type, focus, leave, key };
 }
 
