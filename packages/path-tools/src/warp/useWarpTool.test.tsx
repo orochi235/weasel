@@ -12,6 +12,11 @@ describe('warp tools', () => {
     expect(renderHook(() => usePinWarpTool({ keybinding: null })).result.current.keybinding).toBeUndefined();
   });
 
+  it('name the hooks that make them', () => {
+    const tools = renderHook(() => [usePlaneWarpTool(), useClothWarpTool(), usePinWarpTool()]).result.current;
+    expect(tools.map((t) => (t.def as { hookName?: string }).hookName)).toEqual(['usePlaneWarpTool', 'useClothWarpTool', 'usePinWarpTool']);
+  });
+
   it('pass only the settings they were given, so tuned params fill in the rest', () => {
     const tool = renderHook(() => useClothWarpTool({ rows: 4 })).result.current;
     const drag = tool.bindings!.find((b) => b.actionId === 'cloth.drag')!;
