@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-An id read across a `<SceneCanvas worker>` stack answers `null` when a canvas last painted at another size, instead of reporting that canvas's shapes as misses.
+An id read across a `<SceneCanvas worker>` stack answers `null` when one canvas last painted at another size.
 
 <!-- entry: fix -->
