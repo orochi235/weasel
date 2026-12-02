@@ -130,7 +130,8 @@ export function readLocal(key: string, area?: StorageArea): unknown {
  *  `localStorage` the same way. */
 export function writeLocal(key: string, value: unknown, area?: StorageArea): boolean {
   try {
-    if (!area) local.writeNow(key, value);
+    // localStorage itself, passed as `area`, goes through the adapter so a live subscription learns the key.
+    if (!area || (typeof localStorage !== 'undefined' && area === localStorage)) local.writeNow(key, value);
     else if (value === undefined) area.removeItem(key);
     else {
       warnAreaLoss(key, value);

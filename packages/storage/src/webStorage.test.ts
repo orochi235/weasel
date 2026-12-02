@@ -57,6 +57,18 @@ describe('readLocal and writeLocal over another area', () => {
   });
 });
 
+describe('a subscription to localStorageAdapter', () => {
+  it('reports a key writeLocal wrote with localStorage as its area when another tab clears it', () => {
+    const seen: [string, unknown][] = [];
+    const stop = localStorageAdapter.subscribe!('p:', (changes) => seen.push(...changes));
+    writeLocal('p:k', 1, localStorage);
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
+    stop();
+    expect(seen).toEqual([['p:k', undefined]]);
+  });
+});
+
 describe('a record cache over localStorage reading back a contested record', () => {
   it('takes what JSON kept of its own write as unchanged', async () => {
     let release = (): void => {};
