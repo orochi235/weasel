@@ -52,13 +52,11 @@ For the session picking this up: what is in flight and what has no other home. O
   - **What is left, in order** (Mike, 2026-12-01: "don't stop until it's done"):
     1. **Holds on the fleet:** rerun the bench above on one node once blits is released. Closes at
        within 2× old.
-    2. **Quaternion target** (approved in principle; the shape below is my pitch, not yet ruled):
-       `rotations` on `TargetAxes` like `angles` (the 4-axis blocks that are unit quaternions); a
-       lane channel per block on blits' `quat()`; shown = lane ⊗ committed (Hamilton product), not
-       axis-by-axis add. Touches `offsets.ts` (every offset adds per axis), `lanes.ts`
-       (`createLaneMix` builds one `vec`; a quat block needs its own channel), `target.ts`
-       (`TargetAxes`), and `holdStore.ts` (a quat block's holds fold through `role(quat())`, which
-       blits now takes, so they slerp). Closes when a quaternion target's lane uses `quat()`.
+    2. **Quaternion target:** plan approved 2026-12-01, unbuilt:
+       `docs/superpowers/plans/2026-12-01-quaternion-target.md`. Mike chose the exact version: every
+       path composes a block by the Hamilton product, including `adjust`, `beside`, and `behind`
+       shares. Task 3's blits spike (a `vec` taking a `quat()` member) decides whether lanes stay
+       one channel.
     3. **Fleet before/after for Arc 5** (handed-off spring start 85–97 µs vs 32–50 µs) and the holds
        change, on one node, `--kind bench`, once blits is released (the fleet can't see the alpo link).
     4. **Release blits** only on Mike's word: `replaces-velocity` worktree, then `alpo sweep`, then
