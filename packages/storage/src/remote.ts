@@ -1,5 +1,4 @@
 import { after } from '@weasel-js/registry';
-import { cloneEqual } from './cloneEqual';
 import type { RecordChange } from './records';
 import type { StorageChange } from './types';
 
@@ -16,6 +15,10 @@ export interface RemoteOptions {
   live(): boolean;
   /** Storage's record under `key`. */
   read(key: string): Promise<unknown>;
+  /** Whether `read`, read back from storage, is what writing `held` stored. */
+  same(held: unknown, read: unknown): boolean | Promise<boolean>;
+  /** `same` without waiting, false where it cannot tell. */
+  sameNow(held: unknown, read: unknown): boolean;
   /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` waits for our next write. */
   retryMs: number | false;
   retryMaxMs: number;
@@ -28,15 +31,33 @@ export interface RemoteOptions {
 export interface Remote {
   apply(changes: StorageChange[]): void;
   settled(name: string): void;
+  /** How many names it holds state for: a read-back, a contest, or a retry. */
+  tracked(): number;
 }
 
 export function createRemote(o: RemoteOptions): Remote {
   // Names another writer changed while only a write of ours was on its way. Which landed last is unknown until
   // ours has, so storage is read then: a substrate may report a write before it resolves to its writer.
   const contested = new Set<string>();
-  // How many changes from another writer each name has taken, so a read started before one does not undo it.
-  const taken = new Map<string, number>();
+  // Each read-back on its way, marked once another writer's change to its name is taken, so it does not undo that.
+  const reading = new Map<string, { overtaken: boolean }>();
   const retryWait = new Map<string, number>();
+  // Names a write of ours has reached storage for. A change heard for one may have been made before ours landed and
+  // reached us after, so storage, which holds whichever landed last, is read rather than the change taken.
+  const written = new Set<string>();
+
+  const take = (name: string, value: unknown, applied: RecordChange[]): void => {
+    const read = reading.get(name);
+    if (read) read.overtaken = true;
+    if (value === undefined) {
+      if (!o.values.has(name)) return;
+      o.values.delete(name);
+    } else {
+      if (o.values.has(name) && o.sameNow(o.values.get(name), value)) return;
+      o.values.set(name, value);
+    }
+    applied.push({ name, value, origin: 'remote' });
+  };
 
   const apply = (changes: StorageChange[]): void => {
     const applied: RecordChange[] = [];
@@ -49,21 +70,26 @@ export function createRemote(o: RemoteOptions): Remote {
         if (!o.queued(name)) contested.add(name);
         continue;
       }
-      taken.set(name, (taken.get(name) ?? 0) + 1);
-      if (value === undefined) {
-        if (!o.values.has(name)) continue;
-        o.values.delete(name);
-      } else {
-        o.values.set(name, value);
-      }
-      applied.push({ name, value, origin: 'remote' });
+      if (written.has(name)) void reconcile(name);
+      else take(name, value, applied);
     }
     if (overruled.length > 0) o.overruled(overruled);
     if (applied.length > 0) o.applied(applied);
   };
 
   async function reconcile(name: string): Promise<void> {
-    const mark = taken.get(name);
+    const prior = reading.get(name);
+    if (prior) prior.overtaken = true;
+    const mine = { overtaken: false };
+    reading.set(name, mine);
+    try {
+      await readBack(name, mine);
+    } finally {
+      if (reading.get(name) === mine) reading.delete(name);
+    }
+  }
+
+  async function readBack(name: string, mine: { overtaken: boolean }): Promise<void> {
     let value: unknown;
     try {
       value = await o.read(o.prefix + name);
@@ -72,13 +98,18 @@ export function createRemote(o: RemoteOptions): Remote {
       return;
     }
     retryWait.delete(name);
-    if (!o.live() || o.owns(name) || taken.get(name) !== mark) return;
+    const stale = (): boolean => !o.live() || o.owns(name) || mine.overtaken;
+    if (stale()) return;
     const held = o.values.has(name);
-    if (value === undefined ? !held : held && cloneEqual(o.values.get(name), value)) return;
-    apply([[o.prefix + name, value]]);
+    if (value === undefined ? !held : held && (await o.same(o.values.get(name), value))) return;
+    if (stale()) return;
+    const applied: RecordChange[] = [];
+    take(name, value, applied);
+    if (applied.length > 0) o.applied(applied);
   }
 
   const settled = (name: string): void => {
+    written.add(name);
     if (!contested.has(name) || o.owns(name)) return;
     contested.delete(name);
     void reconcile(name);
@@ -95,5 +126,5 @@ export function createRemote(o: RemoteOptions): Remote {
     });
   }
 
-  return { apply, settled };
+  return { apply, settled, tracked: () => reading.size + contested.size + retryWait.size };
 }

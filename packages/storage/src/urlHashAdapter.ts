@@ -1,27 +1,45 @@
-import { jsonLossWarner, parse, toJson } from './json';
+import { jsonLossWarner, parse, sameStored, toJson } from './json';
 import type { StorageAdapter, StorageChange } from './types';
 import { decodeUrlHash, encodeUrlHash } from './urlHash';
 
 const URL_HASH_GUARD = typeof window !== 'undefined';
 
-/** The fragment's records, each still the JSON text it is stored as. Anyone
- *  can write a fragment, so whatever is not a map of strings reads as absent. */
-function readHashMap(): Map<string, string> {
+/** The fragment's records, each still the JSON text it is stored as; empty with no fragment, and null for one that
+ *  is not a map of strings, since anyone can write a fragment (an anchor, say). */
+function parseHashMap(): Map<string, string> | null {
   const map = new Map<string, string>();
   if (!URL_HASH_GUARD) return map;
-  const raw = decodeUrlHash(window.location.hash.replace(/^#/, ''));
-  if (!raw) return map;
+  const hash = window.location.hash.replace(/^#/, '');
+  if (!hash) return map;
+  const raw = decodeUrlHash(hash);
+  if (!raw) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return map;
+    return null;
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return map;
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
   for (const [key, value] of Object.entries(parsed)) {
     if (typeof value === 'string') map.set(key, value);
   }
   return map;
+}
+
+/** The records the fragment last held, which a write over a foreign fragment starts from. */
+let lastRecords = new Map<string, string>();
+
+/** The fragment's records to read: none while it holds something else. */
+function readHashMap(): Map<string, string> {
+  const map = parseHashMap();
+  if (map) lastRecords = new Map(map);
+  return map ?? new Map();
+}
+
+/** The fragment's records to write over: the last ones it held while it holds something else. */
+function writableHashMap(): Map<string, string> {
+  readHashMap();
+  return new Map(lastRecords);
 }
 
 /** What each live subscription last saw, refreshed on this page's own writes
@@ -30,8 +48,10 @@ const hashSubscribers = new Set<{ last: Map<string, string> }>();
 
 function writeHashMap(map: Map<string, string>): void {
   if (!URL_HASH_GUARD) return;
-  const encoded = encodeUrlHash(JSON.stringify(Object.fromEntries(map)));
-  window.history.replaceState(window.history.state, '', `#${encoded}`);
+  const { pathname, search } = window.location;
+  const url = map.size === 0 ? pathname + search : `#${encodeUrlHash(JSON.stringify(Object.fromEntries(map)))}`;
+  window.history.replaceState(window.history.state, '', url);
+  lastRecords = new Map(map);
   for (const sub of hashSubscribers) sub.last = new Map(map);
 }
 
@@ -52,22 +72,26 @@ export const urlHashAdapter: StorageAdapter = {
   set: async (key, value) => {
     if (value === undefined) return urlHashAdapter.delete(key);
     warnLoss(key, value);
-    const map = readHashMap();
+    const map = writableHashMap();
     map.set(key, toJson(value));
     writeHashMap(map);
   },
   delete: async (key) => {
-    const map = readHashMap();
+    const map = writableHashMap();
     // Nothing to remove: a fragment someone else wrote, an anchor say, stays as it is.
     if (!map.delete(key)) return;
     writeHashMap(map);
   },
+  sameStored,
   subscribe: (prefix, on) => {
     if (!URL_HASH_GUARD) return () => {};
     const sub = { last: readHashMap() };
     hashSubscribers.add(sub);
     const handler = (): void => {
-      const next = readHashMap();
+      // A fragment that holds no records, an anchor say, leaves them as they were.
+      const next = parseHashMap();
+      if (!next) return;
+      lastRecords = new Map(next);
       const changes: StorageChange[] = [];
       for (const key of new Set([...sub.last.keys(), ...next.keys()])) {
         if (!key.startsWith(prefix) || sub.last.get(key) === next.get(key)) continue;

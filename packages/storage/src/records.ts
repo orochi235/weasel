@@ -1,4 +1,5 @@
 import { createEmitter } from '@weasel-js/registry';
+import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createFirstRead } from './firstRead';
 import { onLeave } from './onLeave';
 import { createRemote } from './remote';
@@ -22,14 +23,15 @@ export interface RecordChange {
  * write to a record wins: another writer's change to a record with a write
  * still queued here is ignored, since that write lands after it. One heard
  * while a write is already on its way may have landed either side of it, so
- * once the write lands the record is read back from storage. A write storage
- * rejects stays queued and is sent again on a backoff.
+ * once the write lands the record is read back from storage, as is one heard
+ * for a record this cache has written before, which may predate that write.
+ * A write storage rejects stays queued and is sent again on a backoff.
  */
 export interface RecordCache {
   readonly prefix: string;
   /** False while writing is off, so nothing here can overwrite the records:
    *  until a first read that failed lands on a later try, and for good once
-   *  the opener marks them read-only. */
+   *  the opener marks them read-only or the cache is closed. */
   readonly writable: boolean;
   has(name: string): boolean;
   get(name: string): unknown;
@@ -155,6 +157,8 @@ function buildCache(
     queued: (name) => queue.has(name),
     live: () => !closed && !stopped,
     read: (key) => storage.get(key),
+    same: storage.sameStored?.bind(storage) ?? cloneEqual,
+    sameNow: storage.sameStored?.bind(storage) ?? cloneEqualNow,
     retryMs,
     retryMaxMs,
     applied: emit,
@@ -163,7 +167,7 @@ function buildCache(
 
   let unsubscribe = writable() ? storage.subscribe?.(prefix, remote.apply) : undefined;
 
-  const stopFlushingOnLeave = onLeave(() => void queue.flush());
+  const stopFlushingOnLeave = onLeave(() => void queue.flush(true));
 
   const remove = (name: string): void => {
     // An unread cache cannot tell what storage holds, so it queues the delete.
@@ -177,7 +181,7 @@ function buildCache(
   const cache: OwnedRecordCache = {
     prefix,
     get writable() {
-      return writable();
+      return !closed && writable();
     },
     has: (name) => values.has(name),
     get: (name) => values.get(name),
@@ -191,7 +195,7 @@ function buildCache(
     },
     delete: remove,
     subscribe: changed.subscribe,
-    flush: queue.flush,
+    flush: () => queue.flush(),
     pending: (name) => queue.owns(name),
     read: firstRead.read,
     whenRead: firstRead.whenRead,
@@ -214,6 +218,7 @@ function buildCache(
       queue.discard();
       firstRead.stopRetrying();
       unsubscribe?.();
+      stopFlushingOnLeave();
     },
   };
   return { cache, failed: firstRead.failed };

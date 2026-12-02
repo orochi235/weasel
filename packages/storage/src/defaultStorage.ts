@@ -1,19 +1,31 @@
+import { after } from '@weasel-js/registry';
 import { indexedDbAdapter } from './indexedDb';
 import type { StorageAdapter } from './types';
 import { localStorageAdapter } from './webStorage';
 
-/** `preferred` if it opens, otherwise `fallback` — with a warning. */
+/** `preferred` if it opens within `waitMs`, otherwise `fallback` — with a warning. An IndexedDB open blocked by
+ *  another tab's connection can wait for as long as that tab stays open, so the wait is bounded. */
 export async function fallbackStorage(
   preferred: StorageAdapter,
   fallback: StorageAdapter = localStorageAdapter,
   label = 'preferred storage',
+  waitMs = 5000,
 ): Promise<StorageAdapter> {
+  let cancel = (): void => {};
+  const late = new Promise<'late'>((resolve) => {
+    cancel = after(waitMs, () => resolve('late'));
+  });
   try {
-    await preferred.list(' ');
+    if ((await Promise.race([preferred.list(' '), late])) === 'late') {
+      console.warn(`[storage] ${label} did not answer within ${waitMs} ms; using the fallback instead`);
+      return fallback;
+    }
     return preferred;
   } catch (error) {
     console.warn(`[storage] ${label} would not open; using the fallback instead`, error);
     return fallback;
+  } finally {
+    cancel();
   }
 }
 

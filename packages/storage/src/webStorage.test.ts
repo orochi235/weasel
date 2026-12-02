@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRecordCache } from './records';
 import { localStorageAdapter, readLocal, writeLocal } from './webStorage';
 
 beforeEach(() => localStorage.clear());
@@ -53,5 +54,46 @@ describe('readLocal and writeLocal over another area', () => {
     expect(held.has('k')).toBe(false);
     const full = { ...area, setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } };
     expect(writeLocal('k', 1, full)).toBe(false);
+  });
+});
+
+describe('a subscription to localStorageAdapter', () => {
+  it('reports a key writeLocal wrote with localStorage as its area when another tab clears it', () => {
+    const seen: [string, unknown][] = [];
+    const stop = localStorageAdapter.subscribe!('p:', (changes) => seen.push(...changes));
+    writeLocal('p:k', 1, localStorage);
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
+    stop();
+    expect(seen).toEqual([['p:k', undefined]]);
+  });
+});
+
+describe('a record cache over localStorage reading back a contested record', () => {
+  it('takes what JSON kept of its own write as unchanged', async () => {
+    let release = (): void => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const slow = {
+      ...localStorageAdapter,
+      set: async (key: string, value: unknown) => {
+        await gate;
+        await localStorageAdapter.set(key, value);
+      },
+    };
+    const cache = createRecordCache({ storage: slow, prefix: 'p:' });
+    const remote: unknown[] = [];
+    cache.subscribe((changes) => remote.push(...changes.filter((c) => c.origin === 'remote')));
+    const held = { a: 1, b: undefined, at: new Date(5), z: -0 };
+    cache.set('x', held);
+    const sent = cache.flush();
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'p:x', newValue: '{"a":2}', storageArea: localStorage }),
+    );
+    release();
+    await sent;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(remote).toEqual([]);
+    expect(cache.get('x')).toBe(held);
+    await cache.close();
   });
 });

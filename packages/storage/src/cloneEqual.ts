@@ -1,26 +1,72 @@
-import { isPlainObject } from '@weasel-js/registry';
+import { getOwn } from '@weasel-js/registry';
 
-/** Whether `b` is what a structured clone of `a` could read back as: arrays and plain objects by their keys, a `Map`
+/** Whether `b` is what a structured clone of `a` could read back as: arrays and objects by their own keys, a `Map`
  *  or `Set` by its entries in order, a `Date` by its time, a buffer or typed array by its bytes, a `RegExp` by its
- *  source and flags. Anything else equals only itself. */
-export function cloneEqual(a: unknown, b: unknown): boolean {
+ *  source and flags, a boxed primitive by its value, an `Error` by its name, message, and cause, and a `Blob` or
+ *  `File` by its type, name, and bytes. An array's hole reads as `undefined`, and a cycle in both matches itself.
+ *  Anything else equals only itself. */
+export async function cloneEqual(a: unknown, b: unknown): Promise<boolean> {
+  const blobs: [Blob, Blob][] = [];
+  if (!walk(a, b, new Map(), blobs)) return false;
+  for (const [x, y] of blobs) {
+    if (!(await blobBytesEqual(x, y))) return false;
+  }
+  return true;
+}
+
+/** {@link cloneEqual} without waiting: false where it would have to read a `Blob`'s bytes to tell. */
+export function cloneEqualNow(a: unknown, b: unknown): boolean {
+  const blobs: [Blob, Blob][] = [];
+  return walk(a, b, new Map(), blobs) && blobs.length === 0;
+}
+
+type Seen = Map<object, Set<object>>;
+
+function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   // By tag, not prototype: a clone may come back from another realm.
   const tag = Object.prototype.toString.call(a);
   if (tag !== Object.prototype.toString.call(b)) return false;
-  if (Array.isArray(a)) return Array.isArray(b) && listEqual(a, b);
+  // A pair already being compared is taken as equal; any difference inside it is found where it was first met.
+  const pairs = seen.get(a) ?? new Set<object>();
+  if (pairs.has(b)) return true;
+  pairs.add(b);
+  seen.set(a, pairs);
+  const eq = (x: unknown, y: unknown): boolean => walk(x, y, seen, blobs);
+  if (Array.isArray(a)) return Array.isArray(b) && listEqual(a, b, eq);
   switch (tag) {
     case '[object Date]':
-      return Object.is((a as Date).getTime(), (b as Date).getTime());
+    case '[object Number]':
+    case '[object String]':
+    case '[object Boolean]':
+    case '[object BigInt]':
+      return Object.is((a as object).valueOf(), (b as object).valueOf());
     case '[object RegExp]':
       return String(a) === String(b);
     case '[object Map]':
-      return listEqual([...(a as Map<unknown, unknown>)], [...(b as Map<unknown, unknown>)]);
+      return listEqual([...(a as Map<unknown, unknown>)], [...(b as Map<unknown, unknown>)], eq);
     case '[object Set]':
-      return listEqual([...(a as Set<unknown>)], [...(b as Set<unknown>)]);
+      return listEqual([...(a as Set<unknown>)], [...(b as Set<unknown>)], eq);
     case '[object ArrayBuffer]':
       return bytesEqual(new Uint8Array(a as ArrayBuffer), new Uint8Array(b as ArrayBuffer));
+    case '[object Error]': {
+      const x = a as Error;
+      const y = b as Error;
+      return x.name === y.name && x.message === y.message && 'cause' in x === 'cause' in y && eq(x.cause, y.cause);
+    }
+    case '[object File]':
+    case '[object Blob]':
+      return blobMetaEqual(a as Blob, b as Blob) && blobs.push([a as Blob, b as Blob]) > 0;
+    case '[object Object]': {
+      // A clone reads any object's own enumerable keys back onto a plain one, whatever its prototype was.
+      const keys = Object.keys(a);
+      const other = b as Record<string, unknown>;
+      return (
+        keys.length === Object.keys(b).length &&
+        keys.every((k) => Object.hasOwn(b, k) && eq((a as Record<string, unknown>)[k], getOwn(other, k)))
+      );
+    }
   }
   if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b)) {
     return bytesEqual(
@@ -28,15 +74,33 @@ export function cloneEqual(a: unknown, b: unknown): boolean {
       new Uint8Array(b.buffer, b.byteOffset, b.byteLength),
     );
   }
-  if (!isPlainObject(a) || !isPlainObject(b)) return false;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && cloneEqual(a[k], b[k]));
+  return false;
 }
 
-function listEqual(a: unknown[], b: unknown[]): boolean {
-  return a.length === b.length && a.every((v, i) => cloneEqual(v, b[i]));
+function listEqual(a: unknown[], b: unknown[], eq: (x: unknown, y: unknown) => boolean): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (!eq(a[i], b[i])) return false;
+  }
+  return true;
 }
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function blobMetaEqual(a: Blob, b: Blob): boolean {
+  if (a.size !== b.size || a.type !== b.type) return false;
+  const fa = a as Partial<File>;
+  const fb = b as Partial<File>;
+  return fa.name === fb.name && fa.lastModified === fb.lastModified;
+}
+
+async function blobBytesEqual(a: Blob, b: Blob): Promise<boolean> {
+  try {
+    const [x, y] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()]);
+    return bytesEqual(new Uint8Array(x), new Uint8Array(y));
+  } catch {
+    return false;
+  }
 }

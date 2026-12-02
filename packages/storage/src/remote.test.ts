@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecordChange } from './records';
+import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createRemote, type RemoteOptions } from './remote';
 
 /** A remote over `values` whose record `x` is contested: another writer set it while a write of ours was on its way. */
@@ -13,6 +14,8 @@ function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read
     queued: () => false,
     live: () => true,
     read,
+    same: cloneEqual,
+    sameNow: cloneEqualNow,
     retryMs: 1000,
     retryMaxMs: 30_000,
     applied: (c) => applied.push(c),
@@ -28,14 +31,27 @@ describe('reconciling a contested record', () => {
   afterEach(() => vi.useRealTimers());
 
   it('drops a read that began before a heard delete of a record the cache no longer holds', async () => {
-    let finish: (v: unknown) => void = () => {};
+    const finish: ((v: unknown) => void)[] = [];
     const values = new Map<string, unknown>();
-    const { remote } = contestedRemote(values, () => new Promise((r) => (finish = r)));
+    const { remote } = contestedRemote(values, () => new Promise((r) => finish.push(r)));
     remote.settled('x');
     remote.apply([['p:x', undefined]]);
-    finish('B');
+    // The delete, heard after our write landed, is read back too; that read sees it.
+    finish[1]!(undefined);
+    finish[0]!('B');
     await vi.advanceTimersByTimeAsync(0);
     expect(values.has('x')).toBe(false);
+  });
+
+  it('reads storage back for a change heard after our write landed, rather than taking it', async () => {
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote, applied } = contestedRemote(values, async () => 'A');
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(0);
+    remote.apply([['p:x', 'stale']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(values.get('x')).toBe('A');
+    expect(applied).toEqual([]);
   });
 
   it('reads again on a backoff when the read fails', async () => {
@@ -70,5 +86,38 @@ describe('reconciling a contested record', () => {
     remote.settled('x');
     await vi.advanceTimersByTimeAsync(0);
     expect(applied).toHaveLength(1);
+  });
+});
+
+describe('another writer creating and deleting many records', () => {
+  it('leaves no state behind for names with nothing to read back', async () => {
+    const remote = createRemote({
+      prefix: 'p:',
+      values: new Map(),
+      owns: () => false,
+      queued: () => false,
+      live: () => true,
+      read: async () => undefined,
+      same: cloneEqual,
+      sameNow: cloneEqualNow,
+      retryMs: 1000,
+      retryMaxMs: 30_000,
+      applied: () => {},
+      overruled: () => {},
+    });
+    for (let i = 0; i < 100; i++) {
+      remote.apply([[`p:n${i}`, i]]);
+      remote.apply([[`p:n${i}`, undefined]]);
+    }
+    expect(remote.tracked()).toBe(0);
+  });
+
+  it('forgets a contested name once it is read back', async () => {
+    const { remote } = contestedRemote(new Map(), async () => 'B');
+    remote.settled('x');
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(remote.tracked()).toBe(0);
   });
 });

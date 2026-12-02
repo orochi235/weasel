@@ -33,8 +33,9 @@ export interface WriteQueue {
   add(name: string, value: unknown): void;
   /** Send what is queued after the debounce. */
   schedule(): void;
-  /** Send what is queued now. Resolves as `RecordCache.flush` does. */
-  flush(): Promise<boolean>;
+  /** Send what is queued now, after any batch on its way, or beside it with `now`, for a page about to go away.
+   *  Resolves as `RecordCache.flush` does. */
+  flush(now?: boolean): Promise<boolean>;
   /** Stop sending rejected writes again on a timer. */
   stopRetrying(): void;
   /** Drop every queued write and every timer. */
@@ -44,13 +45,12 @@ export interface WriteQueue {
 export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   const { storage, prefix, debounceMs, maxWaitMs, retryMs, retryMaxMs, writable, closed, stopped, settled } = options;
   const queued = new Map<string, unknown>();
-  // How many writes to each name are on their way to storage.
-  const inFlight = new Map<string, number>();
+  // Each name's writes on their way to storage: how many, and the newest, so an older one failing is not queued again.
+  const inFlight = new Map<string, { count: number; newest: symbol }>();
   let cancelSend: (() => void) | null = null;
   let firstQueuedAt: number | null = null;
-  const firstRetryWait = retryMs === false ? 0 : retryMs;
-  let cancelRetry: (() => void) | null = null;
-  let retryWait = firstRetryWait;
+  const backoff = createBackoff(retryMs === false ? 0 : retryMs, retryMaxMs);
+  const stopRetrying = backoff.stop;
   let warned = false;
   let sending: Promise<boolean> | null = null;
 
@@ -66,23 +66,25 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     });
   };
 
-  // One batch is on its way at a time. A rejected write is back in the queue
+  // One batch is on its way at a time, unless `now`. A rejected write is back in the queue
   // before the next batch is taken, so a newer write to its record stands.
-  function flush(): Promise<boolean> {
+  function flush(now = false): Promise<boolean> {
     cancelSend?.();
     cancelSend = null;
     firstQueuedAt = null;
-    // With nothing on its way the batch leaves in this tick, which a flush
-    // on `pagehide` depends on.
-    const mine = sending ? sending.then(send) : send();
-    sending = mine;
-    void mine.finally(() => {
-      if (sending === mine) sending = null;
+    // A batch sent now leaves in this tick, which a flush on `pagehide` depends on. Substrates apply writes in the
+    // order they were made, so it still lands after the batch already on its way.
+    const ahead = sending;
+    const mine = ahead && !now ? ahead.then(send) : send();
+    sending = ahead && now ? Promise.all([ahead, mine]).then(([, sent]) => sent) : mine;
+    const current = sending;
+    void current.finally(() => {
+      if (sending === current) sending = null;
     });
     return mine;
   }
 
-  async function write(name: string, value: unknown): Promise<boolean> {
+  async function write(name: string, value: unknown, id: symbol): Promise<boolean> {
     const key = prefix + name;
     try {
       if (value === DELETED) await storage.delete(key);
@@ -93,13 +95,12 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
         warned = true;
         console.warn(`[storage] could not write "${key}"; trying again`, error);
       }
-      // A write queued since is newer, and stands.
-      if (!queued.has(name) && !stopped()) queued.set(name, value);
+      // A write queued or sent since is newer, and stands.
+      if (!queued.has(name) && inFlight.get(name)?.newest === id && !stopped()) queued.set(name, value);
       return false;
     } finally {
-      const count = inFlight.get(name) ?? 1;
-      if (count > 1) inFlight.set(name, count - 1);
-      else {
+      const flight = inFlight.get(name);
+      if (flight && --flight.count === 0) {
         inFlight.delete(name);
         settled?.(name);
       }
@@ -112,30 +113,25 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     stopRetrying();
     const batch = [...queued];
     queued.clear();
-    for (const [name] of batch) inFlight.set(name, (inFlight.get(name) ?? 0) + 1);
-    const landed = await Promise.all(batch.map(([name, value]) => write(name, value)));
+    const sent = batch.map(([name, value]) => {
+      const newest = Symbol(name);
+      inFlight.set(name, { count: (inFlight.get(name)?.count ?? 0) + 1, newest });
+      return write(name, value, newest);
+    });
+    const landed = await Promise.all(sent);
     if (landed.every(Boolean)) {
       warned = false;
-      retryWait = firstRetryWait;
+      backoff.reset();
       return true;
     }
     retry();
     return false;
   }
 
-  function stopRetrying(): void {
-    cancelRetry?.();
-    cancelRetry = null;
-  }
-
   function retry(): void {
     stopRetrying();
     if (retryMs === false || closed() || stopped() || queued.size === 0) return;
-    cancelRetry = after(retryWait, () => {
-      cancelRetry = null;
-      void flush();
-    });
-    retryWait = Math.min(retryWait * 2, retryMaxMs);
+    backoff.start(() => void flush());
   }
 
   return {
@@ -155,6 +151,30 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       cancelSend?.();
       cancelSend = null;
       stopRetrying();
+    },
+  };
+}
+
+/** A timer whose wait doubles, up to `maxMs`, each time it starts, and goes back to `firstMs` on `reset`. */
+function createBackoff(firstMs: number, maxMs: number): { start(fn: () => void): void; stop(): void; reset(): void } {
+  let wait = firstMs;
+  let cancel: (() => void) | null = null;
+  const stop = (): void => {
+    cancel?.();
+    cancel = null;
+  };
+  return {
+    start: (fn) => {
+      stop();
+      cancel = after(wait, () => {
+        cancel = null;
+        fn();
+      });
+      wait = Math.min(wait * 2, maxMs);
+    },
+    stop,
+    reset: () => {
+      wait = firstMs;
     },
   };
 }

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeAdapterContract } from './adapterContract';
-import { createDefaultStorage, defaultStorage, resetDefaultStorage } from './defaultStorage';
+import { createDefaultStorage, defaultStorage, fallbackStorage, resetDefaultStorage } from './defaultStorage';
 import { createIndexedDbAdapter, indexedDbAdapter } from './indexedDb';
 import { createMemoryAdapter, noneAdapter } from './memory';
 import { urlHashAdapter } from './urlHashAdapter';
@@ -175,6 +175,33 @@ describe('urlHashAdapter', () => {
     warn.mockRestore();
   });
 
+  it('leaves no fragment once its last record is deleted', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('k', 1);
+    await urlHashAdapter.delete('k');
+    expect(window.location.hash).toBe('');
+    expect(window.location.href.endsWith('#')).toBe(false);
+  });
+
+  it('reports no change, and keeps its records, when the fragment turns to an anchor', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('p:a', 1);
+    const heard: unknown[] = [];
+    const stop = urlHashAdapter.subscribe!('p:', (changes) => heard.push(...changes));
+    window.history.replaceState(null, '', '#section');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(heard).toEqual([]);
+    await urlHashAdapter.set('p:b', 2);
+    expect(await urlHashAdapter.list('p:')).toEqual([
+      ['p:a', 1],
+      ['p:b', 2],
+    ]);
+    window.history.replaceState(null, '', '#section');
+    await urlHashAdapter.delete('p:a');
+    expect(await urlHashAdapter.list('p:')).toEqual([['p:b', 2]]);
+    stop();
+  });
+
   it('keeps the history state a router left', async () => {
     window.history.replaceState({ route: 'lab' }, '', '#');
     await urlHashAdapter.set('k', 1);
@@ -239,6 +266,18 @@ describe('createDefaultStorage', () => {
       expect.anything(),
     );
     warn.mockRestore();
+  });
+
+  it('falls back when the preferred adapter has not answered within its wait', async () => {
+    vi.useFakeTimers();
+    const hung = { ...createMemoryAdapter(), list: () => new Promise<[string, unknown][]>(() => {}) };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const picked = fallbackStorage(hung, localStorageAdapter, 'the test store', 2000);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await picked).toBe(localStorageAdapter);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('the test store did not answer'));
+    warn.mockRestore();
+    vi.useRealTimers();
   });
 });
 

@@ -161,11 +161,14 @@ export function createIndexedDbAdapter({
       }),
     set: async (key, value) => {
       if (value === undefined) return adapter.delete(key);
+      // Taken now: the caller may change `value` before the database opens or the write commits, and other tabs
+      // hear what was stored.
+      const stored = structuredClone(value);
       await run('readwrite', (s) => {
-        s.put(value, key);
+        s.put(stored, key);
         return () => undefined;
       });
-      announce([[key, value]]);
+      announce([[key, stored]]);
     },
     delete: async (key) => {
       await run('readwrite', (s) => {

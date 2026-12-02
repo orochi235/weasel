@@ -332,6 +332,21 @@ describe('writing', () => {
     warn.mockRestore();
   });
 
+  it('reports itself not writable once closed', async () => {
+    const cache = await openRecords({ storage: createMemoryAdapter(), prefix: PREFIX });
+    expect(cache.writable).toBe(true);
+    await cache.close();
+    expect(cache.writable).toBe(false);
+  });
+
+  it('stops listening for the page leaving once writing stops', async () => {
+    const cache = await openRecords({ storage: createMemoryAdapter(), prefix: PREFIX });
+    const removed = vi.spyOn(window, 'removeEventListener');
+    cache.stopWriting();
+    expect(removed.mock.calls.map(([type]) => type)).toContain('pagehide');
+    removed.mockRestore();
+  });
+
   it('sends queued writes when the page hides', async () => {
     const backing = new Map<string, unknown>();
     const cache = await openRecords({ storage: createMemoryAdapter(backing), prefix: PREFIX });
@@ -340,6 +355,52 @@ describe('writing', () => {
     await tick();
     expect(backing.get('lk:t:layout')).toEqual({ a: 1 });
     await cache.close();
+  });
+
+  it('sends a write made while a batch is on its way at once when the page hides', async () => {
+    let release = (): void => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const inner = createMemoryAdapter();
+    // The first write lands in storage at once but reports back late, as a slow IndexedDB transaction does.
+    const set = vi.fn(async (key: string, value: unknown) => {
+      await inner.set(key, value);
+      if (value === 1) await gate;
+    });
+    const cache = await openRecords({ storage: { ...inner, set }, prefix: PREFIX });
+    cache.set('x', 1);
+    const first = cache.flush();
+    cache.set('x', 2);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(set.mock.calls.map(([, v]) => v)).toEqual([1, 2]);
+    release();
+    await first;
+    await tick();
+    expect(await inner.get('lk:t:x')).toBe(2);
+    expect(cache.pending('x')).toBe(false);
+    await cache.close();
+  });
+
+  it('does not send again an older write that fails beside a newer one sent when the page hides', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let reject = (): void => {};
+    const inner = createMemoryAdapter();
+    const set = vi.fn(async (key: string, value: unknown) => {
+      if (value === 1) return new Promise<void>((_, r) => (reject = () => r(new Error('quota'))));
+      await inner.set(key, value);
+    });
+    const cache = await openRecords({ storage: { ...inner, set }, prefix: PREFIX });
+    cache.set('x', 1);
+    const first = cache.flush();
+    cache.set('x', 2);
+    window.dispatchEvent(new Event('pagehide'));
+    await tick();
+    reject();
+    await first;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(set.mock.calls.map(([, v]) => v)).toEqual([1, 2]);
+    expect(cache.pending('x')).toBe(false);
+    await cache.close();
+    warn.mockRestore();
   });
 
   it('sends queued writes on close, and none after', async () => {
@@ -776,5 +837,35 @@ describe('a first read that fails', () => {
     expect(cache.get('a')).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
     await cache.close();
+  });
+});
+
+describe('a change heard after this cache wrote the record', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** A memory adapter whose notifications arrive `ms` late, as a busy tab's `storage` events can. */
+  const late = (backing: Map<string, unknown>, ms: number): StorageAdapter => {
+    const inner = createMemoryAdapter(backing);
+    return {
+      ...inner,
+      subscribe: (prefix, on) => inner.subscribe!(prefix, (changes) => void setTimeout(() => on(changes), ms)),
+    };
+  };
+
+  it('keeps its own later write when an earlier writer is heard late', async () => {
+    const backing = new Map<string, unknown>();
+    const a = await openRecords({ storage: late(backing, 50), prefix: PREFIX });
+    const b = await openRecords({ storage: late(backing, 50), prefix: PREFIX });
+    a.set('x', 1);
+    await a.flush();
+    b.set('x', 2);
+    await b.flush();
+    expect(backing.get('lk:t:x')).toBe(2);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(b.get('x')).toBe(2);
+    expect(a.get('x')).toBe(2);
+    await a.close();
+    await b.close();
   });
 });
