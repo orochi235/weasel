@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  bitmapSrc, getImageBitmap, imageStatus, releaseImage, type ImageRasterSize,
+  bitmapSrc, getImageBitmap, imageLoader, imageStatus, releaseImage, setImageLoader,
+  type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { answerImage, loadFromPage } from './workerImages';
@@ -133,6 +134,26 @@ describe('loadFromPage', () => {
     await settle();
     expect(imageStatus('gone.svg')).toBe('error');
     first.dispose();
+  });
+
+  it("loads through the worker's own loader what no page serves, and puts it back when the last page closes", async () => {
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const own = vi.fn(async () => ({ width: 5, height: 5, close() {} }) as ImageBitmap);
+    setImageLoader(own);
+    const page = loadFromPage(() => {});
+    getImageBitmap('photo.png');
+    await settle();
+    expect(own).toHaveBeenCalledWith('photo.png', undefined);
+    page.dispose();
+    expect(imageLoader()).toBe(own);
+  });
+
+  it('keeps a loader the worker set after its pages', () => {
+    const page = loadFromPage(() => {});
+    const own = vi.fn<ImageLoader>();
+    setImageLoader(own);
+    page.dispose();
+    expect(imageLoader()).toBe(own);
   });
 });
 

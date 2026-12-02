@@ -5,7 +5,7 @@
  * answers from its own image cache with a copy it transfers.
  */
 import {
-  getImageBitmap, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
+  getImageBitmap, imageLoader, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
   type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import type { FromWorker, ToWorker } from './protocol';
@@ -16,9 +16,11 @@ type Ask = (src: string, size: ImageRasterSize | undefined) => Promise<ImageBitm
 /** Every page this realm's hosts serve, oldest first. The image cache is the realm's, so a load
  *  asks each page in turn until one answers: a `bitmapSrc` name is only the page that minted it's. */
 const pages: Ask[] = [];
+/** The loader the first host found in place, which loads what no page has to serve. */
+let before: ImageLoader = loadImageBitmap;
 
 const loadFromPages: ImageLoader = async (src, size) => {
-  if (!isVectorImageSrc(src) && !isBitmapSrc(src)) return loadImageBitmap(src, size);
+  if (!isVectorImageSrc(src) && !isBitmapSrc(src)) return before(src, size);
   let failure: unknown = new Error(`weasel render worker: no page to load ${src} from`);
   for (const ask of [...pages]) {
     try {
@@ -53,7 +55,10 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
     ask(size ? { type: 'image', id, src, size } : { type: 'image', id, src });
   });
   pages.push(askPage);
-  if (pages.length === 1) setImageLoader(loadFromPages);
+  if (pages.length === 1) {
+    before = imageLoader();
+    setImageLoader(loadFromPages);
+  }
   return {
     answer(answer) {
       const waiter = waiting.get(answer.id);
@@ -67,7 +72,8 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
       if (at < 0) return;
       closed = true;
       pages.splice(at, 1);
-      if (pages.length === 0) setImageLoader(null);
+      // A loader the worker set over this one since is its own to keep.
+      if (pages.length === 0 && imageLoader() === loadFromPages) setImageLoader(before);
       for (const w of waiting.values()) w.reject(new Error('weasel render worker: the page closed'));
       waiting.clear();
     },
