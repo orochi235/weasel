@@ -227,23 +227,26 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       running = false;
       return;
     }
-    const step = count % length;
+    const asked = count % length;
     const ran = run;
     // Every event is tried, and the next step booked, before the first throw is passed on:
     // otherwise one bad event would silence the rest of its step and every step after it.
     let failure: { err: unknown } | null = null;
     inStep = true;
     try {
-      opts.beforeStep?.(step, when, count);
+      opts.beforeStep?.(asked, when, count);
     } catch (err) {
       failure = { err };
     } finally {
       inStep = false;
     }
+    // A length set in `beforeStep` applies to this step too.
+    if (!loop && count >= length) running = false;
     if (!running || run !== ran) {
       if (failure) throw failure.err;
       return;
     }
+    const step = count % length;
     const played = playStep(engine, byStep.get(step) ?? [], step, when, drift, stepMs(), voices);
     failure ??= played;
     // Read before `onStep`: a tempo set there starts with the next step, and

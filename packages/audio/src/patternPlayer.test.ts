@@ -380,3 +380,38 @@ describe('createPatternPlayer on a disposed engine', () => {
     expect(player.isPlaying()).toBe(false);
   });
 });
+
+describe('createPatternPlayer, a length set in beforeStep', () => {
+  it('names and plays this step by the new length', async () => {
+    const { engine, run, starts } = await harness();
+    const steps: number[] = [];
+    let swapped = false;
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 16, events: [{ step: 0, pitch: 'C4' }],
+      beforeStep(_step, _when, count) {
+        if (count !== 12 || swapped) return;
+        swapped = true;
+        player.setEvents([{ step: 4, pitch: 'E4' }, { step: 12, pitch: 'G4' }], 8);
+      },
+      onStep: (step) => steps.push(step),
+    });
+    player.start(0);
+    await run(1525);
+    expect(steps.slice(12)).toEqual([4]);
+    expect(starts()).toEqual([0, 1500]);
+  });
+
+  it('ends a pattern that does not loop when the new length is already past', async () => {
+    const { engine, run } = await harness();
+    const steps: number[] = [];
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 16, loop: false,
+      beforeStep(_step, _when, count) { if (count === 12) player.setEvents([], 8); },
+      onStep: (step) => steps.push(step),
+    });
+    player.start(0);
+    await run(2000);
+    expect(steps).toHaveLength(12);
+    expect(player.isPlaying()).toBe(false);
+  });
+});
