@@ -83,7 +83,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   /** The value is wrong: the field is drawn and announced as invalid, and shows `errorMessage`. */
   invalid?: boolean;
   required?: boolean;
-  /** Submits the value, as a plain number in the unit the field shows, with a form under this name. */
+  /** Submits the value, as a plain number in the unit the field shows, with a form under this name: empty for no
+   *  value, and `Infinity` or `-Infinity` for an endless end, as JavaScript's `Number()` reads them. */
   name?: string;
   autoFocus?: boolean;
   onFocus?: FocusEventHandler<HTMLInputElement>;

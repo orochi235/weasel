@@ -4652,3 +4652,9 @@ Calls the lanes made without a ruling:
   `override`, and a `duration` or `loop` write, clamped to the run, so only a run that now ends before it moves it
   back. A seekable clock still keeps its pass and the time shown within it. Refusing such a change on a clock that
   is not seekable was the alternative; a lab's config edit redeclares a running clock, so a throw would land there.
+
+## Audit scour fix 143 (2026-12-02): UnitField
+
+- 2026-12-02 (the fixer's call): a `UnitField` holding an endless end submits `Infinity` or `-Infinity` under its
+  `name`, which JavaScript's `Number()` and most float parsers read, and its docs say so. Submitting it empty was the
+  alternative, and that reads back as no value.
