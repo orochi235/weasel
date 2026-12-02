@@ -92,6 +92,16 @@ export function answerImage(
   let landings = 0;
   let seen: ImageBitmap | undefined;
   let first = true;
+  let stopped = false;
+  const send = (copy: ImageBitmap) => {
+    if (stopped) return copy.close();
+    try {
+      reply({ type: 'image', id, src, bitmap: copy });
+    } catch (e) {
+      copy.close();
+      reply({ type: 'image', id, src, error: String(e) });
+    }
+  };
   const attempt = (): boolean => {
     const bitmap = getImageBitmap(src, size);
     // The ready notice is the page's, for any source: only a new raster of this one is a landing.
@@ -103,10 +113,9 @@ export function answerImage(
     // the page starts none: its texture side may be smaller than the worker's.
     if (bitmap && (bigEnough || landings > 0 || !imagePending(src))) {
       // A copy, so the page's own stays whole and the worker's cache can own the one it gets.
-      createImageBitmap(bitmap).then(
-        (copy) => reply({ type: 'image', id, src, bitmap: copy }),
-        (e: unknown) => reply({ type: 'image', id, src, error: String(e) }),
-      );
+      createImageBitmap(bitmap).then(send, (e: unknown) => {
+        if (!stopped) reply({ type: 'image', id, src, error: String(e) });
+      });
       return true;
     }
     // A name the page minted and has let go of never loads again.
@@ -117,7 +126,7 @@ export function answerImage(
     }
     return false;
   };
-  if (attempt()) return () => {};
-  const off = subscribeImageReady(() => { if (attempt()) off(); });
-  return off;
+  let off = () => {};
+  if (!attempt()) off = subscribeImageReady(() => { if (attempt()) off(); });
+  return () => { stopped = true; off(); };
 }

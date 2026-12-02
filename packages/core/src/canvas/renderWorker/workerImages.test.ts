@@ -70,6 +70,39 @@ describe('answerImage', () => {
     await settle();
     expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 800 }) });
   });
+
+  it('closes a copy that lands after the page stopped waiting, and sends nothing', async () => {
+    let land: (b: ImageBitmap) => void = () => {};
+    __setImageLoaderForTests(async () => ({ width: 2, height: 2, close() {} }) as ImageBitmap);
+    vi.stubGlobal('createImageBitmap', () => new Promise<ImageBitmap>((r) => { land = r; }));
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    getImageBitmap('late.png');
+    await settle();
+    const reply = vi.fn();
+    const stop = answerImage({ type: 'image', id: 1, src: 'late.png' }, reply);
+    stop();
+    const copy = { width: 2, height: 2, close: vi.fn() };
+    land(copy as unknown as ImageBitmap);
+    await settle();
+    expect(reply).not.toHaveBeenCalled();
+    expect(copy.close).toHaveBeenCalled();
+  });
+
+  it('closes the copy and answers with an error when sending it fails', async () => {
+    __setImageLoaderForTests(async () => ({ width: 2, height: 2, close() {} }) as ImageBitmap);
+    const copy = { width: 2, height: 2, close: vi.fn() };
+    vi.stubGlobal('createImageBitmap', async () => copy);
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    getImageBitmap('detached.png');
+    await settle();
+    const reply = vi.fn((answer: { bitmap?: ImageBitmap }) => {
+      if (answer.bitmap) throw new Error('could not transfer');
+    });
+    answerImage({ type: 'image', id: 1, src: 'detached.png' }, reply);
+    await settle();
+    expect(copy.close).toHaveBeenCalled();
+    expect(reply).toHaveBeenLastCalledWith({ type: 'image', id: 1, src: 'detached.png', error: 'Error: could not transfer' });
+  });
 });
 
 describe('loadFromPage', () => {
