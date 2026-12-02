@@ -171,6 +171,7 @@ const isWoff2 = (bytes: ArrayBuffer): boolean => bytes.byteLength >= 4 && new Da
 const finiteOr = (n: number | undefined, fallback: number): number => (Number.isFinite(n) ? n! : fallback);
 
 const RESTRICTED = 0x0002;
+const NO_SUBSETTING = 0x0100;
 const BITMAP_ONLY = 0x0200;
 /** Preview & Print, and Editable. */
 const LOOSER_THAN_RESTRICTED = 0x0004 | 0x0008;
@@ -197,6 +198,7 @@ function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent
     unitsPerEm: font.unitsPerEm,
     outlines: hasTrueTypeOutlines(sfnt) ? 'truetype' : 'cff',
     embeddable: outlinesEmbeddable(t.os2),
+    subsettable: ((t.os2?.fsType ?? 0) & NO_SUBSETTING) === 0,
     glyphIndexOf(cp) {
       return font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
     },

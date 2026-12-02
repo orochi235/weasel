@@ -155,6 +155,15 @@ describe('fontEmbedding', () => {
     expect(new DataView((await fontEmbedding('emb-woff', 400, 'normal'))!.sfnt).getUint32(0)).toBe(0x00010000);
   });
 
+  it('reports a face that forbids subsetting as embeddable only whole', async () => {
+    const bytes = interBytes();
+    new DataView(bytes).setUint16(tableOffset(bytes, 'OS/2') + 8, 0x0100);
+    registerFontOutlines('emb-whole', {}, bytes);
+    expect(await fontEmbedding('emb-whole', 400, 'normal')).toMatchObject({ embeddable: true, subsettable: false });
+    registerFontOutlines('emb-subset', {}, interBytes());
+    expect(await fontEmbedding('emb-subset', 400, 'normal')).toMatchObject({ subsettable: true });
+  });
+
   it('reports a bitmap-only face as not embeddable', async () => {
     const bytes = interBytes();
     new DataView(bytes).setUint16(tableOffset(bytes, 'OS/2') + 8, 0x0200);

@@ -66,6 +66,9 @@ export interface FaceEmbedding {
    *  OS/2 version 3 the bits are exclusive and Restricted always forbids; a
    *  version 0–2 font setting Preview & Print or Editable beside it embeds. */
   embeddable: boolean;
+  /** False when OS/2 fsType sets No subsetting (bit 8, 0x0100): the font may be embedded only whole. Absent reads
+   *  as true. */
+  subsettable?: boolean;
   /** Glyph index for a codepoint; `null` for `.notdef` (0). */
   glyphIndexOf(cp: number): number | null;
   /** Advance of a glyph, in font units. */
