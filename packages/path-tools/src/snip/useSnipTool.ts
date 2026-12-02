@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { defineAction, type ToolKeybinding } from '@weasel-js/routing';
 import type { PolygonPath } from '@weasel-js/geom';
-import { type Tool, type AnyScene } from '@weasel-js/core';
+import { ANY_MODS, type Tool, type AnyScene } from '@weasel-js/core';
 import { planSnip } from './snip';
 import { useStrokeClickTool, type StrokeClickExtras, type StrokeClickToolOptions } from '../shared/strokeClickTool';
 import { createPiecePreview } from './piecePreview';
@@ -49,8 +49,8 @@ export function useSnipTool(options: UseSnipToolOptions = {}): Tool {
     return {
       actions: [action, clear],
       bindings: [
-        { spec: { kind: 'hover' }, actionId: SNIP_PREVIEW_ID, opts: { id: 'snip.hover' } },
-        { spec: { kind: 'hover', motion: 'leave' }, actionId: SNIP_UNPREVIEW_ID, opts: { id: 'snip.leave' } },
+        { spec: { kind: 'hover', mods: ANY_MODS }, actionId: SNIP_PREVIEW_ID, opts: { id: 'snip.hover' } },
+        { spec: { kind: 'hover', motion: 'leave', mods: ANY_MODS }, actionId: SNIP_UNPREVIEW_ID, opts: { id: 'snip.leave' } },
       ],
       overlay: preview.layer,
       onDeactivate: () => preview.show(null),

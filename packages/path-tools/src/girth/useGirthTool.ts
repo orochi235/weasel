@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createEmitter } from '@weasel-js/registry';
 import type { ToolKeybinding } from '@weasel-js/routing';
-import { defineTool, type Tool } from '@weasel-js/core';
+import { ANY_MODS, defineTool, type Tool } from '@weasel-js/core';
 import {
   createGirthActions, DEFAULT_GIRTH_REACH_PX, GIRTH_CLEAR_ID, GIRTH_DRAG_ID, GIRTH_HOVER_ID, GIRTH_UNHOVER_ID,
   type GirthEnv, type GirthFocus,
@@ -75,8 +75,8 @@ export function useGirthTool(options: UseGirthToolOptions = {}): Tool {
         opts: { id: 'girth.drag', params: () => (opts.current.reachPx === undefined ? {} : { reachPx: opts.current.reachPx }) },
       },
       { spec: { kind: 'click', mods: { alt: true } }, actionId: GIRTH_CLEAR_ID, opts: { id: 'girth.clear' } },
-      { spec: { kind: 'hover', mods: { alt: 'optional', shift: 'optional' } }, actionId: GIRTH_HOVER_ID, opts: { id: 'girth.hover' } },
-      { spec: { kind: 'hover', motion: 'leave' }, actionId: GIRTH_UNHOVER_ID, opts: { id: 'girth.leave' } },
+      { spec: { kind: 'hover', mods: ANY_MODS }, actionId: GIRTH_HOVER_ID, opts: { id: 'girth.hover' } },
+      { spec: { kind: 'hover', motion: 'leave', mods: ANY_MODS }, actionId: GIRTH_UNHOVER_ID, opts: { id: 'girth.leave' } },
     ],
   }), [actions, overlay, keybinding, env, opts]);
 }

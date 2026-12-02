@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { ToolKeybinding } from '@weasel-js/routing';
-import { createPathOverlay, defineTool, type Tool } from '@weasel-js/core';
+import { ANY_MODS, createPathOverlay, defineTool, type Tool } from '@weasel-js/core';
 import { icon } from '../icons.gen';
 import type { ShapeBuilderMode } from './shapeBuilder';
 import { createShapeBuilderActions } from './shapeBuilderActions';
@@ -50,8 +50,8 @@ export function useShapeBuilderTool(options: UseShapeBuilderToolOptions = {}): T
     overlay: overlay.layer,
     onDeactivate: built.reset,
     bindings: [
-      { spec: { kind: 'hover', mods: { alt: 'optional' } }, actionId: 'shapeBuilder.showFace', opts: { id: 'shapeBuilder.hover' } },
-      { spec: { kind: 'hover', motion: 'leave', mods: { alt: 'optional' } }, actionId: 'shapeBuilder.leave', opts: { id: 'shapeBuilder.leave' } },
+      { spec: { kind: 'hover', mods: ANY_MODS }, actionId: 'shapeBuilder.showFace', opts: { id: 'shapeBuilder.hover' } },
+      { spec: { kind: 'hover', motion: 'leave', mods: ANY_MODS }, actionId: 'shapeBuilder.leave', opts: { id: 'shapeBuilder.leave' } },
       { spec: { kind: 'click', mods: { alt: 'optional' } }, actionId: 'shapeBuilder.takeFace', opts: { id: 'shapeBuilder.click' } },
       // Alt is read live, so it can be pressed or let go mid-drag.
       { spec: { kind: 'drag', mods: { alt: 'optional' } }, actionId: 'shapeBuilder', opts: { id: 'shapeBuilder.drag', yields: true } },
