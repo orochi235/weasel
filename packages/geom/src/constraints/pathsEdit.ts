@@ -61,7 +61,10 @@ export interface PathLink {
 
 /** What {@link constrainPathsEdit} answers. */
 export interface ConstrainedPathsEdit {
-  /** Each item, in order: its path with the constraints holding, and its own constraints renumbered for it. */
+  /**
+   * Each item, in order: its path with the constraints holding, and its own constraints renumbered for it.
+   * One naming an anchor its path never had comes back unchanged and in `unsatisfied`.
+   */
   items: { path: PolygonPath; constraints: PathConstraint[]; unsatisfied: number[] }[];
   /** Each link renumbered over its paths' anchors after the edit; null when the edit removed an anchor it names. */
   links: { constraint: PathConstraint | null; satisfied: boolean }[];
@@ -134,10 +137,12 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   // Every constraint numbered over all the anchors before the edit, the items' own first.
   const all: PathConstraint[] = [];
   const angles: (number | undefined)[] = [];
-  // One naming an anchor its own path lacks names no anchor at all, rather than another path's.
+  // One naming an anchor its own path lacks stays out of the solve, and comes back as it was, failing.
+  const misfit = new Map<number, { item: number; c: PathConstraint }>();
   items.forEach((it, i) => it.constraints.forEach((c) => {
-    all.push((constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a))
-      || { kind: 'fixed', anchor: -1 });
+    const mapped = constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a);
+    if (!mapped) misfit.set(all.length, { item: i, c });
+    all.push(mapped || { kind: 'fixed', anchor: -1 });
     angles.push(it.axisAngle);
   }));
   const ownCount = all.length;
@@ -188,8 +193,18 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     unsatisfied: [],
   }));
   const outLinks: ConstrainedPathsEdit['links'] = links.map(() => ({ constraint: null, satisfied: false }));
-  kept.forEach((c, k) => {
-    const old = from[k];
+  const keptAt = new Map(from.map((old, k) => [old, k]));
+  all.forEach((_, old) => {
+    const bad = misfit.get(old);
+    if (bad) {
+      const out = outItems[bad.item];
+      out.unsatisfied.push(out.constraints.length);
+      out.constraints.push(bad.c);
+      return;
+    }
+    const k = keptAt.get(old);
+    if (k === undefined) return;
+    const c = kept[k];
     if (old < ownCount) {
       const { item } = itemOf(constraintFirstAnchor(all[old]), wasStart);
       const out = outItems[item];

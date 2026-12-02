@@ -91,7 +91,7 @@ describe('constrainPathsEdit', () => {
     expect(c).toEqual({ x: -50, y: 0 });
   });
 
-  it('keeps an item\'s own constraint naming an anchor past its path off the next path\'s anchors', () => {
+  it('keeps an item\'s own constraint naming an anchor past its path off the next path\'s anchors, and reports it', () => {
     const tri = triangle();
     const sq = square();
     const edit = drag(sq, 1, 0, 40);
@@ -101,8 +101,11 @@ describe('constrainPathsEdit', () => {
     ]);
     expect(pathAnchorPoints(r.items[1].path)[1]).toEqual({ x: 100, y: 40 });
     expect(pathAnchorPoints(r.items[1].path)[0]).toEqual({ x: 0, y: 0 });
-    expect(r.items[0].constraints).toEqual([]);
-    expect(r.items[1].constraints).toEqual([]);
+    expect(r.items[0].constraints).toEqual([{ kind: 'fixed', anchor: 4 }]);
+    expect(r.items[0].unsatisfied).toEqual([0]);
+    expect(r.items[1].constraints).toEqual([{ kind: 'horizontal', segment: [-1, 0] }]);
+    expect(r.items[1].unsatisfied).toEqual([0]);
+    expect(r.converged).toBe(true);
   });
   it('holds an untouched path\'s anchor whose onPath already failed and is skipped', () => {
     const tri = poly([200, 0], [250, -50], [230, -100]);
