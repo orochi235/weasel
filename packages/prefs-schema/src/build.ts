@@ -1,6 +1,7 @@
 // Short forms for writing a schema by hand. Each returns the plain data a
 // literal would: nothing reads a schema differently for how it was written.
 
+import type { ColorRamp } from '@weasel-js/paint';
 import type { PrefAction, PrefActions } from './action';
 import type { PrefGroup, PrefSection } from './groups';
 import type { PrefLabel, PrefSeparator } from './label';
@@ -56,6 +57,24 @@ export const pref = {
   ): PrefEnumBase<T> & { default: T; clearable?: false } {
     const full = options.map((option) => (typeof option === 'string' ? { value: option, label: labeled(option) } : option));
     return { kind: 'enum', name, description: '', default: def, ...rest, options: full };
+  },
+
+  /**
+   * A choice among color ramps, each drawn as a swatch beside its name: an enum whose value is a key of `ramps`. A ramp
+   * given as its colors alone blends in OKLCH. For labels of your own, give `pref.enum` options that carry a `ramp`.
+   */
+  ramp<const R extends Record<string, readonly string[] | ColorRamp>>(
+    name: string,
+    def: NoInfer<keyof R & string>,
+    ramps: R,
+    rest?: Omit<PrefLeafRest<PrefEnumBase<keyof R & string>>, 'options'>,
+  ): PrefEnumBase<keyof R & string> & { default: keyof R & string; clearable?: false } {
+    const options = Object.entries(ramps).map(([value, ramp]) => ({
+      value: value as keyof R & string,
+      label: labeled(value),
+      ramp: 'colors' in ramp ? ramp : { colors: ramp },
+    }));
+    return { kind: 'enum', name, description: '', default: def, control: 'select', ...rest, options };
   },
 
   /** A button firing the registered action `action` (`id` or `id:variant`). Its name defaults to empty, which shows the action's own label. */

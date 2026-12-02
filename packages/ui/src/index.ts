@@ -99,6 +99,7 @@ export * from './components/QuantityText';
 export * from './components/LiveQuantity';
 export * from './components/RadioGroup';
 export * from './components/RailList';
+export * from './components/RampSwatch';
 export * from './components/RecentColors';
 export * from './components/ResizeHandle';
 export * from './components/Ruler';
