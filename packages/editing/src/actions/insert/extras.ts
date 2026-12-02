@@ -114,3 +114,10 @@ export function fitRadialExtras(
   else e.outerRadius = radius;
   e.rotation = rotation !== undefined ? Number(rotation) : 0;
 }
+
+/** Raise a from-center polygon's or star's radius to at least `min`. */
+export function floorRadius(extras: InsertExtras, min: number): void {
+  const e = extras as { radius?: number; outerRadius?: number };
+  if (extras.kind === 'polygon' && e.radius !== undefined) e.radius = Math.max(e.radius, min);
+  if (extras.kind === 'star' && e.outerRadius !== undefined) e.outerRadius = Math.max(e.outerRadius, min);
+}
