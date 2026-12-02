@@ -547,6 +547,43 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
   (2026-11-30). Closes when the HUD list takes `cuts` and draws, drags and keys them from the same model.
 
+- **(P3) [human] Should a HUD widget that claims only some gestures hide the widgets beneath it?** (2026-12-02)
+  `widgetAt` (`packages/hud/src/attach.ts`) returns the topmost widget hit, and the layer reports its claimed kinds as
+  the point's one affordance, so a gesture it declines goes to the scene rather than to a HUD widget beneath that
+  claims it (scour hud_1 D1). Passing it down means the layer hit naming the topmost widget per gesture kind, which
+  changes the public `HudHitPayload`, and deciding which widget hover and the cursor follow. Closes when a press a
+  widget declines reaches the claiming widget beneath, with a test, or the current behavior is ruled right.
+
+- **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
+  (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
+  out because an inline factory is a new function each render, so a config that picks a different mix keeps playing
+  the old one in the trial, `HeldClock` and `ClockFrames` (scour labkit.clock_1 D2). Either a declared key on the mix
+  or a rule that `mix` is a stable reference; both change the public `ClockSpec`. Closes when a changed mix reopens
+  every clock, with a test.
+
+- **(P3) [agent] `ClockFrames` over a clock that is not seekable replays the run from 0 for every frame**
+  (2026-12-02). Each frame's `HeldClock` (`packages/labkit/src/clock/HeldClock.tsx`) opens its own clock and runs it
+  to its time (`runTo.ts`), so N frames cost O(N²) steps (scour labkit.clock_1 D1). One run carried forward across the
+  frames needs a way to hand each frame a clock at that moment, and a reopened `ClockPosition` drops a mix's history.
+  Closes when the frames of one run cost one pass over it.
+
+- **(P3) [human] Should a Live lens copy get a document of its own?** (2026-12-02) An unframed root is cloned into the
+  trial's own document under `.lk-lens-copy` (`packages/labkit/src/loupe/lens/cloneSource.ts`, `CloneCell.recopy`), so
+  `stillCopy` strips ids and `#id` rules miss (D1), styles from the root's ancestors are lost (D2), `cloneNode` copies
+  no shadow root, which blanks `Along`'s bent text (D3), and custom elements upgrade and connect on every recopy (D4)
+  (scour labkit.loupe.lens_1). The framed path already copies into a frame that runs no script (`copyFrameDocument`);
+  doing that for every root, with the page's stylesheets and empty copies of the root's ancestors, fixes D1, D2 and
+  D4, and D3 then needs open shadow roots serialized. Closes when an unframed root's copy keeps its ids, ancestor
+  styles and open shadow content and runs none of its elements' code.
+
+- **(P3) [human] At commit, does a text edit's style win over one changed outside the edit, or merge?** (2026-12-02)
+  `useTextEdit` dresses its overlay from `getStyle` once, at open, and once the edit rewrites the node's style
+  (`restyleNode`, `packages/text-dom/src/heldNodeStyle.ts`) it holds a full `TextStyle` snapshot that commit writes
+  back through `setStyle`, overwriting a change a scene action, collaborator or script made meanwhile; the overlay
+  never shows it (scour text-dom_5 D1). Either answer, and redressing the overlay on an outside change, needs a
+  node-changed signal `UseTextEditOptions` lacks. Closes when commit's behavior here is documented and tested in
+  `useTextEdit.commit.test.ts`.
+
 ### WeaselDraw app follow-ups (defer)
 
 - **(P3) [maintainer] draw's SVG Save drops the measurements.** A saved file keeps paper size, title, groups,
@@ -888,6 +925,13 @@ these entries are what is left of them.
   `lk-trial__panes` to `lk-canvas-stack` as the trial pane grows from 0 wide.
   Not gating (compat checks never do), but a red CI hides a real failure behind them. Closes when a push to `main`
   passes CI, or when `ci.yml` drops the step with the reason written beside it.
+
+- **(P3) [human] What does the icons plugin's `virtual:weasel-icons/all` promise?** (2026-12-02) Dev takes every table
+  `reachableTables` finds (`packages/icons-plugin/src/tables.ts`), since pre-bundling skips the plugin; a build takes
+  only those of the modules it transformed (`catalog.ts`, `settle`). So `/all`, or `/<namespace>` for a package the
+  app does not import, holds more in dev than in the build, or fails only the build (scour icons-plugin D14). Either
+  the build's `/all` and namespace variants read the reachable set too, or dev narrows to the app's dependencies.
+  Closes when both hold the same tables for the same app, with a test.
 
 ---
 
