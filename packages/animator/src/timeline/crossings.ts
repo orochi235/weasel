@@ -13,7 +13,7 @@ export interface Crossings {
   /** After the playhead wrapped `laps` laps, below 0 when played back. */
   wrapped(laps: number): void;
   /** Fires the events the frame's move crossed, the outgoing lap's tail first; answers whether a
-   *  handler moved the playhead. */
+   *  handler moved the playhead, or a seek since the frame began did, which fires nothing. */
   fire(): boolean;
   /** Books what the frame's clock reaches; `virtualNow` is the entry's clock. */
   book(virtualNow: number): void;
@@ -41,15 +41,18 @@ export function createCrossings(
   // A frame that wrapped forward fires the outgoing lap's tail in `fire`, after the frame is sampled.
   let tail = false;
   let halted = false;
+  // A seek since the frame began, from a track's `onTick` as it was sampled, ends its crossings as a handler's does.
+  let seekedInFrame = false;
 
   return {
-    frame(r) { rate = r; tail = false; halted = false; },
+    frame(r) { rate = r; tail = false; halted = false; seekedInFrame = false; },
     wrapped(laps) {
       if (rate !== 0 && laps > 0) { tail = true; return; }
       events.place(laps > 0 ? -Infinity : pos.time(), false);
       if (report?.watched) report.lap(pos.lap());
     },
     fire() {
+      if (seekedInFrame) { tail = false; return true; }
       if (tail) {
         tail = false;
         // Flushed before the new lap's, or an event between the last frame and `duration` is dropped.
@@ -66,6 +69,7 @@ export function createCrossings(
     halt() { halted = true; },
     pulled() { events.back(pos.time()); },
     sought(landed) {
+      seekedInFrame = true;
       if (landed.laps > 0 && report?.watched) report.lap(pos.lap());
       events.place(landed.at, true);
       booker?.seek();
