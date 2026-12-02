@@ -36,4 +36,10 @@ describe('createLodWalk', () => {
     // 90 px is within the band below the top rung's 100, so it stays on the top `box`.
     expect(frame(90)?.rung).toBe('box');
   });
+
+  it('keeps the finest rung for a ladder sized Infinity under a zero-scale view', () => {
+    const lod = [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 10 }] as const;
+    const walk = createLodWalk<LadderNode, unknown>({ dpr: 1 });
+    expect(walk.pick({ id: 'n', lod: [...lod] }, {}, view(0))?.rung).toBe('full');
+  });
 });

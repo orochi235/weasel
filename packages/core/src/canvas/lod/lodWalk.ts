@@ -137,7 +137,8 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : poseSizeOf(pose);
       const before = rec?.prev(node.id);
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
-      const i = Number.isNaN(world) ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
+      // Infinity keeps the finest rung even where a zero scale would make its size NaN.
+      const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
       const pick = r.picks[i]!;
       rec?.record(node.id, pick);
       return pick;
