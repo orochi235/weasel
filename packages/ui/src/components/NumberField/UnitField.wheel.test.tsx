@@ -3,8 +3,8 @@ import { act, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
 
 describe('UnitField wheel', () => {
-  function wheel(field: HTMLElement, deltaY: number, deltaMode = 0): boolean {
-    const e = new WheelEvent('wheel', { deltaY, deltaMode, bubbles: true, cancelable: true });
+  function wheel(field: HTMLElement, deltaY: number, deltaMode = 0, ctrlKey = false): boolean {
+    const e = new WheelEvent('wheel', { deltaY, deltaMode, ctrlKey, bubbles: true, cancelable: true });
     act(() => { field.dispatchEvent(e); });
     return e.defaultPrevented;
   }
@@ -47,6 +47,16 @@ describe('UnitField wheel', () => {
     field.focus();
     wheel(field, 40);
     wheel(field, -40);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  // A trackpad pinch arrives as a ctrl+wheel; it zooms the page rather than edit the number.
+  it('leaves a ctrl+wheel to the page', () => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    expect(wheel(field, -100, 0, true)).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
   });
 });

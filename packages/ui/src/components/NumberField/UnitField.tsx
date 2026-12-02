@@ -254,7 +254,7 @@ function UnitFieldBody({
 const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
 
 /** The wheel steps only a focused field, so scrolling past one changes nothing. One step per `WHEEL_STEP_PX` of travel,
- *  and at most one per event. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
+ *  and at most one per event; a ctrl+wheel, a trackpad pinch, is left to zoom the page. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
  *  step scrolls it. */
 function useWheelSteps(
   input: RefObject<HTMLInputElement | null>,
@@ -266,7 +266,7 @@ function useWheelSteps(
     if (!el) return;
     let travel = 0;
     const onWheel = (e: WheelEvent) => {
-      if (document.activeElement !== el || e.deltaY === 0) return;
+      if (document.activeElement !== el || e.deltaY === 0 || e.ctrlKey) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
       if (spent.current(key)) return;
       e.preventDefault();
