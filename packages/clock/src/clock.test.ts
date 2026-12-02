@@ -221,7 +221,7 @@ describe('createClock', () => {
       clock.duration = 300;
       expect(clock.elapsed).toBe(600);
       expect([clock.pass, clock.phase]).toEqual([1, 1]);
-      const position = clockPosition(clock, 100);
+      const position = clockPosition(clock, 100, 0, true);
       expect(position).toEqual({
         elapsed: 600,
         rate: 0,
@@ -624,5 +624,26 @@ describe('a ramp that turns the clock back within one frame', () => {
     clock.sync(400);
     expect(clock.elapsed).toBe(0);
     expect(clock.rate).toBe(0);
+  });
+});
+
+describe('clockPosition and a loop set since the declaration', () => {
+  it('reopens the run with that loop, in the pass it stood in', () => {
+    const spec = { duration: 1000 };
+    const { clock } = started({ ...spec, rate: 1 });
+    clock.loop = true;
+    clock.sync(3500);
+    const at = clockPosition(clock, spec.duration, 0, false);
+    expect(at.loop).toBe(true);
+    const again = createClock(spec, at);
+    expect(again.clock.loop).toBe(true);
+    expect(again.clock.elapsed).toBe(3500);
+    expect(again.clock.pass).toBe(3);
+    expect(again.clock.ended).toBe(false);
+  });
+
+  it('records no loop for a clock still making its declared passes', () => {
+    const { clock } = started({ duration: 1000, loop: 2 });
+    expect(clockPosition(clock, 1000, 0, 2).loop).toBeUndefined();
   });
 });

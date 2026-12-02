@@ -46,8 +46,11 @@ function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands; paused, if it ran backward and
  *  `spec` cannot. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
-  const { duration, origin } = from;
-  const at = clockPosition(held.handle.clock, duration, origin);
+  const { duration, origin, loop } = from;
+  const recorded = clockPosition(held.handle.clock, duration, origin, loop);
+  // A loop set since stays, as `declare` keeps it, unless `spec` declares another.
+  const { loop: _set, ...unlooped } = recorded;
+  const at = (spec.loop ?? false) === (loop ?? false) ? recorded : unlooped;
   return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
 }
 
@@ -179,7 +182,12 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     const write = () =>
       updateTrialClock(
         record.id,
-        clockPosition(clock, declaredSpec.current?.duration, declaredSpec.current?.origin),
+        clockPosition(
+          clock,
+          declaredSpec.current?.duration,
+          declaredSpec.current?.origin,
+          declaredSpec.current?.loop,
+        ),
       );
     // A playing clock notifies only when its run changes, so where it stands is written again as the page goes;
     // captured, so it lands ahead of the lab storage's own flush.

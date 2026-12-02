@@ -39,7 +39,7 @@ export function useLabClocks(
     if (!lab) return;
     // Against the declaration the clock was made from, so a later `spec` is not recorded as an override.
     const write = () =>
-      records.set(LAB_CLOCK_RECORD, clockPosition(lab.clock, opened?.duration, opened?.origin));
+      records.set(LAB_CLOCK_RECORD, clockPosition(lab.clock, opened?.duration, opened?.origin, opened?.loop));
     // Captured, so a playing clock's place lands ahead of the records' own flush as the page goes.
     const stopLeave = onLeave(() => lab.clock.rate !== 0 && write(), { capture: true });
     const stop = lab.clock.subscribe(write);

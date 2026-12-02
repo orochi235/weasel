@@ -25,11 +25,12 @@ import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkR
 export { declaredSpeed } from './run';
 
 /** Where `clock` stands, for a record to reopen it at; `declared` is the
- *  duration its spec gave, and `declaredOrigin` the origin. */
+ *  duration its spec gave, `declaredOrigin` the origin, and `declaredLoop` the loop. */
 export function clockPosition(
   clock: Clock,
   declared: number | undefined,
   declaredOrigin = 0,
+  declaredLoop: boolean | number = false,
 ): ClockPosition {
   const duration = declared ?? Number.POSITIVE_INFINITY;
   return {
@@ -37,6 +38,7 @@ export function clockPosition(
     rate: clock.rate,
     ...(clock.duration !== duration ? { duration: clock.duration } : {}),
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
+    ...(clock.loop !== declaredLoop ? { loop: clock.loop } : {}),
     ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),
   };
 }
@@ -239,7 +241,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   const origin = at?.origin ?? spec.origin ?? 0;
   checkOrigin(origin);
   if (spec.speed !== undefined) checkSpeed(spec.speed);
-  const loop = spec.loop ?? false;
+  const loop = at?.loop ?? spec.loop ?? false;
   checkLoop(loop);
   if (spec.keep !== undefined) checkKeep(spec.keep);
   // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
@@ -278,7 +280,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   };
   // The end of the declared run, where a run made endless since (a loop toggle, a duration write, an override)
   // opens at `'end'`; `declare` refuses a declaration that has none.
-  let declaredEnd = (spec.duration ?? Number.POSITIVE_INFINITY) * passesOf(loop);
+  let declaredEnd = (spec.duration ?? Number.POSITIVE_INFINITY) * passesOf(spec.loop ?? false);
   if (spec.start === 'end' && !Number.isFinite(declaredEnd))
     throw new RangeError("a clock that opens at its 'end' is declared a run that ends");
   const opening = (): number => {
@@ -301,12 +303,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   };
   const clock = createClockView(run, hub, seekable, speeds);
 
-  let declared: Declared = {
-    duration: spec.duration ?? Number.POSITIVE_INFINITY,
-    origin: spec.origin ?? 0,
-    loop: run.loop,
-    speed: run.speed,
-  };
+  let declared: Declared = declaredOf(spec);
   let override: SpanOverride = null;
 
   return {

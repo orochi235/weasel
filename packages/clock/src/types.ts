@@ -110,6 +110,8 @@ export interface ClockPosition {
   duration?: number;
   /** Absent when the clock still showed its declared origin. */
   origin?: number;
+  /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. */
+  loop?: boolean | number;
   /** It stood at the end of a pass another follows, as `seek(…, 'end')` leaves it. */
   passEnd?: true;
 }
