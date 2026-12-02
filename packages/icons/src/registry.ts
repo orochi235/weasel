@@ -9,6 +9,7 @@ export type { IconVariantState } from './variants';
 export interface IconEntry {
   readonly ref: IconRef;
   readonly glyph: IconGlyph;
+  /** The namespace's owner, as `owner()` answers it; an override with no table claiming its namespace reports its source. */
   readonly owner: string;
   /** Registered with `override`, over a table's glyph. */
   readonly overridden: boolean;
@@ -136,7 +137,7 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
       const entries = from.map((e): IconEntry => ({
         ref: e.key as IconRef,
         glyph: e.value,
-        owner: e.source!,
+        owner: claims.get(e.key.slice(0, e.key.indexOf(':')))?.owner ?? e.source!,
         overridden: e.live.rank === OVERRIDE_RANK && e.shadowed.some((r) => r.rank !== OVERRIDE_RANK),
       }));
       snapshot = { from, entries: Object.freeze(entries) };

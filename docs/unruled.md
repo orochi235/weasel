@@ -4609,3 +4609,9 @@ Calls the lanes made without a ruling:
 - 2026-12-01 (the fixer's call): a straight `ImageBitmap` upload on WebGL keeps its texels exactly only when its data
   says `bitmapAlpha: 'straight'`; without it the bitmap still goes through a premultiplying 2D canvas, silently. WebGL
   has no way to learn what a bitmap holds, and warning on every untold straight upload would fire for every font atlas.
+## Audit scour fix 136 (2026-12-01): icons registry
+
+- 2026-12-01 (the fixer's call): `IconEntry.owner` is the namespace's owner as `IconRegistry.owner` answers it, so an
+  overridden icon stays filed under the package that owns its namespace; `overridden` and the reflection's sources
+  say who replaced it. An override in a namespace no table claims reports the override's source, since `owner` is a
+  string and nobody else owns it.

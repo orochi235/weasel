@@ -122,7 +122,7 @@ function top(m: Model, ref: string) {
   const i = ref.indexOf(':');
   const [ns, name] = [ref.slice(0, i), ref.slice(i + 1)];
   const t = m.tables.filter(({ t }) => t.namespace === ns && Object.hasOwn(t.icons, name)).at(-1);
-  if (over) return { glyph: over.glyph, owner: over.source, overridden: t !== undefined };
+  if (over) return { glyph: over.glyph, owner: m.tables.find(({ t }) => t.namespace === ns)?.t.owner ?? over.source, overridden: t !== undefined };
   return t && { glyph: t.t.icons[name]!, owner: t.t.owner, overridden: false };
 }
 

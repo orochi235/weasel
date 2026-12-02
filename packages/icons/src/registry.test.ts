@@ -191,6 +191,17 @@ describe('merged namespaces and overrides', () => {
     expect(r.entries()[0]!.overridden).toBe(false);
   });
 
+  it('reports an overridden icon under its namespace owner, and an override alone under its source', () => {
+    const r = createIconRegistry();
+    r.override(ref('core:undo'), glyph('mine'), 'app');
+    expect(r.entries()[0]!.owner).toBe('app');
+    const table = r.add(core({ redo: 'r' }));
+    expect(r.entries().map((e) => e.owner)).toEqual(['@weasel-js/core', '@weasel-js/core']);
+    expect(r.entries().map((e) => e.owner)).toEqual(r.entries().map(() => r.owner('core')));
+    table();
+    expect(r.entries().map((e) => e.owner)).toEqual(['app']);
+  });
+
   it('releasing the override uncovers the table glyph', () => {
     const r = createIconRegistry(core({ undo: 'u' }));
     r.override(ref('core:undo'), glyph('mine'))();
