@@ -61,7 +61,7 @@ export function Field({ orientation = 'stacked', label, output, description, err
   const cls = [s.field, orientation === 'row' && s.row, (described || invalid) && s.footed, className].filter(Boolean).join(' ');
   const labelEl = named && (group || target === null
     ? <span id={ids.labelId} className={s.label}>{label}</span>
-    : <label id={ids.labelId} htmlFor={target} className={s.label} onClick={focusButton}>{label}</label>);
+    : <label id={ids.labelId} htmlFor={target} className={s.label} onClick={focusControl}>{label}</label>);
   // The control announces its own value; a live region here would say it twice through a drag.
   const outputEl = shows(output) && <output aria-live="off" className={s.output}>{output}</output>;
   const foot = <NativeFieldFoot ids={ids} description={description} error={error} />;
@@ -82,10 +82,15 @@ export function Field({ orientation = 'stacked', label, output, description, err
   );
 }
 
-/** A label's click presses a button it labels; a click on a field's label only focuses its control, as for a text box. */
-function focusButton(e: MouseEvent<HTMLLabelElement>): void {
-  const control = e.currentTarget.control;
-  if (control?.tagName !== 'BUTTON') return;
+/**
+ * A label's click presses a button it labels, and reaches no element that is not labelable, such as a `role="slider"`
+ * thumb; a click on a field's label only focuses its control, as for a text box.
+ */
+function focusControl(e: MouseEvent<HTMLLabelElement>): void {
+  const label = e.currentTarget;
+  if (label.control !== null && label.control.tagName !== 'BUTTON') return;
+  const control = label.control ?? (label.getRootNode() as Document | ShadowRoot).getElementById(label.htmlFor);
+  if (control === null) return;
   e.preventDefault();
   control.focus();
 }

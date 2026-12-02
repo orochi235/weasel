@@ -100,6 +100,12 @@ describe('Field', () => {
     expect(screen.getByRole('checkbox')).toBeChecked();
   });
 
+  it('focuses a control that is no labelable element from a click on its label', async () => {
+    render(<Field label="Gain"><Knob /></Field>);
+    await userEvent.click(screen.getByText('Gain'));
+    expect(screen.getByRole('slider')).toHaveFocus();
+  });
+
   it('focuses a button control from a click on its label, without pressing it', async () => {
     let presses = 0;
     function Trigger() {

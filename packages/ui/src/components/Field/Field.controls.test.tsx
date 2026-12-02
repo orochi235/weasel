@@ -48,6 +48,13 @@ describe.each(controls)('%s in a Field', (_, make, control) => {
     renderWithIcons(<Field label="Amount" description="Per item." error="Too many.">{make()}</Field>);
     expect(control()).toHaveAccessibleDescription(expect.stringContaining('Per item. Too many.'));
   });
+
+  it('carries the id the field label points at', () => {
+    renderWithIcons(<Field label="Amount">{make()}</Field>);
+    const target = screen.getByText('Amount').getAttribute('for');
+    expect(target).not.toBeNull();
+    expect(document.getElementById(target!)).toBe(control());
+  });
 });
 
 // The boxed controls taking `invalid`, each told it is valid by a binding that knows only its own error.
@@ -122,6 +129,15 @@ describe("a click on a Field's label", () => {
     renderWithIcons(<Field label="Amount"><Input id="amount" /></Field>);
     await userEvent.click(screen.getByText('Amount'));
     expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it.each([
+    ['Slider', () => <Slider min={0} max={10} thumbs={[{ value: 3 }, { value: 6 }]} onInput={none} />],
+    ['InlineRange', () => <InlineRange value={3} onChange={none} />],
+  ])('focuses a %s, which is no labelable element', async (_, make) => {
+    renderWithIcons(<Field label="Amount">{make()}</Field>);
+    await userEvent.click(screen.getByText('Amount'));
+    expect(screen.getAllByRole('slider')[0]).toHaveFocus();
   });
 
   it("focuses a Select's trigger without opening it", async () => {

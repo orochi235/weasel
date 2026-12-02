@@ -95,7 +95,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         regions.at(i),
         <SliderThumb<T>
           key={`thumb-${i}`}
-          thumb={thumb}
+          thumb={thumb} first={i === 0}
           shape={thumb.shape ?? props.thumbShape}
           fraction={valueToFraction(thumb.value)}
           geometry={geometry}
