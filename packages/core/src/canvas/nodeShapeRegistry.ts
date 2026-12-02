@@ -119,11 +119,13 @@ export function createNodeShapes(opts: { parent?: NodeShapes | null } = {}): Nod
     register(painter, o = {}) {
       ensureBuiltInShapes();
       const entry = painter as NodeShapeEntry;
-      const held = [...tiers.high, ...tiers.normal].filter((r) => r.entry.id === entry.id && r.entry !== entry);
+      // The default registry holds the built-ins too, so its ids conflict with theirs.
+      const lists = parent ? [tiers.high, tiers.normal] : [tiers.high, tiers.normal, builtins, fallback];
+      const held = lists.flat().filter((r) => r.entry.id === entry.id && r.entry !== entry);
       if (held.length > 0) {
         if (!o.replace) throw new ExtensionConflictError('node shape', entry.id);
         for (const r of held) {
-          for (const list of [tiers.high, tiers.normal]) if (list.includes(r)) list.splice(list.indexOf(r), 1);
+          for (const list of lists) if (list.includes(r)) list.splice(list.indexOf(r), 1);
           r.release();
         }
       }

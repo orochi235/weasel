@@ -79,4 +79,11 @@ describe('scene-scoped node shapes', () => {
     expect(findNodeShape(node, nodeShapesOf(documentOf(session)))).toBe(gem);
     release();
   });
+
+  it('refuses a painter under a built-in id in the default registry unless it replaces it', () => {
+    const impostor: NodeShapeEntry = { id: 'kit:rect-fallback', matches: () => true, paint: () => [] };
+    expect(() => registerNodeShape(impostor)).toThrow(/kit:rect-fallback/);
+    expect(findNodeShape(node)?.id).toBe('kit:rect-fallback');
+    expect(findNodeShape(node)).not.toBe(impostor);
+  });
 });
