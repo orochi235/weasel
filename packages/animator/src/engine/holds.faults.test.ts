@@ -82,3 +82,28 @@ describe('releasing the last hold on a target whose setter throws', () => {
     expect(target.read()).toBeCloseTo(8, 9);
   });
 });
+
+describe('releasing a hold with a commit under holds that nearly cover the target', () => {
+  it('moves the committed value at most 100 times as far as the holds would', () => {
+    const a = hosted();
+    let v = 0;
+    const target = createTarget<number>({ get: () => v, set: (n) => { v = n; } });
+    a.animator.hold({ target, value: 0, weight: 0.999 });
+    const b = a.animator.hold({ target, value: 10, weight: 1 });
+    a.tick(0);
+    b.release();
+    expect(Math.abs(v)).toBeLessThan(100);
+  });
+
+  it('moves it continuously as the rest nears full cover', () => {
+    const moved = (w: number): number => {
+      const a = hosted();
+      let v = 0;
+      const target = createTarget<number>({ get: () => v, set: (n) => { v = n; } });
+      a.animator.hold({ target, value: 0, weight: w });
+      a.animator.hold({ target, value: 10, weight: 1 }).release();
+      return v;
+    };
+    expect(Math.abs(moved(1 - 2e-9) - moved(1))).toBeLessThan(0.01);
+  });
+});

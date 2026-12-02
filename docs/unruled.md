@@ -4682,3 +4682,11 @@ Calls the lanes made without a ruling:
 - 2026-12-02 (the fixer's call): `streamScene` adds a cell's nodes and removes a dropped cell's with the lock guard
   lifted, since loading and unloading are not the user's edits. A locked layer still streams; keeping every locked
   streamed node for good (adopting it) was the alternative, and it grows the scene with every locked cell the view passes.
+
+## Audit scour fix 151 (2026-12-02): animator's holds
+
+- 2026-12-02 (the fixer's call): a hold released with a commit, while the other holds on its target leave the committed
+  value less than 1% of an axis, no longer keeps what that axis shows exactly. The committed value eases from the
+  move that would keep it (capped at 100 times what the holds add) to the released hold's own value as the others
+  reach full cover. Keeping it exactly moved the committed value up to a billion times as far, then jumped to the
+  hold's value at full cover.

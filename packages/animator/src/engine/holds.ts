@@ -51,6 +51,10 @@ function both(s: TargetState, skip: HoldLayer, committed: readonly number[]) {
   return { all, rest, own: store.valueOf(skip, row), weighs: skip.weights[row]! > 0 };
 }
 
+/** The share of a target left to its committed value below which a release that commits stops
+ *  keeping what shows exactly, so the committed value moves at most 1 / this times as far. */
+const NEARLY_COVERED = 0.01;
+
 /** How far the committed value moves as `leaving` goes, so the target shows what it did. */
 function settle(
   s: TargetState, f: ReturnType<typeof both>, covers: Uint8Array | null, committed: readonly number[],
@@ -61,11 +65,12 @@ function settle(
     if (covers && !covers[a]) return 0;
     // Holds that cover the committed value outright leave it nothing to show: it takes this one's,
     // unless this one weighs nothing, and so showed nothing and was never asked its value.
-    if (rest.total[a]! >= 1 - 1e-9) {
-      if (!weighs) return 0;
-      return angles.includes(a) ? wrapAngle(own[a]! - c) : own[a]! - c;
-    }
-    return (all.delta[a]! - rest.delta[a]!) / (1 - rest.total[a]!);
+    const takes = !weighs ? 0 : angles.includes(a) ? wrapAngle(own[a]! - c) : own[a]! - c;
+    const open = 1 - rest.total[a]!;
+    if (open < 1e-9) return takes;
+    const keeps = (all.delta[a]! - rest.delta[a]!) / Math.max(open, NEARLY_COVERED);
+    // Where the committed value barely shows, keeping what shows would fling it far off: ease into taking this one's.
+    return open >= NEARLY_COVERED ? keeps : takes + (keeps - takes) * (open / NEARLY_COVERED);
   });
 }
 
