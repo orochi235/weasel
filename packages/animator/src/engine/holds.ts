@@ -1,4 +1,4 @@
-import { wrapAngle } from '@weasel-js/geom';
+import { lerp, wrapAngle } from '@weasel-js/geom';
 import { axisIndexes } from '../axisNames';
 import { committedInto, type TargetState } from '../target';
 import type { AnimationContext } from './context';
@@ -70,7 +70,7 @@ function settle(
     if (open < 1e-9) return takes;
     const keeps = (all.delta[a]! - rest.delta[a]!) / Math.max(open, NEARLY_COVERED);
     // Where the committed value barely shows, keeping what shows would fling it far off: ease into taking this one's.
-    return open >= NEARLY_COVERED ? keeps : takes + (keeps - takes) * (open / NEARLY_COVERED);
+    return open >= NEARLY_COVERED ? keeps : lerp(takes, keeps, open / NEARLY_COVERED);
   });
 }
 
