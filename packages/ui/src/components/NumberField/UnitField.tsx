@@ -26,7 +26,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   /** The live value: every keystroke that reads as a number, and every step.
    *  Typing that ends in Escape, in text the field cannot read, in the value it
    *  began from, or in an offset for `onOffset`, sends the value it began from,
-   *  so a caller holding the live value gets it back. */
+   *  so a caller holding the live value gets it back. Once a pause has committed
+   *  typing (`settleWhenIdle`), that committed value is where it began. */
   onInput?: (value: number) => void;
   /**
    * An amount typed as `+=` or `-=` and a number — `+=5`, `-=2mm` — committed
@@ -69,7 +70,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   /** Up and down buttons beside the value, which repeat while held. */
   steppers?: boolean;
   /** Commit typed text once typing rests, as well as on blur or Enter: text that reads as a value inside the
-   *  bounds, while the field keeps the text as typed. Defaults to the `typing.settleWhenIdle` kit setting. */
+   *  bounds, while the field keeps the text as typed. What a pause commits stays: Escape after it puts back that
+   *  value, not the one before typing. Defaults to the `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
   /** Which end of the field the steppers sit at. Defaults to `'start'`. */
   stepperSide?: StepperSide;
@@ -113,8 +115,9 @@ function reader(accepts: Readonly<UnitTable> | undefined, display: Display, loca
 
 /**
  * A number typed as text, so it can carry a unit: `12mm` in a field showing
- * centimeters commits `1.2`. Commits on blur or Enter, reverts on Escape or on
- * text it cannot read, and clamps to its bounds. Steps like a spin button —
+ * centimeters commits `1.2`. Commits on blur or Enter, and once typing rests
+ * unless `settleWhenIdle` is off; reverts to the value last committed on Escape
+ * or on text it cannot read, and clamps to its bounds. Steps like a spin button —
  * arrows, Page Up and Down, Home and End to a bound, the wheel while focused,
  * and optional steppers. React Aria's `NumberField` refuses letters as they
  * are typed, which is why this is not that.
