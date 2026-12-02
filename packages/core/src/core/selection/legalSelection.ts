@@ -6,7 +6,7 @@ import { sameList } from '@weasel-js/registry';
 /** `ids` as the scene's own selection would hold them (`Scene.selectable`). */
 export type Selectable = (ids: readonly NodeId[]) => readonly NodeId[];
 
-const views = new WeakMap<SelectionApi, { selectable: Selectable; view: SelectionApi }>();
+const views = new WeakMap<SelectionApi, WeakMap<Selectable, SelectionApi>>();
 
 /** Write `selectable(api.get())` back to `api` when it drops anything: what the scene does to its
  *  own selection when an edit removes, hides or locks a selected node. */
@@ -25,8 +25,10 @@ export function settleSelection(api: SelectionApi, selectable: Selectable): void
  * One view per `api` and `selectable`, so it is as stable a memo or effect dependency as `api`.
  */
 export function legalSelection(api: SelectionApi, selectable: Selectable): SelectionApi {
-  const cached = views.get(api);
-  if (cached && cached.selectable === selectable) return cached.view;
+  let byRule = views.get(api);
+  if (!byRule) views.set(api, byRule = new WeakMap());
+  const cached = byRule.get(selectable);
+  if (cached) return cached;
   const narrow = (ids: readonly NodeId[]) => [...selectable(ids)];
   const settle = (): void => { settleSelection(api, selectable); };
   // Narrowed on every read, since a lock or removal changes what `selectable` keeps under an
@@ -55,7 +57,7 @@ export function legalSelection(api: SelectionApi, selectable: Selectable): Selec
       setSelection: (ids) => api.adapterMethods.setSelection(narrow(ids)),
     },
   };
-  views.set(api, { selectable, view });
+  byRule.set(selectable, view);
   return view;
 }
 

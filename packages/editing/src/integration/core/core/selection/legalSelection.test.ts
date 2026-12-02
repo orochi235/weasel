@@ -69,6 +69,15 @@ describe('legalSelection', () => {
     const { scene, api, view } = mount();
     expect(legalSelection(api, scene.selectable)).toBe(view);
   });
+
+  it('keeps one view for each rule it is given over one api', () => {
+    const { scene, api } = mount();
+    const other = (list: readonly NodeId[]) => list;
+    const first = legalSelection(api, scene.selectable);
+    const second = legalSelection(api, other);
+    expect(legalSelection(api, scene.selectable)).toBe(first);
+    expect(legalSelection(api, other)).toBe(second);
+  });
 });
 
 describe('settleSelection', () => {
