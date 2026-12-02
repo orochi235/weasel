@@ -60,8 +60,28 @@ function addMoving<T>(s: TargetState<T>, out: AxisBuffer, at: number): void {
  *  what `out` holds, `slot ⊗ adjust ⊗ moves ⊗ beside ⊗ committed`, where its plain axes add. */
 function addTurning<T>(s: TargetState<T>, blocks: Int32Array, out: AxisBuffer, at: number): void {
   const ax = s.axes as TargetAxes<unknown>;
+  // What `out` holds on each rotation before the plain axes add, put back after them. A read
+  // nested in this one, through `own()`, takes an array of its own.
+  const held = turning ? new Float64Array(blocks.length * 4) : heldScratch(blocks.length * 4);
+  for (let k = 0; k < blocks.length; k++) for (let i = 0; i < 4; i++) held[k * 4 + i] = out[at + blocks[k]! + i]!;
+  const was = turning;
+  turning = true;
+  try {
+    turnAll(s, ax, blocks, held, out, at);
+  } finally {
+    turning = was;
+  }
+}
+
+let heldBuf = new Float64Array(8);
+let turning = false;
+const heldScratch = (size: number): Float64Array =>
+  heldBuf.length >= size ? heldBuf : (heldBuf = new Float64Array(size));
+
+function turnAll<T>(
+  s: TargetState<T>, ax: TargetAxes<unknown>, blocks: Int32Array, held: Float64Array, out: AxisBuffer, at: number,
+): void {
   const n = ax.count;
-  const held = Array.from(out.slice(at, at + n));
   const { slot, adjust, beside } = s;
   for (let i = 0; i < n; i++) {
     out[at + i] = out[at + i]! + (slot ? slot.cols[slot.at + i]! : 0) + adjust[i]! + (beside ? beside[i]! : 0);
@@ -70,7 +90,7 @@ function addTurning<T>(s: TargetState<T>, blocks: Int32Array, out: AxisBuffer, a
   const cover = h ? h.store.cover : null;
   const base = h ? h.row * n : 0;
   if (s.behind.length > 0 && (s.row || h || s.dimmed)) addMoves(s, out, at, cover, base);
-  for (const b of blocks) for (let i = b; i < b + 4; i++) out[at + i] = held[i]!;
+  for (let k = 0; k < blocks.length; k++) for (let i = 0; i < 4; i++) out[at + blocks[k]! + i] = held[k * 4 + i]!;
   if (beside) turnInto(blocks, out, at, beside, 0);
   if (s.behind.length > 0 && (s.row || h || s.dimmed)) {
     for (const mv of s.behind) {
