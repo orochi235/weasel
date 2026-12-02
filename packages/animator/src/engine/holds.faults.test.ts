@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHostedAnimator } from '../createHostedAnimator';
 import { createTarget } from '../target';
+import { createHoldStore } from './holdStore';
 
 const linear = (u: number): number => u;
 
@@ -105,5 +106,27 @@ describe('releasing a hold with a commit under holds that nearly cover the targe
       return v;
     };
     expect(Math.abs(moved(1 - 2e-9) - moved(1))).toBeLessThan(0.01);
+  });
+});
+
+describe('a hold store', () => {
+  it('drops the pooled layers its holds leave empty', () => {
+    const store = createHoldStore(1, 4, (_, out, at) => { out[at] = 0; });
+    const peak = Array.from({ length: 20 }, () => {
+      const l = store.free(0);
+      store.join(l, 0, { weight: () => 1, value: (out, at) => { out[at] = 5; } });
+      return l;
+    });
+    for (const l of peak) store.part(l, 0);
+    expect(peak).not.toContain(store.free(0));
+  });
+
+  it('keeps a pooled layer that still holds a row', () => {
+    const store = createHoldStore(1, 4, (_, out, at) => { out[at] = 0; });
+    const l = store.free(0);
+    store.join(l, 0);
+    store.join(l, 1);
+    store.part(l, 0);
+    expect(store.free(0)).toBe(l);
   });
 });

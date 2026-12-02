@@ -71,8 +71,10 @@ interface Layer extends HoldLayer {
   /** Row `r`'s held axes at `r * axes`, nonzero at each; null while every row holds all. */
   covers: Uint8Array | null;
   sources: (HoldSources | undefined)[];
-  /** Made by `free`, to hold rows one at a time for whoever asks. */
+  /** Made by `free`, to hold rows one at a time for whoever asks, and dropped once it holds none. */
   pooled: boolean;
+  /** How many rows it holds. */
+  rows: number;
   /** The rows whose sources are asked every frame. */
   asked: Set<number>;
 }
@@ -89,7 +91,7 @@ function wider<A extends Float64Array | Uint8Array | Int32Array>(a: A, length: n
 function makeLayer(rows: number, n: number, pooled: boolean): Layer {
   return {
     values: new Float64Array(rows * n), weights: new Float64Array(rows), has: new Uint8Array(rows),
-    covers: null, sources: [], pooled, asked: new Set(),
+    covers: null, sources: [], pooled, rows: 0, asked: new Set(),
   };
 }
 
@@ -166,7 +168,8 @@ export function createHoldStore(
   const angle = new Uint8Array(n);
   for (const a of angles ?? []) angle[a] = 1;
   let cap = Math.max(rows, 1);
-  const layers: Layer[] = [];
+  // Replaced, never edited, as a layer is dropped: a source that lets go of a hold mid-frame leaves the frame's walk whole.
+  let layers: readonly Layer[] = [];
   let size = 0;
   const store = {
     delta: new Float64Array(cap * n),
@@ -198,9 +201,10 @@ export function createHoldStore(
   };
   const made = (pooled: boolean): Layer => {
     const l = makeLayer(cap, n, pooled);
-    layers.push(l);
+    layers = [...layers, l];
     return l;
   };
+  const drop = (l: HoldLayer): void => { layers = layers.filter((x) => x !== l); };
 
   return {
     axes: n,
@@ -227,6 +231,7 @@ export function createHoldStore(
       const l = layer as Layer;
       if (l.has[row]) throw new Error(`holds: row ${row} is held by this layer already`);
       l.has[row] = 1;
+      l.rows += 1;
       if (sources) {
         l.sources[row] = sources;
         if (!sources.fixed) l.asked.add(row);
@@ -240,6 +245,7 @@ export function createHoldStore(
       const l = layer as Layer;
       if (!l.has[row]) return;
       l.has[row] = 0;
+      if (--l.rows === 0 && l.pooled) drop(l);
       l.sources[row] = undefined;
       l.asked.delete(row);
       l.covers?.fill(1, row * n, (row + 1) * n);
@@ -252,10 +258,7 @@ export function createHoldStore(
       store.delta.fill(0, row * n, (row + 1) * n);
       store.cover.fill(0, row * n, (row + 1) * n);
     },
-    drop(layer) {
-      const i = layers.indexOf(layer as Layer);
-      if (i >= 0) layers.splice(i, 1);
-    },
+    drop,
     frame() {
       for (const l of layers) for (const row of l.asked) ask(l, row, n);
       // A row asked in two layers is folded once.
