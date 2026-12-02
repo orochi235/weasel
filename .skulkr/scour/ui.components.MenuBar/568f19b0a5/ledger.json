@@ -24,6 +24,149 @@
    "at": "2026-11-27T00:28:10.013Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9391266,
+   "minutes": 1.83795,
+   "at": "2026-12-01T18:39:00.520Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9176191999999999,
+   "minutes": 2.6477833333333334,
+   "at": "2026-12-01T18:41:39.636Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7744108000000001,
+   "minutes": 2.1767,
+   "at": "2026-12-01T18:43:50.563Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7739916,
+   "minutes": 2.43315,
+   "at": "2026-12-01T18:46:16.779Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.9170902,
+   "minutes": 2.8823499999999997,
+   "at": "2026-12-01T18:49:10.171Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6346921999999999,
+   "minutes": 1.8099500000000002,
+   "at": "2026-12-01T18:50:59.032Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8072532,
+   "minutes": 2.1423833333333335,
+   "at": "2026-12-01T18:53:07.804Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.8284194,
+   "minutes": 2.053716666666667,
+   "at": "2026-12-01T18:55:11.264Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.7165348,
+   "minutes": 1.6688666666666667,
+   "at": "2026-12-01T18:56:51.631Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.6494652000000001,
+   "minutes": 1.9693833333333333,
+   "at": "2026-12-01T18:58:50.045Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.51096,
+   "minutes": 1.45245,
+   "at": "2026-12-01T19:00:17.489Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.7229346,
+   "minutes": 2.1665500000000004,
+   "at": "2026-12-01T19:02:28.803Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.8973894000000001,
+   "minutes": 2.4687,
+   "at": "2026-12-01T19:04:57.378Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -45,6 +188,429 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Two mounted MenuBars both answer F10, each focusing its own bar",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx:84 (useMenuBarKeys, `menu.bar` action)",
+   "severity": "low",
+   "scenario": "an app mounts two `MenuBar`s (e.g. one per pane/window). Each `MenuBarKeys` runs its own dispatcher with `keyboard: 'first'` on the window, and `menu.bar` has no `eligible`, so one F10 runs both invokers; focus lands on whichever bar's dispatcher ran last (or only the first, if the first stops propagation), not on a bar chosen by any rule such as the one holding or nearest focus.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx"
+   ],
+   "size": "function",
+   "cause": "page-global key bound per instance with no arbitration",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Arrow keys on the titles stop on disabled titles, while Left/Right from an open menu skips them",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:110 (onTitleKey)",
+   "severity": "low",
+   "scenario": "titles File, Edit (enableIf fails), View. Focus on File, press ArrowRight → focus lands on the disabled Edit (`rovingTarget` gets `menus.map(() => true)`, so nothing counts as disabled). Open File's menu and press ArrowRight off a row → `neighbor` skips Edit and opens View. The same \"next title\" question has two answers depending on whether a menu is open. `rovingTarget`'s own contract is that arrows skip disabled items.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ],
+   "size": "line",
+   "cause": "enabled list hard-coded to all true; neighbor() answers it separately",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "claude": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "With only one enabled title, Left/Right off its menu closes and reopens that same menu",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:98 (neighbor), :160 (onEdge)",
+   "severity": "low",
+   "scenario": "a bar with one title, or every other title disabled. Open it and press ArrowRight on a row with no submenu → `neighbor` falls through to `return key` → `show(sameKey, 'keyboard')` mints a new `seq`, so `OpenPanels` remounts (`key={opened.menu.seq}`). Any open submenu or row highlight resets to the first row. Expected: nothing happens, since there is no other title to move to.",
+   "size": "line",
+   "cause": "onEdge doesn't check that neighbor actually moved",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    9,
+    14
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     9,
+     14
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "F10 never focuses the bar while focus is in a text field, including the bar's own leaf controls",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx:89 (menu.bar binding)",
+   "severity": "low",
+   "scenario": "focus in a text or number field (e.g. the story's Zoom leaf drawn after the titles, or any app input), press F10 → the keyboard channel returns early at `packages/routing/src/interactions/dispatcher/channels/keyboard.ts:86` (`isEditableTarget && !fieldChord`), because F10 carries no Ctrl or Cmd, so `menu.bar` never runs. `MenuBarKeys`' doc says plainly \"F10 focuses it\". Desktop menu bars take F10 from a text field.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx",
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "function",
+   "cause": "channel treats every non-chord key in a field as typing; the binding cannot opt in",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "F10 is consumed even when the bar has no title to focus",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx:89 (menu.bar invoker); MenuBar.tsx:170 (barHandle.focus)",
+   "severity": "low",
+   "scenario": "every title hidden by `showIf` (or a schema of only non-menu leaves) → `menu.bar` stays bound with no `eligible`. F10 runs `barHandle.focus`, which finds no `[role=\"menuitem\"][tabindex=\"0\"]` and does nothing, yet the immediate action counts as handled. So F10 is taken from the app's own bindings and from the browser for no effect.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx",
+    "packages/ui/src/components/MenuBar/MenuBarKeys"
+   ],
+   "size": "line",
+   "cause": "binding not conditioned on there being a title",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A title key containing whitespace breaks the menu's aria-labelledby",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:65 (titleId), :158",
+   "severity": "low",
+   "scenario": "schema child keyed `'my tools'` → title id `«r1»-my tools`, and the menu's `aria-labelledby=\"«r1»-my tools\"` is parsed as two IDREFs, neither of which exists → the open menu has no accessible name. Keys are user-chosen object keys, so nothing stops a space.",
+   "size": "line",
+   "cause": "raw schema key interpolated into an IDREF",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "MenuBar ignores the Disabled / read-only context that BarMenu honors, so its titles still open and write",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:60 (MenuBar / show)",
+   "severity": "medium",
+   "scenario": "an app wraps its chrome in `<Disabled>` (or a read-only context) holding both a `PrefsBar` with an `as: 'menu'` group and a `MenuBar`. The bar's `BarMenu` button opens nothing when disabled and swaps `onChange` for a no-op when read-only (`Bar/BarMenu.tsx:57-59`). The MenuBar never reads `useDisabled()` / `useReadOnly()`: its titles open, and checking \"Grid\" in the View menu calls `onChange`. The two ways of opening a menu group give two answers to the same question. It should treat a disabled context like `enableIf` failing for every title, and pass no-op writes when read-only.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx",
+    "packages/ui/src/components/MenuBar/MenuBarTitle.tsx"
+   ],
+   "size": "function",
+   "cause": "context checks not carried over from BarMenu",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Non-menu runs are judged twice, the second time against a different root when `over` is passed",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:146 (MenuBar, PrefsBar for `other` runs)",
+   "severity": "low",
+   "scenario": "a `MenuBar` gets `over={appSchema}`, and a top-level leaf such as `zoom` has `showIf` reading `view.grid`, a flag inside a menu group of the bar's own `schema` that has no entry in `values`. `shownMenuBar` judges it with `barReader(schema, values, over)`, which reads `view.grid` from `schema`'s default (true), so `zoom` is kept. The run's `PrefsBar` is then given `schema={run}` and `over={over}`. It judges again through `barReader(run, values, appSchema)`, where `view.grid` is in neither, reads `undefined`, and hides `zoom` (or disables it, for `enableIf`). The result should be one judgment against the bar's whole schema. Without `over`, MenuBar passes `over={schema}` and the two readings agree.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx",
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+   ],
+   "size": "function",
+   "cause": "the run's PrefsBar loses the bar's schema as a fallback for reads",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    13
+   ],
+   "sources": {
+    "claude": [
+     4,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A title hidden while focused drops focus to the body with no handback",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarFocus.ts:79 (useFocusBackOnClose)",
+   "severity": "low",
+   "scenario": "a keyboard user has focus on the View title (no menu open; `returnTo` holds the canvas they came from). A value change makes View's `showIf` fail, and the title unmounts. Focus falls to `document.body`. `useFocusBackOnClose` acts only when `open` goes from true to false, so nothing returns focus to `returnTo` or moves it to a remaining title. The same handback a closed menu gets (or a move to the next title) should apply.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/useMenuBarFocus.ts",
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ],
+   "size": "function",
+   "cause": "focus recovery keyed only to the menu closing",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Access-chord bindings match by physical key code as well as by letter, so on a non-QWERTY layout one chord opens the wrong title or two titles at once",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx:22 (codeOf), :37 (openBindings)",
+   "severity": "medium",
+   "scenario": "each title's binding is `{ key: letter, code: Key<LETTER> }`, and the routing layer fires a spec on its `code` whatever key the press types (`conflictKeys.ts:69-79`: \"each physical key `code` a key spec names, which fires it whatever key that press types\"). On a French AZERTY layout, titles with access letters `a` and `q`: Alt with the key that types `q` (physical `KeyA`) matches title `q` by `key` and title `a` by `code`, so the dispatcher picks between them by ranking rather than opening `q`. On German QWERTZ, `y` and `z` collide the same way. On Dvorak, the `code` path opens the title under the QWERTY letter's physical key, which is not the letter shown underlined. The code fallback should only apply when the typed key is not a letter (as with macOS Option, which produces `ƒ`), not alongside the letter match.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx"
+   ],
+   "size": "function",
+   "cause": "code fallback unconditional",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    12
+   ],
+   "sources": {
+    "claude": [
+     5,
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "MenuBarHandle.focus focuses the title the pointer last opened, not the title that last had focus as documented",
+   "where": "packages/ui/src/components/MenuBar/menuBarHandle.ts:14; MenuBar.tsx:72 (show → setActive), :174 (barHandle.focus)",
+   "severity": "low",
+   "scenario": "Tab onto \"File\" (it takes focus), then open \"View\" with the mouse and close it. `show` calls `setActive('view')`, which makes View the tabbable title. F10 now focuses View, where the doc says File (the title that last had focus). Either the doc or the `setActive` in pointer-opened `show` is wrong. The two disagree about which title F10 and Tab return to.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx",
+    "packages/ui/src/components/MenuBar/menuBarHandle.ts"
+   ],
+   "size": "line",
+   "cause": "doc/behavior disagree on active title",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A pen tap on another title while a menu is open closes every menu instead of switching to that title's menu",
+   "where": "packages/ui/src/components/MenuBar/MenuBarTitle.tsx:36 (onPointerEnter)",
+   "severity": "low",
+   "scenario": "File's menu is open; the user taps Edit with a pen that cannot hover (e.g. most touchscreen styluses). Such a pen fires `pointerenter` just before `pointerdown`, as touch does. The enter handler skips only `pointerType === 'touch'`, so it calls `onEnter` → `show('edit')`, and the following press sees `opened.key === 'edit'` and calls `close()`. The tap closes the menu bar when it should open Edit. This is the toggle the comment describes for touch, but the guard leaves out `pen`.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBarTitle.tsx"
+   ],
+   "size": "line",
+   "cause": "enter guard tests touch only, not pen",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11
+   ],
+   "sources": {
+    "claude": [
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Hovering across a title whose menu has no entries ends menu tracking",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:68 (show)",
+   "severity": "low",
+   "scenario": "A title is kept when every child is hidden by `showIf` (`keepEmpty: true` in `shownMenuBar`). With File open, the pointer slides over that title on its way to View. `onEnter` → `show(empty)` sets `opened` to null and focuses the empty title. When the pointer then reaches View, `opened` is null, so `onEnter` does nothing and View does not open. A desktop menu bar keeps tracking past a title that opens nothing, so the user has to click again.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ],
+   "size": "function",
+   "cause": "empty menu modeled as \"nothing open\", losing the bar's open mode",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "F10 while a menu is open moves focus to a title but leaves the menu open",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx:89 (useMenuBarKeys, `menu.bar` invoker); packages/ui/src/components/MenuBar/MenuBar.tsx:166 (barHandle.focus)",
+   "severity": "low",
+   "scenario": "open File (focus moves into its panel), press F10. The `menu.bar` action has no eligibility and its dispatcher listens first, so `barHandle.focus()` focuses the tabbable title while `opened` stays set. File's panel stays drawn with `aria-expanded=\"true\"` and focus outside it. ArrowRight on the title then moves between titles with File's panel still hanging under File, and the panel's own keys no longer work. A desktop menu bar closes its menus on F10, or toggles the bar off.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ],
+   "size": "function",
+   "cause": "focus handle ignores open menu state",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Hovering a disabled title while another menu is open leaves the old menu open",
+   "where": "packages/ui/src/components/MenuBar/MenuBar.tsx:139 (onEnter), :66 (show)",
+   "severity": "low",
+   "scenario": "open File by pointer, slide the pointer onto Edit while Edit's `enableIf` fails. `onEnter` calls `show('edit', …)`, which returns early on `disabled.has(key)`. File's panel stays open under File while the pointer rests on Edit, so the pointer is on one title and the open menu belongs to another. A press on the disabled title does close the menu (`onPress` handles `opened && disabled`), so pointer press and pointer enter treat a disabled title two different ways.",
+   "size": "line",
+   "cause": "early return before closing the current menu",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A non-menu run remounts whenever its first leaf is hidden or shown, or a menu between two runs is hidden",
+   "where": "packages/ui/src/components/MenuBar/menuBarTitles.ts:33 (menuBarTitles); packages/ui/src/components/MenuBar/MenuBar.tsx:146",
+   "severity": "low",
+   "scenario": "the `other` run takes its React key from its first child's key, and the run is rebuilt from the post-condition schema `shown`. When a leaf at the head of a run flips its `showIf`, or a menu title separating two runs is hidden so the runs merge, the run's key changes. React unmounts and remounts that run's `PrefsBar`, which drops focus and any open popup or half-typed field in it. Example: the user is typing in a number field next to the menus while another value hides the leaf before it. Toggling a sibling should not remount the run.",
+   "fix": [
+    "packages/ui/src/components/MenuBar/MenuBar.tsx"
+   ],
+   "size": "function",
+   "cause": "run key derived from post-condition first child",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A title regaining focus with no relatedTarget (e.g. window refocus) forgets where focus came from, losing the focus-return target",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarFocus.ts:57 (focusMoves.onFocus)",
+   "severity": "medium",
+   "scenario": "focus is on a canvas, F10 moves it to a title (returnTo = canvas). The user switches to another app and back; the browser fires focus on the title again with `relatedTarget === null`. `outside` is skipped for a non-Element, so `remember(null)` overwrites returnTo with null. Escape on the title then calls `leave`, which blurs to body instead of returning focus to the canvas. Only a focus arriving from a real element outside the bar should replace returnTo; a null relatedTarget should keep the old value.",
+   "size": "line",
+   "cause": "null relatedTarget treated as \"came from outside\"",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Any [role=\"menu\"] anywhere on the page counts as inside the bar when deciding whether to remember focus",
+   "where": "packages/ui/src/components/MenuBar/useMenuBarFocus.ts:43 (focusMoves.outside)",
+   "severity": "low",
+   "scenario": "focus is in an unrelated app menu (for example, a context menu with role=\"menu\" that the app opened), and F10 or a pointer-opened title takes it. `outside(el)` is false because `el.closest('[role=\"menu\"]')` matches the app's menu, so neither `onFocus` nor `opening` remembers it, and the old returnTo stays (stale or null). Leaving the bar then sends focus to the stale element or blurs to body. The check should match only this bar's own portaled panels.",
+   "size": "function",
+   "cause": "\"inside\" check not scoped to this bar's menus",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
     ]
    }
   }

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `routing.keymaps` (10 files, 791 lines) at th
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D3 has been found 6 times, so it goes to a spot fix first. The next defect should cost about $1.21. `skulkr scour report routing.keymaps` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (18.9%). The next defect should cost about $1.20. `skulkr scour report routing.keymaps` rewrites this file from the ledger.
 
 ## Yield by occasion
 

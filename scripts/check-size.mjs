@@ -68,15 +68,16 @@ export function verdict(size, allowed, caps) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const ROOT = fileURLToPath(new URL('..', import.meta.url));
-  const ALLOW = join(ROOT, 'scripts', 'check-size.allow.json');
   const { values } = cli(import.meta.url, {
     summary:
       'Fails on a package source file over 400 lines or a function over 120, past the ceiling scripts/check-size.allow.json records for it, and on an entry its file has shrunk below.',
     options: {
       update: { type: 'boolean', description: 'rewrite the allowlist, lowering entries to the files\' sizes; never raises one' },
+      root: { type: 'string', placeholder: '<dir>', description: 'check the repo checked out at <dir>, one with no node_modules of its own, not this one' },
     },
   });
+  const ROOT = values.root ?? fileURLToPath(new URL('..', import.meta.url));
+  const ALLOW = join(ROOT, 'scripts', 'check-size.allow.json');
   const update = values.update === true;
   const seeding = update && !existsSync(ALLOW);
   const allow = existsSync(ALLOW) ? JSON.parse(readFileSync(ALLOW, 'utf8')) : {};

@@ -30,6 +30,93 @@
    "minutes": 0.237,
    "at": "2026-11-26T05:21:27.210Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.4640068,
+   "minutes": 3.2490666666666668,
+   "at": "2026-11-29T05:15:21.903Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.4597238000000001,
+   "minutes": 5.495916666666667,
+   "at": "2026-11-29T05:20:51.873Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.1177924,
+   "minutes": 4.281783333333333,
+   "at": "2026-11-29T05:25:10.412Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0165617999999998,
+   "minutes": 3.7788833333333334,
+   "at": "2026-11-29T05:28:57.383Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.2140364,
+   "minutes": 4.3818,
+   "at": "2026-11-29T05:33:21.857Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.4317512000000001,
+   "minutes": 4.786449999999999,
+   "at": "2026-11-29T05:38:09.260Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.6881329999999999,
+   "minutes": 5.247366666666666,
+   "at": "2026-11-29T05:43:24.336Z",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.3043080000000002,
+   "minutes": 4.5855,
+   "at": "2026-11-29T05:47:59.885Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -84,15 +171,260 @@
    "fix": [
     "packages/renderer/src/gpu/webgl/GlProgram.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "stage cleanup covers only stages that reached constructor cleanup",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     4
+    ]
+   },
+   "confidence": "likely"
+  },
+  {
+   "id": "D4",
+   "claim": "Rewriting a whole texture at the same size keeps the old image's mip levels, which go stale",
+   "where": "packages/renderer/src/gpu/webgl/glResources.ts:183 (writeTexture)",
+   "severity": "low",
+   "scenario": "a texture made, then `generateMipmaps`ed (MAX_LEVEL 1000, `mipmapped` true), then `writeTexture` with a new image of the same size. Only level 0 is replaced; `resized` is false, so MAX_LEVEL stays 1000 and `mipmapped` stays true. Minified sampling under a mipmap filter reads levels 1+ still holding the previous image, so a zoomed-out draw shows the old picture blended in. It should drop back to level 0 (MAX_LEVEL 0, `mipmapped = false`) as the resized branch does, or regenerate. `writeSubTexture` has the same gap; the in-tree callers (`GLTextureCache.subImageRGBA`) regenerate after it by hand, so the device contract leaves each caller to remember. The WebGPU twin (`wgpuResources.ts:194`) keeps its levels the same way.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "function",
+   "cause": "mip state reset only on resize",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Unpack pixel-store state is reset only at frame start (pack state is reset on every read), so an upload mid-frame can inherit unpack state left by other code",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:74 (beginFrame), packages/renderer/src/gpu/webgl/glResources.ts:140 (upload)",
+   "severity": "low",
+   "scenario": "a context shared with another library (three.js leaves `UNPACK_FLIP_Y_WEBGL` true and can bind a `PIXEL_UNPACK_BUFFER`). A texture registered or a font page uploaded between weasel frames, after the other library drew, goes through `upload` under the other library's unpack state: flipped, or read from the bound unpack buffer as an offset. `readRgba` puts back pack state on every call for exactly this reason; `upload` and `writeSubTexture` rely on `beginFrame` having run since the other user touched the context. The same question (\"is the pixel-store state ours?\") is answered two ways.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "function",
+   "cause": "per-frame reset assumed for between-frame uploads",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The buffer-write bounds check misses a source range that runs past the end of a subarray view",
+   "where": "packages/renderer/src/gpu/bufferWrite.ts:2 (bytesOf)",
+   "severity": "medium",
+   "scenario": "`data = big.subarray(0, 10)` (a view over a larger buffer), `writeBuffer(buf, 0, data, 5, 10)`. `bytesOf` builds `new Uint8Array(data.buffer, data.byteOffset + 5*per, 10*per)`, which succeeds because the underlying buffer is large enough, so `checkBufferWrite` passes. GL's `bufferSubData` then rejects `srcOffset + length > data.length` with INVALID_VALUE and drops the write silently, which is the failure `checkBufferWrite` exists to turn into a throw. It should check `srcOffset + count <= data.byteLength / per` (and `srcOffset >= 0`).",
+   "size": "line",
+   "cause": "range checked against the backing buffer, not the view",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/bufferWrite.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A sampler the caller never set samples whatever texture unit 0 last held on WebGL, where WebGPU samples the transparent dummy",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:229 (setTexture), packages/renderer/src/gpu/webgl/glCache.ts:208 (bindTextures)",
+   "severity": "medium",
+   "scenario": "a custom shader declares `uniform sampler2D u_tex`, and on some draw the caller never sets it. For example, `setUniform` returns early for a `TextureHandle` that isn't registered yet (customShader.ts:55–57), or the texture is optional. GL initializes every sampler uniform to 0, and a sampler gets a unit and a `textures` slot only on its first `setTexture`. So `program.textures` leaves it out, `bindTextures` never touches unit 0 for it, and the sampler reads whatever texture unit 0 still holds: another draw's image, or last frame's texture. If that texture is attached to the current pass's target, it is also a feedback loop, and GL drops the draw with INVALID_OPERATION; `beginPass`'s `unbindTexture` only clears units the cache knows about, and `reset` forgets them all at frame start. A program with two samplers where only the second was set reads the second's texture through both, since both uniforms point at unit 0. WebGPU binds `dummyTexture` for any texture binding nothing set (wgpuProgram.ts:296–303), and `WebGLDevice.unset`'s own comment says it exists to match that dummy. So the two backends answer the same question two ways.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+    "packages/renderer/src/gpu/webgl/glCache.ts"
+   ],
+   "size": "function",
+   "cause": "sampler units assigned lazily on first set, not at link",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "After a context restore, GlProgram keeps polling COMPLETION_STATUS_KHR on a context whose parallel-compile extension was never re-enabled",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:31 (constructor), packages/renderer/src/gpu/webgl/GlProgram.ts:104 (ready)",
+   "severity": "low",
+   "scenario": "the device reads `KHR_parallel_shader_compile` once, in its constructor, and stores `completionStatus` and `compilesInBackground` for good. A WebGL context that is lost and restored keeps the same `gl` object, but its extensions have to be requested again, and nothing here does that (`beginFrame` already detects a restore through `unset` but does nothing about the extension). After a restore, each `ready()` on a program it rebuilt calls `getProgramParameter(handle, COMPLETION_STATUS_KHR)`. That raises INVALID_ENUM, which the browser logs as a WebGL error, and returns null, so `ready()` then blocks in `settle`. Meanwhile `compilesInBackground` still reports `true`, so warmup (warmPrograms.ts) believes programs compile in the background when they don't. It should call `getExtension` again on restore (or answer foreground until it has), so no GL errors and an honest `compilesInBackground`.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+    "packages/renderer/src/gpu/webgl/GlProgram.ts"
+   ],
+   "size": "function",
+   "cause": "extension queried once, never re-requested on restore",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Creating a program on a lost context throws a plain Error, though settle treats context loss as benign",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:93 (compile)",
+   "severity": "low",
+   "scenario": "the context is lost mid-frame, before the `webglcontextlost` event runs, and the renderer builds a program on first use of an effect. `gl.createShader` returns null, and `compile` throws `Error('createShader returned null')` out of the frame. `settle` returns quietly on the same condition (\"the program draws nothing, and a restore builds a new one\"), so the two paths settle context loss two different ways. Also, when the second `compile` throws, the first stage `vs` is never deleted. While the context really is lost that leak does no harm, but the constructor's own `createProgram`-null branch takes care to delete both stages.",
+   "size": "function",
+   "cause": "lost-context handling only in settle",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "writeSubTexture has no bounds or length check, so on WebGL a patch that runs past the texture is dropped without any error",
+   "where": "packages/renderer/src/gpu/webgl/glResources.ts:194 (writeSubTexture)",
+   "severity": "low",
+   "scenario": "Take a 256×256 atlas and `writeSubTexture(tex, 250, 0, 10, 10, bytes)`, a rect that runs past the right edge, or pass `bytes` shorter than `width*height*4`. `texSubImage2D` raises INVALID_VALUE or INVALID_OPERATION and the patch never arrives. Nothing throws, and the texture keeps its old texels. WebGPU raises an uncaptured validation error for the same call. `checkBufferWrite` makes buffer writes throw one RangeError on both backends for exactly this reason (\"which either backend drops with an error\"). Texture patches don't get that treatment, so the same caller mistake has two different outcomes.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "function",
+   "cause": "missing range check on texture patch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "readCanvas returns zeros when the caller-supplied context was created without preserveDrawingBuffer",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:272 (readCanvasSync)",
+   "severity": "low",
+   "scenario": "a renderer built with `{ gl }`, where the caller made that context with the default `preserveDrawingBuffer: false`, then `readCanvas(rect)` called outside the frame (after the browser composited it) → the drawing buffer has already been cleared, so the read returns all-zero bytes with no error. The interface promises the pixels \"as the last frame left them\". Nothing in `limits` or `openWebGL` checks or reports the attribute, while the missing-stencil case is checked and refused.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+    "packages/renderer/src/gpu/webgl/openWebGL.ts"
+   ],
+   "size": "function",
+   "cause": "preserveDrawingBuffer assumed, never checked",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "ready() throws ShaderCompileError once on a failed link, then reports the program as ready on later calls",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:104 (ready)",
+   "severity": "medium",
+   "scenario": "a program compiled in the background whose link fails. The first `ready()` call finds COMPLETION_STATUS true and calls `settle()`, which sets `failure` and throws, so `WeaselRenderer.programsReady()` (documented as \"asked without waiting\") throws out to its caller. `settle` has already set `pending = null`, so a second `ready()` returns `true` without checking `failure`, and a poller that caught the first throw reads the broken program as ready. The WebGPU program's `ready()` never throws. `ready()` should give the same answer on every call: report a failure without throwing, or rethrow `failure` every time.",
+   "size": "function",
+   "cause": "ready() routes through settle() and ignores `failure` once pending is cleared",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "An ImageBitmap uploaded with premultiply: false loses its color channels where alpha is low, on WebGL only",
+   "where": "packages/renderer/src/gpu/webgl/bitmapCanvas.ts:30 (withFlagHonoringSource)",
+   "severity": "medium",
+   "scenario": "`GLTextureCache.upload(id, bitmap)` keeps a font atlas straight (`premultiply: false`). An MTSDF atlas carries a distance field in alpha too. On WebGL every bitmap is drawn into a 2D canvas, which stores premultiplied 8-bit texels. The texImage2D then un-premultiplies them. So RGB is quantized to `round(c·a/255)` and divided back, and where alpha is 0 it becomes 0. The distance field's RGB is destroyed near and outside the glyph edge. WebGPU's `copyExternalImageToTexture(..., premultipliedAlpha: false)` keeps the bitmap's texels exactly. The two backends draw the same atlas differently.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/bitmapCanvas.ts",
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "function",
+   "cause": "straight upload routed through a premultiplying 2D canvas",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
     ]
    }
   }

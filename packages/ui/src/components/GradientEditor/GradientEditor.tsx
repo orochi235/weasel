@@ -6,7 +6,7 @@ import { paintKindEditor } from '../PaintInput/paintKindEditor';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { GradientStops } from './GradientStops';
 import s from './GradientEditor.module.css';
-import { useDisabled, useReadOnly, type DisableableProps } from '../Disabled';
+import { ReadOnly, useDisabled, useReadOnly, type HoldProps } from '../Disabled';
 import { useHoldReason } from '../Disabled/HoldReason';
 
 const SPACES: readonly SegmentedBarItem<ColorSpace>[] = [
@@ -19,7 +19,7 @@ const SPACES: readonly SegmentedBarItem<ColorSpace>[] = [
  * Props for {@link GradientEditor}. `onInput`, `onChange` and `onCancel` are the kit's edit protocol
  * (`docs/conventions.md`, "Edit callbacks"): a stop drag, a color pick, and a switch are each one edit.
  */
-export interface GradientEditorProps extends DisableableProps {
+export interface GradientEditorProps extends HoldProps {
   /** The gradient being edited: a paint of any gradient kind — one that
    *  `listGradientKinds` returns. */
   value: Paint;
@@ -46,8 +46,10 @@ export interface GradientEditorProps extends DisableableProps {
   /**
    * Which stop the stop editor is on, as an index into `value.stops`. Omit it
    * and the editor keeps its own selection, starting on the first stop along
-   * the gradient. Pass it to share the selection with something else that
-   * shows the stops, such as handles on the artwork.
+   * the gradient, and keeps it across a new `value`, which may be an undo of
+   * its own edit; an editor shown for one document after another takes a
+   * `key` per document. Pass it to share the selection with something else
+   * that shows the stops, such as handles on the artwork.
    */
   selectedStop?: number;
   /** The reader picked a stop, or an edit moved the selection: a stop was
@@ -84,7 +86,7 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
   // Inert whatever the reason: the reason is read off the group, as its description and tooltip.
   const { disabled, reason } = useDisabled(props);
   const why = useHoldReason(reason);
-  const { readOnly } = useReadOnly();
+  const { readOnly } = useReadOnly(props);
   const kind: PaintKind = value.kind ?? 'solid';
   const space: ColorSpace = (value as { interpolate?: ColorSpace }).interpolate ?? 'rgb';
 
@@ -108,17 +110,19 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
       data-disabled={disabled ? '' : undefined}
     >
       <div className={s.body} ref={inertWhen(disabled)}>
-        {kindSwitch && (
-          <SegmentedBar<PaintKind>
-            items={kinds}
-            value={kind}
-            size="sm"
-            aria-label="Gradient kind"
-            onChange={(next) => next && switchKind(next)}
-          />
-        )}
+        <ReadOnly when={props.readOnly === true} reason={props.readOnlyReason}>
+          {kindSwitch && (
+            <SegmentedBar<PaintKind>
+              items={kinds}
+              value={kind}
+              size="sm"
+              aria-label="Gradient kind"
+              onChange={(next) => next && switchKind(next)}
+            />
+          )}
 
-        {renderBody()}
+          {renderBody()}
+        </ReadOnly>
       </div>
     </div>,
   );

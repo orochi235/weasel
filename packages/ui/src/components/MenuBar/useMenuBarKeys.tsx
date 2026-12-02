@@ -4,6 +4,7 @@ import { DEFAULT_ALLOWED_CAPABILITIES, buildRuleCtx, type Action, type ActionsRe
 import { useLatest } from '@weasel-js/react';
 import { accessLetter } from '@weasel-js/menu';
 import { MenuBarHandleContext, type MenuAccessChord, type MenuBarHandle } from './menuBarHandle';
+import { barNearestFocus, joinBars } from './menuBarNearest';
 
 /** A title the key layer can open: its key and its declared access letter. */
 export interface AccessTitle {
@@ -18,14 +19,12 @@ const NO_ELEMENT = { current: null };
 const NO_MODIFIERS = { alt: false, ctrl: false, meta: false, shift: false };
 const NO_ACTION = { kind: null, id: null };
 
-/** The physical key a letter or digit sits on, so a chord whose modifier changes the character typed still matches. */
-function codeOf(letter: string): string | undefined {
-  if (/^[a-z]$/i.test(letter)) return `Key${letter.toUpperCase()}`;
-  if (/^[0-9]$/.test(letter)) return `Digit${letter}`;
-  return undefined;
-}
-
-/** `menu.open`'s bindings: one per declared letter. A schema never declares one letter twice (`menuBarTitles` throws). */
+/**
+ * `menu.open`'s bindings: one per declared letter, matched by the letter a press types. A chord that types no Latin
+ * letter, as macOS Option does, falls back to the letter its key bears (`matchKeyEvent`); naming a `code` here would
+ * match that key whatever it types, so on AZERTY or Dvorak it would open a title other than the one underlined.
+ * A schema never declares one letter twice (`menuBarTitles` throws).
+ */
 export function openBindings(titles: readonly AccessTitle[], chord: MenuAccessChord): Action['defaultBinding'] {
   const seen = new Set<string>();
   return titles.flatMap(({ key, access }) => {
@@ -33,9 +32,8 @@ export function openBindings(titles: readonly AccessTitle[], chord: MenuAccessCh
     if (!letter) return [];
     if (seen.has(letter)) return [];
     seen.add(letter);
-    const code = codeOf(letter);
     return [{
-      spec: { kind: 'key' as const, key: letter, ...(code ? { code } : {}), mods: { ...chord }, phase: [...INITIAL] },
+      spec: { kind: 'key' as const, key: letter, mods: { ...chord }, phase: [...INITIAL] },
       opts: { id: `menu.open.${letter}`, params: { menu: key } },
     }];
   });
@@ -59,33 +57,43 @@ export function MenuBarKeys({ titles, disabled, chord }: {
     <DepRegistryProvider>
       <ActionsProvider>
         <ActiveToolContextProvider>
-          {bar && <KeyLayer titles={open} chord={chord} bar={bar} />}
+          {bar && <KeyLayer titles={open} chord={chord} bar={bar} focusable={titles.length > 0} />}
         </ActiveToolContextProvider>
       </ActionsProvider>
     </DepRegistryProvider>
   );
 }
 
-function KeyLayer({ titles, chord, bar }: { titles: readonly AccessTitle[]; chord: MenuAccessChord; bar: MenuBarHandle }) {
-  useMenuBarKeys(titles, chord, bar);
+function KeyLayer({ titles, chord, bar, focusable }: {
+  titles: readonly AccessTitle[];
+  chord: MenuAccessChord;
+  bar: MenuBarHandle;
+  focusable: boolean;
+}) {
+  useMenuBarKeys(titles, chord, bar, focusable);
   return null;
 }
 
-/** Registers `menu.bar` and `menu.open` in the registry in scope, and listens for their keys. */
-export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccessChord, bar: MenuBarHandle): void {
+/**
+ * Registers `menu.bar` and `menu.open` in the registry in scope, and listens for their keys. `menu.bar` is left out
+ * while the bar has no title to focus (`focusable` false), so F10 passes on. With several bars mounted, whichever
+ * hears F10 first focuses the one nearest focus (`barNearestFocus`).
+ */
+export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccessChord, bar: MenuBarHandle, focusable: boolean): void {
   const registry = useActionsRegistry() as ActionsRegistry;
   const barNow = useLatest(bar);
-  const shape = JSON.stringify([titles.map((t) => [t.key, t.access]), chord]);
+  const shape = JSON.stringify([titles.map((t) => [t.key, t.access]), chord, focusable]);
 
   const actions = useMemo((): Action[] => {
-    const [pairs, mods] = JSON.parse(shape) as [[string, string][], MenuAccessChord];
+    const [pairs, mods, withBar] = JSON.parse(shape) as [[string, string][], MenuAccessChord, boolean];
+    const focusBar: Action[] = withBar ? [{
+      id: 'menu.bar',
+      label: 'Focus Menu Bar',
+      defaultBinding: [{ spec: { kind: 'key', key: 'F10', phase: [...INITIAL] }, opts: { id: 'menu.bar.key', inFields: true } }],
+      invoker: { timing: 'immediate', run: () => { barNearestFocus(barNow.current).focus(); } },
+    }] : [];
     return [
-      {
-        id: 'menu.bar',
-        label: 'Focus Menu Bar',
-        defaultBinding: [{ spec: { kind: 'key', key: 'F10', phase: [...INITIAL] }, opts: { id: 'menu.bar.key' } }],
-        invoker: { timing: 'immediate', run: () => { barNow.current.focus(); } },
-      },
+      ...focusBar,
       {
         id: 'menu.open',
         label: 'Open Menu',
@@ -102,6 +110,8 @@ export function useMenuBarKeys(titles: readonly AccessTitle[], chord: MenuAccess
       },
     ];
   }, [shape, barNow]);
+
+  useEffect(() => (focusable ? joinBars(bar) : undefined), [bar, focusable]);
 
   useEffect(() => {
     const releases = actions.map((a) => registry.register(a));

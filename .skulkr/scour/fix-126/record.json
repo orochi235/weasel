@@ -1,0 +1,193 @@
+{
+ "run": 126,
+ "area": "geom.paths.part1",
+ "commit": "cdfbf6cf8b078d59808e56eb46bee229d737b906",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-12-01T17:48:53.505Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cdfbf6cf8b078d59808e56eb46bee229d737b906",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorFields.ts",
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerOffset.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerOffset.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/boundsOfPaths.ts",
+      "packages/geom/src/paths/bounds.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/contourSides.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/joinAnchors.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour: under a symmetry, a `by` entry was added twice to a handle when an anchor and its image were both selected: fixed 74cf37042d",
+     "sha": "74cf37042d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour: symmetry detection accepted a path whose segments don't map onto its own: fixed 4cef01df3c",
+     "sha": "4cef01df3c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: `bendSegmentSymmetric` threw on a grip naming a subpath past the end: fixed 90f3927d5f",
+     "sha": "90f3927d5f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: `offsetCornerTraces` resized a corner from its stored radius, not its clamped cut: fixed 468e23bd73",
+     "sha": "468e23bd73"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: `offsetCornerTraces` built its probe wedge with no origin, losing float32 precision far from 0: fixed d5c752b52e",
+     "sha": "d5c752b52e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: a fractional anchor index was truncated by splice, deleting a real anchor: fixed 26f9496b82 (`locateAnchor`, `flatAnchorIndex` and `segmentEnds` now refuse non-whole indexes, which also covers `insertAnchorOnSegment`)",
+     "sha": "26f9496b82"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: `anchorsToPath` stored far-moved anchors raw in float32 when `like` had no origin: fixed d4f5b4aaa9",
+     "sha": "d4f5b4aaa9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour: `boundsOfPaths` stretched the union out to (0, 0) for an empty path: fixed 5738cd1244",
+     "sha": "5738cd1244"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: an infinite polygon side count or star point count looped without end: fixed 40fe8cef21. Strict call recorded in `docs/unruled.md`: `regularPolygonPath` throws a `RangeError` unless `sides` is a whole number of at least 3, and `starPath` unless `points` is a whole number of at least 2. Core's shape generators already round and clamp counts to 3–32, so none of their calls change.",
+     "sha": "40fe8cef21"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: `outsideSide` divided by a zero tangent, sending `windingOf` into a recursion about 10^12 calls deep: fixed 91817220f9",
+     "sha": "91817220f9"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: `restoreCorners` dropped a corner spec stored on a closed contour's twin anchor: fixed d45e6f176b",
+     "sha": "d45e6f176b"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: `nearestOpenEnds` skipped lone anchors that `subpathEndAt` counts as ends: fixed 60131cf8d2. path-tools' Join (`planJoin` in `cutJoin.ts`) still uses the old rule when it counts open subpaths in a single path. I left it alone because it is outside this area and changing it would change what Join does to a line plus a stray point.",
+     "sha": "60131cf8d2"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour126-geom.paths.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5138,
+     "total": 5138
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.8472100000000005,
+   "minutes": 54.71293333333333
+  }
+ ]
+}

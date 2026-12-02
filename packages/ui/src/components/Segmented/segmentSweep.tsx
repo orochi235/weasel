@@ -13,7 +13,7 @@ import { useLatest } from '@weasel-js/react';
 import { useEffect, useMemo, useRef, type ReactElement, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { SLOT_ATTR } from './segmentCell';
-import { createLiveSelectionModel, soloSweepFrom, sweepFrom, type SelectionModel, type SelectState } from '@weasel-js/ui-input';
+import { createLiveSelectionModel, refill, soloSweepFrom, sweepFrom, type SelectionModel, type SelectState } from '@weasel-js/ui-input';
 
 /** The attribute naming a segment's index, which is what a sweep reaches. */
 export const SWEEP_INDEX_ATTR = 'data-sweep-index';
@@ -37,6 +37,8 @@ export interface SegmentSweeperProps<V> {
   sweepable(index: number): boolean;
   model: SelectionModel;
   sweep: SegmentSweep<V>;
+  /** A sweep that leaves nothing on turns everything on as it ends. */
+  refill?: boolean;
   /** Called as a sweep ends, so the click the release makes is not taken for a press. */
   swept(how: 'commit' | 'cancel'): void;
 }
@@ -115,6 +117,7 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
         window.removeEventListener('keydown', onKey, true);
         latest.current.swept(how);
         if (how === 'cancel') run.revert();
+        else if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
       };
       // The dispatcher hears no keys here, so the sweep takes its own Escape, and stops it there as a drag's does.
       const onKey = (event: KeyboardEvent): void => {

@@ -18,8 +18,8 @@ export function Releases() {
           Every version published since {CURRENT_MAJOR}.0, newest first. All packages release
           together, so one version number moves the whole kit — each change below names the
           packages it touched and what kind of change it is. Each release leads with its
-          highlights, then lists breaking changes, new features, and other changes, with fixes
-          folded away. Anything merged but not yet on npm leads the list as unreleased.
+          highlights, then lists breaking changes, new features, and other changes. Fixes are
+          left out until you ask for them. Anything merged but not yet on npm leads the list as unreleased.
         </>
       }
       footer={<ReleasesPageLink id={OLDER_RELEASES_ID}>Releases before {CURRENT_MAJOR}.0 →</ReleasesPageLink>}

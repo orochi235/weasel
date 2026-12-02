@@ -132,4 +132,22 @@ describe('createKeymapStack', () => {
     s.inputSeen();
     expect(fn).toHaveBeenCalledTimes(3);
   });
+  it('counts the input that opens a level above a held one as input for the held one', () => {
+    const s = createKeymapStack();
+    s.batch(() => { s.push('hold', 'Hold'); s.holdOpened('g1'); });
+    s.batch(() => { s.push('tap', 'Tap'); s.inputSeen(); });
+    expect(s.open().map((k) => k.usedWhileHeld)).toEqual([true, false]);
+    s.release('g1');
+    expect(ids(s)).toEqual([]);
+  });
+
+  it('applies a close a subscriber queues while the end of an input applies its own', () => {
+    const s = createKeymapStack();
+    s.push('outer', 'Outer');
+    s.push('inner', 'Inner');
+    let once = true;
+    s.subscribe(() => { if (once) { once = false; s.closeInnermost(); } });
+    s.batch(() => s.closeInnermost());
+    expect(ids(s)).toEqual([]);
+  });
 });

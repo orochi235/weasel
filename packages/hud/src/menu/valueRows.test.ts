@@ -80,6 +80,13 @@ describe('panelCommands: value rows', () => {
     expect(measurePanel([{ ...text, label } as MenuEntry], env).width).toBe(columns + label.length * 7 + m.font.size * 7);
   });
 
+  it('clips a text row\'s resting value to its value column, as typing is', () => {
+    const long = 'x'.repeat(40);
+    const cmds = panelCommands(ctx, b, [text], null, undefined, { ...OPENED_VALUES, text: () => long });
+    const group = cmds.find((c) => c.kind === 'group' && textOf(c.children).includes(long));
+    expect(group?.kind === 'group' && group.clip?.kind === 'rect' ? group.clip.x : undefined).toBeGreaterThan(b.x + m.padX);
+  });
+
   it('draws what is typed into a text row, and a caret after it', () => {
     const plain = panelCommands(ctx, b, [text], null);
     const typing = panelCommands(ctx, b, [text], null, undefined, { ...OPENED_VALUES, editing: startEdit(text, 'Lay') });

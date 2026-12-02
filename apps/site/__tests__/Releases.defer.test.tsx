@@ -46,7 +46,7 @@ describe('a large release that opens itself', () => {
     expect(screen.getByText('Highlights')).toBeTruthy();
     expect(entries()).toHaveLength(0);
     expect(load).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Show all 150 changes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show 150 changes' }));
     expect(await screen.findByText('big change 149', { selector: '.ckd-release-entry .ckd-release-title' })).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(1);
   });

@@ -37,7 +37,7 @@ become that command's values for its next run in the session.
 - **`adjust(patch)`** undoes the recorded entry, restores the recorded selection, re-runs the action with the
   merged params, and records the new entry in its place, so undo history holds one entry.
 - **Last-used values**: the merged params become the action's session params, under any app `tune`.
-- **`<LastOperationPanel>`** in `@weasel-js/ui`: draws the store's current invocation as a form of its `params`,
+- **`<LastOperationPanel>`** in `@weasel-js/ui-canvas`: draws the store's current invocation as a form of its `params`,
   calling `adjust` on change; empty when there is none. Its own story and tests.
 
 ## WeaselDraw

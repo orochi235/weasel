@@ -322,6 +322,40 @@ describe('useReorderDragList', () => {
   });
 });
 
+describe('useReorderDragList rowSelector', () => {
+  function Sliced({ onReorder }: { onReorder: (ids: string[], target: number) => void }) {
+    const items = [{ id: 'a', label: 'A' }, { id: 'cut', label: '' }, { id: 'b', label: 'B' }];
+    const drag = useReorderDragList({ items, selectedIds: [], onReorder, rowSelector: '[data-row]' });
+    latest = drag.state;
+    return (
+      <div data-testid="list" ref={drag.containerProps.ref as RefCallback<HTMLDivElement>}>
+        <div data-testid="row-a" data-row {...drag.rowProps('a', 0)} />
+        <div data-reorder-skip="" />
+        <div data-testid="cut" data-row data-reorder-skip="" />
+        <div data-testid="row-b" data-row {...drag.rowProps('b', 2)} />
+      </div>
+    );
+  }
+
+  it('measures a child it names as a row even when marked to skip', () => {
+    const onReorder = vi.fn();
+    const view = render(<Sliced onReorder={onReorder} />);
+    const list = view.getByTestId('list');
+    list.setPointerCapture = vi.fn();
+    list.releasePointerCapture = vi.fn();
+    stubGeometry(list);
+    // a, the bare skipped child, the cut and b span 0–32, 32–64, 64–96 and 96–128: the cut's midpoint, 80, splits the
+    // gap above it from the gap below it, which is b's own.
+    press(view.getByTestId('row-b'), 112);
+    move(90);
+    expect(latest.targetIndex).toBe(null);
+    move(70);
+    expect(latest.targetIndex).toBe(1);
+    release(70);
+    expect(onReorder).toHaveBeenCalledWith(['b'], 1);
+  });
+});
+
 describe('useReorderDragList threshold', () => {
   it('engages only past the gestures.dragPx kit setting', () => {
     const { row } = setup(ITEMS, [], 40);

@@ -1,0 +1,294 @@
+{
+ "run": 135,
+ "area": "routing.keymaps",
+ "commit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-12-01T23:32:41.647Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/captureGesture.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/captureGesture.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/captureGesture.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/captureGesture.ts",
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/captureGesture.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/captureGesture.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/keymapStack.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/keymapStack.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] dead key captured as the literal key `Dead` (scour): fixed c4f4ce05ef",
+     "sha": "c4f4ce05ef"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] autorepeat of a key held before capture began gets captured (scour): fixed b1b630b159",
+     "sha": "b1b630b159"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] Escape in the double-click window throws away the finished click (scour): fixed ad0b9bd2e3",
+     "sha": "ad0b9bd2e3"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] a character typed with AltGr is captured as a Ctrl+Alt chord (scour): fixed 92032c7bb0",
+     "sha": "92032c7bb0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] capture records the raw `KeyboardEvent.key` instead of `chordKey` (scour): fixed 57123c8867",
+     "sha": "57123c8867"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] keydowns from an IME mid-composition get captured, or cancel the capture (scour): fixed c4f4ce05ef",
+     "sha": "c4f4ce05ef"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] the input that opens a level above a held level doesn't mark the held level used (scour): fixed 700acc5671",
+     "sha": "700acc5671"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a close queued while `batch` drains is left until the next input (scour): fixed bab32e89ed",
+     "sha": "bab32e89ed"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour135-routing.keymaps-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3567,
+     "total": 3567
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.7018607999999997,
+   "minutes": 24.45168333333333
+  },
+  {
+   "n": 2,
+   "on": "400dbcfb02e30af10450807c24897ec3057c2932",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/createKeymapContribution.ts",
+      "packages/routing/src/keymaps/describeKeymap.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/describeKeymap.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/describeKeymap.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/describeKeymap.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/describeKeymap.ts",
+      "packages/forge/src/shell/keys/keyRows.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "not a defect",
+     "line": "[D13] keyHeld override of the leader not read as its key form, scour: not a defect (doesn't reproduce). I mounted the leader with a `held('m')` override for `keymap.loupe.leader`. A tap opened the keymap on keydown, a held key kept it open until keyup, and autorepeat was ignored, the same as with the key form. Chips are unaffected too, since `keySpecShortcut` accepts both kinds. I reverted the probe test.",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] describeKeymap labels a middle- or right-button drag as plain \"Drag\", scour: fixed beff76c017",
+     "sha": "beff76c017"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] describeKeymap gives wheel up and down (and drag buttons) the same label, scour: fixed beff76c017. The same commit as D8; pinch in and out are also told apart now.",
+     "sha": "beff76c017"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] describeKeymap matches variants against raw params, ignoring tunings, scour: fixed 4ae7064eb6. One `boundParams` / `boundVariant` helper in `actionShortcuts.ts` now serves both `bindingShortcuts` and `describeKeymap`.",
+     "sha": "4ae7064eb6"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] keymapShortcuts gives every variant's key to one action id, scour: fixed c6a6679e54. New export `keymapActionShortcuts(def, action, params?, overrides?)` gives each variant its own keys; `keymapShortcuts` keeps its shape. forge's `keyRows` lists one row per action, so it needed no change.",
+     "sha": "c6a6679e54"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour135-routing.keymaps-b2",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3584,
+     "total": 3584
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.432702,
+   "minutes": 16.52445
+  },
+  {
+   "n": 3,
+   "on": "34d81139fce8f63ec5a50e878743b40d1d33ea04",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/capturePointer.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/capturePointer.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/capturePointer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] A second click too far from the first replaced it as the captured gesture (scour): fixed 74f150adf8. The recognizer dispatches `click` before any `doubleclick` within the same release, so the first click now settles in a microtask after the second, and a real double click still wins. The held-click state moved into its own `createClickHold`, because the fix pushed `capturePointer` past the 120-line function cap.",
+     "sha": "74f150adf8"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] A held click was dropped when a drag or right-click followed inside the double-click window (scour): fixed 3134cf234b. A drag or a context menu, from the recognizer or from the trailing `contextmenu` event, now settles on the held click first, as a key already did.",
+     "sha": "3134cf234b"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Releasing or canceling a second pointer settled or dropped the first pointer's drag (scour): fixed 1ad0fc48ce. A drag now settles only on the release of the pointer that started it.",
+     "sha": "1ad0fc48ce"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour135-routing.keymaps-b3",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3467,
+     "total": 3467
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8430868000000004,
+   "minutes": 10.192416666666666
+  }
+ ]
+}

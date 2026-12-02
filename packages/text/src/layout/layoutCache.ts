@@ -72,7 +72,7 @@ import { truncate } from './arrayPool';
 import { LineBox, type LayoutColumns } from './layoutColumns';
 import { layoutRuns, type LaidOutRuns } from './layoutRuns';
 import { recyclePaintings, settlePainting } from './paintCache';
-import { _resetRunsEntriesForTests, dropEntry, emptyEntry, entryFor, entryOf, giveEntry, type RunsEntry } from './runsEntries';
+import { _resetRunsEntriesForTests, dropEntry, emptyEntry, entryFor, entryOf, giveEntry } from './runsEntries';
 import { DEFAULT_TAB_SIZE } from './tabStops';
 import { runsHash, same, sameRuns } from './runsKey';
 import { _resetTextFitForTests } from './textFit';
@@ -215,7 +215,7 @@ export function cachedLayoutRuns(
     }
   }
 
-  const laid = structuralLayout(runs, opts, bidi, fonts, entry);
+  const laid = structuralLayout(runs, opts, bidi, fonts);
   const vs = entry.variants;
   if (vs.length >= LAYOUT_CACHE_VARIANT_LIMIT) disown(vs);
   vs.unshift(variant(opts, bidi, laid));
@@ -235,12 +235,14 @@ export function cachedLayoutRuns(
 export function evictRuns(runs: readonly ResolvedRun[]): void {
   const entry = dropEntry(runs);
   if (entry === undefined) return;
+  const p = entry.painting;
   disown(entry.variants);
+  if (p !== null) settlePainting(p, runs);
   giveEntry(entry);
 }
 
 function structuralLayout(
-  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, bidi: Variant['bidi'], fonts: number, entry: RunsEntry,
+  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, bidi: Variant['bidi'], fonts: number,
 ): LaidOutRuns {
   if (structuralGeneration !== fonts) {
     for (const s of structural) { unlist(s); s.runs = NO_RUNS; }
@@ -264,7 +266,6 @@ function structuralLayout(
   // The evicted entry is refilled in place.
   const filled = full ? fill(structural[oldest], opts, bidi, laid) : structuralEntry(opts, bidi, laid);
   filled.hash = hash; filled.runs = runs; filled.used = ++clock;
-  entry.listed = filled;
   const cols = columnsOf(laid);
   if (cols !== null) cols.listed = true;
   if (!full) structural.push(filled);
@@ -285,11 +286,9 @@ function structuralLayout(
 export function evictRunsForRefill(runs: readonly ResolvedRun[]): void {
   const entry = entryOf(runs);
   if (entry === undefined) return;
-  const s = entry.listed;
-  if (s !== null && s.runs === runs) {
-    // Left in the list unmatchable and oldest, for the next layout to refill.
-    blank(s);
-  }
+  // Every option set these runs were laid out under filled an entry of its own.
+  // Each is left in the list unmatchable and oldest, for the next layout to refill.
+  for (let i = 0; i < structural.length; i++) if (structural[i].runs === runs) blank(structural[i]);
   const p = entry.painting;
   disown(entry.variants);
   // After the layouts went back: a painting that went with them needs no key.

@@ -349,7 +349,7 @@ export { diagramLayoutOf } from './sceneSync';
 export { applyDiagramEdit, applyNodeResizes, type ApplyEditOptions } from './applyEdit';
 export { useMirroredSelection } from './mirrorSelection';
 export { DIAGRAM_ROLES, DIAGRAM_THEME_KEY } from './theme/types';
-export type { DiagramFont, DiagramRole, DiagramTheme, FontField, LineField, StyleField } from './theme/types';
+export type { BandField, DiagramFont, DiagramRole, DiagramTheme, FontField, LineField, StyleField } from './theme/types';
 export { DIAGRAM_THEMES } from './theme/themes';
 export { diagramThemeFromTokens } from './theme/fromTokens';
 export {
@@ -384,7 +384,7 @@ export type { LayoutDiagramOptions } from './layoutAction';
 export { DIVIDER_HEIGHT, HEADER_ASIDE_GAP, HEADER_PAD } from './body';
 export { HEADER_ASIDE_OPACITY } from './dataColors';
 export { roundRectOutline } from './outlines/figures';
-export type { BodyDivider, BodyLayout, HeaderBand } from './types';
+export type { BodyDivider, BodyLayout, BodyRoom, HeaderBand } from './types';
 export { bodyFollower } from './bodyFollower';
 export { UML_GROUP, UML_STENCILS } from './stencils/uml';
 export { ERD_GROUP, ERD_STENCILS } from './stencils/erd';

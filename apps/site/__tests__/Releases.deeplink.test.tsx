@@ -29,6 +29,6 @@ it('holds back the entries of the release above a deep link, so nothing pushes i
   const lead = screen.getByRole('heading', { level: 3, name: '2.1.0' }).closest('details')!;
   expect(lead.open).toBe(true);
   expect(lead.querySelector('.ckd-release-entry')).toBeNull();
-  await userEvent.click(within(lead).getByRole('button', { name: 'Show all 2 changes' }));
+  await userEvent.click(within(lead).getByRole('button', { name: 'Show 2 changes' }));
   await waitFor(() => expect(lead.querySelectorAll('.ckd-release-entry')).toHaveLength(2));
 });

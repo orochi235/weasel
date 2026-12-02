@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PathBuilder } from './builder';
 import { pathToAnchors } from './anchors';
 import { readAnchorFields, writeAnchorField } from './anchorFields';
+import { anchorSymmetry } from './anchorSymmetry';
 
 const path = () => new PathBuilder().moveTo(0, 0).curveTo(10, 0, 20, 10, 20, 20).lineTo(0, 20).build();
 
@@ -70,5 +71,23 @@ describe('writeAnchorField', () => {
     const set = pathToAnchors(new PathBuilder().moveTo(0, 0).curveTo(10, 0, 40, 10, 50, 0).curveTo(70, 0, 90, 0, 100, 0).build());
     writeAnchorField(set, [1], 'outAngle', { to: 90 });
     expect(set.anchors[0][1].inHandle).toEqual({ x: 40, y: 10 });
+  });
+});
+
+describe('writeAnchorField under a symmetry', () => {
+  it('adds a `by` once to handles of an anchor and its image when both are selected', () => {
+    // A two-anchor closed curve, its own image under a half turn about (10, 0).
+    const set = {
+      anchors: [[
+        { x: 0, y: 0, inHandle: { x: 0, y: 5 }, outHandle: { x: 0, y: -5 } },
+        { x: 20, y: 0, inHandle: { x: 20, y: -5 }, outHandle: { x: 20, y: 5 } },
+      ]],
+      closed: [true],
+    };
+    const halfTurn = anchorSymmetry(set, [-1, 0, 0, -1, 20, 0])!;
+    expect(halfTurn).not.toBeNull();
+    expect(writeAnchorField(set, [0, 1], 'outLength', { by: 5 }, [halfTurn])).toBe(true);
+    expect(set.anchors[0][0].outHandle).toEqual({ x: 0, y: -10 });
+    expect(set.anchors[0][1].outHandle).toEqual({ x: 20, y: 10 });
   });
 });

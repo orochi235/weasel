@@ -18,6 +18,7 @@ import { watchProbe } from './packages/forge/src/vite/watchProbe.ts';
 import { weaselIcons } from './packages/icons-plugin/src/index.ts';
 import ports from './scripts/dev-ports.json' with { type: 'json' };
 import { LAN_SERVER } from './scripts/vite-lan.ts';
+import { siteRedirects } from './scripts/vite-site-redirects.ts';
 import { SITE_PROXY } from './scripts/vite-site-proxy.ts';
 import { assertOwnInstall } from './scripts/lib/own-install.mjs';
 
@@ -67,6 +68,7 @@ export default defineConfig({
     devSourcemaps(),
     prebundleWorkspace(import.meta.dirname, [resolve(import.meta.dirname, 'apps/site'), resolve(import.meta.dirname, 'apps/shared')]),
     serveReferenceInDev(),
+    siteRedirects(),
     demoTimestamps({ root: import.meta.dirname }),
     demoSources({ root: import.meta.dirname }),
     changelogs({ root: import.meta.dirname }),

@@ -74,29 +74,34 @@ const SLOTS = [
   { token: 'font-mono', global: 'fontMono', label: 'Mono' },
 ] as const;
 
+const SECTION = 'Typography';
+
 /** Storybook's font toolbar, as forge globals: a family per weasel font slot, then weight, width and italic. */
 export const FONT_GLOBALS: GlobalDeclarations = {
-  fontFamily: { label: 'Font', default: 'oswald', options: options(FAMILY_OPTIONS), icon: icon('ui:typeface') },
+  fontFamily: { label: 'Font', section: SECTION, default: 'oswald', options: options(FAMILY_OPTIONS), icon: icon('ui:typeface') },
   ...Object.fromEntries(
     SLOTS.slice(1).map(({ global, label }) => [
       global,
-      { label, default: THEME, options: options([[THEME, 'Theme'], ...FAMILY_OPTIONS]), under: 'fontFamily' },
+      { label, section: SECTION, default: THEME, options: options([[THEME, 'Theme'], ...FAMILY_OPTIONS]), under: 'fontFamily' },
     ]),
   ),
   fontWeight: {
     label: 'Weight',
+    section: SECTION,
     default: '400',
     options: options(WEIGHTS),
     shows: (value, globals) => fontOf(globals)[1].weights.includes(Number(value)),
   },
   fontStretch: {
     label: 'Width',
+    section: SECTION,
     default: 'normal',
     options: options(STRETCHES),
     shows: (value, globals) => fontOf(globals)[1].stretches.includes(value),
   },
   fontStyle: {
     label: 'Italic',
+    section: SECTION,
     default: 'normal',
     options: options([['normal', 'Regular'], ['italic', 'Italic']]),
     shows: (value, globals) => fontOf(globals)[1].italics.includes(value === 'italic'),

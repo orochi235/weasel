@@ -8,11 +8,12 @@ const EPS = 1e-9;
 export function edgeAspect(b: Bounds, origin: Bounds, anchor: ResizeAnchor): Bounds {
   if ((anchor.x === 'free') === (anchor.y === 'free') || origin.width === 0 || origin.height === 0) return b;
   const ratio = origin.width / origin.height;
+  // A box stored flipped stays flipped on the axis the drag leaves free.
   if (anchor.x === 'free') {
-    const width = Math.abs(b.height * ratio);
+    const width = Math.sign(origin.width) * Math.abs(b.height * ratio);
     return { ...b, x: origin.x + origin.width / 2 - width / 2, width };
   }
-  const height = Math.abs(b.width / ratio);
+  const height = Math.sign(origin.height) * Math.abs(b.width / ratio);
   return { ...b, y: origin.y + origin.height / 2 - height / 2, height };
 }
 

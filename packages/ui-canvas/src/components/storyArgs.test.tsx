@@ -24,4 +24,10 @@ describe('a story drawing several instances applies its args to each', () => {
     draw(mod[name], { unit: 'furlongs' });
     expect(screen.getAllByText('furlongs').length).toBeGreaterThan(0);
   }, 15_000); // the story module's first import takes ~2.5s alone, and past 5s under a fleet run's load
+
+  it('LastOperationPanel AfterACommand', async () => {
+    const { AfterACommand } = await import('./LastOperationPanel/LastOperationPanel.stories');
+    draw(AfterACommand as Story, { closeLabel: 'Dismiss here' });
+    expect(screen.getByRole('button', { name: 'Dismiss here' })).toBeInTheDocument();
+  });
 });

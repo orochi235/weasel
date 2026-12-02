@@ -3,7 +3,8 @@ import { formatShortcut, held, key } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { dynamicActionId } from '../interactions/actions/actionIds';
-import { describeKeymap, keymapShortcuts } from './describeKeymap';
+import { tuneAction } from '../interactions/actions/tuning';
+import { describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
 import type { KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
 
@@ -44,6 +45,20 @@ describe('describeKeymap', () => {
       .toEqual([undefined, 'Ctrl-click', 'Win-Alt-drag']);
   });
 
+  it("tells a pointer gesture's button and direction apart", () => {
+    const pointer: OpenKeymap = { ...level, bindings: [
+      { spec: { kind: 'drag' }, actionId: 'zoom' },
+      { spec: { kind: 'drag', button: 'middle' }, actionId: 'pin' },
+      { spec: { kind: 'drag', button: 'secondary', mods: { shift: true } }, actionId: 'peek' },
+      { spec: { kind: 'wheel', direction: 'up' }, actionId: 'zoom' },
+      { spec: { kind: 'wheel', direction: 'down' }, actionId: 'pin' },
+      { spec: { kind: 'wheel' }, actionId: 'peek' },
+      { spec: { kind: 'pinch', direction: 'out' }, actionId: 'zoom' },
+    ] };
+    expect(describeKeymap(pointer, actions, undefined, { platform: 'macos' }).rows.map((r) => r.gesture))
+      .toEqual([undefined, 'Drag', 'Middle-drag', 'Shift-right-drag', 'Scroll up', 'Scroll down', 'Scroll', 'Pinch out']);
+  });
+
   it('gives a key bound with Ctrl or Meta a row in words, pressed or held', () => {
     const ctrl: OpenKeymap = { ...level, bindings: [
       { spec: { kind: 'key', key: '1', mods: { ctrl: true } }, actionId: 'zoom' },
@@ -65,6 +80,16 @@ describe('describeKeymap', () => {
     expect(d.rows.map((r) => r.label)).toEqual(['Close', 'Flip Horizontal', 'Flip Vertical']);
   });
 
+  it("names a variant by the params its binding runs with, a tuning's included", () => {
+    const flip = tuneAction({ id: 'flip', label: 'Flip', invoker: { timing: 'immediate', run: () => {} }, variants: [
+      { key: 'x', label: 'Flip Horizontal', params: { axis: 'x', pivot: 'center' } },
+    ] }, [{ params: { pivot: 'center' } }]);
+    const d = describeKeymap({ ...level, bindings: [
+      { spec: key('H'), actionId: dynamicActionId('flip'), opts: { params: { axis: 'x' } } },
+    ] }, [flip]);
+    expect(d.rows.map((r) => r.label)).toEqual(['Close', 'Flip Horizontal']);
+  });
+
   it('shows a binding where its override moved it, and drops one it unbound', () => {
     const d = describeKeymap(level, actions, resolveBindingOverrides([{ 'loupe#0': key('='), 'loupe#1': null }]));
     expect(d.rows.map((r) => r.label)).toEqual(['Close', 'Zoom in', 'Peek']);
@@ -84,5 +109,21 @@ describe('keymapShortcuts', () => {
   it('follows an override of the leader', () => {
     const o = resolveBindingOverrides([{ 'keymap.loupe.leader': key('M') }]);
     expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut.key).toBe('M');
+  });
+
+  it('gives each variant of an action its own keys', () => {
+    const flip: Action = { id: 'flip', label: 'Flip', variants: [
+      { key: 'x', label: 'Flip Horizontal', params: { axis: 'x' } },
+      { key: 'y', label: 'Flip Vertical', params: { axis: 'y' } },
+    ] };
+    const flips: KeymapDef = { ...def, bindings: [
+      { spec: key('H'), actionId: dynamicActionId('flip'), opts: { params: { axis: 'x' } } },
+      { spec: key('V'), actionId: dynamicActionId('flip'), opts: { params: { axis: 'y' } } },
+    ] };
+    const keys = (params?: Record<string, unknown>) =>
+      keymapActionShortcuts(flips, flip, params).map((c) => formatShortcut(c, { platform: 'macos' }));
+    expect(keys({ axis: 'x' })).toEqual(['Loupe ▸ H']);
+    expect(keys({ axis: 'y' })).toEqual(['Loupe ▸ V']);
+    expect(keys()).toEqual(['Loupe ▸ H', 'Loupe ▸ V']);
   });
 });

@@ -1716,6 +1716,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   every variant it no longer names, which then reads `unknown`, and releases the tables that variant loaded, as a new
   `icons` value releases the last one's tables; a load in flight for a dropped variant adds nothing. A bare
   `provideVariants` still only adds; `{ replace: true }` is the provider's path.
+- 2026-12-01 (my call, scour fix 136): `qualify`, and so a package's `icon()`, throws a `TypeError` on a name that is
+  neither a qualified ref nor a bare name making one (`':x'`, `'a b'`, `'a:b:c'`), rather than return a string
+  `splitIconRef` and `toIconRef` refuse, branded as a ref. Only untyped callers can pass one.
 - Open (icons second property pass, 2026-11-11): the registry and icons-plugin take a table whose namespace, or a
   glyph's name, holds a colon or whitespace, which no `splitIconRef` reads: namespace `a` with glyph `b:c` and
   namespace `a:b` with glyph `c` share the slot `a:b:c` under two owners. Whether such a table is refused.
@@ -4568,3 +4571,53 @@ Calls the lanes made without a ruling:
 - 2026-11-30 (my call, scour fix 116): a dev server's walk for icon tables stops at the root of the git repository
   holding the app (a `.git` file or directory) when no workspace root comes first, rather than at the app's own
   package root, which would drop the `node_modules` of an enclosing project the app genuinely resolves from.
+
+## Audit scour fix 126 (2026-12-01): geom paths, part one
+
+- 2026-12-01 (the fixer's call): geom's `regularPolygonPath` throws a `RangeError` unless `sides` is a whole number of at
+  least 3, and `starPath` unless `points` is a whole number of at least 2. `Infinity` looped without end; a fraction drew
+  a wedge with a short last edge, and fewer sides a line or nothing. Core's shape generators already round and clamp to
+  3–32 before calling.
+
+## Audit scour fix 128 (2026-12-01): diagram, part one
+
+- 2026-12-01 (the fixer's call): a data pool whose `box` is too small for its lanes grows along its stack to hold them,
+  each lane at least its least size and a given `size` kept whole, rather than keeping the box and cutting the last lane
+  down or running it past the box. A box with room to spare still gives the spare to the last lane.
+- 2026-12-01 (the fixer's call): a connection starts from or lands on a body only when it has a port `showsPort` shows,
+  and a body end is drawn to one of those, as a port end already was.
+
+## Audit scour fix 132 (2026-12-01): GradientEditor
+
+- 2026-12-01 (the fixer's call): a `GradientEditor` holding its own selection keeps the selected stop's index when
+  `value` changes, since it cannot tell another document's gradient from an undo of its own edit. A host that shows
+  one editor for one document after another gives it a `key` per document, or owns `selectedStop`.
+- 2026-12-01 (the fixer's call): a `GradientHandles` or `MeshHandles` edit that sent `onInput` and then changed
+  nothing (a drag released where it began, a key step the value refused) ends as a cancel: `onInput` hears the
+  value it began from and `onCancel` follows, so a caller that opened something on `onInput` closes it.
+## Audit scour fix 131 (2026-12-01): MenuBar, part two
+
+- 2026-12-01 (the fixer's call): with several `MenuBar`s mounted, F10 focuses one: the bar sharing the deepest
+  ancestor with focus, so the bar holding focus keeps it and a pane's bar answers from that pane's fields, and the
+  first in document order on a tie. It focused the first bar mounted, wherever focus was.
+## Audit scour fix 125 (2026-12-01): renderer's GPU layer
+
+- 2026-12-01 (the fixer's call): reading the canvas back from a WebGL context made without `preserveDrawingBuffer`
+  warns once in development that a read after the browser has shown the frame answers transparent black, and still
+  reads; a read inside the frame's own task is correct. Refusing such a context when a renderer opens it, as one
+  without a stencil is refused, was the alternative, and that breaks a caller that never reads back.
+- 2026-12-01 (the fixer's call): a straight `ImageBitmap` upload on WebGL keeps its texels exactly only when its data
+  says `bitmapAlpha: 'straight'`; without it the bitmap still goes through a premultiplying 2D canvas, silently. WebGL
+  has no way to learn what a bitmap holds, and warning on every untold straight upload would fire for every font atlas.
+
+## Audit scour fix 134 (2026-12-01): text layout
+
+- 2026-12-01 (the fixer's call): under `direction: 'auto'` with a bidi engine, a blank line aligns as the line with text
+  before it reads, and blank lines opening a text as the first line with text after them. UAX #9 gives an empty
+  paragraph level 0, which set a blank line in a right-to-left text on the opposite edge from its neighbors.
+## Audit scour fix 136 (2026-12-01): icons registry
+
+- 2026-12-01 (the fixer's call): `IconEntry.owner` is the namespace's owner as `IconRegistry.owner` answers it, so an
+  overridden icon stays filed under the package that owns its namespace; `overridden` and the reflection's sources
+  say who replaced it. An override in a namespace no table claims reports the override's source, since `owner` is a
+  string and nobody else owns it.

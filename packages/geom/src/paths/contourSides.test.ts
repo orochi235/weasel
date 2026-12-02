@@ -12,4 +12,9 @@ describe('outsideSide', () => {
     const sides = [loop, back].map((seg) => outsideSide([square(100), [seg]], 1));
     expect(sides.filter((s) => s !== null)).toHaveLength(1);
   });
+
+  it('answers null for a contour whose longest segment has no tangent at its middle', () => {
+    const cusp: CubicSegment = { c: [0, 0, 10, 0, 10, 0, 0, 0], line: false };
+    expect(outsideSide([square(100), [cusp]], 1)).toBeNull();
+  });
 });

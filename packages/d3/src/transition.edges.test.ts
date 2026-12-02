@@ -108,6 +108,29 @@ describe('d3Bind transition — an item interrupted on its node', () => {
     expect(s.scene.current.get('b' as never)).toBeUndefined();
   });
 
+  it('ends a transition chained after its parent ended with an item dropped', async () => {
+    const s = setup();
+    let t!: ReturnType<ReturnType<typeof two>['transition']>;
+    let parentEnd!: Promise<void>;
+    act(() => {
+      const sel = two(s);
+      t = sel.transition().duration(100);
+      parentEnd = t.end();
+      void sel.filter((d) => d.id === 'a').transition().duration(100).end();
+    });
+    s.play(200);
+    await parentEnd;
+    let childEnded = false;
+    act(() => {
+      void t.transition().duration(100).pose(() => ({ x: 7, y: 0, width: 10, height: 10 })).end().then(() => { childEnded = true; });
+    });
+    await Promise.resolve();
+    s.play(200);
+    await Promise.resolve();
+    expect(childEnded).toBe(true);
+    expect(s.x('b')).toBe(7);
+  });
+
   it('starts no transition chained after the interrupt, which would interrupt the newer one', async () => {
     const s = setup();
     act(() => {
@@ -322,5 +345,24 @@ describe('d3Bind transition — a NaN delay', () => {
     act(() => s.clock.advance(50));
     expect(s.x('a')).toBeCloseTo(50, 6);
     warn.mockRestore();
+  });
+});
+
+describe('d3Bind transition — a throwing callback', () => {
+  it('drops the item whose delay threw, still runs the rest, and ends', async () => {
+    const s = setup();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    act(() => void s.bind([{ id: 'a', x: 0 }, { id: 'b', x: 0 }, { id: 'c', x: 0 }]));
+    let end!: Promise<void>;
+    act(() => {
+      end = s.bind([{ id: 'a', x: 100 }, { id: 'b', x: 100 }, { id: 'c', x: 100 }]).transition().duration(100).ease(linear)
+        .delay((d) => { if (d.id === 'b') throw new Error('no offset'); return 0; }).end();
+    });
+    s.play(200);
+    expect(s.x('a')).toBe(100);
+    expect(s.x('c')).toBe(100);
+    await expect(end).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });

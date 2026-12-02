@@ -156,9 +156,10 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
     stop(fadeMs) {
       checkFinite('voice fade', fadeMs);
       voice.catchUp?.();
-      // A releasing or fading voice is canceled but still sounding, so it fades from where it is.
+      // A releasing or fading voice is canceled but still sounding, so it fades from where it is; one not yet heard has nothing to fade.
       const sounding = !voice.canceled || voice.releasing || voice.fading;
-      if (fadeMs && fadeMs > 0 && voice.source && voice.out && sounding) {
+      const heard = ctx.currentTime * 1000 >= voice.when;
+      if (fadeMs && fadeMs > 0 && voice.source && voice.out && sounding && heard) {
         // Canceled but not torn down: the fade is what ends this voice, and
         // stopping the source now would cut the ramp scheduled a line above
         // it — which is the click `fadeMs` exists to avoid. `onended` does
@@ -175,11 +176,9 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
       // A fade already ends it, and teardown would cut the fade.
       if (voice.releasing || voice.fading) return;
       voice.catchUp?.();
-      // Started ahead of its time by the scheduler's lookahead, but not yet heard: canceled, as before it started.
+      // Not yet heard: `teardown` drops it, as before it started.
       if (voice.source && !voice.canceled && ctx.currentTime * 1000 < voice.when) {
-        voice.source.onended = null;
         teardown(voice);
-        reportDrop(voice.onDrop, 'stopped');
         return;
       }
       if (voice.release && voice.source && !voice.canceled) {
@@ -279,7 +278,11 @@ export function createVoices(deps: VoicesDeps): Voices {
   };
 
   const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped'): void => {
+    // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started.
+    const unheard = voice.source !== null && !voice.canceled && ctx.currentTime * 1000 < voice.when;
+    if (unheard && voice.source) voice.source.onended = null;
     teardownVoice(voice, reason, live);
+    if (unheard) reportDrop(voice.onDrop, reason);
   };
   const ops: VoiceOps = { teardown, applySpatial, setPan, poolGain };
 

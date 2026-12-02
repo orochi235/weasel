@@ -329,25 +329,6 @@
   text-overflow: ellipsis;
 }
 
-/* ---------- Spinner ---------- */
-
-.spinner {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  animation: wzl-btn-spin 0.7s linear infinite;
-}
-
-@keyframes wzl-btn-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-}
-
 /* BEGIN GENERATED stance rules: button — `npm run gen:stances`, do not edit. */
 
 .button {

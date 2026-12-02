@@ -1,0 +1,238 @@
+{
+ "run": 125,
+ "area": "renderer.gpu",
+ "commit": "cdfbf6cf8b078d59808e56eb46bee229d737b906",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 16,
+ "started": "2026-12-01T17:48:53.531Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cdfbf6cf8b078d59808e56eb46bee229d737b906",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/glCache.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/glCache.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/GlProgram.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/GlProgram.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/GlProgram.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/GlProgram.ts",
+      "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+      "packages/renderer/src/gpu/webgl/glCache.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+      "packages/renderer/src/gpu/webgl/GlProgram.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+      "packages/renderer/src/gpu/webgl/openWebGL.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/bufferWrite.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] texImage2D throw leaves the texture binding cache stale (scour): fixed 4650cbcff1",
+     "sha": "4650cbcff1"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] texImage2D throw during createTexture leaks the new texture (scour): fixed 4650cbcff1",
+     "sha": "4650cbcff1"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] null fragment createShader leaks the vertex shader (scour): fixed f4cb7e409e",
+     "sha": "f4cb7e409e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] creating a program on a lost context throws a plain Error, where settle treats loss as harmless (scour): fixed f4cb7e409e. A program made on a lost context now has a `null` handle and draws nothing until the restore rebuilds it.",
+     "sha": "f4cb7e409e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] ready() throws a failed link once, then reports the program ready (scour): fixed 70dc55f3e8. ready() now answers `true` on every call without throwing, as WebGPU's does, and settle() throws the failure on every use.",
+     "sha": "70dc55f3e8"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] a sampler nothing set reads whatever texture unit 0 holds on WebGL, where WebGPU samples its dummy (scour): fixed 33d33e8702. Every active 2D sampler gets its own unit at link, so the draw binds the transparent placeholder to any unit nothing set. A stub context that reports no active uniforms still hands out units on first set.",
+     "sha": "33d33e8702"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] parallel-compile extension not requested again after a context restore (scour): fixed c42be89b15. The device requests the extension again on `webglcontextrestored`, and `compilesInBackground` reads the current answer.",
+     "sha": "c42be89b15"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] readCanvas answers zeros on a caller's context made without preserveDrawingBuffer (scour): fixed 2df8c048c5. This was a strict call nobody had made: the device warns once in development and still reads, since a read in the frame's own task is correct. Recorded in `docs/unruled.md`.",
+     "sha": "2df8c048c5"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] buffer-write bounds check misses a source range past the end of a subarray view (scour): fixed 40d0009202",
+     "sha": "40d0009202"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour125-renderer.gpu-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3234,
+     "total": 3234
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 4.010015600000001,
+   "minutes": 46.6629
+  },
+  {
+   "n": 2,
+   "on": "a6aeb1f0a6dd2e121ea53914ba9915b27247b2dc",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/bitmapCanvas.ts",
+      "packages/renderer/src/gpu/webgl/glResources.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/glResources.ts",
+      "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/glResources.ts",
+      "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgl/glResources.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] WebGL straight `ImageBitmap` upload loses color where alpha is low (scour): fixed a03d85021b. WebGL has no way to learn whether a bitmap holds straight or premultiplied texels, so the image texture data now takes an optional `bitmapAlpha: 'straight' | 'premultiplied'`. When it matches what the texture should hold, WebGL uploads the bitmap as it is, so its texels stay exact. Without it, the bitmap still goes through the 2D canvas. That is my own call, recorded in `docs/unruled.md`: an untold straight upload stays silent, because a warning would fire on every font atlas. The in-tree font atlas still decodes with the default and does not pass the field; the earlier commit that added the canvas route says that atlas is fully opaque.",
+     "sha": "a03d85021b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Rewriting or patching a mipmapped texture leaves stale levels past 0 (scour): fixed 24b6a66876. On both backends, `writeTexture` and `writeSubTexture` now drop the texture back to level 0 until `generateMipmaps` runs: `MAX_LEVEL 0` on WebGL, a view of level 0 alone on WebGPU. The existing WebGL test that expected a same-size write to keep its levels now expects level 0.",
+     "sha": "24b6a66876"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] `writeSubTexture` has no bounds or byte-length check (scour): fixed 1fcfc2322e. Both backends now throw the same `RangeError` for a patch past the texture or with too few bytes, counted per format.",
+     "sha": "1fcfc2322e"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Unpack state was reset only at frame start (scour): fixed 9c388b785e. Every upload and patch now resets the unpack state first, and `beginFrame` no longer does.",
+     "sha": "9c388b785e"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour125-renderer.gpu-b2",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3236,
+     "total": 3236
+    },
+    "gui": true,
+    "repairs": 2
+   },
+   "repairs": 2,
+   "costUsd": 2.8262422,
+   "minutes": 24.51705
+  }
+ ],
+ "landing": "red: batch/2026-12-01-scour125 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-01-scour125; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-125; capstone repair: unattributed: packages/editor/src/EditorShell.test.tsx; nothing to retest",
+ "finished": "2026-12-01T19:37:14.152Z",
+ "relanded": "2026-12-01T22:44:06.840Z"
+}

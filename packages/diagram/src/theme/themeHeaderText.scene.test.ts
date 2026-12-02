@@ -65,3 +65,23 @@ describe('a header through a change of theme', () => {
     expect(headerText(scene)).toBe('#123456');
   });
 });
+
+describe("a data node's own header colors through a change of theme", () => {
+  const own = { nodes: [{ ...DATA.nodes[0]!, colors: { header: '#00ff00', headerText: '#0000ff' } }], edges: [] };
+  const ownScene = (theme: DiagramTheme) => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], initial: diagramScene(own, { theme }) as never, registry: withDiagramRegistry(),
+    });
+    scene.doc.set(DIAGRAM_THEME_KEY, theme);
+    return scene;
+  };
+
+  it('keeps the band and header text the data set, whether or not the new theme names them', () => {
+    for (const next of [red, paper, white]) {
+      const scene = ownScene(night);
+      applyDiagramTheme(scene, next);
+      expect(bandOf(scene)?.paint.color).toBe('#00ff00');
+      expect(headerText(scene)).toBe('#0000ff');
+    }
+  });
+});

@@ -131,9 +131,9 @@ describe('WebGLDevice textures', () => {
     gpu.createTexture('rgba8', sampling, { source, premultiply: true });
     gpu.createTexture('rgba8', sampling, { source, premultiply: false });
     expect(rec.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL).toBe(0x9241);
-    expect(argsOf(rec, 'pixelStorei')).toEqual([[0x9241, true], [0x9241, false]]);
-    const order = names(rec).filter((n) => n === 'pixelStorei' || n === 'texImage2D');
-    expect(order).toEqual(['pixelStorei', 'texImage2D', 'pixelStorei', 'texImage2D']);
+    const flag = rec.calls.filter((c) => c.name === 'texImage2D'
+      || (c.name === 'pixelStorei' && c.args[0] === 0x9241)).map((c) => c.name === 'texImage2D' ? 'upload' : c.args[1]);
+    expect(flag).toEqual([false, true, 'upload', false, false, 'upload']);
   });
 
   it('puts the premultiply flag back when the image upload throws', () => {
@@ -151,16 +151,26 @@ describe('WebGLDevice textures', () => {
     expect(argsOf(rec, 'pixelStorei').at(-1)).toEqual([0x9241, false]);
   });
 
-  it('puts back at frame start the unpack state another user of the context may have left set', () => {
-    const rec = createGLRecorder();
-    const gpu = new WebGLDevice(rec.gl);
-    gpu.beginFrame();
+  it('puts back before each upload the unpack state another user of the context may have left set', () => {
+    const { rec, gpu } = setup();
     const gl = rec.gl;
-    expect(argsOf(rec, 'bindBuffer')).toContainEqual([gl.PIXEL_UNPACK_BUFFER, null]);
-    expect(argsOf(rec, 'pixelStorei')).toEqual(expect.arrayContaining([
-      [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL],
-      [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_ROW_LENGTH, 0], [gl.UNPACK_SKIP_ROWS, 0], [gl.UNPACK_SKIP_PIXELS, 0],
-    ]));
+    const sampling = { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' } as const;
+    const texture = gpu.createTexture('rgba8', sampling, { width: 2, height: 2, data: new Uint8Array(16) });
+    for (const upload of [
+      () => gpu.writeTexture(texture, { width: 2, height: 2, data: new Uint8Array(16) }),
+      () => gpu.writeSubTexture(texture, 0, 0, 1, 1, new Uint8Array(4)),
+      () => gpu.createTexture('rgba8', sampling, { source: { width: 1, height: 1, data: new Uint8ClampedArray(4) } as ImageData, premultiply: false }),
+    ]) {
+      // Another library draws between weasel's frames, then a texture uploads before the next one begins.
+      rec.reset();
+      upload();
+      expect(argsOf(rec, 'bindBuffer')).toContainEqual([gl.PIXEL_UNPACK_BUFFER, null]);
+      expect(argsOf(rec, 'pixelStorei')).toEqual(expect.arrayContaining([
+        [gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false],
+        [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL],
+        [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_ROW_LENGTH, 0], [gl.UNPACK_SKIP_ROWS, 0], [gl.UNPACK_SKIP_PIXELS, 0],
+      ]));
+    }
     expect(gl.PIXEL_UNPACK_BUFFER).toBe(0x88EC);
     expect(gl.UNPACK_SKIP_PIXELS).toBe(0x0CF4);
   });
@@ -293,7 +303,7 @@ describe('WebGLDevice mipmapped textures', () => {
   const maxLevels = (rec: GLRecorder): unknown[] =>
     argsOf(rec, 'texParameteri').filter(([, pname]) => pname === rec.gl.TEXTURE_MAX_LEVEL).map(([, , v]) => v);
 
-  it('samples level 0 alone until mipmaps are made, and again once a write resizes it, as WebGPU does', () => {
+  it('samples level 0 alone until mipmaps are made, and again once a write replaces the image, as WebGPU does', () => {
     const { rec, gpu } = setup();
     const tex = gpu.createTexture('rgba8', MIPMAPPED, { width: 4, height: 4, data: new Uint8Array(64) });
     expect(maxLevels(rec)).toEqual([0]);
@@ -302,7 +312,7 @@ describe('WebGLDevice mipmapped textures', () => {
     expect(maxLevels(rec)).toEqual([1000]);
     rec.reset();
     gpu.writeTexture(tex, { width: 4, height: 4, data: new Uint8Array(64) });
-    expect(maxLevels(rec)).toEqual([]);
+    expect(maxLevels(rec)).toEqual([0]);
     gpu.writeTexture(tex, { width: 8, height: 8, data: new Uint8Array(256) });
     expect(maxLevels(rec)).toEqual([0]);
   });

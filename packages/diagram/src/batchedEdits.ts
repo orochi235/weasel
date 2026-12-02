@@ -1,5 +1,5 @@
 import { useLatest } from '@weasel-js/core';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ContainerEdit } from './regionSync';
 import type { EdgeRoute, NodeMove } from './sceneSync';
 
@@ -32,24 +32,32 @@ export function useBatchedEdits(
       if (pending !== null) return pending;
       const batch = { moves: [], routes: [], containers: [] };
       pending = batch;
+      // The `onEdit` current when the edit was made, which a re-render before the task ends may replace.
+      const onEditNow = latest.current.onEdit;
       queueMicrotask(() => {
+        if (pending !== batch) return;
         pending = null;
-        latest.current.onEdit?.(batch);
+        onEditNow?.(batch);
       });
       return batch;
     };
     return {
-      onMove: (moves: readonly NodeMove[], routes: readonly EdgeRoute[]) => {
-        latest.current.onMove?.(moves, routes);
-        const batch = gather();
-        batch.moves.push(...moves);
-        batch.routes.push(...routes);
-      },
-      onEditContainer: (edit: ContainerEdit) => {
-        latest.current.onEditContainer?.(edit);
-        gather().containers.push(edit);
+      cancel: () => { pending = null; },
+      reports: {
+        onMove: (moves: readonly NodeMove[], routes: readonly EdgeRoute[]) => {
+          latest.current.onMove?.(moves, routes);
+          const batch = gather();
+          batch.moves.push(...moves);
+          batch.routes.push(...routes);
+        },
+        onEditContainer: (edit: ContainerEdit) => {
+          latest.current.onEditContainer?.(edit);
+          gather().containers.push(edit);
+        },
       },
     };
   }, [batching, latest]);
-  return wrapped ?? { onMove, onEditContainer };
+  // A batch still queued when the view unmounts, or stops batching, is dropped.
+  useEffect(() => () => wrapped?.cancel(), [wrapped]);
+  return wrapped?.reports ?? { onMove, onEditContainer };
 }

@@ -22,4 +22,9 @@ describe('warnShapingWithoutEngine', () => {
     warnShapingWithoutEngine(cps('Hello Ελληνικά Кириллица 漢字 אבג'));
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it('warns about Mandaic, which joins', () => {
+    warnShapingWithoutEngine(cps('\u0840\u0841\u0842'));
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
 });

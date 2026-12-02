@@ -230,8 +230,11 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
     if (gone) return;
     gone = true;
     state.parts.delete(stop);
-    leaveHold(ctx, state, layer, covers, commit);
-    ctx.touch(state, true);
+    try {
+      leaveHold(ctx, state, layer, covers, commit);
+    } finally {
+      ctx.touch(state, true);
+    }
   };
   // Whatever stops the target (its `stop`, its row's removal, a `show` that throws) lets go of it.
   const stop = (): void => leave(true);

@@ -1,0 +1,192 @@
+{
+ "run": 124,
+ "area": "core.interactions.actions.part2",
+ "commit": "cdfbf6cf8b078d59808e56eb46bee229d737b906",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-12-01T17:48:53.506Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cdfbf6cf8b078d59808e56eb46bee229d737b906",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/planeInput.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/planeInput.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/planeInput.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/planeInput.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/runLifecycle.ts",
+      "packages/core/src/interactions/actions/transformFinish.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/runLifecycle.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/spatialReference.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/spatialReference.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/resolveOverlays.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/settleWithinRounding.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/useActionSet.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/interactions/actions/useNotices.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] plane handle's fixed point mapped with the live map instead of the press-time map (scour): fixed 7c2b07aad6",
+     "sha": "7c2b07aad6"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] plane trail remapped with the live map while the drag's start stays at the press-time map (scour): fixed 7c2b07aad6",
+     "sha": "7c2b07aad6"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] insertExtrasFromPlane rewrites a consumer kind's extras (scout): fixed 79545b3c1c",
+     "sha": "79545b3c1c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] radial insert preview gets an averaged radius under a plane whose axes scale differently (scour): fixed 79545b3c1c. A plane whose x and y scales differ now sets `lands` to the plane extent, so the preview is drawn fitted to where the shape lands.",
+     "sha": "79545b3c1c"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] commitRunOps runs the transform followers on an empty batch (scour): fixed ed406a9b35. `commitRunOps` and `finishTransformOps` now both go through one `finishBatch`.",
+     "sha": "ed406a9b35"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] closeRun skips the rest of its close when the hold's drop throws (scour): fixed 8d1333b79c",
+     "sha": "8d1333b79c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] resolveSpatialReference takes a non-numeric width or height as 0 (scour): fixed c95adfa6a6",
+     "sha": "c95adfa6a6"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] resolveSpatialReference returns a negative extent as an inverted rect (scour): fixed c95adfa6a6. Such a rect is now normalized to the box it spans, the way `rectToPlane` treats one.",
+     "sha": "c95adfa6a6"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] resolveOverlays keeps a zero-area box insert preview (scour): fixed 9f83a800c4. `isInsertPreviewDrawn` now needs area for box and radial shapes and length for a line, which matches `isCommittableExtent` in editing.",
+     "sha": "9f83a800c4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] settleWithinRounding swallows a real half-unit offset far from the world origin (scour): fixed c3fd672afa. The tolerance is now 256 ulps of the scale with a 1e-9 floor. Without the floor, a property test in editing's `alignDistribute.pbt.test.ts` failed, because drift from a large magnitude lands near the origin.",
+     "sha": "c3fd672afa"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] YIELDS_TO only yields to an action in the same useActionSet call (scour): fixed 08a8ed5a26. A yielding action now follows the registry through `subscribe`, so it stays registered exactly while its target is absent from `list()`.",
+     "sha": "08a8ed5a26"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] useNotices throws outside a DepRegistryProvider (scour): fixed f2dabe7c46",
+     "sha": "f2dabe7c46"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour124-core.interactions.actions.part2-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2585,
+     "total": 2585
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.9059474000000014,
+   "minutes": 51.38695
+  }
+ ]
+}

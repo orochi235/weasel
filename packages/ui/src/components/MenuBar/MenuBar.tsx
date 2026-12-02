@@ -1,15 +1,17 @@
 import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLatest } from '@weasel-js/react';
+import { isNode } from '@weasel-js/gestures';
 import type { OpenMenu } from '@weasel-js/routing';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { PrefsBar, barReader } from '../PrefsBar/PrefsBar';
 import { useBarMenuResolver } from '../Bar/BarMenu';
+import { useDisabled, useReadOnly } from '../Disabled';
 import { barMenuRoot } from '../Bar/barMenuRoot';
 import { OpenPanels } from '../Menu/ContextMenuHost';
 import { menuUnder } from '../Menu/menuUnder';
 import { useMenuPortal } from '../Menu/useMenuPortal';
-import { shownMenuBar, type MenuBarPart as Title } from './menuBarTitles';
+import { runValues, shownMenuBar, type MenuBarPart as Title } from './menuBarTitles';
 import { MenuBarTitle } from './MenuBarTitle';
 import { useMenuBarFocus } from './useMenuBarFocus';
 import { MenuBarHandleContext, type MenuAccessChord, type MenuBarHandle } from './menuBarHandle';
@@ -40,8 +42,11 @@ export interface MenuBarProps {
 }
 
 type MenuTitle = Extract<Title, { kind: 'menu' }>;
-interface Opened { key: string; menu: OpenMenu; release: boolean }
+/** The bar's open title. `menu` is null for a title the pointer passed onto with no rows to show, which keeps the bar
+ *  tracking the pointer with nothing drawn. */
+interface Opened { key: string; menu: OpenMenu | null; release: boolean }
 export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
+const ignore = (): void => {};
 
 /**
  * A bar of menus across the top of an app: a title per menu group, each opening its group as the context menu's
@@ -49,28 +54,34 @@ export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
  */
 export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', accessChord = DEFAULT_ACCESS_CHORD, className }: MenuBarProps) {
   const read = barReader(schema, values, over);
-  const { titles, disabled } = shownMenuBar(schema, read, over);
+  const shown = shownMenuBar(schema, read, over);
+  const { titles } = shown;
   const menus = titles.filter((t): t is MenuTitle => t.kind === 'menu');
+  // A Disabled scope disables every title, as a failing `enableIf` does one; a ReadOnly one opens rows that write nothing.
+  const disabled = useDisabled().disabled ? new Set(menus.map((m) => m.key)) : shown.disabled;
+  const write = useReadOnly().readOnly && onChange ? ignore : onChange;
   const resolve = useBarMenuResolver();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const bar = useRef<HTMLDivElement>(null);
+  const panels = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const seq = useRef(0);
   const openedNow = useLatest(opened);
-  const focus = useMenuBarFocus(bar, opened !== null);
+  const focus = useMenuBarFocus(bar, panels);
   const idBase = useId();
-  const titleId = (key: string) => `${idBase}-${key}`;
+  const titleId = (key: string) => `${idBase}-${encodeURIComponent(key)}`;
   const { anchor, target } = useMenuPortal();
 
   const show = (key: string, source: OpenMenu['source'], release = false) => {
     const title = menus.find((m) => m.key === key);
     const el = buttons.current.get(key);
     if (!title || !el || disabled.has(key)) return;
-    setActive(key);
-    const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange, over: over ?? schema });
+    // The tabbable title is the one that last had focus; a menu the pointer opens does not move it.
+    if (source !== 'pointer') setActive(key);
+    const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange: write, over: over ?? schema });
     if (entries.length === 0) {
-      setOpened(null);
+      setOpened(source === 'pointer' && opened !== null ? { key, menu: null, release: false } : null);
       // A menu unmounting with focus in it would drop focus out of the bar.
       if (source === 'keyboard' || opened !== null) el.focus();
       return;
@@ -90,24 +101,14 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   if (opened !== null && (disabled.has(opened.key) || !menus.some((m) => m.key === opened.key))) setOpened(null);
 
   const inside = useCallback(
-    (t: EventTarget | null) => t instanceof Node && [...buttons.current.values()].some((b) => b.contains(t)),
+    (t: EventTarget | null) => isNode(t) && [...buttons.current.values()].some((b) => b.contains(t)),
     [],
   );
-
-  // The next title along that can open, wrapping.
-  const neighbor = (key: string, dir: -1 | 1) => {
-    let i = menus.findIndex((m) => m.key === key);
-    for (let n = 0; n < menus.length; n++) {
-      i = (i + dir + menus.length) % menus.length;
-      if (!disabled.has(menus[i]!.key)) return menus[i]!.key;
-    }
-    return key;
-  };
 
   const handle = useMemo(() => barHandle(bar, (key) => showNow.current(key, 'keyboard')), [showNow]);
 
   const onTitleKey = (e: KeyboardEvent<HTMLButtonElement>, key: string) => {
-    const to = rovingTarget(menus.findIndex((m) => m.key === key), e.key, menus.map(() => true), 'horizontal', inlineDirection(e.currentTarget));
+    const to = rovingTarget(menus.findIndex((m) => m.key === key), e.key, menus.map((m) => !disabled.has(m.key)), 'horizontal', inlineDirection(e.currentTarget));
     if (to !== null) {
       const next = menus[to]!.key;
       setActive(next);
@@ -134,7 +135,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
               id={titleId(t.key)}
               name={t.name}
               access={t.access}
-              expanded={opened?.key === t.key}
+              expanded={opened?.key === t.key && opened.menu !== null}
               disabled={disabled.has(t.key)}
               tabbable={t.key === activeKey}
               register={(el) => { if (el) buttons.current.set(t.key, el); else buttons.current.delete(t.key); }}
@@ -147,19 +148,21 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
           ))}
         </div>
         {titles.map((t) => t.kind === 'other' && (
-          <PrefsBar key={t.key} schema={t.schema} over={over ?? schema} values={values} onChange={onChange} />
+          <PrefsBar key={t.key} schema={t.schema} over={over ?? schema} values={runValues(schema, t.schema, values, read)} onChange={onChange} />
         ))}
       </div>
-      {opened && target && createPortal(
-        <OpenPanels
-          key={opened.menu.seq}
-          open={opened.menu}
-          close={close}
-          labelledBy={titleId(opened.key)}
-          inside={inside}
-          onEdge={(dir) => show(neighbor(opened.key, dir), 'keyboard')}
-          releaseRuns={opened.release}
-        />,
+      {opened?.menu && target && createPortal(
+        <div ref={panels} className={s.panels}>
+          <OpenPanels
+            key={opened.menu.seq}
+            open={opened.menu}
+            close={close}
+            labelledBy={titleId(opened.key)}
+            inside={inside}
+            onEdge={(dir) => { const to = neighborIn(menus, disabled, opened.key, dir); if (to !== opened.key) show(to, 'keyboard'); }}
+            releaseRuns={opened.release}
+          />
+        </div>,
         target,
       )}
     </MenuBarHandleContext.Provider>
@@ -171,6 +174,17 @@ function barHandle(bar: { readonly current: HTMLElement | null }, open: (key: st
   return {
     focus: () => bar.current?.querySelector<HTMLElement>('[role="menuitem"][tabindex="0"]')?.focus(),
     open,
-    hasFocus: () => bar.current?.contains(document.activeElement) ?? false,
+    hasFocus: () => bar.current?.contains(bar.current.ownerDocument.activeElement) ?? false,
+    element: () => bar.current,
   };
+}
+
+/** The next title of `menus` along from `key` that can open, wrapping; `key` itself when no other can. */
+function neighborIn(menus: readonly MenuTitle[], disabled: ReadonlySet<string>, key: string, dir: -1 | 1): string {
+  let i = menus.findIndex((m) => m.key === key);
+  for (let n = 0; n < menus.length; n++) {
+    i = (i + dir + menus.length) % menus.length;
+    if (!disabled.has(menus[i]!.key)) return menus[i]!.key;
+  }
+  return key;
 }

@@ -86,7 +86,9 @@ export interface LineDecorations {
  * baseline that place them, and on `paintOf`: the identity of the paint a
  * run's rules wear, or null for a run that draws none. It is built from pen
  * positions rather than ink, so it covers the spaces, tracking and kerning
- * inside the stretch, and two alike runs join without a seam.
+ * inside the stretch, and two alike runs join without a seam. As CSS's
+ * default `text-decoration-skip-spaces: start end` does, the spaces at either
+ * end of the line, hung or not, get none.
  */
 export function lineDecorations(
   runs: readonly ResolvedRun[],
@@ -104,6 +106,8 @@ export function lineDecorations(
   }
   const rules: DecorationRule[] = [];
   let open: Stretch | null = null;
+  // The line's ink from its first glyph that is not a space to its last.
+  let inkX0 = Infinity, inkX1 = -Infinity;
   const close = (): void => {
     const s = open;
     open = null;
@@ -118,6 +122,10 @@ export function lineDecorations(
 
   return {
     add(g) {
+      if (!isSpace(g.cp)) {
+        inkX0 = Math.min(inkX0, g.x, g.x + g.step);
+        inkX1 = Math.max(inkX1, g.x, g.x + g.step);
+      }
       const style = runs[g.run];
       // Flags first: `paintOf` builds a string, and most text has no rule.
       const paint = style.underline || style.strikethrough || style.overline ? paintOf(g.run) : null;
@@ -141,7 +149,19 @@ export function lineDecorations(
     },
     end() {
       close();
+      let kept = 0;
+      for (const r of rules) {
+        r.x0 = Math.max(r.x0, inkX0);
+        r.x1 = Math.min(r.x1, inkX1);
+        if (r.x1 > r.x0) rules[kept++] = r;
+      }
+      rules.length = kept;
       return rules;
     },
   };
 }
+
+/** Unicode's space separators and the tab: what a line's edges skip. */
+const isSpace = (cp: number): boolean =>
+  cp === 32 || cp === 9 || cp === 0xa0 || cp === 0x1680 || (cp >= 0x2000 && cp <= 0x200a)
+  || cp === 0x202f || cp === 0x205f || cp === 0x3000;

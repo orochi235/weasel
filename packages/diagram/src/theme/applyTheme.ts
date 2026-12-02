@@ -106,7 +106,7 @@ export function setDiagramStyle(scene: AnyScene, ids: readonly string[], role: s
   scene.batch(opts.label ?? 'Set style', () => {
     for (const id of styled) {
       const data = scene.get(id as never)!.data as Data;
-      const { ownStyle: _, ...trait } = data.diagram!;
+      const { ownStyle: _, ownBand: __, ...trait } = data.diagram!;
       scene.update(id as never, { data: withTrait(data, { ...trait, style: role }) });
     }
     writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, new Set(styled)));

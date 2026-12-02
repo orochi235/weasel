@@ -7,9 +7,18 @@ export type IconRef = string & { readonly [brand]: 'IconRef' };
 
 const QUALIFIED = /^([^:\s]+):([^:\s]+)$/;
 
-/** `name` in `namespace`, unless it already names one. */
+/** `name` in `namespace`, unless it already names one; `undefined` when neither reads as a qualified ref. */
+export function refFor(namespace: string, name: string): string | undefined {
+  if (QUALIFIED.test(name)) return name;
+  const ref = `${namespace}:${name}`;
+  return QUALIFIED.test(ref) ? ref : undefined;
+}
+
+/** `name` in `namespace`, unless it already names one. A `TypeError` when neither reads as a qualified ref. */
 export function qualify(namespace: string, name: string): string {
-  return name.includes(':') ? name : `${namespace}:${name}`;
+  const ref = refFor(namespace, name);
+  if (ref === undefined) throw new TypeError(`"${name}" in namespace "${namespace}" is not an icon name`);
+  return ref;
 }
 
 /** The two halves of a qualified ref, or `undefined` for anything else. */

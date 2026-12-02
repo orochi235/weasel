@@ -34,7 +34,9 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { NodeAtPointDep, SnapDep, ViewApi } from './depSchema';
 import { finiteThroughout } from './finiteFrame';
 import type { SnapBegin } from './snapDep';
-import { multiply, type Affine, type Point } from '@weasel-js/geom';
+import { multiply, type Affine, type Point, type Rect } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
+import { insertPreviewExtent, type InsertPreviewOverlay } from '../../canvas/insertPreviewExtent';
 import type { ImmediateParams } from '@weasel-js/routing';
 
 /** Which scene layer an invocation edits, read once as it starts. `undefined`
@@ -210,9 +212,10 @@ function livePlane(
     override('snap', { begin: (req: SnapBegin) => snap.begin({ ...req, plane: map }) } satisfies SnapDep);
   }
 
-  // The drag's origin, fixed in the plane at the moment it was pressed,
-  // whatever the camera does after.
-  const start0 = pressedAt ? toPlane(map(), pressedAt) : null;
+  // The drag's origin, and a handle's fixed point, are fixed in the plane at
+  // the moment it was pressed, whatever the camera does after.
+  const pressMap = pressedAt ? map() : null;
+  const start0 = pressedAt && pressMap ? toPlane(pressMap, pressedAt) : null;
   const trail = trailCarrier();
 
   return {
@@ -231,7 +234,7 @@ function livePlane(
           current,
           delta: { x: current.x - start.x, y: current.y - start.y },
           ...(c.drag.points ? { points: trail(c.drag.points, m) } : {}),
-          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(m, aff.fixedPoint) } } : {}),
+          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(pressMap ?? m, aff.fixedPoint) } } : {}),
         };
       }
       // The dispatcher hands `onMove` and `onEnd` an empty bag; only `start`'s is carried.
@@ -242,21 +245,17 @@ function livePlane(
 }
 
 /** The drag trail in the plane. The dispatcher grows its trail in place, so
- *  only the samples added since the last call are mapped — unless the map
- *  moved, when every sample is. */
+ *  only the samples added since the last call are mapped, each with the map in
+ *  force when it arrived: a sample marks the plane point under the pointer
+ *  then, as `start` does, and a camera moving after does not slide it. */
 function trailCarrier(): (points: DragSample[], m: PlaneMap) => DragSample[] {
   let src: DragSample[] | null = null;
-  let lastMap: PlaneMap | null = null;
   let out: DragSample[] = [];
   return (points, m) => {
-    const same = lastMap !== null
-      && lastMap.scale.x === m.scale.x && lastMap.scale.y === m.scale.y
-      && lastMap.offset.x === m.offset.x && lastMap.offset.y === m.offset.y;
-    if (points !== src || !same || points.length < out.length) {
+    if (points !== src || points.length < out.length) {
       src = points;
       out = [];
     }
-    lastMap = m;
     for (let i = out.length; i < points.length; i++) {
       out.push({ ...points[i], ...toPlane(m, points[i]) });
     }
@@ -297,16 +296,25 @@ function overlayFromPlane(ov: OngoingOverlay, m: PlaneMap): OngoingOverlay {
       return { ...ov, points: ov.points.map(pt) };
     case 'reason':
       return { ...ov, at: pt(ov.at) };
-    case 'insertPreview':
+    case 'insertPreview': {
+      const lands = ov.lands ?? radialLandsUnder(ov, m);
       return {
         ...ov,
         bounds: rectFromPlane(m, ov.bounds),
-        extras: insertExtrasFromPlane(ov.extras, m),
-        ...(ov.lands ? { lands: rectFromPlane(m, ov.lands) } : {}),
+        extras: insertExtrasFromPlane(ov.shape, ov.extras, m),
+        ...(lands ? { lands: rectFromPlane(m, lands) } : {}),
         ...(ov.anchorPoint ? { anchorPoint: pt(ov.anchorPoint) } : {}),
         ...(ov.copies ? { copies: ov.copies.map((a) => affineFromPlane(m, a)) } : {}),
       };
+    }
   }
+}
+
+/** Where a radial insert drawn in the plane lands, when `m` scales the plane's
+ *  axes apart: one radius cannot carry that, so the preview is fitted to it. */
+function radialLandsUnder(ov: InsertPreviewOverlay, m: PlaneMap): Rect | undefined {
+  if (m.scale.x === m.scale.y || (ov.shape !== 'polygon' && ov.shape !== 'star')) return undefined;
+  return insertPreviewExtent(ov).bounds;
 }
 
 /** `a`, an affine of the plane's world, as the one of the camera's world that
@@ -317,19 +325,28 @@ function affineFromPlane(m: PlaneMap, a: Affine): Affine {
   return multiply(multiply(out, a), into);
 }
 
+/** Which `extras` keys each kit insert shape carries geometry in: points, and radii. */
+type PlaneExtraKey = 'a' | 'b' | 'center' | 'radius' | 'outerRadius';
+const PLANE_EXTRAS: Readonly<Record<string, { points: readonly PlaneExtraKey[]; radii: readonly PlaneExtraKey[] }>> = {
+  line: { points: ['a', 'b'], radii: [] },
+  polygon: { points: ['center'], radii: ['radius'] },
+  star: { points: ['center'], radii: ['outerRadius'] },
+  pencil: { points: [], radii: [] },
+};
+
 /** The geometry the kit's insert kinds carry in `extras`, in the camera's
  *  world. A consumer kind's extras are opaque, and pass through. */
-function insertExtrasFromPlane(extras: unknown, m: PlaneMap): unknown {
-  if (extras === null || typeof extras !== 'object') return extras;
-  const e = extras as Record<string, unknown>;
+function insertExtrasFromPlane(shape: string, extras: unknown, m: PlaneMap): unknown {
+  const keys = getOwn(PLANE_EXTRAS, shape);
+  if (!keys || extras === null || typeof extras !== 'object') return extras;
+  const e = extras as Partial<Record<PlaneExtraKey | 'samples', unknown>>;
   const pt = (p: unknown) => fromPlane(m, p as Point);
-  // Radial kinds inscribe in a square, so one scale carries a radius.
+  // Under a map scaling the axes apart, `radialLandsUnder` fits the shape.
   const r = (v: unknown) => (typeof v === 'number' ? v / ((m.scale.x + m.scale.y) / 2) : v);
-  const out: Record<string, unknown> = { ...e };
-  for (const key of ['a', 'b', 'center'] as const) if (e[key]) out[key] = pt(e[key]);
-  if ('radius' in e) out['radius'] = r(e['radius']);
-  if ('outerRadius' in e) out['outerRadius'] = r(e['outerRadius']);
-  if (Array.isArray(e['samples'])) {
+  const out: Partial<Record<PlaneExtraKey | 'samples', unknown>> = { ...e };
+  for (const key of keys.points) if (e[key]) out[key] = pt(e[key]);
+  for (const key of keys.radii) if (Object.hasOwn(e, key)) out[key] = r(e[key]);
+  if (shape === 'pencil' && Array.isArray(e['samples'])) {
     out['samples'] = (e['samples'] as DragSample[]).map((s) => ({ ...s, ...pt(s) }));
   }
   return out;

@@ -42,3 +42,16 @@ describe('resizeReports', () => {
     expect(boxes).toEqual([{ kind: 'box', id: 'k', box: { x: k.x, y: k.y, width: 200, height: k.height } }]);
   });
 });
+
+describe('removedData through a plain group', () => {
+  it('takes the nodes a group inside a deleted region holds, and their edges', () => {
+    const specs = diagramScene(DATA, { layout: 'none' });
+    const group = { id: 'g', kind: 'group', layer: 'main', parent: 'k', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} };
+    const initial: unknown[] = specs.flatMap((s): unknown[] => (s.id === 'k' ? [s, group] : s.id === 'a' ? [{ ...s, parent: 'g' }] : [s]));
+    const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: initial as never, registry: withDiagramRegistry() });
+    expect(scene.get('a' as never)!.parent).toBe('g');
+    const removed = removedData(scene as never, ['k']);
+    expect([...removed.nodes].sort()).toEqual(['a', 'k']);
+    expect(removed.edges).toEqual([edgeIdOf({ from: 'a', to: 'c' })]);
+  });
+});

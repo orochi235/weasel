@@ -1,5 +1,5 @@
 import { transformPoint, type Affine } from '../affine';
-import { anchorAt, anchorCount, translateAnchorBy, type AnchorSet } from './anchorEdits';
+import { anchorAt, anchorCount, flatAnchorIndex, translateAnchorBy, type AnchorSet } from './anchorEdits';
 import { isAnchorSmooth, type PenAnchor } from './anchors';
 import { bendSegment, type BendGrip } from './bendSegment';
 import type { Point } from './cubicMath';
@@ -51,7 +51,7 @@ function landing(m: Affine, a: PenAnchor, b: PenAnchor, tol: number): boolean | 
 /**
  * The pairing that makes `set` its own image under `m`, or `null` when it is
  * not one: every anchor, handles included, must land on a distinct anchor
- * within `tolerance` on each axis.
+ * within `tolerance` on each axis, and every segment on a segment.
  */
 export function anchorSymmetry(set: AnchorSet, m: Affine, tolerance = 1e-6): AnchorSymmetry | null {
   const n = anchorCount(set);
@@ -74,7 +74,22 @@ export function anchorSymmetry(set: AnchorSet, m: Affine, tolerance = 1e-6): Anc
     partners.push(found);
     flips.push(flip);
   }
-  return { m, partners, flips };
+  return segmentsLand(set, m, partners, tolerance) ? { m, partners, flips } : null;
+}
+
+/** Whether every segment of `set` lands on a segment, either way along it, with its controls on that one's. */
+function segmentsLand(set: AnchorSet, m: Affine, partners: readonly number[], tol: number): boolean {
+  for (let i = 0; i < partners.length; i++) {
+    const n = nextFlat(set, i);
+    if (n < 0) continue;
+    const a = anchorAt(set, i)!, b = anchorAt(set, n)!;
+    const pa = anchorAt(set, partners[i])!, pb = anchorAt(set, partners[n])!;
+    const out = image(m, a.outHandle), into = image(m, b.inHandle);
+    const forward = nextFlat(set, partners[i]) === partners[n] && near(out, pa.outHandle, tol) && near(into, pb.inHandle, tol);
+    const backward = nextFlat(set, partners[n]) === partners[i] && near(out, pa.inHandle, tol) && near(into, pb.outHandle, tol);
+    if (!forward && !backward) return false;
+  }
+  return true;
 }
 
 /** Every transform in `group` that `set` is its own image under, paired. */
@@ -201,13 +216,6 @@ export function moveHandleSymmetric(
   return true;
 }
 
-/** Flat index of anchor `idx` of subpath `sub`. */
-function flatOf(set: AnchorSet, sub: number, idx: number): number {
-  let flat = idx;
-  for (let k = 0; k < sub; k++) flat += set.anchors[k].length;
-  return flat;
-}
-
 /** Flat index of the anchor after `flat` along its subpath, or -1 at an open end. */
 function nextFlat(set: AnchorSet, flat: number): number {
   let start = 0;
@@ -237,8 +245,8 @@ export function bendSegmentSymmetric(
   syms: readonly AnchorSymmetry[],
 ): boolean {
   if (syms.length === 0) return bendSegment(set, grip, dx, dy);
-  const ia = flatOf(set, grip.sub, grip.segIdx);
-  const ib = nextFlat(set, ia);
+  const ia = flatAnchorIndex(set, grip.sub, grip.segIdx);
+  const ib = ia < 0 ? -1 : nextFlat(set, ia);
   if (ib < 0) return false;
   const a = anchorAt(set, ia)!;
   const b = anchorAt(set, ib)!;

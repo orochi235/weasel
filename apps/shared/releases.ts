@@ -24,22 +24,43 @@ export const TAGS = {
 
 export type Tag = keyof typeof TAGS;
 
-/** Where an entry is listed in its release: the first group, in this order, that its tags reach. */
+/** A release's groups, in the order they are listed. A quiet one is listed only when asked for. */
 export const GROUPS = [
-  { id: 'breaking', label: 'Breaking', tags: ['breaking'], folded: false },
-  { id: 'new', label: 'New', tags: ['new', 'api'], folded: false },
-  { id: 'changed', label: 'Changed', tags: ['behavior', 'deprecates', 'data'], folded: false },
-  { id: 'perf', label: 'Performance', tags: ['perf'], folded: false },
-  { id: 'fix', label: 'Fixes', tags: ['fix', 'visual'], folded: true },
-  { id: 'internal', label: 'Internal', tags: ['internal'], folded: true },
-] as const satisfies readonly { id: string; label: string; tags: readonly Tag[]; folded: boolean }[];
+  { id: 'breaking', label: 'Breaking', quiet: false },
+  { id: 'new', label: 'New', quiet: false },
+  { id: 'changed', label: 'Changed', quiet: false },
+  { id: 'perf', label: 'Performance', quiet: false },
+  { id: 'fix', label: 'Fixes', quiet: true },
+  { id: 'internal', label: 'Internal', quiet: true },
+] as const satisfies readonly { id: string; label: string; quiet: boolean }[];
 
 export type GroupId = (typeof GROUPS)[number]['id'];
 
+/** The group each tag puts an entry in; the first that an entry carries decides. A fix stays a fix
+ *  whatever else it did, unless readers must act on it or can see a new capability. */
+const GROUP_BY_TAG: readonly (readonly [Tag, GroupId])[] = [
+  ['breaking', 'breaking'],
+  ['deprecates', 'changed'],
+  ['new', 'new'],
+  ['fix', 'fix'],
+  ['api', 'new'],
+  ['behavior', 'changed'],
+  ['data', 'changed'],
+  ['perf', 'perf'],
+  ['visual', 'changed'],
+  ['internal', 'internal'],
+];
+
 /** An entry with no tags (published before markers, and missing from the backfill) reads as changed. */
 export function groupOf(tags: readonly Tag[]): GroupId {
-  for (const group of GROUPS) if (group.tags.some((t: Tag) => tags.includes(t))) return group.id;
-  return 'changed';
+  return GROUP_BY_TAG.find(([tag]) => tags.includes(tag))?.[1] ?? 'changed';
+}
+
+const QUIET: ReadonlySet<GroupId> = new Set(GROUPS.filter((g) => g.quiet).map((g) => g.id));
+
+/** Whether an entry goes unlisted until asked for: a fix or an internal change. */
+export function isQuiet(tags: readonly Tag[]): boolean {
+  return QUIET.has(groupOf(tags));
 }
 
 /** One changeset, as it appeared in one or more packages' changelogs. */
@@ -78,7 +99,7 @@ export interface ReleaseSummary {
   /** Each entry's group, packages, and tags, in entry order: enough to count and filter a release
    *  without loading it. */
   shape: { group: GroupId; packages: string[]; tags: Tag[] }[];
-  /** The picks, or when there are none the top-ranked entries outside Internal. */
+  /** The picks, or when there are none the top-ranked entries outside the quiet groups. */
   highlights: Highlight[];
   /** Whether `highlights` were picked rather than fallen back to. */
   curated: boolean;
@@ -89,7 +110,7 @@ export interface ReleaseIndexEntry extends ReleaseSummary {
   load: () => Promise<ChangelogEntry[]>;
 }
 
-/** How many entries a release without picks shows at its top, and how many outside Internal it
+/** How many entries a release without picks shows at its top, and how many outside the quiet groups it
  *  needs before it shows any: a short release is its own summary. */
 export const FALLBACK_HIGHLIGHTS = 3;
 export const FALLBACK_MIN_ENTRIES = 8;
@@ -107,7 +128,7 @@ export function compareEntries(a: ChangelogEntry, b: ChangelogEntry): number {
 
 export function summarize(release: Release): ReleaseSummary {
   const picks = release.entries.filter((e) => e.pick);
-  const shown = release.entries.filter((e) => groupOf(e.tags) !== 'internal');
+  const shown = release.entries.filter((e) => !isQuiet(e.tags));
   const chosen = picks.length
     ? picks
     : shown.length < FALLBACK_MIN_ENTRIES
@@ -128,19 +149,23 @@ export function summarize(release: Release): ReleaseSummary {
 export interface Filter {
   packages: readonly string[];
   tags: readonly Tag[];
+  /** Whether the quiet groups are listed too. Choosing tags lists them regardless. */
+  verbose: boolean;
 }
 
-export const NO_FILTER: Filter = { packages: [], tags: [] };
+export const NO_FILTER: Filter = { packages: [], tags: [], verbose: false };
 
-/** Whether an entry survives `filter`: it names any chosen package and carries any chosen tag,
- *  with an empty list passing everything. */
+/** Whether an entry survives `filter`: it names any chosen package and carries any chosen tag, with
+ *  an empty list passing everything but the quiet entries a filter without tags or `verbose` leaves out. */
 export function matches(
   entry: { readonly packages: readonly string[]; readonly tags: readonly Tag[] },
   filter: Filter,
 ): boolean {
   return (
     (filter.packages.length === 0 || entry.packages.some((p) => filter.packages.includes(p))) &&
-    (filter.tags.length === 0 || entry.tags.some((t) => filter.tags.includes(t)))
+    (filter.tags.length === 0
+      ? filter.verbose || !isQuiet(entry.tags)
+      : entry.tags.some((t) => filter.tags.includes(t)))
   );
 }
 

@@ -1,0 +1,258 @@
+{
+ "run": 132,
+ "area": "ui.components.GradientEditor",
+ "commit": "7ab5e5f6cac35fb67a4d426e8a88e2a88b4421a1",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-12-01T21:32:58.076Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7ab5e5f6cac35fb67a4d426e8a88e2a88b4421a1",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/GradientEditor/useStopSelection.ts",
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+      "packages/ui/src/components/Slider/paintGradientTrack.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+      "packages/ui/src/components/GradientEditor/useStopSelection.ts",
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/useStopSelection.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/useStopSelection.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.module.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/StopEditor.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] add or removal reports the selection twice (scour): fixed 4249060948",
+     "sha": "4249060948"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] hard stops painted as a soft ramp on the stop track (scour): fixed 4fb73254b9",
+     "sha": "4fb73254b9"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Delete mid-drag removes a stop that the release then restores (scour): fixed 7650166d06",
+     "sha": "7650166d06"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] stop dragged off the track hands the selection to the stop selected before the press (scour): fixed 30bcfbdcd7",
+     "sha": "30bcfbdcd7"
+    },
+    {
+     "id": "D11",
+     "verdict": "not a defect",
+     "line": "[D11] uncontrolled selection keeps its index when `value` changes to another gradient (scour): not a defect (my call, 5c2d6d8581): the editor can't tell another document's gradient from an undo of its own edit, and resetting would throw the selection away on every undo. I documented `key` per document, or owning `selectedStop`, on the prop, and recorded the call in `docs/unruled.md`.",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] fractional `selectedStop` crashes the stop editor (scour): fixed a6dc1f0f52",
+     "sha": "a6dc1f0f52"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] GradientEditor doesn't take `readOnly` / `readOnlyReason` (scour): fixed 2399af5d70",
+     "sha": "2399af5d70"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] linear gradient endpoints can be dropped onto each other (scour): fixed c17695a528",
+     "sha": "c17695a528"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] held overlay handles still show the grab cursor (scour): fixed 4eb3385975",
+     "sha": "4eb3385975"
+    },
+    {
+     "id": "D10",
+     "verdict": "not a defect",
+     "line": "[D10] typed position snaps to a whole percent (scour): not a defect (no longer applies): in the installed react-stately, `commit` with no `step` only clamps. The 0.01 `clampStep` for percent is used only by increment and decrement, and a test typing `12.5` committed 0.125.",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] focus and selection lost when the caller applies `onChange` late (scour): fixed 786e174361",
+     "sha": "786e174361"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour132-ui.components.GradientEditor-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4638,
+     "total": 4638
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.832261400000001,
+   "minutes": 31.529633333333333
+  },
+  {
+   "n": 2,
+   "on": "731aaf712e1abb61c9fd95fd543752d25dd40ad5",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour — a handle released at its start value ended with neither a commit nor a cancel: fixed 2d7e134e68. The edit session now tracks whether the edit sent anything to `onInput`. If it did and nothing changed, the edit ends as a cancel: `onInput` gets the starting value, then `onCancel` fires. The same gap also hit a press that previewed without moving the handle, and `MeshHandles`, and both are covered. This was a judgment call with no ruling behind it, so it is recorded in `docs/unruled.md`.",
+     "sha": "2d7e134e68"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour — read-only handles put `aria-readonly` on `role=\"button\"`: fixed 2779d3b943. This also covers `MeshHandles`, which draws through the same overlay. Both hold tests now assert `readonlyRole: false`.",
+     "sha": "2779d3b943"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour — pressing a handle never focused it: fixed 38ebd453fe. A primary press now focuses the handle unless it is held out of reach.",
+     "sha": "38ebd453fe"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour — an arrow key on one handle while another is dragged overwrote the shared edit session: fixed 038ff50d8c. The mid-drag guard now asks the overlay's session (`session.active()`), not a per-point flag.",
+     "sha": "038ff50d8c"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour132-ui.components.GradientEditor-b2",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1046,
+     "total": 1046
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.3717714000000003,
+   "minutes": 17.695216666666667
+  }
+ ]
+}

@@ -60,13 +60,13 @@ export class GlCache {
     this.vao = state.vao;
   }
 
-  useProgram(program: WebGLProgram): void {
+  useProgram(program: WebGLProgram | null): void {
     if (this.program === program) return;
     this.gl.useProgram(program);
     this.program = program;
   }
 
-  forgetProgram(program: WebGLProgram): void {
+  forgetProgram(program: WebGLProgram | null): void {
     if (this.program === program) this.program = undefined;
   }
 
@@ -215,9 +215,12 @@ export class GlCache {
     const gl = this.gl;
     if (this.activeUnit === undefined) this.activate(0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    fn();
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    this.units[this.activeUnit!] = null;
+    try {
+      fn();
+    } finally {
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      this.units[this.activeUnit!] = null;
+    }
   }
 
   /** Empty every unit holding `tex`: a texture a pass draws into must not be

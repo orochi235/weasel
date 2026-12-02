@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { conflictingConstraints } from './conflicts';
+import { solveConstraints } from './solve';
 import type { ConstraintPoint } from './points';
 import type { PathConstraint } from './types';
 
@@ -58,5 +59,29 @@ describe('conflictingConstraints', () => {
   it('names a constraint that cannot apply on its own', () => {
     const constraints: PathConstraint[] = [{ kind: 'tangent', anchor: 0 }, { kind: 'horizontal', segment: [0, 9] }];
     expect(conflictingConstraints(QUAD, constraints)).toEqual([0, 1]);
+  });
+
+  it('agrees with the solve when groups of very different sizes each hold', () => {
+    // A group spanning thousands of units beside one spanning a tenth of a unit: each solves alone.
+    const points = [
+      P(-4846.149217265728, 770.1054149168107),
+      P(3161.7085068308324, -1165.1256942027833),
+      P(-2267.542466180186, -586.2290903861772),
+      P(-2752.322120476664, 1722.1211487064702),
+      P(0.03690146309644984, 0.0028902620323422615),
+      P(-0.02336602242354584, -0.012738872534939494),
+      P(-0.002230694728079574, 0.008713705166575358),
+      P(-0.04875726536789782, 0.03664096174139574),
+    ];
+    const constraints: PathConstraint[] = [
+      { kind: 'length', segment: [3, 0], length: 7453.1174998046445 },
+      { kind: 'length', segment: [0, 2], length: 9948.601694753674 },
+      { kind: 'parallel', segments: [[0, 2], [2, 3]] },
+      { kind: 'parallel', segments: [[6, 7], [5, 6]] },
+      { kind: 'equalLength', segments: [[4, 5], [5, 4]] },
+      { kind: 'horizontal', segment: [6, 5] },
+    ];
+    expect(solveConstraints(points, constraints).converged).toBe(true);
+    expect(conflictingConstraints(points, constraints)).toEqual([]);
   });
 });

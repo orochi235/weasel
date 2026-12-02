@@ -9,6 +9,7 @@ import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
 import { mergeSampling } from '../samplingMerge';
+import { checkTextureWrite } from '../textureWrite';
 
 export interface GlBuffer extends GpuBuffer {
   readonly handle: WebGLBuffer;
@@ -31,7 +32,7 @@ export interface GlTexture extends GpuTexture {
   deleted: boolean;
   width: number;
   height: number;
-  /** Whether levels past 0 hold mipmaps of level 0's size; until they do, sampling reads level 0 alone. */
+  /** Whether levels past 0 hold mipmaps of level 0's image; until they do, sampling reads level 0 alone. */
   mipmapped: boolean;
 }
 
@@ -123,15 +124,29 @@ function wrapOf(gl: WebGL2RenderingContext, wrap: GpuSampling['wrapS']): number 
   return wrap === 'repeat' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
 }
 
+/** Set every unpack parameter an upload reads, which another user of the context may have left set. */
+function resetUnpack(gl: WebGL2RenderingContext): void {
+  gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+  gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+  gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+}
+
 function upload(gl: WebGL2RenderingContext, format: GpuTextureFormat, data: GpuTextureData): void {
+  resetUnpack(gl);
   if ('source' in data) {
     const internal = format === 'r8' ? gl.R8 : gl.RGBA;
     const texels = format === 'r8' ? gl.RED : gl.RGBA;
     const { premultiply } = data;
+    const send = (source: TexImageSource) => gl.texImage2D(gl.TEXTURE_2D, 0, internal, texels, gl.UNSIGNED_BYTE, source);
     if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     try {
-      withFlagHonoringSource(data.source, (source) =>
-        gl.texImage2D(gl.TEXTURE_2D, 0, internal, texels, gl.UNSIGNED_BYTE, source));
+      if (data.bitmapAlpha === (premultiply ? 'premultiplied' : 'straight')) send(data.source);
+      else withFlagHonoringSource(data.source, send);
     } finally {
       // Put back even on a throw: it would premultiply every later upload too.
       if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -171,32 +186,44 @@ export function createTexture(
   const handle = gl.createTexture();
   if (!handle) throw new Error('createTexture returned null');
   const texture: GlTexture = { kind: 'texture', handle, format, sampling, deleted: false, ...textureSize(data), mipmapped: false };
-  cache.withTexture(handle, () => {
-    upload(gl, format, data);
-    applySampling(gl, sampling);
-    // GL's default of 1000 leaves a mipmap filter reading levels nothing has filled, which samples black; WebGPU reads level 0.
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
-  });
+  try {
+    cache.withTexture(handle, () => {
+      upload(gl, format, data);
+      applySampling(gl, sampling);
+      // GL's default of 1000 leaves a mipmap filter reading levels nothing has filled, which samples black; WebGPU reads level 0.
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+    });
+  } catch (err) {
+    gl.deleteTexture(handle);
+    throw err;
+  }
   return texture;
+}
+
+/** Sample level 0 alone until mipmaps are generated again: a write leaves levels past 0 holding the old image. */
+function dropMips(gl: WebGL2RenderingContext, texture: GlTexture): void {
+  if (!texture.mipmapped) return;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+  texture.mipmapped = false;
 }
 
 export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
-  const resized = width !== texture.width || height !== texture.height;
   cache.withTexture(texture.handle, () => {
     upload(gl, texture.format, data);
-    if (resized && texture.mipmapped) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+    dropMips(gl, texture);
   });
   texture.width = width;
   texture.height = height;
-  if (resized) texture.mipmapped = false;
 }
 
 export function writeSubTexture(
   gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture,
   x: number, y: number, width: number, height: number, data: ArrayBufferView,
 ): void {
+  checkTextureWrite(texture, texture.format, x, y, width, height, data);
   cache.withTexture(texture.handle, () => {
+    resetUnpack(gl);
     if (texture.format === 'r8') {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RED, gl.UNSIGNED_BYTE, data);
@@ -204,6 +231,7 @@ export function writeSubTexture(
     } else {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
     }
+    dropMips(gl, texture);
   });
 }
 

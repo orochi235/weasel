@@ -28,6 +28,83 @@
    "at": "2026-11-27T00:25:17.444Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.5635966,
+   "minutes": 3.507816666666667,
+   "at": "2026-12-01T17:59:41.162Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.3042645999999998,
+   "minutes": 3.78845,
+   "at": "2026-12-01T18:03:28.947Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.0472332,
+   "minutes": 2.9732666666666665,
+   "at": "2026-12-01T18:06:27.967Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.2770616000000001,
+   "minutes": 4.113883333333334,
+   "at": "2026-12-01T18:10:35.274Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.1463474,
+   "minutes": 3.1587,
+   "at": "2026-12-01T18:13:45.271Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.2755302,
+   "minutes": 3.7222666666666666,
+   "at": "2026-12-01T18:17:29.377Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8333388,
+   "minutes": 2.7566,
+   "at": "2026-12-01T18:20:16.133Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -67,11 +144,316 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Read-only handles put aria-readonly on role=\"button\", an attribute that role does not support",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:84 (HandleOverlay), spread at :188 (DragPoint)",
+   "severity": "low",
+   "scenario": "`<GradientHandles readOnly>` or the handles inside a read-only scope → `useControlHold(props.hold ?? {})` runs with the default `readonlyRole: true`, so `hold.focus` holds `aria-readonly: true`, spread onto every `<circle role=\"button\">`. `aria-readonly` is not a supported attribute of `button` (axe `aria-allowed-attr` fails it). `useControlHold`'s own docs say it is \"left off where the role does not take it\", which is what `{ readonlyRole: false }` is for; the overlay never passes it.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "line",
+   "cause": "readonlyRole option not passed for button-role targets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An add or removal that lands calls onSelectionChange twice with the same index, once from the focus-after-commit callback and once from the track's onFocus",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:67 (useFocusAfterCommit callback) and :123 (track onFocus)",
+   "severity": "low",
+   "scenario": "click bare track to add a stop (or Delete a handle) with a caller passing `onSelectionChange`. After the commit renders, the effect calls `select(index, report)` → `onSelect(index)`, then `handleEls()[index].focus()`, which synchronously fires the track's `onFocus` → `select(index)`. That handler closes over the same render's `asked` (still the old index), so `index !== asked` passes again and `onSelect(index)` fires a second time. A controlled consumer sees two selection-change events per add/remove (two history entries, two notifications) instead of one.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/useStopSelection.ts",
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "function",
+   "cause": "early-return compares against render-stale `asked`",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Focus and selection after an add or remove are lost when the caller applies onChange after the next render",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:22 (useFocusAfterCommit effect)",
+   "severity": "low",
+   "scenario": "`committing()` forces one render and the effect settles the request on it, dropping it unless `stops.length` already equals the expected count. A caller whose store applies the commit asynchronously (a microtask, a worker, a debounced scene write) renders the old length first → request dropped. Removing the selected stop then leaves the selection on its old index, which now names a different stop (or falls back to the first), and `onSelectionChange` is never told; a stop added by a track click never gets selected or focused.",
+   "size": "function",
+   "cause": "settles on the first render after commit rather than on the first render with the expected length",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A keyboard step on one handle while another handle is being dragged overwrites the shared edit session",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:160 (DragPoint onKeyDown)",
+   "severity": "low",
+   "scenario": "drag the gradient end with the mouse while keyboard focus is on the start handle (pointer handles need not take focus) and press an arrow. The `dragging` guard is per point, so the start handle runs `session.begin()`, replacing the drag's `from` with the current value, and commits its step mid-drag. If the drag is then canceled with Escape, `session.cancel` sends `onInput` the value captured at the key step (not where the drag began) and the drag's preview is not undone; the guard's own comment names exactly this hazard but only for the dragged point.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "function",
+   "cause": "drag-in-progress flag is per point, session is per overlay",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Pressing Delete on a handle during a drag removes the stop, and releasing the drag then restores it",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:126 (track onKeyDown)",
+   "severity": "low",
+   "scenario": "press a stop handle (it takes focus), keep dragging, and press Delete. `remove` commits the shorter list immediately, but the Slider's drag buffer still holds every thumb; on release it calls `onChange` with that buffer, restoring the deleted stop (and a pending focus request is matched against the wrong length). The overlay's `DragPoint` refuses keys mid-drag for this reason; the stop track does not.",
+   "size": "function",
+   "cause": "no mid-drag guard on the Delete path",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     8
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Dragging an unselected stop off the track gives the selection to the stop that was selected before, not to the removed stop's neighbor",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:135 (onRemoveThumb → useStopSelection.afterRemoval)",
+   "severity": "low",
+   "scenario": "stops A(0), B(0.5), C(1), A selected. Press C and drag it off the track. The press focuses C, so `select(2)` queues a state update, but Slider's `beginThumbDrag` runs synchronously in the same pointerdown handler and captures that render's `props`. Its `onEnd` (useThumbDrags.ts:93) calls the `onRemoveThumb` closure from the render where `selected` was still 0 and `order` was the pre-drag order. `afterRemoval(2)` then reports `lost: false, next: 0`, and the selection lands on A. The documented rule in `afterRemoval` (\"Losing the selected stop hands the selection to the stop before it\") says it should land on B, because C was the selected stop when it was removed. The pre-drag `order` is also used, so a stop dragged across its neighbors before being dropped off picks its \"stop before\" from where it started.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/useStopSelection.ts",
+    "packages/ui/src/components/Slider/useThumbDrags.ts"
+   ],
+   "size": "function",
+   "cause": "stale closure over selection captured at drag start",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Pressing a gradient handle never focuses it, so arrow keys after a drag move a different point",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:142 (DragPoint, useHandleDrag onStart)",
+   "severity": "low",
+   "scenario": "tab to \"Gradient start\", then press and drag \"Gradient end\" with the mouse, release, and press ArrowRight to nudge it. `useHandleDrag` calls `preventDefault()` on pointerdown (routing handleDrag.ts:177), which suppresses the focus the press would give the circle. DragPoint never calls `focus()` itself, so focus stays on \"Gradient start\" and the nudge moves that point instead. Slider handles the same case by focusing the thumb explicitly (useSliderPointer.ts:35-37, \"preventDefault below suppresses the focus the press would otherwise give the thumb\").",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "line",
+   "cause": "press does not focus its handle after preventDefault",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Typing a stop position snaps it to a whole percent, though the field displays and the track sets tenths",
+   "where": "packages/ui/src/components/GradientEditor/StopEditor.tsx:36 (StopEditor, position NumberField)",
+   "severity": "medium",
+   "scenario": "The position field uses `style: 'percent'` and passes no `step`. React Aria's number field state falls back to a clamp step of 0.01 for percent and snaps every typed value to it on commit (`snapValueToStep`). Type `12.5%` and the stop moves to 0.13, not 0.125. Type `33.3%` and it moves to 0.33. The field formats one decimal (`maximumFractionDigits: 1`, and the CSS comment says it holds `33.3%`), and the track drags in 0.005 steps, so a 12.5% stop dragged into place reads `12.5%`, but you can't type that value back. It should accept tenths of a percent.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/StopEditor.tsx"
+   ],
+   "size": "line",
+   "cause": "no `step` on a percent NumberField",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An uncontrolled editor keeps the old selected stop index when `value` changes to a different gradient",
+   "where": "packages/ui/src/components/GradientEditor/useStopSelection.ts:29 (useStopSelection)",
+   "severity": "low",
+   "scenario": "An inspector keeps one `<GradientEditor>` mounted and swaps `value` when the user selects another node. `own` is seeded once by `useState(order[0])`. If stop 3 was selected on node A, node B's editor opens on node B's stop 3 (any stop, possibly mid-ramp), not on the first stop along the gradient as the doc says (\"It starts on the first stop along the gradient\"). Only an out-of-range index falls back to `order[0]`.",
+   "size": "function",
+   "cause": "selection state not reset when the stop list is replaced",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "GradientEditor does not accept `readOnly` / `readOnlyReason`, which the kit's hold contract requires of a value control's container",
+   "where": "packages/ui/src/components/GradientEditor/GradientEditor.tsx:21 (GradientEditorProps extends DisableableProps)",
+   "severity": "medium",
+   "scenario": "`ReadOnlyProps` is documented as \"What every kit component that is or holds a value control takes\", and `GradientHandles` beside it takes the full `HoldProps`. GradientEditor extends only `DisableableProps` and reads `useReadOnly()` with no own props. So `<GradientEditor readOnly … />` is a type error, and a spread from a held `{...holdProps}` silently drops `readOnly`. The only way to make it read-only is to wrap it in a `<ReadOnly>` scope.",
+   "size": "function",
+   "cause": "props interface extends DisableableProps instead of HoldProps",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "claude": [
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Hard stops (two stops at the same position) paint as a soft ramp on the stop track instead of a hard edge",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:104 (GradientStops, paintTrack)",
+   "severity": "low",
+   "scenario": "a gradient with a hard edge, i.e. two stops at one offset (`{0.5, red}, {0.5, blue}`), a common stripe pattern. The track is painted from 32 evenly spaced samples (64 off sRGB) that CSS lerps between, so the jump from red to blue is drawn as a ~3% wide ramp, and a stop that is not on a sample grid point (e.g. 0.3) loses its corner. The ramp under the handles does not show the gradient being edited. Should: sample at the stop offsets as well (both sides of a coincident pair), or in sRGB hand the stops to CSS directly.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/Slider/paintGradientTrack.tsx"
+   ],
+   "size": "function",
+   "cause": "even sampling ignores stop offsets",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Linear gradient handles can be dropped onto each other, giving a zero-length gradient, while radial enforces a minimum separation",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:82 (renderForKind, linear DragPoints)",
+   "severity": "low",
+   "scenario": "With an identity `toScreen` (as in the stories), drag \"Gradient end\" onto \"Gradient start\". Pointer coordinates are whole pixels, so `to` can equal `from` exactly, and it is committed. A zero-length linear gradient has no direction: canvas paints it as a flat color, and `withGradientKind` reads radius 0 / angle 0 from it. The radial radius handle in the same file clamps to a one-pixel `floor` for exactly this degenerate case, so the two kinds settle \"may the geometry collapse\" in opposite ways.",
+   "size": "line",
+   "cause": "no minimum segment length on the linear endpoints",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Handles in a held (disabled or read-only) overlay still show the grab cursor and accept the press",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.module.css:21 (.handle)",
+   "severity": "low",
+   "scenario": "Render `<GradientHandles readOnly>` (or inside a Disabled scope). `HandleOverlay` sets `data-held` on the svg, but no rule reads it. `.handle` keeps `cursor: grab` / `:active { cursor: grabbing }` and `pointer-events: auto`, so hovering or dragging a handle that moves nothing looks live, and the press is swallowed instead of passing through to the canvas. Under `[data-held]` the handle should drop the grab cursors.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.module.css"
+   ],
+   "size": "line",
+   "cause": "data-held has no stylesheet rule",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
     ]
    }
   }

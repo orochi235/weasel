@@ -177,6 +177,8 @@
   width: 10px;
   height: 10px;
   flex: 0 0 auto;
+  /* Set by a list holding icons, whose rows have no gap of their own. */
+  margin-inline-end: var(--_mark-gap, 0);
   opacity: 0;
 }
 

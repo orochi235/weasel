@@ -52,3 +52,43 @@
 .optionIcon > svg {
   display: block;
 }
+
+/* A list holding any icon is a table: a column for the selection mark, one for icons, and one for labels, every row
+   start-aligned in them. */
+.list:has(.optionIcon) {
+  --_mark-gap: var(--wzl-space-4);
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-content: start;
+}
+
+.list:has(.optionIcon) > *,
+.list:has(.optionIcon) [role='group'] > * {
+  grid-column: 1 / -1;
+}
+
+.list:has(.optionIcon) :is(.option, [role='group'], .optionBody, .optionLine) {
+  display: grid;
+  grid-template-columns: subgrid;
+  column-gap: 0;
+}
+
+.list:has(.optionIcon) :is(.optionBody, .optionLine) {
+  grid-column: 2 / -1;
+  align-items: center;
+}
+
+.list:has(.optionIcon) .optionBody > .optionLine {
+  grid-column: 1 / -1;
+}
+
+.list:has(.optionIcon) :is(.optionText, .note) {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.list:has(.optionIcon) .optionText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -146,6 +146,24 @@ describe('solveConstraints', () => {
     expect(r.converged).toBe(true);
     expect(r.unsatisfied).toEqual([1]);
   });
+
+  it('judges what holds at a looser tolerance the caller gives', () => {
+    const r = solveConstraints([P(0, 0), P(100, 0.5)], [{ kind: 'horizontal', segment: [0, 1] }], { tolerance: 1 });
+    expect(r.iterations).toBe(0);
+    expect(r.converged).toBe(true);
+    expect(r.unsatisfied).toEqual([]);
+  });
+
+  it('reads a one-shot skip once, so a held solve still leaves its constraints out', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [0, 1] },
+    ];
+    const r = solveConstraints([P(0, 0), P(100, 10)], constraints, { skip: new Map([[1, true]]).keys(), held: [0] });
+    expect(r.converged).toBe(true);
+    expect(r.unsatisfied).toEqual([1]);
+    expect(r.points[0]).toEqual(P(0, 0));
+  });
 });
 
 describe('tangent constraints', () => {

@@ -9,7 +9,7 @@ import { containerShape } from './containers/layouts';
 import { stackedLanes } from './containers/laneStack';
 import { regionSpecs } from './containers/regionSpecs';
 import { bodyBox } from './containers/trait';
-import { EMPTY_CONTAINER, fittedInset, laneSizes, type ContainerLayout, type DataRegion, type DataRegions } from './dataContainers';
+import { EMPTY_CONTAINER, fittedInset, poolBoxFor, type ContainerLayout, type DataRegion, type DataRegions } from './dataContainers';
 import type { DiagramSpec } from './dataTypes';
 import { ownNodeStyle } from './dataColors';
 import { dataRegionStyle } from './dataStyles';
@@ -77,12 +77,14 @@ export function placeContainers(
       seated.set(r.id, EMPTY_CONTAINER);
       continue;
     }
-    out.set(r.id, box);
-    if (r.role !== 'pool') continue;
+    if (r.role !== 'pool') {
+      out.set(r.id, box);
+      continue;
+    }
     const lanes = r.direct.map((id) => byId.get(id)!);
-    const along = r.axis === 'y' ? box.height : box.width;
-    const sizes = laneSizes(lanes, r.box === undefined ? undefined : along);
-    const stacked = stackedLanes(r.axis, box, containerShape('pool', r.axis).header, lanes.map((l, i) => ({ id: l.id, size: sizes[i]! })));
+    const pool = poolBoxFor(r, lanes, box);
+    out.set(r.id, pool.box);
+    const stacked = stackedLanes(r.axis, pool.box, containerShape('pool', r.axis).header, lanes.map((l, i) => ({ id: l.id, size: pool.sizes[i]! })));
     for (const [id, pose] of stacked) out.set(id, pose);
   }
   const seatOf = (id: string): DataRegion | undefined => {

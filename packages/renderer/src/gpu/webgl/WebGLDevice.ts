@@ -6,6 +6,7 @@ import type {
   GpuProgram, GpuProgramOptions, GpuProgramSource, GpuRect, GpuSampling, GpuTarget, GpuTargetDesc, GpuTexture,
   GpuTextureData, GpuTextureFormat,
 } from '../types';
+import { warnOnce } from '../../warnOnce';
 import { GlCache } from './glCache';
 import { GlProgram, type GlProgramHost } from './GlProgram';
 import * as res from './glResources';
@@ -22,17 +23,14 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   private renderers = 0;
 
   readonly limits: GpuLimits;
-  readonly completionStatus: number | null;
-  readonly compilesInBackground: boolean;
+  private parallel: number | null;
 
   constructor(readonly gl: WebGL2RenderingContext) {
     this.cache = new GlCache(gl);
-    // A stub that cannot answer compiles in the foreground.
-    const parallel = typeof gl.getExtension === 'function'
-      ? gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null
-      : null;
-    this.completionStatus = typeof parallel?.COMPLETION_STATUS_KHR === 'number' ? parallel.COMPLETION_STATUS_KHR : null;
-    this.compilesInBackground = this.completionStatus !== null;
+    this.parallel = completionStatusOf(gl);
+    // A restored context keeps this object but has every extension disabled again.
+    const canvas = gl.canvas as Partial<EventTarget> | undefined;
+    canvas?.addEventListener?.('webglcontextrestored', () => { this.parallel = completionStatusOf(gl); });
     this.limits = {
       get maxTextureSize(): number | undefined {
         const reported: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -52,6 +50,14 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         return attrs ? attrs.stencil : undefined;
       },
     };
+  }
+
+  get completionStatus(): number | null {
+    return this.parallel;
+  }
+
+  get compilesInBackground(): boolean {
+    return this.parallel !== null;
   }
 
   isContextLost(): boolean {
@@ -80,15 +86,6 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     gl.clearStencil(0);
     gl.colorMask(true, true, true, true);
     gl.bindVertexArray(null);
-    // Every upload reads its texels under the unpack state, which another user of the context may leave set.
-    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
     this.cache.assume({ blend: PREMULTIPLIED, colorMask: true, vao: null });
   }
 
@@ -269,11 +266,26 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   readonly readCanvasSync = (rect: GpuRect): Uint8Array => {
     const gl = this.gl;
+    // A stub that cannot answer is taken to preserve its buffer.
+    if (typeof gl.getContextAttributes === 'function' && gl.getContextAttributes()?.preserveDrawingBuffer === false) {
+      warnOnce('webgl-read-unpreserved', 'weasel: this WebGL context was made without `preserveDrawingBuffer`, so reading '
+        + 'the canvas once the browser has shown the frame answers transparent black; make it with '
+        + '`CANVAS_CONTEXT_ATTRIBUTES` from `@weasel-js/core`.');
+    }
     const bytes = new Uint8Array(rect.width * rect.height * 4);
     this.cache.bindFramebuffer(null);
     readRgba(gl, rect, bytes);
     return bytes;
   };
+}
+
+/** `KHR_parallel_shader_compile`'s `COMPLETION_STATUS_KHR`, enabling the extension, or `null` where `gl` lacks it. */
+function completionStatusOf(gl: WebGL2RenderingContext): number | null {
+  // A stub that cannot answer compiles in the foreground.
+  const parallel = typeof gl.getExtension === 'function'
+    ? gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null
+    : null;
+  return typeof parallel?.COMPLETION_STATUS_KHR === 'number' ? parallel.COMPLETION_STATUS_KHR : null;
 }
 
 /** The one device over `gl`: renderers sharing a context share what it

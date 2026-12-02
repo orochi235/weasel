@@ -1,8 +1,8 @@
 import { useLastOperation, useLastOperationStore } from '@weasel-js/routing/react';
 import type { LastOperationStore } from '@weasel-js/routing';
 import { nestPrefValues } from '@weasel-js/prefs';
-import { Button, CLOSE_BUTTON_PROPS } from '../Button';
-import { PrefsForm } from '../Prefs/PrefsForm';
+import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
+import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 import s from './LastOperationPanel.module.css';
 
 /** Props for {@link LastOperationPanel}. */

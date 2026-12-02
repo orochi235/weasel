@@ -3,8 +3,8 @@
  *  the next call runs. */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
-import { layoutRuns, type LaidOutRuns } from './layoutRuns';
-import { breakLines } from './layoutLines';
+import { layoutRuns, _layoutScratchForTests, type LaidOutRuns } from './layoutRuns';
+import { breakLines, LAYOUT_SCRATCH_MAX } from './layoutLines';
 import { measureRuns } from './layoutEntries';
 import type { LayoutRunsOptions } from './layoutOpts';
 import { layoutAndPaint } from './testing/layoutAndPaint';
@@ -33,6 +33,13 @@ function read(laid: LaidOutRuns) {
 }
 
 describe('layout pools', () => {
+  it('keeps no entries of a text longer than the scratch bound once it is laid out', () => {
+    const laid = layoutRuns([RUN_PLAIN('AB '.repeat(LAYOUT_SCRATCH_MAX / 2))], { ...WRAPPED, maxWidth: 1e4 });
+    expect(laid.lines.length).toBeGreaterThan(1);
+    expect(_layoutScratchForTests()).toEqual({ entries: 0, cps: 0 });
+  });
+
+
   it('lays a text out the same before and after a longer one', () => {
     const text = 'AB BA\tAB AB BBA A\nAB';
     const first = read(layoutRuns([RUN_PLAIN(text)], WRAPPED));

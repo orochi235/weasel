@@ -71,6 +71,12 @@ export function diagramViewBounds(specs: readonly { id?: string; kind: string; p
   return b === null ? undefined : growRect(b, padding);
 }
 
+type Node = { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null };
+
+/** `current()`'s nodes, which are already at world poses: a `parent` left on would fold the
+ *  container's pose in again. */
+export const worldNodesOf = (current: () => readonly Node[]): Node[] => current().map((n) => ({ ...n, parent: null }));
+
 const IDENTITY: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const sameView = (a: View, b: View) =>
   a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
@@ -85,8 +91,9 @@ function inView(inner: Bounds, view: View, size: { width: number; height: number
 export interface DiagramFitting {
   /** The fit the canvas opens on, before anything replaces it. */
   defaultView: View | undefined;
-  /** Fit the diagram as it now stands, if the view is still the last fit. */
-  settle: () => void;
+  /** Fit the diagram as it now stands, if the view is still the last fit, kept inside `bounds` when
+   *  given rather than the fit's own. */
+  settle: (bounds?: Bounds) => void;
   /** Fit the diagram as it now stands, whatever the view is. */
   fitNow: () => void;
 }
@@ -145,24 +152,51 @@ export function useDiagramFit(args: {
   }, [specs, canvasRef, opts]);
 
   return useMemo(() => {
-    const now = () => {
+    const now = (bounds?: Bounds) => {
       const { size: box, fit: f, extra: more, current } = opts.current;
-      // Already world: a `parent` left on would fold the container's pose in again.
-      return fitDiagram(current().map((n) => ({ ...n, parent: null })), box, f, more);
+      return fitDiagram(worldNodesOf(current), box, bounds === undefined ? f : { ...f, bounds }, more);
     };
     return {
       defaultView,
-      settle: () => {
-        if (opts.current.controlled) return;
-        setLater({ view: now(), over: opts.current.defaultView });
+      settle: (bounds?: Bounds) => {
+        if (opts.current.controlled || opts.current.unsized) return;
+        setLater({ view: now(bounds), over: opts.current.defaultView });
       },
       fitNow: () => {
         const canvas = canvasRef.current;
+        // Unmeasured, the opening fit lands once the box is.
+        if (canvas === null || opts.current.unsized) return;
         const view = now();
-        if (canvas === null || view === undefined) return;
+        if (view === undefined) return;
         fitted.current = view;
         canvas.setView(view);
       },
     };
   }, [defaultView, canvasRef, opts]);
+}
+
+/** The world rect a `bounded` view stays inside: the specs' {@link diagramViewBounds}, taking in
+ *  where a settled layout run left the nodes until the specs or the bounds change.
+ *  `settleBounds` takes in where the nodes stand now and returns the result, for the settle fit. */
+export function useDiagramViewBounds(
+  bounded: boolean,
+  specs: readonly Node[],
+  current: () => readonly Node[],
+  padding: number,
+  extra: Bounds | undefined,
+): { viewBounds: Bounds | undefined; settleBounds: () => Bounds | undefined } {
+  const specBounds = useMemo(
+    () => (bounded ? diagramViewBounds(specs, padding, extra) : undefined),
+    [bounded, specs, padding, extra],
+  );
+  const [settled, setSettled] = useState<{ over: Bounds; bounds: Bounds } | null>(null);
+  const viewBounds = settled !== null && settled.over === specBounds ? settled.bounds : specBounds;
+  const settleBounds = (): Bounds | undefined => {
+    if (specBounds === undefined) return undefined;
+    const live = diagramViewBounds(worldNodesOf(current), padding, extra);
+    const bounds = live === undefined ? specBounds : unionRects([specBounds, live]) ?? specBounds;
+    setSettled({ over: specBounds, bounds });
+    return bounds;
+  };
+  return { viewBounds, settleBounds };
 }

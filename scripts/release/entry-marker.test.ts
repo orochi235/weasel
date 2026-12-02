@@ -39,11 +39,14 @@ describe('setMarker', () => {
 describe('groupOf', () => {
   it.each([
     [['fix', 'breaking'], 'breaking'],
-    [['api', 'deprecates'], 'new'],
+    [['api', 'deprecates'], 'changed'],
     [['behavior'], 'changed'],
-    [['perf', 'fix'], 'perf'],
+    [['perf', 'fix'], 'fix'],
+    [['api', 'fix'], 'fix'],
+    [['new', 'fix'], 'new'],
+    [['deprecates', 'fix'], 'changed'],
     [['fix', 'visual'], 'fix'],
-    [['visual'], 'fix'],
+    [['visual'], 'changed'],
     [['internal'], 'internal'],
   ] as const)('%j → %s', (tags, group) => {
     expect(groupOf(tags)).toBe(group);

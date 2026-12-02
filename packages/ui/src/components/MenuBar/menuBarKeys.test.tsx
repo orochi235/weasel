@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import {
   ActionsProvider,
   ActiveToolContextProvider,
@@ -77,7 +77,7 @@ function setup({ accessChord, schema = SCHEMA }: { accessChord?: MenuAccessChord
       </ActionsProvider>
     </DepRegistryProvider>,
   );
-  return { file: screen.getByRole('menuitem', { name: 'File' }) };
+  return { file: screen.queryByRole('menuitem', { name: 'File' })! };
 }
 
 const rowNames = () => screen.getAllByRole('menuitem').filter((el) => el.closest('[role="menu"]')).map((el) => el.textContent);
@@ -85,11 +85,56 @@ const rowNames = () => screen.getAllByRole('menuitem').filter((el) => el.closest
 const altF = { key: 'ƒ', code: 'KeyF', altKey: true };
 const altE = { key: '´', code: 'KeyE', altKey: true };
 
+/** Two panes, each with its own bar and a field. */
+function setupTwo() {
+  render(
+    <DepRegistryProvider>
+      <ActionsProvider>
+        <ActiveToolContextProvider>
+          <RegisterActions actions={ACTIONS} />
+          <section aria-label="Left"><MenuBar schema={SCHEMA} label="Left bar" /><input aria-label="Left field" /></section>
+          <section aria-label="Right"><MenuBar schema={SCHEMA} label="Right bar" /><input aria-label="Right field" /></section>
+        </ActiveToolContextProvider>
+      </ActionsProvider>
+    </DepRegistryProvider>,
+  );
+  const fileIn = (bar: string) => within(screen.getByRole('menubar', { name: bar })).getByRole('menuitem', { name: 'File' });
+  return { left: fileIn('Left bar'), right: fileIn('Right bar') };
+}
+
 describe('MenuBar keys', () => {
   it('focuses the first title on F10', () => {
     const { file } = setup();
     fireEvent.keyDown(window, { key: 'F10', code: 'F10' });
     expect(document.activeElement).toBe(file);
+  });
+
+  it('focuses the bar on F10 from a text field', () => {
+    const { file } = setup();
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    act(() => input.focus());
+    fireEvent.keyDown(input, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(file);
+  });
+
+  it('focuses only the bar nearest focus on F10 when two are mounted', () => {
+    const { left, right } = setupTwo();
+    const rightField = screen.getByRole('textbox', { name: 'Right field' });
+    act(() => rightField.focus());
+    fireEvent.keyDown(rightField, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(right);
+    fireEvent.keyDown(right, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(right);
+    act(() => { (document.activeElement as HTMLElement).blur(); });
+    fireEvent.keyDown(window, { key: 'F10', code: 'F10' });
+    expect(document.activeElement).toBe(left);
+  });
+
+  it('leaves F10 to the app and the browser while the bar has no title', () => {
+    setup({ schema: pref.group('', { on: pref.boolean('On', false) }) });
+    const event = createEvent.keyDown(window, { key: 'F10', code: 'F10' });
+    fireEvent(window, event);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it('opens a title’s menu on Alt and its access letter with focus in the bar, first row highlighted', () => {
@@ -174,6 +219,27 @@ describe('MenuBar keys', () => {
     fireEvent.keyDown(edit, altF);
     expect(screen.queryByRole('menu')).toBeNull();
     expect(ran).toEqual(['app.find']);
+  });
+
+  it('opens the title whose letter a press types, not the one under that physical key on QWERTY', () => {
+    const schema = pref.group('', {
+      a: { ...pref.group('Arrange', { new: pref.action('file.new') }, { as: 'menu' }), access: 'a' },
+      q: { ...pref.group('Query', { open: pref.action('file.open') }, { as: 'menu' }), access: 'q' },
+    });
+    setup({ schema });
+    const arrange = screen.getByRole('menuitem', { name: 'Arrange' });
+    act(() => arrange.focus());
+    // AZERTY: the key typing `q` sits where QWERTY has A.
+    fireEvent.keyDown(arrange, { key: 'q', code: 'KeyA', altKey: true });
+    expect(rowNames()).toEqual(['Open']);
+  });
+
+  it('opens nothing for a letter that a press’s physical key bears on QWERTY but that it does not type', () => {
+    const { file } = setup();
+    act(() => file.focus());
+    // Dvorak: the QWERTY F key types `u`.
+    fireEvent.keyDown(file, { key: 'u', code: 'KeyF', altKey: true });
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('leaves the access chord to a focused text input', () => {

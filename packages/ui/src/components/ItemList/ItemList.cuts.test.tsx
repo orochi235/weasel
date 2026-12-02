@@ -101,6 +101,14 @@ describe('ItemList cuts', () => {
     expect(bar.textContent).toBe('Group 2');
   });
 
+  it('marks a cut busy through cutBusy, with a spinner beside its label', () => {
+    render(<Cut cutLabel={(g) => `Group ${g.index + 1}`} cutBusy={(g) => g.index === 2} />);
+    const busy = screen.getByRole('separator', { name: 'Group 3' });
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    expect(busy.querySelector('svg circle')).not.toBeNull();
+    expect(screen.getByRole('separator', { name: 'Group 2' })).not.toHaveAttribute('aria-busy');
+  });
+
   it('heads each group through renderGroup', () => {
     render(<Cut renderGroup={(g) => `#${g.index}:${g.ids.length}`} />);
     expect(order(screen.getByRole('listbox'))).toBe('#0:2AB|#1:2CD|#2:2EF');

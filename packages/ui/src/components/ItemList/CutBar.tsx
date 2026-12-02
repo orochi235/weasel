@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { DragGrip } from '../DragGrip';
+import { Spinner } from '../Spinner';
 import { CUT_SLOT_ATTR } from './cutDrag';
 import s from './CutBar.module.css';
 
@@ -35,6 +36,8 @@ export interface CutBarProps {
   axis: 'x' | 'y';
   /** Drawn over the line, and the bar's name. */
   label?: string | undefined;
+  /** A change to it is under way: a spinner beside the label, and `aria-busy`. */
+  busy?: boolean | undefined;
   /** The cuts can be edited: the bar has a grip. */
   editable: boolean;
   /** In the tab order. */
@@ -52,7 +55,7 @@ export interface CutBarProps {
  * A cut between two groups of a list's rows: a thin row of its own with a grip, `role="separator"`, whose value is
  * the gap it sits in. It is dragged by the list's `list.cut.move`, which finds it by its slot.
  */
-export function CutBar({ slot, range, axis, label, editable, reachable, movable, dragging, held, onKey, barRef }: CutBarProps): ReactNode {
+export function CutBar({ slot, range, axis, label, busy, editable, reachable, movable, dragging, held, onKey, barRef }: CutBarProps): ReactNode {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!movable) return;
     const key = cutKeyOf(e, range, axis, inlineDirection(e.currentTarget));
@@ -69,6 +72,7 @@ export function CutBar({ slot, range, axis, label, editable, reachable, movable,
       aria-orientation={axis === 'y' ? 'horizontal' : 'vertical'}
       {...(editable ? { 'aria-valuenow': range.gap, 'aria-valuemin': range.min, 'aria-valuemax': range.max } : {})}
       aria-label={label ?? 'Cut'}
+      aria-busy={busy || undefined}
       tabIndex={editable ? (reachable ? 0 : -1) : undefined}
       onKeyDown={onKeyDown}
       data-axis={axis}
@@ -80,7 +84,8 @@ export function CutBar({ slot, range, axis, label, editable, reachable, movable,
       {editable ? <DragGrip size={10} className={s.grip} /> : null}
       <span className={s.line} />
       {label ? <span className={s.label}>{label}</span> : null}
-      {label ? <span className={s.line} /> : null}
+      {busy ? <Spinner size={10} className={s.spinner} /> : null}
+      {label || busy ? <span className={s.line} /> : null}
     </div>
   );
 }

@@ -20,6 +20,9 @@ const UNRELEASED = 'Unreleased';
 /** How many entries a release that opens itself may hold before it waits to be asked for them. */
 const DEFER_OVER = 100;
 
+/** How many fixes or internal changes are listed outright; more wait behind a fold, to be mounted once opened. */
+const FOLD_OVER = 100;
+
 /** Entries already fetched, so a release opened twice renders at once the second time. */
 const loaded = new WeakMap<ReleaseIndexEntry, ChangelogEntry[]>();
 
@@ -87,8 +90,10 @@ export function ReleaseSection({
   const [heldUnder, setHeldUnder] = useState(held ? filter : null);
   const holding = heldUnder === filter;
   const full = loaded.has(release) || (!holding && (asked || filtered));
+  const counts = countGroups(release.shape, filter);
+  const quietOnly = counts.length === 0 && release.shape.length > 0;
   const ref = useRef<HTMLDetailsElement>(null);
-  const entries = useEntries(release, open && full);
+  const entries = useEntries(release, open && full && !quietOnly);
 
   const [wasLead, setWasLead] = useState(lead);
   if (lead !== wasLead) {
@@ -102,8 +107,8 @@ export function ReleaseSection({
     if (scrollTo) ref.current?.scrollIntoView({ block: 'start' });
   }, [scrollTo]);
 
-  const counts = countGroups(release.shape, filter);
-  const highlights = release.highlights.filter((h) => matches(h, filter));
+  // A picked fix is a highlight though its group is not listed.
+  const highlights = release.highlights.filter((h) => matches(h, { ...filter, verbose: true }));
 
   return (
     <details
@@ -138,12 +143,14 @@ export function ReleaseSection({
               </ul>
             </div>
           ) : null}
-          {!full ? (
+          {quietOnly ? (
+            <p className="ckd-release-matched">{QUIET_ONLY}.</p>
+          ) : !full ? (
             <Button className="ckd-release-show-all" onClick={() => {
               setAsked(true);
               setHeldUnder(null);
             }}>
-              Show all {countOf(counts)} {countOf(counts) === 1 ? 'change' : 'changes'}
+              Show {countOf(counts)} {countOf(counts) === 1 ? 'change' : 'changes'}
             </Button>
           ) : entries ? (
             <Groups entries={entries} filter={filter} onTogglePackage={onTogglePackage} onToggleTag={onToggleTag} />
@@ -156,12 +163,14 @@ export function ReleaseSection({
   );
 }
 
-/** The release's total, with its per-group breakdown on a smaller line below. */
+const QUIET_ONLY = 'Fixes and internal changes only';
+
 const countOf = (counts: readonly { count: number }[]): number => counts.reduce((sum, g) => sum + g.count, 0);
 
+/** The release's total, with its per-group breakdown on a smaller line below. */
 function ReleaseCount({ counts }: { counts: readonly { id: string; label: string; count: number }[] }) {
   const total = countOf(counts);
-  if (total === 0) return null;
+  if (total === 0) return <span className="ckd-release-count">{QUIET_ONLY}</span>;
   return (
     <span className={`ckd-release-count ${num.numeric}`}>
       <span className="ckd-release-total">
@@ -208,7 +217,7 @@ function Groups({
             ))}
           </ul>
         );
-        return group.folded && fold ? (
+        return group.quiet && fold && members.length > FOLD_OVER ? (
           <FoldedGroup key={group.id} label={group.label} count={members.length}>
             {list}
           </FoldedGroup>
@@ -223,7 +232,7 @@ function Groups({
   );
 }
 
-/** Fixes and internal changes: counted, and mounted only once opened. */
+/** A long list of fixes or internal changes: counted, and mounted only once opened. */
 function FoldedGroup({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (

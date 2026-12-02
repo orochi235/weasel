@@ -42,6 +42,11 @@ export function withIcon(icon: ReactNode, label: ReactNode): ReactNode {
   );
 }
 
+/** A row's icon and label, each in a box of its own: the cells a list holding icons lines up in two columns. */
+export function optionCells(icon: ReactNode, label: ReactNode): ReactNode {
+  return withIcon(icon, <span className={listbox.optionText}>{label}</span>);
+}
+
 /** The labels a `width='fit'` control sizes itself against, hidden in a `className` box its stylesheet places. */
 export function FitSizer({ className, placeholder, options, children, section }: {
   className: string;

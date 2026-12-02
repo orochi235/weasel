@@ -54,6 +54,15 @@ describe('layoutRuns — justify', () => {
     expect(lineXs(out)[0]).toEqual([1, 1 + 23 + 15.5, 1 + 2 * (23 + 15.5)]);
   });
 
+  it('spreads a no-break space as it does a space', () => {
+    const natural = layoutAndPaint([RUN('A A\u00a0A B')], { ...OPTS, align: 'left' }).lines[0].cells;
+    const out = layoutAndPaint([RUN('A A\u00a0A B')], OPTS);
+    const grew = (k: number): number => out.lines[0].cells[k].advance - natural[k].advance;
+    expect(grew(1)).toBeGreaterThan(0);
+    expect(grew(3)).toBeCloseTo(grew(1));
+    expect(out.bounds.width).toBeCloseTo(100);
+  });
+
   it('gives no slack to a space that hangs behind a trailing tab', () => {
     // ' \t' closes the first line and hangs; only the space between the words is a gap.
     const out = layoutAndPaint([RUN('AB AB \tAB')], OPTS);

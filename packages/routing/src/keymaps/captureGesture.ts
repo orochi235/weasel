@@ -1,4 +1,5 @@
-import { isApplePlatform } from '@weasel-js/gestures';
+import { chordKey, isApplePlatform, type ChordSource, type EventModifiers } from '@weasel-js/gestures';
+import { typedWithAltGraph } from '../interactions/keyHelpers';
 import { capturePointer, guardRelease, type CaptureThresholds, type PointerCapture } from './capturePointer';
 import { specOf, take, type CaptureKind, type CapturedSpec } from './captureSpec';
 
@@ -26,6 +27,16 @@ export interface CaptureGestureOptions extends CaptureThresholds {
 const DEFAULT_KINDS: readonly CaptureKind[] = ['key', 'click', 'doubleClick', 'drag', 'contextMenu'];
 const POINTER_KINDS: readonly CaptureKind[] = ['click', 'doubleClick', 'drag', 'contextMenu'];
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
+// What a keystroke reports when it typed no key of its own yet: a dead key's accent, or an IME's composition.
+const NO_KEY: ReadonlySet<string> = new Set(['Dead', 'Process', 'Unidentified']);
+
+/** A keystroke as the dispatcher matches it: AltGr's Ctrl and Alt are part of the character it typed. */
+function chordOf(k: KeyboardEvent): ChordSource & EventModifiers {
+  const { key, code, metaKey, shiftKey } = k;
+  return typedWithAltGraph(k)
+    ? { key, code, metaKey, shiftKey, altKey: false, ctrlKey: false }
+    : { key, code, metaKey, shiftKey, altKey: k.altKey, ctrlKey: k.ctrlKey };
+}
 
 /**
  * The next input on `target` of one of `opts.kinds`, as a gesture spec, for a
@@ -33,9 +44,12 @@ const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', '
  * press is told a click or a drag by the dispatcher's own recognizer, at its
  * drag threshold, and a middle or secondary drag keeps its `button`; a click
  * is held back for a double click only when both are asked for, and a key
- * pressed meanwhile settles on it. A bare modifier key is waited past. Escape,
- * or an abort, resolves `null`. What it takes is `preventDefault`ed and
- * stopped, the click a browser follows a press with included, and the rest of
+ * pressed meanwhile, Escape included, settles on it. A bare modifier key, a
+ * dead key, a key an IME is composing, and the autorepeat of a key held from
+ * before are waited past. A key is captured as the dispatcher matches a chord
+ * (`chordKey`), less the Ctrl and Alt of a character AltGr typed. Escape, or
+ * an abort, resolves `null`. What it takes is `preventDefault`ed and stopped,
+ * the click a browser follows a press with included, and the rest of
  * a press still held when it settles, so nothing else acts on it. The pointer
  * is left alone when no pointer kind is asked for, and keys other than Escape
  * when no key kind is.
@@ -70,13 +84,18 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
     opts.signal?.addEventListener('abort', onAbort);
     listen('keydown', (e) => {
       const k = e as KeyboardEvent;
-      if (MODIFIER_KEYS.has(k.key)) return;
-      const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
+      if (k.isComposing || k.key === 'Process') return;
+      // An autorepeat continues a press made before the capture began; taken, so it repeats nothing on the page.
+      if (k.repeat) { if (keyKind) take(k); return; }
+      const chord = chordOf(k);
+      const typed = chordKey(chord);
+      if (MODIFIER_KEYS.has(k.key) || NO_KEY.has(typed)) return;
       // A click waiting out the double-click window came first; the key is not the capture's.
-      if (!escape && capture?.flush()) return;
+      if (capture?.flush()) return;
+      const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
       if (!escape && !keyKind) return;
       take(k);
-      done(escape || !keyKind ? null : { ...specOf(keyKind, k, apple), key: k.key });
+      done(escape || !keyKind ? null : { ...specOf(keyKind, chord, apple), key: typed });
     });
     if (pointer) capture = capturePointer(target, kinds, apple, opts, listen, done);
   });

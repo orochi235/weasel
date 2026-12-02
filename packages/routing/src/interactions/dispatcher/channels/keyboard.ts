@@ -1,7 +1,6 @@
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
-import { codeLetter, isElement } from '@weasel-js/gestures';
-import { isOneChar } from '@weasel-js/registry';
-import { focusedControlOwnsKey, isEditableTarget } from '../../keyHelpers';
+import { isElement } from '@weasel-js/gestures';
+import { focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { noteRefusal } from '../../actions/refusal';
 import type { DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
@@ -11,19 +10,6 @@ import { passOn, type TakeKey } from './keyPeers';
 import { inModalOver } from './modal';
 import { keysDown, physicalKey } from './keysDown';
 import { followPointer, stillHeld } from './overKeys';
-
-/**
- * True when AltGr typed the character `e` reports. A layout that types `[` with
- * AltGr reports Ctrl and Alt held with it, which are part of the keystroke
- * rather than a chord. A key that reports its own unshifted letter or digit
- * typed nothing through AltGr: Firefox on Windows reports AltGraph for a plain
- * Ctrl+Alt too, and that one is a chord.
- */
-function typedWithAltGraph(e: KeyboardEvent): boolean {
-  if (!e.ctrlKey || !e.altKey || !isOneChar(e.key) || !e.getModifierState?.('AltGraph')) return false;
-  const base = codeLetter(e.code);
-  return base === undefined || base.toLowerCase() !== e.key.toLowerCase();
-}
 
 /** The `key` and `keyHeld` down events one keydown dispatches as, with `mods` for its Alt and Ctrl. */
 function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boolean }): { keyEv: InputEvent; heldEv: InputEvent } {
@@ -37,8 +23,9 @@ function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boo
 /** The Alt and Ctrl a keystroke reports, as pressed. */
 const typedMods = (e: KeyboardEvent) => ({ altKey: e.altKey, ctrlKey: e.ctrlKey });
 
-/** A keystroke in a text field that a binding may still take: a chord with Ctrl or Cmd. Any other key, AltGr's included, is typing. */
-const fieldChord = (e: KeyboardEvent): boolean => e.metaKey || (e.ctrlKey && !typedWithAltGraph(e));
+/** A keystroke in a text field that a binding may still take: a chord with Ctrl or Cmd, or a function key, which a field
+ *  has no use for. Any other key, AltGr's included, is typing. */
+const fieldChord = (e: KeyboardEvent): boolean => e.metaKey || (e.ctrlKey && !typedWithAltGraph(e)) || /^F(?:[1-9]|1\d|2[0-4])$/.test(e.key);
 
 /** True inside an open ARIA menu, which owns every key typed in it. */
 const inMenu = (t: EventTarget | null): boolean => isElement(t) && t.closest('[role="menu"]') !== null;

@@ -12,7 +12,7 @@ import type { ImmediateParams } from '@weasel-js/routing';
  * - `'pointer'` — where the pointer is: the click's world point when a click
  *   invoked the action, otherwise the latest position in the `pointer` dep.
  * - `{ x, y, width?, height? }` — a world point, or a world rect when it has
- *   extent.
+ *   extent; a negative extent runs up or left from `x, y`.
  * - `{ node }` — that node's box as drawn (a key object; it does not move).
  */
 export type SpatialReference =
@@ -45,10 +45,15 @@ export function resolveSpatialReference(
   if ('node' in ref) return src.nodeBounds((ref as { node: NodeId }).node);
   const r = ref as { x?: unknown; y?: unknown; width?: unknown; height?: unknown };
   if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) return null;
-  const width = typeof r.width === 'number' ? r.width : 0;
-  const height = typeof r.height === 'number' ? r.height : 0;
+  const width = r.width === undefined ? 0 : r.width;
+  const height = r.height === undefined ? 0 : r.height;
   if (!Number.isFinite(width) || !Number.isFinite(height)) return null;
-  return { x: r.x as number, y: r.y as number, width, height };
+  const x = r.x as number;
+  const y = r.y as number;
+  const w = width as number;
+  const h = height as number;
+  // A rect drawn up or to the left of its origin names the same box.
+  return { x: Math.min(x, x + w), y: Math.min(y, y + h), width: Math.abs(w), height: Math.abs(h) };
 }
 
 /** The sources an immediate action resolves a reference from. A click's

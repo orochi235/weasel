@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { unsatisfiedConstraints } from './check';
+import type { ConstraintPoint } from './points';
+import { solveConstraints } from './solve';
+import type { PathConstraint } from './types';
+
+const P = (x: number, y: number): ConstraintPoint => ({ x, y });
+
+describe('collapsedBy, through solveConstraints', () => {
+  it('exempts anchors joined through a chain of coincident constraints', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'coincident', anchors: [0, 1] },
+      { kind: 'coincident', anchors: [1, 2] },
+      { kind: 'horizontal', segment: [0, 2] },
+    ];
+    const r = solveConstraints([P(0, 0), P(5, 3), P(10, 7)], constraints);
+    expect(r.unsatisfied).toEqual([]);
+    expect(r.converged).toBe(true);
+  });
+
+  it('does not exempt a pair joined only by a skipped coincident', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'coincident', anchors: [0, 1] },
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [0, 1] },
+    ];
+    const r = solveConstraints([P(0, 0), P(10, 7)], constraints, { skip: [0] });
+    expect(r.unsatisfied).toEqual(expect.arrayContaining([1, 2]));
+    expect(r.converged).toBe(false);
+  });
+});
+
+describe('non-finite values', () => {
+  it('reports a NaN length as unsatisfied and still solves the rest', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'length', segment: [0, 1], length: NaN },
+      { kind: 'horizontal', segment: [1, 2] },
+    ];
+    const r = solveConstraints([P(0, 0), P(10, 5), P(20, 0)], constraints);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.points[1].y).toBeCloseTo(r.points[2].y, 6);
+  });
+
+  it('reports a constraint on a NaN anchor as unsatisfied and still solves the rest', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'vertical', segment: [0, 1] },
+      { kind: 'horizontal', segment: [1, 2] },
+    ];
+    const r = solveConstraints([P(NaN, 0), P(10, 5), P(20, 0)], constraints);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.points[1].y).toBeCloseTo(r.points[2].y, 6);
+  });
+
+  it('counts a NaN residual as not holding', () => {
+    expect(unsatisfiedConstraints([P(0, 0), P(10, NaN)], [{ kind: 'fixed', anchor: 1 }], {
+      reference: [P(0, 0), P(10, 0)],
+    })).toEqual([0]);
+  });
+});
+
+describe('held anchors', () => {
+  it('stay put when the only constraint failing is one that cannot apply', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'tangent', anchor: 2 },
+      { kind: 'horizontal', segment: [0, 1] },
+    ];
+    const r = solveConstraints([P(0, 10), P(100, 0), P(50, 50)], constraints, { held: [0] });
+    expect(r.converged).toBe(false);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.points[0]).toEqual(P(0, 10));
+    expect(r.points[1].y).toBeCloseTo(10, 6);
+  });
+});
+
+describe('unsatisfiedConstraints with float32', () => {
+  const pts = [P(100000, 100000), P(100030, 100040)];
+  const off = (by: number): PathConstraint[] => [{ kind: 'length', segment: [0, 1], length: 50 + by }];
+
+  it('allows the rounding float32 storage puts into a residual', () => {
+    expect(unsatisfiedConstraints(pts, off(0.003))).toEqual([0]);
+    expect(unsatisfiedConstraints(pts, off(0.003), { float32: true })).toEqual([]);
+  });
+
+  it('still reports a constraint off by more than storage can explain', () => {
+    expect(unsatisfiedConstraints(pts, off(0.1), { float32: true })).toEqual([0]);
+  });
+});

@@ -39,8 +39,11 @@ export async function registerTallFont(): Promise<void> {
     }
     return (prior as unknown as (u: string) => unknown)(url);
   }) as typeof fetch;
-  await registerFont('tall', {}, '/fonts/tall/tall.json', '/fonts/tall/tall.png');
-  global.fetch = prior;
+  try {
+    await registerFont('tall', {}, '/fonts/tall/tall.json', '/fonts/tall/tall.png');
+  } finally {
+    global.fetch = prior;
+  }
 }
 
 export const RUN_PLAIN = (text: string): ResolvedRun => ({

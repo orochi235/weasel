@@ -36,7 +36,7 @@ export interface TileBudgetOptions {
   ms?: number;
   /** Tiles a frame may bake at most, which caps the GPU work a clock cannot see. Default 4. */
   tiles?: number;
-  /** Bytes every tiled layer of the canvas may hold. Default 256 MiB. */
+  /** Bytes the canvas's tiled layers may hold together, each an equal part. Default 256 MiB. */
   bytes?: number;
 }
 

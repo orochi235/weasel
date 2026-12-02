@@ -2,7 +2,7 @@
  *  cannot be, and mipmaps, drawn a level at a time from the one above. */
 import { ColorWrite } from './flags';
 import { stencilState } from './wgpuPipelines';
-import { gpuTexture, replaceTexture, type ResourceHost, type WgpuTexture } from './wgpuResources';
+import { gpuTexture, replaceTexture, sampleMips, type ResourceHost, type WgpuTexture } from './wgpuResources';
 import { DEPTH_STENCIL, type PassAttachments } from './wgpuTargets';
 
 const FULL_TRIANGLE_WGSL = /* wgsl */ `
@@ -116,5 +116,6 @@ export class UtilityDraws {
       pass.draw(3);
       pass.end();
     }
+    sampleMips(texture);
   }
 }

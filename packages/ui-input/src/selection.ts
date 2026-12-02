@@ -265,6 +265,28 @@ export function soloSweepFrom(
   };
 }
 
+/** Turns every item `enabled` lets through on, where none of `model`'s is on or mixed. */
+export function refill(model: SelectionModel, count: number, enabled: (index: number) => boolean = () => true): void {
+  if (model.mode !== 'multiple') return;
+  const items = Array.from({ length: count }, (_, i) => i);
+  if (items.some((i) => model.stateOf(i) !== 'off')) return;
+  model.edit().apply(new Map(items.filter(enabled).map((i) => [i, true])));
+}
+
+/** `model`, whose press on the one item still on turns every item `enabled` lets through on instead of leaving none. */
+export function refilling(model: SelectionModel, count: number, enabled: (index: number) => boolean = () => true): SelectionModel {
+  if (model.mode !== 'multiple') return model;
+  const items = Array.from({ length: count }, (_, i) => i);
+  const last = (index: number): boolean => items.every((i) => (model.stateOf(i) === 'on') === (i === index) && model.stateOf(i) !== 'mixed');
+  return {
+    ...model,
+    press: (index) => {
+      if (last(index)) model.edit().apply(new Map(items.filter(enabled).map((i) => [i, true])));
+      else model.press(index);
+    },
+  };
+}
+
 /** What the keyboard does with `model`'s items. Where a single selection follows focus, the tab stop sits on the
  *  chosen item and an arrow landing on one chooses it; otherwise the arrows only move focus, and Space or Enter
  *  presses, or with Alt held solos ({@link soloFrom}). `enabled(i)` is false for an item nothing may choose. */

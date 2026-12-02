@@ -19,6 +19,7 @@ export default defineShellConfig({
     theme: THEME_GLOBAL,
     mode: {
       label: 'Mode',
+      section: 'Appearance',
       // App follows the lab header's own mode switch, which styles the workshop's chrome either way.
       default: FOLLOW_APP,
       follows: (chrome) => chrome.mode,
@@ -32,6 +33,7 @@ export default defineShellConfig({
     },
     density: {
       label: 'Density',
+      section: 'Appearance',
       default: 'comfortable',
       options: [
         { value: 'compact', label: 'Compact' },

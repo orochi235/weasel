@@ -26,6 +26,8 @@ export interface GlobalDeclaration {
   default: string;
   /** Another global's key: the toolbar shows this one in a popover beside that one rather than in the bar itself. */
   under?: string;
+  /** The subpanel of a trial's Globals its pin sits in, shared by every declaration naming the same one. Default none. */
+  section?: string;
   /** The glyph on the button opening the globals declared `under` this one. Default `core:tune`. */
   icon?: IconSpec;
   /**
@@ -150,17 +152,19 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
   return rest;
 }
 
+const PIN_ROWS = { layout: 'inline', pack: 'pairs' } as const;
+
 /** `schema` with a `$globals` group appended: one leaf per declaration, following the lab until pinned. */
 export function withGlobals(schema: ConfigSchema<unknown>, declarations: GlobalDeclarations): ConfigSchema<unknown> {
   const entries = Object.entries(declarations);
   if (entries.length === 0) return schema;
   const leaves = Object.fromEntries(
-    entries.map(([key, declaration]) => [
-      key,
-      f.enum(FOLLOW_LAB, [{ value: FOLLOW_LAB, label: 'Lab' }, ...declaration.options]).label(declaration.label),
-    ]),
+    entries.map(([key, { label, options, section }]) => {
+      const leaf = f.enum(FOLLOW_LAB, [{ value: FOLLOW_LAB, label: 'Lab' }, ...options]).label(label);
+      return [key, section === undefined ? leaf : leaf.section(section, PIN_ROWS)];
+    }),
   );
   // An empty group name contributes rows without a heading of its own, under the section's.
-  const group = f.group(leaves).label('').section('Globals', { layout: 'inline', pack: 'pairs', className: 'fg-globals-pins' });
+  const group = f.group(leaves).label('').section('Globals', { ...PIN_ROWS, className: 'fg-globals-pins' });
   return f.schema({ ...schema.nodes, [GLOBALS_KEY]: group }) as ConfigSchema<unknown>;
 }

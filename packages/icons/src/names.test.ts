@@ -16,6 +16,14 @@ describe('icon names', () => {
     expect(qualify('core', 'close')).toBe('core:close');
   });
 
+  it('refuses a name that neither is a qualified ref nor makes one', () => {
+    const icon = scopedIcon<'undo'>('shape');
+    expect(() => icon(':x' as never)).toThrow(TypeError);
+    expect(() => icon('a b' as never)).toThrow(TypeError);
+    expect(() => icon('a:b:c' as never)).toThrow(TypeError);
+    expect(() => icon('' as never)).toThrow(TypeError);
+  });
+
   it('splits a qualified ref, and refuses a bare or empty one', () => {
     expect(splitIconRef('path-tools:reversePath')).toEqual({ namespace: 'path-tools', name: 'reversePath' });
     expect(splitIconRef('undo')).toBeUndefined();

@@ -16,7 +16,7 @@ const ITEMS = [
 
 afterEach(() => { delete (document as { elementFromPoint?: unknown }).elementFromPoint; });
 
-function Bar({ initial = [], sweep = true, seen }: { initial?: string[]; sweep?: SegmentSweep<string>; seen: string[][] }) {
+function Bar({ initial = [], sweep = true, refill, seen }: { initial?: string[]; sweep?: SegmentSweep<string>; refill?: boolean; seen: string[][] }) {
   const [value, setValue] = useState<string[]>(initial);
   return (
     <SegmentedBar
@@ -24,6 +24,7 @@ function Bar({ initial = [], sweep = true, seen }: { initial?: string[]; sweep?:
       items={ITEMS}
       value={value}
       sweep={sweep}
+      refill={refill}
       onChange={(next) => { seen.push(next); setValue(next); }}
       aria-label="cells"
     />
@@ -53,6 +54,15 @@ describe('SegmentedBar sweep', () => {
     fire('pointermove', 15);
     fire('pointermove', 45);
     fire('pointerup', 45);
+    expect(pressed()).toEqual(['true', 'true', 'false', 'true', 'true']);
+  });
+
+  it('with refill, turns on every usable segment as a drag that left none on ends', () => {
+    const { fire, pressed } = setup({ initial: ['a', 'b'], refill: true });
+    fire('pointerdown', 5);
+    fire('pointermove', 15);
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false', 'false']);
+    fire('pointerup', 15);
     expect(pressed()).toEqual(['true', 'true', 'false', 'true', 'true']);
   });
 

@@ -1,6 +1,6 @@
 import { plotSchemaOf, type PlotData, type PlotValue } from '@weasel-js/plot';
 import { useState, type ReactElement } from 'react';
-import { PropertyField, PropertyList, PropertyNote, PropertyPanel, Subpanel } from '@weasel-js/ui/components/Properties';
+import { PropertyField, PropertyList, PropertyNote, PropertyPanel, PropertySpan, Subpanel } from '@weasel-js/ui/components/Properties';
 import { PlotTableView } from './PlotTableView';
 import { valueControl } from './valueControl';
 
@@ -49,7 +49,9 @@ export function PlotDataPanel({ data, onChange, title = 'Data', className }: Plo
       </PropertyList>
       {schema.tables.map((table) => (
         <Subpanel key={table.key} title={table.label}>
-          <PlotTableView data={data} table={table} scope={[]} edit={edit} />
+          <PropertySpan>
+            <PlotTableView data={data} table={table} scope={[]} edit={edit} />
+          </PropertySpan>
         </Subpanel>
       ))}
     </PropertyPanel>

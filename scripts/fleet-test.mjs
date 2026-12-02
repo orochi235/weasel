@@ -16,6 +16,8 @@
  *   npm run test:fleet -- --since <ref>   # select from what the branch changes past <ref>, not main
  *   npm run test:fleet -- --no-checks  # skip ci-checks.gate.ts's checks, which ran on this commit already
  *
+ * Before sending anything it runs check:size on the commit here (seconds), and stops if that fails.
+ *
  * The browser project runs as a job of its own on a node whose GPU is idle and that nobody is using,
  * beside a job running the rest, when one is free (`scripts/lib/fleet-parts.mjs`); WEASEL_FLEET_SPLIT=0,
  * or naming a node, keeps it one job.
@@ -26,6 +28,8 @@
  * already has a pass in the ledger is skipped, and the passes a run's log shows go on record
  * (`scripts/lib/fleet-plan.mjs`).
  */
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openCommitTree } from './lib/commit-tree.mjs';
 import { killOnSignal, runSuite } from './lib/fleet-parts.mjs';
@@ -111,6 +115,10 @@ const runPlanned = async ({ base, newer, files, select, reshaped, locked }, firs
   return status;
 };
 
+/** check:size on the commit's tree, here in seconds, so a size failure never costs a fleet run; the gate runs it again. */
+const sizesPass = () =>
+  spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-size.mjs'), '--root', tree], { stdio: 'inherit' }).status === 0;
+
 let status = 1;
 try {
   say(`${git('log', '-1', '--format=%h %s', commit)}${branch ? ` (${branch})` : ''}`);
@@ -120,6 +128,8 @@ try {
   if (dry) {
     for (const test of plan.tests ?? []) console.log(`  ${test}`);
     status = 0;
+  } else if (!noChecks && !sizesPass()) {
+    say('check:size failed on this commit; nothing sent to the fleet');
   } else status = await runPlanned(changes, first, plan);
 } finally {
   drop();

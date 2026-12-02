@@ -3,7 +3,7 @@
  * hold only by collapsing what they measure.
  */
 
-import { constraintApplies, pack, type ConstraintPoint } from './points';
+import { constraintApplies, FLOAT32_EPSILON, pack, type ConstraintPoint } from './points';
 import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
 import type { AnchorPair, PathConstraint } from './types';
 
@@ -27,12 +27,29 @@ function segmentsOf(c: PathConstraint): AnchorPair[] {
 const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined) =>
   (h ? Math.hypot(h.x - p.x, h.y - p.y) : 0);
 
+/** For each anchor, a representative shared by every anchor `pairs` join to it, directly or through others. */
+function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
+  const parent = new Map<number, number>();
+  const find = (a: number): number => {
+    const p = parent.get(a);
+    if (p === undefined || p === a) return a;
+    const r = find(p);
+    parent.set(a, r);
+    return r;
+  };
+  for (const [a, b] of pairs) {
+    const [ra, rb] = [find(a), find(b)];
+    if (ra !== rb) parent.set(ra, rb);
+  }
+  return find;
+}
+
 /**
  * Constraints the solve satisfied only by shrinking what they measure to a
  * point — horizontal and vertical on one segment both hold once its ends
  * meet, and a tangent holds once a handle has no length. That is a conflict,
- * not a solution. A pair a constraint means to join, by `coincident` or a
- * zero `length`, is exempt.
+ * not a solution. A pair the solve means to join, through any chain of
+ * `coincident` or zero-`length` constraints it took, is exempt.
  */
 export function collapsedBy(
   from: readonly ConstraintPoint[],
@@ -40,22 +57,25 @@ export function collapsedBy(
   constraints: readonly PathConstraint[],
   skipped: ReadonlySet<number>,
 ): number[] {
-  const key = ([a, b]: AnchorPair) => (a < b ? `${a},${b}` : `${b},${a}`);
-  const joined = new Set(constraints.flatMap((c) =>
-    c.kind === 'coincident' ? [key(c.anchors)]
-      : c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? [key(c.segment)] : []));
+  const takes = (c: PathConstraint, i: number) => !skipped.has(i) && constraintApplies(c, from);
+  const root = joinedBy(constraints.flatMap((c, i) => {
+    if (!takes(c, i)) return [];
+    if (c.kind === 'coincident') return [c.anchors];
+    return c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? [c.segment] : [];
+  }));
+  const joined = ([a, b]: AnchorPair) => root(a) === root(b);
   const len = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => Math.hypot(p[b].x - p[a].x, p[b].y - p[a].y);
   const shrank = (was: number, now: number) => was > 10 * CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
   const out: number[] = [];
   constraints.forEach((c, i) => {
-    if (skipped.has(i) || !constraintApplies(c, from)) return;
+    if (!takes(c, i)) return;
     if (c.kind === 'tangent') {
       const [a, b] = [from[c.anchor], to[c.anchor]];
       if (shrank(handleLength(a, a.inHandle), handleLength(b, b.inHandle))
         || shrank(handleLength(a, a.outHandle), handleLength(b, b.outHandle))) out.push(i);
       return;
     }
-    if (segmentsOf(c).some((s) => !joined.has(key(s)) && shrank(len(from, s), len(to, s)))) out.push(i);
+    if (segmentsOf(c).some((s) => !joined(s) && shrank(len(from, s), len(to, s)))) out.push(i);
   });
   return out;
 }
@@ -69,6 +89,11 @@ export interface UnsatisfiedConstraintsOptions {
   reference?: readonly (ConstraintPoint | undefined)[];
   /** Default {@link CONSTRAINT_TOLERANCE}. */
   tolerance?: number;
+  /**
+   * Whether the points were stored as float32, as a path's are: each residual is then also allowed the
+   * rounding that storing its coordinates can put into it, which passes the tolerance far from the origin.
+   */
+  float32?: boolean;
 }
 
 /**
@@ -89,6 +114,17 @@ export function unsatisfiedConstraints(
   x.set(packed);
   const param = packed.length;
   const r = new Float64Array(2);
+  const slack = new Float64Array(2);
+  const n = points.length;
+  // How far storing coordinate `v` as a float32 can move it: a handle's offset rounds with its anchor.
+  const magnitude = (v: number) => {
+    if (v < 2 * n) return Math.abs(x[v]);
+    const anchor = 2 * Math.floor((v - 2 * n) / 4) + (v % 2);
+    return Math.abs(x[anchor]) + Math.abs(x[anchor] + x[v]);
+  };
+  const rounding = opts.float32 && param > 0
+    ? (k: number, v: number, d: number) => { if (v < param) slack[k] += Math.abs(d) * magnitude(v) * FLOAT32_EPSILON / 2; }
+    : undefined;
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!constraintApplies(c, points)) {
@@ -98,13 +134,14 @@ export function unsatisfiedConstraints(
     if (c.kind === 'fixed') {
       const at = reference?.[c.anchor];
       const p = points[c.anchor];
-      if (at && Math.hypot(at.x - p.x, at.y - p.y) > tolerance) out.push(i);
+      if (at && !(Math.hypot(at.x - p.x, at.y - p.y) <= tolerance)) out.push(i);
       return;
     }
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length);
-    writeResiduals(c, x, spaceOf(i), r, 0, undefined, param);
+    slack.fill(0);
+    writeResiduals(c, x, spaceOf(i), r, 0, rounding, param);
     for (let k = 0; k < residualRows(c); k++) {
-      if (Math.abs(r[k]) > tolerance) {
+      if (!(Math.abs(r[k]) <= tolerance + slack[k])) {
         out.push(i);
         return;
       }
