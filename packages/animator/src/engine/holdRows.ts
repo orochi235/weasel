@@ -67,7 +67,14 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
       enterHold(ctx, s, (st) => (layer ??= st.layer()), { covers, fixed: true });
       layer.values.set(table.committed.subarray(row * n, (row + 1) * n), row * n);
       layer.weights[row] = weight;
-      const part = (): void => letGo(row, true);
+      const part = (): void => {
+        try {
+          letGo(row, true);
+        } finally {
+          // The last row gone, nothing is left to release.
+          if (held.size === 0 && ctx.has(id)) try { leave(true); } finally { ctx.finish(id); }
+        }
+      };
       s.parts.add(part);
       held.set(row, { s, part });
     }

@@ -26,4 +26,15 @@ describe('a rows hold', () => {
     expect(table.target(0).read()).toEqual([10]);
     expect(table.target(1).read()).toEqual([10]);
   });
+
+  it('finishes once every row it held has been let go', () => {
+    const a = hosted();
+    const table = createTargetTable({ axes: 1, set: () => {} });
+    for (let r = 0; r < 2; r++) table.add([0]);
+    a.animator.holdRows({ table, cancelKey: 'k' });
+    table.target(0).stop();
+    expect(a.animator.isActive('k')).toBe(true);
+    table.remove(1);
+    expect(a.animator.isActive('k')).toBe(false);
+  });
 });
