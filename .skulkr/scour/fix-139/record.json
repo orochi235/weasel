@@ -1,0 +1,236 @@
+{
+ "run": 139,
+ "area": "clock",
+ "commit": "4356a1f7ee252486e4c7f6797cfda9823a3a4524",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-12-02T05:13:31.781Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4356a1f7ee252486e4c7f6797cfda9823a3a4524",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts",
+      "packages/clock/src/types.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts",
+      "packages/clock/src/types.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts",
+      "packages/clock/src/types.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/hold.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/hold.ts",
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/hold.ts",
+      "packages/clock/src/clock.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/hold.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/place.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/types.ts",
+      "packages/clock/src/place.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/useClockLoop.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/clock/src/useClockLoop.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] a loop toggled after the declaration is dropped from the position record, scour: fixed 103e568fdc",
+     "sha": "103e568fdc"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] a position recorded mid-ramp drops the ramp, scour: fixed 3f27ef0679",
+     "sha": "3f27ef0679"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] a declaration, override, duration write or loop write moves a non-seekable clock's playhead, scour: fixed b5180f61cd. I made the strict call myself and recorded it in `docs/unruled.md`: such a clock keeps `elapsed`, clamped to its run, through these changes. The alternative was to throw, but a lab config edit redeclares a running clock, so the throw would land there.",
+     "sha": "b5180f61cd"
+    },
+    {
+     "id": "D13",
+     "verdict": "not a defect",
+     "line": "[D13] a seek a subscriber makes when a ramp settles is shifted by the frame's movement, scour: not a defect (no longer applies). Subscribers are now notified after the transport has moved the clock for the frame, and a probe showed the seek landing exactly. The part of this that remains, the sync's own bookkeeping overwriting the subscriber's change, is D5.",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a rate reversal inside one frame misses the end of the run, scour: fixed 08e981acd2",
+     "sha": "08e981acd2"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] a change a subscriber makes during a sync is partly undone afterward, scour: fixed 4c0946334e",
+     "sha": "4c0946334e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] `reset` opens a numeric start past the declared run's end once the run is made endless, scour: fixed 762d100b93",
+     "sha": "762d100b93"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] `shownInPass` rounds a fractional origin away at large elapsed values, scour: fixed b98c87afba",
+     "sha": "b98c87afba"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] `holdPosition` reads a record with no duration under the current duration, scour: fixed 78e4974cb2. Per the 2026-11-30 ruling, every record now carries a new `measured` field: the duration its `elapsed` was counted in, null for a run that never ends.",
+     "sha": "78e4974cb2"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] `holdPosition` puts a time that rounds onto a pass line at the next pass's start, scour: fixed cbf65619ea",
+     "sha": "cbf65619ea"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] a seek across a pass line leaves a hold active because the hold compares only elapsed, scour: fixed 828eaccdba",
+     "sha": "828eaccdba"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] a tiny duration makes the pass count overflow to an infinite pass, scour: fixed 789dfbb84c. The guard is in the clock package's `placeOf`; the same overflow is in blits' `passAt`, which can't be fixed from this node, so I filed a P3 entry under \"Timing on blits\" in `docs/TODO.md`.",
+     "sha": "789dfbb84c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] the `Clock.phase` doc says 1 at the end of the run, which a fractional loop doesn't reach, scour: fixed cb92328d7f",
+     "sha": "cb92328d7f"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] a clock out of sight stays frozen when its target element is replaced while the loop sleeps, scour: fixed e3f14d00b7. While a playing clock is skipped and the loop is asleep, the loop now checks four times a second for a target that names an element it hasn't observed yet.",
+     "sha": "e3f14d00b7"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] a sync that throws on one clock stops the frame loop for every clock, scour: fixed 7554e05f3e",
+     "sha": "7554e05f3e"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour139-clock-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 633,
+     "total": 633
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 4.8338470000000004,
+   "minutes": 38.117666666666665
+  }
+ ]
+}
