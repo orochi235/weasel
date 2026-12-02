@@ -4,7 +4,7 @@
  */
 
 import { handleAt, spaceSize } from './residuals';
-import { constraintFits, type PathConstraint } from './types';
+import { constraintAnchors, constraintFits, type PathConstraint } from './types';
 
 /** The spacing of float32 values over their magnitude: how far apart storing a coordinate in a path's `Float32Array` can round two. */
 export const FLOAT32_EPSILON = 2 ** -23;
@@ -23,12 +23,19 @@ export interface HandleRef {
   side: 'in' | 'out';
 }
 
+const finite = (h: { x: number; y: number } | undefined) => !h || (Number.isFinite(h.x) && Number.isFinite(h.y));
+
 /**
- * Whether `c` can be solved over `points`: every anchor it names exists, and
- * a `tangent` anchor has both handles.
+ * Whether `c` can be solved over `points`: every anchor it names exists and
+ * sits at finite coordinates, handles included, a `length` is finite, and a
+ * `tangent` anchor has both handles.
  */
 export function constraintApplies(c: PathConstraint, points: readonly ConstraintPoint[]): boolean {
   if (!constraintFits(c, points.length)) return false;
+  if (c.kind === 'length' && !Number.isFinite(c.length)) return false;
+  if (!constraintAnchors(c).every((i) => finite(points[i]) && finite(points[i].inHandle) && finite(points[i].outHandle))) {
+    return false;
+  }
   if (c.kind !== 'tangent') return true;
   const a = points[c.anchor];
   return !!a.inHandle && !!a.outHandle;

@@ -118,13 +118,13 @@ export function unsatisfiedConstraints(
     if (c.kind === 'fixed') {
       const at = reference?.[c.anchor];
       const p = points[c.anchor];
-      if (at && Math.hypot(at.x - p.x, at.y - p.y) > tolerance) out.push(i);
+      if (at && !(Math.hypot(at.x - p.x, at.y - p.y) <= tolerance)) out.push(i);
       return;
     }
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length);
     writeResiduals(c, x, spaceOf(i), r, 0, undefined, param);
     for (let k = 0; k < residualRows(c); k++) {
-      if (Math.abs(r[k]) > tolerance) {
+      if (!(Math.abs(r[k]) <= tolerance)) {
         out.push(i);
         return;
       }

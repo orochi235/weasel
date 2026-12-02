@@ -243,7 +243,7 @@ function solveWith(
   let r = residualsOf(sys, x);
   let lambda = 1e-6;
   let iterations = 0;
-  while (maxAbs(r) > tolerance && iterations < maxIterations && lambda < 1e12) {
+  while (!(maxAbs(r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
     iterations++;
     loadJacobian(sys, x);
     const before = sumSq(r);

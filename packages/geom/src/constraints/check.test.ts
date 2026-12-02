@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { unsatisfiedConstraints } from './check';
 import type { ConstraintPoint } from './points';
 import { solveConstraints } from './solve';
 import type { PathConstraint } from './types';
@@ -26,5 +27,33 @@ describe('collapsedBy, through solveConstraints', () => {
     const r = solveConstraints([P(0, 0), P(10, 7)], constraints, { skip: [0] });
     expect(r.unsatisfied).toEqual(expect.arrayContaining([1, 2]));
     expect(r.converged).toBe(false);
+  });
+});
+
+describe('non-finite values', () => {
+  it('reports a NaN length as unsatisfied and still solves the rest', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'length', segment: [0, 1], length: NaN },
+      { kind: 'horizontal', segment: [1, 2] },
+    ];
+    const r = solveConstraints([P(0, 0), P(10, 5), P(20, 0)], constraints);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.points[1].y).toBeCloseTo(r.points[2].y, 6);
+  });
+
+  it('reports a constraint on a NaN anchor as unsatisfied and still solves the rest', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'vertical', segment: [0, 1] },
+      { kind: 'horizontal', segment: [1, 2] },
+    ];
+    const r = solveConstraints([P(NaN, 0), P(10, 5), P(20, 0)], constraints);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.points[1].y).toBeCloseTo(r.points[2].y, 6);
+  });
+
+  it('counts a NaN residual as not holding', () => {
+    expect(unsatisfiedConstraints([P(0, 0), P(10, NaN)], [{ kind: 'fixed', anchor: 1 }], {
+      reference: [P(0, 0), P(10, 0)],
+    })).toEqual([0]);
   });
 });
