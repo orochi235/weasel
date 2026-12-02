@@ -181,6 +181,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     for (const a of r.contrast.against) requireKnown(name, a, ctx.known);
     const steps = getOwn(ctx.ramps, r.ramp);
     if (!steps) return invalid(`no ramp "${r.ramp}"`);
+    if (steps.length === 0) return invalid(`ramp "${r.ramp}" has no steps`);
     if (r.contrast.against.length === 0) return invalid('contrast needs at least one surface');
     const colors = steps.map((s) => rampColor(r.ramp, s));
     const against = r.contrast.against.map((a) => env.color(`{${a}}`));

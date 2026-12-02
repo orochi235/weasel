@@ -325,3 +325,15 @@ describe('a rule reading a component', () => {
     expect(tokens.chipHover.value).toBe('{gray-600}');
   });
 });
+
+describe('a contrast rule on a ramp with no steps', () => {
+  it('reports the empty ramp once, with no contrast issue', () => {
+    const { issues } = derive({
+      name: 'x',
+      ramps: { r: { kind: 'categorical', steps: [] } },
+      pins: { bg: { value: '#ffffff', type: 'color' } },
+      semantics: { fg: { ramp: 'r', contrast: { min: 4.5, against: ['bg'] } } },
+    });
+    expect(issues).toEqual([{ kind: 'invalid', path: 'semantics.fg', message: 'ramp "r" has no steps' }]);
+  });
+});
