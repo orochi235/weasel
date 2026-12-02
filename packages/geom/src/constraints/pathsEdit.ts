@@ -10,7 +10,7 @@ import { unsatisfiedConstraints } from './check';
 import {
   anchorsBefore, pathAnchorPoints, remapConstraints, segmentBetween, withAnchorPoints,
 } from './pathConstraints';
-import type { ConstraintPoint, HandleRef } from './points';
+import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
 import { solveConstraints } from './solve';
 import { constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
 
@@ -71,16 +71,20 @@ export interface ConstrainedPathsEdit {
 
 /** The handles of `now` turned or stretched from where their anchors' `reference` had them. */
 function handlesMoved(now: readonly ConstraintPoint[], reference: readonly (ConstraintPoint | undefined)[]): HandleRef[] {
-  const offset = (p: ConstraintPoint, h: { x: number; y: number } | undefined) => h && { x: h.x - p.x, y: h.y - p.y };
-  // Translating an anchor moves its handles by the same amount, which can round their offsets.
-  const near = (a?: { x: number; y: number }, b?: { x: number; y: number }) =>
-    a === b || (!!a && !!b && Math.abs(a.x - b.x) <= 1e-9 * (1 + Math.abs(a.x)) && Math.abs(a.y - b.y) <= 1e-9 * (1 + Math.abs(a.y)));
+  // Translating an anchor moves its handles by the same amount, but a path stores each coordinate as a
+  // float32, which rounds the anchor and the handle apart by up to an ulp of either.
+  const near = (p: ConstraintPoint, h: ConstraintPoint['inHandle'], r: ConstraintPoint, g: ConstraintPoint['inHandle']) => {
+    if (!h || !g) return h === g;
+    const close = (a: number, b: number, c: number, d: number) =>
+      Math.abs((b - a) - (d - c)) <= FLOAT32_EPSILON * (Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d)) + 1e-12;
+    return close(p.x, h.x, r.x, g.x) && close(p.y, h.y, r.y, g.y);
+  };
   return now.flatMap((p, anchor) => {
     const r = reference[anchor];
     if (!r) return [];
     const sides: HandleRef[] = [];
-    if (!near(offset(p, p.inHandle), offset(r, r.inHandle))) sides.push({ anchor, side: 'in' });
-    if (!near(offset(p, p.outHandle), offset(r, r.outHandle))) sides.push({ anchor, side: 'out' });
+    if (!near(p, p.inHandle, r, r.inHandle)) sides.push({ anchor, side: 'in' });
+    if (!near(p, p.outHandle, r, r.outHandle)) sides.push({ anchor, side: 'out' });
     return sides;
   });
 }

@@ -110,6 +110,21 @@ describe('constrainPathEdit', () => {
     expect({ x: a.x, y: a.y }).toEqual({ x: 80, y: 0 });
   });
 
+  it('leaves a handle that only rode with its translated anchor free to turn, despite float32 rounding', () => {
+    // Anchor 1 sits just past 1024 and its in handle just short of it, so the two round differently when moved.
+    const X = 1024.01;
+    const before = new PathBuilder().moveTo(X - 80, 0).curveTo(X - 60, -20, X - 20, -20, X, 0)
+      .curveTo(X + 20, 20, X + 60, 20, X + 80, 0).build() as PolygonPath;
+    const edit = editAnchorSetTracked(before, (set) => {
+      translateAnchorBy(set, 1, 0.013, 0);
+      moveHandleTo(set, 1, 'out', X + 40, 40, true);
+    })!;
+    const r = constrainPathEdit(before, edit.path, [{ kind: 'tangent', anchor: 1 }], { origins: edit.origins });
+    expect(r.converged).toBe(true);
+    const [, a] = pathToAnchors(r.path).anchors[0];
+    expect(a.outHandle).toEqual(pathToAnchors(edit.path).anchors[0][1].outHandle);
+  });
+
   it('drops every constraint when the anchors renumber and nothing says how', () => {
     const before = square();
     const after = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]) as PolygonPath;

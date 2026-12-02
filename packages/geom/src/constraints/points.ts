@@ -6,6 +6,9 @@
 import { handleAt, spaceSize } from './residuals';
 import { constraintFits, type PathConstraint } from './types';
 
+/** The spacing of float32 values over their magnitude: how far apart storing a coordinate in a path's `Float32Array` can round two. */
+export const FLOAT32_EPSILON = 2 ** -23;
+
 /** An anchor the solver reads and writes, with its handles where it has them. */
 export interface ConstraintPoint {
   x: number;
