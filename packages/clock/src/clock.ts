@@ -73,20 +73,19 @@ function endPassed(run: Run, timestamp: number): number {
   return Number.NaN;
 }
 
-/** Stops a clock standing on an end of its run and moving onto it, by its rate after the frame or how it moved. */
-function stopAtEnd(run: Run, hub: Hub, before: number): void {
+/** Stops a clock standing on an end of its run and moving onto it, by its rate after the frame or how it moved;
+ *  whether it stopped. */
+function stopAtEnd(run: Run, before: number): boolean {
   const moved = run.elapsed - before;
   const end = run.elapsed >= run.span && (run.rate > 0 || moved > 0);
-  if (!end && !(run.elapsed <= 0 && (run.rate < 0 || moved < 0))) return;
+  if (!end && !(run.elapsed <= 0 && (run.rate < 0 || moved < 0))) return false;
   run.elapsed = end ? run.span : 0;
   run.rate = 0;
-  hub.subs.emit();
+  return true;
 }
 
-function syncTo(run: Run, hub: Hub, timestamp: number): void {
-  if (!Number.isFinite(timestamp)) throw new RangeError(`a clock syncs to a finite time, not ${timestamp}`);
-  const wasChanged = run.changed;
-  const before = run.elapsed;
+/** Moves the run to `timestamp`; whether the run ended or a ramp settled, which subscribers hear of. */
+function advance(run: Run, timestamp: number, before: number): boolean {
   const wasRamping = run.t.ramping !== null;
   const counts = !Number.isNaN(run.last) && !run.slept && timestamp >= run.last;
   // The transport counts host time between syncs; a sync after a sleep only records the time.
@@ -94,26 +93,33 @@ function syncTo(run: Run, hub: Hub, timestamp: number): void {
   const end = counts ? endPassed(run, timestamp) : Number.NaN;
   if (Number.isNaN(end)) {
     run.t.sync(timestamp);
-    if (counts) {
-      const rate = run.rate;
-      stopAtEnd(run, hub, before);
-      if (run.rate === rate && wasRamping && run.t.ramping === null) hub.subs.emit();
-    }
-  } else {
-    // Stopped where it crosses the end rather than seeking back from past it, which a history kept `keep` ms back
-    // may no longer reach.
-    const at = run.t.when(end);
-    run.t.sync(Number.isFinite(at) ? Math.min(Math.max(at, run.last), timestamp) : timestamp);
-    run.elapsed = end;
-    run.rate = 0;
-    run.t.sync(timestamp);
-    hub.subs.emit();
+    return counts && (stopAtEnd(run, before) || (wasRamping && run.t.ramping === null));
   }
+  // Stopped where it crosses the end rather than seeking back from past it, which a history kept `keep` ms back
+  // may no longer reach.
+  const at = run.t.when(end);
+  run.t.sync(Number.isFinite(at) ? Math.min(Math.max(at, run.last), timestamp) : timestamp);
+  run.elapsed = end;
+  run.rate = 0;
+  run.t.sync(timestamp);
+  return true;
+}
+
+function syncTo(run: Run, hub: Hub, timestamp: number): void {
+  if (!Number.isFinite(timestamp)) throw new RangeError(`a clock syncs to a finite time, not ${timestamp}`);
+  const wasChanged = run.changed;
+  const before = run.elapsed;
+  const notify = advance(run, timestamp, before);
   run.last = timestamp;
   run.changed = false;
   run.wakeFired = false;
   run.slept = isInert(run);
   if (run.elapsed !== before) run.edge = false;
+  // Heard once the sync is done, so a change a subscriber makes is not overwritten by the sync's own bookkeeping.
+  if (notify) {
+    hub.subs.emit();
+    run.slept = isInert(run);
+  }
   if (run.elapsed !== before || wasChanged) {
     hub.frames.emit(run.elapsed, passAt(run));
   }

@@ -578,3 +578,28 @@ describe("Reset on a clock that opens at its 'end'", () => {
     expect(h.clock.elapsed).toBe(1000);
   });
 });
+
+describe('a subscriber reacting to a sync', () => {
+  it('keeps the end of a pass it seeks to when the run ends', () => {
+    const { clock } = started({ duration: 1000, loop: 2, rate: 1 });
+    clock.subscribe(() => {
+      if (clock.ended) clock.seek(1000, 'end');
+    });
+    clock.sync(2500);
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.pass).toBe(0);
+    expect(clock.phase).toBe(1);
+    expect(clock.inert).toBe(false);
+  });
+
+  it('keeps a seek it makes when a ramp settles, and owes it a frame', () => {
+    const { clock } = started({ duration: 10_000, rate: 1 });
+    clock.ramp(0, 300);
+    clock.subscribe(() => {
+      if (!clock.ramping) clock.seek(100);
+    });
+    clock.sync(500);
+    expect(clock.elapsed).toBe(100);
+    expect(clock.inert).toBe(false);
+  });
+});
