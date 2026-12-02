@@ -43,10 +43,10 @@ export const layerMarkup = ({ attrs, body }: GlyphLayer): string => `<g ${attrs}
  */
 export function markLayers(markBody: string, box: IconBox = ICON_SLOTS.mark): MarkLayers {
   const k = box.size / ICON_FRAME;
-  // A part drawn without a stroke gets one as wide as the band alone, and a hole drawn by fill rule closes up.
+  // A part drawn without a stroke gets one as wide as the band alone, and a hole, by fill rule or none, closes up.
   const band = `stroke-width="${(2 * GAP) / k}"`;
   const silhouette = markBody.replace(/<[^>]*>/g, (tag) => {
-    const closed = tag.replaceAll(' fill-rule="evenodd"', '');
+    const closed = tag.replaceAll(' fill-rule="evenodd"', '').replaceAll(' fill="none"', '');
     return closed.includes('stroke="none"')
       ? closed.replace(/ stroke-width="[^"]*"/g, '').replaceAll('stroke="none"', band)
       : closed;
