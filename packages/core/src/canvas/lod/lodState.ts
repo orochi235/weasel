@@ -14,7 +14,7 @@ export interface LodState {
   rungOf(id: string): RungId | undefined;
   /** Whether `id` was drawn in its last frame at a rung that skips its children. */
   skips(id: string): boolean;
-  /** The nearest of `ancestors` (innermost first) drawn at a rung that skips its children, or null. */
+  /** The outermost of `ancestors` (innermost first) drawn at a rung that skips its children, or null. */
   collapsedAbove(ancestors: readonly { id: string }[]): string | null;
   /** How many entries are held: at most what the walks of the last frame visited. */
   size(): number;
