@@ -243,7 +243,12 @@ export function createCanvasSource(
         // Whatever was copied before the last reader left may be long stale.
         current = false;
         misses.reset();
-        options.requestRedraw?.();
+        try {
+          options.requestRedraw?.();
+        } catch (e) {
+          readers--;
+          throw e;
+        }
       }
       let held = true;
       return () => {

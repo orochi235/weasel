@@ -184,6 +184,15 @@ describe('createCanvasSource', () => {
     expect(String(warn.mock.calls[0][0])).not.toMatch(/nothing has called capture/);
   });
 
+  it('holds no reader when requestRedraw throws on the first retain', () => {
+    const requestRedraw = vi.fn(() => { throw new Error('boom'); });
+    const s = createCanvasSource(gl(false), { requestRedraw });
+    expect(() => s.retain()).toThrow('boom');
+    requestRedraw.mockImplementation(() => undefined);
+    s.retain();
+    expect(requestRedraw).toHaveBeenCalledTimes(2);
+  });
+
   it('answers no frame once a capture finds the canvas empty', () => {
     const c = canvas(64, 32);
     const s = createCanvasSource(gl(false, c));
