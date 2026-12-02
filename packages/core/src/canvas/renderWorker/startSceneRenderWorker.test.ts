@@ -142,6 +142,16 @@ describe('startSceneRenderWorker, the worker animator', () => {
     void scene;
   });
 
+  it('folds the animator calls made while no frame went into what they come to', () => {
+    const { client, posted } = start();
+    for (let i = 0; i < 100; i++) {
+      client.animator.play('pulse').cancel();
+      client.animator.setTimeScale(i);
+    }
+    client.sync();
+    expect(frames(posted).at(-1)!.animations).toEqual([{ op: 'scaleAll', scale: 99 }]);
+  });
+
   it('posts an image answer the page has at once, and stops a pending one on dispose', () => {
     const { client, posted, answer } = start();
     vi.mocked(answerImage).mockImplementationOnce((req, reply) => {

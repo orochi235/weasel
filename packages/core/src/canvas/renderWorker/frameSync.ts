@@ -5,11 +5,14 @@
 import type { FrameWriter, FrameMessage } from './frameWriter';
 import type { AnimationOp, FrameTime, ToWorker } from './protocol';
 import type { Requests } from './requests';
+import { foldAnimationOp } from './foldAnimationOp';
 
 export interface FrameSync {
   /** Send the next frame, at `at`, or mark one owed while one is in flight. */
   sync(write: () => FrameMessage, at: FrameTime): void;
-  /** An animator call to send with the next frame. */
+  /** An animator call to send with the next frame, folded into those already waiting: what a
+   *  later call makes moot is dropped, so a stopped frame loop holds one call per run played
+   *  and not cancelled, beside one per state. */
   queue(op: AnimationOp): void;
   /** The next frame says the page's frames are back after time nobody saw. */
   resume(): void;
@@ -62,7 +65,7 @@ export function createFrameSync(hooks: {
       if (ops.length > 0) msg.animations = ops.splice(0);
       send(msg);
     },
-    queue: (op) => { ops.push(op); },
+    queue: (op) => { foldAnimationOp(ops, op); },
     resume: () => { resumed = true; },
   };
 }
