@@ -5,11 +5,11 @@ import type { TrialRecord } from '../state/types';
 import { readTrialEdit } from './trialEdit';
 import type { TrialHistorySource } from './trialHistory';
 import type { TrialSnapshot } from './useTrialSnapshot';
-import { GESTURE_MS, type WriteGesture } from './writeGesture';
+import { GESTURE_MS, type GesturePath, STATE_PATH, type WriteGesture } from './writeGesture';
 
 /** What `useWriteGestures` reads. */
 export interface WriteGesturesOptions {
-  /** The gesture the trial's last config write began or continued, which these read and replace. */
+  /** The gesture the trial's last config write or state draft began or continued, which these read and replace. */
   lastWriteRef: RefObject<WriteGesture | null>;
   trialId: string;
   stored: () => TrialRecord | undefined;
@@ -18,7 +18,7 @@ export interface WriteGesturesOptions {
   marks: RefObject<Pick<AnnotationsApi, 'undoStamp'> | null>;
 }
 
-/** How a trial's config writes group into gestures, each one undo step. */
+/** How a trial's config writes and state drafts group into gestures, each one undo step. */
 export function useWriteGestures({
   lastWriteRef,
   trialId,
@@ -38,7 +38,7 @@ export function useWriteGestures({
 
   /** The gesture the last write began, if a write to `path` now continues it. */
   const continuing = useCallback(
-    (path: string): WriteGesture | null => {
+    (path: GesturePath): WriteGesture | null => {
       const last = lastWriteRef.current;
       // A clock set back since the last write (a machine waking to a corrected time) gives a negative gap: a new gesture.
       const gap = last === null ? Infinity : Date.now() - last.at;
@@ -62,7 +62,7 @@ export function useWriteGestures({
   /** Snapshots for a write to `path`, unless it continues gesture `same`, and makes that gesture the last. */
   const recordWrite = useCallback(
     (
-      path: string,
+      path: GesturePath,
       draft: boolean,
       same: WriteGesture | null,
       key: string,
@@ -73,10 +73,20 @@ export function useWriteGestures({
       let start = same ? same.start : null;
       if (!same) {
         const before = stored();
-        const recorded = snapshot('config.change', op) || snapshot(`config.change:${path}`, op);
+        const recorded =
+          path === STATE_PATH
+            ? snapshot('state.change', op)
+            : snapshot('config.change', op) || snapshot(`config.change:${path}`, op);
         start = recorded && !op && !ownHistory() && before ? readTrialEdit(before) : null;
       }
-      const gesture = { path, at: Date.now(), version: version(), start, open: draft, key };
+      const gesture: WriteGesture = {
+        path,
+        at: Date.now(),
+        version: version(),
+        start,
+        open: draft,
+        key,
+      };
       lastWriteRef.current = gesture;
       return gesture;
     },

@@ -63,6 +63,7 @@ function Harness() {
               state: {},
               config: {},
               setState: () => {},
+              draftState: () => {},
               setConfig: () => {},
               showConfig: () => {},
               reportAuto: () => {},

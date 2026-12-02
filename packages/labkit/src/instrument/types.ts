@@ -21,6 +21,10 @@ export interface RenderContext<TS = unknown, TC = unknown> {
   state: TS;
   config: TC;
   setState: (next: TS | ((prev: TS) => TS)) => void;
+  /** Write a state an edit is passing through, as a handle's drag does: every draft up to the `setState` that
+   *  settles it is one undo step, and none at all where that leaves the state as the first draft found it.
+   *  Another edit in between ends the step. Settle a canceled drag too, with the state it began on. */
+  draftState: (next: TS | ((prev: TS) => TS)) => void;
   /** Write one config value, by dotted path — `'grid.size'` for a leaf under
    *  an `f.group`, `'cellSize'` for one at the root. */
   setConfig: (path: ConfigPath<TC>, value: unknown) => void;

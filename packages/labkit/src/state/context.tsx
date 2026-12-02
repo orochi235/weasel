@@ -32,6 +32,7 @@ export const TrialIdContext = createContext<string | null>(null);
 /** A trial's own writers: the ones its undo and `onConfigChange` hear. */
 export interface TrialWriters {
   setState: (next: unknown) => void;
+  draftState: (next: unknown) => void;
   setConfig: (path: string, value: unknown) => void;
 }
 
