@@ -26,6 +26,7 @@ const capitalize = (name: string) => name.charAt(0).toUpperCase() + name.slice(1
 
 export const THEME_GLOBAL: GlobalDeclaration = {
   label: 'Theme',
+  section: 'Appearance',
   default: DEFAULT_THEME,
   options: Object.keys(THEMES).map((value) => ({ value, label: capitalize(value) })),
 };
