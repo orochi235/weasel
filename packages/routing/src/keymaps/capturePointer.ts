@@ -84,6 +84,8 @@ export function capturePointer(
   const pressed = new Set<number>();
   const secondary = new Set<number>();
   let dragPress: PointerDownEvent | null = null;
+  /** Settle on `spec`, unless a click held back for a double click came first. */
+  const settle = (spec: CapturedSpec): void => { done(pendingClick ?? spec); };
 
   const recognized = (ev: InputEvent): 'handled' | 'unhandled' => {
     switch (ev.kind) {
@@ -101,12 +103,13 @@ export function capturePointer(
         return 'handled';
       }
       case 'doubleclick':
-      case 'contextmenu': {
-        const kind = ev.kind === 'doubleclick' ? 'doubleClick' : 'contextMenu';
-        if (!kinds.has(kind)) return 'unhandled';
-        done(specOf(kind, ev, apple));
+        if (!kinds.has('doubleClick')) return 'unhandled';
+        done(specOf('doubleClick', ev, apple));
         return 'handled';
-      }
+      case 'contextmenu':
+        if (!kinds.has('contextMenu')) return 'unhandled';
+        settle(specOf('contextMenu', ev, apple));
+        return 'handled';
       default:
         return 'unhandled';
     }
@@ -156,7 +159,7 @@ export function capturePointer(
     recognizer.release(sampleOf(p));
     if (!drag || !kinds.has('drag')) return;
     const spec: DragSpec = specOf('drag', drag, apple);
-    done(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
+    settle(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
   });
   listen('pointercancel', (e) => {
     const p = held(e);
@@ -170,7 +173,7 @@ export function capturePointer(
     listen(type, (e) => {
       take(e);
       // macOS and Linux fire it at a secondary press; the recognizer settles that press itself on release.
-      if (type === 'contextmenu' && kinds.has('contextMenu') && secondary.size === 0) done(specOf('contextMenu', e as MouseEvent, apple));
+      if (type === 'contextmenu' && kinds.has('contextMenu') && secondary.size === 0) settle(specOf('contextMenu', e as MouseEvent, apple));
     });
   }
 

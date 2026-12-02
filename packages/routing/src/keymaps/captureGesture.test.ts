@@ -90,6 +90,26 @@ describe('captureGesture', () => {
     expect(k.defaultPrevented).toBe(false);
   });
 
+  it('settles on a click held back for a double click when a drag or a context menu follows in the window', async () => {
+    const dragged = captureGesture(window, { kinds: ['click', 'doubleClick', 'drag'] });
+    clickAt(10, 10);
+    fire('pointerdown', { clientX: 10, clientY: 10, shiftKey: true });
+    fire('pointermove', { clientX: 40, clientY: 10, shiftKey: true });
+    fire('pointerup', { clientX: 40, clientY: 10, shiftKey: true });
+    expect(await dragged).toEqual({ kind: 'click' });
+
+    const menu = captureGesture(window, { kinds: ['click', 'doubleClick', 'contextMenu'] });
+    clickAt(10, 10);
+    fire('contextmenu', { button: 0 });
+    expect(await menu).toEqual({ kind: 'click' });
+
+    const secondary = captureGesture(window, { kinds: ['click', 'doubleClick', 'contextMenu'] });
+    clickAt(10, 10);
+    fire('pointerdown', { button: 2, clientX: 10, clientY: 10 });
+    fire('pointerup', { button: 2, clientX: 10, clientY: 10 });
+    expect(await secondary).toEqual({ kind: 'click' });
+  });
+
   it("leaves one pointer's drag to its own release when another pointer comes up or is canceled", async () => {
     for (const end of ['pointerup', 'pointercancel']) {
       const got = captureGesture(window, { kinds: ['drag'] });
