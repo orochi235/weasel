@@ -9,14 +9,9 @@ For the session picking this up: what is in flight and what has no other home. O
 On `main`, unpushed; `git log --oneline @{u}..HEAD` lists it. Nothing has had a batch run: each piece passed its own
 files and typecheck on the fleet, except the last edit to forge's `StoryTree.test.tsx`, run here alone.
 
-Left, in this order, each quoted:
+Left:
 
-1. Mike, of skulkr's queued ramp pref (its kouhai t-813): "let's poach it from there and build it". weasel's half is
-   built (`pref.ramp`, an enum option's `ramp`, `RampSwatch`, `colorRampCss`). skulkr's half is not: `map.scheme` and
-   `map.schemes.*` in `dashboard/src/audits/dashPrefs.ts` move to it, from `heatSchemes.ts` (`thermal` is the theme's
-   `--audit-depth-0` to `-4`, so its ramp is those `var()`s). Link the dashboard with alpo. skulkr's checkout had another
-   session's uncommitted `queueCut` work; `docs/HANDOFF.md` there still lists the ramp as untouched.
-2. Mike: "what is LastOperationPanel? either the name is too specific or it doesn't belong in this list of basic ui
+1. Mike: "what is LastOperationPanel? either the name is too specific or it doesn't belong in this list of basic ui
    controls". Answered in chat with a proposal to move it to `ui-canvas`; waits on his yes, since moving it breaks imports.
 
 Calls made without a ruling: the sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and
@@ -24,6 +19,8 @@ Calls made without a ruling: the sweep option is named `refill`, and a sweep fil
 page, fixes and internal changes are unlisted behind a switch (`?verbose=1`), a `fix` that is also `api` or `perf` counts
 as a fix, and a release of only fixes keeps its row.
 
+- skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), linked by alpo on 53e2f67afe. In an end-aligned
+  dropdown the swatches do not line up with each other, since `Select` packs each option against its end.
 - `/forge`'s built page (`forge/index.html`) has not been built.
 - Trap: a fetch with `--to .` had left theme's whole `dist` in the repo root, and root `react.js` shadowed React in forge
   and on the fleet (`does not provide an export named 'isValidElement'`). Moved out, each identical to
