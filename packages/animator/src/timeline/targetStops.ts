@@ -1,4 +1,4 @@
-import { travel } from '../engine/offsets';
+import { nearerSign, offsetBetween } from '../engine/offsetMath';
 import { stateOf, type TargetAxes } from '../target';
 import type { SampledTrack } from './types';
 
@@ -6,7 +6,8 @@ import type { SampledTrack } from './types';
 export interface TargetStops<T> {
   axes: TargetAxes<T>;
   /** One row a key. On an angle axis each carries on from the key before by the short way
-   *  round, so a row may sit whole turns from the value its key names. */
+   *  round, so a row may sit whole turns from the value its key names; a rotation takes the
+   *  sign nearer the key before's. */
   stops: number[][];
 }
 
@@ -21,9 +22,10 @@ export function targetStops<T>(track: SampledTrack<T>): TargetStops<T> {
     }
     const prev = stops[stops.length - 1];
     if (prev && axes.angles) {
-      const short = travel(axes, row, prev);
+      const short = offsetBetween(axes, row, prev);
       for (const i of axes.angles) if (short[i] !== row[i]! - prev[i]!) row[i] = prev[i]! + short[i]!;
     }
+    if (prev) nearerSign(axes, row, prev);
     stops.push(row);
   }
   return { axes, stops };

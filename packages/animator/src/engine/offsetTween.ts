@@ -4,7 +4,8 @@ import { stateOf } from '../target';
 import type { AnimationHandle, TargetTweenOptions } from '../types';
 import { voiceMs } from './tweenAnimation';
 import type { AnimationContext, AnimationSeed } from './context';
-import { axesFor, bump, bumpOn, comeOut, commitOffset, commitOver, goBehind, leaveTarget, minus, plus, runsOn, seat, shareBehind, takeUp, times, travel } from './offsets';
+import { axesFor, bump, bumpOn, comeOut, commitOffset, commitOver, goBehind, leaveTarget, runsOn, seat, shareBehind, takeUp } from './offsets';
+import { applyOffset, offsetBetween, scaleOffsetBy, withoutOffset, zeroOffset } from './offsetMath';
 
 /** A tween on a target: its destination is committed as it starts, and its voice is what is
  *  left to travel. Given `interrupted`, what holds its key was interrupted already, by that id,
@@ -34,22 +35,22 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   const ms = voiceMs(o.ms);
 
   const atEnd = ctx.atEnd();
-  const offsetAt = (u: number): number[] => minus(ax.to(path!(easing(u))), to);
+  const offsetAt = (u: number): number[] => withoutOffset(ax, ax.to(path!(easing(u))), to);
   /** Its offset at its start, where a run backward ends. */
-  const first = path ? offsetAt(0) : travel(ax, given ?? base, to);
+  const first = path ? offsetAt(0) : offsetBetween(ax, given ?? base, to);
   // Its path's ends, read where a throw from them still finds the target as it was.
   if (path && atEnd) offsetAt(1);
 
   ctx.targets.attach(s as never);
   commitOver(ctx, s as never, o.to);
   ctx.seedClock();
-  const share = shareBehind(ax, committed, to, travel(ax, given ?? base, to));
+  const share = shareBehind(ax, committed, to, offsetBetween(ax, given ?? base, to));
   const own = (): number[] => codec.own(id)!.value;
-  const behind = goBehind(s, own, () => times(own(), share), share);
+  const behind = goBehind(s, own, () => scaleOffsetBy(ax, own(), share), share);
   const on = runsOn(s as never, behind);
   seat(s as never, on, path
-    ? codec.path({ id, on, ms, axes: ax.count, at: offsetAt, atEnd, tag: o.cancelKey, angles: ax.angles })
-    : codec.tween({ id, on, ms, ease: easing, from: first, to: new Array<number>(ax.count).fill(0), atEnd, tag: o.cancelKey, angles: ax.angles }));
+    ? codec.path({ id, on, ms, axes: ax.count, at: offsetAt, atEnd, tag: o.cancelKey, angles: ax.angles, rotations: ax.rotations })
+    : codec.tween({ id, on, ms, ease: easing, from: first, to: zeroOffset(ax), atEnd, tag: o.cancelKey, angles: ax.angles, rotations: ax.rotations }));
   bumpOn(s as never, behind, own(), 1);
 
   let left = false;
@@ -60,7 +61,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
     left = true;
     const own = codec.own(id);
     const value = at ?? own?.value;
-    const moved = value ? times(value, share) : [];
+    const moved = value ? scaleOffsetBy(ax, value, share) : [];
     const shown = comeOut(s, behind, moved);
     leaveTarget(ctx, s as never, own && commit ? () => commitOffset(s, value!, moved, shown) : null, () => {
       // Voices among the target's own are in its `slot` until the next frame reads it.
@@ -88,7 +89,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
     if (ctx.tripwire()) { leave(true); return true; }
     if (scale < 0 && (nowMs <= 0 || codec.rewound(id))) return end(true);
     if (o.ms <= 0 || (scale > 0 && nowMs >= o.ms)) return end(false);
-    o.onTick?.(ax.from(plus(to, codec.own(id)!.value)));
+    o.onTick?.(ax.from(applyOffset(ax, to, codec.own(id)!.value)));
     return false;
   };
   return ctx.register(seed);

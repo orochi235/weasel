@@ -1,5 +1,6 @@
 import { keys as keysPatch, type Patch, type Setting } from '@msb235/blits';
 import { axesOf } from '../engine/axes';
+import { lerpAxes } from '../engine/offsetMath';
 import { resolveKeyEasing } from './keyEasing';
 import { targetStops } from './targetStops';
 import type { SampledTrack } from './types';
@@ -59,9 +60,14 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   const ease = (k: (typeof keys)[number]) => (k.easing ? resolveKeyEasing(k.easing) : undefined);
   if (onTarget) {
     const { axes, stops } = onTarget;
+    // A rotation turns along the arc between keys; blits' own lerp would cut across the sphere.
+    const turns = axes.rotations?.length
+      ? { lerpBy: () => ((x: number[], y: number[], u: number) => lerpAxes(axes, x, y, u)) as (a: never, b: never, u: number) => unknown }
+      : undefined;
     out.patch = keysPatch<number, Out>(
       1,
       keys.map((k, i) => ({ at: (k.t - t0) / span, delta: { v: stops[i] }, ease: ease(k) })),
+      turns,
     );
     out.read = (v) => axes.from(v as number[]);
     return out;

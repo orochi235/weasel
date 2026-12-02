@@ -2,6 +2,10 @@ import { axisIndexes, type AxisRef } from './axisNames';
 import { axesOf } from './engine/axes';
 import type { HoldStore } from './engine/holdStore';
 import type { LaneColumns, LanePlace, Reader } from './engine/lanes';
+import { rotationBlocks, zeroOffset } from './engine/offsetMath';
+import { readTarget, readTargetInto } from './engine/targetRead';
+
+export { committedInto, readTarget, readTargetInto, showing } from './engine/targetRead';
 
 /** How a target's value maps to the flat numbers an animation moves, and back. */
 export interface TargetAxes<T> {
@@ -11,6 +15,11 @@ export interface TargetAxes<T> {
   /** Indexes of axes that are angles in radians. An animation starting from one takes the short
    *  way round to its destination. */
   angles?: readonly number[];
+  /** The first axis of each block of four that holds a unit quaternion `[x, y, z, w]`, a rotation.
+   *  An animation turns one along the short arc and composes it with others by the Hamilton
+   *  product rather than adding its axes. `q` and `−q` are one rotation, so the target may show
+   *  either. Blocks don't overlap each other or `angles`. */
+  rotations?: readonly number[];
   /** A name for each axis, in the order `to` answers them, for `axes` options to go by. A dot
    *  makes a path: `knee.rotation` is also reached as `knee`, with the joint's other axes. */
   names?: readonly string[];
@@ -214,124 +223,6 @@ export interface TargetState<T = unknown> {
 
 const states = new WeakMap<object, TargetState>();
 
-/** Where a read gathers what a target's animations add for `axes.add`, one per axis count. */
-const scratches: (Float64Array | undefined)[] = [];
-/** Whether an `axes.add` is running: one that reads another target gets a `delta` of its own. */
-let adding = false;
-
-/** How much of the voices of an animation with destination its target shows, on one axis: all
- *  but the share that is its move, which shows by what `cover` of holds leave of it and `kept`
- *  of those released over it. */
-export const showing = (share: number, cover: number, kept: number): number =>
-  1 - share * (1 - (1 - cover) * kept);
-
-/**
- * Adds into `out` from `at` what `s`'s animations with a destination show past its holds, whose
- * `cover` is from `base`, null where none stand. One whose voices run on a subject of its own
- * adds them by how much of them shows; one whose voices run among `s`'s own, in `slot` at
- * full already, takes off what does not show.
- */
-function addMoves<T>(s: TargetState<T>, out: AxisBuffer, at: number, cover: Float64Array | null, base: number): void {
-  const n = s.axes.count;
-  const { behind } = s;
-  for (let j = 0; j < behind.length; j++) {
-    const b = behind[j]!;
-    const { slot, adjust, kept, share } = b;
-    if (slot) {
-      for (let i = 0; i < n; i++) {
-        const m = slot.cols[slot.at + i]! + (adjust ? adjust[i]! : 0);
-        out[at + i] = out[at + i]! + (cover || kept
-          ? m * showing(share[i]!, cover ? cover[base + i]! : 0, kept ? kept[i]! : 1)
-          : m);
-      }
-    } else if (cover || kept) {
-      const own = b.own();
-      for (let i = 0; i < n; i++) {
-        out[at + i] = out[at + i]! - own[i]! * (1 - showing(share[i]!, cover ? cover[base + i]! : 0, kept ? kept[i]! : 1));
-      }
-    }
-  }
-}
-
-/** Adds into `out` from `at` what `s`'s animations add to what it shows. */
-function addMoving<T>(s: TargetState<T>, out: AxisBuffer, at: number): void {
-  const n = s.axes.count;
-  const { slot, adjust, beside } = s;
-  for (let i = 0; i < n; i++) {
-    out[at + i] = out[at + i]! + (slot ? slot.cols[slot.at + i]! : 0) + adjust[i]! + (beside ? beside[i]! : 0);
-  }
-  const h = s.holds;
-  if (s.behind.length > 0 && (s.row || h || s.dimmed)) addMoves(s, out, at, h ? h.store.cover : null, h ? h.row * n : 0);
-}
-
-/** Puts `s`'s committed value's axes into `out` from `at`. */
-export function committedInto<T>(s: TargetState<T>, out: AxisBuffer, at: number): void {
-  if (s.write) s.write(out, at);
-  else if (s.axes.write) s.axes.write(s.get(), out, at);
-  else {
-    const a = s.axes.to(s.get());
-    for (let i = 0; i < a.length; i++) out[at + i] = a[i]!;
-  }
-}
-
-/** `committed`'s axes, plus what `s`'s holds add to them, folded again where the committed
- *  value has moved under them. */
-function heldAxes<T>(s: TargetState<T>, committed: T): number[] {
-  const a = s.axes.to(committed);
-  const h = s.holds;
-  if (!h) return a;
-  const at = h.row * a.length;
-  const { store } = h;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] === store.at[at + i]) continue;
-    store.refold(h.row);
-    break;
-  }
-  for (let i = 0; i < a.length; i++) a[i] = a[i]! + store.delta[at + i]!;
-  return a;
-}
-
-// Each read below keeps a loop of its own over one kind of array: one loop shared between a
-// plain array and a typed one measured slower than building the array it was there to save.
-
-/** The value `s` shows now. */
-export function readTarget<T>(s: TargetState<T>): T {
-  if (s.handoff) return s.axes.from(s.handoff.read());
-  const committed = s.get();
-  if (s.live === 0) return committed;
-  const { axes } = s;
-  // A hold answers how far it is from the committed value, which takes that value's axes to check.
-  if (!axes.add || s.holds || s.dimmed) {
-    const a = heldAxes(s, committed);
-    addMoving(s, a, 0);
-    return axes.from(a);
-  }
-  const n = axes.count;
-  const d = adding ? new Float64Array(n) : (scratches[n] ??= new Float64Array(n)).fill(0);
-  addMoving(s, d, 0);
-  if (adding) return axes.add(committed, d);
-  adding = true;
-  try { return axes.add(committed, d); } finally { adding = false; }
-}
-
-/** The value `s` shows now, as its axes, in `out` from `at`. */
-export function readTargetInto<T>(s: TargetState<T>, out: AxisBuffer, at: number): void {
-  if (s.handoff) {
-    const a = s.handoff.read();
-    for (let i = 0; i < a.length; i++) out[at + i] = a[i]!;
-    return;
-  }
-  const committed = s.get();
-  const { axes } = s;
-  const moving = s.live > 0;
-  if (axes.write && !(moving && s.holds)) axes.write(committed, out, at);
-  else {
-    const a = moving ? heldAxes(s, committed) : axes.to(committed);
-    for (let i = 0; i < a.length; i++) out[at + i] = a[i]!;
-  }
-  if (moving) addMoving(s, out, at);
-}
-
 /** Whether `x` is a target `createTarget` made. */
 export function isTarget(x: unknown): x is Target<unknown> {
   return typeof x === 'object' && x !== null && states.has(x);
@@ -350,6 +241,7 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
   if (!axes) {
     throw new Error('createTarget: `axes` is required for a value that is not a number, an array of numbers, or an object of numeric fields');
   }
+  rotationBlocks(axes as TargetAxes<unknown>);
   const s: TargetState<T> = {
     get: opts.get,
     set: opts.set,
@@ -368,7 +260,7 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     row: null,
     live: 0,
     slot: null,
-    adjust: new Array<number>(axes.count).fill(0),
+    adjust: zeroOffset(axes as TargetAxes<unknown>),
     stale: false,
     handoff: null,
   };

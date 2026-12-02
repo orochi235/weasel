@@ -1,6 +1,7 @@
 import type { Behind, TargetState } from '../target';
 import type { Codec, Own } from './codec';
-import { bump, bumpOn, minus, plus, runsOn, seat } from './offsets';
+import { bump, bumpOn, runsOn, seat } from './offsets';
+import { composeOffsets, composeVelocities, velocityUnder, zeroOffset } from './offsetMath';
 
 /** What {@link createSpringVoices} takes. */
 export interface SpringVoicesOptions {
@@ -49,14 +50,17 @@ export interface SpringVoices {
 
 export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoicesOptions): SpringVoices {
   const n = s.axes.count;
-  const zeros = (): number[] => new Array<number>(n).fill(0);
+  const ax = s.axes;
+  /** No offset, and no velocity. */
+  const rest = (): number[] => zeroOffset(ax);
+  const still = (): number[] => new Array<number>(n).fill(0);
   const moving = { id: -1 };
   const resting = { id: -1 };
   let first = true;
   let coasting = false;
 
   const of = (v: { id: number }): Own =>
-    (v.id >= 0 ? codec.own(v.id) : undefined) ?? { value: zeros(), velocity: zeros() };
+    (v.id >= 0 ? codec.own(v.id) : undefined) ?? { value: rest(), velocity: still() };
 
   /** Counts `delta` into what `v` shows until the next frame reads it. */
   const adjust = (v: { id: number }, delta: readonly number[], sign: 1 | -1): void => {
@@ -69,7 +73,9 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     if (v.id >= 0) {
       const was = codec.own(v.id)!.value;
       codec.recue(v.id, from.slice(), velocity.slice(), to);
-      adjust(v, minus(from, was), 1);
+      // Taken out as it was and counted in as it is now.
+      adjust(v, was, -1);
+      adjust(v, from, 1);
       return;
     }
     v.id = first ? o.id : o.nextId();
@@ -77,7 +83,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
       id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
-      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold, tag: o.tag, replaces, angles: s.axes.angles,
+      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold, tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
     }));
     adjust(v, from, 1);
   };
@@ -94,21 +100,22 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     own() {
       const a = of(moving);
       const b = of(resting);
-      return { value: plus(a.value, b.value), velocity: plus(a.velocity, b.velocity) };
+      return { value: composeOffsets(ax, a.value, b.value), velocity: composeVelocities(ax, a.value, a.velocity, b.value, b.velocity) };
     },
     moved: () => of(moving).value,
     move(delta) {
       const m = of(moving);
-      cue(moving, plus(m.value, delta), m.velocity, zeros());
+      cue(moving, composeOffsets(ax, delta, m.value), m.velocity, rest());
     },
     settleMove: () => drop(moving),
     rest(from, velocity, coast, replaces) {
       coasting = coast;
-      cue(resting, from, velocity, coast ? null : zeros(), replaces);
+      cue(resting, from, velocity, coast ? null : rest(), replaces);
     },
     push(velocity) {
-      const v = minus(velocity, of(moving).velocity);
-      if (resting.id < 0) cue(resting, zeros(), v, coasting ? null : zeros());
+      const m = of(moving);
+      const v = velocityUnder(ax, m.value, m.velocity, of(resting).value, velocity);
+      if (resting.id < 0) cue(resting, rest(), v, coasting ? null : rest());
       else codec.push(resting.id, v);
     },
     landsIn: () => Math.max(moving.id < 0 ? 0 : codec.landsIn(moving.id), resting.id < 0 ? 0 : codec.landsIn(resting.id)),

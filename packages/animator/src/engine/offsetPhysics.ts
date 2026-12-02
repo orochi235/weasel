@@ -1,7 +1,8 @@
 import { stateOf, type Behind, type TargetState } from '../target';
 import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../types';
 import type { AnimationContext, AnimationSeed } from './context';
-import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, minus, plus, setBeside, takeUp, times, travel } from './offsets';
+import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, takeUp } from './offsets';
+import { applyOffset, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { velocityFor } from './carried';
@@ -59,10 +60,11 @@ function startVoices(
 ): { voices: SpringVoices; behind: Behind } {
   const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(move.length).fill(1));
   const voices = createSpringVoices(ctx.codec, s, { ...o, behind });
-  const top = minus(start, move);
+  const top = offsetUnder(s.axes, start, move);
+  const moves = !isZeroOffset(s.axes, move);
   if (replaces !== undefined) voices.rest(top, velocity, coast, replaces);
-  if (any(move)) voices.move(move);
-  if (replaces === undefined && (!any(move) || any(top) || any(velocity))) voices.rest(top, velocity, coast);
+  if (moves) voices.move(move);
+  if (replaces === undefined && (!moves || !isZeroOffset(s.axes, top) || any(velocity))) voices.rest(top, velocity, coast);
   return { voices, behind };
 }
 
@@ -118,9 +120,9 @@ export function startOffsetPhysics<T>(
   s.handoff?.release();
   const before = ax.to(s.get());
   const committed = takeUp(s);
-  const start = travel(ax, given ?? committed, dest ?? committed);
+  const start = offsetBetween(ax, given ?? committed, dest ?? committed);
   /** The move the destination makes in the committed value; the rest of `start` rides on top. */
-  const move = dest ? travel(ax, before, dest) : zeros();
+  const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
 
   ctx.targets.attach(s as never);
   if (o.to != null) commitOver(ctx, s as never, o.to);
@@ -147,7 +149,7 @@ export function startOffsetPhysics<T>(
     return true;
   };
   /** What it shows, for `onTick`. */
-  const shows = (own: readonly number[]): T => ax.from(plus(dest ?? ax.to(s.get()), own));
+  const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? ax.to(s.get()), own));
 
   let ticked = false;
   if (!o.onTick) seed.due = 0;
@@ -179,9 +181,9 @@ export function startOffsetPhysics<T>(
         if (dest == null) return;
         // The committed value stops where the spring had brought it; the coast carries the rest.
         const moved = voices.moved();
-        absorb(s, behind.kept ? times(moved, behind.kept) : moved);
+        absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
         dest = null;
-        voices.rest(minus(own.value, moved), own.velocity, true);
+        voices.rest(offsetUnder(ax, own.value, moved), own.velocity, true);
         voices.settleMove();
         waits.moved();
         return;
@@ -189,7 +191,7 @@ export function startOffsetPhysics<T>(
       const to = axesFor(ax, next, 'setTarget');
       if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
       // The committed value, with what waited beside it, moves under the voices, which shift back.
-      const shift = travel(ax, takeUp(s), to);
+      const shift = offsetBetween(ax, takeUp(s), to);
       s.set(next);
       if (s.beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);

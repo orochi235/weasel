@@ -18,6 +18,7 @@ export function refusal(host: HandoffHost, s: TargetState, o: Asking): string | 
   if (!binding) return 'its target was not made by createElementTarget';
   if (typeof binding.element.animate !== 'function') return 'this environment has no Element.animate';
   if (o.onTick) return 'it has an onTick, which needs its value on the main thread every frame';
+  if (s.axes.rotations?.length) return 'its target turns as a quaternion, which the compositor does not animate';
   if (s.row || s.held > 0 || s.beside) return 'a hold or a stopped animation still shows on its target';
   const interrupts = o.cancelKey != null && o.interrupt !== false;
   let mine = 0;

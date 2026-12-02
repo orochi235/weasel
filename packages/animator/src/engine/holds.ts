@@ -4,6 +4,7 @@ import { committedInto, type TargetState } from '../target';
 import type { AnimationContext } from './context';
 import { createHoldStore, type HoldLayer, type HoldSources, type HoldStore } from './holdStore';
 import { absorb, axesFor, setBeside } from './offsets';
+import { applyOffset, invertOffset, offsetBetween, rotationBlocks, zeroOffset } from './offsetMath';
 
 /** What {@link openHold} takes. */
 export interface HoldSource<T> {
@@ -35,7 +36,7 @@ export interface OpenHold {
 export function holdsOf(s: TargetState): { readonly store: HoldStore; readonly row: number } {
   if (s.holds) return s.holds;
   if (s.row) return (s.holds = { store: s.row.table.holds(), row: s.row.index });
-  const store = createHoldStore(s.axes.count, 1, (_, out, at) => committedInto(s, out, at), s.axes.angles);
+  const store = createHoldStore(s.axes.count, 1, (_, out, at) => committedInto(s, out, at), s.axes.angles, s.axes.rotations);
   return (s.holds = { store, row: 0 });
 }
 
@@ -48,7 +49,7 @@ function both(s: TargetState, skip: HoldLayer, committed: readonly number[]) {
   const rest = { delta: new Array<number>(n), total: new Array<number>(n) };
   store.fold(row, committed, 0, null, all.delta, all.total);
   store.fold(row, committed, 0, skip, rest.delta, rest.total);
-  return { all, rest, own: store.valueOf(skip, row), weighs: skip.weights[row]! > 0 };
+  return { all, rest, own: store.valueOf(skip, row), weighs: skip.weights[row]! > 0, skip };
 }
 
 /** How far the committed value moves as `leaving` goes, so the target shows what it did. */
@@ -57,7 +58,7 @@ function settle(
 ): number[] {
   const { all, rest, own, weighs } = f;
   const angles = s.axes.angles ?? [];
-  return committed.map((c, a) => {
+  const d = committed.map((c, a) => {
     if (covers && !covers[a]) return 0;
     // Holds that cover the committed value outright leave it nothing to show: it takes this one's,
     // unless this one weighs nothing, and so showed nothing and was never asked its value.
@@ -67,6 +68,44 @@ function settle(
     }
     return (all.delta[a]! - rest.delta[a]!) / (1 - rest.total[a]!);
   });
+  const blocks = rotationBlocks(s.axes);
+  if (blocks) settleTurns(s, f, blocks, covers, committed, d);
+  return d;
+}
+
+/**
+ * `settle` on each rotation in `blocks`, into `d`. What shows is `all ⊗ committed`; the committed
+ * value moves to the `c` the other holds, folded against it, show the same at: `rest(c) ⊗ c`.
+ * Their fold slerps, so `c` is found by turning it back by `rest(c)` until it stops moving, which
+ * it does while they cover less than all of it.
+ */
+function settleTurns(
+  s: TargetState, f: ReturnType<typeof both>, blocks: Int32Array, covers: Uint8Array | null,
+  committed: readonly number[], d: number[],
+): void {
+  const { all, rest, own, weighs, skip } = f;
+  const ax = s.axes;
+  const shown = applyOffset(ax, committed, all.delta);
+  const still = zeroOffset(ax);
+  for (const at of blocks) {
+    const put = (from: readonly number[]): void => { for (let i = at; i < at + 4; i++) d[i] = from[i]!; };
+    if ((covers && !covers[at]) || (rest.total[at]! >= 1 - 1e-9 && !weighs)) { put(still); continue; }
+    if (rest.total[at]! >= 1 - 1e-9) { put(offsetBetween(ax, own, committed)); continue; }
+    const { store, row } = s.holds!;
+    const n = committed.length;
+    const delta = new Array<number>(n);
+    const total = new Array<number>(n);
+    let c = committed.slice();
+    for (let k = 0; k < 32; k++) {
+      store.fold(row, c, 0, skip, delta, total);
+      const next = applyOffset(ax, shown, invertOffset(ax, delta));
+      let moved = 0;
+      for (let i = at; i < at + 4; i++) moved = Math.max(moved, Math.abs(next[i]! - c[i]!));
+      c = next;
+      if (moved < 1e-12) break;
+    }
+    put(offsetBetween(ax, c, committed));
+  }
 }
 
 /**
@@ -92,6 +131,11 @@ export function coverOf(wanted: readonly (number | string)[] | undefined, axes: 
   if (!wanted) return null;
   const covers = new Uint8Array(axes.count);
   for (const a of axisIndexes(axes, wanted)) covers[a] = 1;
+  // Half a quaternion is no rotation: a hold takes a block whole or not at all.
+  for (const at of rotationBlocks(axes) ?? []) {
+    const some = covers[at]! + covers[at + 1]! + covers[at + 2]! + covers[at + 3]!;
+    if (some !== 0 && some !== 4) throw new Error(`animator: a hold covers part of the rotation at axis ${at}; name all four of its axes or none`);
+  }
   return covers;
 }
 

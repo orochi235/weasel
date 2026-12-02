@@ -1,4 +1,4 @@
-import { angle, kit, mix, sum, vec, type Channel, type Mix } from '@msb235/blits';
+import { angle, kit, mix, quat, sum, vec, type Channel, type Mix } from '@msb235/blits';
 
 export type Out = { v: number[] };
 
@@ -50,8 +50,10 @@ export interface Lane {
   /** What the lane is kept under: its group, or its axis count and angle axes. */
   key: unknown;
   axes: number;
-  /** Its angle axes, as {@link Lanes.join} takes them, joined by commas. */
+  /** Its angle axes and rotations, as {@link Lanes.join} takes them: each list joined by commas, the two by `|`. */
   angles: string;
+  /** The first axis of each of its rotations. */
+  rotations: readonly number[];
   mix: Mix<unknown, Out>;
   /** The subjects `pull` reads, by place. Joins wait in `pending` until the next `frame`. */
   keys: unknown[];
@@ -69,7 +71,7 @@ export interface Lane {
 export interface Lanes {
   /** The slot for `key`, made if absent and showing `held` until a frame reads it. Counts one
    *  more voice reaching it. `angles` are the indexes of its axes that are angles in radians. */
-  join(axes: number, key: unknown, held: ArrayLike<number>, angles?: readonly number[]): Slot;
+  join(axes: number, key: unknown, held: ArrayLike<number>, angles?: readonly number[], rotations?: readonly number[]): Slot;
   /** The lane of `group` as the last frame read it; null where it has none. */
   columns(group: object): LaneColumns | null;
   /** Counts one voice fewer reaching `slot`. At none it leaves its lane, and the mix forgets
@@ -84,17 +86,31 @@ export interface Lanes {
 
 /** A mix of one `axes`-wide channel, `v`, that sums its voices: what each lane plays on. Axes
  *  named in `angles` are angles in radians, which blits takes the short way round. */
-export function createLaneMix(axes: number, angles: readonly number[] = []): Mix<unknown, Out> {
-  if (angles.length === 0) return mix<unknown, Out>(kit<Out>({ v: vec(axes, sum()) }));
+export function createLaneMix(
+  axes: number, angles: readonly number[] = [], rotations: readonly number[] = [],
+): Mix<unknown, Out> {
+  if (angles.length === 0 && rotations.length === 0) return mix<unknown, Out>(kit<Out>({ v: vec(axes, sum()) }));
   const turn = angle({ turn: 2 * Math.PI });
-  const each: Channel<number>[] = Array.from({ length: axes }, () => sum());
-  for (const i of angles) each[i] = turn;
-  return mix<unknown, Out>(kit<Out>({ v: vec(each) as unknown as Channel<number[]> }));
+  const turns = new Set(angles);
+  const blocks = new Set(rotations);
+  // A rotation is one 4-wide member of the vec, which composes it by the Hamilton product.
+  const each: Channel<unknown>[] = [];
+  for (let i = 0; i < axes; i++) {
+    if (blocks.has(i)) { each.push(quat() as Channel<unknown>); i += 3; }
+    else each.push((turns.has(i) ? turn : sum()) as Channel<unknown>);
+  }
+  return mix<unknown, Out>(kit<Out>({ v: vec(each as never) as unknown as Channel<number[]> }));
 }
 
-/** `angles` as a lane keeps them: sorted, joined by commas. */
-const angleKey = (angles: readonly number[] | undefined): string =>
-  angles && angles.length > 0 ? [...angles].sort((a, b) => a - b).join(',') : '';
+/** A list of axes as a lane keeps it: sorted, joined by commas. */
+const listKey = (list: readonly number[] | undefined): string =>
+  list && list.length > 0 ? [...list].sort((a, b) => a - b).join(',') : '';
+/** `angles` and `rotations` as a lane keeps them; '' for neither. */
+const angleKey = (angles: readonly number[] | undefined, rotations?: readonly number[]): string => {
+  const r = listKey(rotations);
+  return r === '' ? listKey(angles) : `${listKey(angles)}|${r}`;
+};
+const listOf = (key: string): number[] => (key === '' ? [] : key.split(',').map(Number));
 
 /** Takes `s` out of its lane's places, moving the last one into the gap. */
 function depart(s: Slot): void {
@@ -152,10 +168,11 @@ export function createLanes(placeOf?: (key: object) => LanePlace | undefined): L
     const key = group ?? (angles === '' ? axes : `${axes}:${angles}`);
     let l = lanes.get(key);
     if (!l) {
-      const m = createLaneMix(axes, angles === '' ? [] : angles.split(',').map(Number));
+      const [a = '', r = ''] = angles.split('|');
+      const m = createLaneMix(axes, listOf(a), listOf(r));
       m.sync(now);
       l = {
-        key, axes, angles, mix: m, keys: [], slots: [], tags: new Int32Array(0), pending: new Set(),
+        key, axes, angles, rotations: listOf(r), mix: m, keys: [], slots: [], tags: new Int32Array(0), pending: new Set(),
         dirty: false, idle: 0, cols: { v: new Float64Array(0) },
       };
       lanes.set(key, l);
@@ -164,12 +181,12 @@ export function createLanes(placeOf?: (key: object) => LanePlace | undefined): L
   };
 
   return {
-    join(axes, key, held, angles) {
-      const turns = angleKey(angles);
+    join(axes, key, held, angles, rotations) {
+      const turns = angleKey(angles, rotations);
       const had = slots.get(key);
       if (had) {
         if (had.lane.axes !== axes || had.lane.angles !== turns) {
-          throw new Error(`codec: a subject on ${had.lane.axes} axes was given a voice on ${axes}, or other angles`);
+          throw new Error(`codec: a subject on ${had.lane.axes} axes was given a voice on ${axes}, or other angles or rotations`);
         }
         had.refs += 1;
         return had;
@@ -177,7 +194,7 @@ export function createLanes(placeOf?: (key: object) => LanePlace | undefined): L
       const place = typeof key === 'object' && key !== null ? placeOf?.(key) : undefined;
       const lane = laneOf(axes, turns, place?.group);
       if (lane.axes !== axes || lane.angles !== turns) {
-        throw new Error(`codec: a group on ${lane.axes} axes was given a subject on ${axes}, or other angles`);
+        throw new Error(`codec: a group on ${lane.axes} axes was given a subject on ${axes}, or other angles or rotations`);
       }
       const own = Float64Array.from(held);
       const s: Slot = { key, lane, refs: 1, index: -1, held: own, cols: own, at: 0, tag: place?.tag ?? -1 };
@@ -201,7 +218,10 @@ export function createLanes(placeOf?: (key: object) => LanePlace | undefined): L
     },
     frame(time) {
       now = time;
-      for (const s of gone) s.held.fill(0);
+      for (const s of gone) {
+        s.held.fill(0);
+        for (const at of s.lane.rotations) s.held[at + 3] = 1;
+      }
       gone.length = 0;
       for (const l of lanes.values()) {
         if (l.dirty) rebuild(l);

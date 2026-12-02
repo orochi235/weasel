@@ -30,6 +30,12 @@ export interface Voice {
 }
 
 export const zeros = (n: number): number[] => new Array<number>(n).fill(0);
+/** An offset of `n` axes that moves nothing: 0, and the identity on each of `rotations`. */
+const restOf = (n: number, rotations: readonly number[] | undefined): number[] => {
+  const z = zeros(n);
+  for (const at of rotations ?? []) z[at + 3] = 1;
+  return z;
+};
 
 /** A voice's motion as its patch last read it. Every codec voice moves `number[]` axes. */
 export const motionOf = (v: Voice): Motion<number[]> | undefined =>
@@ -121,7 +127,7 @@ export function joinTween(lanes: Lanes, s: TweenStart): Voice {
     throw new Error(`codec: tween ${s.id} goes from ${s.from.length} axes to ${s.to.length}`);
   }
   const shared = s.on !== undefined;
-  const slot = lanes.join(s.from.length, shared ? s.on : s.id, shared ? zeros(s.from.length) : s.atEnd ? s.to : s.from, s.angles);
+  const slot = lanes.join(s.from.length, shared ? s.on : s.id, shared ? restOf(s.from.length, s.rotations) : s.atEnd ? s.to : s.from, s.angles, s.rotations);
   return { kind: 'tween', slot, from: s.from, queued: s } as Voice;
 }
 
@@ -130,7 +136,7 @@ export function joinSpring(lanes: Lanes, s: SpringStart): Voice {
   const { replaces, ...start } = s;
   const sp = { ...start, from: s.from.slice(), to: s.to && s.to.slice(), velocity: s.velocity.slice() };
   const shared = s.on !== undefined;
-  const slot = lanes.join(sp.axes, shared ? s.on : s.id, shared ? new Array<number>(sp.axes).fill(0) : sp.from, s.angles);
+  const slot = lanes.join(sp.axes, shared ? s.on : s.id, shared ? restOf(sp.axes, s.rotations) : sp.from, s.angles, s.rotations);
   return { kind: 'spring', slot, handle: cueSpring(slot.lane.mix, slot.key, sp, replaces), from: sp.from, spring: sp };
 }
 
@@ -139,7 +145,7 @@ export function joinPath(lanes: Lanes, s: PathStart, fault: (id: number, error: 
   const shared = s.on !== undefined;
   const from = s.at(0);
   const last = s.atEnd ? s.at(1) : undefined;
-  const slot = lanes.join(s.axes, shared ? s.on : s.id, shared ? zeros(s.axes) : last ?? from, s.angles);
+  const slot = lanes.join(s.axes, shared ? s.on : s.id, shared ? restOf(s.axes, s.rotations) : last ?? from, s.angles, s.rotations);
   const v = { kind: 'path', slot, from, last, path: s } as Voice;
   const patch = fnPatch<unknown, Out>(s.ms, (phase) => {
     v.phase = phase;

@@ -1,4 +1,4 @@
-import { angle as angleChannel, role, sum, vec, type Channel, type RoleFold } from '@msb235/blits';
+import { angle as angleChannel, quat, role, sum, vec, type Channel, type RoleFold } from '@msb235/blits';
 
 /**
  * One hold on each of any number of a store's rows, its values and weights kept as rows of flat
@@ -118,13 +118,71 @@ function holdRole(n: number, angle: Uint8Array): RoleFold {
   return role(vec(each) as unknown as Channel<number[]>);
 }
 
+/** Folds a row's holds against a committed value, as {@link HoldStore.fold} does: the row's
+ *  layers among `layers`, `countOf(row)` of them, through one role over its axes, and each
+ *  rotation in `blocks` through `role(quat())`. */
+function createFold(
+  n: number, angle: Uint8Array, blocks: Int32Array | null, layers: readonly Layer[], countOf: (row: number) => number,
+): HoldStore['fold'] {
+  const turnFold = blocks ? role(quat()) : null;
+  const holdFold = holdRole(n, angle);
+  /** One row's holds as `holdFold` reads them, axis by axis: grown to the most a row has had. */
+  let values = new Float64Array(n);
+  let weights = new Float64Array(n);
+  const out = new Float64Array(n);
+  const taken = new Float64Array(n);
+
+  return (row, committed, at, skip, delta, total) => {
+    const k = countOf(row);
+    if (values.length < k * n) {
+      values = new Float64Array(k * n);
+      weights = new Float64Array(k * n);
+    }
+    let m = 0;
+    for (const l of layers) {
+      if (!l.has[row]) continue;
+      const from = row * n;
+      const w = l === skip ? 0 : share(l.weights[row]!);
+      for (let a = 0; a < n; a++) {
+        values[a * k + m] = l.values[from + a]! - committed[at + a]!;
+        weights[a * k + m] = l.covers && !l.covers[from + a] ? 0 : w;
+      }
+      // A rotation's distance is the turn from the committed value to the held one: v ⊗ c⁻¹.
+      if (blocks) for (const b of blocks) heldTurn(l.values, from + b, committed, at + b, values, b * k + m, k);
+      m++;
+    }
+    holdFold(values, weights, m, out, 0, taken, 0);
+    // Laid out axis by axis, a block's members are role(quat())'s own layout from `b * k`.
+    if (blocks) for (const b of blocks) turnFold!(values.subarray(b * k), weights.subarray(b * k), m, out, b, taken, b);
+    for (let a = 0; a < n; a++) {
+      total[a] = taken[a]!;
+      delta[a] = taken[a]! > 0 ? out[a]! : 0;
+    }
+    if (blocks) for (const b of blocks) if (!(taken[b]! > 0)) delta[b + 3] = 1;
+  };
+}
+
+/** The turn from the rotation from `ct` in `c` to the one from `vt` in `v`, `v ⊗ c⁻¹`, written into
+ *  `out` axis by axis from `ot`, `stride` apart, as a role's members are laid out. */
+function heldTurn(v: ArrayLike<number>, vt: number, c: ArrayLike<number>, ct: number, out: Float64Array, ot: number, stride: number): void {
+  const ax = v[vt]!, ay = v[vt + 1]!, az = v[vt + 2]!, aw = v[vt + 3]!;
+  const bx = -c[ct]!, by = -c[ct + 1]!, bz = -c[ct + 2]!, bw = c[ct + 3]!;
+  out[ot] = aw * bx + ax * bw + ay * bz - az * by;
+  out[ot + stride] = aw * by - ax * bz + ay * bw + az * bx;
+  out[ot + 2 * stride] = aw * bz + ax * by - ay * bx + az * bw;
+  out[ot + 3 * stride] = aw * bw - ax * bx - ay * by - az * bz;
+}
+
 /** `read` writes row `row`'s committed value into `out` from `at`. `angles` are the axes that
- *  are angles, where holds meet at the direction they average to. */
+ *  are angles, where holds meet at the direction they average to; `rotations` the first axis of
+ *  each block of four that is a unit quaternion, where they meet along the arcs between them and
+ *  `delta` holds the rotation they turn the committed value by, the identity where none holds it. */
 export function createHoldStore(
   axes: number, rows: number, read: (row: number, out: Float64Array, at: number) => void,
-  angles?: readonly number[],
+  angles?: readonly number[], rotations?: readonly number[],
 ): HoldStore {
   const n = axes;
+  const blocks = rotations && rotations.length > 0 ? Int32Array.from(rotations) : null;
   const angle = new Uint8Array(n);
   for (const a of angles ?? []) angle[a] = 1;
   let cap = Math.max(rows, 1);
@@ -143,36 +201,7 @@ export function createHoldStore(
   };
   let pass = 0;
 
-  const holdFold = holdRole(n, angle);
-  /** One row's holds as `holdFold` reads them, axis by axis: grown to the most a row has had. */
-  let values = new Float64Array(n);
-  let weights = new Float64Array(n);
-  const out = new Float64Array(n);
-  const taken = new Float64Array(n);
-
-  const fold: HoldStore['fold'] = (row, committed, at, skip, delta, total) => {
-    const k = store.count[row]!;
-    if (values.length < k * n) {
-      values = new Float64Array(k * n);
-      weights = new Float64Array(k * n);
-    }
-    let m = 0;
-    for (const l of layers) {
-      if (!l.has[row]) continue;
-      const from = row * n;
-      const w = l === skip ? 0 : share(l.weights[row]!);
-      for (let a = 0; a < n; a++) {
-        values[a * k + m] = l.values[from + a]! - committed[at + a]!;
-        weights[a * k + m] = l.covers && !l.covers[from + a] ? 0 : w;
-      }
-      m++;
-    }
-    holdFold(values, weights, m, out, 0, taken, 0);
-    for (let a = 0; a < n; a++) {
-      total[a] = taken[a]!;
-      delta[a] = taken[a]! > 0 ? out[a]! : 0;
-    }
-  };
+  const fold = createFold(n, angle, blocks, layers, (row) => store.count[row]!);
 
   const scratchDelta = new Array<number>(n);
   const scratchTotal = new Array<number>(n);
@@ -240,6 +269,7 @@ export function createHoldStore(
       store.place[last] = at;
       store.place[row] = -1;
       store.delta.fill(0, row * n, (row + 1) * n);
+      if (blocks) for (const b of blocks) store.delta[row * n + b + 3] = 1;
       store.cover.fill(0, row * n, (row + 1) * n);
     },
     drop(layer) {

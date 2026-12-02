@@ -25,6 +25,10 @@ export interface TweenStart {
   /** Indexes of its axes that are angles in radians, which blits takes the short way round.
    *  Every voice on one subject gives the same. */
   angles?: readonly number[];
+  /** The first axis of each of its blocks of four that is a unit quaternion, which blits' `quat()`
+   *  composes and slerps. Every voice on one subject gives the same. Its offset at rest is the
+   *  identity there. */
+  rotations?: readonly number[];
 }
 export interface SpringStart {
   id: number; axes: number;
@@ -42,6 +46,8 @@ export interface SpringStart {
   tag?: string;
   /** As {@link TweenStart.angles}. */
   angles?: readonly number[];
+  /** As {@link TweenStart.rotations}. */
+  rotations?: readonly number[];
   /** A tag whose voices on its subject it takes over from as it is cued, starting at their
    *  velocity added to its own: blits' `replaces`. */
   replaces?: string;
@@ -60,6 +66,8 @@ export interface PathStart {
   tag?: string;
   /** As {@link TweenStart.angles}. */
   angles?: readonly number[];
+  /** As {@link TweenStart.rotations}. */
+  rotations?: readonly number[];
 }
 /** A voice's own value and velocity, apart from any other voice on its subject. */
 export interface Own { value: number[]; velocity: number[] }
