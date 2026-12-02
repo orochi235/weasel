@@ -91,7 +91,7 @@ describe('constrainPathsEdit', () => {
     expect(c).toEqual({ x: -50, y: 0 });
   });
 
-  it('keeps an item\'s own constraint naming an anchor past its path off the next path\'s anchors', () => {
+  it('keeps an item\'s own constraint naming an anchor past its path off the next path\'s anchors, and reports it', () => {
     const tri = triangle();
     const sq = square();
     const edit = drag(sq, 1, 0, 40);
@@ -101,7 +101,38 @@ describe('constrainPathsEdit', () => {
     ]);
     expect(pathAnchorPoints(r.items[1].path)[1]).toEqual({ x: 100, y: 40 });
     expect(pathAnchorPoints(r.items[1].path)[0]).toEqual({ x: 0, y: 0 });
-    expect(r.items[0].constraints).toEqual([]);
-    expect(r.items[1].constraints).toEqual([]);
+    expect(r.items[0].constraints).toEqual([{ kind: 'fixed', anchor: 4 }]);
+    expect(r.items[0].unsatisfied).toEqual([0]);
+    expect(r.items[1].constraints).toEqual([{ kind: 'horizontal', segment: [-1, 0] }]);
+    expect(r.items[1].unsatisfied).toEqual([0]);
+    expect(r.converged).toBe(true);
+  });
+  it('holds an untouched path\'s anchor whose onPath already failed and is skipped', () => {
+    const tri = poly([200, 0], [250, -50], [230, -100]);
+    // Anchor 4 is meant to sit on segment 0 → 1 but does not, so the solve skips that constraint.
+    const sq = poly([0, 0], [100, 0], [100, 100], [0, 100], [50, -50]);
+    // The triangle's first side keeps the length of the square's side from anchor 4 to anchor 0.
+    const link: PathLink = { constraint: { kind: 'equalLength', segments: [[0, 1], [7, 3]] }, paths: [0, 1] };
+    const edit = drag(tri, 1, 10, 0);
+    const r = constrainPathsEdit([
+      { before: tri, after: edit.path, constraints: [], origins: edit.origins },
+      { before: sq, after: sq, constraints: [{ kind: 'onPath', anchor: 4, segment: [0, 1] }] },
+    ], [link]);
+    expect(r.converged).toBe(true);
+    expect(r.links[0].satisfied).toBe(true);
+    expect(r.items[1].path).toBe(sq);
+    expect(r.items[1].unsatisfied).toEqual([0]);
+  });
+  it('takes a constraint that held to the precision a path stores, far from the origin', () => {
+    const path = poly([100000.1, 100000.2], [100030.3, 100040.9], [100060, 100000]);
+    const [a, b] = pathAnchorPoints(path);
+    // Off by less than a float32 step at 1e5, as a length solved exactly and then stored would be.
+    const length = Math.hypot(b.x - a.x, b.y - a.y) + 0.003;
+    const edit = drag(path, 2, 5, 5);
+    const r = constrainPathsEdit([
+      { before: path, after: edit.path, constraints: [{ kind: 'length', segment: [0, 1], length }], origins: edit.origins },
+    ]);
+    expect(r.items[0].unsatisfied).toEqual([]);
+    expect(r.converged).toBe(true);
   });
 });
