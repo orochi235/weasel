@@ -119,9 +119,10 @@ export function storedPathOf(node: EditableShape): { path: PolygonPath; toWorld:
   return { path: data.path, toWorld: multiply(poseFrameOf(pose) ?? identity(), box) };
 }
 
-/** Whether every coordinate of `a`, carried by `m`, lands on `b`'s. */
+/** Whether `a` and `b` have the same commands and every coordinate of `a`, carried by `m`, lands on `b`'s. */
 function sameUnder(a: PolygonPath, m: Affine, b: PolygonPath): boolean {
   if (a.coords.length !== b.coords.length || a.commands.length !== b.commands.length) return false;
+  for (let i = 0; i < a.commands.length; i++) if (a.commands[i] !== b.commands[i]) return false;
   const bb = boundsOfPath(b);
   // Stored paths are float32, so the slack scales with their distance from the point they are measured from.
   const o = originOf(b);
