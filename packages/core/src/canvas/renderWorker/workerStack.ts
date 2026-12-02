@@ -116,8 +116,9 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
 /**
  * The ids every canvas of the stack last painted over `rect`, topmost first: a pixel takes the
  * id of the highest canvas that painted one there. Worker canvases answer a round trip later.
- * `null` when any canvas has no ids to give, since a pixel it would have named cannot be told
- * from one where nothing was hit.
+ * `null` when any canvas has no ids to give, or gave them over a different area than the top one
+ * (a frame painted at another size), since a pixel it would have named cannot be told from one
+ * where nothing was hit.
  */
 export async function readStackIds(
   surfaces: readonly StackSurface[],
@@ -139,19 +140,21 @@ export async function readStackIds(
   const data = top.data.slice();
   for (let b = buffers.length - 2; b >= 0; b--) {
     const under = buffers[b]!;
-    if (under.width !== top.width || under.height !== top.height) continue;
+    if (under.x !== top.x || under.y !== top.y || under.width !== top.width || under.height !== top.height) return null;
     for (let i = 0; i < data.length; i++) if (data[i] === 0) data[i] = under.data[i]!;
   }
   return { ...top, data };
 }
 
-/** Every canvas of the stack composed bottom first, as the page shows it. */
+/** Every canvas of the stack composed bottom first, as the page shows it. `null` when any canvas
+ *  gives no answer, as for {@link readStackIds}: an image missing one would look whole. */
 export async function snapshotStack(
   surfaces: readonly StackSurface[], width: number, height: number,
 ): Promise<ImageBitmap | null> {
   const layers = await Promise.all(surfaces.map((s) =>
     s.by === 'worker' ? (s.client?.snapshot() ?? Promise.resolve(null)) : Promise.resolve(s.canvas)));
   try {
+    if (layers.some((l) => l === null)) return null;
     const sized = layers.find((l) => l !== null && l.width > 0);
     if (!sized) return null;
     const out = new OffscreenCanvas(sized.width || width, sized.height || height);

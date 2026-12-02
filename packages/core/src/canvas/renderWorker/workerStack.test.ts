@@ -21,6 +21,12 @@ describe('readStackIds', () => {
     expect(await readStackIds([worker(null), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
     expect(await readStackIds([{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }], new Map(), RECT, undefined)).toBeNull();
   });
+
+  it('answers null when a canvas gave ids over another area than the top one', async () => {
+    expect(await readStackIds([worker(ids(5)), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
+    const shifted = { ...ids(5, 6), x: 1 };
+    expect(await readStackIds([worker(shifted), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
+  });
 });
 
 describe('paintWorkerRun', () => {
@@ -57,6 +63,28 @@ describe('paintWorkerRun', () => {
 });
 
 describe('snapshotStack', () => {
+  it('answers null when a worker gives no snapshot, rather than compose the stack without it', async () => {
+    const close = vi.fn();
+    const answering = (b: ImageBitmap | null): StackSurface => ({
+      by: 'worker', run: { by: 'worker', ids: ['scene'] },
+      client: { snapshot: () => Promise.resolve(b) } as unknown as AnyRenderWorker,
+    });
+    const page = { by: 'page', run: { by: 'page', ids: ['a'] }, canvas: { width: 4, height: 4 }, lease: null } as unknown as StackSurface;
+    vi.stubGlobal('OffscreenCanvas', class {
+      constructor(public width: number, public height: number) {}
+      getContext() { return { drawImage: () => {} }; }
+      transferToImageBitmap() { return 'composed'; }
+    });
+    try {
+      const bitmap = { width: 4, height: 4, close } as unknown as ImageBitmap;
+      expect(await snapshotStack([answering(bitmap), answering(null), page], 4, 4)).toBeNull();
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(await snapshotStack([{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }, page], 4, 4)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('closes every bitmap a worker answered with, drawn or not', async () => {
     const close = vi.fn();
     const bitmap = (width: number) => ({ width, height: width, close }) as unknown as ImageBitmap;
