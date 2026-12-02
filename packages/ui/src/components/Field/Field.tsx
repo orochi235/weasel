@@ -1,5 +1,5 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
-import { FieldScope, shows, useFieldIds } from './fieldSemantics';
+import { type MouseEvent, type ReactNode } from 'react';
+import { FieldScope, shows, useFieldIds, useLabelTarget } from './fieldSemantics';
 import { NativeFieldFoot } from './fieldSlots';
 import s from './Field.module.css';
 
@@ -57,11 +57,11 @@ export function Field({ orientation = 'stacked', label, output, description, err
   const described = shows(description);
   const invalid = shows(error);
   const ids = useFieldIds({ label: named, description: described, error: invalid });
-  const [claimed, claim] = useState<string>();
+  const [target, claim] = useLabelTarget(ids.id!);
   const cls = [s.field, orientation === 'row' && s.row, (described || invalid) && s.footed, className].filter(Boolean).join(' ');
-  const labelEl = named && (group
+  const labelEl = named && (group || target === null
     ? <span id={ids.labelId} className={s.label}>{label}</span>
-    : <label id={ids.labelId} htmlFor={claimed ?? ids.id} className={s.label} onClick={focusButton}>{label}</label>);
+    : <label id={ids.labelId} htmlFor={target} className={s.label} onClick={focusButton}>{label}</label>);
   // The control announces its own value; a live region here would say it twice through a drag.
   const outputEl = shows(output) && <output aria-live="off" className={s.output}>{output}</output>;
   const foot = <NativeFieldFoot ids={ids} description={description} error={error} />;

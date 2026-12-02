@@ -111,6 +111,42 @@ describe('Field', () => {
     expect(presses).toBe(0);
   });
 
+  describe('its label', () => {
+    /** A text box of a consumer's own, which reads its field through the hook. */
+    function Box(props: OwnFieldSemantics) {
+      return <input {...useFieldControl(props)} />;
+    }
+    /** Every `for` in the document names an element there. */
+    function expectNoDanglingFor(): void {
+      for (const label of document.querySelectorAll('label[for]')) {
+        expect(document.getElementById(label.getAttribute('for')!)).not.toBeNull();
+      }
+    }
+
+    it("points at the id of a control that names itself, so a click focuses it", async () => {
+      render(<Field label="Size"><Box id="w" aria-label="Width" /></Field>);
+      expectNoDanglingFor();
+      await userEvent.click(screen.getByText('Size'));
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    it('points at nothing when its control names itself and carries no id of the field', () => {
+      render(<Field label="Size"><Box aria-label="Width" /><Box labeled /></Field>);
+      expectNoDanglingFor();
+      expect(screen.getByText('Size').tagName).toBe('SPAN');
+    });
+
+    it('stays on a control still claiming it when another lets go', () => {
+      function Two({ second }: { second: boolean }) {
+        return <Field label="Size"><Box id="a" />{second && <Box id="b" />}</Field>;
+      }
+      const { rerender } = render(<Two second />);
+      expect(screen.getByText('Size')).toHaveAttribute('for', 'b');
+      rerender(<Two second={false} />);
+      expect(screen.getByText('Size')).toHaveAttribute('for', 'a');
+    });
+  });
+
   describe('group', () => {
     it('is a group named and described by the field, its members named by themselves', () => {
       render(
