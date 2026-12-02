@@ -259,3 +259,23 @@ describe('useClockLoop and a shadowed registration', () => {
     expect(a.clock.elapsed).toBe(32);
   });
 });
+
+describe('useClockLoop and a clock whose sync throws', () => {
+  it('syncs the other clocks and keeps the loop running, then rethrows', () => {
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    const broken = createClock({ rate: 1 });
+    const fine = createClock({ rate: 1 });
+    registry.register('broken', broken);
+    registry.register('fine', fine);
+    mount(registry, frames);
+    frames.flushAt(0);
+    vi.spyOn(broken.clock, 'sync').mockImplementation(() => {
+      throw new Error('a mix past its tape');
+    });
+    expect(() => frames.flushAt(16)).toThrow('a mix past its tape');
+    expect(fine.clock.elapsed).toBe(16);
+    expect(() => frames.flushAt(32)).toThrow('a mix past its tape');
+    expect(fine.clock.elapsed).toBe(32);
+  });
+});

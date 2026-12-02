@@ -80,6 +80,7 @@ export function useClockLoop(
     (timestamp, loop) => {
       syncObserved(entries.current, observer.current, seen.current, named.current);
       let live = false;
+      let failed: { error: unknown } | null = null;
       for (const entry of entries.current) {
         const { clock } = entry.handle;
         if (outOfSight(entry, seen.current)) {
@@ -87,10 +88,17 @@ export function useClockLoop(
           continue;
         }
         if (clock.inert) continue;
-        clock.sync(timestamp);
+        try {
+          clock.sync(timestamp);
+        } catch (error) {
+          // Thrown once every other clock has synced and the loop is kept running for them.
+          failed ??= { error };
+          continue;
+        }
         if (!clock.inert) live = true;
       }
       if (live) loop.request();
+      if (failed) throw failed.error;
     },
     {
       ...options,
