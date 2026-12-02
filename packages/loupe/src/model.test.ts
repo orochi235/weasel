@@ -365,4 +365,14 @@ describe('loupe model: a lens taken away or out of sight', () => {
     expect(onDispose).toHaveBeenCalledTimes(1);
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
+
+  it('answers a source point for the point itself, and tears down, once the lens is gone', () => {
+    const onDispose = vi.fn();
+    let gone = false;
+    const { surface } = stubSurface({ covers: (p) => p.x < 100, gone: () => gone });
+    const loupe = createLoupeModel({ surface, onDispose });
+    gone = true;
+    expect(loupe.sourceAt({ x: 70, y: 50 })).toEqual({ x: 70, y: 50 });
+    expect(onDispose).toHaveBeenCalledTimes(1);
+  });
 });

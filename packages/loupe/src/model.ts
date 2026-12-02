@@ -263,7 +263,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     },
 
     sourceAt(p) {
-      if (disposed || surface.hidden() || !surface.covers(p)) return { x: p.x, y: p.y };
+      if (disposed || dead() || surface.hidden() || !surface.covers(p)) return { x: p.x, y: p.y };
       return throughLens(surface, p, aim.now(), factor);
     },
 
