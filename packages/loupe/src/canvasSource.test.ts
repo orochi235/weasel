@@ -193,6 +193,20 @@ describe('createCanvasSource', () => {
     expect(requestRedraw).toHaveBeenCalledTimes(2);
   });
 
+  it('does not warn of a missing capture while captures find the canvas empty', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const c = canvas(0, 32);
+    const s = createCanvasSource(gl(false, c));
+    s.retain();
+    s.capture();
+    for (let t = 1000; t <= 5000; t += 500) {
+      clock.mockReturnValue(t);
+      expect(s.frame()).toBeNull();
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('answers no frame once a capture finds the canvas empty', () => {
     const c = canvas(64, 32);
     const s = createCanvasSource(gl(false, c));
