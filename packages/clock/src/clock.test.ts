@@ -603,3 +603,26 @@ describe('a subscriber reacting to a sync', () => {
     expect(clock.inert).toBe(false);
   });
 });
+
+describe('a ramp that turns the clock back within one frame', () => {
+  it('ends the run at the end it reaches before turning', () => {
+    const { clock } = started({ duration: 1000, rate: 2 });
+    clock.sync(450);
+    clock.ramp(-2, 400);
+    clock.sync(850);
+    expect(clock.ended).toBe(true);
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.rate).toBe(0);
+  });
+
+  it('stops at the start it reaches before turning forward', () => {
+    const { clock } = started({ duration: 1000, rate: 1 });
+    clock.seek(100);
+    clock.rate = -2;
+    clock.sync(0);
+    clock.ramp(2, 400);
+    clock.sync(400);
+    expect(clock.elapsed).toBe(0);
+    expect(clock.rate).toBe(0);
+  });
+});

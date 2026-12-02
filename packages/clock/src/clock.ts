@@ -65,11 +65,21 @@ function keepFor(spec: ClockSpec, span: number, duration: number): number {
   return Number.isFinite(duration) ? 2 * duration : 60_000;
 }
 
-/** The end of the run a sync to `timestamp` would carry the clock past; NaN for none. */
+/** Where a ramp through rate 0 turns the clock back before `timestamp`; NaN for none. */
+function turnBefore(run: Run, timestamp: number): number {
+  const ramp = run.t.ramping;
+  const from = run.t.rate;
+  if (ramp === null || !(from * ramp.to < 0)) return Number.NaN;
+  const at = run.last + (ramp.left * from) / (from - ramp.to);
+  return at < timestamp ? run.t.time(at) : Number.NaN;
+}
+
+/** The end of the run a sync to `timestamp` would carry the clock past, the first it reaches; NaN for none. */
 function endPassed(run: Run, timestamp: number): number {
-  const ahead = run.t.time(timestamp);
-  if (ahead > run.span) return run.span;
-  if (ahead < 0) return 0;
+  for (const ahead of [turnBefore(run, timestamp), run.t.time(timestamp)]) {
+    if (ahead > run.span) return run.span;
+    if (ahead < 0) return 0;
+  }
   return Number.NaN;
 }
 
