@@ -239,6 +239,17 @@ function finiteOr(n: number, problem: string): number {
   return n;
 }
 
+/** The first number in `value`, at any depth, that JSON would write as `null`. */
+function nonFiniteIn(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) ? undefined : value;
+  if (value === null || typeof value !== 'object') return undefined;
+  for (const v of Object.values(value)) {
+    const bad = nonFiniteIn(v);
+    if (bad !== undefined) return bad;
+  }
+  return undefined;
+}
+
 function easingOf(spec: KeyEasing | undefined, where: string): ClipKey['easing'] {
   if (spec === undefined || typeof spec === 'string') return spec;
   if (isBlitsEasing(spec)) {
@@ -286,6 +297,8 @@ function sampledToClip(track: SampledTrack<any>, where: string): ClipSampledTrac
 function retimingToClip(track: TimelineTrack, where: string): Pick<ClipTimelineTrack, 'rate' | 'loop' | 'remap'> {
   const { rate, loop, remap } = track;
   if (typeof remap?.curve === 'function') throw new Error(`toClip: ${where} remaps its clock by a function; name an easing or give its points.`);
+  const bad = nonFiniteIn(remap?.curve);
+  if (bad !== undefined) throw new Error(`toClip: ${where} remaps its clock along a curve holding ${bad}, which JSON cannot hold.`);
   return {
     rate: rate === undefined ? undefined : finiteOr(rate, `${where} plays at a rate of #`),
     loop: typeof loop === 'number' ? finiteOr(loop, `${where} loops # times`) : loop,

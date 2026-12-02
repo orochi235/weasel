@@ -161,6 +161,12 @@ describe('toClip', () => {
     expect(clip({ kind: 'timeline', label: 'n', at: Infinity, timeline: { tracks: [] } })).toThrow(/track "n" is at Infinity/);
     expect(clip({ kind: 'timeline', label: 'n', at: 0, timeline: { tracks: [], duration: -Infinity } })).toThrow(/track "n"'s duration is -Infinity/);
   });
+
+  it('throws on a remap curve holding a number JSON would write as null', () => {
+    const nested = (curve: unknown): Track => ({ kind: 'timeline', label: 'n', at: 0, timeline: { tracks: [] }, remap: { curve } as never });
+    expect(() => toClip({ tracks: [nested({ bezier: [0.4, 0, Infinity, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding Infinity/);
+    expect(() => toClip({ tracks: [nested({ linear: [0, NaN, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding NaN/);
+  });
 });
 
 describe('a clip naming a target\'s axes', () => {
