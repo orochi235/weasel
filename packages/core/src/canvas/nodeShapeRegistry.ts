@@ -107,6 +107,7 @@ export function resetNodeShapesForTests(): void {
   builtins.length = 0;
   fallback.length = 0;
   builtInsRegistered = false;
+  nodeShapesChanged();
 }
 
 /** Make a registry consulted ahead of `parent`, which defaults to {@link defaultNodeShapes}. */
