@@ -78,13 +78,13 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
       s.parts.add(part);
       held.set(row, { s, part });
     }
+    layer ??= store.layer();
+    touch();
   } catch (error) {
     // A row another animator moves: the rows taken before it are let go as they were found.
     if (layer) leave(false);
     throw error;
   }
-  layer ??= store.layer();
-  touch();
   seed.onCancel = () => leave(true);
   seed.tick = () => {
     if (!ctx.tripwire()) return false;

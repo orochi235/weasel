@@ -37,4 +37,15 @@ describe('a rows hold', () => {
     table.remove(1);
     expect(a.animator.isActive('k')).toBe(false);
   });
+
+  it('lets every row go when the frame it asks for throws as it opens', () => {
+    let fail = false;
+    const h = createHostedAnimator({ now: () => 0, requestFrame: () => { if (fail) throw new Error('frame'); } });
+    const table = createTargetTable({ axes: 1, set: () => {} });
+    for (let r = 0; r < 2; r++) table.add([0]);
+    fail = true;
+    expect(() => h.animator.holdRows({ table, cancelKey: 'k' })).toThrow('frame');
+    fail = false;
+    for (const r of [0, 1]) expect(table.target(r).active).toBe(false);
+  });
 });
