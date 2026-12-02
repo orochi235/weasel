@@ -348,8 +348,9 @@ function timelineToClip(timeline: { readonly tracks: readonly Track[]; readonly 
 
 /**
  * A live timeline as a clip: `{ tracks, duration, loop }` as `animator.timeline` takes them, or
- * `{ tracks: handle.tracks(), duration: handle.duration(), loop: handle.loop() }` off a running one; without its
+ * `{ tracks: handle.tracks(), duration: handle.duration(), loop }` off a running one; without its
  * duration, a timeline that runs past its last track's end comes back as a clip that stops there.
+ * Pass the `loop` it was created with: `handle.loop()` answers the passes left, not the count set.
  * An endless count (`Infinity`) is written as `true`. Each track is written by the names it
  * carries (`targetName`, `interpolateName`, an event's `name`), which `bindClip` sets and a
  * track written by hand can set too. A typed array in a key's value is written tagged.
