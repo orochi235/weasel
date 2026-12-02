@@ -12,9 +12,14 @@ describe('stableStringify', () => {
     expect(stableStringify([2, 1])).not.toBe(stableStringify([1, 2]));
   });
 
-  it('writes what JSON writes for dates, undefined and functions', () => {
-    const value = { d: new Date(0), u: undefined, f: () => 1, list: [undefined, 1] };
-    expect(stableStringify(value)).toBe(JSON.stringify({ d: new Date(0), list: [undefined, 1] }));
+  it('writes what JSON writes for dates, and leaves out undefined and function members', () => {
+    const value = { d: new Date(0), u: undefined, f: () => 1, list: [1] };
+    expect(stableStringify(value)).toBe(JSON.stringify({ d: new Date(0), list: [1] }));
+  });
+
+  it('tells an undefined, a function or a symbol in an array from null', () => {
+    expect(stableStringify([undefined])).not.toBe(stableStringify([null]));
+    expect(stableStringify([() => 1, Symbol('s'), undefined])).toBe('[{"$type":"undefined"},{"$type":"undefined"},{"$type":"undefined"}]');
   });
 
   it('tells NaN, each infinity, and null apart', () => {
