@@ -6,7 +6,7 @@ import type { Clock, ClockHandle, ClockPosition } from './types';
  *  before only when the clock stands at that end, as its `phase` says. */
 export function shownInPass(clock: Pick<Clock, 'origin' | 'elapsed' | 'duration' | 'pass'>): number {
   if (!Number.isFinite(clock.duration)) return clock.origin + clock.elapsed;
-  return clock.origin + clock.elapsed - clock.pass * clock.duration;
+  return clock.origin + (clock.elapsed - clock.pass * clock.duration);
 }
 
 /** Moves `clock` to shown time `ms` within the pass it stands in, clamped to that pass: the inverse of `shownInPass`.

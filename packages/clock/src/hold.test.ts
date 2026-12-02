@@ -265,3 +265,9 @@ describe('holdPosition far out', () => {
     expect(h.clock.phase).toBe(1);
   });
 });
+
+describe('shownInPass far out', () => {
+  it('keeps a fractional origin on an elapsed too large to hold it', () => {
+    expect(shownInPass({ origin: 0.5, elapsed: 1e17, duration: 1000, pass: 1e14 })).toBe(0.5);
+  });
+});
