@@ -55,6 +55,13 @@ function assertGlyph(value: unknown, ref: string): asserts value is IconGlyph {
   if (!isGlyph(value)) throw new TypeError(`icon "${ref}" needs a string body and group and an array of string tags`);
 }
 
+/** A ref a saved value cannot read back would be listed and picked, then lost on load. */
+function assertRef(ref: string): void {
+  if (toIconRef(ref) === undefined) {
+    throw new TypeError(`an icon's namespace and name are each non-empty, with no colon or space, got "${ref}"`);
+  }
+}
+
 /** A registry, optionally seeded with tables; each `add` and `override` returns its own release function. */
 export function createIconRegistry(initial?: IconTable | readonly IconTable[]): IconRegistry {
   // A provider whose `icons` change identity releases and re-adds the same tables in one tick; their glyphs keep their place.
@@ -79,10 +86,7 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
         throw new TypeError(`an icon table needs a string namespace and owner and an object of icons, got ${String(t?.namespace)}`);
       }
       for (const name of Object.keys(icons)) {
-        // A ref a saved value cannot read back would be listed and picked, then lost on load.
-        if (toIconRef(`${t.namespace}:${name}`) === undefined) {
-          throw new TypeError(`an icon's namespace and name are each non-empty, with no colon or space, got "${t.namespace}:${name}"`);
-        }
+        assertRef(`${t.namespace}:${name}`);
         assertGlyph((icons as Record<string, unknown>)[name], `${t.namespace}:${name}`);
       }
     }
@@ -121,6 +125,7 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
     get: glyphs.get,
     add,
     override(ref, glyph, source = OVERRIDE) {
+      assertRef(ref);
       assertGlyph(glyph, ref);
       return glyphs.push(ref, glyph, { source, rank: OVERRIDE_RANK });
     },

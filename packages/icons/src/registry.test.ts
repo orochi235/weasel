@@ -63,6 +63,14 @@ describe('createIconRegistry', () => {
     expect(r.entries()[0]?.overridden).toBe(false);
   });
 
+  it('refuses an override whose ref a saved value could not read back, as add does', () => {
+    const r = createIconRegistry(core({ undo: 'u' }));
+    for (const bad of ['plus', 'ui:pl us', ':x', 'ui:', 'a:b:c']) {
+      expect(() => r.override(ref(bad), glyph('g'))).toThrow(TypeError);
+    }
+    expect(r.entries().map((e) => e.ref)).toEqual(['core:undo']);
+  });
+
   it('overrides one icon explicitly, and releasing the override uncovers the original', () => {
     const r = createIconRegistry(core({ undo: 'u' }));
     const release = r.override(ref('core:undo'), glyph('mine'), 'app');
