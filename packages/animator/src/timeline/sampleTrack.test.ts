@@ -213,3 +213,29 @@ describe('sampleTrack', () => {
     expect(sampleTrack(t, 200)).toBe(t.keys[3].value);
   });
 });
+
+describe('sampleTrack on a track lerped field by field', () => {
+  const xy = (): SampledTrack<{ x: number; y: number }> => ({
+    kind: 'sampled',
+    keys: [{ t: 100, value: { x: 0, y: 0 } }, { t: 200, value: { x: 10, y: 20 } }],
+  });
+
+  it('hands back a fresh value at a key and outside the keys, so a caller changing it leaves the keys alone', () => {
+    const t = xy();
+    for (const at of [0, 100, 200, 300]) {
+      const v = sampleTrack(t, at)!;
+      expect(t.keys.some((k) => k.value === v)).toBe(false);
+      v.x = 99;
+    }
+    expect(t.keys.map((k) => k.value)).toEqual([{ x: 0, y: 0 }, { x: 10, y: 20 }]);
+    expect(sampleTrack(t, 0)).not.toBe(sampleTrack(t, 0));
+    expect(sampleTrack(t, 300)).toEqual({ x: 10, y: 20 });
+  });
+
+  it('copies the one key of a track with a single key time', () => {
+    const t: SampledTrack<number[]> = { kind: 'sampled', keys: [{ t: 0, value: [1, 2] }] };
+    const v = sampleTrack(t, 50)!;
+    v[0] = 9;
+    expect(t.keys[0].value).toEqual([1, 2]);
+  });
+});
