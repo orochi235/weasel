@@ -54,6 +54,14 @@ describe('placeAction', () => {
     expect(insert.calls[0].extras).toEqual({ kind: 'sticky', originMode: 'center', padding: 4 });
   });
 
+  it('fits a polygon or star inside its size, unturned, centered on the click', () => {
+    const insert = makeInsertDep();
+    click({ kind: 'polygon', sides: 6, size: { width: 100, height: 60 } }, { insert });
+    click({ kind: 'star', size: { width: 40, height: 80 }, rotation: 1 }, { insert });
+    expect(insert.calls[0].extras).toMatchObject({ kind: 'polygon', center: { x: 100, y: 50 }, radius: 30, rotation: 0 });
+    expect(insert.calls[1].extras).toMatchObject({ kind: 'star', center: { x: 100, y: 50 }, outerRadius: 20, rotation: 1 });
+  });
+
   it('places no pencil stroke without samples, and keeps the selection', () => {
     const insert = makeInsertDep();
     const operands = makeSelection(['a']);
@@ -186,10 +194,10 @@ describe('placeAction — a built-in kind\'s extras, as a drag out from the clic
     expect(insert.calls[0].extras).toEqual({ kind: 'line', a: { x: 80, y: 40 }, b: { x: 120, y: 60 } });
   });
 
-  it('gives a polygon a numeric side count, a center and a rotation', () => {
+  it('gives a polygon a numeric side count, a center, a radius that fits the size, and no turn', () => {
     const insert = makeInsertDep();
     click({ kind: 'polygon', size, sides: '5' }, { insert });
-    expect(insert.calls[0].extras).toMatchObject({ kind: 'polygon', sides: 5, center: { x: 100, y: 50 }, rotation: Math.atan2(10, 20) });
+    expect(insert.calls[0].extras).toMatchObject({ kind: 'polygon', sides: 5, center: { x: 100, y: 50 }, radius: 10, rotation: 0 });
   });
 });
 

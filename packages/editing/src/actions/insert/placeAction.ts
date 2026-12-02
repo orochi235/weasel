@@ -2,6 +2,7 @@ import { defineAction, type Action, type ImmediateParams, type ModifierState } f
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
 import { inPlane, insertLayer, insertParent, minSizeOf } from '@weasel-js/core';
 import { insertShape, isCommittableExtent } from './shape';
+import { fitRadialExtras } from './extras';
 import { clearedSelection, restoreSelection } from './session';
 import type {} from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
@@ -28,7 +29,8 @@ function clickRoles(params: Readonly<Record<string, unknown>> | undefined) {
  * click held `snap.suspend` (Ctrl), and commits
  * through the same `insert` dep a drag commits through. Its extras are the
  * ones a drag out from the click's center to the size's corner makes
- * (`insertShape`), built from the rest of the binding's params.
+ * (`insertShape`), built from the rest of the binding's params, except that a
+ * polygon or star is fitted inside the size, turned to the binding's `rotation` or 0.
  *
  * A `minSize` in the params floors the size, and goes on to the node. Style
  * params (a shape tool's fill, stroke, …) reach the dep as `extras.style`.
@@ -81,6 +83,7 @@ export const placeAction: Action = inPlane(defineAction({
           (p) => (p === at ? landing : undefined),
           { x, y },
         );
+        fitRadialExtras(extras, at, size, binding['rotation']);
         if (!isCommittableExtent(bounds, extras)) return;
         committed = dep.commit(bounds, extras, ends, clearedSelection(prior)) !== null;
       } finally {
