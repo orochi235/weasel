@@ -11,6 +11,7 @@ import {
 } from '@weasel-js/core';
 import { applyCreateOutlines } from '../outlines/createOutlines';
 import { leavesOf } from './scenePaths';
+import { handBackOperands } from './handBackOperands';
 
 /** One gesture's conversions of the text it may reach. */
 export interface OutlineSession {
@@ -41,6 +42,8 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
   const loaded = new Set<NodeId>();
   let journal: Journal | null = null;
   let warned = false;
+  // The operands as the first conversion found them, put back on cancel.
+  let operandsBefore: readonly NodeId[] | null = null;
 
   function open(): boolean {
     if (journal) return true;
@@ -54,9 +57,12 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
   }
 
   function convertOne(id: NodeId): PathNode[] {
+    const before = deps.operands?.get();
     const result = applyCreateOutlines(adapter!, [id]);
     if (result.kind === 'applied') {
       waiting.delete(id);
+      operandsBefore ??= before ?? null;
+      handBackOperands(deps.operands, { getNode: (n) => scene!.get(n) }, result);
       return pathNodesOf(scene!, leavesOf(scene!, result.resultIds));
     }
     if (result.kind === 'failed' && result.error.pending && !loaded.has(id)) {
@@ -96,10 +102,13 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
       if (journal.entries().undo.length > 0) journal.commit(commitLabel);
       else journal.cancel();
       journal = null;
+      operandsBefore = null;
     },
     cancel() {
       journal?.cancel();
       journal = null;
+      if (operandsBefore) deps.operands?.set(operandsBefore);
+      operandsBefore = null;
     },
   };
 }
