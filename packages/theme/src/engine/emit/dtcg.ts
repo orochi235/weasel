@@ -1,5 +1,5 @@
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice } from '../../axes.ts';
+import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type Varying } from '../../axes.ts';
 import type { SerializableColorList } from '../../colorListItems.ts';
 import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from '../../dtcg/axesExtension.ts';
 import { refTarget } from '../../dtcg/resolve.ts';
@@ -88,7 +88,7 @@ export function toDtcg(theme: Theme): DtcgExport {
   };
 
   /** Whether a token that does not vary by mode aliases a target whose type group differs between modes. */
-  const aliasVariesByMode = (raw: unknown, sel: AxisChoice): boolean => {
+  const aliasVariesByMode = (raw: Varying<RawToken>, sel: AxisChoice): boolean => {
     const p = pick(raw, sel);
     return p.ok && new Set(declaredModes.map((mode) => alias(p.value.value, { ...sel, mode }))).size > 1;
   };
