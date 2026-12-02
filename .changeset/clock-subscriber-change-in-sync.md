@@ -2,6 +2,6 @@
 '@weasel-js/clock': patch
 ---
 
-A change a `subscribe` listener makes when a clock's run ends or its ramp settles now stands, `seek(…, 'end')` included, and gets its frame.
+A change a clock's `subscribe` listener makes when the run ends or a ramp settles now stands, `seek(…, 'end')` included.
 
 <!-- entry: fix -->

@@ -2,8 +2,8 @@
 '@weasel-js/clock': patch
 ---
 
-A clock declared `seekable: false` keeps its `elapsed` through `declare`, `override`, and a `duration` or `loop` write, so its mix is never seeked by them.
+A clock declared `seekable: false` keeps its `elapsed` through `declare`, `override`, and `duration` or `loop` writes.
 
-Only a run that now ends before `elapsed` moves it back, to that end.
+Its mix is never seeked by them; only a run that now ends before `elapsed` moves it back, to that end.
 
 <!-- entry: fix behavior -->
