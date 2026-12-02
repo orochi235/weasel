@@ -94,10 +94,8 @@ Traps:
     2. **Quaternion target landed (`12b9443ddb`, 2026-12-01):** `TargetAxes.rotations`; every offset
        goes through `engine/offsetMath.ts`; lanes play a block as a `quat()` member of blits' `vec`
        (blits `5d69b388`, on `replaces-velocity`, fleet green, 295 files); holds fold it through
-       `role(quat())`. Its own tests pass here; **types unchecked**. The full animator pass (133
-       files, one at a time) was at 65/133 with no failure when this was written, but blits' `dist`
-       was rebuilt mid-pass, so **rerun files 1–70** of `find packages/animator/src -name '*.test.ts*' | grep -v
-       bench-tmp | grep -v .browser. | sort`, one at a time with `--maxWorkers=1` (the hook refuses more).
+       `role(quat())`. All 133 animator files pass here one at a time, files 1–70 rerun after blits'
+       `dist` was rebuilt mid-pass (14–70 of them on the tree with `main` merged, 2026-12-02); **types unchecked**.
        Mike, 2026-12-01 ~23:00, on this arc: "build the whole fucking thing", then "gogogo". Known approximation: two voices on one rotation compose
        in the order the target reads them (slot, adjust, moves, beside), which matches cue order
        except when a `replaces` spring cues its rest before its move.
