@@ -51,7 +51,7 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
   const canceled = useRef(false);
   const typing = useRef<Typing | null>(null);
   const idle = useIdleSettle(() => {
-    const n = idleValue(draft, read, bounds);
+    const n = disabled ? null : idleValue(draft, read, bounds);
     if (n === null) return;
     const began = typing.current?.from ?? value;
     typing.current = { from: n, sent: false };
@@ -88,7 +88,8 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
   };
   const leave = () => {
     idle.stop();
-    const typedText = canceled.current ? null : draft;
+    // A field that came to refuse input while holding a draft drops it, as Escape does.
+    const typedText = canceled.current || disabled ? null : draft;
     const by = typedText === null ? null : offsetIn(typedText, read);
     const began = typing.current?.from ?? value;
     if (typedText?.trim() === '' && !Number.isNaN(began) && onClear) onClear();
