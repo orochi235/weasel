@@ -680,3 +680,15 @@ describe('reset after the run was made longer', () => {
     expect(endless.clock.elapsed).toBe(1000);
   });
 });
+
+describe('a pass too short to count', () => {
+  it('reads a finite pass and phase once elapsed over duration leaves the double range', () => {
+    const { clock } = started({ duration: Number.MIN_VALUE, loop: true, rate: 1 });
+    clock.sync(10);
+    expect(Number.isFinite(clock.pass)).toBe(true);
+    expect(clock.phase).toBeGreaterThanOrEqual(0);
+    expect(clock.phase).toBeLessThanOrEqual(1);
+    clock.duration = 1;
+    expect(Number.isNaN(clock.elapsed)).toBe(false);
+  });
+});

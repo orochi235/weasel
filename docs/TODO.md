@@ -379,6 +379,10 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   until that reflow is asked again. Stopping and disposing already touch only the reflow's own glides.
   Needs an interrupt scoped to one target, with its velocity handoff, in animator or blits. Closes
   when a spring in one reflow leaves the other's same-id glide running.
+- **(P3) [agent] blits' `passAt` counts an infinite pass past the double range.** For an endless run whose
+  `elapsed / duration` overflows (a `duration` of `Number.MIN_VALUE`), `passAt` returns `Infinity`. The clock
+  package's `placeOf` (`packages/clock/src/place.ts`) guards it by reading the largest double instead. Closes when
+  a blits release returns a finite pass there and that guard is removed.
 
 ## Audio
 
