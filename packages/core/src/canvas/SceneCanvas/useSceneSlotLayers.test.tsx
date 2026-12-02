@@ -54,7 +54,7 @@ describe('useSceneSlotLayers', () => {
 
   it('drops the level-of-detail record of a scene layer it no longer paints', () => {
     const scene = createScene<object, string, RectPose>({ systemLayers: [{ id: 'a' }] });
-    scene.addLayer({ id: 'b' });
+    scene.addLayer({ id: 'b', name: 'b' });
     const id = scene.add({
       kind: 'mark', layer: 'b', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {},
       lod: [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 5 }],
