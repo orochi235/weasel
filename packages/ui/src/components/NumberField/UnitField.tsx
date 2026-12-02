@@ -208,7 +208,7 @@ function UnitFieldBody({
         {...field}
         type="text"
         role="spinbutton"
-        inputMode="decimal"
+        inputMode={keypadReads({ accepts, onOffset, minValue, endless, display }) ? 'decimal' : 'text'}
         autoComplete="off"
         autoFocus={autoFocus}
         aria-required={required || undefined}
@@ -248,6 +248,12 @@ function UnitFieldBody({
       )}
     </div>
   );
+}
+
+/** Whether a touch decimal keypad, digits and a separator only, can type all the field reads: no minus sign, unit,
+ *  infinity, offset for `onOffset`, or a display's own notation. */
+function keypadReads({ accepts, onOffset, minValue, endless, display }: Pick<UnitFieldProps, 'accepts' | 'onOffset' | 'minValue' | 'endless' | 'display'>): boolean {
+  return !accepts && !onOffset && minValue !== undefined && minValue >= 0 && endless === undefined && display === FULL_PRECISION;
 }
 
 /** How far a wheel travels for one step: a mouse notch, three lines in Firefox and 100 px in Chrome, reaches it in one

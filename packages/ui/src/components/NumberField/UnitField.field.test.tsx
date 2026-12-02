@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NumberField } from './NumberField';
-import { UnitField } from './UnitField';
+import { UnitField, type UnitFieldProps } from './UnitField';
 import { Disabled } from '../Disabled';
 
 const none = (): void => {};
@@ -97,6 +97,21 @@ describe('UnitField, as NumberField', () => {
     fireEvent.blur(input);
     expect(onChange).toHaveBeenCalledWith(3);
     expect(order).toEqual(['change', 'blur']);
+  });
+
+  // A touch decimal keypad has no minus sign, letters, or `=`.
+  it('asks a touch keyboard for text wherever a decimal keypad could not type what the field reads', () => {
+    const mode = (props: Partial<UnitFieldProps>) => {
+      const { unmount } = render(<UnitField label="Width" value={2} onChange={none} {...props} />);
+      const got = screen.getByRole('spinbutton').getAttribute('inputmode');
+      unmount();
+      return got;
+    };
+    expect(mode({ minValue: 0 })).toBe('decimal');
+    expect(mode({})).toBe('text');
+    expect(mode({ minValue: -100 })).toBe('text');
+    expect(mode({ minValue: 0, accepts: { mm: 0.1, cm: 1 } })).toBe('text');
+    expect(mode({ minValue: 0, onOffset: none })).toBe('text');
   });
 
   // As React Aria's `isRequired` does for `NumberField`: the browser refuses to submit the form.
