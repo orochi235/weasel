@@ -25,8 +25,9 @@ class Model {
     while (this.levels.length > 0 && this.levels.at(-1)!.heldBy === undefined) this.levels.pop();
   }
   private settle = (): void => {
-    if (this.depth > 0 && this.levels.some((l) => l.openedIn === this.serial)) return;
-    for (const l of this.levels) if (l.heldBy !== undefined) l.used = true;
+    const opened = (l: MLevel) => this.depth > 0 && l.openedIn === this.serial;
+    for (const l of this.levels) if (l.heldBy !== undefined && !opened(l)) l.used = true;
+    if (this.levels.some(opened)) return;
     this.popTapped();
   };
 
@@ -77,10 +78,12 @@ class Model {
   end(): void {
     this.depth--;
     if (this.depth > 0) return;
-    const ops = this.pending;
-    this.pending = [];
     this.depth = 1;
-    for (const op of ops) op();
+    while (this.pending.length > 0) {
+      const ops = this.pending;
+      this.pending = [];
+      for (const op of ops) op();
+    }
     this.depth = 0;
     this.verdict = null;
   }

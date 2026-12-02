@@ -90,6 +90,49 @@ describe('captureGesture', () => {
     expect(k.defaultPrevented).toBe(false);
   });
 
+  it('settles on the first of two clicks too far apart to make a double click', async () => {
+    const got = captureGesture(window, { kinds: ['click', 'doubleClick'] });
+    clickAt(10, 10);
+    clickAt(300, 10, { shiftKey: true });
+    expect(await got).toEqual({ kind: 'click' });
+  });
+
+  it('settles on a click held back for a double click when a drag or a context menu follows in the window', async () => {
+    const dragged = captureGesture(window, { kinds: ['click', 'doubleClick', 'drag'] });
+    clickAt(10, 10);
+    fire('pointerdown', { clientX: 10, clientY: 10, shiftKey: true });
+    fire('pointermove', { clientX: 40, clientY: 10, shiftKey: true });
+    fire('pointerup', { clientX: 40, clientY: 10, shiftKey: true });
+    expect(await dragged).toEqual({ kind: 'click' });
+
+    const menu = captureGesture(window, { kinds: ['click', 'doubleClick', 'contextMenu'] });
+    clickAt(10, 10);
+    fire('contextmenu', { button: 0 });
+    expect(await menu).toEqual({ kind: 'click' });
+
+    const secondary = captureGesture(window, { kinds: ['click', 'doubleClick', 'contextMenu'] });
+    clickAt(10, 10);
+    fire('pointerdown', { button: 2, clientX: 10, clientY: 10 });
+    fire('pointerup', { button: 2, clientX: 10, clientY: 10 });
+    expect(await secondary).toEqual({ kind: 'click' });
+  });
+
+  it("leaves one pointer's drag to its own release when another pointer comes up or is canceled", async () => {
+    for (const end of ['pointerup', 'pointercancel']) {
+      const got = captureGesture(window, { kinds: ['drag'] });
+      let settled = false;
+      void got.then(() => { settled = true; });
+      fire('pointerdown', { pointerType: 'touch', clientX: 0, clientY: 0 });
+      fire('pointermove', { pointerType: 'touch', clientX: 40, clientY: 0 });
+      fire('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 0 });
+      fire(end, { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 0 });
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      fire('pointerup', { pointerType: 'touch', clientX: 40, clientY: 0 });
+      expect(await got).toEqual({ kind: 'drag' });
+    }
+  });
+
   it('captures a right click as a context menu, and keeps the native menu shut', async () => {
     const got = captureGesture(window, { kinds: ['click', 'contextMenu'] });
     fire('pointerdown', { button: 2, clientX: 0, clientY: 0, shiftKey: true });
@@ -210,5 +253,49 @@ describe('captureGesture', () => {
     const aborted = captureGesture(window, { kinds: ['click'], signal: ctl.signal });
     ctl.abort();
     expect(await aborted).toBeNull();
+  });
+
+  it('settles on a click held back for a double click when Escape comes in the window', async () => {
+    vi.useFakeTimers();
+    const got = captureGesture(window, { kinds: ['click', 'doubleClick'] });
+    clickAt(10, 10);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(await got).toEqual({ kind: 'click' });
+  });
+
+  it('waits past the autorepeat of a key held down before it began', async () => {
+    const got = captureGesture(window, { kinds: ['key'] });
+    const repeat = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, cancelable: true });
+    window.dispatchEvent(repeat);
+    expect(repeat.defaultPrevented).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', cancelable: true }));
+    expect(await got).toEqual(key('b'));
+  });
+
+  it('waits past a dead key and a key an IME is composing', async () => {
+    const got = captureGesture(window, { kinds: ['key'] });
+    const press = (init: KeyboardEventInit): void => { window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init })); };
+    press({ key: 'Dead', code: 'Backquote' });
+    press({ key: 'Process', code: 'KeyA' });
+    press({ key: 'Escape', isComposing: true });
+    press({ key: 'b', code: 'KeyB' });
+    expect(await got).toEqual(key('b'));
+  });
+
+  it('captures a chord by the key the dispatcher matches it on', async () => {
+    const dead = captureGesture(window, { kinds: ['key'], apple: true });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Dead', code: 'KeyE', altKey: true, cancelable: true }));
+    expect(await dead).toEqual(key('Alt+E'));
+    const cyrillic = captureGesture(window, { kinds: ['key'], apple: false });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'я', code: 'KeyZ', ctrlKey: true, cancelable: true }));
+    expect(await cyrillic).toEqual(key('Mod+Z'));
+  });
+
+  it('captures a character AltGr typed without the Ctrl and Alt it reports', async () => {
+    const got = captureGesture(window, { kinds: ['key'], apple: false });
+    const e = new KeyboardEvent('keydown', { key: '@', code: 'KeyQ', ctrlKey: true, altKey: true, cancelable: true });
+    Object.defineProperty(e, 'getModifierState', { value: (k: string) => k === 'AltGraph' });
+    window.dispatchEvent(e);
+    expect(await got).toEqual(key('@'));
   });
 });

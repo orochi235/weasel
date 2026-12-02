@@ -9,7 +9,8 @@
  * @packageDocumentation
  */
 
-import { historyKey, isApplePlatform, isEditableTarget, matchKeyEvent, matchModifiers } from '@weasel-js/gestures';
+import { codeLetter, historyKey, isApplePlatform, isEditableTarget, matchKeyEvent, matchModifiers } from '@weasel-js/gestures';
+import { isOneChar } from '@weasel-js/registry';
 
 export { activatesFocusedControl, focusedControlOwnsKey, historyKey, isEditableTarget } from '@weasel-js/gestures';
 
@@ -74,4 +75,17 @@ export function undoKeyStep(
   if (e.defaultPrevented) return null;
   const step = historyKey(e, apple);
   return step && !isEditableTarget(e.target) ? step : null;
+}
+
+/**
+ * True when AltGr typed the character `e` reports. A layout that types `[` with
+ * AltGr reports Ctrl and Alt held with it, which are part of the keystroke
+ * rather than a chord. A key that reports its own unshifted letter or digit
+ * typed nothing through AltGr: Firefox on Windows reports AltGraph for a plain
+ * Ctrl+Alt too, and that one is a chord.
+ */
+export function typedWithAltGraph(e: KeyboardEvent): boolean {
+  if (!e.ctrlKey || !e.altKey || !isOneChar(e.key) || !e.getModifierState?.('AltGraph')) return false;
+  const base = codeLetter(e.code);
+  return base === undefined || base.toLowerCase() !== e.key.toLowerCase();
 }
