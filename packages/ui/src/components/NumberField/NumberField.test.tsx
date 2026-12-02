@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
+import { I18nProvider } from 'react-aria';
 import { NumberField } from './NumberField';
 import s from './NumberField.module.css';
 
@@ -88,5 +89,17 @@ describe('NumberField', () => {
     const side = (el: HTMLElement) => getInput(el).parentElement!.getAttribute('data-stepper-side');
     expect(side(render(<NumberField aria-label="A" defaultValue={1} />).container)).toBe('start');
     expect(side(render(<NumberField aria-label="B" defaultValue={1} stepperSide="end" />).container)).toBe('end');
+  });
+});
+
+describe('NumberField steppers', () => {
+  it("are named in the field's locale, with the field's name", () => {
+    const { getByRole } = render(
+      <I18nProvider locale="de-DE">
+        <NumberField label="Breite" defaultValue={1} />
+      </I18nProvider>,
+    );
+    expect(getByRole('button', { name: 'erhöhen Breite' })).toBeTruthy();
+    expect(getByRole('button', { name: 'verringern Breite' })).toBeTruthy();
   });
 });

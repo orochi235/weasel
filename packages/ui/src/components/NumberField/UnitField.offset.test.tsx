@@ -38,4 +38,19 @@ describe('UnitField offsets', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(field).toHaveValue('5');
   });
+
+  it('steps each value of a mixed field by its own amount through onOffset', () => {
+    const onOffset = vi.fn();
+    const onChange = vi.fn();
+    render(<UnitField value={NaN} mixed step={2} minValue={0} onChange={onChange} onOffset={onOffset} steppers aria-label="Mixed" />);
+    const field = screen.getByRole('spinbutton', { name: 'Mixed' });
+    fireEvent.keyDown(field, { key: 'ArrowUp' });
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    fireEvent.keyDown(field, { key: 'PageUp' });
+    expect(onOffset.mock.calls).toEqual([[2], [-2], [20]]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /^Decrease/ })).not.toBeDisabled();
+    fireEvent.keyDown(field, { key: 'Home' });
+    expect(onChange).toHaveBeenCalledWith(0);
+  });
 });

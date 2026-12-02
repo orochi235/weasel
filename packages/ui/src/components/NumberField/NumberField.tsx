@@ -103,8 +103,8 @@ export const NumberField = forwardRef(function NumberField(
         <RACInput ref={ref} placeholder={mixed ? MIXED_HINT : placeholder} />
         {!hideSteppers && (
           <div className={s.steppers}>
-            <RACButton slot="increment" className={s.stepper} aria-label="Increment" data-wzl-subordinate="">▲</RACButton>
-            <RACButton slot="decrement" className={s.stepper} aria-label="Decrement" data-wzl-subordinate="">▼</RACButton>
+            <RACButton slot="increment" className={s.stepper} data-wzl-subordinate="">▲</RACButton>
+            <RACButton slot="decrement" className={s.stepper} data-wzl-subordinate="">▼</RACButton>
           </div>
         )}
       </Group>

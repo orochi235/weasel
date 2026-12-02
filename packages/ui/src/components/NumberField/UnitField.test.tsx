@@ -239,7 +239,7 @@ describe('UnitField held stepper', () => {
       return <UnitField value={value} maxValue={10} steppers onChange={setValue} onInput={onInput} aria-label="Width" />;
     }
     render(<Host />);
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Increment' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }));
     act(() => { vi.advanceTimersByTime(400); });
     expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveValue('10');
     onInput.mockClear();
@@ -252,7 +252,7 @@ describe('UnitField held stepper', () => {
     vi.useFakeTimers();
     const onChange = vi.fn();
     render(<UnitField value={1} steppers onChange={onChange} aria-label="Width" />);
-    const up = screen.getByRole('button', { name: 'Increment' });
+    const up = screen.getByRole('button', { name: /^Increase/ });
     fireEvent.pointerDown(up, { button: 2 });
     act(() => { vi.advanceTimersByTime(1000); });
     expect(onChange).not.toHaveBeenCalled();
@@ -261,12 +261,25 @@ describe('UnitField held stepper', () => {
     expect(onChange).toHaveBeenCalledWith(2);
   });
 
+  // A release made in another window never reaches the button.
+  it('ends a hold when the window loses focus', () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    render(<UnitField value={1} steppers onChange={onChange} aria-label="Width" />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }));
+    act(() => { vi.advanceTimersByTime(1000); });
+    act(() => { window.dispatchEvent(new Event('blur')); });
+    onChange.mockClear();
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   // A disabled button may never hear the release, so a hold the field stops taking has to end on its own.
   it('ends a hold when the field turns disabled, so re-enabling it steps nothing', () => {
     vi.useFakeTimers();
     const onChange = vi.fn();
     const { rerender } = render(<UnitField value={1} steppers onChange={onChange} aria-label="Width" />);
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Increment' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }));
     rerender(<UnitField value={1} steppers disabled onChange={onChange} aria-label="Width" />);
     act(() => { vi.advanceTimersByTime(1000); });
     rerender(<UnitField value={1} steppers onChange={onChange} aria-label="Width" />);

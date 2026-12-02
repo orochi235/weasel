@@ -1,5 +1,6 @@
-import { type KeyboardEvent, type RefObject, useRef, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
+import { useLatest } from '@weasel-js/react';
 import { canSpin, clampToBounds, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
 import { useIdleSettle } from '../../useIdleSettle';
 
@@ -38,11 +39,13 @@ function stepStart(typed: number, value: number, endless: Endless | undefined): 
  * The text a person is typing into a number field, from first keystroke to commit: the draft, what each
  * keystroke sends to `onInput`, what blur, Enter, Escape, and a pause commit, and the steps an arrow takes.
  */
-export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, callbacks }: {
+export function useUnitTyping({ value, read, bounds, disabled, mixed = false, settleWhenIdle, callbacks }: {
   value: number;
   read: (typed: string) => number;
   bounds: Bounds;
   disabled: boolean;
+  /** The field stands for several values: with `onOffset`, a relative step moves each by its own amount. */
+  mixed?: boolean;
   settleWhenIdle?: boolean;
   callbacks: TypingCallbacks;
 }) {
@@ -51,18 +54,39 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
   const canceled = useRef(false);
   const typing = useRef<Typing | null>(null);
   const idle = useIdleSettle(() => {
-    const n = idleValue(draft, read, bounds);
+    const n = disabled ? null : idleValue(draft, read, bounds);
     if (n === null) return;
     const began = typing.current?.from ?? value;
     typing.current = { from: n, sent: false };
     if (n !== began) onChange(n);
   }, settleWhenIdle);
 
-  const from = (): number => stepStart(draft === null ? value : read(draft), value, bounds.endless);
-  const spin = (key: string): boolean => {
-    const next = disabled ? null : spinKey(key, from(), bounds);
+  // The last step sent, until a render brings `value` up to it. A wheel's notches can arrive before that render, so
+  // they step on from it; a key or a stepper waits for it, and never runs ahead of a caller that kept its value.
+  const stepped = useRef<number | null>(null);
+  useEffect(() => {
+    stepped.current = null;
+  });
+  const from = (carry = false): number =>
+    stepStart(draft === null ? (carry ? stepped.current : null) ?? value : read(draft), value, bounds.endless);
+  /** What `key` moves each of a mixed field's values by, while no typed value stands for them all: none for Home
+   *  and End, which go to a bound, or for a field with no `onOffset` to send it to. */
+  const offsetStep = (key: string): number | null =>
+    mixed && onOffset && (draft === null || !holds(read(draft), bounds.endless)) ? spinKey(key, 0, { step: bounds.step }) : null;
+  /** Steps by `key`'s name; `carry` steps on from a step not yet rendered, as a wheel's notches do. */
+  const spin = (key: string, carry = false): boolean => {
+    const by = disabled ? null : offsetStep(key);
+    if (by !== null && onOffset) {
+      idle.stop();
+      setDraft(null);
+      typing.current = null;
+      onOffset(by);
+      return true;
+    }
+    const next = disabled ? null : spinKey(key, from(carry), bounds);
     if (next === null) return false;
-    const began = typing.current?.from ?? value;
+    const began = typing.current?.from ?? (carry ? stepped.current : null) ?? value;
+    stepped.current = next;
     idle.stop();
     setDraft(null);
     typing.current = null;
@@ -71,7 +95,8 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
     return true;
   };
   /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
-  const spent = (key: string): boolean => disabled || !canSpin(key, from(), bounds);
+  const spent = (key: string, carry = false): boolean =>
+    disabled || (offsetStep(key) === null && !canSpin(key, from(carry), bounds));
 
   const type = (typed: string) => {
     setDraft(typed);
@@ -88,7 +113,8 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
   };
   const leave = () => {
     idle.stop();
-    const typedText = canceled.current ? null : draft;
+    // A field that came to refuse input while holding a draft drops it, as Escape does.
+    const typedText = canceled.current || disabled ? null : draft;
     const by = typedText === null ? null : offsetIn(typedText, read);
     const began = typing.current?.from ?? value;
     if (typedText?.trim() === '' && !Number.isNaN(began) && onClear) onClear();
@@ -100,6 +126,11 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
     setDraft(null);
   };
   const key = (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, canceled, spin);
+  // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it.
+  const left = useLatest(leave);
+  useEffect(() => () => {
+    if (typing.current !== null) left.current();
+  }, [left]);
   return { draft, spin, spent, type, focus, leave, key };
 }
 
