@@ -72,6 +72,8 @@ interface Booking {
   place: string;
   lap: number;
   r: number;
+  /** Where the playhead stood when it was booked: a seek landing behind this makes the next arrival a new crossing. */
+  from: Cursor;
   when: number;
   handle?: EventBookingHandle;
 }
@@ -201,7 +203,7 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
         const same = (b: Booking): boolean => b.event === ev && b.lap === c.lap && b.r === r && b.track === track && b.place === place;
         if (!ev.book || bookings.some(same) || (playhead - u) / scale > maxLate) continue;
         const when = clock.whenFor(u, playhead, scale, now);
-        bookings.push({ event: ev, track, place, lap: c.lap, r, when, handle: bookEvent(ev, when) });
+        bookings.push({ event: ev, track, place, lap: c.lap, r, from: { lap, r: playhead }, when, handle: bookEvent(ev, when) });
       }
     }
     placesOf(scanned, track).set(place, c);
@@ -241,8 +243,12 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
       stopWhere(opts.clock.now(), () => true);
     },
     seek() {
+      const landed = playheadCursor();
+      // Booked from ahead of where the seek landed: playing forward crosses it again. One booked from at or behind
+      // the landing is the same crossing still to come, and stands (retract stopped any that could be stopped).
+      bookings = bookings.filter((b) => !isAfter(b.from, landed));
       cursors.clear();
-      start = { ...playheadCursor(), open: true };
+      start = { ...landed, open: true };
     },
     rearm() {
       clock.rearm();

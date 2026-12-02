@@ -321,7 +321,7 @@ function trackToClip(track: Track, index: number): ClipTrack {
   });
 }
 
-function timelineToClip(timeline: NestedTimeline, whose: string): ClipTimeline {
+function timelineToClip(timeline: { readonly tracks: readonly Track[]; readonly duration?: number }, whose: string): ClipTimeline {
   const { duration } = timeline;
   return defined<ClipTimeline>({
     tracks: timeline.tracks.map(trackToClip),
@@ -331,13 +331,14 @@ function timelineToClip(timeline: NestedTimeline, whose: string): ClipTimeline {
 
 /**
  * A live timeline as a clip: `{ tracks, duration, loop }` as `animator.timeline` takes them, or
- * `{ tracks: handle.tracks(), loop: handle.loop() }` off a running one. Each track is written by the names it
+ * `{ tracks: handle.tracks(), duration: handle.duration(), loop: handle.loop() }` off a running one; without its
+ * duration, a timeline that runs past its last track's end comes back as a clip that stops there. Each track is written by the names it
  * carries (`targetName`, `interpolateName`, an event's `name`), which `bindClip` sets and a
  * track written by hand can set too. A typed array in a key's value is written tagged.
  * Throws, naming the track, on anything a clip cannot hold: a function with no name, an
  * `onTick`, or a value JSON would not read back, a time, duration or weight that is not finite among them.
  */
-export function toClip(timeline: BoundClip): Clip {
+export function toClip(timeline: Omit<BoundClip, 'tracks'> & { readonly tracks: readonly Track[] }): Clip {
   const { loop, ranges } = timeline;
   if (typeof loop === 'number') finiteOr(loop, 'the timeline loops # times');
   for (const [name, [a, b]] of Object.entries(ranges ?? {})) {
