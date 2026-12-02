@@ -44,7 +44,10 @@ export interface PageImages {
 export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' }>) => void): PageImages {
   const waiting = new Map<number, Waiter>();
   let next = 0;
+  let closed = false;
   const askPage: Ask = (src, size) => new Promise<ImageBitmap>((resolve, reject) => {
+    // A load that copied the page list before this page closed still reaches it, and moves on.
+    if (closed) return reject(new Error('weasel render worker: the page closed'));
     const id = ++next;
     waiting.set(id, { resolve, reject });
     ask(size ? { type: 'image', id, src, size } : { type: 'image', id, src });
@@ -62,6 +65,7 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
     dispose() {
       const at = pages.indexOf(askPage);
       if (at < 0) return;
+      closed = true;
       pages.splice(at, 1);
       if (pages.length === 0) setImageLoader(null);
       for (const w of waiting.values()) w.reject(new Error('weasel render worker: the page closed'));

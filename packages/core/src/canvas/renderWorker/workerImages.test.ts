@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  bitmapSrc, getImageBitmap, releaseImage, type ImageRasterSize,
+  bitmapSrc, getImageBitmap, imageStatus, releaseImage, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { answerImage, loadFromPage } from './workerImages';
@@ -115,6 +115,24 @@ describe('loadFromPage', () => {
     expect(firstAsked).toHaveLength(1);
     expect(secondAsked).toHaveLength(2);
     second.dispose();
+  });
+
+  it('moves past a page disposed while a load was asking the one before it', async () => {
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const firstAsked: Extract<FromWorker, { type: 'image' }>[] = [];
+    const secondAsked: Extract<FromWorker, { type: 'image' }>[] = [];
+    const first = loadFromPage((r) => firstAsked.push(r));
+    const second = loadFromPage((r) => secondAsked.push(r));
+    const third = loadFromPage(() => {});
+    getImageBitmap('gone.svg');
+    second.dispose();
+    first.answer({ type: 'image', id: firstAsked[0]!.id, src: 'gone.svg', error: 'not mine' });
+    await settle();
+    expect(secondAsked).toHaveLength(0);
+    third.dispose();
+    await settle();
+    expect(imageStatus('gone.svg')).toBe('error');
+    first.dispose();
   });
 });
 
