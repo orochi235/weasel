@@ -67,8 +67,8 @@ Traps:
     repository reads through alpo" (onto `9cf07b9`). Until it lands, a full animator pass is ~50 min of one core
     here; Mike noticed the machine slow. Prefer running only the files an arc touches.
   - weasel pins alpo 0.4.1, which fixed `vitest list` over every project hanging (alpo `6d8e48b`).
-  - **blits:** everything the arcs asked for is on `~/src/blits/.worktrees/replaces-velocity`, green on the fleet
-    after merging `axis-vec` in (293 files, lint and typecheck clean): `replaces: tag` (`85f6b217`), marks indexed
+  - **blits:** everything the arcs asked for is on `~/src/blits/.worktrees/replaces-velocity`, level with blits
+    `main` since 2026-12-02 (`3289b731`, fleet green, 297 files; typecheck clean at `ffe005ad`): `replaces: tag` (`85f6b217`), marks indexed
     by mix time with timers as silent voices (`3666e844`, `a519a000`), `mix.velocity(subject, { tag, channel? })`
     and `patch(..., { velocity })` (`9be26320`), and `vec([sum(), angle({ turn })])` per-axis channels with lanes.
     weasel links it through alpo (`.alpo.local.json`; re-link with `alpo link blits --from <that worktree>`).
