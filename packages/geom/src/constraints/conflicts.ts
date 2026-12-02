@@ -7,7 +7,8 @@
 
 import { constraintApplies, type ConstraintPoint } from './points';
 import { solveConstraints } from './solve';
-import { constraintAnchors, type PathConstraint } from './types';
+import { constraintGroups } from './groups';
+import type { PathConstraint } from './types';
 
 /** Options for {@link conflictingConstraints}. */
 export interface ConflictingConstraintsOptions {
@@ -17,29 +18,6 @@ export interface ConflictingConstraintsOptions {
   axisAngles?: readonly (number | undefined)[];
   /** Where each anchor belongs for a `fixed` constraint. Default: where it is now. */
   reference?: readonly (ConstraintPoint | undefined)[];
-}
-
-/** Constraints sharing an anchor, directly or through others, as lists of indices into `constraints`. */
-function componentsOf(constraints: readonly PathConstraint[], indices: readonly number[]): number[][] {
-  const parent = new Map<number, number>();
-  const find = (a: number): number => {
-    let r = a;
-    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!;
-    parent.set(a, r);
-    return r;
-  };
-  for (const i of indices) {
-    const [first, ...rest] = constraintAnchors(constraints[i]);
-    for (const a of rest) parent.set(find(a), find(first));
-  }
-  const groups = new Map<number, number[]>();
-  for (const i of indices) {
-    const root = find(constraintAnchors(constraints[i])[0]);
-    let g = groups.get(root);
-    if (!g) groups.set(root, (g = []));
-    g.push(i);
-  }
-  return [...groups.values()];
 }
 
 /**
@@ -63,7 +41,7 @@ export function conflictingConstraints(
     return solveConstraints(points, constraints, { ...opts, skip }).converged;
   };
   if (holds(applies)) return out;
-  for (const group of componentsOf(constraints, applies)) {
+  for (const group of constraintGroups(constraints, applies)) {
     if (holds(group)) continue;
     const set = [...group];
     for (const i of group) {

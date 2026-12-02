@@ -16,6 +16,7 @@ import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef }
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
 } from './residuals';
+import { constraintGroups } from './groups';
 import { NormalSystem } from './sparse';
 import { constraintAnchors, type PathConstraint } from './types';
 
@@ -39,7 +40,7 @@ export interface SolveConstraintsOptions {
   axisAngles?: readonly (number | undefined)[];
   /** Indices of constraints to leave out of the solve — ones already known not to hold. */
   skip?: Iterable<number>;
-  /** Default 100. */
+  /** Default 100, and as many again for a group of constraints sharing anchors that has to solve on its own. */
   maxIterations?: number;
   /** The largest residual the solve stops at. Default 1e-7. */
   tolerance?: number;
@@ -61,6 +62,8 @@ export interface SolveConstraintsResult {
 
 interface Row {
   c: PathConstraint;
+  /** Its index in the constraints solved. */
+  index: number;
   /** First residual row. */
   at: number;
   /** Where an `onPath` constraint's parameter sits in the coordinates; -1 for any other. */
@@ -72,7 +75,7 @@ interface System {
   rows: Row[];
   m: number;
   normal: NormalSystem;
-  pinned: Set<number>;
+  pinned: ReadonlySet<number>;
   mobility: Float64Array;
   /** Coordinates: the points', then a parameter per `onPath`. */
   size: number;
@@ -162,17 +165,17 @@ function mobilityOf(
   return mobility;
 }
 
+/** The system for the constraints at `activeIndices`, with the anchors `pinned` holds still. */
 function buildSystem(
   points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
+  activeIndices: readonly number[],
+  pinned: ReadonlySet<number>,
   opts: SolveConstraintsOptions,
   heldMobility: number,
 ): System {
   const count = points.length;
-  const skip = new Set(opts.skip ?? []);
-  const activeIndices = constraints.flatMap((c, i) => (!skip.has(i) && constraintApplies(c, points) ? [i] : []));
   const active = activeIndices.map((i) => constraints[i]);
-  const pinned = new Set(active.flatMap((c) => (c.kind === 'fixed' ? [c.anchor] : [])));
   const mobility = mobilityOf(points, active, opts, heldMobility, pinned);
   const rows: Row[] = [];
   const rowCols: Int32Array[] = [];
@@ -188,7 +191,7 @@ function buildSystem(
     const height = residualRows(c);
     if (height === 0) continue;
     const param = c.kind === 'onPath' ? size++ : -1;
-    rows.push({ c, at: rowCols.length, param, space: spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0) });
+    rows.push({ c, index: i, at: rowCols.length, param, space: spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0) });
     const vars = Int32Array.from(coordinatesOf(c, count, param));
     for (let k = 0; k < height; k++) rowCols.push(vars);
   }
@@ -228,60 +231,111 @@ function solveWith(
   opts: SolveConstraintsOptions,
   heldMobility: number,
 ): { result: SolveConstraintsResult; settled: boolean } {
+  const { tolerance = 1e-7 } = opts;
+  const judgedAt = Math.max(tolerance, CONSTRAINT_TOLERANCE);
+  const skip = new Set(opts.skip ?? []);
+  const activeIndices = constraints.flatMap((c, i) => (!skip.has(i) && constraintApplies(c, points) ? [i] : []));
+  const pinned = new Set(activeIndices.flatMap((i) => {
+    const c = constraints[i];
+    return c.kind === 'fixed' ? [c.anchor] : [];
+  }));
+  const start = pack(points, (i) => (pinned.has(i) ? opts.reference?.[i] ?? points[i] : points[i]));
+  const worst = new Map<number, number>();
+  const run = (indices: readonly number[], x: Float64Array) => {
+    const sys = buildSystem(points, constraints, indices, pinned, opts, heldMobility);
+    const y = new Float64Array(sys.size);
+    y.set(x.subarray(0, start.length));
+    const done = settle(sys, y, points, opts);
+    for (const row of sys.rows) worst.set(row.index, maxAbs(done.residuals.subarray(row.at, row.at + residualRows(row.c))));
+    return { sys, y, iterations: done.iterations };
+  };
+  const whole = run(activeIndices, start);
+  const x = whole.y.slice(0, start.length);
+  let { iterations } = whole;
+  let out = unpack(x, points);
+  let unsatisfied = judge(points, out, constraints, opts, judgedAt);
+  // One damping shared by every group can stall them all for one's sake, so a group left failing
+  // solves again on its own, from where it started: the whole then holds when each group would.
+  const failing = new Set(unsatisfied);
+  const fails = (group: readonly number[]) => group.some((i) => failing.has(i) || !((worst.get(i) ?? 0) <= tolerance));
+  const groups = fails(activeIndices) ? constraintGroups(constraints, activeIndices) : [];
+  for (const group of groups.length > 1 ? groups.filter(fails) : []) {
+    const own = [...new Set(group.flatMap((i) => coordinatesOf(constraints[i], points.length, -1)))].filter((v) => v >= 0);
+    const from = x.slice();
+    for (const v of own) from[v] = start[v];
+    const again = run(group, from);
+    for (const v of own) x[v] = again.y[v];
+    iterations += again.iterations;
+  }
+  if (groups.length > 1) {
+    out = unpack(x, points);
+    unsatisfied = judge(points, out, constraints, opts, judgedAt);
+  }
+  const settled = [...worst.values()].every((v) => v <= judgedAt);
+  return {
+    result: { points: out, converged: settled && unsatisfied.every((i) => skip.has(i)), iterations, unsatisfied },
+    settled,
+  };
+}
+
+/** The constraints that do not hold in `out`, or that the move from `points` held only by collapsing. */
+function judge(
+  points: readonly ConstraintPoint[],
+  out: readonly ConstraintPoint[],
+  constraints: readonly PathConstraint[],
+  opts: SolveConstraintsOptions,
+  tolerance: number,
+): number[] {
+  const { axisAngle, axisAngles, reference } = opts;
+  return [...new Set([
+    ...unsatisfiedConstraints(out, constraints, { axisAngle, axisAngles, reference, tolerance }),
+    ...collapsedBy(points, out, constraints, new Set(opts.skip ?? [])),
+  ])].sort((a, b) => a - b);
+}
+
+/** Run the damped solve for `sys` on its coordinates `y`, in place, answering the residuals it ends at. */
+function settle(
+  sys: System,
+  y: Float64Array,
+  points: readonly ConstraintPoint[],
+  opts: SolveConstraintsOptions,
+): { iterations: number; residuals: Float64Array } {
   const { maxIterations = 100, tolerance = 1e-7 } = opts;
-  const sys = buildSystem(points, constraints, opts, heldMobility);
-  const x = new Float64Array(sys.size);
-  x.set(pack(points, (i) => (sys.pinned.has(i) ? opts.reference?.[i] ?? points[i] : points[i])));
   // A held anchor an `onPath` binds slides: it starts from the point on its segment nearest where the edit put it.
   const held = new Set(opts.held ?? []);
   const r0 = new Float64Array(2);
   for (const row of sys.rows) {
     if (row.c.kind !== 'onPath') continue;
-    x[row.param] = nearestParam(row.c, x, points.length);
+    y[row.param] = nearestParam(row.c, y, points.length);
     const a = row.c.anchor;
     if (!held.has(a) || sys.pinned.has(a)) continue;
-    writeResiduals(row.c, x, row.space, r0, 0, undefined, row.param);
-    x[2 * a] -= r0[0];
-    x[2 * a + 1] -= r0[1];
+    writeResiduals(row.c, y, row.space, r0, 0, undefined, row.param);
+    y[2 * a] -= r0[0];
+    y[2 * a + 1] -= r0[1];
   }
 
-  let r = residualsOf(sys, x);
+  let r = residualsOf(sys, y);
   let lambda = 1e-6;
   let iterations = 0;
   while (!(maxAbs(r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
     iterations++;
-    loadJacobian(sys, x);
+    loadJacobian(sys, y);
     const before = sumSq(r);
     for (; lambda < 1e12; lambda *= 10) {
-      const delta = stepOf(sys, x, r, lambda);
+      const delta = stepOf(sys, y, r, lambda);
       if (!delta) continue;
-      const next = x.map((v, i) => v + delta[i]);
+      const next = y.map((v, i) => v + delta[i]);
       for (const row of sys.rows) {
         if (row.param >= 0) next[row.param] = Math.min(1, Math.max(0, next[row.param]));
       }
       const rn = residualsOf(sys, next);
       if (sumSq(rn) < before) {
-        x.set(next);
+        y.set(next);
         r = rn;
         lambda = Math.max(lambda / 3, 1e-12);
         break;
       }
     }
   }
-
-  const out = unpack(x, points);
-  const skipped = new Set(opts.skip ?? []);
-  const collapsed = collapsedBy(points, out, constraints, skipped);
-  const judgedAt = Math.max(tolerance, CONSTRAINT_TOLERANCE);
-  const unsatisfied = [...new Set([
-    ...unsatisfiedConstraints(out, constraints, {
-      axisAngle: opts.axisAngle, axisAngles: opts.axisAngles, reference: opts.reference, tolerance: judgedAt,
-    }),
-    ...collapsed,
-  ])].sort((a, b) => a - b);
-  const settled = maxAbs(r) <= judgedAt;
-  return {
-    result: { points: out, converged: settled && unsatisfied.every((i) => skipped.has(i)), iterations, unsatisfied },
-    settled,
-  };
+  return { iterations, residuals: r };
 }
