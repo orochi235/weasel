@@ -1,7 +1,7 @@
 /**
  * The pattern player on an engine over a fake context, its passes run at uneven intervals: each note on a step of
  * the pass sounds once a pass at its own time and none other does; steps are reported in order, each a step's
- * length after the last at the tempo then in force; and when passes stall past a step, the steps still reported
+ * length after the last at the tempo it was booked at; and when passes stall past a step, the steps still reported
  * stay on the grid, each named for where it falls on it.
  */
 import { describe, expect, it } from 'vitest';
@@ -98,15 +98,9 @@ describe('createPatternPlayer', () => {
       for (let k = 1; k < reported.length; k += 1) {
         const [a, b] = [reported[k - 1]!, reported[k]!];
         expect(b.step).toBe((a.step + 1) % length);
-        // A tempo set between steps applies from the next step not yet booked, or from now if that has passed,
-        // which is never more than the longest step a tempo set here takes.
-        const gap = b.when - a.when;
-        const is = 60_000 / b.tempo / 4;
-        if (a.retimes === b.retimes) {
-          expect(gap).toBeCloseTo(is, 6);
-        } else {
-          expect(gap).toBeGreaterThanOrEqual(is - 1e-6);
-          expect(gap).toBeLessThanOrEqual(Math.max(...legs.map(([bpm]) => 60_000 / bpm / 4)) + 1e-6);
+        // A step lasts as long as the tempo booked it for; a tempo set between steps starts with the next one.
+        expect(b.when - a.when).toBeCloseTo(60_000 / a.tempo / 4, 6);
+        if (a.retimes !== b.retimes) {
           seen.count('retimed');
         }
       }

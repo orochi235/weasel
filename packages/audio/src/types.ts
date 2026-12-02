@@ -185,10 +185,11 @@ export interface StreamOptions extends Omit<PlayOptions, 'when' | 'detune'> {
 export interface AudioEngineOptions {
   /** Injectable for tests and for consumers that own the context. */
   context?: AudioContext;
-  /** Scheduling window in ms. Default 100. Throws on one that is negative or not finite. */
+  /** Scheduling window in ms. Default 100. Throws on one that is not finite, or not longer than
+   *  `tickInterval`: a pass would reach events only after their time. */
   lookahead?: number;
   /** Scheduler pass interval in ms. Default 25. Throws on one that is not above 0 and at most
-   *  2^31 − 1. */
+   *  2^31 − 1, or not shorter than `lookahead`. */
   tickInterval?: number;
   /** Default ['sfx', 'music', 'ui']. */
   buses?: string[];

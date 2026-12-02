@@ -19,6 +19,16 @@ describe('createBusGraph', () => {
     expect((graph.node('sfx') as never as { gain: { value: number } }).gain.value).toBe(0.25);
   });
 
+  it('refuses a gain past float32 range, keeping the gain it had', () => {
+    const ctx = createFakeAudioContext();
+    const graph = createBusGraph(ctx as never, ['sfx']);
+    graph.bus('sfx').setGain(0.4);
+    expect(() => graph.bus('sfx').setGain(1e39, 200)).toThrow(RangeError);
+    expect(graph.bus('sfx').gain()).toBe(0.4);
+    graph.bus('sfx').mute(true);
+    expect(() => graph.bus('sfx').mute(false)).not.toThrow();
+  });
+
   it('mutes a bus to zero and restores the prior gain on unmute', () => {
     const ctx = createFakeAudioContext();
     const graph = createBusGraph(ctx as never, ['sfx']);

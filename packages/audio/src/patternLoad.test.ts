@@ -30,6 +30,13 @@ describe('patternVoicePeaks', () => {
     expect(() => patternVoicePeaks(events, { ...base, stepsPerBeat: 0 })).toThrow(RangeError);
   });
 
+  it('rejects the lookahead the engine rejects', () => {
+    const events = [{ step: 0, pitch: 220 }];
+    expect(() => patternVoicePeaks(events, { ...base, lookahead: Number.NaN })).toThrow(RangeError);
+    expect(() => patternVoicePeaks(events, { ...base, lookahead: -1 })).toThrow(RangeError);
+    expect(() => patternVoicePeaks(events, { ...base, lookahead: Infinity })).toThrow(RangeError);
+  });
+
   it('holds a note through its release', () => {
     const events = [
       { step: 0, pitch: 220, envelope: { release: 200 } },

@@ -1,4 +1,4 @@
-import { checkFinite, checkGain, checkPoint, checkRate } from './param';
+import { checkFinite, checkGain, checkParamValue, checkPoint, checkRate } from './param';
 import type { Scheduler } from './scheduler';
 import { spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
 import type { VoiceDropReason, VoiceHandle } from './types';
@@ -49,8 +49,8 @@ const dropped = (id: number): VoiceHandle => ({
   release: () => {},
   setGain: (value, rampMs) => checkGain('voice', value, rampMs),
   setRate: (value) => checkRate('voice rate', value),
-  setDetune: (cents) => checkFinite('voice detune', cents),
-  setPan: (value) => checkFinite('voice pan', value),
+  setDetune: (cents) => checkParamValue('voice detune', cents),
+  setPan: (value) => checkParamValue('voice pan', value),
   setPosition: (p) => checkPoint('voice position', p),
   isPlaying: () => false,
 });
@@ -204,12 +204,12 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
       voice.retune?.();
     },
     setDetune(cents) {
-      checkFinite('voice detune', cents);
+      checkParamValue('voice detune', cents);
       voice.detune = cents;
       voice.retune?.();
     },
     setPan(value) {
-      checkFinite('voice pan', value);
+      checkParamValue('voice pan', value);
       setPan(voice, value);
     },
     setPosition(p) {
@@ -226,8 +226,8 @@ export function checkVoice(common: VoiceOptions): void {
   checkWhen(common.when);
   if (common.gain !== undefined) checkGain('voice', common.gain);
   checkRate('voice rate', common.rate);
-  checkFinite('voice detune', common.detune);
-  checkFinite('voice pan', common.pan);
+  checkParamValue('voice detune', common.detune);
+  checkParamValue('voice pan', common.pan);
   checkPoint('voice position', common.position);
 }
 

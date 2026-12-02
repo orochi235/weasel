@@ -18,18 +18,24 @@ export function writeBypass(ctx: BaseAudioContext, s: Slot, ms: number): void {
   writeParam(ctx, s.nodes.dry.gain, s.bypassed ? 1 : 0, ms);
 }
 
-/** Wire a slot's own in, out, wet and dry around its effect, once. */
+/** Wire a slot's own in, out, wet and dry around its effect, once. Throws, wiring nothing, on
+ *  an effect whose nodes cannot be connected (one built on another context). */
 export function buildSlot(ctx: BaseAudioContext, s: Slot): void {
   if (s.nodes) return;
   const n = {
     in: ctx.createGain(), out: ctx.createGain(), dry: ctx.createGain(), wet: ctx.createGain(),
   };
-  n.in.connect(s.effect.input);
-  s.effect.output.connect(n.wet);
+  s.nodes = n;
+  try {
+    n.in.connect(s.effect.input);
+    s.effect.output.connect(n.wet);
+  } catch (err) {
+    destroy(s);
+    throw err;
+  }
   n.wet.connect(n.out);
   n.in.connect(n.dry);
   n.dry.connect(n.out);
-  s.nodes = n;
   writeBypass(ctx, s, 0);
 }
 

@@ -1,4 +1,5 @@
 import { resolveEnvelope } from './envelope';
+import { checkSpan } from './param';
 import { checkEventSteps, checkSteps, checkTempo, patternLength, type PatternEvent, type PatternHit } from './patternPlayer';
 
 /** Options for `patternVoicePeaks`. The first four mean what they mean to
@@ -10,7 +11,7 @@ export interface PatternVoicePeaksOptions {
   loop?: boolean;
   /** The bus of an event that names none. Default 'sfx', the engine's first bus when it is built with its default buses; pass the engine's own first bus where it has others. */
   bus?: string;
-  /** The engine's `lookahead` in ms. Default 100. */
+  /** The engine's `lookahead` in ms. Default 100. Throws a `RangeError` on one that is negative or not finite, as the engine does. */
   lookahead?: number;
   /** How long a buffer hit sounds, in ms, finite and 0 or more. Default: one step. */
   hitMs?: (hit: PatternHit) => number;
@@ -40,6 +41,7 @@ export function patternVoicePeaks(
   const passMs = length * stepMs;
   // The engine takes a voice's slot when its booking fires, which is up to a
   // lookahead before the voice sounds.
+  checkSpan('lookahead', opts.lookahead);
   const lead = opts.lookahead ?? 100;
 
   // The player books an event only on a step inside the pass.

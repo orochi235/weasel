@@ -1386,6 +1386,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-02 (audit round 140, audio, my call): the scheduler, and so `createAudioEngine`, throws a `RangeError` on
+  a pass interval not shorter than the lookahead (`lookahead: 0` included), with no override. Why: every pass then
+  reaches a booked event after its time, so playback jitters late and `onLate` reports a steady stream.
+
 - 2026-11-23 (audit round 80, audio): a voice's `release()` before its `when` cancels it with `onDrop('stopped')`,
   as `VoiceHandle.release`'s doc says, even once the scheduler's lookahead has started it, node and worklet alike.
   This reverses the unreleased `4050c90ff2`, which played the release tail from the note's start in that window.

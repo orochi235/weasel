@@ -66,7 +66,8 @@ export interface PatternPlayer {
   stop(): void;
   isPlaying(): boolean;
   tempo(): number;
-  /** Takes effect from the next step not yet booked. Called from `onStep`,
+  /** Takes effect from the next step not yet booked, which starts where the last
+   *  booked step ends at the length it was booked with. Called from `onStep`,
    *  that is the step after the one reported, which keeps its own length. */
   setTempo(bpm: number): void;
   /** Takes effect from the next step not yet booked. Throws a `RangeError` on a
@@ -202,10 +203,8 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
   let running = false;
   /** Counts starts, so a step that a stop and start in its `onStep` replaced books nothing. */
   let run = 0;
-  let inStep = false;
   /** Steps booked since `start`, not wrapped. */
   let count = 0;
-  let lastAt: number | null = null;
   let nextAt = 0;
   const voices = new Set<VoiceHandle>();
 
@@ -227,37 +226,34 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       running = false;
       return;
     }
-    const step = count % length;
+    const asked = count % length;
     const ran = run;
     // Every event is tried, and the next step booked, before the first throw is passed on:
     // otherwise one bad event would silence the rest of its step and every step after it.
     let failure: { err: unknown } | null = null;
-    inStep = true;
     try {
-      opts.beforeStep?.(step, when, count);
+      opts.beforeStep?.(asked, when, count);
     } catch (err) {
       failure = { err };
-    } finally {
-      inStep = false;
     }
+    // A length set in `beforeStep` applies to this step too.
+    if (!loop && count >= length) running = false;
     if (!running || run !== ran) {
       if (failure) throw failure.err;
       return;
     }
+    const step = count % length;
     const played = playStep(engine, byStep.get(step) ?? [], step, when, drift, stepMs(), voices);
     failure ??= played;
     // Read before `onStep`: a tempo set there starts with the next step, and
     // this one keeps the length its events were gated by.
     const ms = stepMs();
-    inStep = true;
     try {
       opts.onStep?.(step, when, count);
     } finally {
-      inStep = false;
       // Booked even when `onStep` throws, or `isPlaying()` stays true over a silent player.
       if (running && run === ran) {
         count += 1;
-        lastAt = when;
         nextAt = when + ms;
         book();
       }
@@ -274,7 +270,6 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       running = true;
       run += 1;
       count = 0;
-      lastAt = null;
       nextAt = at;
       book();
     },
@@ -290,12 +285,8 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     tempo: () => bpm,
     setTempo(next) {
       checkTempo(next);
+      // The step already waiting to fire starts where the last one, gated at the old tempo, ends.
       bpm = next;
-      // From inside `onStep` the step after this one is about to be booked.
-      if (!running || lastAt === null || inStep) return;
-      engine.cancelKey(key);
-      nextAt = Math.max(lastAt + stepMs(), engine.now());
-      book();
     },
     setDetune(next) { drift = checkDetune(next); },
     setEvents,
