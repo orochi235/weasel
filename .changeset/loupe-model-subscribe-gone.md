@@ -2,6 +2,6 @@
 '@weasel-js/loupe': patch
 ---
 
-`createLoupeModel` tears itself down over a surface whose `subscribeFrame` calls back at once and reports the lens gone, rather than throwing a `ReferenceError`.
+`createLoupeModel` tears down, rather than throwing, when `subscribeFrame` calls back at once and the lens is gone.
 
 <!-- entry: fix -->

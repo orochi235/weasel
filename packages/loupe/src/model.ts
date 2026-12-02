@@ -105,11 +105,12 @@ export interface LoupeModel {
   readonly pin: LoupePoint | null;
   /** Pin the aim at content point `c`, one {@link pin} gave, wherever the camera has since moved it to on the
    *  surface. Ignored once the model is disposed. Takes the pin even where {@link pinAt} would refuse its point, so a
-   *  pin put back is never lost, but samples its color only once the lens is shown and does not cover it. */
+   *  pin put back is never lost, but samples its color only once the lens is shown and does not cover it: on the next
+   *  landed frame, or, on a surface without `subscribeFrame`, on the next call into the model that finds it so. */
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
-   *  and where the point sampled stands under the lens. Leaves the aim, and `color`, alone. */
+   *  and where the point sampled stands under the lens. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
    *  point the lens magnifies there where it does, and `null` where that point stands under the lens too. An
@@ -148,6 +149,34 @@ function throughLens(surface: LoupeSurface, p: LoupePoint, aim: LoupePoint, fact
   return surface.covers(at) ? null : at;
 }
 
+/** A loupe model's lifetime over `surface`: it ends on `dispose`, or once the surface reports the lens gone, and
+ *  runs `onFrame` on each frame the surface lands until then. */
+function createLoupeLife(surface: LoupeSurface, onFrame: () => void, onDispose?: () => void) {
+  let disposed = false;
+  let unsubscribe: (() => void) | undefined;
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    unsubscribe?.();
+    onDispose?.();
+  };
+  // A lens can be taken away by whatever owns it, without coming back through
+  // `dispose`. Every entry point follows it down rather than keep working for a
+  // magnifier nobody can see.
+  const ended = (): boolean => {
+    if (disposed) return true;
+    if (!surface.gone()) return false;
+    dispose();
+    return true;
+  };
+  unsubscribe = surface.subscribeFrame?.(() => {
+    if (!ended()) onFrame();
+  });
+  // A surface may call back while subscribing, and that call can find the lens gone.
+  if (disposed) unsubscribe?.();
+  return { ended, dispose };
+}
+
 /**
  * Build the loupe's model over a surface. It holds the state a magnifier has —
  * aim, what it follows, factor, mode, color — and none of the drawing.
@@ -161,7 +190,6 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
   let factor = clamp(opts.factor ?? 8);
   const aim = createLoupeAim(surface, opts.aimMode ?? 'follow');
   let color: string | null = null;
-  let disposed = false;
   let aimUnsampled = false;
 
   /** Samples the aim, unless nothing can see it or the lens stands over it. Whether it did. */
@@ -172,39 +200,27 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     if (hex !== color) { color = hex; opts.onColorChange?.(hex); }
     return true;
   };
-
-  let unsubscribeFrame: (() => void) | undefined;
-  const framed = !!surface.subscribeFrame;
-
-  const teardown = () => {
-    if (disposed) return;
-    disposed = true;
-    unsubscribeFrame?.();
-    opts.onDispose?.();
+  /** Takes a sample the aim is owed, if the lens now lets it be seen. */
+  const settle = () => {
+    if (aimUnsampled && sampleColor()) aimUnsampled = false;
   };
 
-  unsubscribeFrame = surface.subscribeFrame?.(() => {
-    if (disposed || dead()) return;
-    if (aimUnsampled && sampleColor()) aimUnsampled = false;
-  });
-  // A surface may call back while subscribing, and that call can find the lens gone.
-  if (disposed) unsubscribeFrame?.();
-
-  // A lens can be taken away by whatever owns it, without coming back through
-  // `dispose`. Every entry point follows it down rather than keep working for a
-  // magnifier nobody can see.
-  function dead(): boolean {
-    if (!surface.gone()) return false;
-    teardown();
-    return true;
-  }
+  const framed = !!surface.subscribeFrame;
+  const life = createLoupeLife(surface, settle, opts.onDispose);
 
   /** The aim moved: sample it, now or on the frame that shows it. */
   const aimed = () => {
     aimUnsampled = framed || !sampleColor();
     surface.changed();
   };
-  const refuses = (p: LoupePoint) => disposed || dead() || blind(surface, p);
+  /** Whether the model has ended. With no frames to say when the lens shows again, each call that finds it live
+   *  takes the sample an aim is owed. */
+  const ended = (): boolean => {
+    if (life.ended()) return true;
+    if (!framed) settle();
+    return false;
+  };
+  const refuses = (p: LoupePoint) => life.ended() || blind(surface, p);
 
   return {
     get mode() { return mode; },
@@ -215,13 +231,13 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     get color() { return color; },
 
     setMode(next) {
-      if (disposed || dead() || next === mode) return;
+      if (ended() || next === mode) return;
       mode = next;
       surface.changed();
     },
 
     setFactor(next) {
-      if (disposed || dead()) return;
+      if (ended()) return;
       const clamped = clamp(next);
       if (clamped === factor) return;
       factor = clamped;
@@ -229,13 +245,13 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     },
 
     aimAt(p) {
-      if (refuses(p) || aim.mode === 'pinned') return;
+      if (ended() || blind(surface, p) || aim.mode === 'pinned') return;
       aim.follow(p);
       aimed();
     },
 
     setAimMode(next) {
-      if (disposed || dead() || !aim.setMode(next)) return;
+      if (ended() || !aim.setMode(next)) return;
       surface.changed();
     },
 
@@ -246,13 +262,13 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     },
 
     holdPin(c) {
-      if (disposed || dead()) return;
+      if (life.ended()) return;
       aim.hold(c);
       aimed();
     },
 
     pick(p) {
-      if (disposed || dead() || surface.hidden()) return null;
+      if (ended() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
       if (p) at = throughLens(surface, p, at, factor);
       else if (surface.covers(at)) at = null;
@@ -263,15 +279,15 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     },
 
     sourceAt(p) {
-      if (disposed || dead() || surface.hidden() || !surface.covers(p)) return { x: p.x, y: p.y };
+      if (life.ended() || surface.hidden() || !surface.covers(p)) return { x: p.x, y: p.y };
       return throughLens(surface, p, aim.now(), factor);
     },
 
     resample() {
-      if (disposed || dead()) return;
+      if (ended()) return;
       if (sampleColor()) aimUnsampled = false;
     },
 
-    dispose: teardown,
+    dispose: life.dispose,
   };
 }

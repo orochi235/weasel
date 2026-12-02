@@ -386,4 +386,20 @@ describe('loupe model: a lens taken away or out of sight', () => {
     expect(sample).not.toHaveBeenCalled();
     expect(onPick).not.toHaveBeenCalled();
   });
+
+  it('samples a pin put back out of sight on the next call that finds it in sight, on a surface without frames', () => {
+    const onColorChange = vi.fn();
+    let hidden = false;
+    const { surface } = stubSurface({ sample: (p) => `#${String(p.x).padStart(6, '0')}`, hidden: () => hidden });
+    const loupe = createLoupeModel({ surface, onColorChange });
+    loupe.aimAt({ x: 10, y: 0 });
+    hidden = true;
+    loupe.holdPin({ x: 20, y: 0 });
+    expect(loupe.color).toBe('#000010');
+    hidden = false;
+    loupe.aimAt({ x: 30, y: 0 });
+    expect(loupe.aim).toEqual({ x: 20, y: 0 });
+    expect(loupe.color).toBe('#000020');
+    expect(onColorChange).toHaveBeenLastCalledWith('#000020');
+  });
 });
