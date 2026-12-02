@@ -232,9 +232,8 @@ export function createCanvasSource(
     frame() {
       if (!captured) return canvas.width > 0 && canvas.height > 0 ? canvas : null;
       if (current && snapshot) return snapshot;
-      if (canvas.width === 0 || canvas.height === 0) return null;
       if (readers === 0) misses.unheld();
-      else misses.missed();
+      else if (canvas.width > 0 && canvas.height > 0) misses.missed();
       return null;
     },
 

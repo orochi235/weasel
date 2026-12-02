@@ -48,13 +48,14 @@ function read(m: Model, r: Real): void {
     seen.count('read a capture');
   } else {
     expect(got).toBeNull();
-    miss(m);
+    miss(m, r);
   }
 }
 
-/** A captured source read with no frame: one warning for reading it unheld, another for two seconds of held reads with no capture. */
-function miss(m: Model): void {
+/** A captured source read with no frame: one warning for reading it unheld, another for two seconds of held reads of a non-empty canvas with no capture. */
+function miss(m: Model, r: Real): void {
   if (m.readers === 0) { if (!m.unheld) { m.unheld = true; seen.count('warned unheld'); } return; }
+  if (r.canvas.width === 0 || r.canvas.height === 0) return;
   m.missedSince ??= clock;
   if (!m.warned && clock - m.missedSince >= 2000) { m.warned = true; seen.count('warned'); }
 }
@@ -96,7 +97,7 @@ const commands = [
   fc.record({ x: fc.oneof({ weight: 4, arbitrary: fc.integer({ min: -2, max: 20 }) }, fc.constantFrom(NaN, Infinity, -0.5, 63.999)), y: fc.integer({ min: -2, max: 12 }) }).map((p) => cmd('pixel', (m, r) => {
     const frameSize = !m.captured ? r.canvas : m.current ? m.snapshot : null;
     const got = r.source.pixel(p);
-    if (m.captured && !(m.current && m.snapshot)) miss(m);
+    if (m.captured && !(m.current && m.snapshot)) miss(m, r);
     const on = frameSize !== null && frameSize.width > 0 && frameSize.height > 0
       && Math.floor(p.x) >= 0 && Math.floor(p.y) >= 0 && Math.floor(p.x) < frameSize.width && Math.floor(p.y) < frameSize.height;
     seen.count(on ? 'pixel on the frame' : 'pixel off it');
