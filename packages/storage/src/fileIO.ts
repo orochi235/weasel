@@ -28,8 +28,14 @@ let firesCancel = false;
  * canceled. The input is created and removed per call. Until the browser has
  * been seen to fire `cancel`, the window regaining focus with no file chosen
  * counts as one; after that, a pick waits for its `change` or `cancel`.
+ * Called without a user gesture, which opens no picker, it resolves null at once, with a warning.
  */
 export function pickFile(accept: string): Promise<File | null> {
+  // Without a user gesture the browser opens no picker and reports nothing, so the pick would never settle.
+  if (typeof navigator !== 'undefined' && navigator.userActivation?.isActive === false) {
+    console.warn('[storage] pickFile needs a user gesture to open the file picker; resolving null');
+    return Promise.resolve(null);
+  }
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';

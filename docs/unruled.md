@@ -1174,6 +1174,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-02 (my call, scour fix 142): `defaultStorage()` and `fallbackStorage` give the preferred adapter 5 s to
   answer before falling back, so an IndexedDB open blocked by another tab's connection does not hang every caller; a
   slow first open past that uses localStorage for the page.
+- 2026-12-02 (my call, scour fix 142): `pickFile` called where `navigator.userActivation.isActive` is false resolves
+  null at once with a warning rather than rejecting; a browser without `userActivation` still clicks and waits.
 - Open (2026-11-11): a record cache with `retryMs: 0`, or a negative one, tries a failed read or write again every
   tick for as long as storage fails, since doubling 0 leaves 0; nothing floors the backoff.
 - 2026-11-11 (my call, modes/registry/select/menu second property pass): `matchQuery`, a menu's access letters,
