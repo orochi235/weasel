@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeAdapterContract } from './adapterContract';
-import { createDefaultStorage, defaultStorage, resetDefaultStorage } from './defaultStorage';
+import { createDefaultStorage, defaultStorage, fallbackStorage, resetDefaultStorage } from './defaultStorage';
 import { createIndexedDbAdapter, indexedDbAdapter } from './indexedDb';
 import { createMemoryAdapter, noneAdapter } from './memory';
 import { urlHashAdapter } from './urlHashAdapter';
@@ -239,6 +239,18 @@ describe('createDefaultStorage', () => {
       expect.anything(),
     );
     warn.mockRestore();
+  });
+
+  it('falls back when the preferred adapter has not answered within its wait', async () => {
+    vi.useFakeTimers();
+    const hung = { ...createMemoryAdapter(), list: () => new Promise<[string, unknown][]>(() => {}) };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const picked = fallbackStorage(hung, localStorageAdapter, 'the test store', 2000);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await picked).toBe(localStorageAdapter);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('the test store did not answer'));
+    warn.mockRestore();
+    vi.useRealTimers();
   });
 });
 

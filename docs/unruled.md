@@ -1171,6 +1171,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-02 (my call, scour fix 142): a record cache's flush on `pagehide` or a hidden page sends its queued writes
   beside a batch already on its way rather than after it, trusting the substrate to apply writes in the order they
   were made, as IndexedDB, Web Storage, the URL hash, and memory do; a custom adapter that reorders them can land the older one last.
+- 2026-12-02 (my call, scour fix 142): `defaultStorage()` and `fallbackStorage` give the preferred adapter 5 s to
+  answer before falling back, so an IndexedDB open blocked by another tab's connection does not hang every caller; a
+  slow first open past that uses localStorage for the page.
 - Open (2026-11-11): a record cache with `retryMs: 0`, or a negative one, tries a failed read or write again every
   tick for as long as storage fails, since doubling 0 leaves 0; nothing floors the backoff.
 - 2026-11-11 (my call, modes/registry/select/menu second property pass): `matchQuery`, a menu's access letters,
