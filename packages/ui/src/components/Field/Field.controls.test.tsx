@@ -75,6 +75,13 @@ describe.each(boxed)('%s with invalid={false} in a Field showing an error', (_, 
   });
 });
 
+describe.each(boxed)('%s with invalid={false} and no field around it', (_, make) => {
+  it('reads as valid over its own validation', () => {
+    const { container } = renderWithIcons(cloneElement(make() as ReactElement<{ validate?: unknown; validationBehavior?: unknown }>, { validate: () => 'Never.', validationBehavior: 'aria' }));
+    expect(container.querySelector('[data-invalid]')).toBeNull();
+  });
+});
+
 describe('a control with a name of its own in a Field', () => {
   it('keeps it', () => {
     renderWithIcons(<Field label="Amount"><Input aria-label="Count" /></Field>);
