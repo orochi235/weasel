@@ -25,7 +25,7 @@ export interface LightnessRampDef {
   readonly steps: Varying<readonly string[]>;
   /** First and last step's OKLCH lightness. */
   readonly lightness: Varying<readonly [NumberParam, NumberParam]>;
-  /** 0 walks evenly; 1 follows a smoothstep S. */
+  /** 0 to 1: 0 walks evenly; 1 follows a smoothstep S. */
   readonly curve?: NumberParam;
   /** Degrees. Ignored when an anchor is given. */
   readonly hue?: NumberParam;

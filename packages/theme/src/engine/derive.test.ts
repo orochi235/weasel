@@ -385,6 +385,14 @@ describe('derive', () => {
     expect(Object.keys(tokens)).toEqual(['sw-a', 'sw-b', 'sw-c']);
   });
 
+  it('reports a lightness ramp whose lightness or curve lies outside 0 to 1', () => {
+    const { issues } = derive({ name: 'x', ramps: { gray: { ...GRAY, lightness: [0.98, 1.3], curve: 4 } } });
+    expect(issues).toEqual([
+      { kind: 'invalid', path: 'ramps.gray.lightness.1', message: 'expected a number from 0 to 1' },
+      { kind: 'invalid', path: 'ramps.gray.curve', message: 'expected a number from 0 to 1' },
+    ]);
+  });
+
   it('reads a short or eight-digit hex as a ramp anchor or surface gate', () => {
     const { tokens, issues } = derive({
       name: 'x',

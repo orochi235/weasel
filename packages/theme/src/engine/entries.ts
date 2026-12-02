@@ -97,6 +97,12 @@ class Reader {
     return x.map((v, i) => this.num(v, `${path}.${i}`));
   }
 
+  /** `v`, reporting it unless it lies from 0 to 1. NaN, already reported, passes. */
+  unit(v: number, path: string): number {
+    if (v < 0 || v > 1) this.fail(path, 'expected a number from 0 to 1');
+    return v;
+  }
+
   record(x: unknown, path: string): Record<string, unknown> {
     if (x === undefined) return {};
     if (isPlainObject(x)) return x;
@@ -114,7 +120,7 @@ export function rampColors(name: string, r: Record<string, unknown>, steps: read
   if (r.kind === 'lightness') {
     const l = r.lightness;
     let lightness: [number, number] = [0, 0];
-    if (Array.isArray(l) && l.length === 2) lightness = [read.num(l[0], `${path}.lightness.0`), read.num(l[1], `${path}.lightness.1`)];
+    if (Array.isArray(l) && l.length === 2) lightness = [0, 1].map((i) => read.unit(read.num(l[i], `${path}.lightness.${i}`), `${path}.lightness.${i}`)) as [number, number];
     else read.fail(`${path}.lightness`, 'expected two numbers');
     const chroma = read.record(r.chroma, `${path}.chroma`);
     const atLeastZero = (v: number, at: string) => {
@@ -134,7 +140,7 @@ export function rampColors(name: string, r: Record<string, unknown>, steps: read
     const params = {
       steps,
       lightness,
-      curve: read.optNum(r.curve, `${path}.curve`, 0),
+      curve: read.unit(read.optNum(r.curve, `${path}.curve`, 0), `${path}.curve`),
       hue: read.optNum(r.hue, `${path}.hue`, 0),
       peak,
       lightBias: atLeastZero(read.optNum(chroma.lightBias, `${path}.chroma.lightBias`, 0), `${path}.chroma.lightBias`),
@@ -166,8 +172,7 @@ export function rampColors(name: string, r: Record<string, unknown>, steps: read
         const at = `${path}.anchors.${i}`;
         const o = read.record(a, at);
         if (typeof o.name !== 'string') read.fail(`${at}.name`, 'expected a string');
-        const lightness = read.num(o.lightness, `${at}.lightness`);
-        if (lightness < 0 || lightness > 1) read.fail(`${at}.lightness`, 'expected a number from 0 to 1');
+        const lightness = read.unit(read.num(o.lightness, `${at}.lightness`), `${at}.lightness`);
         const chroma = read.optNum(o.chroma, `${at}.chroma`);
         if (chroma !== undefined && chroma < 0) read.fail(`${at}.chroma`, 'expected a number ≥ 0');
         anchors.push({ name: String(o.name), hue: read.num(o.hue, `${at}.hue`), lightness, chroma });
