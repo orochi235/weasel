@@ -309,6 +309,18 @@ describe('variants', () => {
     expect(r.get('core:redo')).toBeUndefined();
   });
 
+  it('releases what a load added when a listener drops its variant during the notice the add sends', async () => {
+    const r = createIconRegistry();
+    r.provideVariants({ all: async () => ({ default: [core({ redo: 'r' })] }) });
+    const off = r.subscribe(() => {
+      if (r.get('core:redo')) r.provideVariants({}, { replace: true });
+    });
+    await r.loadVariant('all');
+    off();
+    expect(r.variantState('all')).toBe('unknown');
+    expect(r.get('core:redo')).toBeUndefined();
+  });
+
   it('marks a loader that throws synchronously failed, not stuck loading', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const r = createIconRegistry();

@@ -58,7 +58,11 @@ export function createVariants(addTables: (tables: readonly IconTable[]) => () =
       const run: Promise<void> = Promise.resolve()
         .then(loader)
         .then((mod) => {
-          if (current()) releases.set(name, addTables(mod.default));
+          if (!current()) return;
+          const release = addTables(mod.default);
+          // A listener of the add's notice may have dropped the variant; then nothing will release these later.
+          if (current()) releases.set(name, release);
+          else release();
         })
         .then(() => 'loaded' as const, (error: unknown) => {
           if (isDev() && current()) console.error(`icon variant "${name}" failed to load`, error);
