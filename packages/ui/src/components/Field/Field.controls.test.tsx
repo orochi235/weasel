@@ -120,13 +120,14 @@ describe('a compound field', () => {
     expect(screen.getAllByRole('spinbutton').map((el) => el.getAttribute('aria-label'))).toEqual(['Width', 'Height']);
   });
 
-  it('marks its members invalid by neither name nor error', () => {
+  it('reads as invalid itself, and marks its members invalid by neither name nor error', () => {
     renderWithIcons(
       <Field label="Size" error="Too wide." group>
         <UnitField aria-label="Width" value={1} onChange={none} />
       </Field>,
     );
     expect(screen.getByRole('group', { name: 'Size' })).toHaveAccessibleDescription('Too wide.');
+    expect(screen.getByRole('group', { name: 'Size' })).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('spinbutton')).not.toHaveAttribute('aria-invalid');
   });
 });

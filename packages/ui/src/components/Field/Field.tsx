@@ -66,7 +66,7 @@ export function Field({ orientation = 'stacked', label, output, description, err
   const outputEl = shows(output) && <output aria-live="off" className={s.output}>{output}</output>;
   const foot = <NativeFieldFoot ids={ids} description={description} error={error} />;
   const root = group
-    ? { role: 'group', 'aria-labelledby': ids.labelId, 'aria-describedby': ids.describedBy, ...(invalid ? { 'data-invalid': '' } : {}) }
+    ? { role: 'group', 'aria-labelledby': ids.labelId, 'aria-describedby': ids.describedBy, ...(invalid ? { 'data-invalid': '', 'aria-invalid': true } : {}) }
     : invalid ? { 'data-invalid': '' } : {};
   const scope = group ? null : { id: ids.id, labelId: ids.labelId, describedBy: ids.describedBy, invalid: ids.invalid, claim };
   const body = <FieldScope value={scope}>{children}</FieldScope>;
