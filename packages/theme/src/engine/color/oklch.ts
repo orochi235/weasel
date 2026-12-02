@@ -42,6 +42,12 @@ export function hueGap(a: number, b: number): number {
   return Math.min(d, 360 - d);
 }
 
+/**
+ * Whether a color's OKLCH hue means anything. Below this chroma a color reads as gray, and the hue `toLch` gives a
+ * gray hex is the angle of rounding noise, so hue gaps skip it.
+ */
+export const hasHue = (chroma: number): boolean => chroma >= 0.01;
+
 /** OKLab coordinates, for distance work. */
 export function toLab(hex: string): [number, number, number] {
   const [r, g, b] = hexToRgb(hex);
