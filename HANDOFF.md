@@ -103,8 +103,8 @@ Traps:
        change, on one node, `--kind bench`, once blits is released (the fleet can't see the alpo link).
     4. **Release blits** only on Mike's word: `replaces-velocity` worktree, then `alpo sweep`, then
        typecheck (`npm run typecheck`) and a real `test:fleet`; then a batch to merge to `main`.
-    5. Retire the animator TODO entry and write the weasel–blits seam doc (TODO "Write down the
-       weasel–blits seam"), then delete this section.
+    5. Retire the animator TODO entry and recheck `docs/blits-seam.md` (written 2026-12-02) against
+       what merged, then delete this section.
   - Decisions made in conversation (2026-11-30), not in code:
     - Frame loop: the host decides when frames happen (`useVisibleRaf`), blits says what is due. Recorded in TODO.
     - A `cancelKey` is a blits **tag**, not a role: animations under one key add, and a role's members blend.

@@ -372,11 +372,6 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
      as many axes, once blits is released.
 
   Closes when every arc above has.
-- **(P2) [maintainer] Write down the weasel–blits seam.** One dated table of what lives where: motion
-  values, the clock's bounded run, scheduling, the frame loop, gesture → motion. Ruled for the frame
-  loop (2026-11-30): the host decides when frames happen (`useVisibleRaf`), and blits answers what is
-  due on each one; weasel does not use blits' `ticker`/`loop()`. Write it once the clock spike, the
-  springs work and the animator rebuild report. Closes when it's in `docs/`.
 
 ## Audio
 
