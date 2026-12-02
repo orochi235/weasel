@@ -61,7 +61,7 @@ function setup(ids: string[] = ['a', 'b'], opts: Parameters<typeof useShapeBuild
       .map((c) => [c.fill?.paint, boundsOfPath(c.path).x, boundsOfPath(c.path).width]);
   const made = () => createPathNode.mock.calls.map(([path, op, src]) => [op, src, boundsOfPath(path).x, boundsOfPath(path).width]);
   const restack = () => { z = -z; };
-  return { tool: () => result.current, enabled, fire, drag, painted, made, applyOps, restack, operands: () => operandIds };
+  return { deps, actionOf, tool: () => result.current, enabled, fire, drag, painted, made, applyOps, restack, operands: () => operandIds };
 }
 
 describe('useShapeBuilderTool', () => {
@@ -84,7 +84,7 @@ describe('useShapeBuilderTool', () => {
     const s = setup();
     const handle = s.drag([[13, 5], [7, 5]]);
     expect(s.painted().map(([, x, w]) => [x, w])).toEqual([[10, 5], [5, 5]]);
-    handle.onEnd?.(handleEndCtx(), 'commit');
+    handle.onEnd?.(handleEndCtx(7, 5), 'commit');
     expect(s.made()).toEqual([['divide', 'a', 0, 5], ['union', 'b', 5, 10]]);
     expect(s.applyOps).toHaveBeenCalledTimes(1);
     expect(s.painted()).toEqual([]);
@@ -92,16 +92,16 @@ describe('useShapeBuilderTool', () => {
 
   it('deletes the faces an Alt-drag crosses', () => {
     const s = setup();
-    s.drag([[7, 5], [7, 8]], true).onEnd?.(handleEndCtx(), 'commit');
+    s.drag([[7, 5], [7, 8]], true).onEnd?.(handleEndCtx(7, 8, true), 'commit');
     expect(s.made()).toEqual([['divide', 'a', 0, 5], ['divide', 'b', 10, 5]]);
   });
 
   it('deletes on a plain drag and unites on an Alt-drag under mode delete', () => {
     const plain = setup(['a', 'b'], { mode: 'delete' });
-    plain.drag([[7, 5], [7, 8]]).onEnd?.(handleEndCtx(), 'commit');
+    plain.drag([[7, 5], [7, 8]]).onEnd?.(handleEndCtx(7, 8), 'commit');
     expect(plain.made()).toEqual([['divide', 'a', 0, 5], ['divide', 'b', 10, 5]]);
     const alt = setup(['a', 'b'], { mode: 'delete' });
-    alt.drag([[13, 5], [7, 5]], true).onEnd?.(handleEndCtx(), 'commit');
+    alt.drag([[13, 5], [7, 5]], true).onEnd?.(handleEndCtx(7, 5, true), 'commit');
     expect(alt.made()).toEqual([['divide', 'a', 0, 5], ['union', 'b', 5, 10]]);
   });
 
@@ -120,9 +120,23 @@ describe('useShapeBuilderTool', () => {
     expect(s.made()).toContainEqual(['union', 'b', 5, 5]);
   });
 
+  it('plans afresh when the same operands arrive through another adapter', () => {
+    const s = setup();
+    s.fire('shapeBuilder.showFace', { world: { x: 7, y: 5 }, mods: noMods });
+    const first = s.deps.booleansAdapter!;
+    const createPathNode = vi.fn((path: Path, _op: string, sourceId: string) => ({ id: 'other', path, sourceId }));
+    const applyOps = vi.fn();
+    const deps = { ...s.deps, booleansAdapter: { ...first, createPathNode, applyOps } } as ActionDeps;
+    const inv = s.actionOf('shapeBuilder.takeFace').invoker;
+    if (inv?.timing !== 'immediate') throw new Error('takeFace is not immediate');
+    inv.run(deps, { press: { x: 7, y: 5 }, mods: noMods });
+    expect(s.applyOps).not.toHaveBeenCalled();
+    expect(applyOps).toHaveBeenCalledTimes(1);
+  });
+
   it('commits nothing for a canceled drag', () => {
     const s = setup();
-    s.drag([[13, 5], [2, 5]]).onEnd?.(handleEndCtx(), 'cancel');
+    s.drag([[13, 5], [2, 5]]).onEnd?.(handleEndCtx(2, 5), 'cancel');
     expect(s.applyOps).not.toHaveBeenCalled();
     expect(s.painted()).toEqual([]);
   });
@@ -153,6 +167,7 @@ describe('useShapeBuilderTool', () => {
   });
 });
 
-function handleEndCtx(): InvocationCtx {
-  return { world: { x: 0, y: 0 }, modifiers: noMods, deps: {} } as InvocationCtx;
+/** The release, at world `(x, y)`, with Alt held when `alt`. */
+function handleEndCtx(x: number, y: number, alt = false): InvocationCtx {
+  return { world: { x, y }, modifiers: { ...noMods, alt }, deps: {} } as InvocationCtx;
 }

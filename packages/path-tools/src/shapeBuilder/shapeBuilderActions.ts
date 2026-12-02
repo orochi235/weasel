@@ -13,6 +13,7 @@ const SAMPLE_PX = 2;
 /** The operands' faces, recomputed only when what they are cut from, or its stacking, changes. */
 function createPlanCache(opts: () => BooleanOpOptions) {
   let key: string | null = null;
+  let keyedOn: ActionDeps['booleansAdapter'] = undefined;
   let plan: ShapeBuilderPlan | null = null;
   return {
     get(deps: ActionDeps): ShapeBuilderPlan | null {
@@ -25,8 +26,9 @@ function createPlanCache(opts: () => BooleanOpOptions) {
       const next = JSON.stringify([o, stacked.map((id) => [
         id, adapter.getWorldPath(id) ?? (adapter.getOutline?.(id) ? adapter.getNode(id) : null) ?? null, adapter.getPaint?.(id) ?? null,
       ])]);
-      if (next !== key) {
+      if (next !== key || adapter !== keyedOn) {
         key = next;
+        keyedOn = adapter;
         const planned = planShapeBuilder(adapter, o, sel);
         plan = planned.kind === 'faces' ? planned : null;
       }
@@ -34,6 +36,7 @@ function createPlanCache(opts: () => BooleanOpOptions) {
     },
     clear(): void {
       key = null;
+      keyedOn = undefined;
       plan = null;
     },
   };
