@@ -45,4 +45,14 @@ describe('a finished timeline played backward from its end', () => {
     tl.advance(30);
     expect(tl.handle.time()).toBe(30);
   });
+
+  it('turned forward again with no frame between, stays finished', () => {
+    const tl = finished();
+    tl.handle.setTimeScale(-0.5);
+    tl.handle.setTimeScale(1);
+    tl.advance(0);
+    tl.advance(300);
+    expect(tl.handle.time()).toBe(100);
+    expect(tl.onDone).toHaveBeenCalledTimes(1);
+  });
 });
