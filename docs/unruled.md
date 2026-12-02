@@ -4661,3 +4661,11 @@ Calls the lanes made without a ruling:
 - 2026-12-02 (the fixer's call): a `UnitField` unmounted while holding typed text settles it as blur would: it commits
   text that reads as a value and gives back the starting value otherwise. Reverting it, as Escape does, was the
   alternative; a field left mid-typing by a click elsewhere commits, and a panel closing by shortcut now matches it.
+
+## Audit scour fix 146 (2026-12-02): editing.actions.insert
+
+- 2026-12-02 (the fixer's call): an insert behavior answering the release with `[]` counts as no commit: the selection
+  the press cleared is put back and `onSettled` hears `false`. Committing the selection clear alone as an undo step was
+  the alternative; that leaves a draw with no visible result holding an undo entry.
+- 2026-12-02 (the fixer's call): a scene-less insert hands a behavior's ops to `applyOps` (tracked, `transient`
+  ignored, since there is no scene to apply untracked into), and with no `applyOps` warns and commits nothing.

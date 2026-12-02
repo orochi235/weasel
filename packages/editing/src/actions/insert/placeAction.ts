@@ -1,13 +1,18 @@
 import { defineAction, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
 import { inPlane, insertLayer, insertParent, minSizeOf } from '@weasel-js/core';
-import { insertShape } from './shape';
+import { insertShape, isCommittableExtent } from './shape';
+import { fitRadialExtras } from './extras';
 import { clearedSelection, restoreSelection } from './session';
 import type {} from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
-/** What the dispatcher lays under an immediate action's params for a click. */
-const CLICK_FIELDS = ['world', 'press', 'affordance', 'mods', 'roles'] as const;
+/** What the dispatcher lays under an immediate action's params for a pointer event (`immediateRunParams`). */
+const CLICK_FIELDS = [
+  'world', 'press', 'clientX', 'clientY', 'affordance', 'bodyTarget', 'bodyKind', 'mods', 'roles', 'viewId', 'held', 'carry',
+] as const;
+
+const positiveFinite = (n: number) => Number.isFinite(n) && n > 0;
 
 const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 
@@ -24,7 +29,8 @@ function clickRoles(params: Readonly<Record<string, unknown>> | undefined) {
  * click held `snap.suspend` (Ctrl), and commits
  * through the same `insert` dep a drag commits through. Its extras are the
  * ones a drag out from the click's center to the size's corner makes
- * (`insertShape`), built from the rest of the binding's params.
+ * (`insertShape`), built from the rest of the binding's params, except that a
+ * polygon or star is fitted inside the size, turned to the binding's `rotation` or 0.
  *
  * A `minSize` in the params floors the size, and goes on to the node. Style
  * params (a shape tool's fill, stroke, …) reach the dep as `extras.style`.
@@ -52,7 +58,7 @@ export const placeAction: Action = inPlane(defineAction({
       const pressed = click?.press ?? click?.world;
       if (!dep || !size || !pressed) return;
       const { x, y } = pressed;
-      if (!(size.width > 0 && size.height > 0)) return;
+      if (!(positiveFinite(size.width) && positiveFinite(size.height))) return;
 
       const prior = deps.operands ? [...deps.operands.get()] : [];
       deps.operands?.set([]);
@@ -77,6 +83,8 @@ export const placeAction: Action = inPlane(defineAction({
           (p) => (p === at ? landing : undefined),
           { x, y },
         );
+        fitRadialExtras(extras, at, size, binding['rotation']);
+        if (!isCommittableExtent(bounds, extras)) return;
         committed = dep.commit(bounds, extras, ends, clearedSelection(prior)) !== null;
       } finally {
         if (!committed) restoreSelection({ priorSelection: prior, selection: deps.operands });

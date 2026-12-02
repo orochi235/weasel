@@ -10,7 +10,7 @@ const ROTATION_SENSITIVITY = Math.PI / 720;
 
 /**
  * Companion to `insertAction` — adjusts the live insert gesture's
- * `userRotation` based on wheel deltaY. Intended to be bound to
+ * `userRotation` by the wheel's deltaY, or its deltaX when deltaY is 0. Intended to be bound to
  * Shift+wheel during the insert tool's engaged phase. No-op when no
  * insert is in flight.
  */
@@ -24,9 +24,11 @@ export const insertRotateAction = defineAction({
     run: (deps, params) => {
       const gesture = deps.insertLive?.gesture as InsertLiveGesture | null | undefined;
       if (!gesture || !gesture.open) return;
+      // Shift+wheel arrives as deltaX on macOS and some Windows browsers.
       const deltaY = params?.deltaY ?? 0;
-      if (deltaY === 0) return;
-      gesture.userRotation += deltaY * ROTATION_SENSITIVITY;
+      const delta = deltaY !== 0 ? deltaY : params?.deltaX ?? 0;
+      if (delta === 0) return;
+      gesture.userRotation += delta * ROTATION_SENSITIVITY;
     },
   },
   requires: ['insertLive'],
