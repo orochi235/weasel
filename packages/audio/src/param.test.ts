@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initParam, writeParam } from './param';
+import { checkFinite, checkGain, checkParam, checkParamValue, checkRate, FLOAT32_MAX, initParam, writeParam } from './param';
 import { createChainPool } from './voiceChains';
 
 // As the specification has it: `setValueAtTime` moves `.value` only at the next
@@ -52,5 +52,17 @@ describe('writeParam', () => {
       set: (v: number) => { if (!Number.isFinite(v)) throw new TypeError('not a finite float'); },
     });
     expect(() => initParam(ctx, p as never, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('the param checks', () => {
+  it('refuse a finite value past float32, which an AudioParam would throw on', () => {
+    expect(() => checkParam(1e39)).toThrow(RangeError);
+    expect(() => checkGain('bus', -1e39)).toThrow(RangeError);
+    expect(() => checkParamValue('voice pan', 1e39)).toThrow(RangeError);
+    expect(() => checkFinite('harmonic level', 1e39)).not.toThrow();
+    expect(() => checkRate('voice rate', 1e39)).toThrow(RangeError);
+    expect(() => checkGain('bus', FLOAT32_MAX)).not.toThrow();
+    expect(() => checkRate('voice rate', 1e38)).not.toThrow();
   });
 });

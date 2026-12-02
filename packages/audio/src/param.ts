@@ -28,35 +28,49 @@ export function writeParam(
   }
 }
 
+/** The largest finite float32. */
+export const FLOAT32_MAX = 3.4028234663852886e38;
+
+/** Whether an AudioParam, whose values are float32, takes `value`: past ±2^128 it rounds to an
+ *  infinity, and WebIDL's `float` conversion throws. */
+const fitsParam = (value: number): boolean => Number.isFinite(Math.fround(value));
+
 /** Throws on a value or ramp an AudioParam refuses, as {@link writeParam} does: for a write kept
  *  until a node exists to take it, which would otherwise throw from that later start. */
 export function checkParam(value: number, rampMs?: number): void {
-  if (!Number.isFinite(value) || (rampMs !== undefined && !Number.isFinite(rampMs))) {
-    throw new RangeError(`@weasel-js/audio: a param is set to a finite value over a finite time, not ${value} over ${rampMs} ms`);
+  if (!fitsParam(value) || (rampMs !== undefined && !Number.isFinite(rampMs))) {
+    throw new RangeError(`@weasel-js/audio: a param is set to a finite float32 value over a finite time, not ${value} over ${rampMs} ms`);
   }
 }
 
 /** Throws on a gain or ramp a caller would keep and an AudioParam refuses: kept, a NaN never
  *  equals what was written, so every later write that recomputes it throws there. */
 export function checkGain(what: string, value: number, rampMs?: number): void {
-  if (!Number.isFinite(value) || (rampMs !== undefined && !Number.isFinite(rampMs))) {
-    throw new RangeError(`@weasel-js/audio: a ${what} gain is finite and ramps over a finite time, not ${value} over ${rampMs} ms`);
+  if (!fitsParam(value) || (rampMs !== undefined && !Number.isFinite(rampMs))) {
+    throw new RangeError(`@weasel-js/audio: a ${what} gain is a finite float32 and ramps over a finite time, not ${value} over ${rampMs} ms`);
   }
 }
 
-/** Throws on a voice's rate, detune, pan or position coordinate that is not finite: an
- *  AudioParam refuses one, and the voice processor would mix it into its whole bus as NaN. */
+/** Throws on a voice's position coordinate, or anything else the package computes from rather
+ *  than writes to a param, that is not finite: the voice processor would mix it into its whole bus as NaN. */
 export function checkFinite(what: string, value: number | undefined): void {
   if (value !== undefined && !Number.isFinite(value)) {
     throw new RangeError(`@weasel-js/audio: a ${what} is finite, not ${value}`);
   }
 }
 
+/** Throws on a voice's detune or pan, which an AudioParam takes as is, that is not a finite float32. */
+export function checkParamValue(what: string, value: number | undefined): void {
+  if (value !== undefined && !fitsParam(value)) {
+    throw new RangeError(`@weasel-js/audio: a ${what} is a finite float32, not ${value}`);
+  }
+}
+
 /** Throws on a playback rate that is not a positive finite number: a note's nodes retune by its
  *  logarithm, and the voice processor reads a noise loop backward into NaN. */
 export function checkRate(what: string, value: number | undefined): void {
-  if (value !== undefined && !(value > 0 && value < Infinity)) {
-    throw new RangeError(`@weasel-js/audio: a ${what} is a positive finite number, not ${value}`);
+  if (value !== undefined && !(value > 0 && fitsParam(value))) {
+    throw new RangeError(`@weasel-js/audio: a ${what} is a positive finite float32, not ${value}`);
   }
 }
 

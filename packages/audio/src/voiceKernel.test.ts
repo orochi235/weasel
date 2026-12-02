@@ -187,7 +187,7 @@ describe('renderNoise', () => {
   });
 
   it('renders finite samples when its rate and detune overflow a tune', () => {
-    for (const tune of [{ detune: 1.3e6 }, { detune: -1.3e6 }, { rate: 1e308, detune: 1200 }]) {
+    for (const tune of [{ detune: 1.3e6 }, { detune: -1.3e6 }, { rate: 3e38, detune: 1200 }]) {
       const out = renderNoise({ ...white, duration: 20, ...tune }, RATE, () => 0);
       expect(out.every(Number.isFinite)).toBe(true);
     }
