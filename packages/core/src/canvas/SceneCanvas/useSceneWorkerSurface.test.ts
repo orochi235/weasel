@@ -18,6 +18,12 @@ describe('what a worker frame reads of a scene canvas', () => {
     expect(inputs.cull).toBe(true);
   });
 
+  it("carries the scene slot's level of detail, and an empty one once the slot drops it", () => {
+    const read = (sceneSlot: unknown) => workerInputs({ scene, alphaFor: undefined, sceneSlot, clock: undefined, previewIds: () => null });
+    expect(read({ lod: { collapseBelowPx: 24 } }).lod).toEqual({ collapseBelowPx: 24 });
+    expect(Object.hasOwn(read({}), 'lod')).toBe(true);
+  });
+
   it('sends no alpha function while nothing dims a node', () => {
     const inputs = workerInputs({ scene, alphaFor: undefined, sceneSlot: undefined, clock: undefined, previewIds: () => null });
     expect(inputs.alphaFor).toBeUndefined();

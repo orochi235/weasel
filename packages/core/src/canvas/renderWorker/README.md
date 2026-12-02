@@ -55,7 +55,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | Pose overrides, each override's `data` function already applied to the node's stored data | a frame after the overrides notified |
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
-| View, size and density, layer visibility and order, `cull` | a frame where one changed |
+| View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |
 | Animator calls (`play`, `cancel`, `pause`, `setTimeScale`, by id or by key) | the next frame, after its scene changes |
 | The frame's time: the page's frame time, or the `clock`'s position and rate | every frame |
@@ -217,7 +217,7 @@ with `worker` required in its branch: ruled over an optional `worker` (2026-11-0
 | `paintInto`, `inputElement` | a type error: a transferred canvas cannot be a tile of a shared buffer |
 | `geometry.picking: 'pixels'` | works, by walking the shapes: `readIdsSync` answers `null` |
 | `backend` | a type error: the worker's canvas and the page's beside it paint with WebGL 2 |
-| `layers.scene` with `drawOne`, `toPose`, `objects`, `postProcess`, `paintBounds` and the other functions | a type error: the worker module's `drawOne` paints; `cull` and `ghostAlpha` cross |
+| `layers.scene` with `drawOne`, `toPose`, `objects`, `postProcess`, `paintBounds` and the other functions | a type error: the worker module's `drawOne` paints; `cull`, `lod` and `ghostAlpha` cross |
 | `layers.scene` as a pre-built layer, or `null` | works: the page paints it, and no worker starts |
 | `alphaFor`, `layerVisibility`, `layerOrder` | work: alphas cross as they change, the run's layers as its `layerOrder` |
 | `shaders`, `flattenTolerance`, `imageMinification`, `retain`, `debug` | apply to the page's canvases; the worker's renderer takes its own from `serveSceneRender` |

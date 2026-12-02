@@ -21,6 +21,7 @@ import {
 import { workerAnimator, type WorkerAnimator } from './workerAnimator';
 import { answerImage } from './workerImages';
 import type { Rect } from '@weasel-js/geom';
+import type { LodOptions } from '../lod/lodWalk';
 
 /** What the worker's animator follows of a page clock: a `ClockHandle` from `@weasel-js/clock`. */
 export interface FollowedClock {
@@ -39,6 +40,8 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   dpr?: number;
   /** Skip what cannot reach the view, as `<SceneViewCanvas cull>`. */
   cull?: boolean;
+  /** Level of detail for the scene's groups, as a `<SceneCanvas>` scene slot's `lod`. */
+  lod?: LodOptions;
   /** A per-node alpha multiplier, as `<SceneViewCanvas alphaFor>`. Called on the page for every
    *  node each frame; only the alphas that changed cross. */
   alphaFor?: (id: string) => number;

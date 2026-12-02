@@ -63,7 +63,7 @@ interface Painting {
   /** What the last frame drew, for an id read of it. */
   last: { commands: DrawCommand[]; view: View } | null;
   size: { width: number; height: number; dpr: number };
-  inputs: Required<Pick<FrameInputs, 'layers' | 'cull'>> & { extraCommands: FrameInputs['extraCommands'] };
+  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod'>> & { extraCommands: FrameInputs['extraCommands'] };
 }
 
 function openRenderer(
@@ -98,7 +98,7 @@ function openPainting(
   post({ type: 'ready' });
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null,
-    inputs: { layers: {}, cull: false, extraCommands: undefined },
+    inputs: { layers: {}, cull: false, lod: null, extraCommands: undefined },
   };
 }
 
@@ -125,6 +125,7 @@ function takeInputs(
   if (msg.view) painting.view = msg.view;
   if (msg.layers) painting.inputs.layers = msg.layers;
   if (msg.cull !== undefined) painting.inputs.cull = msg.cull;
+  if (msg.lod !== undefined) painting.inputs.lod = msg.lod;
   if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
   if (msg.size) {
     const size = msg.size;
@@ -195,7 +196,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     (globalThis as { devicePixelRatio?: number }).devicePixelRatio = size.dpr;
     const commands = buildSceneViewCommands(
       scene, view, drawOne, inputs.extraCommands ?? undefined, alphas.size > 0 ? alphaFor : undefined, inputs.layers, animations.animator,
-      inputs.cull ? { ...size, paintBounds } : undefined, size.dpr,
+      inputs.cull ? { ...size, paintBounds } : undefined, size.dpr, view, inputs.lod ? { options: inputs.lod } : undefined,
     );
     renderer.render(commands, viewToMat3(view));
     painting.last = { commands, view };

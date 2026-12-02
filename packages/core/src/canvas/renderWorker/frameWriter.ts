@@ -48,7 +48,7 @@ function overridden(scene: AnyScene): boolean {
 }
 
 export function createFrameWriter(): FrameWriter {
-  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'extra' | 'size', unknown>> = {};
+  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'extra' | 'size', unknown>> = {};
   const diff = createSceneDiff();
   let sceneVersion = -1;
   let overridesDirty = true;
@@ -87,7 +87,7 @@ export function createFrameWriter(): FrameWriter {
     },
   };
   function compose(inputs: SceneRenderInputs<unknown, string, unknown>): FrameMessage {
-    const { view, width, height, layerVisibility, layerOrder, cull, extraCommands } = inputs;
+    const { view, width, height, layerVisibility, layerOrder, cull, lod, extraCommands } = inputs;
     const scene = inputs.scene as AnyScene;
     const msg: FrameMessage = { type: 'frame' };
     const version = scene.getContentVersion();
@@ -119,6 +119,7 @@ export function createFrameWriter(): FrameWriter {
       msg.layers = { layerVisibility, layerOrder };
     }
     if (changed('cull', cull === true)) msg.cull = cull === true;
+    if (changed('lod', JSON.stringify(lod ?? null))) msg.lod = lod ?? null;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
     return msg;
   }

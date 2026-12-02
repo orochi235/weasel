@@ -1,6 +1,7 @@
 /**
  * `<SceneCanvas worker>`'s half of the worker stack: which layers the worker paints, and what
- * its frames read of the scene canvas — the scene, `alphaFor`, the scene slot's `cull`, the clock.
+ * its frames read of the scene canvas — the scene, `alphaFor`, the scene slot's `cull` and `lod`,
+ * the clock.
  */
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
@@ -9,6 +10,7 @@ import { isCustomEntry } from '../layerSlots';
 import { isSceneLayer } from '../renderWorker/layerRuns';
 import type { CanvasWorkerSurface } from '../renderWorker/workerStack';
 import type { FollowedClock } from '../renderWorker/startSceneRenderWorker';
+import type { LodOptions } from '../lod/lodWalk';
 
 /** What a worker frame reads of the scene canvas now. A node an in-flight gesture is ghosting
  *  paints at alpha 0, since the page paints its ghost. */
@@ -21,12 +23,14 @@ export function workerInputs(args: {
 }): ReturnType<CanvasWorkerSurface['inputs']> {
   const { scene, alphaFor, sceneSlot, clock, previewIds } = args;
   const hidden = new Set(previewIds() ?? []);
-  const cull = (sceneSlot as { cull?: boolean } | undefined)?.cull;
+  const slot = sceneSlot as { cull?: boolean; lod?: LodOptions } | undefined;
+  const cull = slot?.cull;
   return {
     scene,
     alphaFor: hidden.size > 0 || alphaFor ? (id: string) => (hidden.has(id) ? 0 : (alphaFor?.(id) ?? 1)) : undefined,
     // Always present: the worker client keeps a field an update leaves out.
     cull: cull === true,
+    lod: slot?.lod,
     clock,
   };
 }
