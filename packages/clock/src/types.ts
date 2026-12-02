@@ -80,6 +80,8 @@ export interface Clock {
   loop: boolean | number;
   /** A `ramp` is moving `rate`, which stays where it stood until the next sync. */
   readonly ramping: boolean;
+  /** The ramp moving `rate`, as of the last sync: the rate it heads to and the real ms left; null with none. */
+  readonly heading: { readonly to: number; readonly left: number } | null;
   /** Move `rate` to `to` linearly over `over` real ms; position stays continuous. An `over` of 0 or
    *  less sets the rate at once; one that is not finite throws. */
   ramp(to: number, over: number): void;
@@ -114,6 +116,8 @@ export interface ClockPosition {
   loop?: boolean | number;
   /** It stood at the end of a pass another follows, as `seek(…, 'end')` leaves it. */
   passEnd?: true;
+  /** A ramp was moving `rate`, which a reopened run carries on, as `Clock.heading`. */
+  ramp?: { to: number; left: number };
 }
 
 /** A clock, and what its host does with it. */

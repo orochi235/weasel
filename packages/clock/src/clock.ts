@@ -40,6 +40,7 @@ export function clockPosition(
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
     ...(clock.loop !== declaredLoop ? { loop: clock.loop } : {}),
     ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),
+    ...(clock.heading ? { ramp: { to: clock.heading.to, left: clock.heading.left } } : {}),
   };
 }
 
@@ -191,6 +192,9 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
     get ramping() {
       return run.t.ramping !== null;
     },
+    get heading() {
+      return run.t.ramping;
+    },
     ramp(to, over) {
       checkRate(to, seekable);
       checkRampTime(over);
@@ -236,6 +240,10 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   const openRate = spec.rate ?? 0;
   checkRate(openRate, seekable);
   if (at) checkRate(at.rate, seekable);
+  if (at?.ramp) {
+    checkRate(at.ramp.to, seekable);
+    checkRampTime(at.ramp.left);
+  }
   const speeds = speedsOf(spec);
 
   const origin = at?.origin ?? spec.origin ?? 0;
@@ -294,6 +302,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     throw new RangeError(`a clock opens at a time in its run, not ${at ? at.elapsed : spec.start}`);
   run.elapsed = openAt;
   run.rate = at ? at.rate : openRate;
+  if (at?.ramp && at.ramp.left > 0) t.ramp(at.ramp.to, at.ramp.left);
 
   const hub: Hub = {
     wakes: createEmitter(),

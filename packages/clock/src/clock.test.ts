@@ -647,3 +647,20 @@ describe('clockPosition and a loop set since the declaration', () => {
     expect(clockPosition(clock, 1000, 0, 2).loop).toBeUndefined();
   });
 });
+
+describe('clockPosition partway through a ramp', () => {
+  it('reopens the ramp, which carries the rate on to its target', () => {
+    const { clock } = started({ duration: 10_000 });
+    clock.ramp(1, 2000);
+    clock.sync(500);
+    const at = clockPosition(clock, 10_000);
+    expect(at.ramp?.to).toBe(1);
+    const again = createClock({ duration: 10_000 }, at).clock;
+    expect(again.ramping).toBe(true);
+    expect(again.rate).toBe(clock.rate);
+    again.sync(0);
+    again.sync(2000);
+    expect(again.rate).toBe(1);
+    expect(again.ramping).toBe(false);
+  });
+});
