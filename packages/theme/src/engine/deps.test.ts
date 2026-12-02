@@ -60,6 +60,19 @@ describe('axisDependencies', () => {
     expect(deps.hatch).toEqual({ own: [], all: ['mode', 'density'] });
   });
 
+  it('reads no reference out of a description, which derive never settles', () => {
+    const def: ThemeDefinition = {
+      ...D,
+      ramps: { ...D.ramps, tint: { kind: 'lightness', steps: ['1'], lightness: [0.5], describe: { 1: 'over {surface}' } } },
+      semantics: { ...D.semantics, note: { value: '1px', type: 'dimension', description: 'drawn over var(--wzl-surface) and {line}' } },
+      pins: { ...D.pins, 'pin-note': { value: '2px', type: 'dimension', description: 'beside var(--wzl-surface)' } },
+    };
+    const got = axisDependencies(def);
+    expect(got.note).toEqual({ own: [], all: [] });
+    expect(got['pin-note']).toEqual({ own: [], all: [] });
+    expect(got['tint-1']).toEqual({ own: [], all: [] });
+  });
+
   it('follows a reference written with its type group, as resolveTheme reads it', () => {
     const grouped = axisDependencies({ ...D, pins: { ...D.pins, rim: '{color.surface}' } });
     expect(grouped.rim).toEqual({ own: [], all: ['mode'] });
