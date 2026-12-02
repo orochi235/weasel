@@ -26,7 +26,7 @@ describe('stableStringify', () => {
     expect(stableStringify(new Map([['a', 1]]))).not.toBe(stableStringify(new Map()));
     expect(stableStringify(new Set([1]))).not.toBe(stableStringify(new Set([2])));
     expect(stableStringify(new Map())).not.toBe(stableStringify(new Set()));
-    expect(stableStringify(new Map([['b', { y: 1, x: 2 }], ['a', 1]]))).toBe(stableStringify(new Map<string, unknown>([['a', 1], ['b', { x: 2, y: 1 }]])));
+    expect(stableStringify(new Map<string, unknown>([['b', { y: 1, x: 2 }], ['a', 1]]))).toBe(stableStringify(new Map<string, unknown>([['a', 1], ['b', { x: 2, y: 1 }]])));
     expect(stableStringify(new Map([['a', 1]]))).toBe('{"$type":"Map","size":1,"entries":[["a",1]]}');
     expect(stableStringify(new Set([2, 1]))).toBe(stableStringify(new Set([1, 2])));
   });
