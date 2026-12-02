@@ -193,7 +193,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   const lodFor = (dims: LayerDims) => createLodWalk<TNode & LadderNode, TPose>({
     shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod,
     // A tile bake is no frame of this view's: it picks rungs afresh and records none.
-    ...(cfg.lodState && !dims.bake ? { state: cfg.lodState, key: slot?.forLayer ?? 'scene' } : {}),
+    ...(cfg.lodState && !dims.bake ? { state: cfg.lodState, key: slot?.id ?? 'scene' } : {}),
   });
   /** One node's paint, wrapped, with its box and origin recorded where a debug sink asks. */
   const paintOne = (obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null): DrawCommand[] => {

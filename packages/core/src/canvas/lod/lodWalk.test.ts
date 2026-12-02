@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import type { View } from 'core/viewport/view';
+import { createNodeShapes } from '../nodeShapeRegistry';
+import type { NodeShapeEntry } from '../nodeShapeTypes';
+import type { Ladder } from './ladder';
+import { createLodState } from './lodState';
+import { createLodWalk, type LadderNode } from './lodWalk';
+
+const view = (scale: number): View => ({ x: 0, y: 0, scale: { x: scale, y: scale } });
+const pose = (size: number) => ({ x: 0, y: 0, width: size, height: size });
+
+describe('createLodWalk', () => {
+  it('reads the ladder of the painter that draws a group', () => {
+    const shapes = createNodeShapes();
+    const ladder: Ladder = { rungs: [{ id: 'dot', fromPx: 0 }, { id: 'full', fromPx: 50 }] };
+    shapes.register({ id: 'test:group', matches: (n) => n.kind === 'group', paint: () => [], ladder } as NodeShapeEntry);
+    const walk = createLodWalk<LadderNode, unknown>({ shapes, dpr: 1, options: { collapseBelowPx: 20 } });
+    const group: LadderNode = { id: 'g', kind: 'group' };
+    expect(walk.pick(group, pose(10), view(1))?.rung).toBe('dot');
+    expect(walk.pick(group, pose(100), view(1))?.rung).toBe('full');
+  });
+
+  it('holds a rung named twice in a node lod through its hysteresis band', () => {
+    const state = createLodState();
+    const node: LadderNode = {
+      id: 'n',
+      lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 10 }, { as: 'box', fromPx: 100 }],
+    };
+    const frame = (size: number) => {
+      const walk = createLodWalk<LadderNode, unknown>({ dpr: 1, state });
+      const pick = walk.pick(node, pose(size), view(1));
+      walk.end();
+      return pick;
+    };
+    expect(frame(200)?.rung).toBe('box');
+    // 90 px is within the band below the top rung's 100, so it stays on the top `box`.
+    expect(frame(90)?.rung).toBe('box');
+  });
+
+  it('keeps the finest rung for a ladder sized Infinity under a zero-scale view', () => {
+    const lod = [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 10 }] as const;
+    const walk = createLodWalk<LadderNode, unknown>({ dpr: 1 });
+    expect(walk.pick({ id: 'n', lod: [...lod] }, {}, view(0))?.rung).toBe('full');
+  });
+});

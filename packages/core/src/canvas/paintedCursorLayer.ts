@@ -85,8 +85,8 @@ export function createPaintedCursorLayer(state: PaintedCursorState): RenderLayer
 
       // A world-sized glyph holds its line weight in CSS px while its geometry
       // grows — a ring at a 400px radius drawn with scaled weight is a filled
-      // blob. A single radius needs one scale factor, so average the axes.
-      const scale = (view.scale.x + view.scale.y) / 2;
+      // blob. A single radius needs one scale factor, so average the axes' magnitudes: a mirrored axis is no smaller.
+      const scale = (Math.abs(view.scale.x) + Math.abs(view.scale.y)) / 2;
       const worldSized = cursor.worldRadius !== undefined;
       const size = worldSized
         ? worldCursorPx(glyph, cursor.worldRadius as number, scale)

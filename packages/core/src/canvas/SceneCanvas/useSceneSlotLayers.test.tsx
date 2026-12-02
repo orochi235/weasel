@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 import { useSceneAdapter } from '../useSceneAdapter';
+import { createLodState } from '../lod/lodState';
 import { mergeLayersWithDefaults } from './mergeLayers';
 import { useSceneSlotLayers } from './useSceneSlotLayers';
 
@@ -49,5 +50,34 @@ describe('useSceneSlotLayers', () => {
     rerender();
     expect(result.current.config).not.toBe(first);
     expect(sourceOf()).toBe(sources);
+  });
+
+  it('drops the level-of-detail record of a scene layer it no longer paints', () => {
+    const scene = createScene<object, string, RectPose>({ systemLayers: [{ id: 'a' }] });
+    scene.addLayer({ id: 'b', name: 'b' });
+    const id = scene.add({
+      kind: 'mark', layer: 'b', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {},
+      lod: [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 5 }],
+    });
+    const lodState = createLodState();
+    const slot = mergeLayersWithDefaults(undefined).scene;
+    const { result } = renderHook(() => {
+      const adapter = useSceneAdapter(scene);
+      return useSceneSlotLayers({
+        slot: slot as never, scene, adapter: adapter as never, alphaFor: undefined, paintOverrides: undefined,
+        boundsOf, previewIds, lodState,
+      });
+    });
+    const frame = () => {
+      for (const { layer } of result.current.layers!.layers) {
+        layer.draw(null, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
+      }
+    };
+    frame();
+    expect(lodState.rungOf(id)).toBe('full');
+    act(() => { scene.removeLayer('b'); });
+    frame();
+    expect(result.current.layers!.layers.map((l) => l.key)).toEqual(['scene:a']);
+    expect(lodState.rungOf(id)).toBeUndefined();
   });
 });

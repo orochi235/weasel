@@ -42,7 +42,7 @@ export function clipboardFault(
   for (const start of parents.keys()) {
     const chain = new Set<unknown>();
     for (let at: unknown = start; parents.has(at as string) && !rooted.has(at); at = parents.get(at as string)) {
-      if (chain.has(at)) return `item "${start}" is its own ancestor`;
+      if (chain.has(at)) return `item "${at as string}" is its own ancestor`;
       chain.add(at);
     }
     for (const id of chain) rooted.add(id);

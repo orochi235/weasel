@@ -3,7 +3,7 @@
  * canvas layers it paints as. A hierarchical scene gets one canvas layer per
  * scene layer, so the list follows the scene's layers after mount.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLatest, useStableByContent } from '@weasel-js/react';
 import { getOwn } from '@weasel-js/registry';
 import type { PaintOverrides } from '../paintOverrides';
@@ -82,6 +82,11 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
     // `sceneLayersKey` stands for `adapter.getLayers()`, which `buildSceneLayers` reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config, adapter, boundsOf, previewIds, sceneLayersKey]);
+
+  // Each scene layer walks under its canvas layer's key; a layer gone takes its picks with it.
+  useEffect(() => {
+    lodState?.keep(layers?.layers.map((l) => l.key) ?? []);
+  }, [layers, lodState]);
 
   return { config, layers };
 }

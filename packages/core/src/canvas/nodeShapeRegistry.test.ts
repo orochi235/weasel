@@ -5,7 +5,7 @@ import { documentOf } from 'core/scene/documentOf';
 import { createEditingSession } from 'core/scene/editingSession';
 import { asNodeId } from 'core/scene/types';
 import { findNodeShape, findShapeSilhouette, nodeShapeEntries, registerNodeShape, shapeCoversPoint } from './NodeShape';
-import { createNodeShapes, defaultNodeShapes, nodeShapesOf, scopedShapeClaims } from './nodeShapeRegistry';
+import { createNodeShapes, defaultNodeShapes, nodeShapesOf, resetNodeShapesForTests, scopedShapeClaims } from './nodeShapeRegistry';
 import type { NodeShapeEntry } from './nodeShapeTypes';
 import { pathFromD } from '@weasel-js/geom';
 
@@ -78,5 +78,20 @@ describe('scene-scoped node shapes', () => {
     expect(findNodeShape(node, nodeShapesOf(documentOf(scene)))).toBe(gem);
     expect(findNodeShape(node, nodeShapesOf(documentOf(session)))).toBe(gem);
     release();
+  });
+
+  it('refuses a painter under a built-in id in the default registry unless it replaces it', () => {
+    const impostor: NodeShapeEntry = { id: 'kit:rect-fallback', matches: () => true, paint: () => [] };
+    expect(() => registerNodeShape(impostor)).toThrow(/kit:rect-fallback/);
+    expect(findNodeShape(node)?.id).toBe('kit:rect-fallback');
+    expect(findNodeShape(node)).not.toBe(impostor);
+  });
+
+  it('forgets the painters resetNodeShapesForTests removes, in lookups already made', () => {
+    registerNodeShape(gem);
+    expect(defaultNodeShapes.entries()).toContain(gem);
+    resetNodeShapesForTests();
+    expect(defaultNodeShapes.entries()).not.toContain(gem);
+    expect(findNodeShape(node)?.id).toBe('kit:rect-fallback');
   });
 });

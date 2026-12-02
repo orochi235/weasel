@@ -43,7 +43,8 @@ export function composeOrderedLayers(
     if (!isCustomEntry(value)) {
       throw new Error(`layers: "${key}" is not a slot, and its value is not a custom layer entry ({ layer }). Check the key against the slot names, or pass { layer }.`);
     }
-    if (value.after !== undefined && value.before !== undefined) {
+    // An empty anchor names nothing, here as in placement.
+    if (value.after && value.before) {
       throw new Error(`layers: custom layer "${key}" sets both after ("${value.after}") and before ("${value.before}"). Anchor it to one.`);
     }
     allCustomKeys.add(key);
