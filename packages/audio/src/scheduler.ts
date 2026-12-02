@@ -9,10 +9,11 @@ export interface SchedulerOptions {
    *  leave every previous timer running. */
   setTimer: (cb: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
-  /** How far ahead to book events, in ms. Default 100. Throws on one that is negative or not finite. */
+  /** How far ahead to book events, in ms. Default 100. Throws on one that is not finite, or not
+   *  longer than `interval`. */
   lookahead?: number;
   /** Time between passes, in ms. Default 25. Throws on one that is not above 0 and at most
-   *  2^31 − 1, the longest a timer waits. */
+   *  2^31 − 1, the longest a timer waits, or not shorter than `lookahead`. */
   interval?: number;
   /** An event fired `lateMs` after its time `when`: the passes that should
    *  have reached it inside the lookahead stalled, and whatever it starts will
@@ -59,7 +60,15 @@ export function checkSchedulerTiming(opts: Pick<SchedulerOptions, 'lookahead' | 
   if (interval !== undefined && !(interval > 0 && interval <= LONGEST_TIMER_MS)) {
     throw new RangeError(`@weasel-js/audio: a scheduler interval is above 0 and at most ${LONGEST_TIMER_MS} ms, not ${interval}`);
   }
+  // Passes further apart than the lookahead reach a booked event only after its time.
+  const lookahead = opts.lookahead ?? LOOKAHEAD_MS;
+  if (!((interval ?? INTERVAL_MS) < lookahead)) {
+    throw new RangeError(`@weasel-js/audio: a scheduler interval is shorter than its lookahead, ${lookahead} ms, not ${interval ?? INTERVAL_MS}`);
+  }
 }
+
+const LOOKAHEAD_MS = 100;
+const INTERVAL_MS = 25;
 
 /**
  * Lookahead scheduler. Each pass fires everything due within `lookahead` ms,
@@ -75,8 +84,8 @@ export function checkSchedulerTiming(opts: Pick<SchedulerOptions, 'lookahead' | 
  */
 export function createScheduler(opts: SchedulerOptions): Scheduler {
   checkSchedulerTiming(opts);
-  const lookahead = opts.lookahead ?? 100;
-  const interval = opts.interval ?? 25;
+  const lookahead = opts.lookahead ?? LOOKAHEAD_MS;
+  const interval = opts.interval ?? INTERVAL_MS;
   let queue: Entry[] = [];
   let running = false;
   let handle: unknown = null;

@@ -82,6 +82,7 @@ describe('createAudioEngine refuses a voice number that is not finite', () => {
     for (const bad of [
       { lookahead: Number.NaN }, { lookahead: -1 }, { tickInterval: Number.POSITIVE_INFINITY },
       { tickInterval: 0 }, { tickInterval: 2 ** 31 }, { insertFadeMs: Number.NaN }, { insertFadeMs: -5 },
+      { lookahead: 20 }, { lookahead: 0 }, { tickInterval: 100 },
     ]) {
       const ctx = createFakeAudioContext();
       let armed = 0;
