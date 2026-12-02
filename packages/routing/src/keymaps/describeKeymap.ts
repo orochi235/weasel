@@ -5,8 +5,7 @@
 import { detectPlatform, formatShortcut, keyLegendsFromMods, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
-import { keySpecShortcut, paramsMatch } from '../interactions/actions/actionShortcuts';
-import { resolveParams } from '../interactions/actions/invoker';
+import { boundVariant, keySpecShortcut } from '../interactions/actions/actionShortcuts';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -96,9 +95,8 @@ export function describeKeymap(
   // A binding that picks a variant by its params is listed by the variant's label: Flip Horizontal.
   const labelOf = (b: GestureBinding): string => {
     const action = byId.get(b.actionId);
-    const params = resolveParams(b.opts?.params);
-    const variant = params && action?.variants?.find((v) => paramsMatch(params, v.params));
-    return variant ? variant.label : action?.label ?? b.actionId;
+    if (!action) return b.actionId;
+    return boundVariant(action, b.opts)?.label ?? action.label;
   };
   const rows: KeymapRow[] = [ESCAPE];
   for (const b of overriddenBindings(level.bindings, level.id, overrides)) {

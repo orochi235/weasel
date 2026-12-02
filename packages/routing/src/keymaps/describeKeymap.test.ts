@@ -3,6 +3,7 @@ import { formatShortcut, held, key } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { dynamicActionId } from '../interactions/actions/actionIds';
+import { tuneAction } from '../interactions/actions/tuning';
 import { describeKeymap, keymapShortcuts } from './describeKeymap';
 import type { KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -77,6 +78,16 @@ describe('describeKeymap', () => {
       { spec: key('V'), actionId: dynamicActionId('flip'), opts: { params: { axis: 'y', pivot: 'pointer' } } },
     ] }, [flip]);
     expect(d.rows.map((r) => r.label)).toEqual(['Close', 'Flip Horizontal', 'Flip Vertical']);
+  });
+
+  it("names a variant by the params its binding runs with, a tuning's included", () => {
+    const flip = tuneAction({ id: 'flip', label: 'Flip', invoker: { timing: 'immediate', run: () => {} }, variants: [
+      { key: 'x', label: 'Flip Horizontal', params: { axis: 'x', pivot: 'center' } },
+    ] }, [{ params: { pivot: 'center' } }]);
+    const d = describeKeymap({ ...level, bindings: [
+      { spec: key('H'), actionId: dynamicActionId('flip'), opts: { params: { axis: 'x' } } },
+    ] }, [flip]);
+    expect(d.rows.map((r) => r.label)).toEqual(['Close', 'Flip Horizontal']);
   });
 
   it('shows a binding where its override moved it, and drops one it unbound', () => {
