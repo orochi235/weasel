@@ -3,7 +3,7 @@ import { nextStep } from './insertPlan';
 import { checkSpan } from './param';
 import { createInsertPump } from './insertPump';
 import { createInsertRoute } from './insertRoute';
-import { retireSlot, writeBypass, type Slot } from './insertSlot';
+import { buildSlot, retireSlot, writeBypass, type Slot } from './insertSlot';
 
 /**
  * Anything with an input and an output node can sit in an insert slot: one of
@@ -26,7 +26,7 @@ export interface InsertSlot {
   /** Route around the effect (`true`) or back through it. */
   bypass(on: boolean): void;
   bypassed(): boolean;
-  /** Clamped to the chain. */
+  /** Clamped to the chain. Throws a `RangeError` on NaN. */
   moveTo(index: number): void;
   /** Take the effect out, then call its `dispose`. Idempotent. */
   remove(): void;
@@ -36,7 +36,7 @@ export interface InsertSlot {
 
 /** Where `InsertChain.add` puts an effect, and whether it starts bypassed. */
 export interface InsertAddOptions {
-  /** Default: the end of the chain. Clamped. */
+  /** Default: the end of the chain. Clamped; throws a `RangeError` on NaN. */
   index?: number;
   /** Add it routed around, for a later `bypass(false)`. Default false. */
   bypassed?: boolean;
@@ -65,6 +65,12 @@ export interface InsertChainOptions extends Partial<Timers> {
 export interface OwnedInsertChain {
   chain: InsertChain;
   dispose(): void;
+}
+
+/** `index` clamped to `0..max`; NaN, which `splice` would read as 0, throws. */
+function clampIndex(index: number, max: number): number {
+  if (Number.isNaN(index)) throw new RangeError('@weasel-js/audio: an insert index is a number, not NaN');
+  return Math.max(0, Math.min(index, max));
 }
 
 // Across every chain: a slot's removal disposes its effect, which must not pull it out from under another chain.
@@ -115,8 +121,9 @@ export function createInsertChain(
       moveTo(index) {
         const from = order.indexOf(s);
         if (from < 0) return;
+        const to = clampIndex(index, order.length - 1);
         order.splice(from, 1);
-        order.splice(Math.max(0, Math.min(index, order.length)), 0, s);
+        order.splice(to, 0, s);
         pump();
       },
       remove() {
@@ -138,10 +145,12 @@ export function createInsertChain(
       if (disposed || used.has(effect)) {
         throw new Error(`@weasel-js/audio: ${disposed ? 'the insert chain is disposed' : 'that effect is already in an insert slot'}`);
       }
-      used.add(effect);
+      const at = clampIndex(addOpts.index ?? order.length, order.length);
       const s = slotOf(effect, addOpts.bypassed ?? false);
-      const index = addOpts.index ?? order.length;
-      order.splice(Math.max(0, Math.min(index, order.length)), 0, s);
+      // Wired before anything is committed: an effect that cannot be wired leaves the chain as it was.
+      buildSlot(ctx, s);
+      used.add(effect);
+      order.splice(at, 0, s);
       pump();
       return s.handle;
     },
