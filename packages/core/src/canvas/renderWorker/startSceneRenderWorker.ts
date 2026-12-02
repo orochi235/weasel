@@ -189,7 +189,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     if (msg.type === 'drawn') {
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
-      if (msg.lost) frames.lost();
+      if (msg.lost && frameAcks.waits(msg.id)) frames.lost();
       frameAcks.settle(msg.id, true);
     }
     else if (msg.type === 'dirty') due.emit();
