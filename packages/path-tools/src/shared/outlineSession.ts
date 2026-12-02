@@ -24,7 +24,7 @@ export interface OutlineSession {
   /** Whether text is left that a later {@link convert} may still take, such as text whose face is loading. */
   waiting(): boolean;
   /** Run `apply`, the gesture's own commit, and land everything as one entry
-   *  under `label`. */
+   *  under `label`. When `apply` throws, the text is put back as by {@link cancel}. */
   commit(apply: () => void, label: string): void;
   /** Put back every text node the gesture converted. */
   cancel(): void;
@@ -96,7 +96,12 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
     },
     waiting: () => waiting.size > 0,
     commit(apply, commitLabel) {
-      apply();
+      try {
+        apply();
+      } catch (err) {
+        this.cancel();
+        throw err;
+      }
       if (!journal) return;
       // A journal whose every conversion failed holds nothing to undo.
       if (journal.entries().undo.length > 0) journal.commit(commitLabel);
