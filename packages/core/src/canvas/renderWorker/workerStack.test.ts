@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IdBuffer } from '@weasel-js/renderer';
 import type { AnyRenderWorker } from './liveClients';
-import { paintPageRun, paintWorkerRun, readStackIds, snapshotStack, type StackFrame, type StackSurface } from './workerStack';
+import { groupsFor, paintPageRun, paintWorkerRun, readStackIds, snapshotStack, type StackFrame, type StackSurface } from './workerStack';
 import { combinedStatus, type RenderWorkerStatus } from './workerHealth';
 
 const RECT = { x: 0, y: 0, width: 1, height: 1 };
@@ -134,10 +134,28 @@ describe('paintPageRun', () => {
       dims: { width: 1, height: 1, dpr: 1 }, cache: new Map(), groups: undefined, paints: () => false,
       retain: false, timed,
     } as unknown as StackFrame;
-    paintPageRun(renderer, { by: 'page', ids: ['a'] }, 0, frame, new Map());
+    paintPageRun(renderer, { by: 'page', ids: ['a'] }, 0, frame, { frames: new Map(), warnedGroups: new Set() });
     expect(timed).toHaveLength(1);
     expect(timed[0]!.spans.map((sp) => sp.id)).toEqual(['a']);
     expect(timed[0]!.render).toBe(stats);
     expect(render.mock.calls[0]![2]).toEqual({ spans: timed[0]!.spans });
+  });
+});
+
+describe('groupsFor', () => {
+  it('warns once per stack about a group naming a worker-painted layer, whatever another stack warned', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const groups = [{ id: 'fx', layers: ['scene'] }] as never;
+      const ids = new Set(['a']);
+      const first = new Set<string>();
+      groupsFor(groups, ids, () => false, first);
+      groupsFor(groups, ids, () => false, first);
+      expect(warn).toHaveBeenCalledTimes(1);
+      groupsFor(groups, ids, () => false, new Set());
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

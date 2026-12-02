@@ -15,7 +15,7 @@ import { createStatusRelay } from './statusRelay';
 import type { WorkerAnimationHandle, WorkerAnimator } from './workerAnimator';
 import {
   paintPageRun, paintWorkerRun, readStackIds, snapshotStack,
-  type CanvasWorkerSurface, type PageFrames, type StackFrame, type StackSurface,
+  type CanvasWorkerSurface, type StackFrame, type StackMemory, type StackSurface,
 } from './workerStack';
 import type { WorkerCanvasHandle } from './WorkerSceneView';
 import type { Rect } from '@weasel-js/geom';
@@ -113,7 +113,7 @@ export function useWorkerStack(
   const leases = useRef(new Map<number, CanvasRendererLease>());
   const restoredOff = useRef(new Map<number, () => void>());
   const clients = useRef(new Map<number, AnyRenderWorker>());
-  const frames = useRef<PageFrames>(new Map());
+  const memory = useRef<StackMemory>({ frames: new Map(), warnedGroups: new Set() });
   const surfaceRef = useLatest(surface);
   const runsRef = useLatest(runs);
   const frameRef = useLatest(frame);
@@ -134,7 +134,7 @@ export function useWorkerStack(
     }
     relay.changed();
     requestRedraw();
-    const clientMap = clients.current, leaseMap = leases.current, frameMap = frames.current, offMap = restoredOff.current;
+    const clientMap = clients.current, leaseMap = leases.current, frameMap = memory.current.frames, offMap = restoredOff.current;
     return () => {
       for (const h of held) { h.off(); h.release(); }
       clientMap.clear();
@@ -168,7 +168,7 @@ export function useWorkerStack(
             if (client) paintWorkerRun(client, run, f);
             return;
           }
-          if (i === all.length - 1) return paintPageRun(topRenderer, run, i, f, frames.current);
+          if (i === all.length - 1) return paintPageRun(topRenderer, run, i, f, memory.current);
           const canvas = canvases.current.get(i);
           if (!canvas) return;
           let lease = leases.current.get(i);
@@ -178,11 +178,11 @@ export function useWorkerStack(
             restoredOff.current.set(i, lease.subscribeRestored(() => frameRef.current.requestRedraw()));
           }
           const renderer = lease.bind(canvas, f.dims, f.options);
-          if (renderer) paintPageRun(renderer, run, i, f, frames.current);
+          if (renderer) paintPageRun(renderer, run, i, f, memory.current);
         });
       },
       resumed: () => { for (const c of clients.current.values()) c.resumed(); },
-      readIds: (rect, options) => readStackIds(surfaces(), frames.current, rect, options),
+      readIds: (rect, options) => readStackIds(surfaces(), memory.current.frames, rect, options),
       handle: {
         animator: fanOut(() => [...clients.current.values()]),
         snapshot: () => {

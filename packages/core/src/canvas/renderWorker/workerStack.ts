@@ -54,19 +54,26 @@ export interface StackFrame {
 /** What each page canvas drew last, for an id read of it. */
 export type PageFrames = Map<number, { renderer: WeaselRenderer; commands: DrawCommand[]; view: View }>;
 
-const claims = (name: string, id: string): boolean => id === name || id.startsWith(`${name}:`);
-const warnedGroups = new Set<string>();
+/** What a stack keeps across its frames. */
+export interface StackMemory {
+  frames: PageFrames;
+  /** The ids of the layer groups the stack has warned about. */
+  warnedGroups: Set<string>;
+}
 
-/** The groups with a member in `ids`. A group naming a layer a worker paints is warned about once:
- *  its effects cannot reach the worker's canvas, so they apply to its page-painted members only. */
+const claims = (name: string, id: string): boolean => id === name || id.startsWith(`${name}:`);
+/** The groups with a member in `ids`. A group naming a layer a worker paints is warned about once
+ *  per id in `warned`, the stack's own: its effects cannot reach the worker's canvas, so they
+ *  apply to its page-painted members only. */
 export function groupsFor(
   groups: readonly LayerGroup[] | undefined, ids: ReadonlySet<string>, paints: (id: string) => boolean,
+  warned: Set<string>,
 ): LayerGroup[] | undefined {
   if (!groups) return undefined;
   const out: LayerGroup[] = [];
   for (const g of groups) {
-    if (g.layers.some((name) => paints(name) || name === 'scene') && !warnedGroups.has(g.id)) {
-      warnedGroups.add(g.id);
+    if (g.layers.some((name) => paints(name) || name === 'scene') && !warned.has(g.id)) {
+      warned.add(g.id);
       console.warn(`[weasel] layer group "${g.id}" names a layer the render worker paints; ` +
         'its effects reach only the layers the page paints.');
     }
@@ -77,9 +84,9 @@ export function groupsFor(
 
 const onlyIds = (layers: readonly RenderLayer<unknown>[], ids: ReadonlySet<string>) => layers.filter((l) => ids.has(l.id));
 
-/** Draw one page run into `renderer`, and record it in `frames` under `index`. */
+/** Draw one page run into `renderer`, and record it in `memory.frames` under `index`. */
 export function paintPageRun(
-  renderer: WeaselRenderer, run: LayerRun, index: number, frame: StackFrame, frames: PageFrames,
+  renderer: WeaselRenderer, run: LayerRun, index: number, frame: StackFrame, memory: StackMemory,
 ): void {
   const ids = new Set(run.ids);
   const spans: LayerDrawSpan[] | undefined = frame.timed ? [] : undefined;
@@ -87,11 +94,11 @@ export function paintPageRun(
   const commands = drawLayers(
     layers, frame.helpers, frame.visibility,
     frame.order?.filter((id) => ids.has(id)), frame.view, frame.dims, frame.cache, undefined,
-    groupsFor(frame.groups, ids, frame.paints), spans, frame.retain, frameTileHost(renderer, layers),
+    groupsFor(frame.groups, ids, frame.paints, memory.warnedGroups), spans, frame.retain, frameTileHost(renderer, layers),
   );
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
-  frames.set(index, { renderer, commands, view: frame.view });
+  memory.frames.set(index, { renderer, commands, view: frame.view });
 }
 
 /** Hand one worker run its frame and ask for it. Each of its layers shows as the page would show
