@@ -59,4 +59,17 @@ describe('UnitField wheel', () => {
     expect(wheel(field, -100, 0, true)).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('steps a field focused inside a shadow root', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const container = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+    const onChange = vi.fn();
+    const { unmount } = render(<UnitField value={5} onChange={onChange} aria-label="Width" />, { container });
+    const field = container.querySelector('input')!;
+    field.focus();
+    expect(wheel(field, -100)).toBe(true);
+    expect(onChange).toHaveBeenCalledWith(6);
+    unmount();
+    host.remove();
+  });
 });

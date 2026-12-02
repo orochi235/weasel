@@ -266,7 +266,7 @@ function useWheelSteps(
     if (!el) return;
     let travel = 0;
     const onWheel = (e: WheelEvent) => {
-      if (document.activeElement !== el || e.deltaY === 0 || e.ctrlKey) return;
+      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0 || e.ctrlKey) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
       if (spent.current(key)) return;
       e.preventDefault();
