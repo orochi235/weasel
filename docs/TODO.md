@@ -284,8 +284,9 @@ builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
 - **(P3) [agent] A retimed nested timeline's events are not booked ahead** (2026-11-27). A nested track with a
-  `rate`, `loop` or `remap` fires its events as the playhead crosses them, but a timeline's `booking` skips it
-  (`packages/animator/src/timeline/booking.ts`), since booking reads an event's parent time as `at + t`. Closes
+  `rate`, `loop` or `remap` fires its events as the playhead crosses them, and books one with `book` then, for the
+  clock's present, a frame late; a timeline's `booking` skips it ahead (`packages/animator/src/timeline/booking.ts`),
+  since booking reads an event's parent time as `at + t`. Closes
   when booking places a retimed track's events through `nestedClock.ts` and books them.
 
 - **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25). `svgClipBinder`

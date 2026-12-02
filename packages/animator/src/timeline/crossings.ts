@@ -36,7 +36,7 @@ export function createCrossings(
   const booker = opts.booking ? createBooker(opts.booking, {
     tracks: () => opts.tracks, duration: pos.duration, lapsLeft: pos.lapsLeft, lap: pos.lap, playhead: pos.time,
   }) : null;
-  const events = createEventCursor(createEventFirer(report, booker !== null), gone);
+  const events = createEventCursor(createEventFirer(report, opts.booking), gone);
   let rate = 0;
   // A frame that wrapped forward fires the outgoing lap's tail in `fire`, after the frame is sampled.
   let tail = false;

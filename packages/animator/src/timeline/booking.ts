@@ -113,7 +113,7 @@ function pullBack(cursors: Cursors, at: Cursor): void {
 }
 
 /** Books `ev` for `when`, answering its stop handle, if any. */
-function bookEvent(ev: TimelineEvent, when: number): EventBookingHandle | undefined {
+export function bookEvent(ev: TimelineEvent, when: number): EventBookingHandle | undefined {
   try {
     return ev.book?.(when) ?? undefined;
   } catch (err) {
