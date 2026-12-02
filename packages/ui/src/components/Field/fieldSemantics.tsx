@@ -74,13 +74,13 @@ export interface FieldControlAttrs {
  */
 export function useFieldControl(own: OwnFieldSemantics = {}): FieldControlAttrs {
   const field = useFieldSemantics();
-  const named = own.labeled || own['aria-label'] !== undefined || own['aria-labelledby'] !== undefined;
+  const named = own.labeled || !!own['aria-label'] || !!own['aria-labelledby'];
   const naming = named ? null : field;
   const attrs: FieldControlAttrs = {};
   const id = own.id ?? naming?.id;
   if (id !== undefined) attrs.id = id;
-  if (own['aria-label'] !== undefined) attrs['aria-label'] = own['aria-label'];
-  const labelledBy = own['aria-labelledby'] ?? naming?.labelId;
+  if (own['aria-label']) attrs['aria-label'] = own['aria-label'];
+  const labelledBy = own['aria-labelledby'] || naming?.labelId;
   if (labelledBy !== undefined) attrs['aria-labelledby'] = labelledBy;
   const described = describedBy(field?.describedBy, own['aria-describedby']);
   if (described !== undefined) attrs['aria-describedby'] = described;

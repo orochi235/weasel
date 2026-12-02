@@ -50,6 +50,11 @@ describe('Field', () => {
     expect(knob).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('names a control whose own aria-label or aria-labelledby is empty from its label', () => {
+    render(<Field label="Gain"><Knob aria-label="" /><Knob aria-labelledby="" /></Field>);
+    for (const knob of screen.getAllByRole('slider')) expect(knob).toHaveAccessibleName('Gain');
+  });
+
   it('treats a true slot as empty, as React draws it', () => {
     const { container } = render(<Field label="Gain" error={true} description={true}><Knob /></Field>);
     const knob = screen.getByRole('slider');
