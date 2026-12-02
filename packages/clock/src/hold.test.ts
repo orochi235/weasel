@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createClock } from './clock';
+import { clockPosition, createClock } from './clock';
 import { holdAt, holdPosition, shownInPass } from './hold';
 
 describe('holdAt', () => {
@@ -240,5 +240,18 @@ describe('pending', () => {
     expect(position.pending()).toBeNull();
     const before = createClock({ duration: 1000, origin: 100 });
     expect(holdPosition(before, { elapsed: 50, origin: 0 }).pending()).toBe(-50);
+  });
+});
+
+describe('holdPosition after the declared duration changed', () => {
+  it('keeps the pass and shown time a record made at the declared duration stood in', () => {
+    const before = createClock({ duration: 1000, loop: true });
+    before.clock.seek(2500);
+    const at = clockPosition(before.clock, 1000, 0, true);
+    expect(at.duration).toBeUndefined();
+    const after = createClock({ duration: 2000, loop: true });
+    holdPosition(after, at);
+    expect(after.clock.pass).toBe(2);
+    expect(after.clock.elapsed).toBe(4500);
   });
 });

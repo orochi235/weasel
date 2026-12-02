@@ -37,6 +37,7 @@ export function clockPosition(
     elapsed: clock.elapsed,
     rate: clock.rate,
     ...(clock.duration !== duration ? { duration: clock.duration } : {}),
+    measured: Number.isFinite(clock.duration) ? clock.duration : null,
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
     ...(clock.loop !== declaredLoop ? { loop: clock.loop } : {}),
     ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),

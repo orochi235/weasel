@@ -54,7 +54,7 @@ export function holdAt(handle: ClockHandle, shown: number | null): PlayheadHold 
 }
 
 /** A recorded position `holdPosition` holds at. */
-export type HeldPosition = Pick<ClockPosition, 'elapsed' | 'passEnd' | 'duration' | 'origin'>;
+export type HeldPosition = Pick<ClockPosition, 'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin'>;
 
 /**
  * As {@link holdAt}, but at a recorded position across the whole run, so a
@@ -82,7 +82,8 @@ export function holdPosition(handle: ClockHandle, at: HeldPosition): PlayheadHol
  *  where it would stand unclamped, which a pass too short or starting too late does not reach yet. */
 function elapsedOn(clock: Clock, at: HeldPosition): [elapsed: number, line: Line, wanted: number] {
   const line: Line = at.passEnd ? 'end' : 'start';
-  const from = at.duration ?? clock.duration;
+  const measured = at.measured === null ? Number.POSITIVE_INFINITY : at.measured;
+  const from = at.duration ?? measured ?? clock.duration;
   const origin = at.origin ?? clock.origin;
   if (from === clock.duration && origin === clock.origin) return [at.elapsed, line, at.elapsed];
   if (!Number.isFinite(from) || !Number.isFinite(clock.duration)) {

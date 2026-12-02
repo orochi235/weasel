@@ -226,6 +226,7 @@ describe('createClock', () => {
         elapsed: 600,
         rate: 0,
         duration: 300,
+        measured: 300,
         passEnd: true,
       });
       const reopened = createClock({ duration: 100, loop: true }, position).clock;
@@ -455,21 +456,22 @@ describe('createClock', () => {
       clock.duration = 300;
       clock.seek(150);
       const position = clockPosition(clock, 100);
-      expect(position).toEqual({ elapsed: 150, rate: 0, duration: 300 });
+      expect(position).toEqual({ elapsed: 150, rate: 0, duration: 300, measured: 300 });
       const reopened = createClock({ duration: 100 }, position).clock;
       expect(reopened.duration).toBe(300);
       expect(reopened.phase).toBeCloseTo(0.5);
       expect(clockPosition(createClock({ duration: 100 }).clock, 100)).toEqual({
         elapsed: 0,
         rate: 0,
+        measured: 100,
       });
     });
 
     it('records an origin other than the declared one', () => {
       const h = createClock({ duration: 100, origin: -20 });
-      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 0, rate: 0 });
+      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 0, rate: 0, measured: 100 });
       h.override({ origin: -50 });
-      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 30, rate: 0, origin: -50 });
+      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 30, rate: 0, measured: 100, origin: -50 });
     });
   });
 

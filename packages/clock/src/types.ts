@@ -110,6 +110,9 @@ export interface ClockPosition {
   rate: number;
   /** Absent when the clock still ran at its declared duration. */
   duration?: number;
+  /** The duration `elapsed` was counted in, ms per pass, whether or not it was declared; null for a run that never
+   *  ends. Absent from a record made before it was kept. */
+  measured?: number | null;
   /** Absent when the clock still showed its declared origin. */
   origin?: number;
   /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. */
