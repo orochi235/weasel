@@ -99,14 +99,20 @@ function numberedWeight(style: string): number | undefined {
   return m ? Math.max(1, Number(m[1])) * 100 : undefined;
 }
 
+/** The weight and slant words, which a word of a style string may run together ("BoldItalic"), and the prefixes
+ *  `joinWeightWords` closes up onto a weight the table lacks ("ultrathin"). */
+const PLAIN_WORDS: readonly string[] = [...WEIGHT_WORDS.map(([word]) => word), 'italic', 'oblique', 'extra', 'ultra', 'semi'];
+
 /**
  * How many words of a `FontData.style` string are *not* weight or slant —
  * "Condensed", "Display", "Poster". A face with none of them is the plain
- * member of its slot, and the one to keep when two faces collide.
+ * member of its slot, and the one to keep when two faces collide. A word
+ * counts unless it is made of nothing but weight and slant words, so
+ * "CondensedBold" counts and "BoldItalic" does not.
  */
 function styleQualifierCount(style: string): number {
   const words = joinWeightWords(style).split(/[\s_-]+/).filter(Boolean);
-  return words.filter((w) => !isSlanted(w) && weightOf(w) === undefined).length;
+  return words.filter((w) => !NUMBERED_WEIGHT.test(w) && PLAIN_WORDS.reduce((rest, p) => rest.replaceAll(p, ''), w) !== '').length;
 }
 
 /** Options for `enableLocalFontOutlines`. */

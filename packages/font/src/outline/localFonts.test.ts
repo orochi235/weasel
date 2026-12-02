@@ -152,6 +152,17 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Futura', 100, 'normal')).toMatchObject({ src: 'local("Futura-UltraThin")' });
   });
 
+  it('counts a qualifier run together with a weight, keeping the plain face of the slot', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Gill Sans', 'DisplayBold'),
+      fontData('Gill Sans', 'Bold'),
+      fontData('Gill Sans', 'W3'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(outlineCssSource('Gill Sans', 700, 'normal')).toMatchObject({ src: 'local("GillSans-Bold")' });
+    expect(outlineCssSource('Gill Sans', 300, 'normal')).toMatchObject({ src: 'local("GillSans-W3")' });
+  });
+
   it('keeps a face the app registered for the same variant unless asked to replace it', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular'), fontData('Inter', 'Bold')]));
     registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');
