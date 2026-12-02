@@ -124,3 +124,42 @@ describe('physics handed to the compositor', () => {
     expect(e.made).toHaveLength(0);
   });
 });
+
+describe('a handed-off spring retargeted from its own onDone', () => {
+  it('keeps the target it landed on, as a main-thread spring does', () => {
+    const { animator, step, timeline } = setup();
+    const e = element(timeline);
+    const p = plain();
+    let a!: PhysicsHandle<{ x: number }>;
+    let b!: PhysicsHandle<{ x: number }>;
+    act(() => {
+      a = animator.physics({ target: e.target, to: { x: 100 }, compositor: 'auto', onDone: () => { a.setTarget({ x: 200 }); } });
+      b = animator.physics({ target: p, to: { x: 100 }, compositor: 'off', onDone: () => { b.setTarget({ x: 200 }); } });
+    });
+    step(0);
+    for (let i = 0; i < 400 && animator.isActive(); i++) step(16);
+    expect(p.committed()).toEqual({ x: 100 });
+    expect(e.target.committed()).toEqual({ x: 100 });
+    expect(e.target.read()).toEqual({ x: 100 });
+  });
+});
+
+describe('a handed-off spring taken back while it plays backward', () => {
+  it('throws on setTarget and setVelocity while it plays, and ignores them once it has ended', () => {
+    const { animator, step, timeline } = setup();
+    const e = element(timeline);
+    let a!: PhysicsHandle<{ x: number }>;
+    act(() => { a = animator.physics({ target: e.target, to: { x: 100 }, preset: 'gentle', compositor: 'auto' }); });
+    step(0);
+    for (let i = 0; i < 10; i++) step(16);
+    act(() => { a.setTimeScale(-1); });
+    step(16);
+    act(() => { animator.hold({ target: e.target, value: { x: 7 } }); });
+    expect(() => a.setTarget({ x: 300 })).toThrow(/setTarget is unavailable while it plays backward/);
+    expect(() => a.setVelocity({ x: 300 })).toThrow(/setVelocity is unavailable while it plays backward/);
+    for (let i = 0; i < 20; i++) step(16);
+    expect(animator.live().map((r) => r.kind)).toEqual(['hold']);
+    expect(() => a.setTarget({ x: 300 })).not.toThrow();
+    expect(e.target.committed()).toEqual({ x: 100 });
+  });
+});

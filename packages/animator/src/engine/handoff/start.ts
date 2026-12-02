@@ -156,12 +156,21 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
   const handle = ctx.register(seed);
   run.start();
   const here = (): [number[], number[]] => [run.motion.at(run.local()), run.motion.velocity(run.local())];
+  /** What carries the run on once taken back; null before then. Taken back playing backward, it
+   *  carries on as a tween, which has neither method. */
+  const carrierFor = (method: 'setTarget' | 'setVelocity'): PhysicsHandle<T> | null => {
+    const child = run.child as PhysicsHandle<T> | null;
+    if (child && !child[method] && ctx.has(child.id)) {
+      throw new Error(`${kind}: ${method} is unavailable while it plays backward on the main thread, taken back from the compositor`);
+    }
+    return child;
+  };
   return {
     ...handle,
     setTarget(next) {
-      const child = run.child as PhysicsHandle<T> | null;
+      const child = carrierFor('setTarget');
       if (child) { child.setTarget?.(next); return; }
-      if (!ctx.has(seed.id)) return;
+      if (run.gone) return;
       const [at, v] = here();
       const was = dest;
       if (next == null) {
@@ -180,9 +189,9 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
       }
     },
     setVelocity(v) {
-      const child = run.child as PhysicsHandle<T> | null;
+      const child = carrierFor('setVelocity');
       if (child) { child.setVelocity?.(v); return; }
-      if (!ctx.has(seed.id)) return;
+      if (run.gone) return;
       run.replace(motionFrom(here()[0], axesFor(ax, v, 'setVelocity')));
     },
   };

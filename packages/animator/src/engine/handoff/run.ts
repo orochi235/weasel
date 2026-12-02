@@ -26,6 +26,8 @@ export interface Run {
   local(): number;
   /** The animation carrying on from it on the main thread, once taken back. */
   readonly child: AnimationHandle | null;
+  /** It has let go of its target: ended, canceled, or taken back. */
+  readonly gone: boolean;
   /** Starts its motion over as `motion` from where its clock stands. */
   replace(motion: Motion): void;
 }
@@ -56,11 +58,18 @@ function carryOn(
   const { ctx, table } = hs.host;
   // From its time scale, which keeps its sign while it is paused.
   const backward = a ? a.timeScale * table.direction() < 0 : false;
-  const child = ends.takeBack(motion, local, backward, () => {
-    if (!ctx.has(id)) return;
-    ctx.reportEnd(id);
-    try { ends.onDone?.(); } finally { ctx.finish(id); }
-  });
+  let child: AnimationHandle;
+  try {
+    child = ends.takeBack(motion, local, backward, () => {
+      if (!ctx.has(id)) return;
+      ctx.reportEnd(id);
+      try { ends.onDone?.(); } finally { ctx.finish(id); }
+    });
+  } catch (error) {
+    // The run has let go already: with nothing carrying it on, it leaves the table.
+    table.retire(id);
+    throw error;
+  }
   if (a?.paused) child.pause();
   if (a && a.timeScale !== 1) child.setTimeScale(a.timeScale);
   ctx.defer(id, Infinity);
@@ -176,7 +185,7 @@ export function launch(
   return {
     get motion() { return motion; },
     local,
-    get child() { return child; },
+    get child() { return child; }, get gone() { return gone; },
     start() { hs.add(placed); hs.place(placed); },
     replace(next) {
       if (gone) return;

@@ -20,6 +20,7 @@ export function startHold<T>(ctx: AnimationContext, o: HoldOptions<T>): HoldHand
     due: Infinity,
   } as AnimationSeed;
   checkHold(ctx, target as never, isFn(value) ? value() : value, o.axes);
+  if (isFn(weight)) weight();
   // Ahead of opening: an interrupted hold commits what it showed, which this one then stands in for.
   if (o.cancelKey != null && o.interrupt !== false) ctx.interrupt(o.cancelKey, seed);
   const held = openHold(ctx, {
