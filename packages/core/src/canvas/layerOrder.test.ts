@@ -14,6 +14,11 @@ describe('composeOrderedLayers', () => {
       .toThrow(/"hud" sets both after \("grid"\) and before \("scene"\)/);
   });
 
+  it('reads an empty anchor beside another as no anchor, as placement does', () => {
+    const out = composeOrderedLayers({ hud: { layer: L('hud'), after: '', before: 'scene' } }, { grid: L('grid'), scene: L('scene') });
+    expect(out.map((l) => l.id)).toEqual(['grid', 'hud', 'scene']);
+  });
+
   it('throws on a value under a non-slot key that is no { layer } entry, and passes over null and undefined', () => {
     expect(() => composeOrderedLayers({ selectionOverly: { handles: { size: 12 } } }, {}))
       .toThrow(/"selectionOverly" is not a slot/);
