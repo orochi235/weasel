@@ -57,8 +57,9 @@ For the session picking this up: what is in flight and what has no other home. O
        (blits `5d69b388`, on `replaces-velocity`, fleet green, 295 files); holds fold it through
        `role(quat())`. Its own tests pass here; **types unchecked**. The full animator pass (133
        files, one at a time) was at 65/133 with no failure when this was written, but blits' `dist`
-       was rebuilt mid-pass, so **rerun files 1–70** (`scratchpad/quat-pass.sh` reads a file list;
-       the log names each file's verdict). Known approximation: two voices on one rotation compose
+       was rebuilt mid-pass, so **rerun files 1–70** of `find packages/animator/src -name '*.test.ts*' | grep -v
+       bench-tmp | grep -v .browser. | sort`, one at a time with `--maxWorkers=1` (the hook refuses more).
+       Mike, 2026-12-01 ~23:00, on this arc: "build the whole fucking thing", then "gogogo". Known approximation: two voices on one rotation compose
        in the order the target reads them (slot, adjust, moves, beside), which matches cue order
        except when a `replaces` spring cues its rest before its move.
     3. **Fleet before/after for Arc 5** (handed-off spring start 85–97 µs vs 32–50 µs) and the holds
