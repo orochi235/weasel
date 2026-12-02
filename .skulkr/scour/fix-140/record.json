@@ -1,0 +1,195 @@
+{
+ "run": 140,
+ "area": "audio_2",
+ "commit": "0eee11dca55f339072c0f41fc89ade6fcd2e85c6",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-12-02T13:08:04.224Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0eee11dca55f339072c0f41fc89ade6fcd2e85c6",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/patternLoad.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/patternLoad.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/patternLoad.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/inserts.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/inserts.ts",
+      "packages/audio/src/insertRoute.ts",
+      "packages/audio/src/insertPump.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/patternPlayer.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/patternPlayer.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/resumeWatch.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/resumeWatch.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/scheduler.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/scheduler.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/param.ts",
+      "packages/audio/src/voices.ts",
+      "packages/audio/src/buses.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: `patternVoicePeaks` accepts a NaN or negative lookahead: fixed 3e07dbedef",
+     "sha": "3e07dbedef"
+    },
+    {
+     "id": "D5",
+     "verdict": "not a defect",
+     "line": "[D5] scour: `patternVoicePeaks` leads each voice by the lookahead alone, ignoring `tickInterval`: not a defect. The scheduler fires an entry only once `now + lookahead >= when`, so a voice's slot (taken in `startVoice`) is never taken more than a lookahead early. The pass interval only makes it later.",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "not a defect",
+     "line": "[D8] scour: `patternVoicePeaks` measures a fractional-step event's slot from the event's own time rather than its step boundary: not a defect. Each voice is queued in the scheduler at its own `when`, and its slot is taken when that entry fires, which is no earlier than `when − lookahead`. The step booking's time doesn't decide it, so `at − lead` is correct.",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: a NaN insert index puts the effect at the front of the chain: fixed 585a07a453. `add` and `moveTo` throw a `RangeError` on NaN; ±Infinity still clamps.",
+     "sha": "585a07a453"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: an insert effect that can't be wired leaves its slot in the chain's order, so every later edit throws again: fixed 585a07a453. The slot is now built before anything is committed, and a partial wiring is undone on a throw.",
+     "sha": "585a07a453"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: a `setEvents(events, length)` called from `beforeStep` plays a step index computed with the old length: fixed 10b359c43e",
+     "sha": "10b359c43e"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour: `setTempo` called between steps moves the already-booked step's start: fixed f0a6196138. The booked step now keeps its time and the new tempo applies from it on, as the `onStep` path already did. Two example tests and the tempo property in `patternPlayer.pbt.test.ts` encoded the old behavior; I updated them.",
+     "sha": "f0a6196138"
+    },
+    {
+     "id": "D2",
+     "verdict": "not a defect",
+     "line": "[D2] scour: an engine created on an already-suspended context never sets `staleFloor` on its first resume: not a defect. `staleFloor` only filters voices, and `voices.launch` drops every play while the context isn't running. So no voice can exist before the first resume, and a floor set there would have nothing to filter.",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour: `createResumeWatch` on an already-closed context arms gesture listeners that stay until dispose: fixed f9436ba2d7",
+     "sha": "f9436ba2d7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: `checkSchedulerTiming` accepts a pass interval that isn't shorter than the lookahead: fixed 8490bf6c53. This was a strict call nobody had made: it throws with no override, and `lookahead: 0` now throws too. It's recorded in `docs/unruled.md`, and the changeset is tagged `fix behavior`.",
+     "sha": "8490bf6c53"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: a throwing `onLate` drops the rest of the batch and stops the scheduler re-arming: fixed b3b7bdf85f",
+     "sha": "b3b7bdf85f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: a finite value past float32 range passes the param checks, then throws from the `AudioParam` after the ramp in flight is canceled: fixed cce984dabd. `checkGain`, `checkParam` and `checkRate` now refuse any value that doesn't round to a finite float32. A new `checkParamValue` does the same for voice detune and pan. Harmonic levels and positions still accept any finite double, because the package scales them before use and a shrunk test pins that behavior. The worklet bundle is regenerated.",
+     "sha": "cce984dabd"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour140-audio_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 132,
+     "total": 132
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.9902828,
+   "minutes": 22.914866666666665
+  }
+ ]
+}
