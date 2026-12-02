@@ -250,6 +250,10 @@ function nonFiniteIn(value: unknown): number | undefined {
   return undefined;
 }
 
+/** A loop count as a clip holds it: an endless count is written as `true`, the same policy. */
+const loopOr = (loop: boolean | number | undefined, problem: string) =>
+  loop === Infinity ? true : typeof loop === 'number' ? finiteOr(loop, problem) : loop;
+
 function easingOf(spec: KeyEasing | undefined, where: string): ClipKey['easing'] {
   if (spec === undefined || typeof spec === 'string') return spec;
   if (isBlitsEasing(spec)) {
@@ -301,7 +305,7 @@ function retimingToClip(track: TimelineTrack, where: string): Pick<ClipTimelineT
   if (bad !== undefined) throw new Error(`toClip: ${where} remaps its clock along a curve holding ${bad}, which JSON cannot hold.`);
   return {
     rate: rate === undefined ? undefined : finiteOr(rate, `${where} plays at a rate of #`),
-    loop: typeof loop === 'number' ? finiteOr(loop, `${where} loops # times`) : loop,
+    loop: loopOr(loop, `${where} loops # times`),
     remap: remap && defined<ClipRemap>({
       ...remapCopy(remap),
       window: remap.window && [finiteOr(remap.window[0], `${where}'s remap window opens at #`), finiteOr(remap.window[1], `${where}'s remap window closes at #`)],
@@ -345,15 +349,16 @@ function timelineToClip(timeline: { readonly tracks: readonly Track[]; readonly 
 /**
  * A live timeline as a clip: `{ tracks, duration, loop }` as `animator.timeline` takes them, or
  * `{ tracks: handle.tracks(), duration: handle.duration(), loop: handle.loop() }` off a running one; without its
- * duration, a timeline that runs past its last track's end comes back as a clip that stops there. Each track is written by the names it
+ * duration, a timeline that runs past its last track's end comes back as a clip that stops there.
+ * An endless count (`Infinity`) is written as `true`. Each track is written by the names it
  * carries (`targetName`, `interpolateName`, an event's `name`), which `bindClip` sets and a
  * track written by hand can set too. A typed array in a key's value is written tagged.
  * Throws, naming the track, on anything a clip cannot hold: a function with no name, an
  * `onTick`, or a value JSON would not read back, a time, duration or weight that is not finite among them.
  */
 export function toClip(timeline: Omit<BoundClip, 'tracks'> & { readonly tracks: readonly Track[] }): Clip {
-  const { loop, ranges } = timeline;
-  if (typeof loop === 'number') finiteOr(loop, 'the timeline loops # times');
+  const { ranges } = timeline;
+  const loop = loopOr(timeline.loop, 'the timeline loops # times');
   for (const [name, [a, b]] of Object.entries(ranges ?? {})) {
     finiteOr(a, `the range "${name}" starts at #`);
     finiteOr(b, `the range "${name}" ends at #`);

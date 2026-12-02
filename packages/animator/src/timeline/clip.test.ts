@@ -167,6 +167,12 @@ describe('toClip', () => {
     expect(() => toClip({ tracks: [nested({ bezier: [0.4, 0, Infinity, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding Infinity/);
     expect(() => toClip({ tracks: [nested({ linear: [0, NaN, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding NaN/);
   });
+
+  it('writes an endless loop count as true', () => {
+    expect(toClip({ tracks: [], loop: Infinity }).loop).toBe(true);
+    const nested: Track = { kind: 'timeline', label: 'n', at: 0, timeline: { tracks: [] }, loop: Infinity };
+    expect(toClip({ tracks: [nested] }).tracks[0]).toMatchObject({ loop: true });
+  });
 });
 
 describe('a clip naming a target\'s axes', () => {
