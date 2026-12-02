@@ -44,6 +44,20 @@ describe('describeKeymap', () => {
       .toEqual([undefined, 'Ctrl-click', 'Win-Alt-drag']);
   });
 
+  it("tells a pointer gesture's button and direction apart", () => {
+    const pointer: OpenKeymap = { ...level, bindings: [
+      { spec: { kind: 'drag' }, actionId: 'zoom' },
+      { spec: { kind: 'drag', button: 'middle' }, actionId: 'pin' },
+      { spec: { kind: 'drag', button: 'secondary', mods: { shift: true } }, actionId: 'peek' },
+      { spec: { kind: 'wheel', direction: 'up' }, actionId: 'zoom' },
+      { spec: { kind: 'wheel', direction: 'down' }, actionId: 'pin' },
+      { spec: { kind: 'wheel' }, actionId: 'peek' },
+      { spec: { kind: 'pinch', direction: 'out' }, actionId: 'zoom' },
+    ] };
+    expect(describeKeymap(pointer, actions, undefined, { platform: 'macos' }).rows.map((r) => r.gesture))
+      .toEqual([undefined, 'Drag', 'Middle-drag', 'Shift-right-drag', 'Scroll up', 'Scroll down', 'Scroll', 'Pinch out']);
+  });
+
   it('gives a key bound with Ctrl or Meta a row in words, pressed or held', () => {
     const ctrl: OpenKeymap = { ...level, bindings: [
       { spec: { kind: 'key', key: '1', mods: { ctrl: true } }, actionId: 'zoom' },

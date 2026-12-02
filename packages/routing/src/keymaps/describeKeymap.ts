@@ -34,6 +34,20 @@ const GESTURE_WORDS: Partial<Record<GestureSpec['kind'], string>> = {
   contextMenu: 'right-click', wheel: 'scroll', pinch: 'pinch', pointerDown: 'press',
 };
 
+const BUTTON_WORDS: Partial<Record<string, string>> = { middle: 'middle', secondary: 'right' };
+
+/** The gesture's word with what tells it apart from the same kind bound elsewhere: `middle-drag`, `scroll up`. */
+function kindWord(spec: GestureSpec): string | undefined {
+  const word = GESTURE_WORDS[spec.kind];
+  if (!word) return undefined;
+  if (spec.kind === 'drag') {
+    const button = spec.button && BUTTON_WORDS[spec.button];
+    return button ? `${button}-${word}` : word;
+  }
+  if ((spec.kind === 'wheel' || spec.kind === 'pinch') && spec.direction && spec.direction !== '*') return `${word} ${spec.direction}`;
+  return word;
+}
+
 const MOD_ORDER: readonly ModifierKey[] = ['mod', 'ctrl', 'meta', 'alt', 'shift'];
 
 /** `spec`'s held modifiers, named as `platform`'s keyboard prints them. */
@@ -58,7 +72,7 @@ function gestureWords(spec: GestureSpec, platform: Platform): string | undefined
     const words = chip ? formatShortcut(chip, { platform }) : keyWords(spec, platform);
     return words ? `Hold ${words}` : undefined;
   }
-  const word = GESTURE_WORDS[spec.kind];
+  const word = kindWord(spec);
   if (!word) return undefined;
   const text = [...modWords(spec, platform), word].join('-');
   return text[0]!.toUpperCase() + text.slice(1);
