@@ -1,0 +1,275 @@
+{
+ "run": 150,
+ "area": "theme.engine",
+ "commit": "d89cd560b2aa6d42080a8fb798f50c77bb40d226",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-12-02T19:52:07.143Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d89cd560b2aa6d42080a8fb798f50c77bb40d226",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/axisIssues.ts",
+      "packages/theme/src/engine/emit/css.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/emit/css.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/emit/css.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/emit/css.ts",
+      "packages/theme/README.md"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/derive.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/merge.ts",
+      "packages/theme/src/engine/derive.ts",
+      "packages/theme/src/chainTokens.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/bake.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/color/hueSearch.ts",
+      "packages/theme/src/engine/color/paletteStats.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/deps.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/emit/dtcg.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/emit/tokens.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/references.ts",
+      "packages/theme/src/engine/types.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/steps.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour: a second axis carrying a color scheme made emitCss throw instead of derive reporting it — fixed e39c825758 (`derive` now reports it as `invalid` at `axes`, and `defineTheme` and `fromDtcg` refuse it counting inherited axes; `emitCss` uses the same helper)",
+     "sha": "e39c825758"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: a `var()` with a fallback or inner spaces was missed when deciding what a theme redeclares — fixed 9cd9bac3e7 (`css.ts` now uses `deps.ts`'s `VAR_REF`)",
+     "sha": "9cd9bac3e7"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour: an element stamping one axis reset tokens that vary on another axis to that axis's default — fixed 1f085331cd (under the 2026-11-30 ruling; details below)",
+     "sha": "1f085331cd"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: an element stamping an axis inside a non-default theme showed the default theme's values — fixed 1f085331cd (same change as D4)",
+     "sha": "1f085331cd"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: a ramp's bad `steps` was not reported while another parameter failed to settle — fixed 68bb77f995",
+     "sha": "68bb77f995"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] scour: derive at an axis value only a child adds reported inherited `by` entries as missing — fixed e48856a61d (the chain fold gives each inherited `by` a branch for the new values, copied from its own default branch, as `tokenAt` already did; the ruling is recorded in `docs/unruled.md`)",
+     "sha": "e48856a61d"
+    },
+    {
+     "id": "D15",
+     "verdict": "not a defect",
+     "line": "[D15] scour: bake gives zero tokens when an axis has no values — not a defect (`docs/unruled.md` 2026-11-11 rules \"An axis with no values enumerates no selections, so it bakes nothing\", and `axisIssues.shrunk.test.ts` holds it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] scour: the hue-gap gate measured a gray anchor at its noise hue — fixed 45bf0348bd (a color below 0.01 chroma takes no part in the gap gate, the seed rings, `minHueGap`, or `hueFloorShare`; the gray read as about 89.9° when I measured it)",
+     "sha": "45bf0348bd"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] scour: `axisDependencies` read `var()` and `{name}` inside descriptions as references — fixed a68a54258d (with test fix 8f1b1ebe70)",
+     "sha": "a68a54258d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: a DTCG alias pointed into the type group of the target's first branch — fixed 27ef4ba988 (with type fix 66df65a719; a token that doesn't vary by mode is now written per mode when its target's type group differs between modes)",
+     "sha": "27ef4ba988"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] scour: `generateTokens` threw on a reference cycle or dangling reference — fixed e898127176 (the root-count part had already been fixed; a parent that doesn't exist and `extends` cycles already came back as problems)",
+     "sha": "e898127176"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: an untyped semantic or component was reported as `untyped-pin` — fixed 1f997bb5f4 (new `{ kind: 'untyped', token, layer }` issue, with a `minor` changeset because it is new API; the theme editor's `describeIssue` and `issuesAt` handle it)",
+     "sha": "1f997bb5f4"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: a contrast rule on an empty ramp reported `contrast-unmet` with `picked: undefined` — fixed aa3b3581f9 (it is now one `ramp \"r\" has no steps` issue; an empty ramp itself stays clean, as `generate.shrunk.test.ts` requires, so the guard is in the contrast rule rather than `stepsProblem`)",
+     "sha": "aa3b3581f9"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour150-theme.engine-b1",
+   "verify": {
+    "ok": true,
+    "files": 46,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1863,
+     "total": 1863
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 8.142576800000004,
+   "minutes": 51.012816666666666
+  },
+  {
+   "n": 2,
+   "on": "b9f53995a56e143e4a6dfd39d432a7e8a1984909",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/entries.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/entries.ts",
+      "packages/theme/src/engine/ramps.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/engine/semantics.ts",
+      "packages/theme/src/engine/entries.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] lightness ramp's `lightness` and `curve` were never range-checked (scour): fixed 3c0bb83258",
+     "sha": "3c0bb83258"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a categorical ramp with more anchors than steps lost its whole hue search (scour): fixed 2d51269dc2",
+     "sha": "2d51269dc2"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] semantic contrast rules and checks refused `#rgb` and 8-digit hex colors (scour): fixed b68d71515c. A translucent hex (alpha below `ff`) is still refused, since its contrast depends on what lies under it. Ramp anchors and the categorical `surface` gate had the same narrow hex check and now share the fix. Anchors come out lowercase `#rrggbb`. The error message is now \"expected an opaque hex color\".",
+     "sha": "b68d71515c"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour150-theme.engine-b2",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1824,
+     "total": 1824
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.2418991999999998,
+   "minutes": 14.9973
+  }
+ ]
+}
