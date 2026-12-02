@@ -1,0 +1,299 @@
+{
+ "run": 142,
+ "area": "storage",
+ "commit": "ad23177d4cea1dd27861c56233b74b0e4dfe7cf8",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-12-02T13:49:24.562Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ad23177d4cea1dd27861c56233b74b0e4dfe7cf8",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/cloneEqual.ts",
+      "packages/storage/src/remote.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/cloneEqual.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/storage/src/cloneEqual.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts",
+      "packages/storage/src/writeQueue.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts",
+      "packages/storage/src/records.ts",
+      "packages/storage/src/types.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/writeQueue.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/storage/src/defaultStorage.ts",
+      "packages/storage/src/indexedDb.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/indexedDb.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/urlHashAdapter.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/urlHashAdapter.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/fileIO.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/memory.ts",
+      "packages/storage/src/firstRead.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] cloneEqual calls a Blob, File, boxed primitive or Error unequal to its clone (scour): fixed b3a17fc855. A class instance now also compares equal to the plain object its clone reads back as.",
+     "sha": "b3a17fc855"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] cloneEqual overflows the stack on cyclic records (scour): fixed b3a17fc855",
+     "sha": "b3a17fc855"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] listEqual skips holes, so a sparse held array equals a filled read (scour): fixed b3a17fc855. A hole reads as `undefined`, as the 2026-11-10 `deepEqual` ruling says.",
+     "sha": "b3a17fc855"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] a first read landing on a seeded cache reports unchanged records as remote changes (scour): fixed f15a78bfd0",
+     "sha": "f15a78bfd0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a closed cache still reports writable, and its flush sends after close (scour): fixed 8c605a92c6. `writable` is now false once closed. `flush()` still sends after `close()`, because `docs/unruled.md` keeps that as a possible retry path.",
+     "sha": "8c605a92c6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] a stopped cache keeps its leave listeners until closed (scour): fixed 06d32f6102. That commit's changeset title was shortened later, inside commit 6c533e69b7.",
+     "sha": "06d32f6102"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] a late cross-tab change overwrites this cache's own later write (scour): fixed 38d6090c89. Adapters carry no versions, so a change heard for a record this cache has written is now read back from storage before it is taken. That stands in for the 2026-11-30 ruling's \"compare versions\", and the call is recorded in `docs/unruled.md`.",
+     "sha": "38d6090c89"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] the remote taker's per-name counter is never pruned (scour): fixed 379c93ecf3. The test checks a new internal count, `Remote.tracked()`, which is not exported from the package.",
+     "sha": "379c93ecf3"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] read-back compared by structured-clone equality on JSON substrates (scour): fixed 326dad818f. This adds an optional `StorageAdapter.sameStored`, so the changeset is `minor` and tagged `api`.",
+     "sha": "326dad818f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] a leave-flush queued behind an in-flight batch does not leave in the current tick (scour): fixed 524523d992. The flush on `pagehide` now sends beside the batch already on its way. It relies on the substrate applying writes in the order they were made, which is my call, recorded in `docs/unruled.md`. The retry backoff moved into its own helper to stay under the size cap.",
+     "sha": "524523d992"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] defaultStorage hangs forever when the IndexedDB open is blocked (scour): fixed 46433db8f6. `fallbackStorage` takes a new `waitMs` argument (default 5000) and falls back once it passes. That is my call, recorded in `docs/unruled.md`, and the changeset is `minor` and tagged `api`.",
+     "sha": "46433db8f6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] IndexedDB announces the caller's object rather than the stored snapshot (scour): fixed 6c533e69b7. The value is now cloned when `set` is called, so a clone error rejects before anything is written.",
+     "sha": "6c533e69b7"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] deleting the last URL-hash record leaves `#e30=` in the link (scour): fixed 79be149aab",
+     "sha": "79be149aab"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] a URL-hash cache drops every record when the fragment changes to an anchor (scour): fixed 5deb6177a1",
+     "sha": "5deb6177a1"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] pickFile never settles when the picker does not open (scour): fixed c09ef1f602. With `navigator.userActivation.isActive` false it resolves null at once with a warning. That is my call, recorded in `docs/unruled.md`.",
+     "sha": "c09ef1f602"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a memory-adapter change notified during the first-read handoff is lost (scour): fixed 2c8de7589a",
+     "sha": "2c8de7589a"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour142-storage-b1",
+   "verify": {
+    "ok": true,
+    "files": 38,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1225,
+     "total": 1225
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 5.249567799999998,
+   "minutes": 39.45863333333333
+  },
+  {
+   "n": 2,
+   "on": "e2706e70e098d8f9876f8b91dbeda43271eeca23",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/onLeave.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/webStorage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] onLeave shares the caller's fn as the pagehide listener, so the first stop silences both registrations (scour): fixed af2e93587d",
+     "sha": "af2e93587d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] another tab's clear() doesn't report keys written with `writeLocal(key, v, localStorage)` (scour): fixed c62d9bc948. Only the `writeLocal` path is fixed. A bare `localStorage.setItem` from this tab still goes unreported: it fires no event and bypasses the adapter, so the adapter can't see it.",
+     "sha": "c62d9bc948"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour142-storage-b2",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1222,
+     "total": 1222
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5003052,
+   "minutes": 7.56355
+  }
+ ]
+}
