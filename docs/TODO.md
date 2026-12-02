@@ -547,13 +547,6 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
   (2026-11-30). Closes when the HUD list takes `cuts` and draws, drags and keys them from the same model.
 
-- **(P3) [human] Should a HUD widget that claims only some gestures hide the widgets beneath it?** (2026-12-02)
-  `widgetAt` (`packages/hud/src/attach.ts`) returns the topmost widget hit, and the layer reports its claimed kinds as
-  the point's one affordance, so a gesture it declines goes to the scene rather than to a HUD widget beneath that
-  claims it (scour hud_1 D1). Passing it down means the layer hit naming the topmost widget per gesture kind, which
-  changes the public `HudHitPayload`, and deciding which widget hover and the cursor follow. Closes when a press a
-  widget declines reaches the claiming widget beneath, with a test, or the current behavior is ruled right.
-
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing
