@@ -61,11 +61,21 @@ describe('shared field layout', () => {
   });
 
   it('keeps the label at its own width beside the frame, and wraps the slots below', () => {
-    // (0,3,0), so Field's own `.row .label { flex: 1 }` cannot win on source order.
-    expect(css).toMatch(/\.control\.row \.label\s*\{[^}]*flex:\s*0 0 auto/);
     expect(css).toMatch(/\.control\.row\s*\{[^}]*flex-wrap:\s*wrap/);
-    expect(css).toMatch(/\.control\.row \.below\s*\{[^}]*flex-basis:\s*100%/);
-    expect(css).toMatch(/\.control\.row:not\(\.fit\) \.frame\s*\{[^}]*flex:\s*1 1 0/);
+    expect(css).toMatch(/\.control\.row > \.below\s*\{[^}]*flex-basis:\s*100%/);
+    expect(css).toMatch(/\.control\.row:not\(\.fit\) > \.frame\s*\{[^}]*flex:\s*1 1 0/);
+  });
+
+  it("lays out only a row field's own slots, not those of a control nested in it", () => {
+    expect(css).not.toMatch(/\.row \.(label|below|frame)\b/);
+    expect(css).toMatch(/\.row > \.label\s*\{[^}]*flex:\s*0 1 auto/);
+    expect(css).toMatch(/\.row\.footed > \.below\s*\{[^}]*flex-basis:\s*100%/);
+  });
+
+  it('lets a row label wrap, and a filling control take the rest without wrapping under it', () => {
+    expect(css).toMatch(/\.row > \.label\s*\{[^}]*flex:\s*0 1 auto/);
+    expect(css).toMatch(/\.row:has\(> \.control:not\(\.fit\)\) > \.label,\s*\.control\.row:not\(\.fit\) > \.label\s*\{[^}]*max-width:\s*50%/);
+    expect(css).toMatch(/\.row > \.control:not\(\.fit\)\s*\{[^}]*flex:\s*1 1 0/);
   });
 });
 
