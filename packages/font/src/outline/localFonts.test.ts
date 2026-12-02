@@ -194,6 +194,10 @@ describe('enableLocalFontOutlines', () => {
     registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');
     expect(await enableLocalFontOutlines()).toMatchObject({ faces: 1, kept: 1 });
     expect(outlineCssSource('Inter', 400, 'normal')).toMatchObject({ url: 'url("https://example.com/inter.ttf")' });
+    // Every installed face kept, and the family has outlines, so it is still listed.
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular')]));
+    expect(await enableLocalFontOutlines()).toEqual({ families: ['Inter'], faces: 0, kept: 1 });
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular'), fontData('Inter', 'Bold')]));
     // A face the last call registered is its own to replace.
     expect(await enableLocalFontOutlines()).toMatchObject({ faces: 1, kept: 1 });
     expect(await enableLocalFontOutlines({ replace: true })).toMatchObject({ faces: 2, kept: 0 });

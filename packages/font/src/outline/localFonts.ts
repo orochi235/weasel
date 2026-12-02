@@ -196,6 +196,7 @@ export async function enableLocalFontOutlines(
   for (const { font } of chosen.values()) {
     const variant = parseFontStyle(font.style);
     const existing = outlineCssSource(font.family, variant.weight, variant.style)?.registration;
+    families.add(font.family);
     if (existing && !registeredHere.has(existing) && !opts.replace) {
       kept++;
       continue;
@@ -209,7 +210,6 @@ export async function enableLocalFontOutlines(
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
     registeredHere.add(outlineCssSource(font.family, variant.weight, variant.style)!.registration);
-    families.add(font.family);
   }
   return {
     families: [...families].sort((a, b) => a.localeCompare(b)),
