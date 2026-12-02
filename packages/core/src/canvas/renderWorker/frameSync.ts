@@ -6,6 +6,7 @@ import type { FrameWriter, FrameMessage } from './frameWriter';
 import type { AnimationOp, FrameTime, ToWorker } from './protocol';
 import type { Requests } from './requests';
 import { foldAnimationOp } from './foldAnimationOp';
+import { cloneablePart } from './cloneable';
 
 export interface FrameSync {
   /** Send the next frame, at `at`, or mark one owed while one is in flight. */
@@ -40,16 +41,29 @@ export function createFrameSync(hooks: {
     if (!ok) frames.lost();
     if (owed || !ok) { owed = false; due(); }
   };
+  const ask = (msg: FrameMessage) => { acks.ask((id) => post({ ...msg, id }), landed); };
   const send = (msg: FrameMessage) => {
     try {
-      acks.ask((id) => post({ ...msg, id }), landed);
+      try {
+        ask(msg);
+      } catch (e) {
+        // By name: the DOMException class differs between realms.
+        if ((e as { name?: unknown } | null)?.name !== 'DataCloneError') throw e;
+        // The page's own values (a function in a node's data, say) stay on the page; the rest
+        // of the frame goes.
+        const dropped: string[] = [];
+        const kept = cloneablePart(msg, dropped) as FrameMessage;
+        for (const path of dropped) warn('a frame value the render worker cannot receive was left out:', path);
+        ask(kept);
+      }
     } catch (e) {
-      // Something in the frame cannot be cloned. Nothing of it arrived, so the next frame
-      // carries everything, and the animator calls go with it.
+      // Nothing of the frame arrived, so the next carries everything, and the animator calls go
+      // with it.
       frames.lost();
       if (msg.animations) ops.unshift(...msg.animations);
       if (msg.resumed) resumed = true;
       warn('a frame could not be sent:', e);
+      due();
       return;
     }
     inFlight = true;
