@@ -2,6 +2,6 @@
 '@weasel-js/path-tools': patch
 ---
 
-Snip, Reach, and the other stroke-click tools keep one tool across renders when `radiusPx` is an inline function, still reading its latest value on every click.
+Stroke-click tools such as Snip and Reach keep one tool across renders when `radiusPx` is an inline function.
 
 <!-- entry: perf -->
