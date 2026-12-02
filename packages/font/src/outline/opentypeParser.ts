@@ -152,9 +152,11 @@ interface EmbedTables {
   os2?: { version?: number; fsType?: number; sCapHeight?: number };
   head?: { xMin: number; yMin: number; xMax: number; yMax: number };
   post?: { italicAngle?: number };
-  glyf?: unknown;
-  cff?: unknown;
 }
+
+/** opentype.js draws a font's `glyf` outlines when it has a `glyf` and `loca` pair, and its `CFF `, else its `CFF2`,
+ *  otherwise, whatever its signature says. */
+const hasTrueTypeOutlines = (sfnt: ArrayBuffer): boolean => tableOf(sfnt, 'glyf') !== null && tableOf(sfnt, 'loca') !== null;
 
 /** TrueType (`00 01 00 00`, `true`) or CFF (`OTTO`). */
 function isSfnt(bytes: ArrayBuffer): boolean {
@@ -191,7 +193,7 @@ function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent
     sfnt,
     postScriptName: postScriptNameOf(sfnt) ?? '',
     unitsPerEm: font.unitsPerEm,
-    outlines: t.cff && !t.glyf ? 'cff' : 'truetype',
+    outlines: hasTrueTypeOutlines(sfnt) ? 'truetype' : 'cff',
     embeddable: outlinesEmbeddable(t.os2),
     glyphIndexOf(cp) {
       return font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
@@ -252,11 +254,8 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
           + `(${defaultName === null ? 'which names none' : `"${defaultName}"`}), and the outline parser draws only that one`);
       }
     }
-    // opentype.js reads `CFF `, else `CFF2`, whenever the font lacks a glyf and loca pair, whatever its signature
-    // says, and reads either by the version its header names.
-    const cff = tableOf(single, 'glyf') && tableOf(single, 'loca')
-      ? null
-      : tableOf(single, 'CFF ') ?? tableOf(single, 'CFF2');
+    // opentype.js reads a `CFF ` or `CFF2` table by the version its header names.
+    const cff = hasTrueTypeOutlines(single) ? null : tableOf(single, 'CFF ') ?? tableOf(single, 'CFF2');
     if (cff) checkCff(cff);
     const cmap = tableOf(single, 'cmap');
     if (cmap) checkCmap(cmap);
