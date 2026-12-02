@@ -122,6 +122,7 @@ function holdWhere(
   let origin = clock.origin;
   let loop = clock.loop;
   let set = clock.elapsed;
+  let pass = clock.pass;
 
   const release = (): void => {
     released = true;
@@ -140,6 +141,7 @@ function holdWhere(
     origin = clock.origin;
     loop = clock.loop;
     set = clock.elapsed;
+    pass = clock.pass;
   };
 
   if (!clock.seekable) {
@@ -151,7 +153,7 @@ function holdWhere(
       if (busy || released) return;
       if (clock.rate !== 0 || clock.ramping) release();
       else if (clock.duration !== duration || clock.origin !== origin || clock.loop !== loop) place();
-      else if (clock.elapsed !== set) release();
+      else if (clock.elapsed !== set || clock.pass !== pass) release();
     });
   }
 

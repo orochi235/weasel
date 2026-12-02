@@ -271,3 +271,15 @@ describe('shownInPass far out', () => {
     expect(shownInPass({ origin: 0.5, elapsed: 1e17, duration: 1000, pass: 1e14 })).toBe(0.5);
   });
 });
+
+describe('a hold and a seek across its pass line', () => {
+  it('lets go when someone else moves the clock to the other side of the line it holds', () => {
+    const h = createClock({ duration: 1000, loop: true });
+    const hold = holdAt(h, 1000);
+    expect([h.clock.pass, h.clock.phase]).toEqual([0, 1]);
+    h.clock.seek(1000, 'start');
+    h.clock.duration = 2000;
+    expect(h.clock.elapsed).toBe(2000);
+    expect(hold.pending()).toBeNull();
+  });
+});
