@@ -1,0 +1,180 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "aaeedcd6298193616b516f6fe5499414767f71ae",
+    "dirty": true
+  },
+  "timestamp": "2026-12-02T21:35:59.189Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.13.1",
+    "loadavg": [
+      3.82,
+      3,
+      2.93
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/animator-arcs.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/animator-arcs.bench.ts > a spring handed to the compositor, started and canceled > start",
+      "params": {
+        "file": "tests/perf/bench/animator-arcs.bench.ts",
+        "group": "a spring handed to the compositor, started and canceled",
+        "name": "start"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.01887499999997999,
+          "unit": "ms",
+          "stat": "median of 46264 samples"
+        },
+        "min": {
+          "value": 0.016708999999991647,
+          "unit": "ms",
+          "stat": "min of 46264 samples"
+        },
+        "mean": {
+          "value": 0.021615153575133765,
+          "unit": "ms",
+          "stat": "mean of 46264 samples"
+        },
+        "rme": {
+          "value": 1.2190131455048068,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/animator-arcs.bench.ts > 100 springing four-axis targets, a frame read > one rotation",
+      "params": {
+        "file": "tests/perf/bench/animator-arcs.bench.ts",
+        "group": "100 springing four-axis targets, a frame read",
+        "name": "one rotation"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.009292000000186817,
+          "unit": "ms",
+          "stat": "median of 105576 samples"
+        },
+        "min": {
+          "value": 0.008915999999771884,
+          "unit": "ms",
+          "stat": "min of 105576 samples"
+        },
+        "mean": {
+          "value": 0.009471854957565824,
+          "unit": "ms",
+          "stat": "mean of 105576 samples"
+        },
+        "rme": {
+          "value": 0.11938599210342912,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/animator-arcs.bench.ts > 100 springing four-axis targets, a frame read > plain axes",
+      "params": {
+        "file": "tests/perf/bench/animator-arcs.bench.ts",
+        "group": "100 springing four-axis targets, a frame read",
+        "name": "plain axes"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.009415999999873748,
+          "unit": "ms",
+          "stat": "median of 104099 samples"
+        },
+        "min": {
+          "value": 0.008957999999893218,
+          "unit": "ms",
+          "stat": "min of 104099 samples"
+        },
+        "mean": {
+          "value": 0.009606303662859136,
+          "unit": "ms",
+          "stat": "mean of 104099 samples"
+        },
+        "rme": {
+          "value": 0.12829412247181463,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/animator-arcs.bench.ts > 1000 springing four-axis targets, a frame read > plain axes",
+      "params": {
+        "file": "tests/perf/bench/animator-arcs.bench.ts",
+        "group": "1000 springing four-axis targets, a frame read",
+        "name": "plain axes"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.07762500000080763,
+          "unit": "ms",
+          "stat": "median of 12632 samples"
+        },
+        "min": {
+          "value": 0.0742499999996653,
+          "unit": "ms",
+          "stat": "min of 12632 samples"
+        },
+        "mean": {
+          "value": 0.07916815595313527,
+          "unit": "ms",
+          "stat": "mean of 12632 samples"
+        },
+        "rme": {
+          "value": 0.15694254607537148,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/animator-arcs.bench.ts > 1000 springing four-axis targets, a frame read > one rotation",
+      "params": {
+        "file": "tests/perf/bench/animator-arcs.bench.ts",
+        "group": "1000 springing four-axis targets, a frame read",
+        "name": "one rotation"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.0810830000000351,
+          "unit": "ms",
+          "stat": "median of 12130 samples"
+        },
+        "min": {
+          "value": 0.07933400000001711,
+          "unit": "ms",
+          "stat": "min of 12130 samples"
+        },
+        "mean": {
+          "value": 0.08244652333058587,
+          "unit": "ms",
+          "stat": "mean of 12130 samples"
+        },
+        "rme": {
+          "value": 0.3152735008914097,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}
