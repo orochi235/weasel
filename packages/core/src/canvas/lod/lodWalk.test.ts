@@ -19,4 +19,21 @@ describe('createLodWalk', () => {
     expect(walk.pick(group, pose(10), view(1))?.rung).toBe('dot');
     expect(walk.pick(group, pose(100), view(1))?.rung).toBe('full');
   });
+
+  it('holds a rung named twice in a node lod through its hysteresis band', () => {
+    const state = createLodState();
+    const node: LadderNode = {
+      id: 'n',
+      lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 10 }, { as: 'box', fromPx: 100 }],
+    };
+    const frame = (size: number) => {
+      const walk = createLodWalk<LadderNode, unknown>({ dpr: 1, state });
+      const pick = walk.pick(node, pose(size), view(1));
+      walk.end();
+      return pick;
+    };
+    expect(frame(200)?.rung).toBe('box');
+    // 90 px is within the band below the top rung's 100, so it stays on the top `box`.
+    expect(frame(90)?.rung).toBe('box');
+  });
 });

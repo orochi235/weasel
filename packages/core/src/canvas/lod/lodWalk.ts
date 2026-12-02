@@ -89,6 +89,12 @@ export function poseSizeOf(pose: unknown): number {
   return Infinity;
 }
 
+/** Where `before` sits in `picks`: by identity, which tells apart two rungs of one name, else by name. */
+function prevIndexIn(picks: readonly LodPick[], before: LodPick): number {
+  const i = picks.indexOf(before);
+  return i >= 0 ? i : picks.findIndex((p) => p.rung === before.rung);
+}
+
 const ladderIn = createPart((order: ReturnType<typeof evaluationOrder>) => order.some((r) => r.entry.ladder !== undefined));
 
 /** Whether any painter `shapes` resolves declares a ladder, memoized on its evaluation order. */
@@ -130,7 +136,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       if (view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : poseSizeOf(pose);
       const before = rec?.prev(node.id);
-      const prev = before === undefined ? -1 : r.picks.findIndex((p) => p.rung === before.rung);
+      const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       const i = Number.isNaN(world) ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
       const pick = r.picks[i]!;
       rec?.record(node.id, pick);
