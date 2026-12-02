@@ -63,6 +63,16 @@ describe('unringed', () => {
   });
 });
 
+describe('unringed at its cap', () => {
+  it('throws when Tab finds a stop past max, and not when the walk ends at it', async () => {
+    const stops = [button('a', true), button('b', true), button('c', true)];
+    host.append(...stops);
+    const order = () => [document.querySelector('button') as HTMLElement, ...stops];
+    await expect(unringed(host, keyboard(order), 2)).rejects.toThrow('more than 2 stops');
+    expect(await unringed(host, keyboard(order), 3)).toEqual([]);
+  });
+});
+
 describe('finishing', () => {
   const animation = (playState: AnimationPlayState, timeline: AnimationTimeline | null = document.timeline) =>
     ({

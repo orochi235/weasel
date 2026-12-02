@@ -57,7 +57,7 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       return out;
     },
     hitTest: (wx, wy, _data, view): LayerHit<MeasureHit> | null => {
-      const hit = measureHitAt(scene, ms, { x: wx, y: wy }, pxReach(MEASURE_HIT_PX, view.scale));
+      const hit = measureHitAt(scene, ms, { x: wx, y: wy }, pxReach(MEASURE_HIT_PX, view.scale), ms.picked.get());
       if (!hit) return null;
       const onPickedEnd = hit.part !== 'line' && hit.id === ms.picked.get();
       if (ms.measuring.get() && !onPickedEnd) return null;

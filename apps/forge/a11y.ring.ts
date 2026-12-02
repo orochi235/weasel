@@ -54,6 +54,7 @@ async function shotOf(el: Element, browser: Browser): Promise<string> {
 /**
  * Tabs through `host` from just before it, as a keyboard does, and returns each element Tab reached that is drawn
  * the same focused as not: the same styles on it, its parent and its first child, and failing that the same pixels.
+ * Throws when Tab is still finding new stops after `max` of them, since the stops past the cap would go unchecked.
  */
 export async function unringed(host: HTMLElement, browser: Browser, max = 40): Promise<string[]> {
   // An autofocused field is read unfocused too.
@@ -72,10 +73,11 @@ export async function unringed(host: HTMLElement, browser: Browser, max = 40): P
   const reached = new Set<Element>();
   try {
     start.focus();
-    for (let i = 0; i < max; i++) {
+    for (;;) {
       await browser.userEvent.keyboard('{Tab}');
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body || el === start || reached.has(el)) break;
+      if (reached.size === max) throw new Error(`unringed: Tab reached more than ${max} stops; the rest go unchecked unless max is raised`);
       reached.add(el);
       // A stop in a portal sits between the host's own; the host's stops after it are still judged.
       if (!host.contains(el)) continue;
