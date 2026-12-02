@@ -17,7 +17,7 @@ import { Popover } from '../Popover';
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import { Caret } from '../Caret';
-import { FitSizer, withIcon } from '../Select/optionLabels';
+import { FitSizer, optionCells } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ListOption } from '../listOption';
@@ -300,10 +300,10 @@ export function ComboBoxItem({ className, disabled, icon, description, disabledR
     >
       {note ? (
         <span className={listbox.optionBody}>
-          <span>{withIcon(icon, <Text slot="label">{children}</Text>)}</span>
+          <span className={listbox.optionLine}>{optionCells(icon, <Text slot="label">{children}</Text>)}</span>
           <Text slot="description" className={listbox.note}>{note}</Text>
         </span>
-      ) : withIcon(icon, children)}
+      ) : <span className={listbox.optionLine}>{optionCells(icon, children)}</span>}
     </RACListBoxItem>
   );
 }

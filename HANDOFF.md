@@ -14,8 +14,7 @@ Calls made without a ruling: the sweep option is named `refill`, and a sweep fil
 page, fixes and internal changes are unlisted behind a switch (`?verbose=1`), a `fix` that is also `api` or `perf` counts
 as a fix, and a release of only fixes keeps its row.
 
-- skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), linked by alpo on 53e2f67afe. In an end-aligned
-  dropdown the swatches do not line up with each other, since `Select` packs each option against its end.
+- skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), linked by alpo on 53e2f67afe.
 - `/forge`'s built page (`forge/index.html`) has not been built.
 - Trap: a fetch with `--to .` had left theme's whole `dist` in the repo root, and root `react.js` shadowed React in forge
   and on the fleet (`does not provide an export named 'isValidElement'`). Moved out, each identical to

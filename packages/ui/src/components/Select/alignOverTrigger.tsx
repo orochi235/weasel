@@ -3,6 +3,7 @@ import { LONG_PRESS_MS, pastDragThreshold } from '@weasel-js/gestures';
 import { useLocale } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
 import { blockFrame, realRect } from '../../overlays/blockFrame';
+import listbox from './listbox.module.css';
 import s from './Select.module.css';
 
 export type Nudge = { offset: number; crossOffset: number };
@@ -79,8 +80,10 @@ export function AlignOverTrigger({
     const style = getComputedStyle(trigger);
     const align = style.getPropertyValue('--wzl-select-align').trim();
     const rtlText = style.direction === 'rtl';
-    const centered = align === 'center';
-    const toRight = align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
+    // A list with icons sets every row from its start, so there the selected row's content lands on the value's.
+    const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
+    const centered = !tabled && align === 'center';
+    const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
     popover.dataset.align = centered ? 'center' : toRight !== rtlText ? 'end' : 'start';
 
     // Stated against each element's own box rather than measured as a gap to
@@ -93,6 +96,8 @@ export function AlignOverTrigger({
     const seat = trigger.getBoundingClientRect();
     const row = label.getBoundingClientRect();
     const shown = value.getBoundingClientRect();
+    const rowSpan = tabled ? leadRect(label) : row;
+    const shownSpan = tabled ? leadRect(value) : shown;
     // Measured in client px, applied in the px of the box the list is drawn in,
     // which a `transform: scale()` or `zoom` above it makes differ.
     const { scaleX, scaleY } = blockFrame(popover);
@@ -108,8 +113,8 @@ export function AlignOverTrigger({
     const next = {
       offset: Math.max(highest, Math.min(over, lowest)) / scaleY,
       crossOffset: ((centered
-        ? shown.left + shown.width / 2 - (row.left + row.width / 2 - box.left)
-        : toRight ? shown.right - (row.right - box.left) : shown.left - (row.left - box.left))
+        ? shownSpan.left + shownSpan.width / 2 - (rowSpan.left + rowSpan.width / 2 - box.left)
+        : toRight ? shownSpan.right - (rowSpan.right - box.left) : shownSpan.left - (rowSpan.left - box.left))
         - (direction === 'rtl' ? seat.right - box.width : seat.left)) / scaleX,
     };
     if (Math.abs(next.offset - applied.offset) < 0.5 && Math.abs(next.crossOffset - applied.crossOffset) < 0.5)
@@ -121,6 +126,11 @@ export function AlignOverTrigger({
   useKeepOpeningRelease(triggerRef, pressRef);
 
   return <span ref={markerRef} hidden />;
+}
+
+/** Where the first cell of `el` is drawn: its icon, or its label where it has none. */
+function leadRect(el: Element): DOMRect {
+  return (el.querySelector(`.${listbox.optionIcon}, .${listbox.optionText}`) ?? el).getBoundingClientRect();
 }
 
 /** The vertical span a list may fill: the visual viewport, as React Aria holds it to, within `frame` if given.
