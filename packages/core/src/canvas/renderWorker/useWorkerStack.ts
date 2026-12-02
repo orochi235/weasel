@@ -118,7 +118,9 @@ export function useWorkerStack(
   const runsRef = useLatest(runs);
   const frameRef = useLatest(frame);
   const [generation, setGeneration] = useState(0);
-  const [relay] = useState(() => createStatusRelay(() => [...clients.current.values()]));
+  const [relay] = useState(() => createStatusRelay(
+    () => [...clients.current.values()], () => runsRef.current.some((r) => r.by === 'worker'),
+  ));
 
   useLayoutEffect(() => {
     const current = surfaceRef.current;
