@@ -27,3 +27,15 @@ describe('createRequests', () => {
     expect(requests.size).toBe(1);
   });
 });
+
+describe('a settled callback that throws', () => {
+  it('still answers its promise, and a drain answers every other request', async () => {
+    const requests = createRequests<string>({ missing: () => 'missing', timeout: Infinity });
+    const first = requests.ask(() => {}, () => { throw new Error('boom'); });
+    const second = requests.ask(() => {});
+    expect(() => requests.drain()).toThrow('boom');
+    expect(requests.size).toBe(0);
+    await expect(first).resolves.toBe('missing');
+    await expect(second).resolves.toBe('missing');
+  });
+});

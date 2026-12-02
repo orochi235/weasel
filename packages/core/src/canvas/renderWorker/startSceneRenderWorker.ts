@@ -163,7 +163,11 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     unwatch();
     unwatch = watchInputs(inputs, due.emit, frames.overridesChanged);
   };
-  const lost = () => { frameAcks.drain(); snapshots.drain(); idReads.drain(); };
+  const lost = () => {
+    try { frameAcks.drain(); } finally {
+      try { snapshots.drain(); } finally { idReads.drain(); }
+    }
+  };
   const release = () => {
     stopped = true;
     unwatch();
