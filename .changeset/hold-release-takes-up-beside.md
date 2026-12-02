@@ -2,6 +2,6 @@
 '@weasel-js/animator': patch
 ---
 
-Releasing the last hold on a target whose setter throws as it commits still commits what a stopped animation left waiting beside the hold, so a later animation on the target no longer jumps by it.
+Releasing a target's last hold commits what a stopped animation left beside it, even when the setter throws on the release's own commit.
 
 <!-- entry: fix -->
