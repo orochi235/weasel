@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
@@ -37,7 +38,7 @@ describe('UnitField wheel', () => {
     field.focus();
     wheel(field, 3, WheelEvent.DOM_DELTA_LINE);
     wheel(field, 400);
-    expect(onChange.mock.calls).toEqual([[4], [4]]);
+    expect(onChange.mock.calls).toEqual([[4], [3]]);
   });
 
   it('drops a partial swipe that turns back', () => {
@@ -71,5 +72,20 @@ describe('UnitField wheel', () => {
     expect(onChange).toHaveBeenCalledWith(6);
     unmount();
     host.remove();
+  });
+
+  // A free-spinning wheel sends several notches before the field renders the first step.
+  it('steps each notch that arrives before the field renders the last', () => {
+    function Host() {
+      const [value, setValue] = useState(5);
+      return <UnitField value={value} onChange={setValue} aria-label="Width" />;
+    }
+    render(<Host />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    act(() => {
+      for (let i = 0; i < 3; i++) field.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    });
+    expect(field).toHaveValue('8');
   });
 });

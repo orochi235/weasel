@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type RefObject, useRef, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
 import { canSpin, clampToBounds, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
 import { useIdleSettle } from '../../useIdleSettle';
@@ -58,11 +58,17 @@ export function useUnitTyping({ value, read, bounds, disabled, settleWhenIdle, c
     if (n !== began) onChange(n);
   }, settleWhenIdle);
 
-  const from = (): number => stepStart(draft === null ? value : read(draft), value, bounds.endless);
+  // The last step sent, until a render brings `value` up to it: notches arriving before then step on from it.
+  const stepped = useRef<number | null>(null);
+  useEffect(() => {
+    stepped.current = null;
+  });
+  const from = (): number => stepStart(draft === null ? stepped.current ?? value : read(draft), value, bounds.endless);
   const spin = (key: string): boolean => {
     const next = disabled ? null : spinKey(key, from(), bounds);
     if (next === null) return false;
-    const began = typing.current?.from ?? value;
+    const began = typing.current?.from ?? stepped.current ?? value;
+    stepped.current = next;
     idle.stop();
     setDraft(null);
     typing.current = null;
