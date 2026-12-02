@@ -21,6 +21,7 @@ import {
 import { workerAnimator, type WorkerAnimator } from './workerAnimator';
 import { answerImage } from './workerImages';
 import type { Rect } from '@weasel-js/geom';
+import type { LodOptions } from '../lod/lodWalk';
 
 /** What the worker's animator follows of a page clock: a `ClockHandle` from `@weasel-js/clock`. */
 export interface FollowedClock {
@@ -39,6 +40,8 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   dpr?: number;
   /** Skip what cannot reach the view, as `<SceneViewCanvas cull>`. */
   cull?: boolean;
+  /** Level of detail for the scene's groups, as a `<SceneCanvas>` scene slot's `lod`. */
+  lod?: LodOptions;
   /** A per-node alpha multiplier, as `<SceneViewCanvas alphaFor>`. Called on the page for every
    *  node each frame; only the alphas that changed cross. */
   alphaFor?: (id: string) => number;
@@ -127,6 +130,14 @@ function onceEach(): (what: string, detail: unknown) => void {
   };
 }
 
+/** Canvases whose control has gone to a worker, which no other worker can take. */
+const HANDED_OVER = new WeakSet<HTMLCanvasElement>();
+
+/** Whether `canvas` was handed to a worker, even by a start that then threw. */
+export function wasHandedOver(canvas: HTMLCanvasElement): boolean {
+  return HANDED_OVER.has(canvas);
+}
+
 /** Start painting `inputs.scene` into `canvas` from `worker`, a worker whose module calls
  *  `serveSceneRender`. The canvas is the worker's from here on: the page can no longer open a
  *  context on it or set its size attributes.
@@ -163,7 +174,11 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     unwatch();
     unwatch = watchInputs(inputs, due.emit, frames.overridesChanged);
   };
-  const lost = () => { frameAcks.drain(); snapshots.drain(); idReads.drain(); };
+  const lost = () => {
+    try { frameAcks.drain(); } finally {
+      try { snapshots.drain(); } finally { idReads.drain(); }
+    }
+  };
   const release = () => {
     stopped = true;
     unwatch();
@@ -185,7 +200,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     if (msg.type === 'drawn') {
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
-      if (msg.lost) frames.lost();
+      if (msg.lost && frameAcks.waits(msg.id)) frames.lost();
       frameAcks.settle(msg.id, true);
     }
     else if (msg.type === 'dirty') due.emit();
@@ -197,6 +212,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   try {
     const dpr = resolveDpr(initial.dpr);
     const offscreen = canvas.transferControlToOffscreen();
+    HANDED_OVER.add(canvas);
     post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr }, [offscreen]);
     watch();
   } catch (e) {

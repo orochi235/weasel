@@ -1,7 +1,9 @@
 /**
  * The page's hold on a render worker's animator. Each call is queued and goes with the next
  * frame, after the scene changes that frame carries, so a program plays on the scene the page
- * showed when it asked.
+ * showed when it asked. While no frame goes (the canvas hidden), a call that settles what an
+ * earlier one would have replaces it, and a run cancelled before it was sent never starts; every
+ * other `play` waits, and they start together with the next frame.
  */
 import type { AnimationOp } from './protocol';
 

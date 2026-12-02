@@ -42,6 +42,32 @@ function host(animations: Record<string, WorkerAnimation> = {}, shaders?: readon
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('hostSceneRender', () => {
+  it("paints with the level of detail the page's frame names, and stops when it clears it", () => {
+    const render = vi.spyOn(WeaselRenderer.prototype, 'render');
+    const { send } = host();
+    const scene = createScene<object, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: [
+        { id: asNodeId('g'), kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 4, height: 4 }, data: {} },
+        { id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: { x: 0, y: 0, width: 2, height: 2 }, data: {} },
+        { id: asNodeId('b'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: { x: 2, y: 2, width: 2, height: 2 }, data: {} },
+      ],
+    });
+    const writer = createFrameWriter();
+    let id = 0;
+    const paint = (lod?: { collapseBelowPx: number }) => {
+      send({
+        ...writer.write({ scene: scene as unknown as Scene<unknown, string, unknown>, view: VIEW, width: 20, height: 20, dpr: 1, ...(lod ? { lod } : {}) }),
+        id: ++id, at: { time: 0 },
+      });
+      return render.mock.calls.at(-1)![0];
+    };
+    const full = paint();
+    const collapsed = paint({ collapseBelowPx: 24 });
+    expect(collapsed).not.toEqual(full);
+    expect(paint()).toEqual(full);
+  });
+
   it('paints a frame whose animator calls name a program nothing registered, and runs the calls after it', () => {
     const render = vi.spyOn(WeaselRenderer.prototype, 'render');
     const played = vi.fn();

@@ -36,7 +36,7 @@ export interface RenderWorkerOptions {
 export const DEFAULT_WORKER_TIMEOUT = 10_000;
 
 const STARTING: RenderWorkerStatus = Object.freeze({ state: 'starting' });
-const RUNNING: RenderWorkerStatus = Object.freeze({ state: 'running' });
+export const RUNNING: RenderWorkerStatus = Object.freeze({ state: 'running' });
 const DISPOSED: RenderWorkerStatus = Object.freeze({ state: 'disposed' });
 
 /** How several workers painting one canvas stand together: the first failure among them,

@@ -142,6 +142,16 @@ describe('startSceneRenderWorker, the worker animator', () => {
     void scene;
   });
 
+  it('folds the animator calls made while no frame went into what they come to', () => {
+    const { client, posted } = start();
+    for (let i = 0; i < 100; i++) {
+      client.animator.play('pulse').cancel();
+      client.animator.setTimeScale(i);
+    }
+    client.sync();
+    expect(frames(posted).at(-1)!.animations).toEqual([{ op: 'scaleAll', scale: 99 }]);
+  });
+
   it('posts an image answer the page has at once, and stops a pending one on dispose', () => {
     const { client, posted, answer } = start();
     vi.mocked(answerImage).mockImplementationOnce((req, reply) => {
@@ -181,7 +191,7 @@ describe('startSceneRenderWorker, the worker animator', () => {
     expect(due).not.toHaveBeenCalled();
   });
 
-  it('sends the whole frame again after one the worker could not be sent', () => {
+  it('leaves out of a frame each value the worker cannot receive, warning once for each, and sends the rest', () => {
     const { scene, client, posted, worker } = start();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const postMessage = worker.postMessage.bind(worker);
@@ -189,14 +199,34 @@ describe('startSceneRenderWorker, the worker animator', () => {
       structuredClone(m);
       postMessage(m);
     };
-    scene.update(asNodeId('a'), { data: { onTap: () => {} } });
+    scene.update(asNodeId('a'), { data: { fill: 'red', onTap: () => {} } });
     client.update({ extraCommands: [] });
     expect(client.sync()).toBe(true);
-    expect(frames(posted)).toHaveLength(0);
+    expect(frames(posted)).toHaveLength(1);
+    const [first] = frames(posted);
+    expect(first).toMatchObject({ scene: { reset: expect.anything() }, view: VIEW, extraCommands: [] });
+    expect(JSON.stringify(first!.scene)).toContain('"fill":"red"');
     expect(warn).toHaveBeenCalledTimes(1);
-    scene.update(asNodeId('a'), { data: {} });
+    expect(warn.mock.calls[0]![1]).toMatch(/onTap$/);
     client.sync();
-    expect(frames(posted)[0]).toMatchObject({ scene: { reset: expect.anything() }, view: VIEW, extraCommands: [] });
+    expect(frames(posted)).toHaveLength(1);
+    worker.postMessage = postMessage;
+    warn.mockRestore();
+  });
+
+  it('sends the whole frame again, and asks for it, after one that could not be sent at all', () => {
+    const { client, posted, worker } = start();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const due = vi.fn();
+    client.subscribe(due);
+    vi.mocked(worker.postMessage).mockImplementationOnce(() => { throw new Error('gone'); });
+    client.animator.setTimeScale(2);
+    due.mockClear();
+    expect(client.sync()).toBe(true);
+    expect(frames(posted)).toHaveLength(0);
+    expect(due).toHaveBeenCalledTimes(1);
+    client.sync();
+    expect(frames(posted)[0]).toMatchObject({ scene: { reset: expect.anything() }, view: VIEW, animations: [{ op: 'scaleAll', scale: 2 }] });
     warn.mockRestore();
   });
 
