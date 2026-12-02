@@ -66,6 +66,41 @@ export interface PointerCapture {
   flush(): boolean;
 }
 
+/** A click held back for the double click it may start, which every later gesture settles on first. */
+interface ClickHold {
+  /** Hold the first click; settle on it at a second the recognizer reads as no double click. */
+  click(spec: CapturedSpec): void;
+  /** Settle on `spec`, unless a held click came first. */
+  settle(spec: CapturedSpec): void;
+  /** Settle on the held click, if there is one; whether there was. */
+  flush(): boolean;
+  cancel(): void;
+}
+
+function createClickHold(waitMs: number, done: (spec: CapturedSpec) => void): ClickHold {
+  let held: CapturedSpec | null = null;
+  let cancel = (): void => {};
+  return {
+    click: (spec) => {
+      if (held) {
+        // The recognizer follows this click with its double click, if it makes one, in the same call.
+        const first = held;
+        queueMicrotask(() => { done(first); });
+        return;
+      }
+      held = spec;
+      cancel = after(waitMs, () => { done(spec); });
+    },
+    settle: (spec) => { done(held ?? spec); },
+    flush: () => {
+      if (!held) return false;
+      done(held);
+      return true;
+    },
+    cancel: () => { cancel(); },
+  };
+}
+
 /**
  * Listen, through `listen`, for the next pointer gesture of `kinds` and hand
  * its spec to `done`. A press goes through the
@@ -79,13 +114,10 @@ export function capturePointer(
   listen: (type: string, fn: (e: Event) => void) => void,
   done: (spec: CapturedSpec) => void,
 ): PointerCapture {
-  let cancelClick = (): void => {};
-  let pendingClick: CapturedSpec | null = null;
   const pressed = new Set<number>();
   const secondary = new Set<number>();
   let dragPress: PointerDownEvent | null = null;
-  /** Settle on `spec`, unless a click held back for a double click came first. */
-  const settle = (spec: CapturedSpec): void => { done(pendingClick ?? spec); };
+  const hold = createClickHold(thresholds.doubleClickMs ?? DOUBLE_CLICK_MAX_MS, done);
 
   const recognized = (ev: InputEvent): 'handled' | 'unhandled' => {
     switch (ev.kind) {
@@ -96,10 +128,8 @@ export function capturePointer(
       case 'click': {
         if (!kinds.has('click')) return 'unhandled';
         const spec = specOf('click', ev, apple);
-        if (!kinds.has('doubleClick')) { done(spec); return 'handled'; }
-        cancelClick();
-        pendingClick = spec;
-        cancelClick = after(thresholds.doubleClickMs ?? DOUBLE_CLICK_MAX_MS, () => { done(spec); });
+        if (kinds.has('doubleClick')) hold.click(spec);
+        else done(spec);
         return 'handled';
       }
       case 'doubleclick':
@@ -108,7 +138,7 @@ export function capturePointer(
         return 'handled';
       case 'contextmenu':
         if (!kinds.has('contextMenu')) return 'unhandled';
-        settle(specOf('contextMenu', ev, apple));
+        hold.settle(specOf('contextMenu', ev, apple));
         return 'handled';
       default:
         return 'unhandled';
@@ -159,7 +189,7 @@ export function capturePointer(
     recognizer.release(sampleOf(p));
     if (!drag || !kinds.has('drag')) return;
     const spec: DragSpec = specOf('drag', drag, apple);
-    settle(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
+    hold.settle(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
   });
   listen('pointercancel', (e) => {
     const p = held(e);
@@ -173,20 +203,16 @@ export function capturePointer(
     listen(type, (e) => {
       take(e);
       // macOS and Linux fire it at a secondary press; the recognizer settles that press itself on release.
-      if (type === 'contextmenu' && kinds.has('contextMenu') && secondary.size === 0) settle(specOf('contextMenu', e as MouseEvent, apple));
+      if (type === 'contextmenu' && kinds.has('contextMenu') && secondary.size === 0) hold.settle(specOf('contextMenu', e as MouseEvent, apple));
     });
   }
 
   return {
     stop: () => {
-      cancelClick();
+      hold.cancel();
       recognizer.reset();
       return pressed;
     },
-    flush: () => {
-      if (!pendingClick) return false;
-      done(pendingClick);
-      return true;
-    },
+    flush: hold.flush,
   };
 }

@@ -90,6 +90,13 @@ describe('captureGesture', () => {
     expect(k.defaultPrevented).toBe(false);
   });
 
+  it('settles on the first of two clicks too far apart to make a double click', async () => {
+    const got = captureGesture(window, { kinds: ['click', 'doubleClick'] });
+    clickAt(10, 10);
+    clickAt(300, 10, { shiftKey: true });
+    expect(await got).toEqual({ kind: 'click' });
+  });
+
   it('settles on a click held back for a double click when a drag or a context menu follows in the window', async () => {
     const dragged = captureGesture(window, { kinds: ['click', 'doubleClick', 'drag'] });
     clickAt(10, 10);
