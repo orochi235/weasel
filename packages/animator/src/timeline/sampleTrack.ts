@@ -59,7 +59,7 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
     out.first = () => axes.from(stops[0]);
     out.last = () => axes.from(stops[stops.length - 1]);
   } else if (fields && fields.shape !== 'number') {
-    const copy = (v: unknown): unknown => fields.from(fields.to(v));
+    const copy = (v: unknown): unknown => fields.from(fields.to(v as T));
     out.fresh = new Map(keys.map((k) => [k.t, () => copy(k.value)]));
     out.first = () => copy(head);
     out.last = () => copy(tail);
