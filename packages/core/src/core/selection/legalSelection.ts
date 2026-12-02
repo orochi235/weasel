@@ -41,16 +41,33 @@ export function legalSelection(api: SelectionApi, selectable: Selectable): Selec
     return kept;
   };
   const get = () => read(api.get());
+  // A write naming a node `selectable` never keeps would reach `api`'s subscribers before `settle` takes it back.
+  const outOfReach = (id: NodeId) => selectable([id]).length === 0;
   const view: SelectionApi = {
     get current() { return get(); },
     get,
     contains: (id) => get().includes(id),
     set: (ids) => api.set(narrow(ids)),
-    add(id) { api.add(id); settle(); },
+    add(id) {
+      if (outOfReach(id)) return;
+      api.add(id);
+      settle();
+    },
     remove: api.remove,
-    toggle(id) { api.toggle(id); settle(); },
+    toggle(id) {
+      if (!outOfReach(id)) api.toggle(id);
+      else if (api.contains(id)) api.remove(id);
+      settle();
+    },
     clear: api.clear,
-    applyClick(id, modifiers, between) { api.applyClick(id, modifiers, between); settle(); },
+    applyClick(id, modifiers, between) {
+      const intent = outOfReach(id) ? api.intentOf(modifiers) : null;
+      if (intent === 'replace' || intent === 'alone') api.set([]);
+      else if (intent === 'toggle') { if (api.contains(id)) api.remove(id); }
+      // A range reaches past `id` to the nodes between, which only `api` can work out.
+      else api.applyClick(id, modifiers, between);
+      settle();
+    },
     intentOf: api.intentOf,
     adapterMethods: {
       getSelection: () => read(api.adapterMethods.getSelection()),

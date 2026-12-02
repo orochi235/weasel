@@ -4,6 +4,7 @@ import { createScene } from '@weasel-js/core/engine';
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { legalSelectionForTests as legalSelection, settleSelectionForTests as settleSelection } from '@weasel-js/core/test-seams';
 import { useSelection } from '@weasel-js/editing';
+import { createSelectionStore } from '@weasel-js/select';
 
 const ids = (list: string[]) => list.map(asNodeId);
 const none = { shift: false, meta: false, ctrl: false };
@@ -77,6 +78,27 @@ describe('legalSelection', () => {
     const second = legalSelection(api, other);
     expect(legalSelection(api, scene.selectable)).toBe(first);
     expect(legalSelection(api, other)).toBe(second);
+  });
+
+  it('never hands the store a node it cannot select', () => {
+    const scene = makeScene();
+    const store = createSelectionStore<NodeId>([]);
+    const { result } = renderHook(() => useSelection({ mode: 'multiple', scene: store }));
+    const view = legalSelection(result.current, scene.selectable);
+    act(() => view.set(ids(['d'])));
+    scene.setLocked(asNodeId('c'), true);
+    const seen: NodeId[][] = [];
+    store.subscribe(() => seen.push([...store.getSelection()]));
+    act(() => {
+      view.add(asNodeId('c'));
+      view.toggle(asNodeId('c'));
+      view.applyClick(asNodeId('c'), [{ ...none, meta: true }, { ...none, ctrl: true }].find((m) => view.intentOf(m) === 'toggle')!);
+    });
+    expect(seen.every((list) => !list.includes(asNodeId('c')))).toBe(true);
+    expect(store.getSelection()).toEqual(ids(['d']));
+    act(() => view.applyClick(asNodeId('c'), none));
+    expect(seen.every((list) => !list.includes(asNodeId('c')))).toBe(true);
+    expect(store.getSelection()).toEqual([]);
   });
 });
 
