@@ -99,9 +99,15 @@ function numberedWeight(style: string): number | undefined {
   return m ? Math.max(1, Number(m[1])) * 100 : undefined;
 }
 
-/** The weight and slant words, which a word of a style string may run together ("BoldItalic"), and the prefixes
- *  `joinWeightWords` closes up onto a weight the table lacks ("ultrathin"). */
-const PLAIN_WORDS: readonly string[] = [...WEIGHT_WORDS.map(([word]) => word), 'italic', 'oblique', 'extra', 'ultra', 'semi'];
+/**
+ * The weight and slant words, which a word of a style string may run together ("BoldItalic"), the prefixes
+ * `joinWeightWords` closes up onto a weight the table lacks ("ultrathin"), and the names of a family's regular face.
+ * "Book" is left out: it is lighter than a Roman or Regular it shares the 400 slot with (Avenir).
+ */
+const PLAIN_WORDS: readonly string[] = [
+  ...WEIGHT_WORDS.map(([word]) => word).filter((word) => word !== 'book'),
+  'italic', 'oblique', 'extra', 'ultra', 'semi', 'roman', 'plain',
+];
 
 /**
  * How many words of a `FontData.style` string are *not* weight or slant —

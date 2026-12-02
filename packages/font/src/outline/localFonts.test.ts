@@ -163,6 +163,20 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Gill Sans', 300, 'normal')).toMatchObject({ src: 'local("GillSans-W3")' });
   });
 
+  it('gives the 400 slot to a Roman or Plain face over a lighter Book', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Avenir', 'Book'),
+      fontData('Avenir', 'Roman'),
+      fontData('Times', 'Book Italic'),
+      fontData('Times', 'Plain Italic'),
+      fontData('Optima', 'Book'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(outlineCssSource('Avenir', 400, 'normal')).toMatchObject({ src: 'local("Avenir-Roman")' });
+    expect(outlineCssSource('Times', 400, 'italic')).toMatchObject({ src: 'local("Times-PlainItalic")' });
+    expect(outlineCssSource('Optima', 400, 'normal')).toMatchObject({ src: 'local("Optima-Book")' });
+  });
+
   it('keeps a face the app registered for the same variant unless asked to replace it', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular'), fontData('Inter', 'Bold')]));
     registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');
