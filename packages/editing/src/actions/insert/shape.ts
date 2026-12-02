@@ -142,7 +142,7 @@ function endLandings(start: unknown, end: unknown): InsertEnds['landings'] | und
  *     (`insertPreviewExtent`): a from-center polygon's is its radius, not the box. */
 export function isCommittableExtent(bounds: Rect, extras: InsertExtras): boolean {
   const kind = extras.kind;
-  if (kind === 'pencil') return extras.samples.length > 0;
+  if (kind === 'pencil') return ((extras as { samples?: readonly unknown[] }).samples?.length ?? 0) > 0;
   if (kind === 'line') return bounds.width !== 0 || bounds.height !== 0;
   const { width, height } = insertPreviewExtent({ shape: kind, bounds, extras }).bounds;
   return width !== 0 && height !== 0;

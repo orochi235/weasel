@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { AUTO_POSE_DESCRIPTOR, createScene, OUTPUT_GRID_KEY } from '@weasel-js/core/engine';
-import type { PoseDescriptor, Scene } from '@weasel-js/core/engine';
+import type { PoseDescriptor, RectPose, Scene } from '@weasel-js/core/engine';
 import { insertLanding } from './lands';
 
 type Data = { width: number; height: number };
-const IDENTITY = { x: 0, y: 0, width: 1, height: 1 };
+const IDENTITY: RectPose = { x: 0, y: 0, width: 1, height: 1 };
 
 /** A scene whose quantize rule snaps a node's size, held in its data, up to a whole 10. */
 function dataScene(): Scene<unknown, string, unknown> {
-  return createScene<Data, 'main', unknown>({
+  return createScene<Data, 'main', RectPose>({
     systemLayers: [{ id: 'main' }],
     doc: { [OUTPUT_GRID_KEY]: { pitch: 10, origin: { x: 0, y: 0 } } },
     quantize: {

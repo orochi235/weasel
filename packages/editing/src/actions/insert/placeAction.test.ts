@@ -65,7 +65,7 @@ describe('placeAction', () => {
   it('places no pencil stroke without samples, and keeps the selection', () => {
     const insert = makeInsertDep();
     const operands = makeSelection(['a']);
-    click({ kind: 'pencil', size: { width: 40, height: 20 } }, { insert, operands });
+    click({ kind: 'pencil', size: { width: 40, height: 20 } }, { insert, operands } as never);
     expect(insert.calls).toHaveLength(0);
     expect(operands.get()).toEqual(['a']);
   });
