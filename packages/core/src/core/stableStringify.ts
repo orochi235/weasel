@@ -1,3 +1,5 @@
+const dropped = (v: unknown): boolean => v === undefined || typeof v === 'function' || typeof v === 'symbol';
+
 /**
  * JSON with object keys sorted, so two values produce one string only when they are equal. What JSON cannot write and
  * would throw on or write as `null` is written with the tags `@weasel-js/devtools`' serialization uses: a bigint as
@@ -8,8 +10,6 @@
  * JSON writes as `{}`, is `{"$type":"Map","size":1,"entries":[["a",1]]}` or the same with `"Set"` and its members, in
  * the order of their written text, so insertion order never matters.
  */
-const dropped = (v: unknown): boolean => v === undefined || typeof v === 'function' || typeof v === 'symbol';
-
 export function stableStringify(value: unknown): string {
   const open = new Set<object>();
   // As `JSON.stringify` reads a member: its `toJSON` once, called with its key, and a boxed primitive unwrapped.
