@@ -24,9 +24,9 @@ function start(s: ReturnType<typeof scope>) {
   return insertAction.invoker.start(s.ctx(0, 0), { params: { kind: 'polygon', sides: 5, rotation: 0 } });
 }
 
-function rotate(s: ReturnType<typeof scope>, deltaY: number): void {
+function rotate(s: ReturnType<typeof scope>, deltaY: number, deltaX = 0): void {
   if (insertRotateAction.invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
-  insertRotateAction.invoker.run({ insertLive: s.insertLive }, { deltaY });
+  insertRotateAction.invoker.run({ insertLive: s.insertLive }, { deltaY, deltaX });
 }
 
 const rotationOf = (extras: InsertExtras): number => (extras as { rotation: number }).rotation;
@@ -36,6 +36,15 @@ describe('insert.rotate', () => {
     const a = scope();
     const handle = start(a);
     rotate(a, 180);
+    handle.onMove?.(a.ctx(40, 40));
+    handle.onEnd?.(a.ctx(40, 40), 'commit');
+    expect(rotationOf(a.committed[0])).toBeCloseTo(Math.PI / 4);
+  });
+
+  it('turns by deltaX when a Shift+wheel arrives on the horizontal axis', () => {
+    const a = scope();
+    const handle = start(a);
+    rotate(a, 0, 180);
     handle.onMove?.(a.ctx(40, 40));
     handle.onEnd?.(a.ctx(40, 40), 'commit');
     expect(rotationOf(a.committed[0])).toBeCloseTo(Math.PI / 4);
