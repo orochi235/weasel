@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createIconRegistry, type IconRegistry, type IconTable, type IconVariantLoader } from '../index';
 
 const IconRegistryContext = createContext<IconRegistry | null>(null);
@@ -24,17 +24,25 @@ function useOwnedRegistry(
     if (variants) created.provideVariants(variants);
     return { registry: created, seed: icons && { icons, release: created.add(icons) } };
   });
-  const [held, setHeld] = useState(icons);
+  // Which tables the registry holds, read on its own notices: an add or a release always sends one.
+  const holding = useRef(icons);
+  const readHeld = () => holding.current;
+  const held = useSyncExternalStore(registry.subscribe, readHeld, readHeld);
   const seedTaken = useRef(false);
   const provided = useRef(variants);
   useEffect(() => {
-    setHeld(icons);
+    let release: (() => void) | undefined;
     if (!seedTaken.current) {
       seedTaken.current = true;
-      if (seed && seed.icons === icons) return seed.release;
-      seed?.release();
+      if (seed && seed.icons === icons) release = seed.release;
+      else seed?.release();
     }
-    return icons ? registry.add(icons) : undefined;
+    holding.current = icons;
+    release ??= icons ? registry.add(icons) : undefined;
+    return () => {
+      holding.current = undefined;
+      release?.();
+    };
   }, [registry, seed, icons]);
   useEffect(() => {
     if (provided.current === variants) return;
