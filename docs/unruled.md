@@ -4621,3 +4621,9 @@ Calls the lanes made without a ruling:
   overridden icon stays filed under the package that owns its namespace; `overridden` and the reflection's sources
   say who replaced it. An override in a namespace no table claims reports the override's source, since `owner` is a
   string and nobody else owns it.
+## Audit scour fix 139 (2026-12-02): clock
+
+- 2026-12-02 (the fixer's call): a clock declared `seekable: false` keeps its `elapsed` through a `declare`, an
+  `override`, and a `duration` or `loop` write, clamped to the run, so only a run that now ends before it moves it
+  back. A seekable clock still keeps its pass and the time shown within it. Refusing such a change on a clock that
+  is not seekable was the alternative; a lab's config edit redeclares a running clock, so a throw would land there.

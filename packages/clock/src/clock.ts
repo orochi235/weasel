@@ -186,7 +186,8 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       const { pass, into } = passOf(run);
       run.loop = next;
       run.span = run.duration * passesOf(run.loop);
-      if (Number.isFinite(run.duration)) placeIn(run, pass, into);
+      if (!run.seekable) run.elapsed = clamp(run, run.elapsed);
+      else if (Number.isFinite(run.duration)) placeIn(run, pass, into);
       change(run, hub);
       hub.subs.emit();
     },
@@ -285,6 +286,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     changed: false,
     slept: false,
     wakeFired: false,
+    seekable,
     t,
   };
   // The end of the declared run, where a run made endless since (a loop toggle, a duration write, an override)

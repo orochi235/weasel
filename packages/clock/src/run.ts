@@ -23,6 +23,8 @@ export interface Run {
   /** Inert as of the last sync: the next one only records the time. */
   slept: boolean;
   wakeFired: boolean;
+  /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
+  seekable: boolean;
 }
 
 export interface Hub {
@@ -70,7 +72,7 @@ export function change(run: Run, hub: Hub): void {
 export function setDuration(run: Run, hub: Hub, next: number): void {
   checkDuration(next);
   if (next === run.duration) return;
-  if (Number.isFinite(run.duration) && Number.isFinite(next)) {
+  if (run.seekable && Number.isFinite(run.duration) && Number.isFinite(next)) {
     const ended = run.elapsed >= run.span;
     const pass = passAt(run);
     const phase = phaseAt(run);
@@ -128,9 +130,9 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   run.origin = origin;
   run.speed = declared.speed;
   // An endless run has no pass to keep, so a run made or left endless keeps its time, as a duration write does.
-  if (finite) placeIn(run, pass, within);
+  if (finite && run.seekable) placeIn(run, pass, within);
   else {
-    run.elapsed = clamp(run, within);
+    run.elapsed = clamp(run, run.seekable ? within : run.elapsed);
     run.edge = false;
   }
   change(run, hub);

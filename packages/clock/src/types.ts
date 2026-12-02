@@ -24,7 +24,9 @@ export interface ClockSpec {
   /** The speeds a transport offers, unsigned. Default `CLOCK_SPEEDS`. */
   speeds?: readonly number[];
   /** `false` for a clock whose state is built up by running, so time can
-   *  only move by running: no seek and no negative rate. Default `true`. */
+   *  only move by running: no seek and no negative rate, and a new duration,
+   *  loop, origin or declaration keeps `elapsed`, clamped to the run, rather
+   *  than the pass and the time within it. Default `true`. */
   seekable?: boolean;
   /** ms a frame when the host runs the clock forward with nothing shown, which
    *  is how a still of a clock that is not seekable reaches its time. Omitted,
