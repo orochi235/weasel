@@ -177,6 +177,18 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Optima', 400, 'normal')).toMatchObject({ src: 'local("Optima-Book")' });
   });
 
+  it('registers no face of another width, even where the family has no normal one at that weight', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Helvetica Neue', 'Bold'),
+      fontData('Helvetica Neue', 'Condensed Black'),
+      fontData('Helvetica Neue', 'CondensedBold'),
+      fontData('DIN', 'Bold Cond'),
+      fontData('Futura', 'Wide Thin'),
+    ]));
+    expect(await enableLocalFontOutlines()).toMatchObject({ families: ['Helvetica Neue'], faces: 1 });
+    expect(listFontOutlines()).toEqual([{ family: 'Helvetica Neue', weight: 700, style: 'normal', status: 'idle' }]);
+  });
+
   it('keeps a face the app registered for the same variant unless asked to replace it', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular'), fontData('Inter', 'Bold')]));
     registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');

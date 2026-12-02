@@ -91,6 +91,9 @@ function weightOf(s: string): number | undefined {
 
 const isSlanted = (s: string): boolean => s.includes('italic') || s.includes('oblique');
 
+/** A word naming a width other than normal, which the registry's (family, weight, style) slots have no place for. */
+const STRETCHED = /condensed|narrow|compressed|expanded|extended|(?:^|[\s_-])(?:wide|cond)(?=$|[\s_-])/;
+
 /** A Japanese face's numbered weight, `W0` to `W9` (Hiragino Sans), as hundreds. */
 const NUMBERED_WEIGHT = /(?:^|[\s_-])w(\d)(?=$|[\s_-])/;
 
@@ -172,11 +175,14 @@ export async function enableLocalFontOutlines(
   const data = await query.call(globalThis);
 
   // Several installed faces can land on one (family, weight, style) slot —
-  // "Helvetica Neue Condensed Bold" reduces to 700/normal exactly like
-  // "Helvetica Neue Bold". Pick the least-qualified name for each slot.
+  // "Avenir Next Demi Bold" and "Avenir Next Display Demi Bold" both reduce to
+  // 600/normal. Pick the least-qualified name for each slot. A face of another
+  // width ("Helvetica Neue Condensed Black") takes none: the SDF tier asks CSS
+  // for a normal width, so text would change width across the outline threshold.
   const chosen = new Map<string, { font: LocalFontData; qualifiers: number }>();
   for (const font of data) {
     if (wanted && !wanted.has(font.family)) continue;
+    if (STRETCHED.test(joinWeightWords(font.style))) continue;
     const { weight, style } = parseFontStyle(font.style);
     const key = `${font.family}|${weight}|${style}`;
     const qualifiers = styleQualifierCount(font.style);
