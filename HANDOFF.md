@@ -9,11 +9,6 @@ For the session picking this up: what is in flight and what has no other home. O
 On `main`, unpushed; `git log --oneline @{u}..HEAD` lists it. Nothing has had a batch run: each piece passed its own
 files and typecheck on the fleet, except the last edit to forge's `StoryTree.test.tsx`, run here alone.
 
-Left:
-
-1. Mike: "what is LastOperationPanel? either the name is too specific or it doesn't belong in this list of basic ui
-   controls". Answered in chat with a proposal to move it to `ui-canvas`; waits on his yes, since moving it breaks imports.
-
 Calls made without a ruling: the sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and
 `radio` enums draw no ramp, as they draw no icon; a ramp is an enum leaf, not a new pref kind. On the Releases
 page, fixes and internal changes are unlisted behind a switch (`?verbose=1`), a `fix` that is also `api` or `perf` counts

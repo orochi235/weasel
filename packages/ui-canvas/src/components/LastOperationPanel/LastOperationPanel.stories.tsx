@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import type { LastOperation, LastOperationStore } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs';
-import { LastOperationPanel, type LastOperationPanelProps } from '@weasel-js/ui/components/LastOperationPanel';
+import { LastOperationPanel, type LastOperationPanelProps } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { Button } from '@weasel-js/ui/components/Button';
 
 const meta: Meta<typeof LastOperationPanel> = {
-  title: 'ui/LastOperationPanel',
+  title: 'ui-canvas/LastOperationPanel',
   component: LastOperationPanel,
 };
 export default meta;

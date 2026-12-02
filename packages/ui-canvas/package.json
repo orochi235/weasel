@@ -1,7 +1,7 @@
 {
   "name": "@weasel-js/ui-canvas",
   "version": "2.0.0",
-  "description": "The ui components bound to a weasel canvas: the selection inspector and its anchor and character fields, scene-bound layer lists and gradient handles, rulers, the plot data panel, and every kit icon table at once.",
+  "description": "The ui components bound to a weasel canvas: the selection inspector and its anchor and character fields, scene-bound layer lists and gradient handles, rulers, the last operation's params, the plot data panel, and every kit icon table at once.",
   "weasel": {
     "tier": "plugin"
   },

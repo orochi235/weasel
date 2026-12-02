@@ -51,7 +51,6 @@ export * from './components/ItemList';
 export * from './components/Jog';
 export * from './components/Keycaps';
 export * from './components/KeymapHint';
-export * from './components/LastOperationPanel';
 export * from './components/LayerList';
 export * from './components/Legend';
 export * from './components/ListEditor';
