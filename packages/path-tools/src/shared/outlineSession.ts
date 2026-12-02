@@ -7,7 +7,7 @@
  */
 import type { ActionDeps } from '@weasel-js/routing';
 import {
-  type Journal, type NodeId, type PathNode, pathNodesOf, warnOutlines, type AnyScene,
+  type Journal, type NodeId, type NodeOutlineError, type PathNode, pathNodesOf, warnOutlines, type AnyScene,
 } from '@weasel-js/core';
 import { applyCreateOutlines } from '../outlines/createOutlines';
 import { leavesOf } from './scenePaths';
@@ -23,6 +23,9 @@ export interface OutlineSession {
   convert(reaches?: (id: NodeId, scene: AnyScene) => boolean): PathNode[];
   /** Whether text is left that a later {@link convert} may still take, such as text whose face is loading. */
   waiting(): boolean;
+  /** Give up on text still waiting, for a gesture that cannot wait for its face: answers whether
+   *  there was any, and reports it through the `notices` dep as a failed conversion is. */
+  drop(): boolean;
   /** Run `apply`, the gesture's own commit, and land everything as one entry
    *  under `label`. When `apply` throws, the text is put back as by {@link cancel}. */
   commit(apply: () => void, label: string): void;
@@ -42,6 +45,7 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
   const loaded = new Set<NodeId>();
   let journal: Journal | null = null;
   let warned = false;
+  let pendingError: NodeOutlineError | null = null;
   // The operands as the first conversion found them, put back on cancel.
   let operandsBefore: readonly NodeId[] | null = null;
 
@@ -68,6 +72,7 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
     if (result.kind === 'failed' && result.error.pending && !loaded.has(id)) {
       // A face is parsed on first use: try again once it has been. A load that
       // settles without it landing leaves the next try to fail for good.
+      pendingError = result.error;
       const outline = adapter!.getOutline(id);
       loading.add(id);
       const settle = () => { loading.delete(id); loaded.add(id); };
@@ -95,6 +100,15 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
       return out;
     },
     waiting: () => waiting.size > 0,
+    drop() {
+      if (waiting.size === 0) return false;
+      waiting.clear();
+      if (pendingError && !warned) {
+        warned = true;
+        warnOutlines(deps.notices, label, pendingError);
+      }
+      return true;
+    },
     commit(apply, commitLabel) {
       try {
         apply();

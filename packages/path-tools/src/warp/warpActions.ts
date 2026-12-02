@@ -226,6 +226,11 @@ export function createAddPinAction(): Action {
         const at = clickPoint(params);
         if (!at) return;
         const { session, box } = beginOnText(deps, 'pin', 'Add Pin');
+        // A click cannot wait for a face to load, and a pin laid over the text's box would miss it.
+        if (session.drop()) {
+          session.cancel();
+          return;
+        }
         const next = new Map<string, { target: WarpTarget; shape: { pose: unknown; data: unknown } }>();
         for (const target of warpTargets(deps, 'pin', params ?? {}, box)) {
           const { warp } = target.held;

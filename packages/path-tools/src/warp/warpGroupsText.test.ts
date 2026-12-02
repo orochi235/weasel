@@ -154,6 +154,16 @@ describe('a warp over selected text', () => {
     expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Plane Warp']);
   });
 
+  it('leaves text whose face is still loading alone when a pin is placed on it, and says so', () => {
+    registerTestFont();
+    const { scene, deps, notices } = textScene();
+    const before = JSON.stringify(scene.toJSON());
+    (createAddPinAction().invoker as ImmediateInvoker).run(deps, { press: { x: 50, y: 50 } } as never);
+    expect(JSON.stringify(scene.toJSON())).toBe(before);
+    expect(notices.warn).toHaveBeenCalledTimes(1);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+
   it('leaves text whose face has no outlines, and says so', () => {
     const { scene, deps, notices } = textScene('nowhere');
     dragFresh(deps, { x: 200, y: 120 }, { x: 240, y: 160 });
