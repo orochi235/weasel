@@ -53,8 +53,8 @@ export function useStrokeClickTool(
       return typeof r === 'function' ? r() : r;
     };
     /** `opts` with `radiusPx` added to its own params. */
-    const withRadius = (opts: BindingOptions): BindingOptions => (hasRadius
-      ? { ...opts, params: () => ({ ...resolveParams(opts.params), radiusPx: radius() }) }
+    const withRadius = (opts: BindingOptions | undefined): BindingOptions | undefined => (hasRadius
+      ? { ...opts, params: () => ({ ...resolveParams(opts?.params), radiusPx: radius() }) }
       : opts);
     return defineTool({
       id,

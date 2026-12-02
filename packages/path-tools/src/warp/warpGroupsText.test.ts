@@ -177,7 +177,7 @@ describe('a warp over selected text', () => {
       const { scene, deps } = textScene();
       scene.setSelection([]);
       const operands = createOperandList([asNodeId('t')]);
-      dragFresh({ ...deps, operands } as never, { x: 200, y: 120 }, { x: 240, y: 160 }, reason);
+      dragFresh({ ...(deps as object), operands } as never, { x: 200, y: 120 }, { x: 240, y: 160 }, reason);
       if (reason === 'cancel') {
         expect(operands.get()).toEqual(['t']);
         continue;
