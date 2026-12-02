@@ -70,7 +70,7 @@ function rotations(n: number, turn: boolean): { frame: () => void } {
   });
   const s = Math.SQRT1_2;
   for (let i = 0; i < n; i++) {
-    m.animator.spring({ target: targets[i]!, to: i % 2 ? [s, 0, 0, s] : [0, s, 0, s], stiffness: 1, damping: 0 });
+    m.animator.spring({ target: targets[i]!, to: i % 2 ? [s, 0, 0, s] : [0, s, 0, s], stiffness: 1, damping: 0.001 });
   }
   for (let f = 0; f < 5; f++) m.frame();
   return {
