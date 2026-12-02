@@ -337,3 +337,32 @@ describe('a contrast rule on a ramp with no steps', () => {
     expect(issues).toEqual([{ kind: 'invalid', path: 'semantics.fg', message: 'ramp "r" has no steps' }]);
   });
 });
+
+describe('hex forms', () => {
+  const ramps = { brand: { kind: 'lightness', steps: ['500'], lightness: [0.3, 0.3] } } as const;
+
+  it('measures a short or eight-digit opaque hex in a contrast rule and a check', () => {
+    for (const surface of ['#fff', '#FFF', '#ffffffff']) {
+      const r = derive({
+        name: 'one',
+        ramps,
+        semantics: {
+          surface: { value: surface, type: 'color' },
+          x: { ramp: 'brand', contrast: { min: 3, against: ['surface'] } },
+          y: { ramp: 'brand', step: '500', check: { contrast: 3, against: ['surface'] } },
+        },
+      });
+      expect(r.issues).toEqual([]);
+      expect(r.tokens.x.value).toBe('{brand-500}');
+    }
+  });
+
+  it('still refuses a translucent hex as a contrast surface', () => {
+    const r = derive({
+      name: 'one',
+      ramps,
+      semantics: { surface: { value: '#ffffff80', type: 'color' }, x: { ramp: 'brand', contrast: { min: 3, against: ['surface'] } } },
+    });
+    expect(r.issues).toContainEqual(expect.objectContaining({ kind: 'invalid', path: 'semantics.x' }));
+  });
+});

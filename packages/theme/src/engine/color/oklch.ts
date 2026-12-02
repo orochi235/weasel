@@ -1,8 +1,10 @@
 import {
+  byteHex,
   hexToOklchDeg,
   hexToRgbBytes,
   luminanceContrast,
   oklchDegToHex,
+  parseHexBytes,
   relativeLuminance,
   srgbU8ToOklab,
   type OklchDeg,
@@ -14,6 +16,12 @@ export type Lch = OklchDeg;
 
 /** A hex color to 0–255 channels, its alpha dropped. Throws on anything else. */
 export const hexToRgb: (hex: string) => [number, number, number] = hexToRgbBytes;
+
+/** An opaque hex color in any of paint's hex forms as lowercase `#rrggbb`; undefined for anything else, a translucent hex included. */
+export function solidHex(v: string): string | undefined {
+  const b = parseHexBytes(v.trim());
+  return b && b[3] === 255 ? `#${byteHex(b[0])}${byteHex(b[1])}${byteHex(b[2])}` : undefined;
+}
 
 /** OKLCH (lightness 0–1, chroma, hue in degrees) to `#rrggbb`. Chroma past the gamut is clipped at constant lightness. */
 export const toHex = oklchDegToHex;

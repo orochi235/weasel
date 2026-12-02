@@ -2,12 +2,12 @@
 import { hasOwnKey, isPlainObject, setOwn, isFiniteNumber } from '@weasel-js/registry';
 import { isByAxis, pick, type AxisChoice } from '../axes.ts';
 import { DEFAULT_CONSTRAINTS, type Anchor, type Constraints } from './color/generate.ts';
+import { solidHex } from './color/oklch.ts';
 import { categoricalRamp, lightnessRamp } from './ramps.ts';
 import { scale } from './scales.ts';
 import type { Issue } from './types.ts';
 
 const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
-const HEX = /^#[0-9a-f]{6}$/i;
 
 export interface SettleContext {
   readonly sel: AxisChoice;
@@ -125,8 +125,11 @@ export function rampColors(name: string, r: Record<string, unknown>, steps: read
     const anchor: Record<string, string> = {};
     for (const [step, v] of Object.entries(read.record(r.anchor, `${path}.anchor`))) {
       if (!steps.includes(step)) read.fail(`${path}.anchor.${step}`, `no step "${step}" on this ramp`);
-      else if (typeof v === 'string' && HEX.test(v)) setOwn(anchor, step, v);
-      else read.fail(`${path}.anchor.${step}`, 'expected a hex color');
+      else {
+        const hex = typeof v === 'string' ? solidHex(v) : undefined;
+        if (hex !== undefined) setOwn(anchor, step, hex);
+        else read.fail(`${path}.anchor.${step}`, 'expected an opaque hex color');
+      }
     }
     const params = {
       steps,
@@ -147,8 +150,9 @@ export function rampColors(name: string, r: Record<string, unknown>, steps: read
       const at = `${path}.gates.${k}`;
       if (!hasOwnKey(DEFAULT_CONSTRAINTS, k) || k === 'count' || k === 'anchors') read.fail(at, 'unknown gate');
       else if (k === 'surface') {
-        if (typeof v === 'string' && HEX.test(v)) gates[k] = v;
-        else read.fail(at, 'expected a hex color');
+        const hex = typeof v === 'string' ? solidHex(v) : undefined;
+        if (hex !== undefined) gates[k] = hex;
+        else read.fail(at, 'expected an opaque hex color');
       } else if (k === 'order') {
         if (v === 'hue' || v === 'farthest') gates[k] = v;
         else read.fail(at, 'expected "hue" or "farthest"');

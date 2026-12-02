@@ -388,6 +388,23 @@ describe('derive', () => {
     expect(Object.keys(tokens)).toEqual(['sw-a', 'sw-b']);
   });
 
+  it('reads a short or eight-digit hex as a ramp anchor or surface gate', () => {
+    const { tokens, issues } = derive({
+      name: 'x',
+      ramps: {
+        gray: { ...GRAY, anchor: { '50': '#FFF', '900': '#000000ff' } },
+        sw: { kind: 'categorical', steps: ['a', 'b'], gates: { surface: '#fff' } },
+      },
+    });
+    expect(issues.filter((i) => i.kind === 'invalid')).toEqual([]);
+    expect([tokens['gray-50'].value, tokens['gray-900'].value]).toEqual(['#ffffff', '#000000']);
+  });
+
+  it('refuses a translucent hex as a ramp anchor', () => {
+    const { issues } = derive({ name: 'x', ramps: { gray: { ...GRAY, anchor: { '50': '#ffffff80' } } } });
+    expect(issues).toEqual([{ kind: 'invalid', path: 'ramps.gray.anchor.50', message: 'expected an opaque hex color' }]);
+  });
+
   it('reports a lightness ramp loaded without lightness instead of crashing', () => {
     const loaded: ThemeDefinition = JSON.parse('{ "name": "x", "ramps": { "accent": { "kind": "lightness", "steps": ["base"] } } }');
     expect(derive(loaded).issues).toEqual([{ kind: 'invalid', path: 'ramps.accent.lightness', message: 'expected two numbers' }]);
