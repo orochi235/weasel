@@ -75,7 +75,7 @@ describe('createIconRegistry', () => {
   it('refuses a batch holding a glyph that is not a glyph, registering nothing', () => {
     const r = createIconRegistry();
     const bad = (icons: Record<string, unknown>) => ({ namespace: 'ui', owner: '@weasel-js/ui', icons }) as unknown as IconTable;
-    for (const g of [null, 'x', [], { group: 'Test', tags: [] }, { body: 'b', tags: [] }, { body: 'b', group: 'Test' }, { body: 'b', group: 'Test', tags: [], fill: 3 }]) {
+    for (const g of [null, 'x', [], { group: 'Test', tags: [] }, { body: 'b', tags: [] }, { body: 'b', group: 'Test' }, { body: 'b', group: 'Test', tags: [], fill: 3 }, { body: 'b', group: 'Test', tags: [1, null] }]) {
       expect(() => r.add([core({ undo: 'u' }), bad({ x: g })])).toThrow(TypeError);
     }
     expect(r.entries()).toEqual([]);

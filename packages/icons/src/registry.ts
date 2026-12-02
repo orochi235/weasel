@@ -48,11 +48,11 @@ const OVERRIDE_RANK = 1;
 function isGlyph(value: unknown): value is IconGlyph {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
   const g = value as Partial<Record<keyof IconGlyph, unknown>>;
-  return typeof g.body === 'string' && typeof g.group === 'string' && Array.isArray(g.tags) && (g.fill === undefined || typeof g.fill === 'string');
+  return typeof g.body === 'string' && typeof g.group === 'string' && Array.isArray(g.tags) && g.tags.every((t) => typeof t === 'string') && (g.fill === undefined || typeof g.fill === 'string');
 }
 
 function assertGlyph(value: unknown, ref: string): asserts value is IconGlyph {
-  if (!isGlyph(value)) throw new TypeError(`icon "${ref}" needs a string body and group and an array of tags`);
+  if (!isGlyph(value)) throw new TypeError(`icon "${ref}" needs a string body and group and an array of string tags`);
 }
 
 /** A registry, optionally seeded with tables; each `add` and `override` returns its own release function. */
