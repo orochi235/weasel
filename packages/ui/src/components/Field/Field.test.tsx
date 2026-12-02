@@ -64,6 +64,15 @@ describe('Field', () => {
     expect(container.firstElementChild!.children).toHaveLength(1);
   });
 
+  it.each([[[]], [[null, false, '']]])('reads an error or description of nothing to draw as none (%j)', (empty) => {
+    const { container } = render(<Field label="Gain" error={empty} description={empty}><Knob /></Field>);
+    const knob = screen.getByRole('slider');
+    expect(knob).not.toHaveAttribute('aria-invalid');
+    expect(knob).not.toHaveAttribute('aria-describedby');
+    expect(container.firstElementChild).not.toHaveAttribute('data-invalid');
+    expect(container.firstElementChild!.children).toHaveLength(2);
+  });
+
   it('shows no error for an empty one', () => {
     render(<Field label="Gain" error=""><Knob /></Field>);
     expect(screen.getByRole('slider')).not.toHaveAttribute('aria-invalid');

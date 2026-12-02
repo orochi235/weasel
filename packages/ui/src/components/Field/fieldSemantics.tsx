@@ -129,7 +129,9 @@ export function useFieldIds({
   };
 }
 
-/** Whether a slot (a label, an output, a description, an error) has anything to show: React draws nothing for `true`, as for `false`. */
+/** Whether a slot (a label, an output, a description, an error) has anything to show: React draws nothing for `true`,
+ *  as for `false`, nor for an array of nothing. */
 export function shows(slot: ReactNode): boolean {
+  if (Array.isArray(slot)) return slot.some(shows);
   return slot != null && typeof slot !== 'boolean' && slot !== '';
 }
