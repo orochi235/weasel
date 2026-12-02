@@ -1,4 +1,4 @@
-import { jsonLossWarner, parse, toJson } from './json';
+import { jsonLossWarner, parse, sameStored, toJson } from './json';
 import type { StorageAdapter, StorageChange } from './types';
 import { decodeUrlHash, encodeUrlHash } from './urlHash';
 
@@ -62,6 +62,7 @@ export const urlHashAdapter: StorageAdapter = {
     if (!map.delete(key)) return;
     writeHashMap(map);
   },
+  sameStored,
   subscribe: (prefix, on) => {
     if (!URL_HASH_GUARD) return () => {};
     const sub = { last: readHashMap() };

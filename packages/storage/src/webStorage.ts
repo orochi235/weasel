@@ -1,4 +1,4 @@
-import { jsonLossWarner, parse, toJson } from './json';
+import { jsonLossWarner, parse, sameStored, toJson } from './json';
 import type { SyncStorageAdapter } from './types';
 
 interface WebStorage {
@@ -57,6 +57,7 @@ function webStorage(area: () => Storage, name: string, crossTab: boolean): WebSt
     listSync: listNow,
     set: async (key, value) => writeNow(key, value),
     delete: async (key) => writeNow(key, undefined),
+    sameStored,
   };
   if (crossTab) {
     adapter.subscribe = (prefix, on) => {

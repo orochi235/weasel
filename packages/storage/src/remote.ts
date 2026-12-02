@@ -1,5 +1,4 @@
 import { after } from '@weasel-js/registry';
-import { cloneEqual } from './cloneEqual';
 import type { RecordChange } from './records';
 import type { StorageChange } from './types';
 
@@ -16,6 +15,8 @@ export interface RemoteOptions {
   live(): boolean;
   /** Storage's record under `key`. */
   read(key: string): Promise<unknown>;
+  /** Whether `read`, read back from storage, is what writing `held` stored. */
+  same(held: unknown, read: unknown): boolean | Promise<boolean>;
   /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` waits for our next write. */
   retryMs: number | false;
   retryMaxMs: number;
@@ -75,7 +76,7 @@ export function createRemote(o: RemoteOptions): Remote {
     const stale = (): boolean => !o.live() || o.owns(name) || taken.get(name) !== mark;
     if (stale()) return;
     const held = o.values.has(name);
-    if (value === undefined ? !held : held && (await cloneEqual(o.values.get(name), value))) return;
+    if (value === undefined ? !held : held && (await o.same(o.values.get(name), value))) return;
     if (stale()) return;
     apply([[o.prefix + name, value]]);
   }

@@ -15,6 +15,9 @@ export interface StorageAdapter {
    *  hold: setting it deletes the key. */
   set(key: string, value: unknown): Promise<void>;
   delete(key: string): Promise<void>;
+  /** Whether `read`, read back from this store, is what writing `written` stored. Omit for a store that keeps
+   *  structured clones; one that keeps JSON answers with `sameStored`. */
+  sameStored?(written: unknown, read: unknown): boolean;
   /** Reports writes under `prefix` made by anyone but this adapter — another
    *  tab, another instance, a server. Omit when the substrate cannot tell. */
   subscribe?(prefix: string, on: (changes: StorageChange[]) => void): () => void;

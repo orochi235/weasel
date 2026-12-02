@@ -1,4 +1,5 @@
 import { createEmitter } from '@weasel-js/registry';
+import { cloneEqual } from './cloneEqual';
 import { createFirstRead } from './firstRead';
 import { onLeave } from './onLeave';
 import { createRemote } from './remote';
@@ -155,6 +156,7 @@ function buildCache(
     queued: (name) => queue.has(name),
     live: () => !closed && !stopped,
     read: (key) => storage.get(key),
+    same: storage.sameStored?.bind(storage) ?? cloneEqual,
     retryMs,
     retryMaxMs,
     applied: emit,
