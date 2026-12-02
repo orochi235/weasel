@@ -145,6 +145,7 @@ export function createTimeline(
       fn();
       sampler.edited();
       pos.setDuration(timelineEnd(opts));
+      crossings.pulled();
       crossings.retract();
       rearm();
       sampleNow();

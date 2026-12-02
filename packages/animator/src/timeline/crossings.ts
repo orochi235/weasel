@@ -21,6 +21,8 @@ export interface Crossings {
   retract(): void;
   /** Playback stopped mid-frame: the frame books nothing more, whatever rate it started at. */
   halt(): void;
+  /** After the playhead was brought back to where it stands without a seek: by an edit shortening the duration. */
+  pulled(): void;
   /** After a seek landed. */
   sought(landed: Landing): void;
   /** After the entry's clock restarted at 0. */
@@ -62,6 +64,7 @@ export function createCrossings(
     book(virtualNow) { if (!halted) booker?.tick(virtualNow, rate); },
     retract() { booker?.retract(); },
     halt() { halted = true; },
+    pulled() { events.back(pos.time()); },
     sought(landed) {
       if (landed.laps > 0 && report?.watched) report.lap(pos.lap());
       events.place(landed.at, true);
