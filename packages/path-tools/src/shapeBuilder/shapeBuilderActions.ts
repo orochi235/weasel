@@ -131,21 +131,26 @@ export function createShapeBuilderActions(overlay: PathOverlay, settings: () => 
         const picked = facesAlong(plan, [last], step);
         let alt = ctx.modifiers.alt;
         const paint = () => show(plan, picked, modeFor(alt) === 'delete' ? 'remove' : 'picked');
+        const reach = (c: InvocationCtx): void => {
+          const at = c.drag?.current ?? c.world;
+          for (const i of facesAlong(plan, [last, at], step)) if (!picked.includes(i)) picked.push(i);
+          last = at;
+          trail.push(at);
+          alt = c.modifiers.alt;
+        };
         paint();
         return {
           kind: 'shapeBuilder',
           onMove: (c) => {
-            const at = c.drag?.current ?? c.world;
-            for (const i of facesAlong(plan, [last, at], step)) if (!picked.includes(i)) picked.push(i);
-            last = at;
-            trail.push(at);
-            alt = c.modifiers.alt;
+            reach(c);
             paint();
           },
-          onEnd: (_c, reason) => {
+          onEnd: (c, reason) => {
             overlay.clear();
             plans.clear();
-            if (reason === 'commit') handBackOperands(ctx.deps.operands, ctx.deps.booleansAdapter!, plan.commit(picked, modeFor(alt)));
+            if (reason !== 'commit') return;
+            reach(c);
+            handBackOperands(ctx.deps.operands, ctx.deps.booleansAdapter!, plan.commit(picked, modeFor(alt)));
           },
           overlay: () => (trail.length >= 2 ? { kind: 'polyline', points: trail } : null),
         };

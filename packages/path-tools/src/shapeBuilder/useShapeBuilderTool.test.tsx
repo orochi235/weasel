@@ -120,6 +120,18 @@ describe('useShapeBuilderTool', () => {
     expect(s.made()).toContainEqual(['union', 'b', 5, 5]);
   });
 
+  it('commits with the Alt state held at release', () => {
+    const s = setup();
+    s.drag([[13, 5], [7, 5]]).onEnd?.(handleEndCtx(7, 5, true), 'commit');
+    expect(s.made()).toEqual([['divide', 'a', 0, 5]]);
+  });
+
+  it('takes the face the release lands on past the last move', () => {
+    const s = setup();
+    s.drag([[13, 5]]).onEnd?.(handleEndCtx(7, 5), 'commit');
+    expect(s.made()).toEqual([['divide', 'a', 0, 5], ['union', 'b', 5, 10]]);
+  });
+
   it('plans afresh when the same operands arrive through another adapter', () => {
     const s = setup();
     s.fire('shapeBuilder.showFace', { world: { x: 7, y: 5 }, mods: noMods });
