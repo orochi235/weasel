@@ -1716,6 +1716,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   every variant it no longer names, which then reads `unknown`, and releases the tables that variant loaded, as a new
   `icons` value releases the last one's tables; a load in flight for a dropped variant adds nothing. A bare
   `provideVariants` still only adds; `{ replace: true }` is the provider's path.
+- 2026-12-01 (my call, scour fix 136): `qualify`, and so a package's `icon()`, throws a `TypeError` on a name that is
+  neither a qualified ref nor a bare name making one (`':x'`, `'a b'`, `'a:b:c'`), rather than return a string
+  `splitIconRef` and `toIconRef` refuse, branded as a ref. Only untyped callers can pass one.
 - Open (icons second property pass, 2026-11-11): the registry and icons-plugin take a table whose namespace, or a
   glyph's name, holds a colon or whitespace, which no `splitIconRef` reads: namespace `a` with glyph `b:c` and
   namespace `a:b` with glyph `c` share the slot `a:b:c` under two owners. Whether such a table is refused.
