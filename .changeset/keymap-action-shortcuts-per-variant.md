@@ -3,7 +3,7 @@
 '@weasel-js/core': minor
 ---
 
-`keymapActionShortcuts(def, action, params?, overrides?)` gives the keys a keymap binds to one action, so each variant's menu row can show its own key through the leader.
+`keymapActionShortcuts` gives the keys a keymap binds to one action or variant, so a variant's menu row shows only its own key.
 
 `keymapShortcuts` lists every variant's keys under the action's id; a menu row for one variant reads this instead:
 
