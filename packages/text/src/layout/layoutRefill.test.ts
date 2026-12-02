@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { _resetFontRegistryForTests, _resetFallbackForTests } from '@weasel-js/font/test-seams';
 import { registerFixture, stubFetch, RUN_PLAIN } from './testing/fontFixtures';
 import { _resetArrayPoolForTests } from './arrayPool';
-import { cachedLayoutRuns, evictRunsForRefill, _resetLayoutCacheForTests } from './layoutCache';
+import { cachedLayoutRuns, evictRuns, evictRunsForRefill, _resetLayoutCacheForTests } from './layoutCache';
 import { layoutRuns } from './layoutRuns';
 import { cachedPaintRuns } from './paintCache';
 import { entryOf } from './runsEntries';
@@ -49,6 +49,17 @@ describe('refilling a runs array in place', () => {
     expect(textOf([RUN_PLAIN('AB 12')])).toBe('AB 12');
   });
 
+  it('lays out the new content under every option set the old content was laid out under', () => {
+    const runs: ResolvedRun[] = [{ ...RUN_PLAIN('AB'), sizeMap: [32, 32] }];
+    const wide = { ...OPTS, alignWidth: 300 };
+    cachedLayoutRuns(runs, OPTS, 'read');
+    cachedLayoutRuns(runs, wide, 'read');
+    evictRunsForRefill(runs);
+    runs[0].sizeMap = [16, 16];
+    const fresh = layoutRuns([{ ...RUN_PLAIN('AB'), sizeMap: [16, 16] }], OPTS);
+    expect(cachedLayoutRuns(runs, OPTS, 'read').bounds).toEqual(fresh.bounds);
+  });
+
   it('paints other runs on a shared layout with their own fill, not the refilled one', () => {
     const red = solidFill('#f00'), blue = solidFill('#00f');
     const a = [{ ...RUN_PLAIN('AB 12'), fill: red }];
@@ -58,6 +69,21 @@ describe('refilling a runs array in place', () => {
     const laidB = cachedLayoutRuns(b, OPTS, 'read');
     expect(laidB).toBe(laidA);
     evictRunsForRefill(a);
+    a[0].fill = blue;
+    expect(cachedPaintRuns(laidB, b, {}, 'read').groups[0].fill).toBe(blue);
+  });
+});
+
+describe('rewriting a runs array after evicting it', () => {
+  it('paints other runs on a shared layout with their own fill, not the rewritten one', () => {
+    const red = solidFill('#f00'), blue = solidFill('#00f');
+    const a = [{ ...RUN_PLAIN('AB 12'), fill: red }];
+    const b = [{ ...RUN_PLAIN('AB 12'), fill: blue }];
+    const laidA = cachedLayoutRuns(a, OPTS, 'read');
+    cachedPaintRuns(laidA, a, {}, 'read');
+    const laidB = cachedLayoutRuns(b, OPTS, 'read');
+    expect(laidB).toBe(laidA);
+    evictRuns(a);
     a[0].fill = blue;
     expect(cachedPaintRuns(laidB, b, {}, 'read').groups[0].fill).toBe(blue);
   });

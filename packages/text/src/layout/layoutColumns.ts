@@ -39,6 +39,8 @@ const EMPTY_REF: unknown[] = [];
  *  HUD labels, each of which recycles its last frame's layout. */
 const spare: LayoutColumns[] = [];
 const SPARE_MAX = 1024;
+/** Most line boxes recycled columns keep for their next layout to refill. */
+export const BOXES_KEPT = 256;
 let stamps = 0;
 
 /** Every code point of one layout. Index `i` is a code point's place in the
@@ -100,6 +102,7 @@ export class LayoutColumns {
     this.num = EMPTY_NUM;
     this.ref = EMPTY_REF;
     truncate(this.paintings, 0);
+    truncate(this.boxes, BOXES_KEPT);
     this.owners = 0;
     this.listed = false;
     this.pinned = false;

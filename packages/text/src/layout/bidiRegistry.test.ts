@@ -6,7 +6,7 @@ import { layoutRuns } from './layoutRuns';
 import type { LayoutRunsOptions } from './layoutOpts';
 import { cachedLayoutRuns, _resetLayoutCacheForTests } from './layoutCache';
 import { layoutTextPose } from './textPoseLayout';
-import { registerBidi, paragraphDirection, _resetBidiWarningForTests } from './bidiRegistry';
+import { registerBidi, paragraphDirection, warnRtlWithoutEngine, _resetBidiWarningForTests } from './bidiRegistry';
 import type { BidiEngine } from './bidiSeam';
 import type { ResolvedRun } from '../runs/resolveRuns';
 
@@ -135,6 +135,14 @@ describe('layoutRuns — an omitted direction is the paragraph\'s own', () => {
     expect(leftmost(out, 1)).toBe(0);
   });
 
+  it('sets a blank line on the edge of the text around it', () => {
+    registerBidi(bidi);
+    const between = layoutRuns([RUN(`${HEBREW}\n\n${HEBREW}`)], start);
+    expect(between.lines[1].x0).toBeCloseTo(between.lines[0].x1, 10);
+    const leading = layoutRuns([RUN(`\n${HEBREW}`)], start);
+    expect(leading.lines[0].x0).toBeCloseTo(leading.lines[1].x1, 10);
+  });
+
   it('puts `end` on the other edge', () => {
     registerBidi(bidi);
     expect(leftmost(layoutRuns([RUN(HEBREW)], { ...OPTS, align: 'end' }))).toBe(0);
@@ -196,5 +204,18 @@ describe('paragraphDirection', () => {
 
   it('is ltr with no engine', () => {
     expect(paragraphDirection(HEBREW)).toBe('ltr');
+  });
+});
+
+describe('warnRtlWithoutEngine', () => {
+  it.each([
+    ["N'Ko", '\u07ca\u07cb'],
+    ['Samaritan', '\u0800\u0801'],
+    ['Mandaic', '\u0840\u0841'],
+  ])('warns about %s letters', (_name, text) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warnRtlWithoutEngine([...text].map((c) => c.codePointAt(0)!));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

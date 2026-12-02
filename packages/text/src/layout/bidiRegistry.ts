@@ -63,7 +63,7 @@ export function paragraphDirection(
  * points that sit in these blocks and read the same without an engine.
  */
 const RTL_BLOCKS: ReadonlyArray<readonly [number, number]> = [
-  [0x0590, 0x05ff], [0x0600, 0x07bf], [0x0860, 0x08ff],
+  [0x0590, 0x08ff],
   [0xfb1d, 0xfdff], [0xfe70, 0xfeff],
   [0x10800, 0x10fff], [0x1e800, 0x1efff],
 ];

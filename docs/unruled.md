@@ -4606,3 +4606,9 @@ Calls the lanes made without a ruling:
 - 2026-12-01 (the fixer's call): a straight `ImageBitmap` upload on WebGL keeps its texels exactly only when its data
   says `bitmapAlpha: 'straight'`; without it the bitmap still goes through a premultiplying 2D canvas, silently. WebGL
   has no way to learn what a bitmap holds, and warning on every untold straight upload would fire for every font atlas.
+
+## Audit scour fix 134 (2026-12-01): text layout
+
+- 2026-12-01 (the fixer's call): under `direction: 'auto'` with a bidi engine, a blank line aligns as the line with text
+  before it reads, and blank lines opening a text as the first line with text after them. UAX #9 gives an empty
+  paragraph level 0, which set a blank line in a right-to-left text on the opposite edge from its neighbors.

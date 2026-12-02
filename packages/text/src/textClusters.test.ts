@@ -14,7 +14,7 @@ import { bidi } from '@weasel-js/bidi';
 import { boundsOfPath } from '@weasel-js/geom';
 import { layoutTextPose, registerBidi } from '@weasel-js/text';
 import { textClusters, type TextCluster } from './textClusters';
-import { textToPath, TextOutlinesError, type TextOutlineSource } from './textToPath';
+import { textToPath, textToPathsByPaint, TextOutlinesError, type TextOutlineSource } from './textToPath';
 
 const INTER = resolve(import.meta.dirname, '../../../assets/fonts/inter');
 
@@ -23,6 +23,7 @@ function ttf(): ArrayBuffer {
 }
 
 const INK = { paint: { kind: 'solid', color: '#000' } } as const;
+const BLUE = { kind: 'solid', color: '#00f' } as const;
 
 const text = (s: string, family = 'outline-inter'): TextOutlineSource => ({
   text: s, style: { fontFamily: family, fontSize: 100 }, fill: INK,
@@ -253,13 +254,19 @@ describe('textClusters', () => {
       expect(under!.fill).toEqual(INK);
       expect(under!.y0).toBe(cs[0]!.rules[0]!.y0);
     }
-    // An underlined space is the rule alone, where the flat outline draws it; an H stands on the baseline.
+    // A blue underlined space between two Hs paints the rule alone, where the flat outline draws it;
+    // an H stands on the baseline.
     const box = { x: 0, y: 0, width: 1e6, height: 0 };
-    const rule = boundsOfPath(textToPath({ text: ' ', style: { ...style, underline: true }, fill: INK }, box));
+    const spaced: TextOutlineSource = {
+      text: 'H H', style, fill: INK,
+      runs: [{ text: 'H' }, { text: ' ', underline: true, fill: { paint: BLUE } }, { text: 'H' }],
+    };
+    const blue = textToPathsByPaint(spaced, box).find((p) => p.fill?.paint === BLUE)!;
+    const rule = boundsOfPath(blue.path);
     const h = boundsOfPath(textToPath({ text: 'H', style, fill: INK }, box));
     const baseline = h.y + h.height;
-    const [space] = textClusters({ text: ' ', style: { ...style, underline: true }, fill: INK });
-    expect([space!.rules[0]!.y0, space!.rules[0]!.y1])
+    const space = textClusters(spaced)[1]!;
+    expect([space.rules[0]!.y0, space.rules[0]!.y1])
       .toEqual([expect.closeTo(rule.y - baseline, 3), expect.closeTo(rule.y + rule.height - baseline, 3)]);
   });
 
