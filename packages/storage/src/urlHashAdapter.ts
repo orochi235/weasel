@@ -30,8 +30,9 @@ const hashSubscribers = new Set<{ last: Map<string, string> }>();
 
 function writeHashMap(map: Map<string, string>): void {
   if (!URL_HASH_GUARD) return;
-  const encoded = encodeUrlHash(JSON.stringify(Object.fromEntries(map)));
-  window.history.replaceState(window.history.state, '', `#${encoded}`);
+  const { pathname, search } = window.location;
+  const url = map.size === 0 ? pathname + search : `#${encodeUrlHash(JSON.stringify(Object.fromEntries(map)))}`;
+  window.history.replaceState(window.history.state, '', url);
   for (const sub of hashSubscribers) sub.last = new Map(map);
 }
 

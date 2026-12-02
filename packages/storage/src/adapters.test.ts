@@ -175,6 +175,14 @@ describe('urlHashAdapter', () => {
     warn.mockRestore();
   });
 
+  it('leaves no fragment once its last record is deleted', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('k', 1);
+    await urlHashAdapter.delete('k');
+    expect(window.location.hash).toBe('');
+    expect(window.location.href.endsWith('#')).toBe(false);
+  });
+
   it('keeps the history state a router left', async () => {
     window.history.replaceState({ route: 'lab' }, '', '#');
     await urlHashAdapter.set('k', 1);
