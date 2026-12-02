@@ -1716,6 +1716,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   every variant it no longer names, which then reads `unknown`, and releases the tables that variant loaded, as a new
   `icons` value releases the last one's tables; a load in flight for a dropped variant adds nothing. A bare
   `provideVariants` still only adds; `{ replace: true }` is the provider's path.
+- 2026-12-01 (my call, scour fix 136): `qualify`, and so a package's `icon()`, throws a `TypeError` on a name that is
+  neither a qualified ref nor a bare name making one (`':x'`, `'a b'`, `'a:b:c'`), rather than return a string
+  `splitIconRef` and `toIconRef` refuse, branded as a ref. Only untyped callers can pass one.
 - Open (icons second property pass, 2026-11-11): the registry and icons-plugin take a table whose namespace, or a
   glyph's name, holds a colon or whitespace, which no `splitIconRef` reads: namespace `a` with glyph `b:c` and
   namespace `a:b` with glyph `c` share the slot `a:b:c` under two owners. Whether such a table is refused.
@@ -4612,3 +4615,9 @@ Calls the lanes made without a ruling:
 - 2026-12-01 (the fixer's call): under `direction: 'auto'` with a bidi engine, a blank line aligns as the line with text
   before it reads, and blank lines opening a text as the first line with text after them. UAX #9 gives an empty
   paragraph level 0, which set a blank line in a right-to-left text on the opposite edge from its neighbors.
+## Audit scour fix 136 (2026-12-01): icons registry
+
+- 2026-12-01 (the fixer's call): `IconEntry.owner` is the namespace's owner as `IconRegistry.owner` answers it, so an
+  overridden icon stays filed under the package that owns its namespace; `overridden` and the reflection's sources
+  say who replaced it. An override in a namespace no table claims reports the override's source, since `owner` is a
+  string and nobody else owns it.

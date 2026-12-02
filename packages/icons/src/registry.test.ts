@@ -63,6 +63,14 @@ describe('createIconRegistry', () => {
     expect(r.entries()[0]?.overridden).toBe(false);
   });
 
+  it('refuses an override whose ref a saved value could not read back, as add does', () => {
+    const r = createIconRegistry(core({ undo: 'u' }));
+    for (const bad of ['plus', 'ui:pl us', ':x', 'ui:', 'a:b:c']) {
+      expect(() => r.override(ref(bad), glyph('g'))).toThrow(TypeError);
+    }
+    expect(r.entries().map((e) => e.ref)).toEqual(['core:undo']);
+  });
+
   it('overrides one icon explicitly, and releasing the override uncovers the original', () => {
     const r = createIconRegistry(core({ undo: 'u' }));
     const release = r.override(ref('core:undo'), glyph('mine'), 'app');
@@ -75,7 +83,7 @@ describe('createIconRegistry', () => {
   it('refuses a batch holding a glyph that is not a glyph, registering nothing', () => {
     const r = createIconRegistry();
     const bad = (icons: Record<string, unknown>) => ({ namespace: 'ui', owner: '@weasel-js/ui', icons }) as unknown as IconTable;
-    for (const g of [null, 'x', [], { group: 'Test', tags: [] }, { body: 'b', tags: [] }, { body: 'b', group: 'Test' }, { body: 'b', group: 'Test', tags: [], fill: 3 }]) {
+    for (const g of [null, 'x', [], { group: 'Test', tags: [] }, { body: 'b', tags: [] }, { body: 'b', group: 'Test' }, { body: 'b', group: 'Test', tags: [], fill: 3 }, { body: 'b', group: 'Test', tags: [1, null] }]) {
       expect(() => r.add([core({ undo: 'u' }), bad({ x: g })])).toThrow(TypeError);
     }
     expect(r.entries()).toEqual([]);
@@ -171,6 +179,27 @@ describe('merged namespaces and overrides', () => {
     expect(r.get('core:undo')?.body).toBe('mine');
     release();
     expect(r.get('core:undo')).toBeUndefined();
+  });
+
+  it('reports an override as overridden only while a table glyph sits under it', () => {
+    const r = createIconRegistry();
+    r.override(ref('core:undo'), glyph('mine'), 'app');
+    expect(r.entries()[0]!.overridden).toBe(false);
+    const table = r.add(core({ undo: 'u' }));
+    expect(r.entries()[0]!.overridden).toBe(true);
+    table();
+    expect(r.entries()[0]!.overridden).toBe(false);
+  });
+
+  it('reports an overridden icon under its namespace owner, and an override alone under its source', () => {
+    const r = createIconRegistry();
+    r.override(ref('core:undo'), glyph('mine'), 'app');
+    expect(r.entries()[0]!.owner).toBe('app');
+    const table = r.add(core({ redo: 'r' }));
+    expect(r.entries().map((e) => e.owner)).toEqual(['@weasel-js/core', '@weasel-js/core']);
+    expect(r.entries().map((e) => e.owner)).toEqual(r.entries().map(() => r.owner('core')));
+    table();
+    expect(r.entries().map((e) => e.owner)).toEqual(['app']);
   });
 
   it('releasing the override uncovers the table glyph', () => {
@@ -305,6 +334,18 @@ describe('variants', () => {
     const run = r.loadVariant('all');
     r.provideVariants({}, { replace: true });
     await run;
+    expect(r.variantState('all')).toBe('unknown');
+    expect(r.get('core:redo')).toBeUndefined();
+  });
+
+  it('releases what a load added when a listener drops its variant during the notice the add sends', async () => {
+    const r = createIconRegistry();
+    r.provideVariants({ all: async () => ({ default: [core({ redo: 'r' })] }) });
+    const off = r.subscribe(() => {
+      if (r.get('core:redo')) r.provideVariants({}, { replace: true });
+    });
+    await r.loadVariant('all');
+    off();
     expect(r.variantState('all')).toBe('unknown');
     expect(r.get('core:redo')).toBeUndefined();
   });
