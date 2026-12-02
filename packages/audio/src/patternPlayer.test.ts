@@ -127,7 +127,8 @@ describe('createPatternPlayer', () => {
     expect(seen).toEqual([0]);
     player.setTempo(60);
     await run(600);
-    expect(seen).toEqual([0, 250, 500]);
+    // Step 0 was gated at 125 ms, so step 1 starts where it ends; steps from there take 250 ms.
+    expect(seen).toEqual([0, 125, 375, 625]);
     expect(player.tempo()).toBe(60);
   });
 
@@ -140,7 +141,7 @@ describe('createPatternPlayer', () => {
     player.start(0);
     engine.schedule(125, () => player.setTempo(60));
     await run(900);
-    expect(seen).toEqual([0, 250, 500, 750, 1000]);
+    expect(seen).toEqual([0, 125, 375, 625, 875]);
   });
 
   it('starts a tempo set from inside onStep with the step after, on one sequence', async () => {

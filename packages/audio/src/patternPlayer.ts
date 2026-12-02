@@ -66,7 +66,8 @@ export interface PatternPlayer {
   stop(): void;
   isPlaying(): boolean;
   tempo(): number;
-  /** Takes effect from the next step not yet booked. Called from `onStep`,
+  /** Takes effect from the next step not yet booked, which starts where the last
+   *  booked step ends at the length it was booked with. Called from `onStep`,
    *  that is the step after the one reported, which keeps its own length. */
   setTempo(bpm: number): void;
   /** Takes effect from the next step not yet booked. Throws a `RangeError` on a
@@ -205,7 +206,6 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
   let inStep = false;
   /** Steps booked since `start`, not wrapped. */
   let count = 0;
-  let lastAt: number | null = null;
   let nextAt = 0;
   const voices = new Set<VoiceHandle>();
 
@@ -257,7 +257,6 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       // Booked even when `onStep` throws, or `isPlaying()` stays true over a silent player.
       if (running && run === ran) {
         count += 1;
-        lastAt = when;
         nextAt = when + ms;
         book();
       }
@@ -274,7 +273,6 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       running = true;
       run += 1;
       count = 0;
-      lastAt = null;
       nextAt = at;
       book();
     },
@@ -290,12 +288,8 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     tempo: () => bpm,
     setTempo(next) {
       checkTempo(next);
+      // The step already waiting to fire starts where the last one, gated at the old tempo, ends.
       bpm = next;
-      // From inside `onStep` the step after this one is about to be booked.
-      if (!running || lastAt === null || inStep) return;
-      engine.cancelKey(key);
-      nextAt = Math.max(lastAt + stepMs(), engine.now());
-      book();
     },
     setDetune(next) { drift = checkDetune(next); },
     setEvents,
