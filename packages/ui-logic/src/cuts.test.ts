@@ -93,6 +93,25 @@ describe('withCut', () => {
   });
 });
 
+describe('minGroup 0', () => {
+  const rules = { minGroup: 0 };
+
+  it('lets a cut on the first row split off an empty first group', () => {
+    expect(groupsOf(ids, ['a'], rules).map((g) => g.ids)).toEqual([[], ids]);
+  });
+
+  it('lets the first cut reach gap 0, but no later one reach its neighbor or the end', () => {
+    expect(cutRangeIn(ids, ['c', 'e'], 'c', rules)).toEqual({ gap: 2, min: 0, max: 3 });
+    expect(cutRangeIn(ids, ['c', 'e'], 'e', rules)).toEqual({ gap: 4, min: 3, max: 5 });
+    expect(withCutMoved(ids, ['c'], 'c', -3, rules)).toEqual(['a']);
+  });
+
+  it('adds a cut above the first row, and none on a row beside another cut', () => {
+    expect(withCut(ids, ['d'], 'a', rules)).toEqual(['d', 'a']);
+    expect(withCut(ids, ['a'], 'a', rules)).toEqual(['a']);
+  });
+});
+
 describe('withoutCut', () => {
   it('joins the groups', () => {
     expect(withoutCut(['c', 'e'], 'c')).toEqual(['e']);

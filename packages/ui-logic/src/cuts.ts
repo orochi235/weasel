@@ -3,13 +3,15 @@
  *
  * A cut is named by the id of the first row of the group below it, not by a gap index, so rows inserted or removed
  * elsewhere leave the groups as they were, and moving that row carries the boundary with it. A cut whose row is
- * gone, or is the first row, splits nothing and is kept as it is, so a row filtered out for a while keeps its cut.
+ * gone, or is the first row (unless `minGroup` is 0), splits nothing and is kept as it is, so a row filtered out for a
+ * while keeps its cut.
  * Every edit answers a new array with the cut in the same slot, or the array it was given when nothing changed.
  */
 
 /** What an edit to the cuts must keep. */
 export interface CutRules {
-  /** The fewest rows a group may hold. Default and least `1`: no group is empty, so no cut sits at either end. */
+  /** The fewest rows a group may hold. Default `1`: no group is empty, so no cut sits at either end. `0` lets the
+   *  first group be empty, so a cut may name the first row; the others still hold a row, since a cut names one. */
   readonly minGroup?: number;
 }
 
@@ -37,16 +39,18 @@ export interface CutRange {
   readonly max: number;
 }
 
-const minGroupOf = (rules: CutRules | undefined): number => Math.max(1, Math.floor(rules?.minGroup ?? 1));
+const minGroupOf = (rules: CutRules | undefined): number => Math.max(0, Math.floor(rules?.minGroup ?? 1));
 
-/** The cuts that split `ids`, in list order: each named row present and not the first, a row named twice counted once. */
-export function cutPlacesIn(ids: readonly string[], cuts: readonly string[]): CutPlace[] {
+/** The cuts that split `ids`, in list order: each named row present and not the first (unless `minGroup` is 0), a row
+ *  named twice counted once. */
+export function cutPlacesIn(ids: readonly string[], cuts: readonly string[], rules?: CutRules): CutPlace[] {
   const at = new Map(ids.map((id, i) => [id, i]));
+  const first = minGroupOf(rules) === 0 ? 0 : 1;
   const seen = new Set<string>();
   const places: CutPlace[] = [];
   cuts.forEach((cut, slot) => {
     const gap = at.get(cut);
-    if (gap === undefined || gap === 0 || seen.has(cut)) return;
+    if (gap === undefined || gap < first || seen.has(cut)) return;
     seen.add(cut);
     places.push({ cut, gap, slot });
   });
@@ -54,9 +58,9 @@ export function cutPlacesIn(ids: readonly string[], cuts: readonly string[]): Cu
 }
 
 /** The groups `cuts` split `ids` into. One group, holding every row, when nothing splits them; none for no rows. */
-export function groupsOf(ids: readonly string[], cuts: readonly string[]): CutGroup[] {
+export function groupsOf(ids: readonly string[], cuts: readonly string[], rules?: CutRules): CutGroup[] {
   if (ids.length === 0) return [];
-  const places = cutPlacesIn(ids, cuts);
+  const places = cutPlacesIn(ids, cuts, rules);
   const starts = [0, ...places.map((p) => p.gap)];
   return starts.map((start, index) => ({
     index,
@@ -68,14 +72,16 @@ export function groupsOf(ids: readonly string[], cuts: readonly string[]): CutGr
 /** Where `cut` may move: between its neighbors, or the list's ends, less `minGroup` on each side. A cut already
  *  closer than that may stay where it is. `null` for a cut that splits nothing. */
 export function cutRangeIn(ids: readonly string[], cuts: readonly string[], cut: string, rules?: CutRules): CutRange | null {
-  const places = cutPlacesIn(ids, cuts);
+  const places = cutPlacesIn(ids, cuts, rules);
   const i = places.findIndex((p) => p.cut === cut);
   if (i < 0) return null;
   const min = minGroupOf(rules);
+  // Only the first group may be empty: every later one starts at the row its cut names.
+  const held = Math.max(1, min);
   const gap = places[i]!.gap;
   const before = places[i - 1]?.gap ?? 0;
   const after = places[i + 1]?.gap ?? ids.length;
-  return { gap, min: Math.min(gap, before + min), max: Math.max(gap, after - min) };
+  return { gap, min: Math.min(gap, before + (i === 0 ? min : held)), max: Math.max(gap, after - held) };
 }
 
 /** `cuts` with `cut` moved to gap `gap`, held to its range: it stops at its neighbor. */
@@ -90,17 +96,17 @@ export function withCutMoved(
   return cuts.map((c, i) => (i === slot ? ids[to]! : c));
 }
 
-/** `cuts` with a cut added above row `at`, or as they were when `at` is the first row, already has one, is not in
+/** `cuts` with a cut added above row `at`, or as they were when `at` is the first row (unless `minGroup` is 0), already has one, is not in
  *  `ids`, or would leave a group smaller than `minGroup`. */
 export function withCut(ids: readonly string[], cuts: readonly string[], at: string, rules?: CutRules): readonly string[] {
   const gap = ids.indexOf(at);
-  if (gap <= 0) return cuts;
-  const places = cutPlacesIn(ids, cuts);
-  if (places.some((p) => p.gap === gap)) return cuts;
   const min = minGroupOf(rules);
-  const before = places.filter((p) => p.gap < gap).at(-1)?.gap ?? 0;
+  if (gap < 0 || (gap === 0 && min > 0)) return cuts;
+  const places = cutPlacesIn(ids, cuts, rules);
+  if (places.some((p) => p.gap === gap)) return cuts;
+  const before = places.filter((p) => p.gap < gap).at(-1);
   const after = places.find((p) => p.gap > gap)?.gap ?? ids.length;
-  if (gap - before < min || after - gap < min) return cuts;
+  if (gap - (before?.gap ?? 0) < (before ? Math.max(1, min) : min) || after - gap < Math.max(1, min)) return cuts;
   return [...cuts, at];
 }
 

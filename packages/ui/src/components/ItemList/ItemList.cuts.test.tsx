@@ -45,6 +45,15 @@ describe('ItemList cuts', () => {
     expect(screen.queryByRole('separator')).toBeNull();
   });
 
+  it('draws a cut on the first row above it under minGroup 0, and moves it to the top', () => {
+    const onChange = vi.fn();
+    render(<Cut initial={['c']} minGroup={0} onChange={onChange} cutLabel={() => 'run above'} />);
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'Home' });
+    expect(onChange).toHaveBeenLastCalledWith(['a']);
+    expect(order(screen.getByRole('listbox'))).toBe('|ABCDEF');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '0');
+  });
+
   it('moves a focused cut one gap per arrow, keeping focus on it', () => {
     const onChange = vi.fn();
     render(<Cut onChange={onChange} />);
