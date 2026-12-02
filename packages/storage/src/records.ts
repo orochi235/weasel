@@ -23,8 +23,9 @@ export interface RecordChange {
  * write to a record wins: another writer's change to a record with a write
  * still queued here is ignored, since that write lands after it. One heard
  * while a write is already on its way may have landed either side of it, so
- * once the write lands the record is read back from storage. A write storage
- * rejects stays queued and is sent again on a backoff.
+ * once the write lands the record is read back from storage, as is one heard
+ * for a record this cache has written before, which may predate that write.
+ * A write storage rejects stays queued and is sent again on a backoff.
  */
 export interface RecordCache {
   readonly prefix: string;

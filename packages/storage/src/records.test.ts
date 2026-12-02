@@ -793,3 +793,33 @@ describe('a first read that fails', () => {
     await cache.close();
   });
 });
+
+describe('a change heard after this cache wrote the record', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** A memory adapter whose notifications arrive `ms` late, as a busy tab's `storage` events can. */
+  const late = (backing: Map<string, unknown>, ms: number): StorageAdapter => {
+    const inner = createMemoryAdapter(backing);
+    return {
+      ...inner,
+      subscribe: (prefix, on) => inner.subscribe!(prefix, (changes) => void setTimeout(() => on(changes), ms)),
+    };
+  };
+
+  it('keeps its own later write when an earlier writer is heard late', async () => {
+    const backing = new Map<string, unknown>();
+    const a = await openRecords({ storage: late(backing, 50), prefix: PREFIX });
+    const b = await openRecords({ storage: late(backing, 50), prefix: PREFIX });
+    a.set('x', 1);
+    await a.flush();
+    b.set('x', 2);
+    await b.flush();
+    expect(backing.get('lk:t:x')).toBe(2);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(b.get('x')).toBe(2);
+    expect(a.get('x')).toBe(2);
+    await a.close();
+    await b.close();
+  });
+});

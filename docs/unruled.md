@@ -1165,6 +1165,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-11 (my call, second property pass): a record cache that hears another writer change a record while only a
   write of its own is on its way reads the record back from storage once that write lands, and takes what it reads
   as a remote change; the change still reaches `onOverruled` when heard.
+- 2026-12-02 (my call, scour fix 142, under the 2026-11-30 ruling to compare versions before taking a cross-tab
+  change): no adapter carries a version, so a record cache reads storage back, and takes what it holds, for any change
+  heard to a record it has written, rather than taking the change. Versioned records would change what is stored.
 - Open (2026-11-11): a record cache with `retryMs: 0`, or a negative one, tries a failed read or write again every
   tick for as long as storage fails, since doubling 0 leaves 0; nothing floors the backoff.
 - 2026-11-11 (my call, modes/registry/select/menu second property pass): `matchQuery`, a menu's access letters,

@@ -31,14 +31,27 @@ describe('reconciling a contested record', () => {
   afterEach(() => vi.useRealTimers());
 
   it('drops a read that began before a heard delete of a record the cache no longer holds', async () => {
-    let finish: (v: unknown) => void = () => {};
+    const finish: ((v: unknown) => void)[] = [];
     const values = new Map<string, unknown>();
-    const { remote } = contestedRemote(values, () => new Promise((r) => (finish = r)));
+    const { remote } = contestedRemote(values, () => new Promise((r) => finish.push(r)));
     remote.settled('x');
     remote.apply([['p:x', undefined]]);
-    finish('B');
+    // The delete, heard after our write landed, is read back too; that read sees it.
+    finish[1]!(undefined);
+    finish[0]!('B');
     await vi.advanceTimersByTimeAsync(0);
     expect(values.has('x')).toBe(false);
+  });
+
+  it('reads storage back for a change heard after our write landed, rather than taking it', async () => {
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote, applied } = contestedRemote(values, async () => 'A');
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(0);
+    remote.apply([['p:x', 'stale']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(values.get('x')).toBe('A');
+    expect(applied).toEqual([]);
   });
 
   it('reads again on a backoff when the read fails', async () => {

@@ -42,6 +42,22 @@ export function createRemote(o: RemoteOptions): Remote {
   // Each read-back on its way, marked once another writer's change to its name is taken, so it does not undo that.
   const reading = new Map<string, { overtaken: boolean }>();
   const retryWait = new Map<string, number>();
+  // Names a write of ours has reached storage for. A change heard for one may have been made before ours landed and
+  // reached us after, so storage, which holds whichever landed last, is read rather than the change taken.
+  const written = new Set<string>();
+
+  const take = (name: string, value: unknown, applied: RecordChange[]): void => {
+    const read = reading.get(name);
+    if (read) read.overtaken = true;
+    if (value === undefined) {
+      if (!o.values.has(name)) return;
+      o.values.delete(name);
+    } else {
+      if (o.values.has(name) && o.sameNow(o.values.get(name), value)) return;
+      o.values.set(name, value);
+    }
+    applied.push({ name, value, origin: 'remote' });
+  };
 
   const apply = (changes: StorageChange[]): void => {
     const applied: RecordChange[] = [];
@@ -54,16 +70,8 @@ export function createRemote(o: RemoteOptions): Remote {
         if (!o.queued(name)) contested.add(name);
         continue;
       }
-      const read = reading.get(name);
-      if (read) read.overtaken = true;
-      if (value === undefined) {
-        if (!o.values.has(name)) continue;
-        o.values.delete(name);
-      } else {
-        if (o.values.has(name) && o.sameNow(o.values.get(name), value)) continue;
-        o.values.set(name, value);
-      }
-      applied.push({ name, value, origin: 'remote' });
+      if (written.has(name)) void reconcile(name);
+      else take(name, value, applied);
     }
     if (overruled.length > 0) o.overruled(overruled);
     if (applied.length > 0) o.applied(applied);
@@ -95,10 +103,13 @@ export function createRemote(o: RemoteOptions): Remote {
     const held = o.values.has(name);
     if (value === undefined ? !held : held && (await o.same(o.values.get(name), value))) return;
     if (stale()) return;
-    apply([[o.prefix + name, value]]);
+    const applied: RecordChange[] = [];
+    take(name, value, applied);
+    if (applied.length > 0) o.applied(applied);
   }
 
   const settled = (name: string): void => {
+    written.add(name);
     if (!contested.has(name) || o.owns(name)) return;
     contested.delete(name);
     void reconcile(name);
