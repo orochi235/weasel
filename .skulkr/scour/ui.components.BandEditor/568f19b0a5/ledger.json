@@ -30,6 +30,61 @@
    "at": "2026-11-27T00:21:10.072Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.4470108000000004,
+   "minutes": 4.531466666666667,
+   "at": "2026-12-03T04:18:43.961Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0209792,
+   "minutes": 3.8042666666666665,
+   "at": "2026-12-03T04:22:36.623Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.0059694000000001,
+   "minutes": 3.9352666666666667,
+   "at": "2026-12-03T04:26:36.156Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.3859436,
+   "minutes": 3.7023833333333336,
+   "at": "2026-12-03T04:30:19.249Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8519602,
+   "minutes": 3.0229166666666667,
+   "at": "2026-12-03T04:34:15.976Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -52,6 +107,295 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "BandEditor draws its own drag draft even when the caller passes onInput/onRangeInput, which breaks the edit protocol",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:132 (BandEditor)",
+   "severity": "medium",
+   "scenario": "a caller passes `onInput` and writes back a different preview (it clamps a seam, rejects the move, or delays the write). `docs/conventions.md` (\"Edit callbacks\") says \"Given `onInput`, the caller owns the preview: the control draws `value`\". BandEditor instead draws `draft.bands`, along with `draft.range` / `draft.axis` for an edge drag. The caller's value is ignored until the drag ends, so a clamped or rejected preview still shows the raw pointer position. The comment at that line says this was done on purpose (\"whether or not the consumer wires `onInput`\"), so the convention and the control give two different answers to the same question.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/useBandDraft.ts",
+    "docs/conventions.md",
+    "docs/unruled.md"
+   ],
+   "size": "function",
+   "cause": "draft drawn without checking whether the caller owns the preview",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The `s` key throws when selectedIndex is past the last band, although the `l` and `x` branches guard that case",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:96 (createBandCommands → onRootKeyDown)",
+   "severity": "medium",
+   "scenario": "a controlled caller shrinks `value` (resets it to fewer bands, or merges outside the control) and keeps its `selectedIndex`, say 3 with 2 bands left. Pressing `s` calls `bandBounds(committed, 3, …)`, which reads `bands[3].from` on `undefined` and throws a TypeError inside the keydown handler. With the same state, `l` is a no-op (`toggleLock` checks `bands[index] === undefined`) and so is `x` (`mergeBand` checks `index >= bands.length`). `s` should be a no-op as well.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked index on the split path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A mouse press on an unselected band calls onSelectionChange twice with the same index, once from pointerdown and again from focus",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:61 (onBandPointerDown, onBandFocus)",
+   "severity": "low",
+   "scenario": "click band 2 while band 0 is selected. `pointerdown` runs `onBandPointerDown(2)` → `onSelectionChange(2)`. The button then takes focus before React re-renders, and `onBandFocus(2)` reads the same stale `selectedIndex` (0), so it calls `onSelectionChange(2)` again. A caller that records each selection change (an undo entry, an analytics event, a fetch) gets a duplicate for every click.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "function",
+   "cause": "two handlers compare against one render's stale selectedIndex",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Edge-drag snapping places tick targets on the stretched drawn axis but reads the pointer on the committed axis, so snaps land at the wrong place",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:142 (BandEditor, useTrackPointer)",
+   "severity": "medium",
+   "scenario": "`onRangeChange` given, `limits` reaching past `max`, a tick beyond `max` (the doc says \"one past either end is a target where it lies\"). Pull the max end past the track: after the first move `draft.range[1] > max`, so `drawnAxis` stretches `axis` to `[min, hi]` and every tick's `position` shrinks toward 0. `RangeEdgeHandle.fit` reads `pointerUnit` as a unit of the committed axis (`unitScale(scale, min, max)`, its own doc: \"track units of the committed axis\"), so `attract` compares a committed-axis pointer against stretched-axis targets. The real tick beyond `max` stops pulling, and a phantom target (the tick's stretched position, e.g. 1.0) pulls the end to a value that is not a tick. Which target wins flips from frame to frame as the axis stretches and unstretches, so the end jitters near the tick. Snap targets should come from the committed axis (`unitScale(sc, min, max).position`), whatever the draft draws.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/useTrackPointer.ts"
+   ],
+   "size": "function",
+   "cause": "snap positions taken from the drawn axis, pointer read on the committed one",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "`l` with an out-of-range selection fires onChange with an unchanged value",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:91 (onRootKeyDown, key === 'l')",
+   "severity": "medium",
+   "scenario": "`selectedIndex` is stale (≥ `value.length`) and `onRangeChange` is set. Pressing `l` calls `onChange(toggleLock(committed, selectedIndex))`. `toggleLock` returns `committed` itself for that index, so the consumer gets an `onChange`, which is an undo step, for an edit that changed nothing. The edit protocol says `onChange` fires \"never for one that changed nothing\". `splitAt` and `mergeSelected` both check `next === committed`, but this path doesn't. The same unconditional call is in `onBandContextMenu`, although there the index always exists.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "line",
+   "cause": "missing `===` no-op check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Hovering a selected band drops its accent fill because .band:hover overrides .selected",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.module.css:110",
+   "severity": "low",
+   "scenario": "when the pointer is over the selected band, `.band:hover` (specificity 0,2,0) overrides `.selected` (0,1,0). Its `background` shorthand replaces the accent tint with `--wzl-surface-hover`, so the selected band turns gray under the pointer and only the border shows the selection. Locked bands have a `.band.locked:hover` rule that keeps their hatch, but selected bands have nothing equivalent. They need `.selected:hover` (or `.band.selected`) to keep the tint.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.module.css"
+   ],
+   "size": "line",
+   "cause": "selector specificity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The max end of the ruler ignores the consumer's tagged display that the min end uses",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:180 (ruler ends), BandEditor.tsx:155",
+   "severity": "low",
+   "scenario": "the consumer tags each `from` with `fraction()` (the documented alternative to `display`, \"A tagged `from` uses its own display instead\") and leaves `display` at its default. The min end's ruler label and `aria-valuetext` read \"1/64\", but the max end's read \"0.500\" in the default three-decimal display. Likewise the last band's spoken range runs from a tagged `from` to a plain `max` number. One range gets two displays, because only bands carry tags and `max` falls back to `display`. The max end could borrow the tag of the last band (or of the first tagged band).",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/retag.ts"
+   ],
+   "size": "function",
+   "cause": "max has no tag source",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Backspace, the Mac delete key, does not merge the selected band because bandKey does not map it",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:11 (bandKey)",
+   "severity": "medium",
+   "scenario": "a Mac user selects a band and presses the key labeled \"delete\", which reports `e.key === 'Backspace'`. `bandKey` accepts only `'Delete'`, so nothing happens. The docs and the `MergeWithDeleteOrX` story promise Delete merges, and on a Mac laptop the forward Delete key needs fn. GradientEditor answers the same question the other way: `GradientStops.tsx:118` takes `Delete` or `Backspace`. The two editors disagree.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "line",
+   "cause": "Backspace missing from the key table",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A long band label is clipped at both ends and never shows an ellipsis",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.module.css:150 (.bandContent)",
+   "severity": "medium",
+   "scenario": "a `renderBand` label wider than its band. `.bandContent` is a flex item of `.band` (`display: flex; justify-content: center`). Its `overflow-x: clip` does not make it a scroll container, so its automatic `min-width` stays at min-content and it never shrinks below its text. So `text-overflow: ellipsis` never applies. The text overflows evenly on both sides of the centered band, and `.band { overflow: hidden }` cuts off the start and end of the name. It should truncate with an ellipsis at the end. `min-width: 0` on `.bandContent` (or `max-width: 100%`) is missing.",
+   "size": "line",
+   "cause": "flex item min-width:auto with overflow clip",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The band's accessible name gives the range's upper end untagged when the band list is tagged",
+   "where": "packages/ui/src/components/BandEditor/retag.ts:45 (bandName)",
+   "severity": "low",
+   "scenario": "the consumer tags each `from` with a unit or display, e.g. `tag(v, display, mm)`. Every interior band's upper bound goes through `retag(next.from, to)` and is spoken in its tag. The last band's upper bound is the bare number `to`, so `presentRange` speaks it with the editor's fallback `display`, without the unit, e.g. \"10 mm to 20\". The ruler's end labels also disagree with each other. The min end shows `shown[0].from` (tagged), but the max end shows `hi` (untagged). The max edge's `aria-valuetext` gets no `tagged` either (BandEditor.tsx:143). One option is to retag `to` from the band's own tag (`retag(band.from, to)`) for the last band and the max end.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/retag.ts",
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "max has no tag source; band's own tag not reused",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A seam or band drag released where it started leaves the draft set forever, so the editor stops taking the pointer",
+   "where": "packages/ui/src/components/BandEditor/useBandDraft.ts:74 (seamInput / seamCommit)",
+   "severity": "high",
+   "scenario": "Drag a seam (or an interior band body) away and back so it ends on its starting value. Snapping to a tick makes this easy, since seams usually sit on ticks. The Slider's thumb drag (`useThumbDrags.finish`: `if (commit) { if (!same) h.onChange(...) ; return; }`) and its region drag (`useRegionDrag` onEnd: `if (latest && !sameThumbValues(latest, thumbs)) onChange(latest)`) send neither `onChange` nor `onCancel` when the release value equals the start. The last `onInput` back to the start passed `seamInput`'s guard: it compares against `current.bands`, the previous moved draft, not against `committed`. So `setDraft({...})` ran, and with no `seamCommit` or `seamCancel` to follow, `draft` is never cleared. BandEditor then keeps drawing `draft.bands` instead of `value`, so later consumer changes to `value` don't show. The ghost stays drawn, and `data-dragging` stays set on the root. `.root[data-dragging] * { pointer-events: none }` then makes every band, seam, edge and the ruler ignore the pointer until a keyboard edit or another drag clears it. Expected: a drag that ends unchanged clears the draft.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/useBandDraft.ts",
+    "packages/ui/src/components/Slider/useThumbDrags.ts",
+    "/",
+    "useRegionDrag.ts"
+   ],
+   "size": "function",
+   "cause": "draft cleared only on onChange/onCancel, which Slider skips for an unchanged release",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A second pointer can start an edge drag during a seam drag (or the reverse), and both write over one shared draft",
+   "where": "packages/ui/src/components/BandEditor/useBandDraft.ts:52 (drag), :70 (seamInput)",
+   "severity": "low",
+   "scenario": "`drag` refuses a second press only while an edge session is active, and the Slider's own `busy` check covers only its own drags. With one finger on a seam and another on a range end, `rangeInput` replaces the seam draft, dropping its `from`. `seamInput` then builds `withSeams(committed, seams)` from Slider thumbs whose values came from the rescaled edge draft, so it mixes committed bands with rescaled seams. The seam commit is then measured against the wrong base.",
+   "size": "function",
+   "cause": "seam and edge drags don't exclude each other",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }

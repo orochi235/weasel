@@ -1,0 +1,206 @@
+{
+ "run": 170,
+ "area": "ui.components.BandEditor",
+ "commit": "243e3ec3241e6a7e01ca6c2f5f69cada446637ec",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T16:26:04.340Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "243e3ec3241e6a7e01ca6c2f5f69cada446637ec",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.tsx",
+      "packages/ui/src/components/BandEditor/useBandDraft.ts",
+      "docs/conventions.md",
+      "docs/unruled.md"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.tsx",
+      "packages/ui/src/components/BandEditor/useTrackPointer.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.tsx",
+      "packages/ui/src/components/BandEditor/retag.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/retag.ts",
+      "packages/ui/src/components/BandEditor/BandEditor.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/useBandDraft.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/useBandDraft.ts",
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.module.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.module.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandStrip.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 0eabd58ae3 (guided)",
+     "sha": "0eabd58ae3"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 1349eb4957 (guided)",
+     "sha": "1349eb4957"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed b93289c546 (guided)",
+     "sha": "b93289c546"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 6576ecf666 (guided)",
+     "sha": "6576ecf666"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed e50e3b046f (guided)",
+     "sha": "e50e3b046f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 587a836d70 (guided)",
+     "sha": "587a836d70"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 821fc9d1ad (guided)",
+     "sha": "821fc9d1ad"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 42bf4cefcb (guided)",
+     "sha": "42bf4cefcb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 016c8e40ef (guided)",
+     "sha": "016c8e40ef"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 6cf0b92596 (guided)",
+     "sha": "6cf0b92596"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed de2b4d9007 (guided)",
+     "sha": "de2b4d9007"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 705743ac7c (guided)",
+     "sha": "705743ac7c"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour170-ui.components.BandEditor-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 24.214216666666665,
+   "guided": true
+  }
+ ]
+}
