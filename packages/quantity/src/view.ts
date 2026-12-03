@@ -23,6 +23,11 @@ export class QuantityView<Q extends Quantity = Quantity> {
   get unit(): Unit | undefined {
     return unitOf(this.raw);
   }
+  /** The unit the text names: a `unit` display's own, else the tag's, as the `unit` kind writes it. */
+  private get shownUnit(): Unit | undefined {
+    const d = this.display;
+    return d?.kind === 'unit' && typeof d['unit'] === 'string' ? d['unit'] : this.unit;
+  }
   /** The display in effect: the value's own, else the fallback. */
   get display(): Display | undefined {
     return displayOf(this.raw, this.fallback);
@@ -55,9 +60,10 @@ export class QuantityView<Q extends Quantity = Quantity> {
     const unit = this.unit;
     return parseAs(text, this.display, unit === undefined ? this.options : { ...this.options, unit });
   }
-  /** The same amount in `target`, converted through `system`, tagged with it. */
+  /** The same amount in `target`, converted through `system`, tagged with it. It converts from the unit the
+   *  value shows in: its `unit` display's, else its tag's, else the system's base. */
   to(target: Unit, system: UnitSystem): QuantityView {
-    const from = unitScale(system, this.unit ?? system.base);
+    const from = unitScale(system, this.shownUnit ?? system.base);
     const to = unitScale(system, target);
     const base = this.value * from.factor + from.offset;
     const value = (base - to.offset) / to.factor;

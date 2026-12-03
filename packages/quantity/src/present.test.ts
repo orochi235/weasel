@@ -87,6 +87,12 @@ describe('quantity shape', () => {
       .toEqual({ value: 1.2, unit: 'cm', display: unit('cm', { places: 3 }) });
   });
 
+  it('converts from the unit its display shows, when only the display names one', () => {
+    const sys = { base: 'in', units: { in: 1, ft: 12, mm: 1 / 25.4 } };
+    expect(qty(3, unit('ft')).to('mm', sys).value).toBeCloseTo(914.4);
+    expect(qty(tag(3, unit('ft'))).to('mm', sys).text).toBe('914.4mm');
+  });
+
   it('reads typed text in the target unit once converted', () => {
     const accepts = { mm: 1, cm: 10 };
     const named = qty(tag(12, unit('mm', { accepts }), 'mm')).to('cm', METRIC_MM);
