@@ -9,7 +9,7 @@ import type { IndexEntry } from '../story/types';
 import { A11yPanel } from './a11y/A11yPanel';
 import { createAnswerBook } from './answers';
 import { storyInstrument } from './storyInstrument';
-import { createTrialFrames, TrialFramesContext } from './trialFrames';
+import { createTrialFrames, TrialFramesContext, varsReported } from './trialFrames';
 import { flush, installResizeObserver, sayHello } from './labHarness';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -66,6 +66,17 @@ describe('createTrialFrames', () => {
     expect(frames.get('t1').audit).toBe(audit);
     off();
     expect(frames.get('t1').a11y).toBeNull();
+  });
+
+  it('tells an empty vars report from none, until the frame reconnects', () => {
+    const frames = createTrialFrames();
+    const calls = { send: vi.fn(), audit: vi.fn() };
+    frames.connect('t1', calls);
+    expect(varsReported(frames.get('t1'))).toBe(false);
+    frames.report('t1', []);
+    expect(varsReported(frames.get('t1'))).toBe(true);
+    frames.connect('t1', { send: vi.fn(), audit: vi.fn() });
+    expect(varsReported(frames.get('t1'))).toBe(false);
   });
 
   it('ignores a report for a trial that never connected', () => {

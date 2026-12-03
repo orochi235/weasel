@@ -22,7 +22,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import { effectiveGlobals, GLOBALS_KEY } from '../globals';
 import { StoryGlobalsContext } from '../StoryGlobalsContext';
-import { useTrialFrame } from '../trialFrames';
+import { useTrialFrame, varsReported } from '../trialFrames';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
 import { scalesFor, unsavedScales } from './themeScales';
@@ -97,7 +97,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
     },
     [showUnused, setShowUnused, frame.vars],
   );
-  useRevealToken(listRef, byTab, show, frame.vars.length > 0, unhide);
+  useRevealToken(listRef, byTab, show, varsReported(frame), unhide);
 
   const query = filter.trim().toLowerCase();
   const shown = useMemo(

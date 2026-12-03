@@ -32,7 +32,13 @@ export interface TrialFrames {
   subscribe(listener: () => void): () => void;
 }
 
-const NO_FRAME: TrialFrame = { send: null, vars: [], audit: null, a11y: null };
+/** `vars` until the connected frame first reports, so a report of none can be told from no report. */
+const UNREPORTED: readonly CssVarReport[] = [];
+
+/** Whether `frame` has sent a `vars` report since it connected, though the report may list none. */
+export const varsReported = (frame: TrialFrame): boolean => frame.vars !== UNREPORTED;
+
+const NO_FRAME: TrialFrame = { send: null, vars: UNREPORTED, audit: null, a11y: null };
 
 export function createTrialFrames(): TrialFrames {
   const frames = new Map<string, TrialFrame>();
@@ -46,7 +52,7 @@ export function createTrialFrames(): TrialFrames {
   };
   return {
     connect(trialId, calls) {
-      frames.set(trialId, { send: calls.send, vars: [], audit: calls.audit, a11y: null });
+      frames.set(trialId, { send: calls.send, vars: UNREPORTED, audit: calls.audit, a11y: null });
       changed();
       return () => {
         if (frames.get(trialId)?.send !== calls.send) return;
