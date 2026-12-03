@@ -39,6 +39,15 @@ const IDENT = /^-?[A-Za-z_][\w-]*$/;
 const CSS_WIDE = /^(?:inherit|initial|unset|revert|revert-layer|default)$/i;
 /** Text no CSS color holds, which would end a declaration, a block, or the rest of the sheet. */
 const UNSAFE_COLOR = /[;{}'"\\\n\r\f]|\/\*/;
+/** Whether every `(` and `[` in `text` closes, in order: an open one would carry the rest of the sheet into the value. */
+function bracketsBalance(text: string): boolean {
+  const open: string[] = [];
+  for (const c of text) {
+    if (c === '(' || c === '[') open.push(c === '(' ? ')' : ']');
+    else if ((c === ')' || c === ']') && open.pop() !== c) return false;
+  }
+  return open.length === 0;
+}
 const quoted = (text: string): string => `'${text.replace(/[\\']/g, '\\$&').replace(/\r\n|[\n\r\f]/g, '\\a ')}'`;
 
 /** What a value of a built-in kind is written as, `null` for one with no CSS form. */
@@ -55,7 +64,7 @@ function cssValue(leaf: PrefLeaf, value: unknown): string | null {
     case 'boolean':
       return typeof value === 'boolean' ? (value ? '1' : '0') : null;
     case 'color':
-      return typeof value === 'string' && value !== '' && !UNSAFE_COLOR.test(value) ? value : null;
+      return typeof value === 'string' && value !== '' && !UNSAFE_COLOR.test(value) && bracketsBalance(value) ? value : null;
     case 'enum':
       if (typeof value !== 'string' || (leaf as PrefEnum).encoding) return null;
       return IDENT.test(value) && !CSS_WIDE.test(value) ? value : quoted(value);
@@ -106,7 +115,7 @@ function toldApart(held: unknown, optionsOf: (selector: string) => readonly stri
  *
  * A number is written in its display unit where the unit's suffix is a CSS
  * unit, and bare otherwise; a boolean as `1` or `0`; a color as it is held, unless its
- * text could end its rule; an
+ * text could end its rule or leaves a bracket open; an
  * enum's option as an identifier; a string quoted. A leaf of any other kind is
  * left out unless `value` writes it.
  */

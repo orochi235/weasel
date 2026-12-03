@@ -45,6 +45,15 @@ describe('prefsCss', () => {
     expect(blocksOf(css)[':where(:root)']).toContain('--surface: #000000;');
   });
 
+  it('leaves out a color whose brackets do not balance, which would swallow the rest of the sheet', () => {
+    const schema = pref.group('Prefs', { surface: pref.color('Surface', '#000000'), gap: pref.number('Gap', 4) });
+    const source = { schema, values: () => ({ surface: 'rgb(255, 0, 0', gap: 4 }), scope: () => undefined, get: () => undefined };
+    const root = blocksOf(prefsCss(source))[':where(:root)'];
+    expect(root).toEqual(['--gap: 4;']);
+    const closed = { ...source, values: () => ({ surface: 'color-mix(in oklab, rgb(1 2 3), red)', gap: 4 }) };
+    expect(blocksOf(prefsCss(closed))[':where(:root)']).toContain('--surface: color-mix(in oklab, rgb(1 2 3), red);');
+  });
+
   it('sets every leaf with a CSS form on the root, by kind, and leaves out a kind with none', () => {
     const blocks = blocksOf(prefsCss(make()));
     expect(blocks[':where(:root)']).toEqual([
