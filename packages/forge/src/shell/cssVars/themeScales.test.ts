@@ -18,3 +18,19 @@ describe('a scale edit whose factors no longer match the theme’s steps', () =>
     expect(shown.font?.rule.kind === 'factors' && shown.font.rule.factors).toHaveLength(steps.length);
   });
 });
+
+describe('unsavedScales', () => {
+  const factors = weasel.scales?.['font-size']?.factors as readonly number[];
+  const edit = { tokens, base: 20, rule: { kind: 'factors' as const, factors: [...factors] } };
+
+  it('leaves out a scale every step of which was edited by hand after it, since the trial shows none of it', () => {
+    const byHand = Object.fromEntries(tokens.map((name) => [name, '99px']));
+    expect(unsavedScales({ font: edit }, byHand)).toEqual([]);
+  });
+
+  it('keeps a scale some step of which still holds what it generated', () => {
+    const generated = Object.fromEntries(scaleValuesFor('font', edit) ?? []);
+    const one = { ...generated, [tokens[0]!]: '99px' };
+    expect(unsavedScales({ font: edit }, one).map((s) => s.tokens)).toEqual([tokens.slice(1)]);
+  });
+});

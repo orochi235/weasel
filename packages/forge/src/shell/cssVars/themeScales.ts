@@ -118,7 +118,8 @@ export function liveScales(
 /**
  * The edited scales a save writes, each with the steps that still hold what its edit generated. A step edited by hand
  * after its scale is left to be pinned over the scale. A scale with a step reset to the theme's value is not saved,
- * since the step would then show the edit's value where the trial showed the theme's.
+ * since the step would then show the edit's value where the trial showed the theme's; nor is one no step of which
+ * holds what it generated, whose base and seeds would change tokens the trial never showed changed.
  */
 export function unsavedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): UnsavedScale[] {
   return SCALE_SOURCES.flatMap((source): UnsavedScale[] => {
@@ -126,6 +127,6 @@ export function unsavedScales(edited: Readonly<Record<string, TokenScale>>, over
     if (!fits(source, edit) || !source.tokens.every((name) => getOwn(overrides, name) !== undefined)) return [];
     const { name, group } = source;
     const tokens = scaleValues(source, edit).filter(([token, value]) => getOwn(overrides, token) === value).map(([token]) => token);
-    return [{ name, group, tokens, edit: { base: edit.base, rule: edit.rule } }];
+    return tokens.length === 0 ? [] : [{ name, group, tokens, edit: { base: edit.base, rule: edit.rule } }];
   });
 }
