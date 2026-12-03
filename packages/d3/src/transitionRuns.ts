@@ -49,7 +49,8 @@ export function createItemRuns(
       const spawn = (): void => {
         if (canceled()) return;
         const jobs = prepare();
-        if (!jobs) return;
+        // `prepare` emits `start`, whose listener may have interrupted the item.
+        if (!jobs || canceled()) return;
         let jobsLeft = jobs.length;
         const jobDone = (): void => {
           if (--jobsLeft === 0) onDone();
