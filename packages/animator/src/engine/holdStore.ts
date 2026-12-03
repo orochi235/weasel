@@ -122,10 +122,10 @@ function holdRole(n: number, angle: Uint8Array): RoleFold {
 }
 
 /** Folds a row's holds against a committed value, as {@link HoldStore.fold} does: the row's
- *  layers among `layers`, `countOf(row)` of them, through one role over its axes, and each
+ *  layers among `layersOf()`, `countOf(row)` of them, through one role over its axes, and each
  *  rotation in `blocks` through `role(quat())`. */
 function createFold(
-  n: number, angle: Uint8Array, blocks: Int32Array | null, layers: readonly Layer[], countOf: (row: number) => number,
+  n: number, angle: Uint8Array, blocks: Int32Array | null, layersOf: () => readonly Layer[], countOf: (row: number) => number,
 ): HoldStore['fold'] {
   const turnFold = blocks ? role(quat()) : null;
   const holdFold = holdRole(n, angle);
@@ -142,7 +142,7 @@ function createFold(
       weights = new Float64Array(k * n);
     }
     let m = 0;
-    for (const l of layers) {
+    for (const l of layersOf()) {
       if (!l.has[row]) continue;
       const from = row * n;
       const w = l === skip ? 0 : share(l.weights[row]!);
@@ -205,7 +205,7 @@ export function createHoldStore(
   };
   let pass = 0;
 
-  const fold = createFold(n, angle, blocks, layers, (row) => store.count[row]!);
+  const fold = createFold(n, angle, blocks, () => layers, (row) => store.count[row]!);
 
   const scratchDelta = new Array<number>(n);
   const scratchTotal = new Array<number>(n);
