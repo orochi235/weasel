@@ -12,7 +12,7 @@ export function useDevtoolsClient(transport: PanelTransport): { client: Devtools
     client.open();
     return () => client.close();
   }, [client]);
-  const state = useSyncExternalStore(client.subscribe, client.state);
+  const state = useSyncExternalStore(client.subscribe, client.state, client.state);
   return { client, state };
 }
 
