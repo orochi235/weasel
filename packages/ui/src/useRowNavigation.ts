@@ -81,6 +81,7 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
   const extending = useRef<string | null>(null);
   const pending = useRef<string | null>(null);
   const pendingFrame = useRef(0);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const typeahead = useTypeahead();
 
   const targetIn = (id: string, map: ReadonlyMap<string, E>) => (opts.target ? opts.target(id, map) : map.get(id));
@@ -95,12 +96,19 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     const el = targetOf(id);
     if (el && document.activeElement !== el) el.focus();
   });
-  useEffect(() => () => cancelAnimationFrame(pendingFrame.current), []);
+  const stopExpiry = () => {
+    cancelAnimationFrame(pendingFrame.current);
+    clearTimeout(pendingTimer.current);
+  };
+  useEffect(() => stopExpiry, []);
 
   const focusLater = (id: string) => {
     pending.current = id;
-    cancelAnimationFrame(pendingFrame.current);
-    pendingFrame.current = requestAnimationFrame(() => { pending.current = null; });
+    stopExpiry();
+    const expire = () => { pending.current = null; stopExpiry(); };
+    pendingFrame.current = requestAnimationFrame(expire);
+    // A hidden tab never runs frames; the timer still bounds the window there.
+    pendingTimer.current = setTimeout(expire, 100);
   };
 
   const tabStop = rows.some((r) => r.id === focusId)

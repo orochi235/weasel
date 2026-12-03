@@ -131,6 +131,30 @@ describe('useRowNavigation', () => {
     }
   });
 
+  it('drops an undrawn nudge even when no frame comes, as in a hidden tab', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      function Later() {
+        const [, bump] = useState(0);
+        return (
+          <>
+            <button type="button" onClick={() => bump((n) => n + 1)}>render</button>
+            <List rows={FLAT} opts={{ onNudge: () => true }} />
+          </>
+        );
+      }
+      render(<Later />);
+      act(() => row('b').focus());
+      key('ArrowDown', { altKey: true });
+      act(() => screen.getByRole('button', { name: 'render' }).focus());
+      act(() => { vi.advanceTimersByTime(5000); });
+      fireEvent.click(screen.getByRole('button', { name: 'render' }));
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'render' }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('opens, enters, closes, and leaves a branch with Right and Left', () => {
     function Folding() {
       const [open, setOpen] = useState(false);
