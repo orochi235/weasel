@@ -672,12 +672,14 @@ only story runner in the repo.
   Closes when such a line is recorded here with its server, file, and `fseventsd` state, or on 2026-12-31
   with none, delete it.
 
-- **(P3) [waiting] `npm pack` died with SIGABRT and no output in the consumer smoke step.** A
+- **(P3) [agent] `npm pack` dies with SIGABRT and no output on the fleet's postbuild.** A
   `test:fleet:postbuild` run of d9f7bb7ba's predecessor 570d272b7 on 2026-10-24 failed
   `test:smoke:consumer` at `scripts/smoke-consumer-bundle.mjs:271` with `signal: 'SIGABRT'` and empty
-  stdout and stderr; a rerun of the same commit passed every step. Seen once. A second sighting
-  says it is not load.
-  Closes when it is seen a second time, which makes it a fix, or on 2026-11-30 with none, delete it.
+  stdout and stderr; a rerun of the same commit passed every step. Seen again 2026-12-03 in
+  `check:manifests` (`scripts/check-publish-manifests.mjs:50`, `npm pack --dry-run --json`) on node 24.22.3 at
+  `batch/2026-12-03-scour169`, step 13 of 17 though step 6 had run it clean; the gate on the same tree passed
+  next. Two steps that both shell out to `npm pack` is the lead: find what aborts it (concurrent packs sharing npm's
+  cache, a node 24 abort), or retry it once with the signal named.
 
 ---
 
