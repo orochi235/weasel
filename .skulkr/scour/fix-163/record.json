@@ -1,0 +1,80 @@
+{
+ "run": 163,
+ "area": "core.core.ops",
+ "commit": "550bf77f9f305504f68e8e589cbb2a5f10c2445c",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T05:06:38.940Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "550bf77f9f305504f68e8e589cbb2a5f10c2445c",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/ops/arrange.ts",
+      "packages/core/src/core/scene/arrivalWindow.ts",
+      "packages/core/src/core/scene/scene.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/core/ops/delete.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/ops/setPose.ts",
+      "packages/core/src/core/ops/setData.ts",
+      "packages/core/src/core/ops/setText.ts",
+      "packages/core/src/core/ops/setPath.ts",
+      "packages/core/src/core/ops/setLayer.ts",
+      "packages/core/src/core/ops/nodeFlags.ts",
+      "packages/core/src/core/ops/setDependsOn.ts",
+      "packages/core/src/core/ops/setLayout.ts",
+      "packages/core/src/core/ops/select.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 151f135aff (guided)",
+     "sha": "151f135aff"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 6b9b809292 (guided)",
+     "sha": "6b9b809292"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 97abf2318c (guided)",
+     "sha": "97abf2318c"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour163-core.core.ops-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 42.8413,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-03T05:49:35.598Z"
+}

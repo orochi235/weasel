@@ -4,7 +4,7 @@ Repeated blind reviews of the area `core.core.ops` (24 files, 1512 lines) at the
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $2.19, or 40 occasions have run.
 Stopped: D3 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.85. `skulkr scour report core.core.ops` rewrites this file from the ledger.
 
 ## Yield by occasion
