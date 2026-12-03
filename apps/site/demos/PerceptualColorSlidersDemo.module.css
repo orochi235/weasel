@@ -1,6 +1,6 @@
 .demo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) min-content;
   gap: calc(var(--wzl-space-8) * 1.5);
   padding: var(--wzl-space-8);
   align-items: start;
