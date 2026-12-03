@@ -206,7 +206,7 @@ describe('CssVarsPanel', () => {
     expect(font.getByRole('textbox', { name: 'font base' })).toHaveValue(String(fontBase));
   });
 
-  it('reads the scales again only when the tokens, their overrides or the filter change', async () => {
+  it('reads the scales again only when the tokens or their overrides change', async () => {
     location.hash = '#/x--a';
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
     await openTrial('A');
@@ -215,6 +215,17 @@ describe('CssVarsPanel', () => {
     await flush();
     expect(vars().queryByRole('group', { name: '--wzl-motion-fast' })).toBeNull();
     expect(vi.mocked(scalesFor).mock.calls.length).toBe(before);
+  });
+
+  it('keeps a scale’s base and rule while a filter lets through only some of its steps', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await openTrial('A');
+    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: 'font-size-sm' } });
+    const font = row(vars(), 'font');
+    expect(font.getByRole('textbox', { name: 'font base' })).toHaveValue(String(fontBase));
+    expect(font.getByRole('textbox', { name: '--wzl-font-size-sm value' })).toBeInTheDocument();
+    expect(font.queryByRole('textbox', { name: '--wzl-font-size-md value' })).toBeNull();
   });
 
   it('files the theme’s tokens into collapsible sections, with the gray ramp as one row of swatches', async () => {
@@ -378,8 +389,7 @@ describe('CssVarsPanel', () => {
     const { received } = await openTrial('A');
     await editFontBase(String(editedBase));
     const step = `--wzl-font-size-${fontSteps[0]}`;
-    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: step.replace('--wzl-', '') } });
-    const field = row(vars(), step).getByRole('textbox');
+    const field = row(vars(), 'font').getByRole('textbox', { name: `${step} value` });
     act(() => {
       fireEvent.change(field, { target: { value: '19' } });
       fireEvent.blur(field);
@@ -404,20 +414,18 @@ describe('CssVarsPanel', () => {
     await openTrial('A');
     await editFontBase(String(editedBase));
     const step = `--wzl-font-size-${fontSteps[0]}`;
-    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: step.replace('--wzl-', '') } });
     fireEvent.click(row(vars(), step).getByRole('button', { name: `Reset ${step}` }));
     await flush();
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
     await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
     await flush();
-    const field = row(vars(), step).getByRole('textbox');
+    const field = row(vars(), 'font').getByRole('textbox', { name: `${step} value` });
     act(() => {
       fireEvent.change(field, { target: { value: '9' } });
       fireEvent.blur(field);
     });
     await flush();
-    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: '' } });
     expect(row(vars(), 'font').getByRole('textbox', { name: 'font base' })).toHaveValue(String(fontBase));
   });
 
