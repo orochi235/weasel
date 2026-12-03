@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDeleteOp } from './delete';
 import { defaultOpRegistry } from './registry';
+import { makeScene, POSE } from 'core/scene/testing/makeScene';
+import { sceneMutators } from 'core/scene/sceneMutators';
 
 interface Obj { id: string; value: number; parent: string | null }
 
@@ -250,5 +252,35 @@ describe('createDeleteOp — slot anchoring', () => {
     const op = createDeleteOp<Obj>({ node: leaf('a', 2, 'p'), index: 1 });
     op.apply(adapter as never);
     expect((op.args as { slot: unknown }).slot).toEqual({ index: 1, before: 'y' });
+  });
+
+  it('removes nothing and undoes to nothing on a cascade-reading adapter that no longer holds the node', () => {
+    const adapter = { ...makeAdapter([leaf('a', 1)]), getRemovalClosure: (ids: readonly string[]) => [...ids] };
+    const op = createDeleteOp<Obj>({ node: leaf('b', 2), index: 0 });
+    expect(op.apply(adapter as never)).toBe('noop');
+    expect(adapter.removes).toEqual([]);
+    op.invert().apply(adapter as never);
+    expect([...adapter.nodes.keys()]).toEqual(['a']);
+  });
+
+  it('still removes through an adapter that reads no cascade, whatever its getNode says', () => {
+    const removes: string[] = [];
+    const adapter = { getNode: () => undefined, getChildren: () => [], removeNode: (id: string) => { removes.push(id); } };
+    createDeleteOp<Obj>({ node: leaf('a', 1), index: 0 }).apply(adapter as never);
+    expect(removes).toEqual(['a']);
+  });
+
+  it('deletes a dependent its anchor\'s delete already took, in one batch, and undo brings both back', () => {
+    const s = makeScene();
+    const a = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'a' } });
+    const d = s.add({ kind: 'mark', layer: 'structures', pose: { ...POSE, x: 5 }, data: { label: 'd' }, dependsOn: [a] });
+    const m = sceneMutators(s);
+    s.applyBatch([createDeleteOp({ node: m.getNode(a)! }), createDeleteOp({ node: m.getNode(d)! })], 'Delete', m);
+    expect(s.get(a)).toBeUndefined();
+    expect(s.get(d)).toBeUndefined();
+    s.history.undo();
+    expect(s.get(a)?.data).toEqual({ label: 'a' });
+    expect(s.get(d)?.dependsOn).toEqual([a]);
+    expect(s.roots).toEqual([a, d]);
   });
 });

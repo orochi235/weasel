@@ -1,5 +1,5 @@
 import type { Op } from './types';
-import { alreadyHolds } from './alreadyHolds';
+import { priorFor } from './alreadyHolds';
 import { registerKitOpFactory } from './registry';
 
 interface SetLayerAdapter {
@@ -15,24 +15,26 @@ export interface SetLayerArgs {
   coalesceKey?: string;
 }
 
-/** Op: set a node's `layer` tag, inverting back to `from`. `coalesceKey`
+/** Op: set a node's `layer` tag, inverting back to what it replaced (see `Prior`). `coalesceKey`
  *  defaults to `setLayer:${id}` so successive layer changes to the same node
  *  merge into one undo entry within the history's coalesce window. Pass an
  *  explicit key to opt out. */
 export function createSetLayerOp(args: SetLayerArgs): Op {
-  const { id, from, to, label, coalesceKey = `setLayer:${id}` } = args;
+  const { id, to, label, coalesceKey = `setLayer:${id}` } = args;
+  const self: SetLayerArgs = { id, from: args.from, to, label, coalesceKey };
   return {
     name: 'setLayer',
-    args: { id, from, to, label, coalesceKey },
+    args: self,
     label,
     coalesceKey,
     apply(adapter) {
-      const held = alreadyHolds(adapter, id, (node) => node.layer === to) ?? from === to;
+      const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node.layer as string, (a, b) => a === b);
+      self.from = prior;
       (adapter as SetLayerAdapter).setLayer(id, to);
       return held ? false : undefined;
     },
     invert() {
-      return createSetLayerOp({ id, from: to, to: from, label, coalesceKey });
+      return createSetLayerOp({ id, from: to, to: self.from, label, coalesceKey });
     },
   };
 }

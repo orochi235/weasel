@@ -26,3 +26,16 @@ describe('sceneMutators.setChildOrder', () => {
     expect(s.childrenOf(p)).toEqual([c2, c1]);
   });
 });
+
+describe('sceneMutators.setLayoutPose', () => {
+  it('writes the pose as a layout write', () => {
+    const s = makeScene();
+    const id = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'm' } });
+    const origins: string[] = [];
+    s.onPoseWrite((writes) => { for (const w of writes) origins.push(w.origin); });
+    const to = { ...POSE, x: POSE.x + 5 };
+    sceneMutators(s).setLayoutPose(id, to);
+    expect(s.get(id)?.pose).toEqual(to);
+    expect(origins).toEqual(['layout']);
+  });
+});

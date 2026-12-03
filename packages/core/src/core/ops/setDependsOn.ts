@@ -1,6 +1,6 @@
 import type { Op } from './types';
 import { sameDependsOn } from '../scene/dependents';
-import { alreadyHolds } from './alreadyHolds';
+import { priorFor } from './alreadyHolds';
 import { registerKitOpFactory } from './registry';
 
 type DependsOn = SetDependsOnArgs['from'];
@@ -21,22 +21,24 @@ export interface SetDependsOnArgs {
 }
 
 /** Op: set what a derived node's geometry derives from, inverting back to
- *  `from`. */
+ *  what it replaced (see `Prior`). */
 export function createSetDependsOnOp(args: SetDependsOnArgs): Op {
-  const { id, from, to, label, coalesceKey } = args;
+  const { id, to, label, coalesceKey } = args;
+  const self: SetDependsOnArgs = { id, from: args.from, to, label, coalesceKey };
   return {
     name: 'setDependsOn',
-    args: { id, from, to, label, coalesceKey },
+    args: self,
     label,
     coalesceKey,
     apply(adapter) {
-      const held = alreadyHolds(adapter, id, (node) => sameDependsOn(node.dependsOn as Sources, to as Sources))
-        ?? sameDependsOn(from as Sources, to as Sources);
+      const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node.dependsOn as DependsOn,
+        (a, b) => sameDependsOn(a as Sources, b as Sources));
+      self.from = prior;
       (adapter as SetDependsOnAdapter).setDependsOn(id, to);
       return held ? false : undefined;
     },
     invert() {
-      return createSetDependsOnOp({ id, from: to, to: from, label, coalesceKey });
+      return createSetDependsOnOp({ id, from: to, to: self.from, label, coalesceKey });
     },
   };
 }

@@ -2,7 +2,7 @@ import type { Op } from './types';
 import { registerKitOpFactory } from './registry';
 import { samePolygon, type PolygonPath } from '@weasel-js/geom';
 import { sameValue } from '../scene/sameValue';
-import { alreadyHolds } from './alreadyHolds';
+import { priorFor } from './alreadyHolds';
 
 /** The geometry fields a `setPath` op replaces together — the path itself,
  *  whether it is closed, and the parameters it was generated from. They move
@@ -29,6 +29,7 @@ export interface SetPathArgs {
 /**
  * Op: atomically replace a PathObj's geometric fields (path + closed + params).
  * Used for pen-edit anchor mutations and parametric-shape trapdoor conversions.
+ * Undo writes back the fields it replaced (see `Prior`).
  * Reports a no-op when the node already holds `to` (same path, closed,
  * params), letting history skip the entry; the node's `path`, `closed` and
  * `params` are read through the adapter's `getNode`, and `from` stands in only
@@ -39,10 +40,11 @@ export interface SetPathArgs {
  * history's coalesce window. Pass an explicit key to opt out.
  */
 export function createSetPathOp(args: SetPathArgs): Op {
-  const { id, from, to, label, coalesceKey = `setPath:${id}` } = args;
+  const { id, to, label, coalesceKey = `setPath:${id}` } = args;
+  const self: SetPathArgs = { id, from: args.from, to, label, coalesceKey };
   return {
     name: 'setPath',
-    args: { id, from, to, label, coalesceKey },
+    args: self,
     label,
     coalesceKey,
     apply(adapter) {
@@ -50,14 +52,14 @@ export function createSetPathOp(args: SetPathArgs): Op {
       // consistent "this op writes (id, to)" signal, and report a no-op to
       // history when the node already holds `to`. The node is the answer
       // where it can be read: a stated `from` can be stale.
-      const held = alreadyHolds(adapter, id, (node) => fieldsEqual(
-        { path: node.path, closed: node.closed as boolean, params: node.params }, to,
-      )) ?? fieldsEqual(from, to);
+      const { held, prior } = priorFor(adapter, id, self.from, to,
+        (node) => ({ path: node.path, closed: node.closed as boolean, params: node.params }), fieldsEqual);
+      self.from = prior;
       (adapter as SetPathAdapter).setPath(id, to);
       return held ? false : undefined;
     },
     invert() {
-      return createSetPathOp({ id, from: to, to: from, label, coalesceKey });
+      return createSetPathOp({ id, from: to, to: self.from, label, coalesceKey });
     },
   };
 }
