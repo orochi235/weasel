@@ -1,14 +1,12 @@
 import { defineConfig } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import ports from '../../scripts/dev-ports.json' with { type: 'json' };
+import { pickSuitePort } from '../../scripts/lib/suitePort.ts';
 import { SWIFTSHADER_ARGS } from '../../scripts/chromium-gpu-args.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
-// A second checkout running the visual specs on the default port would otherwise
-// be reused outside CI, and every spec would capture that checkout's code.
-const port = Number(process.env.WEASEL_VISUAL_PORT ?? ports.visual);
+const port = await pickSuitePort('WEASEL_VISUAL_PORT');
 // `./fixture` carries it into every page.goto as `?backend=`.
 const webgpu = process.env.WEASEL_VISUAL_BACKEND === 'webgpu';
 // The headless shell runs with the GPU process off, which cannot present a
@@ -23,10 +21,8 @@ export default defineConfig({
   // the kit sizes the backing store by DPR, so changing it rescales every
   // baseline. The viewport is fixed mainly to keep demo layout stable.
   use: {
-    // A port no dev server shares: with `reuseExistingServer` below, a local
-    // run silently attaches to whatever already listens there, and every
-    // baseline then fails against the wrong application — which reads like a
-    // mass regression rather than a misconfiguration.
+    // A port given in WEASEL_VISUAL_PORT is reused outside CI if something listens there: a server of
+    // another checkout or app fails every baseline, which reads like a mass regression.
     baseURL: `http://localhost:${port}`,
     headless: true,
     viewport: { width: 1280, height: 800 },

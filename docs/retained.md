@@ -407,9 +407,6 @@ row's weight is exactly zero.
   fragment cost, and nothing else.
 - `npx playwright test --config=tests/perf/playwright.config.ts atlas-wall` —
   the wall ladder. Draw-bound, so it cannot see fragment cost.
-- A perf spec against a dev server left running from an earlier session fails as
-  `Failed to fetch dynamically imported module`, not as anything about the code.
-  Kill whatever holds port 33463 first.
 
 # Retained from the animation targets, the core split, skinning, and the prefs surfaces (2026-10-11 to 2026-10-13)
 

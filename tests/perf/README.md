@@ -80,9 +80,8 @@ writes it:
 
 Knobs every runner honors: `WEASEL_PERF_OUT` (above), `WEASEL_PERF_ROUNDS` to
 override a spec's round count, and `WEASEL_PERF_PORT` for the Playwright dev
-server (default 33463, from `scripts/dev-ports.json`). Use your own port when another checkout might be running
-perf: outside CI the config reuses whatever already listens there, and every
-spec would measure that checkout's code. Some specs take their own —
+server (a free port when unset). A port given here is reused outside CI if
+something already listens there, and every spec would measure that server's code. Some specs take their own —
 `PERF_KINDS` in `frame-budget`, `WEASEL_PERF_N`, `WEASEL_PERF_SIZE` and
 `WEASEL_PERF_VARIANTS` in `image-quad`, `WEASEL_PERF_SHEET`, `WEASEL_PERF_CELLS`
 and `WEASEL_PERF_VARIANTS` in `atlas-wall`, `WEASEL_PERF_VERTS` in `mesh-batch`,

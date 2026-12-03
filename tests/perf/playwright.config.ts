@@ -2,13 +2,11 @@ import { defineConfig } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { perfLaunchArgs } from './lib/launchArgs';
-import ports from '../../scripts/dev-ports.json' with { type: 'json' };
+import { pickSuitePort } from '../../scripts/lib/suitePort.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
-// A second checkout running perf on the default port would otherwise be reused
-// outside CI, and every spec would measure that checkout's code.
-const port = Number(process.env.WEASEL_PERF_PORT ?? ports.perf);
+const port = await pickSuitePort('WEASEL_PERF_PORT');
 
 // Performance / stress harness. These specs drive the demos under a real GL
 // renderer and assert on wall-clock timing and crash-freedom — they are NOT
