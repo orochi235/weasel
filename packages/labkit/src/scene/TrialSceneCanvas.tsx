@@ -63,7 +63,7 @@ function TrialSceneCanvasInner<TData, TLayer extends string, TPose>(
   useTrialHistory(
     useMemo(() => (history ? sceneTrialHistory(scene, stamps) : null), [history, scene, stamps]),
   );
-  const toolsReported = useSceneToolSlot(trial, onToolsCreated);
+  const toolsReported = useSceneToolSlot(trial, onToolsCreated, rest.defaultActiveTool);
   const title = useTrialTitle();
   const api = useRef<SceneCanvasApi | null>(null);
   const host = useRef<HTMLDivElement | null>(null);
