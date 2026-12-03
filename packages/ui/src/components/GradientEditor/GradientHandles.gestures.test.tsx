@@ -74,3 +74,14 @@ describe('GradientHandles held mid-drag', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('GradientHandles radius keys', () => {
+  it.each([4, 5, 8])('shrinks a %d px radius to its floor on Shift+ArrowDown, never past the center', (px) => {
+    const onChange = vi.fn();
+    const radial: GradientPaint = { kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: px / 2, stops: STOPS };
+    render(<GradientHandles value={radial} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    fireEvent.keyDown(screen.getByLabelText('Gradient radius'), { key: 'ArrowDown', shiftKey: true });
+    // The floor is one overlay pixel, half a unit under the 2× zoom.
+    expect(onChange.mock.calls[0][0].radius).toBe(0.5);
+  });
+});
