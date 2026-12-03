@@ -104,3 +104,12 @@ test("a straight bar's reorder live region takes the bar as its containing block
   const status = document.querySelector<HTMLElement>('[data-bar-announce]')!;
   expect(status.offsetParent).toBe(screen.getByRole('toolbar', { name: 'Tools' }));
 });
+
+test('a drop marker on an item turned upright along a curve is drawn on the side the unit lands on', async () => {
+  render(host(<div className={s.line}>{bar()}</div>));
+  const cell = button('B').closest<HTMLElement>('[data-bar-item]')!;
+  cell.setAttribute('data-bar-drop', 'before');
+  expect(getComputedStyle(cell).boxShadow).toMatch(/ -2px 0px 0px/);
+  cell.style.setProperty('--at-upright', '180deg');
+  expect(getComputedStyle(cell).boxShadow).toMatch(/ 2px 0px 0px/);
+});

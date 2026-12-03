@@ -333,13 +333,14 @@
 }
 
 /* Where the dragged unit would land: a bar on that side of the unit it lands beside, drawn outside its box so nothing
-   moves. Along a curve each item is turned to the run, so its own inline sides are the run's. */
+   moves. Along a curve each item is turned to the run, so its own inline sides are the run's, unless it took the half
+   turn that stands it upright (`--at-upright`), which swaps them. */
 :is(.cell, .unit)[data-bar-drop='before'] {
-  box-shadow: -2px 0 0 var(--wzl-accent);
+  box-shadow: calc(-2px * cos(var(--at-upright, 0deg))) 0 0 var(--wzl-accent);
 }
 
 :is(.cell, .unit)[data-bar-drop='after'] {
-  box-shadow: 2px 0 0 var(--wzl-accent);
+  box-shadow: calc(2px * cos(var(--at-upright, 0deg))) 0 0 var(--wzl-accent);
 }
 
 .bar:dir(rtl) :is(.cell, .unit)[data-bar-drop='before'] {
