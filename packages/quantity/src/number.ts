@@ -1,5 +1,4 @@
-import { entryScale, type UnitEntry } from './units';
-import { unitSpellings } from './catalog';
+import { entryScale, withSpellings, type UnitEntry, type UnitTable } from './units';
 import { remembered } from './memo';
 
 /**
@@ -213,24 +212,8 @@ export function numberWithin(text: string, locale: string): string {
 export const decimalOf = (locale: string): string => shapeOf(locale).decimal;
 
 /** Suffixes a person may type, each mapped to its conversion into the shown unit. */
-export type UnitTable = Record<string, UnitEntry>;
+export type { UnitTable };
 
-/**
- * `units` with every other spelling the unit catalog knows for each of its
- * units: `"` wherever `in` is, `ft` wherever `'` is.
- */
-export function withSpellings(units: Readonly<UnitTable>): Readonly<UnitTable> {
-  const named = new Set(Object.keys(units));
-  const added: [string, UnitEntry][] = [];
-  for (const [known, entry] of Object.entries(units)) {
-    for (const n of unitSpellings(known)) {
-      if (named.has(n)) continue;
-      named.add(n);
-      added.push([n, entry]);
-    }
-  }
-  return added.length === 0 ? units : { ...units, ...Object.fromEntries(added) };
-}
 
 /** Divided by the reciprocal below 1: 12 * 0.1 is 1.2000000000000002, 12 / 10 is 1.2. */
 function scaled(n: number, factor: number): number {

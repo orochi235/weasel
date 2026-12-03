@@ -1,5 +1,5 @@
-import { MINUS_SIGN, withSpellings } from './number';
-import { unitScale, type Unit, type UnitSystem } from './units';
+import { MINUS_SIGN } from './number';
+import { unitScale, withSpellings, type Unit, type UnitSystem } from './units';
 
 /**
  * Arithmetic over values in different units, as plain data: `50% + 2ft`
@@ -198,10 +198,10 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
     }
     return { n: (value / 100) * ctx.percentOf, measure: true, offset: false };
   }
-  if (!ctx.unitSystem || !units) throw new Error(`unitExpr: ${value}${unit} requires a UnitSystem`);
+  if (!ctx.unitSystem) throw new Error(`unitExpr: ${value}${unit} requires a UnitSystem`);
   let scale: ReturnType<typeof unitScale>;
   try {
-    scale = unitScale({ base: ctx.unitSystem.base, units }, unit);
+    scale = unitScale(ctx.unitSystem, unit);
   } catch (e) {
     throw new Error(`unitExpr: ${e instanceof Error ? e.message : String(e)}`);
   }
