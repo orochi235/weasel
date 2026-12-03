@@ -273,12 +273,6 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P3) [agent] A retimed nested timeline's events are not booked ahead** (2026-11-27). A nested track with a
-  `rate`, `loop` or `remap` fires its events as the playhead crosses them, and books one with `book` then, for the
-  clock's present, a frame late; a timeline's `booking` skips it ahead (`packages/animator/src/timeline/booking.ts`),
-  since booking reads an event's parent time as `at + t`. Closes
-  when booking places a retimed track's events through `nestedClock.ts` and books them.
-
 - **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25). `svgClipBinder`
   (`packages/svg/src/smilBinder.ts`) plays opacity, paint, geometry and `<animateTransform>` tracks. Left:
   `animateMotion` (blits: "Keys on a vector channel travel a curve"), `additive`/`accumulate="sum"`, event-timed
