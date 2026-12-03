@@ -28,6 +28,94 @@
    "minutes": 0.17041666666666666,
    "at": "2026-11-25T21:18:02.712Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.4664148000000004,
+   "minutes": 3.067466666666667,
+   "at": "2026-12-03T02:10:55.684Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0214444,
+   "minutes": 3.233433333333333,
+   "at": "2026-12-03T02:14:10.627Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.1941424,
+   "minutes": 4.4467,
+   "at": "2026-12-03T02:18:39.980Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6628218000000001,
+   "minutes": 2.3407,
+   "at": "2026-12-03T02:21:01.842Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8515264,
+   "minutes": 2.8302,
+   "at": "2026-12-03T02:23:52.886Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.2308165999999998,
+   "minutes": 2.4678166666666663,
+   "at": "2026-12-03T02:26:21.548Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.9050154,
+   "minutes": 3.1150166666666665,
+   "at": "2026-12-03T02:29:29.499Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.0224626,
+   "minutes": 3.1324833333333335,
+   "at": "2026-12-03T02:32:38.195Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -60,6 +148,315 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "A persisted scale edit whose factor count no longer matches the theme's steps throws during render",
+   "where": "packages/forge/src/shell/cssVars/themeScales.ts:118 (unsavedScales → scaleValues)",
+   "severity": "low",
+   "scenario": "a trial holds a `fg-css-vars-scales` edit for `font` (6 factors, persisted with the trial) and every step override. The theme's `font-size` scale is then saved with a step removed (5 steps). On the next load, all of the 5 remaining step tokens are still overridden, so `unsavedScales` calls `scaleValues`, and `generateScale` throws `A scale needs one factor per step`. `CssVarsPanel` calls it in a `useMemo` during render, so the CSS Vars panel crashes rather than dropping or ignoring the stale edit. `scaleValuesFor` (used by `editScale`) has the same unchecked call.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/themeScales.ts"
+   ],
+   "size": "function",
+   "cause": "persisted edit not validated against current scale shape",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A filter hides the scale editor of any group whose steps it only partly matches",
+   "where": "packages/forge/src/shell/cssVars/CssVarsPanel.tsx:100 (TrialVarsPanel, scales memo)",
+   "severity": "medium",
+   "scenario": "on the Theme tab, type `sm` (or a value such as `13px`) into the filter. `shown` keeps only `--wzl-font-size-sm`, so the map passed to `scalesFor` has no entry for the other font-size steps. Their amounts parse as NaN, and the `font` scale is left out. The base/rule editor for a scale disappears while the step it governs is still listed. The scale should come from the unfiltered token values (`tokens` plus overrides), not from what the filter lets through.",
+   "size": "function",
+   "cause": "scales derived from filtered list",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A revealed token drawn as a scale's number step is never marked, so the reveal stays pending and keeps pulling the panel back to it",
+   "where": "packages/forge/src/shell/cssVars/reveal.ts:62 (useRevealToken, layout effect)",
+   "severity": "medium",
+   "scenario": "The lens reveals a token whose group TokenPanel draws as a `Scale` but cannot put on a slider. That happens for any group of three or more dimension/duration/number tokens with a step at 0 or with mixed units, such as a radius ladder with `0px` or a story's `--gap-0: 0`. Such steps render through `ScaleStep` (packages/ui/src/components/TokenPanel/Scale.tsx:301), whose only labeled element is the NumberField with `aria-label=\"<name> value\"`. The layout effect queries `[aria-label=\"<name>\"]` (rows, swatches and slider thumbs carry the bare name), finds nothing, and returns early. As a result `asked.current` and the module-level `pending` are never cleared. Each later re-subscription of the effect calls `fn(pending)` again, and the effect re-subscribes whenever `tokens`/`byTab` changes, which happens on every frame var report. Each call runs `show()`, which forces the tab back to the token's tab, clears a filter that doesn't match the token, and unfolds its section. `CssVarsChrome`'s `subscribeReveal` also re-opens the panel whenever it remounts. Expected: the step is marked and scrolled to, and the reveal is spent.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/reveal.ts",
+    "packages/ui/src/components/TokenPanel/Scale.tsx"
+   ],
+   "size": "function",
+   "cause": "selector matches only the bare name; ScaleStep labels its field \"<name> value\"",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Saving with the value field emptied writes an empty-string override that pins \"\" into the theme",
+   "where": "packages/forge/src/shell/cssVars/useVarsEdits.ts:42 (write)",
+   "severity": "low",
+   "scenario": "select a token's value text (TokenControl's `Input`, `onChange={set}` per keystroke) and delete it before typing the new one → `write(name, '')` stores `''` as an override (not `null`), the frame gets `--wzl-x: ;` (guaranteed-invalid, so the story loses the token's value), the scale for that group drops out of `scalesFor` (`parseFloat('')` is NaN), and `useThemeSave` counts it as saveable (`canSave` is checked with `''` itself), so pressing Save to theme pins `\"\"` into `themes/weasel.json`. An emptied field (placeholder \"unset\") should drop the override, or at least not be saveable.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+    "packages/forge/src/shell/cssVars/useThemeSave.ts"
+   ],
+   "size": "line",
+   "cause": "empty string treated as a value",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A save whose tokens were not regenerated still clears the trial's overrides and blocks every later save in the page",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:93 (save)",
+   "severity": "medium",
+   "scenario": "save succeeds on disk but `result.regenerated` is false with problems → `history.reset` still drops the saved overrides, so the frame falls back to the old generated tokens and the edit vanishes from view; and since `generated/themes.ts` was not rewritten, `THEME_SOURCES[THEME_NAME]` keeps the pre-save definition, so the next Save compares it with the file this page just wrote and refuses with \"has changed since this page loaded\" though nothing else touched it. The overrides should stay (or the stale check should accept the definition this page last put) when regeneration failed.",
+   "size": "function",
+   "cause": "success path taken for a partial save; stale check against module-load snapshot",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    9
+   ],
+   "sources": {
+    "claude": [
+     4,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Every failure in save is reported as the dev server not answering",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:118 (save)",
+   "severity": "low",
+   "scenario": "`api.get` rejecting with an HTTP error (theme missing, 500), `applyScaleEdits` rethrowing a non-`EditError` (e.g. a `TypeError` from an unexpected definition shape), or `history.reset` throwing all land in the one catch → \"Saving needs forge's dev server, which did not answer: …\", sending the user to check a server that did answer.",
+   "size": "function",
+   "cause": "catch-all wraps non-network errors",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "SectionJump keeps a jumped-to section lit after folding a section changes what is at the top",
+   "where": "packages/forge/src/shell/cssVars/SectionJump.tsx:50 (read)",
+   "severity": "low",
+   "scenario": "jump to \"Size\", then click a section header above or below to collapse/expand it (a click, not wheel/touchmove/keydown, so `release` never runs) without the scroller's `scrollTop` moving → `held` survives, `read` returns early on every mutation, and the bar keeps \"Size\" lit though another section now sits at the list's top line. `MANUAL` omits pointer input, and the hold only tracks scrollTop, not the target's position.",
+   "size": "line",
+   "cause": "hold released only by scroll offset or wheel/touch/key",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A reveal for a var no story reports stays pending forever when the frame reports no variables",
+   "where": "packages/forge/src/shell/cssVars/reveal.ts:58 (useRevealToken)",
+   "severity": "low",
+   "scenario": "a lens reveals a non-theme var while the focused trial's frame has reported an empty list (`storyReported` = `frame.vars.length > 0` is false) → `pending` is never cleared; later, any resubscribe (a frame report, focusing another trial whose story uses that name) calls `fn(pending)` at once and switches tab, clears the filter and unfolds a section the user never asked for. \"Has reported\" is conflated with \"reported something non-empty\".",
+   "fix": [
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "empty report read as not reported",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "SectionJump's hold survives a panel remount and stays pinned to a detached scroller",
+   "where": "packages/forge/src/shell/cssVars/SectionJump.tsx:58 (read), :95 (jump)",
+   "severity": "low",
+   "scenario": "pick the first section (the jump leaves `scrollTop` 0, so `held = { scroller, top: 0 }`), then focus another trial: `CssVarsPanel` is keyed by trial id, so the list is replaced. `held.scroller` is now detached with `scrollTop` 0, so `Math.abs(0 - 0) > 1` never fires and the hold stays. Scrolling the new list by dragging its scrollbar, or a reveal's `scrollIntoView`, then never updates the lit section; only a wheel, touchmove or keydown releases it. Expected: a hold on a scroller no longer in the panel (`!panel.contains(hold.scroller)` / `!hold.scroller.isConnected`) is dropped.",
+   "size": "line",
+   "cause": "hold not tied to the live scroller",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "SectionJump re-renders on every scroll anywhere in the document and on every DOM mutation under its root",
+   "where": "packages/forge/src/shell/cssVars/SectionJump.tsx:56 (read)",
+   "severity": "low",
+   "scenario": "`read` is a capturing `scroll` listener on `document` and a subtree MutationObserver on the root (`document.body` when the bar sits in no section/tile). Every call does `setPresent(sections.map(...))`, a fresh array, so every scroll of the story canvas, any panel, or any DOM change anywhere in the app re-renders the bar and rebuilds its items, for as long as the CSS Vars section is shown. Expected: set `present` only when the category list actually changed.",
+   "size": "line",
+   "cause": "state set to a new array identity unconditionally",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A trial with a pinned global re-resolves the whole theme and re-clones the definition once per override on every lab render",
+   "where": "packages/forge/src/shell/cssVars/CssVarsPanel.tsx:216 (FocusedCssVars)",
+   "severity": "low",
+   "scenario": "`effectiveGlobals(labGlobals, pins)` returns a new object on every call when the trial pins any global (packages/forge/src/shell/globals.ts:136). `useTrialSelection` memoizes on `globals` identity, so every re-render of `FocusedCssVars` (any lab-context change: focus, trials, instruments) yields a new `selection`, which reruns `resolveTheme(weaselTheme, selection)` in `useThemeTokens` and, in `useThemeSave`, `canSave` for every override — each a `structuredClone` of the definition plus two `axisDependencies` passes. It also rebuilds `themeTokens`/`byTab`, re-subscribing the reveal listener. Expected: memoize the effective globals (on `labGlobals` and `pins`) or key the selection memo on its contents.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+    "packages/forge/src/shell/cssVars/useTrialSelection.ts"
+   ],
+   "size": "line",
+   "cause": "memo keyed on a per-render object identity",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The panel's scales memo never hits because it depends on `shown`, which is rebuilt on every render",
+   "where": "packages/forge/src/shell/cssVars/CssVarsPanel.tsx:101 (TrialVarsPanel)",
+   "severity": "low",
+   "scenario": "`shown` is a fresh `.map().filter()` array on each render, and it is a dependency of the `useMemo` that calls `scalesFor`, so `scalesFor` (a Map of every shown token plus a parse of every scale step) and a new `scales` object run on every render, including each keystroke and each frame report, and `TokenPanel` gets a new `scales` prop each time. Expected: memoize `shown` on `tokens`, `overrides`, `query`.",
+   "size": "line",
+   "cause": "memo dependency is a per-render array",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clicking the already-lit section in the jump bar does nothing, so it cannot scroll back to that section's start",
+   "where": "packages/forge/src/shell/cssVars/SectionJump.tsx:96 (SectionJump, onChange={jump} with value={current})",
+   "severity": "medium",
+   "scenario": "scroll partway into the Color section; `read` lights `color` as `current`. Click the Color icon to return to the section's top → SegmentedBar does not call `onChange` for the already-selected segment (packages/ui/src/components/Segmented/SegmentedBar.test.tsx:42, \"does not call onChange when clicking the already-selected segment (default)\"), so `jump` never runs and the list stays where it is. Every other icon jumps; the one for the section you are in is dead.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/SectionJump.tsx"
+   ],
+   "size": "line",
+   "cause": "single-select bar swallows re-selecting the current value",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Revealing a variable the story reports but does not use drops it while \"Show variables the story doesn't use\" is off",
+   "where": "packages/forge/src/shell/cssVars/reveal.ts:53 (useRevealToken subscriber)",
+   "severity": "low",
+   "scenario": "a lens reveals `--foo`, which the frame reports with `used: false` and is not in the theme manifest. `useStoryTokens` leaves it out of `story.tokens` while `showUnused` is false, so neither tab lists it; once `storyReported`, `pending` is set to null and nothing happens. The panel opens with no sign of the variable, though it exists and one checkbox would show it. `show` should turn on unused vars (or the lookup should consult the frame's full report) before giving up.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/reveal.ts",
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "reveal searches the filtered story list, not the frame's report",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1350
 }
