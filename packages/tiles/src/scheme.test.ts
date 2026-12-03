@@ -37,6 +37,21 @@ describe('planeFloor floorTiles', () => {
   });
 });
 
+describe('planeFloor aligned boxes', () => {
+  it('takes the level the span fills when the box meets no more than floorTiles a side there', () => {
+    const keys = planeFloor(createPlaneScheme(512), 512, [0, 0, 512, 512], 2);
+    expect(keys).toHaveLength(4);
+    expect(keys.every((k) => k.z === 1)).toBe(true);
+  });
+});
+
+describe('planeFloor points', () => {
+  it('holds point-sized content', () => {
+    const keys = planeFloor(createPlaneScheme(256), 256, [300, 300, 300, 300]);
+    expect(keys).toEqual([{ z: 0, x: 1, y: 1 }]);
+  });
+});
+
 describe('planeFloor far from the origin', () => {
   it('holds a line of no width at a large coordinate in at most floorTiles a side', () => {
     const scheme = createPlaneScheme(512);
@@ -60,6 +75,17 @@ describe('plane scheme levels deep past exact tile indices', () => {
       const keys = scheme.wanted({ box, pxPerUnit: ppu }, z);
       expect(keys.length).toBeGreaterThan(0);
       for (const { key } of keys) expect(Number.isSafeInteger(key.x) && Number.isSafeInteger(key.y)).toBe(true);
+    }
+  });
+
+  it('keeps tile edges exact when tilePx is not a power of two', () => {
+    // 500 = 125 · 4: an edge, index · 125 · 2^(2-z), is exact while index · 125 stays within 2^53.
+    const odd = createPlaneScheme(500);
+    const x = 3e14;
+    const box = [x, x, x + 1e-3, x + 1e-3];
+    const z = odd.levelFor({ box, pxPerUnit: Infinity }, undefined);
+    for (const { key } of odd.wanted({ box, pxPerUnit: Infinity }, z)) {
+      expect(Math.abs(key.x + 1) * 125).toBeLessThanOrEqual(2 ** 53);
     }
   });
 

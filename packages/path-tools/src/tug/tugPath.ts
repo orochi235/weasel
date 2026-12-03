@@ -28,7 +28,7 @@ export const TUG_PATH_PARAMS = pref.group(LABEL, {
     { value: 'curvature', label: 'Arc' },
     { value: 'eased', label: 'Eased' },
   ], {
-    description: 'How the end grows: straight on along its tangent, around an arc with the bend it has, or easing out of that bend into a straight run. Shift during the drag swaps Straight and Arc.',
+    description: 'How the end grows: straight on along its tangent, around an arc with the bend it has, or easing out of that bend into a straight run. Shift during the drag gives Arc under Straight, and Straight under Arc or Eased.',
     control: 'radio',
   }),
 });

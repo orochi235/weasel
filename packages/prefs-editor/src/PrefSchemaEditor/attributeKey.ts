@@ -31,5 +31,9 @@ export function followedKeyFor(schema: SchemaRoot, path: string, node: SchemaNod
   const host = nodeAt(schema, parent)!;
   const next = keyFromName(node.name);
   if (takesDottedKey(host, node) || next === '' || next === keyOf(path)) return null;
-  return uniqueKey(keysTakenAt(schema, parent, isPrefLeaf(node)), next);
+  // Its own key is not taken from it, so a name whose key a sibling holds settles on one numbered key.
+  const taken = { ...keysTakenAt(schema, parent, isPrefLeaf(node)) };
+  delete taken[keyOf(path)];
+  const key = uniqueKey(taken, next);
+  return key === keyOf(path) ? null : key;
 }

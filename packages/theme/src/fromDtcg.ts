@@ -1,5 +1,5 @@
 import { isPlainObject, setOwn, getOwn } from '@weasel-js/registry';
-import { axisNameProblem, axisValueProblem, mergeAxes, type AxisDef, type AxisDefs, type AxisChoice, type Varying } from './axes';
+import { axisNameProblem, axisValueProblem, mergeAxes, schemeAxesProblem, type AxisDef, type AxisDefs, type AxisChoice, type Varying } from './axes';
 import { isSerializableColorList, type SerializableColorList } from './colorListItems';
 import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from './dtcg/axesExtension';
 import { flattenTokens } from './dtcg/flatten';
@@ -129,6 +129,8 @@ export function fromDtcg(doc: DtcgDocument): Theme {
       throw new Error(`DTCG document "${doc.name}": axis "${name}" defaults to "${def.default}", which is not one of its values`);
     }
   }
+  const schemes = schemeAxesProblem(all);
+  if (schemes) throw new Error(`DTCG document "${doc.name}": ${schemes}`);
 
   /** Rebuild a token's tree over the axes it varies by, one override layer per leaf. */
   const nest = (name: string, vary: readonly string[], combo: AxisChoice): Varying<RawToken> | undefined => {

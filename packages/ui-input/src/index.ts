@@ -40,7 +40,7 @@ export { SWEEP_CAP, stepsOf, rangeSweep, valuesSweep, framesSweep, sweepUntil } 
 export type { Sweep, RangeSpec, FrameSpan, FrameOptions } from './sweep';
 export { rowOffset, tileGrid, tileRows, tileKey, gridLayout, rovingGridTarget, wholeColumns } from './grid';
 export type { LastRow, Tiling, TileGrid, GridLayout } from './grid';
-export { createSelectionModel, createEachSelectionModel, selectionKeys, soloFrom, soloSweepFrom, sweepFrom } from './selection';
+export { createSelectionModel, createEachSelectionModel, refill, refilling, selectionKeys, soloFrom, soloSweepFrom, sweepFrom } from './selection';
 export { createLiveSelectionModel } from './createLiveSelectionModel';
 export type {
   SelectState, SingleSelection, MultipleSelection, SelectionSpec, OwnSelection, SelectionEdit, SelectionModel,

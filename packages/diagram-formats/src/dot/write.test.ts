@@ -65,6 +65,13 @@ describe('writing DOT', () => {
     expect(p.data.edges[0]!.colors).toMatchObject({ stroke: '#00ff00', dash: [6, 4] });
   });
 
+  it('leaves a cluster unfilled when DOT cannot write its fill', () => {
+    const data: DiagramData = { nodes: [{ id: 'a' }], edges: [], containers: [{ id: 'c', role: 'container', members: ['a'], colors: { fill: 'var(--x)' } }] };
+    const { text, warnings } = writeDot(pageOf(data));
+    expect(warnings).toContain('DOT has no form for these colors, which were left out: var(--x).');
+    expect(text).not.toMatch(/subgraph[^}]*style=filled/);
+  });
+
   it('writes arrowheads and their absence', () => {
     const data: DiagramData = {
       nodes: [{ id: 'a' }, { id: 'b' }],
@@ -92,6 +99,21 @@ describe('writing DOT', () => {
       clusters: [{ id: 'inner', members: ['a'] }],
     };
     expect(back(pageOf(data)).data.containers?.map((c) => [c.id, c.colors?.strokeWidth])).toEqual([['outer', 4], ['inner', undefined]]);
+  });
+
+  it('resets a nested cluster\'s inherited colors when DOT cannot write its own', () => {
+    const data: DiagramData = {
+      nodes: [{ id: 'a' }],
+      edges: [],
+      containers: [
+        { id: 'outer', role: 'container', members: ['inner'], colors: { fill: '#ff0000', stroke: '#00ff00', text: '#0000ff' } },
+        { id: 'inner', role: 'container', members: ['a'], colors: { fill: 'var(--f)', stroke: 'var(--s)', text: 'var(--t)' } },
+      ],
+    };
+    const inner = back(pageOf(data)).data.containers?.find((c) => c.id === 'inner');
+    expect(inner?.colors?.fill).not.toBe('#ff0000');
+    expect(inner?.colors?.stroke).not.toBe('#00ff00');
+    expect(inner?.colors?.text).not.toBe('#0000ff');
   });
 
   it('warns for a dash pattern DOT draws differently, and not for the two it has', () => {

@@ -60,6 +60,28 @@ test('with room, a long label keeps its slider beside it, at the width it takes 
   expect(box(long).width).toBeLessThan(rowOf('Gap').getBoundingClientRect().width / 2);
 });
 
+test('a readout wider than its reserve stays inside its row, beside the track or under it', () => {
+  for (let width = 160; width <= 400; width += 16) {
+    render(
+      <div style={{ width }}>
+        <PropertyList pack="pairs">
+          <PropertyField kind="number" control="slider" layout="inline" label="Hue step" value={13.33} min={0} max={90} step={0.1} readout="auto · 13.33" onChange={() => {}} />
+          <PropertyField kind="number" control="slider" layout="inline" label="First hue" value={0} min={0} max={360} step={1} onChange={() => {}} />
+        </PropertyList>
+      </div>,
+    );
+    const row = rowOf('Hue step');
+    const range = row.querySelector('input[type="range"]')!;
+    const readout = row.querySelector('[class*="readoutAfter"]')!;
+    expect(box(readout).left, `at ${width}px`).toBeGreaterThanOrEqual(box(row).left - 0.5);
+    expect(box(readout).right, `at ${width}px`).toBeLessThanOrEqual(box(row).right + 0.5);
+    const beside = box(readout).left >= box(range).right - SLOP - 0.5;
+    const below = box(readout).top >= box(range).bottom - SLOP - 0.5;
+    expect(beside || below, `at ${width}px`).toBe(true);
+    cleanup();
+  }
+});
+
 test('a field and a toggle follow the same rule', () => {
   pairs(320);
   const field = rowOf('Snap tolerance in pixels').querySelector('input')!;

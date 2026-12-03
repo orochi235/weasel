@@ -1,0 +1,91 @@
+import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { canvasToClient, clientToCanvas, contentBoxOf } from './clientToCanvas';
+
+// The pixel under a client point is read off a screenshot, so it is the browser's answer and not the mapping's.
+
+const RULES = `
+  .frame { position: absolute; left: 20px; top: 30px; transform-origin: 0 0; background: #fff; }
+  .scaled { transform: scale(1.5); }
+  .surface {
+    display: block; width: 200px; height: 100px;
+    border: 3px solid #00f; padding: 5px 7px; background: #fff;
+  }
+`;
+
+const RED = [255, 0, 0];
+const GREEN = [0, 160, 0];
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+/** A bordered, padded canvas of 200 × 100 CSS px with a 400 × 200 buffer, green but for a red 4 × 4 CSS px square at
+ *  (60, 40), in a frame an ancestor transform may scale. */
+function mount(scaled: boolean): { frame: HTMLElement; canvas: HTMLCanvasElement } {
+  const style = document.createElement('style');
+  style.textContent = RULES;
+  const frame = document.createElement('div');
+  frame.className = scaled ? 'frame scaled' : 'frame';
+  const canvas = document.createElement('canvas');
+  canvas.className = 'surface';
+  canvas.width = 400;
+  canvas.height = 200;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = `rgb(${GREEN.join(',')})`;
+  ctx.fillRect(0, 0, 400, 200);
+  ctx.fillStyle = `rgb(${RED.join(',')})`;
+  ctx.fillRect(120, 80, 8, 8);
+  frame.append(canvas);
+  document.body.append(style, frame);
+  return { frame, canvas };
+}
+
+async function shot(el: HTMLElement): Promise<ImageData> {
+  const base64 = await page.screenshot({ element: el, save: false });
+  const img = new Image();
+  img.src = `data:image/png;base64,${base64}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, c.width, c.height);
+}
+
+/** The screenshot's RGB at client point `p`, `img` being a shot of `el`. */
+function rgbAt(img: ImageData, el: HTMLElement, p: readonly [number, number]): number[] {
+  const r = el.getBoundingClientRect();
+  const x = Math.floor((p[0] - r.left) * (img.width / r.width));
+  const y = Math.floor((p[1] - r.top) * (img.height / r.height));
+  const i = (y * img.width + x) * 4;
+  return [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!];
+}
+
+const near = (a: number[], b: number[]) => a.every((v, k) => Math.abs(v - b[k]!) <= 8);
+
+for (const scaled of [false, true]) {
+  const under = scaled ? ' under an ancestor scale' : '';
+
+  it(`measures a bordered, padded canvas's content box${under}`, () => {
+    const { canvas } = mount(scaled);
+    const k = scaled ? 1.5 : 1;
+    const r = canvas.getBoundingClientRect();
+    expect(contentBoxOf(canvas)).toEqual({
+      left: r.left + 10 * k, top: r.top + 8 * k, width: 200, height: 100, scale: { x: k, y: k },
+    });
+  });
+
+  it(`maps a point on a bordered, padded canvas onto the pixel under it${under}`, async () => {
+    const { frame, canvas } = mount(scaled);
+    const client = canvasToClient(canvas, 62, 42);
+    const img = await shot(frame);
+    expect(rgbAt(img, frame, client)).toSatisfy((rgb: number[]) => near(rgb, RED));
+    // A point just outside the square, on the side the border box's corner would have put it, is green.
+    expect(rgbAt(img, frame, canvasToClient(canvas, 52, 34))).toSatisfy((rgb: number[]) => near(rgb, GREEN));
+    const [x, y] = clientToCanvas(canvas, ...client);
+    expect(x).toBeCloseTo(62, 6);
+    expect(y).toBeCloseTo(42, 6);
+  });
+}

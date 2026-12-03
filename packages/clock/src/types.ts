@@ -24,7 +24,9 @@ export interface ClockSpec {
   /** The speeds a transport offers, unsigned. Default `CLOCK_SPEEDS`. */
   speeds?: readonly number[];
   /** `false` for a clock whose state is built up by running, so time can
-   *  only move by running: no seek and no negative rate. Default `true`. */
+   *  only move by running: no seek and no negative rate, and a new duration,
+   *  loop, origin or declaration keeps `elapsed`, clamped to the run, rather
+   *  than the pass and the time within it. Default `true`. */
   seekable?: boolean;
   /** ms a frame when the host runs the clock forward with nothing shown, which
    *  is how a still of a clock that is not seekable reaches its time. Omitted,
@@ -57,7 +59,8 @@ export interface Clock {
   readonly elapsed: number;
   /** Which pass `elapsed` falls in, 0 first; the last once the run is over. */
   readonly pass: number;
-  /** How far through its pass, 0 to 1; 1 once the run is over. 0 with no duration. */
+  /** How far through its pass, 0 to 1. Once the run is over, where its last pass ends: 1, or the part of a pass a
+   *  fractional `loop` leaves (0.5 for `loop: 2.5`); `ended` says the run is over. 0 with no duration. */
   readonly phase: number;
   /** ms per pass; `Infinity` for a run that never ends. A write keeps `pass`
    *  and `phase`, so the playhead holds its place in the content. */
@@ -80,6 +83,8 @@ export interface Clock {
   loop: boolean | number;
   /** A `ramp` is moving `rate`, which stays where it stood until the next sync. */
   readonly ramping: boolean;
+  /** The ramp moving `rate`, as of the last sync: the rate it heads to and the real ms left; null with none. */
+  readonly heading: { readonly to: number; readonly left: number } | null;
   /** Move `rate` to `to` linearly over `over` real ms; position stays continuous. An `over` of 0 or
    *  less sets the rate at once; one that is not finite throws. */
   ramp(to: number, over: number): void;
@@ -108,10 +113,17 @@ export interface ClockPosition {
   rate: number;
   /** Absent when the clock still ran at its declared duration. */
   duration?: number;
+  /** The duration `elapsed` was counted in, ms per pass, whether or not it was declared; null for a run that never
+   *  ends. Absent from a record made before it was kept. */
+  measured?: number | null;
   /** Absent when the clock still showed its declared origin. */
   origin?: number;
+  /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. */
+  loop?: boolean | number;
   /** It stood at the end of a pass another follows, as `seek(…, 'end')` leaves it. */
   passEnd?: true;
+  /** A ramp was moving `rate`, which a reopened run carries on, as `Clock.heading`. */
+  ramp?: { to: number; left: number };
 }
 
 /** A clock, and what its host does with it. */

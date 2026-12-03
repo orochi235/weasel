@@ -1,0 +1,208 @@
+{
+ "run": 145,
+ "area": "ui.components.Field",
+ "commit": "f2fdf53ab529496314c3e8bab040876510bfb2de",
+ "on": "main",
+ "ledgerCommit": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+ "size": 16,
+ "started": "2026-12-02T16:11:43.616Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f2fdf53ab529496314c3e8bab040876510bfb2de",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/Field.module.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/Field.module.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/Field.module.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/fieldSemantics.tsx",
+      "packages/ui/src/components/Field/Field.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/Field.tsx",
+      "packages/ui/src/components/Field/Field.module.css"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/fieldSemantics.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/Field.tsx",
+      "packages/ui/src/components/Slider/SliderThumb.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/fieldSemantics.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/fieldSemantics.tsx",
+      "packages/ui/src/components/Field/Field.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/fieldSemantics.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/README.md"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/fieldSlots.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/racField.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] row label can't shrink or wrap, so it squeezes the control (scour): fixed a0864a97df",
+     "sha": "a0864a97df"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] row-layout selectors reach into nested controls (scour): fixed a0864a97df",
+     "sha": "a0864a97df"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] a description or error wraps a filling control below the row label (scour): fixed a0864a97df",
+     "sha": "a0864a97df"
+    },
+    {
+     "id": "D10",
+     "verdict": "duplicate",
+     "line": "[D10] label htmlFor points at an id no element carries for a self-named control (scour): duplicate of D3. It is the same gated claim, and the Checkbox-with-children case is covered by D3's fix and test.",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] a group field's error sets no invalid state (scour): fixed 7617f72f6c. The group now carries `aria-invalid`. Member frames stay unpainted on purpose: `Field.chrome.test.tsx` holds that an erroring Field never paints every frame inside it.",
+     "sha": "7617f72f6c"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] label htmlFor ignores the control's own id once the control names itself (scour): fixed 12d960c03f",
+     "sha": "12d960c03f"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] a label click does nothing for a Slider or a custom `role=\"slider\"` control (scour): fixed 704a40c519",
+     "sha": "704a40c519"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] an empty aria-label counts as the control naming itself (scour): fixed 0820d9afca",
+     "sha": "0820d9afca"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] one control's release clears another's claim on the label (scour): fixed 12d960c03f",
+     "sha": "12d960c03f"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] `shows([])` counts an empty array as content (scour): fixed a1445987c2",
+     "sha": "a1445987c2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] README says a self-named control takes nothing from its field (scour): fixed 9af122a65a",
+     "sha": "9af122a65a"
+    },
+    {
+     "id": "D4",
+     "verdict": "not a defect",
+     "line": "[D4] a kit control in an erroring Field draws its own empty error line (scour): not a defect. React Aria's `FieldError` returns null when it has no children (`react-aria-components/dist/private/FieldError.mjs:41`), and running `<Field error=\"Too many.\"><Input /></Field>` rendered only the Field's error span.",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] `useRacField` drops an explicit `invalid={false}` (scour): fixed 13d44f6bc4",
+     "sha": "13d44f6bc4"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour145-ui.components.Field-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1358,
+     "total": 1358
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.8353152,
+   "minutes": 22.583266666666667
+  }
+ ]
+}

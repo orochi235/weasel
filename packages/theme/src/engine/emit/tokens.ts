@@ -31,9 +31,15 @@ export function generateTokens(definitions: readonly ThemeDefinition[]): Generat
   const problems = ordered.flatMap((def) => {
     const selections = enumerateAxisChoices(mergeChain(def, lookup).axes ?? {});
     // An axis with no values leaves nothing to enumerate; one derive still reports the axis.
-    return (selections.length > 0 ? selections : [{}]).flatMap((sel) =>
-      derive(def, sel, lookup).issues.map((issue) => `${def.name} ${JSON.stringify(sel)}: ${JSON.stringify(issue)}`),
-    );
+    return (selections.length > 0 ? selections : [{}]).flatMap((sel) => {
+      const at = `${def.name} ${JSON.stringify(sel)}: `;
+      try {
+        return derive(def, sel, lookup).issues.map((issue) => at + JSON.stringify(issue));
+      } catch (e) {
+        // derive throws on a reference cycle or a dangling reference rather than reporting it.
+        return [at + (e instanceof Error ? e.message : String(e))];
+      }
+    });
   });
   if (problems.length > 0) return { ok: false, problems };
 

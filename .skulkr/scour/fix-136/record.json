@@ -1,0 +1,207 @@
+{
+ "run": 136,
+ "area": "icons",
+ "commit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-12-02T00:21:38.872Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/react/IconRegistryProvider.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/variants.ts",
+      "packages/icons/src/react/IconRegistryProvider.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/variants.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/variants.ts",
+      "packages/icons/src/react/IconRegistryProvider.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/mark.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/mark.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/names.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: a scope that switches to its own registry renders one pass with no glyphs. fixed 59c8381d6b, with its lint follow-up 95489edd3b",
+     "sha": "59c8381d6b"
+    },
+    {
+     "id": "D3",
+     "verdict": "not a defect",
+     "line": "[D3] scour: a new loader for a loaded or loading variant never runs. not a defect (contradicted by `docs/unruled.md`, 2026-11-20: a new loader for a `loaded` or `loading` variant is kept for no run, because running it would add the variant's tables a second time). The prop doc now says the value should stay stable (6d688342ac).",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: removing a variant during `addTables`' notice strands its glyphs. fixed 35924231db",
+     "sha": "35924231db"
+    },
+    {
+     "id": "D11",
+     "verdict": "not a defect",
+     "line": "[D11] scour: a failed load retries in a loop when inline `variants` change loader identity. not a defect (contradicted by `docs/unruled.md`, 2026-11-20 and round 67: a loader of another identity reopens a failed variant, and a load that fails after its loader was replaced settles `idle`). The `variants` prop doc now tells consumers to keep the value a stable module constant, which every app in the repo already does (6d688342ac).",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: the `markLayers` cut layer is not filled for a part with `fill=\"none\"`. fixed bf77631c41",
+     "sha": "bf77631c41"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: the `markLayers` cut layer duplicates `stroke-width` on a part that has `stroke=\"none\"`. fixed ddd4c6c3e2",
+     "sha": "ddd4c6c3e2"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: `qualify` and `splitIconRef`/`toIconRef` disagree on what a qualified name is. fixed 4314eef378. This was a strict call, recorded in `docs/unruled.md`: `qualify`, and so `icon()`, now throws a `TypeError` on a name that cannot make a qualified ref.",
+     "sha": "4314eef378"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour136-icons-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 1,
+     "passed": 6498,
+     "total": 6499
+    },
+    "gui": true,
+    "baseline": [
+     "scripts/core-inventory.test.ts"
+    ],
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 1.8610368,
+   "minutes": 25.331616666666665
+  },
+  {
+   "n": 2,
+   "on": "7e76819657d3558781a902d3eefad82821166a25",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/registry.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/registry.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/registry.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/icons/src/registry.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] glyph tags not checked to be strings (scour): fixed 9168fbae53",
+     "sha": "9168fbae53"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] an overridden entry's owner was the override's source, not the namespace owner (scour): fixed fbb3828f4b. I made this call myself and recorded it in `docs/unruled.md`: an entry's `owner` is the same owner `owner()` returns for its namespace. An override in a namespace that no table claims still reports its source, because `owner` must be a string and that namespace has no owner.",
+     "sha": "fbb3828f4b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] `override` accepted a ref `add` would refuse (scour): fixed bd620e93c5. `add` and `override` now go through one shared `assertRef` check.",
+     "sha": "bd620e93c5"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] `overridden: true` reported with no table glyph under the override (scour): fixed 838dec81ff. The models in the two property-test files had the old reading built in, so I updated them to match.",
+     "sha": "838dec81ff"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour136-icons-b2",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3252,
+     "total": 3252
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.8819150000000001,
+   "minutes": 16.098466666666667
+  }
+ ]
+}

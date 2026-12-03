@@ -122,10 +122,19 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
 }
 
 /** The deepest plane level at which every tile index meeting `box`, and a ring of a few tiles past
- *  it, is an exact integer. */
+ *  it, is an exact integer, and so is each tile edge (index times side) in a double. */
 function exactLevel(tilePx: number, box: TileBox): number {
   const far = Math.max(Math.abs(box[0]!), Math.abs(box[1]!), Math.abs(box[2]!), Math.abs(box[3]!));
-  return Math.floor(Math.log2((tilePx * 2 ** 50) / far));
+  return Math.floor(Math.log2((tilePx * 2 ** (51 - mantissaBits(tilePx))) / far));
+}
+
+/** How many significant bits `n`'s binary mantissa holds: 1 for a power of two, 7 for 500. */
+function mantissaBits(n: number): number {
+  let m = Math.abs(n);
+  if (!(m > 0) || !Number.isFinite(m)) return 1;
+  while (!Number.isInteger(m)) m *= 2;
+  while (m % 2 === 0) m /= 2;
+  return Math.floor(Math.log2(m)) + 1;
 }
 
 /** Whether boxes `a` and `b` of `dim` dimensions overlap, an edge touching counted out. */
@@ -143,10 +152,17 @@ export function planeFloor(scheme: TileScheme<PlaneTileKey, PlaneTileView>, tile
   if (Math.abs(own - tilePx) > 1e-9 * own) throw new RangeError(`planeFloor: tilePx ${tilePx} is not the scheme's ${own}`);
   if (!(floorTiles >= 2)) throw new RangeError(`planeFloor: floorTiles ${floorTiles} must be at least 2: a box straddling a tile edge meets 2 a side`);
   const span = Math.max(bounds[2]! - bounds[0]!, bounds[3]! - bounds[1]!);
-  if (!(span > 0) || !Number.isFinite(span)) return [];
-  // One less than the level the span fills: a box straddling tile edges takes one more a side.
-  const z = Math.min(Math.floor(Math.log2((floorTiles * tilePx) / span)) - 1, exactLevel(tilePx, bounds));
-  // A side of no length meets no tile, so a line reaches a quarter tile past its edge, or two ulps
+  if (!(span >= 0) || !Number.isFinite(span)) return [];
+  // The level the span fills, or one less where the box straddles tile edges and takes one more a side.
+  // A point fills no level: it takes level 0's.
+  const fills = span > 0 ? Math.floor(Math.log2((floorTiles * tilePx) / span)) : 0;
+  const fits = (z: number) => {
+    const s = tilePx / 2 ** z;
+    for (let i = 0; i < 2; i++) if (Math.ceil(bounds[2 + i]! / s) - Math.floor(bounds[i]! / s) > floorTiles) return false;
+    return true;
+  };
+  const z = Math.min(fits(fills) ? fills : fills - 1, exactLevel(tilePx, bounds));
+  // A side of no length meets no tile, so a line or a point reaches a quarter tile past its edge, or two ulps
   // where a quarter tile would not move the coordinate.
   const box = Float64Array.from(bounds);
   const s = tilePx / 2 ** z;

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  bitmapSrc, getImageBitmap, releaseImage, type ImageRasterSize,
+  bitmapSrc, getImageBitmap, imageLoader, imageStatus, releaseImage, setImageLoader,
+  type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { answerImage, loadFromPage } from './workerImages';
@@ -69,6 +70,39 @@ describe('answerImage', () => {
     await settle();
     expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 800 }) });
   });
+
+  it('closes a copy that lands after the page stopped waiting, and sends nothing', async () => {
+    let land: (b: ImageBitmap) => void = () => {};
+    __setImageLoaderForTests(async () => ({ width: 2, height: 2, close() {} }) as ImageBitmap);
+    vi.stubGlobal('createImageBitmap', () => new Promise<ImageBitmap>((r) => { land = r; }));
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    getImageBitmap('late.png');
+    await settle();
+    const reply = vi.fn();
+    const stop = answerImage({ type: 'image', id: 1, src: 'late.png' }, reply);
+    stop();
+    const copy = { width: 2, height: 2, close: vi.fn() };
+    land(copy as unknown as ImageBitmap);
+    await settle();
+    expect(reply).not.toHaveBeenCalled();
+    expect(copy.close).toHaveBeenCalled();
+  });
+
+  it('closes the copy and answers with an error when sending it fails', async () => {
+    __setImageLoaderForTests(async () => ({ width: 2, height: 2, close() {} }) as ImageBitmap);
+    const copy = { width: 2, height: 2, close: vi.fn() };
+    vi.stubGlobal('createImageBitmap', async () => copy);
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    getImageBitmap('detached.png');
+    await settle();
+    const reply = vi.fn((answer: { bitmap?: ImageBitmap }) => {
+      if (answer.bitmap) throw new Error('could not transfer');
+    });
+    answerImage({ type: 'image', id: 1, src: 'detached.png' }, reply);
+    await settle();
+    expect(copy.close).toHaveBeenCalled();
+    expect(reply).toHaveBeenLastCalledWith({ type: 'image', id: 1, src: 'detached.png', error: 'Error: could not transfer' });
+  });
 });
 
 describe('loadFromPage', () => {
@@ -115,6 +149,44 @@ describe('loadFromPage', () => {
     expect(firstAsked).toHaveLength(1);
     expect(secondAsked).toHaveLength(2);
     second.dispose();
+  });
+
+  it('moves past a page disposed while a load was asking the one before it', async () => {
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const firstAsked: Extract<FromWorker, { type: 'image' }>[] = [];
+    const secondAsked: Extract<FromWorker, { type: 'image' }>[] = [];
+    const first = loadFromPage((r) => firstAsked.push(r));
+    const second = loadFromPage((r) => secondAsked.push(r));
+    const third = loadFromPage(() => {});
+    getImageBitmap('gone.svg');
+    second.dispose();
+    first.answer({ type: 'image', id: firstAsked[0]!.id, src: 'gone.svg', error: 'not mine' });
+    await settle();
+    expect(secondAsked).toHaveLength(0);
+    third.dispose();
+    await settle();
+    expect(imageStatus('gone.svg')).toBe('error');
+    first.dispose();
+  });
+
+  it("loads through the worker's own loader what no page serves, and puts it back when the last page closes", async () => {
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const own = vi.fn(async () => ({ width: 5, height: 5, close() {} }) as ImageBitmap);
+    setImageLoader(own);
+    const page = loadFromPage(() => {});
+    getImageBitmap('photo.png');
+    await settle();
+    expect(own).toHaveBeenCalledWith('photo.png', undefined);
+    page.dispose();
+    expect(imageLoader()).toBe(own);
+  });
+
+  it('keeps a loader the worker set after its pages', () => {
+    const page = loadFromPage(() => {});
+    const own = vi.fn<ImageLoader>();
+    setImageLoader(own);
+    page.dispose();
+    expect(imageLoader()).toBe(own);
   });
 });
 

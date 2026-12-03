@@ -3,7 +3,7 @@
  * defaults to, so a canvas that names its own set never loads the kit's.
  */
 import { useEffect } from 'react';
-import type { Action } from '@weasel-js/routing';
+import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { useActionsRegistry, useOptionalActiveToolContext, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { type DepName, type DepSchema } from '@weasel-js/routing';
@@ -33,8 +33,9 @@ export interface StandardDeps {
 /**
  * Publish each of `deps` as a live source in the nearest dep registry under
  * its canonical name; the source reads the latest value at invocation time.
- * `activeTool` falls back to the active-tool context, and `operands` to the
- * registry's `selection`, whoever sources it. Whenever the scene or
+ * A key `deps` leaves out reads the source beneath. `activeTool` falls back to
+ * the active-tool context first, and `operands` to the registry's `selection`
+ * last, whoever sources it. Whenever the scene or
  * the history changes, or the selection does, it tells the registry, so chrome
  * showing an action's `enabled` or `active` state reads it again. A no-op with
  * no registry in scope.
@@ -51,16 +52,16 @@ export function useStandardDeps(deps: StandardDeps): void {
     const keys = ['selection', 'view', 'scene', 'history'] as const;
     for (const key of keys) {
       unregisters.push(
-        depReg.register(key as DepName, () => depsRef.current[key] as DepSchema[DepName]),
+        depReg.register(key as DepName, (below) => (depsRef.current[key] ?? below()) as DepSchema[DepName]),
       );
     }
     unregisters.push(
-      depReg.register('operands', () =>
-        (depsRef.current.operands ?? depReg.get('selection')) as DepSchema['operands']),
+      depReg.register('operands', (below) =>
+        (depsRef.current.operands ?? below() ?? depReg.get('selection')) as DepSchema['operands']),
     );
     unregisters.push(
-      depReg.register('activeTool' as DepName, () =>
-        (depsRef.current.activeTool ?? activeToolCtxRef.current) as DepSchema[DepName],
+      depReg.register('activeTool' as DepName, (below) =>
+        (depsRef.current.activeTool ?? activeToolCtxRef.current ?? below()) as DepSchema[DepName],
       ),
     );
     return () => { for (const u of unregisters) u(); };
@@ -75,7 +76,7 @@ export function useStandardDeps(deps: StandardDeps): void {
 
 /**
  * Kit-standard actions that stay unregistered while another one is
- * registered, because that one binds the same gesture and does everything
+ * registered in the same scope, by any caller, because that one binds the same gesture and does everything
  * this one does: both answering it would act twice. Keyed by the action that
  * yields.
  */
@@ -111,13 +112,50 @@ export function useActionSet(actions: readonly Action[], exclude?: Iterable<stri
     if (!reg || !depReg) return;
     const out = new Set(excludedRef.current);
     const live = actionsRef.current.filter((a) => !out.has(a.id));
-    const liveIds = new Set(live.map((a) => a.id));
-    const unregisters = live
-      .filter((a) => {
-        const over = getOwn(YIELDS_TO, a.id);
-        return over === undefined || !liveIds.has(over);
-      })
-      .map((a) => reg.register(a));
-    return () => { for (const u of unregisters) u(); };
+    const yielding = live.filter((a) => getOwn(YIELDS_TO, a.id) !== undefined);
+    const unregisters = live.filter((a) => !yielding.includes(a)).map((a) => reg.register(a));
+    const stopYielding = yielding.length > 0 ? yieldWhileRegistered(reg, yielding) : () => {};
+    return () => {
+      stopYielding();
+      for (const u of unregisters) u();
+    };
   }, [reg, depReg, excludeKey, actionsKey, actionsRef, excludedRef]);
+}
+
+/** Keep each of `yielding` registered exactly while the action it yields to is not, wherever that one was
+ *  registered from. Returns the release of every registration it holds. */
+function yieldWhileRegistered(reg: ActionsRegistry, yielding: readonly Action[]): () => void {
+  const held = new Map<string, () => void>();
+  let busy = false;
+  let again = false;
+  const step = () => {
+    const present = new Set(reg.list().map((a) => a.id));
+    for (const a of yielding) {
+      const yields = present.has(getOwn(YIELDS_TO, a.id)!);
+      const release = held.get(a.id);
+      if (yields && release) {
+        held.delete(a.id);
+        release();
+      } else if (!yields && !release) {
+        held.set(a.id, reg.register(a));
+      }
+    }
+  };
+  // A registration notifies listeners at once, this one included.
+  const sync = () => {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      do { again = false; step(); } while (again);
+    } finally {
+      busy = false;
+    }
+  };
+  sync();
+  const unsubscribe = reg.subscribe(sync);
+  return () => {
+    unsubscribe();
+    for (const release of held.values()) release();
+    held.clear();
+  };
 }

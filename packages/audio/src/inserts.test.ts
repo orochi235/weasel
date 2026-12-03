@@ -358,3 +358,32 @@ describe('insert chain transitions', () => {
     await expect(h.chain.settled()).resolves.toBeUndefined();
   });
 });
+
+describe('insert chain edits that cannot land', () => {
+  it('leaves the chain as it was when an effect cannot be wired', () => {
+    const h = harness();
+    h.chain.add(h.fx('A'));
+    const foreign = h.ctx.createGain();
+    foreign.connect = () => { throw new Error('InvalidAccessError: another context'); };
+    const bad: InsertEffect = { input: foreign as never, output: foreign as never };
+    expect(() => h.chain.add(bad)).toThrow(/InvalidAccessError/);
+    expect(h.chain.slots()).toHaveLength(1);
+    h.settle();
+    const b = h.chain.add(h.fx('B'));
+    h.settle();
+    expect(h.order()).toEqual(['A', 'B']);
+    b.moveTo(0);
+    h.settle();
+    expect(h.order()).toEqual(['B', 'A']);
+  });
+
+  it('refuses a NaN index rather than putting the effect first', () => {
+    const h = harness();
+    h.chain.add(h.fx('A'));
+    expect(() => h.chain.add(h.fx('B'), { index: NaN })).toThrow(RangeError);
+    const b = h.chain.add(h.fx('B'));
+    expect(() => b.moveTo(NaN)).toThrow(RangeError);
+    h.settle();
+    expect(h.order()).toEqual(['A', 'B']);
+  });
+});

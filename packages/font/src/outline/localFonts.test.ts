@@ -31,6 +31,8 @@ describe('parseFontStyle', () => {
     expect(parseFontStyle('ExtraBold').weight).toBe(800);
     expect(parseFontStyle('UltraBold').weight).toBe(800);
     expect(parseFontStyle('ExtraLight').weight).toBe(200);
+    expect(parseFontStyle('ExtraHeavy').weight).toBe(950);
+    expect(parseFontStyle('Ultra Heavy').weight).toBe(950);
   });
 
   it('reads a two-word weight the same as its one-word spelling', () => {
@@ -150,11 +152,52 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Futura', 100, 'normal')).toMatchObject({ src: 'local("Futura-UltraThin")' });
   });
 
+  it('counts a qualifier run together with a weight, keeping the plain face of the slot', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Gill Sans', 'DisplayBold'),
+      fontData('Gill Sans', 'Bold'),
+      fontData('Gill Sans', 'W3'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(outlineCssSource('Gill Sans', 700, 'normal')).toMatchObject({ src: 'local("GillSans-Bold")' });
+    expect(outlineCssSource('Gill Sans', 300, 'normal')).toMatchObject({ src: 'local("GillSans-W3")' });
+  });
+
+  it('gives the 400 slot to a Roman or Plain face over a lighter Book', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Avenir', 'Book'),
+      fontData('Avenir', 'Roman'),
+      fontData('Times', 'Book Italic'),
+      fontData('Times', 'Plain Italic'),
+      fontData('Optima', 'Book'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(outlineCssSource('Avenir', 400, 'normal')).toMatchObject({ src: 'local("Avenir-Roman")' });
+    expect(outlineCssSource('Times', 400, 'italic')).toMatchObject({ src: 'local("Times-PlainItalic")' });
+    expect(outlineCssSource('Optima', 400, 'normal')).toMatchObject({ src: 'local("Optima-Book")' });
+  });
+
+  it('registers no face of another width, even where the family has no normal one at that weight', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Helvetica Neue', 'Bold'),
+      fontData('Helvetica Neue', 'Condensed Black'),
+      fontData('Helvetica Neue', 'CondensedBold'),
+      fontData('DIN', 'Bold Cond'),
+      fontData('Futura', 'Wide Thin'),
+    ]));
+    expect(await enableLocalFontOutlines()).toMatchObject({ families: ['Helvetica Neue'], faces: 1 });
+    expect(listFontOutlines()).toEqual([{ family: 'Helvetica Neue', weight: 700, style: 'normal', status: 'idle' }]);
+  });
+
   it('keeps a face the app registered for the same variant unless asked to replace it', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular'), fontData('Inter', 'Bold')]));
     registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');
     expect(await enableLocalFontOutlines()).toMatchObject({ faces: 1, kept: 1 });
     expect(outlineCssSource('Inter', 400, 'normal')).toMatchObject({ url: 'url("https://example.com/inter.ttf")' });
+    // Every installed face kept, and the family has outlines, so it is still listed.
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular')]));
+    expect(await enableLocalFontOutlines()).toEqual({ families: ['Inter'], faces: 0, kept: 1 });
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular'), fontData('Inter', 'Bold')]));
     // A face the last call registered is its own to replace.
     expect(await enableLocalFontOutlines()).toMatchObject({ faces: 1, kept: 1 });
     expect(await enableLocalFontOutlines({ replace: true })).toMatchObject({ faces: 2, kept: 0 });

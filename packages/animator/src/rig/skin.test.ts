@@ -3,7 +3,7 @@ import {
   PATH_C, PATH_M, PATH_Z, PathBuilder, polygonFromPoints, worldCoords, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
-import { motionsFromRest, skinPath } from './skin';
+import { motionsFromRest, skinPath, toSkinPolygon } from './skin';
 import { IDENTITY_JOINT, type SkeletonPose, type Skeleton } from './types';
 
 const j = (name: string, parent: string | null, x = 0, y = 0) => ({
@@ -98,6 +98,14 @@ describe('skinPath', () => {
     close(p[1], [110, 50]);
     close(p[2], [90, 50]);
     close(p[3], [90, 0]);
+  });
+
+  it('keeps a far rect\'s corners exact, measuring them from an origin', () => {
+    const rect = toSkinPolygon({ kind: 'rect', x: 10_000_000.25, y: -3, width: 1.25, height: 2 });
+    expect(rect.origin).toBeDefined();
+    const w = worldCoords(rect);
+    expect(w[2] - w[0]).toBe(1.25);
+    expect(w[0]).toBe(10_000_000.25);
   });
 
   it('throws on a joint the motions do not hold', () => {

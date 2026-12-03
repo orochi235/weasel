@@ -58,6 +58,13 @@ describe('measureHitAt', () => {
     expect(measureHitAt(s, { layer: 'main' }, { x: 199, y: 50 }, 4)).toEqual({ id: 'm', part: 'end' });
   });
 
+  it("takes the preferred measurement's end over a newer one's coinciding end", () => {
+    const s = scene();
+    s.add(measureNode(asNodeId('n'), 'main', { x: 100, y: 50 }, { x: 150, y: 90 }) as never);
+    expect(measureHitAt(s, { layer: 'main' }, { x: 100, y: 50 }, 4)).toEqual({ id: 'n', part: 'start' });
+    expect(measureHitAt(s, { layer: 'main' }, { x: 100, y: 50 }, 4, asNodeId('m'))).toEqual({ id: 'm', part: 'end' });
+  });
+
   it("reads only the measurement layer's nodes, not the whole scene", () => {
     const s = scene();
     const walk = vi.spyOn(s, 'renderOrderNodes');

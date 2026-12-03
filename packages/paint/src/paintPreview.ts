@@ -51,12 +51,40 @@ function meshPreview(paint: { patches?: { colors: string[] }[] }, alpha: number)
   return layers.join(', ');
 }
 
-/** `samples + 1` CSS color stops, evenly spaced from 0 to 1: the color `colorAt` gives each, placed at `positionOf`. */
-export function sampledCssStops(colorAt: (t: number) => string, samples: number, positionOf: (t: number) => string): string {
+/** One point a sampled ramp reads its color at: `before` approaching from below, `after` leaving above. */
+export interface RampSample {
+  t: number;
+  before: string;
+  after: string;
+}
+
+/** How far to either side of a break its two colors are read. */
+const BREAK_SIDE = 1e-9;
+
+/**
+ * Where a sampled ramp from 0 to 1 takes its colors: `samples + 1` even steps, and each of `breaks` inside the span,
+ * in order. A break is where the ramp may jump or turn, such as a gradient stop, so it is read from both sides and
+ * a jump there stays a jump.
+ */
+export function rampSamples(colorAt: (t: number) => string, samples: number, breaks: readonly number[] = []): RampSample[] {
+  const even = Array.from({ length: samples + 1 }, (_, i) => i / samples);
+  const inside = breaks.filter((t) => t > 0 && t < 1);
+  const at = [...new Set([...even, ...inside])].sort((a, b) => a - b);
+  return at.map((t) => {
+    if (!breaks.includes(t) || t <= 0 || t >= 1) {
+      const color = colorAt(t);
+      return { t, before: color, after: color };
+    }
+    return { t, before: colorAt(t - BREAK_SIDE), after: colorAt(t + BREAK_SIDE) };
+  });
+}
+
+/** CSS color stops for {@link rampSamples}: each sample's color placed at `positionOf`, a break's two colors both at its place. */
+export function sampledCssStops(colorAt: (t: number) => string, samples: number, positionOf: (t: number) => string, breaks?: readonly number[]): string {
   const out: string[] = [];
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples;
-    out.push(`${colorAt(t)} ${positionOf(t)}`);
+  for (const { t, before, after } of rampSamples(colorAt, samples, breaks)) {
+    out.push(`${before} ${positionOf(t)}`);
+    if (after !== before) out.push(`${after} ${positionOf(t)}`);
   }
   return out.join(', ');
 }

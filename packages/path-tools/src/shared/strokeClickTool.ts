@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
+import { useLatest } from '@weasel-js/react';
 import type { IconSpec } from '@weasel-js/icons';
-import { dynamicActionId, bindingOptionsOf, type Action, type GestureBinding, type ToolKeybinding } from '@weasel-js/routing';
+import { dynamicActionId, bindingOptionsOf, resolveParams, type Action, type BindingOptions, type GestureBinding, type ToolKeybinding } from '@weasel-js/routing';
 import { defineTool, type RenderLayer, type Tool } from '@weasel-js/core';
 import * as groups from '@weasel-js/core/groups';
 
@@ -42,12 +43,19 @@ export function useStrokeClickTool(
   options: StrokeClickToolOptions,
   extras: StrokeClickExtras = {},
 ): Tool {
-  const { keybinding = spec.keybinding, radiusPx } = options;
+  const { keybinding = spec.keybinding } = options;
+  const radiusRef = useLatest(options.radiusPx);
+  const hasRadius = options.radiusPx !== undefined;
   const { id, label, description, icon, hookName, actionId } = spec;
   return useMemo(() => {
-    const params = radiusPx !== undefined
-      ? { params: () => ({ radiusPx: typeof radiusPx === 'function' ? radiusPx() : radiusPx }) }
-      : {};
+    const radius = () => {
+      const r = radiusRef.current;
+      return typeof r === 'function' ? r() : r;
+    };
+    /** `opts` with `radiusPx` added to its own params. */
+    const withRadius = (opts: BindingOptions | undefined): BindingOptions | undefined => (hasRadius
+      ? { ...opts, params: () => ({ ...resolveParams(opts?.params), radiusPx: radius() }) }
+      : opts);
     return defineTool({
       id,
       ...(keybinding ? { keybinding } : {}),
@@ -60,9 +68,9 @@ export function useStrokeClickTool(
       ...(extras.onDeactivate ? { onDeactivate: extras.onDeactivate } : {}),
       bindings: [
         // `actionId` and the extras' are the spec's to name, each reading `radiusPx`.
-        { spec: { kind: 'click' }, actionId: dynamicActionId(actionId), opts: { id: `${id}.click`, ...params } },
-        ...(extras.bindings ?? []).map((b) => ({ ...b, actionId: dynamicActionId(b.actionId), opts: { ...bindingOptionsOf(b), ...params } })),
+        { spec: { kind: 'click' }, actionId: dynamicActionId(actionId), opts: withRadius({ id: `${id}.click` }) },
+        ...(extras.bindings ?? []).map((b) => ({ ...b, actionId: dynamicActionId(b.actionId), opts: withRadius(bindingOptionsOf(b)) })),
       ],
     });
-  }, [id, label, description, icon, hookName, actionId, keybinding, radiusPx, extras.actions, extras.bindings, extras.overlay, extras.onDeactivate]);
+  }, [id, label, description, icon, hookName, actionId, keybinding, hasRadius, radiusRef, extras.actions, extras.bindings, extras.overlay, extras.onDeactivate]);
 }

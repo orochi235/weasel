@@ -98,6 +98,16 @@ describe('createPaintedCursorLayer', () => {
     expect(drawnRadius(layer.draw(null, VIEW(3), DIMS))).toBeCloseTo(60);
   });
 
+  it('sizes a world-radius glyph by the magnitude of a mirrored view scale', () => {
+    const state = createPaintedCursorState();
+    const layer = createPaintedCursorLayer(state);
+    state.setBase(BRUSH);
+    state.setPointer(0, 0);
+    const mirrored = (sx: number, sy: number) => ({ x: 0, y: 0, scale: { x: sx, y: sy } });
+    expect(drawnRadius(layer.draw(null, mirrored(-2, 2), DIMS))).toBeCloseTo(40);
+    expect(drawnRadius(layer.draw(null, mirrored(-1, 3), DIMS))).toBeCloseTo(40);
+  });
+
   it('holds a world-sized glyph line weight at chrome weight as it grows', () => {
     // Rendered width is the op width times the group scale. Without the
     // compensation a 200-unit brush ring carries a 30px stroke.

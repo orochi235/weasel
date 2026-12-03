@@ -41,6 +41,17 @@ describe('layoutRuns — decoration geometry', () => {
     expect(d.y1 - d.y0).toBeCloseTo(THICKNESS, 6);
   });
 
+  it('leaves the spaces at either end of a line undecorated', async () => {
+    await registerFixture('inter', [{}]);
+    const wrapped = layoutAndPaint([UNDERLINED('AB AB')], { ...OPTS, maxWidth: 60, align: 'right' });
+    const first = wrapped.decorations.filter((d) => d.y0 < BASELINE * 1.2 + 1);
+    expect(first).toHaveLength(1);
+    expect(first[0].x1).toBeCloseTo(60, 6);
+    expect(first[0].x1 - first[0].x0).toBeCloseTo(44, 6);
+    const opening = layoutAndPaint([UNDERLINED('  A ')], OPTS);
+    expect(opening.decorations.map((d) => [d.x0, d.x1])).toEqual([[16, 39]]);
+  });
+
   it('places a strikethrough rule above the baseline', async () => {
     await registerFixture('inter', [{}]);
     const out = layoutAndPaint([{ ...RUN_PLAIN('A'), strikethrough: true }], OPTS);
@@ -144,8 +155,8 @@ describe('layoutRuns — decoration geometry', () => {
     expect(out.decorations).toHaveLength(2);
     const [first, second] = out.decorations;
     expect(second.y0 - first.y0).toBeCloseTo(32 * 1.2, 6);
-    // Neither rule spans the break: each is bounded by its own line.
-    expect(first.x1).toBeCloseTo(31, 6);
+    // Neither rule spans the break, nor the space the first line ends in.
+    expect(first.x1).toBeCloseTo(23, 6);
     expect(second.x0).toBeCloseTo(0, 6);
     expect(second.x1).toBeCloseTo(22, 6);
   });
@@ -159,9 +170,9 @@ describe('layoutRuns — decoration geometry', () => {
 
   it('decorates a whitespace-only run, which contributes no glyph quads at all', async () => {
     await registerFixture('inter', [{}]);
-    const out = layoutAndPaint([UNDERLINED('A'), UNDERLINED(' ')], OPTS);
-    expect(out.groups.flatMap((g) => g.quads)).toHaveLength(1);
-    expect(out.decorations[0].x1).toBeCloseTo(31, 6);
+    const out = layoutAndPaint([RUN_PLAIN('A'), UNDERLINED(' '), RUN_PLAIN('B')], OPTS);
+    expect(out.groups.flatMap((g) => g.quads)).toHaveLength(2);
+    expect(out.decorations.map((d) => [d.x0, d.x1])).toEqual([[23, 31]]);
   });
 
   it('does not merge an underlined run into an adjacent struck-through one', async () => {

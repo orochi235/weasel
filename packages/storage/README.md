@@ -37,8 +37,8 @@ other pending write at the same moment; `{ capture: true }` runs it ahead of
 the caches' own flush.
 
 `defaultStorage()` is IndexedDB under the database `'weasel'`, or
-`localStorage`, with a warning, where IndexedDB will not open; it chooses once
-per page. `fallbackStorage(preferred, fallback, label)` makes the same choice
+`localStorage`, with a warning, where IndexedDB will not open within five seconds; it chooses once
+per page. `fallbackStorage(preferred, fallback, label, waitMs)` makes the same choice
 between any two adapters, and `createDefaultStorage(preferred, label)` builds a
 `defaultStorage` of your own over a different preferred adapter, such as
 IndexedDB under another database.

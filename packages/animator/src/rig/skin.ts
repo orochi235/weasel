@@ -1,5 +1,5 @@
 import {
-  coordsFrom, mat3, PATH_L, PATH_M, PATH_Z, worldCoords, type GlMat3, type Path, type PolygonPath,
+  coordsFrom, mat3, originFor, PATH_L, PATH_M, PATH_Z, worldCoords, type GlMat3, type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
 import type { Skeleton } from './types';
@@ -38,11 +38,14 @@ const RECT_COMMANDS = new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]);
 export function toSkinPolygon(path: Path): PolygonPath {
   if (path.kind === 'polygon') return path;
   const { x, y, width, height } = path;
+  const world = [x, y, x + width, y, x + width, y + height, x, y + height];
+  const origin = originFor(world);
   return {
     kind: 'polygon',
     commands: RECT_COMMANDS,
-    coords: new Float32Array([x, y, x + width, y, x + width, y + height, x, y + height]),
+    coords: coordsFrom(origin, world),
     fillRule: 'nonzero',
+    ...(origin ? { origin } : {}),
   };
 }
 

@@ -14,14 +14,15 @@ const subscribersOf = createPart((_backing: Map<string, unknown>) => new Set<Mem
  *  other's writes — two tabs, for a test. */
 export function createMemoryAdapter(backing: Map<string, unknown> = new Map()): SyncStorageAdapter {
   const peers = subscribersOf(backing);
+  // Delivered to whoever listens when it arrives, as a `storage` event or a BroadcastChannel message is.
   const notify = (key: string, value: unknown): void => {
-    for (const sub of peers) {
-      if (sub.owner === adapter || !key.startsWith(sub.prefix)) continue;
-      const copy = value === undefined ? undefined : structuredClone(value);
-      queueMicrotask(() => {
-        if (peers.has(sub)) sub.on([[key, copy]]);
-      });
-    }
+    const sent = value === undefined ? undefined : structuredClone(value);
+    queueMicrotask(() => {
+      for (const sub of [...peers]) {
+        if (sub.owner === adapter || !key.startsWith(sub.prefix) || !peers.has(sub)) continue;
+        sub.on([[key, sent === undefined ? undefined : structuredClone(sent)]]);
+      }
+    });
   };
   const listNow = (prefix: string): [string, unknown][] =>
     [...backing]

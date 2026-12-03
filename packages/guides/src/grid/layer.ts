@@ -99,13 +99,13 @@ export function createGridLayer(opts: GridLayerOptions): RenderLayer<unknown> {
       const regions = opts.regions?.() ?? [];
       if (regions.length === 0) return root;
 
-      const children: DrawCommand[] = [{ kind: 'group', clip: withHoles(rectOutline(b), regions), children: root }];
+      const children: DrawCommand[] = [withHoles(rectOutline(b), regions, root)];
       const visit = (r: GridRegion): void => {
         const own = containerLines(r.spacing, opts.spacing, opts.unitSystem, opts.scopes, r.chain);
         const lines = own
           ? regionLattice(r, b, (box, frame) => lattice(box, placed(own, frame ? { x: 0, y: 0 } : anchor), opts, view, styles, frame))
           : [];
-        if (lines.length) children.push({ kind: 'group', clip: withHoles(r.outline, r.regions ?? []), children: lines });
+        if (lines.length) children.push(withHoles(r.outline, r.regions ?? [], lines));
         for (const inner of r.regions ?? []) visit(inner);
       };
       for (const r of regions) visit(r);
@@ -137,14 +137,25 @@ function rectOutline(r: Rect): Point[] {
   ];
 }
 
-/** `outline` with each of `holes` cut out of it. The renderer clips by
- *  parity, so a hole is one more closed contour. */
-function withHoles(outline: readonly Point[], holes: readonly GridRegion[]): PolygonPath {
+/** `children` drawn inside `outline` with each of `holes` cut out of it. The renderer clips by parity, so two holes
+ *  in one clip would put back where they overlap, and a hole past the outline would add its overhang: each hole
+ *  gets its own clip, the outline XOR that hole, and nested clips intersect; one more on the outline alone cuts what
+ *  the holes add past it. */
+function withHoles(outline: readonly Point[], holes: readonly GridRegion[], children: DrawCommand[]): DrawCommand {
+  const [first, ...rest] = holes;
+  if (!first) return { kind: 'group', clip: clipOf([outline]), children };
+  let inner: DrawCommand[] = [{ kind: 'group', clip: clipOf([outline]), children }];
+  for (const h of rest) inner = [{ kind: 'group', clip: clipOf([outline, h.outline]), children: inner }];
+  return { kind: 'group', clip: clipOf([outline, first.outline]), children: inner };
+}
+
+/** `contours` as one even-odd clip. */
+function clipOf(contours: readonly (readonly Point[])[]): PolygonPath {
   const commands: number[] = [];
   const coords: number[] = [];
   // Measured from the outline's first corner, so a clip far from world zero keeps its fraction in float32.
-  const origin = outline[0] ?? { x: 0, y: 0 };
-  for (const contour of [outline, ...holes.map((h) => h.outline)]) {
+  const origin = contours[0]?.[0] ?? { x: 0, y: 0 };
+  for (const contour of contours) {
     contour.forEach((p, i) => {
       commands.push(i === 0 ? PATH_M : PATH_L);
       coords.push(p.x - origin.x, p.y - origin.y);

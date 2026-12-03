@@ -1,5 +1,5 @@
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
-import { axisNameProblem, axisValueProblem, isByAxis, mergeAxes, type AxisDefs, type Varying } from './axes.ts';
+import { axisNameProblem, axisValueProblem, isByAxis, mergeAxes, schemeAxesProblem, type AxisDefs, type Varying } from './axes.ts';
 import type { SerializableColorList } from './colorListItems.ts';
 import type { PinObject, PinValue, ThemeDefinition } from './definition.ts';
 import { isAlpha, isSafeTokenName, unsafeTokenName, type RawToken, type TokenValue } from './dtcg/types.ts';
@@ -80,6 +80,8 @@ export function defineTheme(input: ThemeInput): Theme {
       throw new Error(`Theme "${input.name}": axis "${axis}" defaults to "${def.default}", which is not one of its values`);
     }
   }
+  const schemes = schemeAxesProblem(all);
+  if (schemes) throw new Error(`Theme "${input.name}": ${schemes}`);
   const tokens: Record<string, Varying<RawToken>> = {};
   for (const [name, v] of Object.entries({ ...input.components, ...input.pins })) {
     if (!isSafeTokenName(name)) throw new Error(`Theme "${input.name}": ${unsafeTokenName(name)}`);

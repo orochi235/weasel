@@ -1,5 +1,5 @@
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick } from '../../axes.ts';
+import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type Varying } from '../../axes.ts';
 import type { SerializableColorList } from '../../colorListItems.ts';
 import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from '../../dtcg/axesExtension.ts';
 import { refTarget } from '../../dtcg/resolve.ts';
@@ -54,34 +54,43 @@ export function toDtcg(theme: Theme): DtcgExport {
   const nonMode = Object.keys(axes).filter((a) => a !== 'mode');
   const declaredModes = Object.keys(axes.mode?.values ?? {});
 
-  /** The type of the nearest token named `name` in the chain; undefined when no theme has one. */
-  const typeOf = (name: string): string | undefined => {
+  /** The type of `name` at `sel` as the runtime reads it, from the nearest theme in the chain that has it there; else its first branch's. */
+  const typeOf = (name: string, sel: AxisChoice): string | undefined => {
+    let first: string | undefined;
     for (let t: Theme | null = theme; t; t = t.extends) {
       if (!Object.hasOwn(t.tokens, name)) continue;
+      const p = pick(t.tokens[name], sel);
+      if (p.ok) return p.value.type;
       let v: unknown = t.tokens[name];
       while (isByAxis(v)) v = Object.entries(v).find(([k]) => k !== 'by')?.[1];
-      if (v !== undefined) return (v as RawToken).type;
+      first ??= (v as RawToken | undefined)?.type;
     }
-    return undefined;
+    return first;
   };
-  /** `{name}` → `{type.name}`, the path a DTCG tool resolves. */
-  const alias = (value: TokenValue): TokenValue => {
+  /** `{name}` → `{type.name}`, the path a DTCG tool resolves, with the type the target has at `sel`. */
+  const alias = (value: TokenValue, sel: AxisChoice): TokenValue => {
     const target = refTarget(value);
-    const type = target === null ? undefined : typeOf(target);
+    const type = target === null ? undefined : typeOf(target, sel);
     return type === undefined ? value : `{${type}.${target}}`;
   };
 
-  const put = (into: Record<string, DtcgGroup>, name: string, t: RawToken) => {
+  const put = (into: Record<string, DtcgGroup>, name: string, t: RawToken, sel: AxisChoice) => {
     const group = ownEntry(into, t.type, () => ({ $type: t.type }));
     const extensions = {
       ...(t.alpha !== undefined ? { [ALPHA_EXT]: t.alpha } : {}),
       ...(t.scope !== undefined ? { [SCOPE_EXT]: t.scope } : {}),
     };
     setOwn(group, name, {
-      $value: alias(t.value),
+      $value: alias(t.value, sel),
       ...(t.description ? { $description: t.description } : {}),
       ...(Object.keys(extensions).length > 0 ? { $extensions: extensions } : {}),
     });
+  };
+
+  /** Whether a token that does not vary by mode aliases a target whose type group differs between modes. */
+  const aliasVariesByMode = (raw: Varying<RawToken>, sel: AxisChoice): boolean => {
+    const p = pick(raw, sel);
+    return p.ok && new Set(declaredModes.map((mode) => alias(p.value.value, { ...sel, mode }))).size > 1;
   };
 
   /** Every axis a token branches on, and the keys of its mode branches. */
@@ -112,19 +121,23 @@ export function toDtcg(theme: Theme): DtcgExport {
       const key = overrideKey(axes, combo);
       const layer = key === '' ? base : ownEntry(overrides, key, (): Layer => ({ primitives: {}, modes: {} }));
       const sel = { ...defaults, ...combo };
-      if (modes.length === 0) {
+      if (modes.length === 0 && !aliasVariesByMode(raw, sel)) {
         const p = pick(raw, sel);
-        if (p.ok) put(layer.primitives, name, p.value);
+        if (p.ok) put(layer.primitives, name, p.value, sel);
         continue;
       }
-      const picked = modes.map((mode) => [mode, pick(raw, { ...sel, mode })] as const);
+      const picked = (modes.length > 0 ? modes : declaredModes).map((mode) => [mode, pick(raw, { ...sel, mode })] as const);
       const first = picked[0][1];
-      // The same leaf in every mode: this combination doesn't depend on mode.
-      if (first.ok && picked.every(([, p]) => p.ok && deepEqual(p.value, first.value, { undefinedAsAbsent: true }))) {
-        put(layer.primitives, name, first.value);
+      const aliasIn = (mode: string, v: RawToken) => alias(v.value, { ...sel, mode });
+      const firstMode = picked[0][0];
+      // The same leaf, aliasing into the same group, in every mode: this combination doesn't depend on mode.
+      const alike = first.ok && picked.every(([mode, p]) =>
+        p.ok && deepEqual(p.value, first.value, { undefinedAsAbsent: true }) && aliasIn(mode, p.value) === aliasIn(firstMode, first.value));
+      if (alike) {
+        put(layer.primitives, name, first.value, sel);
         continue;
       }
-      for (const [mode, p] of picked) if (p.ok) put(ownEntry(layer.modes, mode, () => ({})), name, p.value);
+      for (const [mode, p] of picked) if (p.ok) put(ownEntry(layer.modes, mode, () => ({})), name, p.value, { ...sel, mode });
     }
   }
 

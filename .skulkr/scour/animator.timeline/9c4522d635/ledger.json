@@ -74,6 +74,116 @@
    "at": "2026-11-27T00:11:11.176Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.5261375999999998,
+   "minutes": 4.096183333333333,
+   "at": "2026-12-01T03:12:52.773Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.0930658,
+   "minutes": 4.1121,
+   "at": "2026-12-01T03:17:00.892Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.0063546,
+   "minutes": 3.5345166666666663,
+   "at": "2026-12-01T03:20:36.113Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.360738,
+   "minutes": 4.695266666666667,
+   "at": "2026-12-01T03:25:22.350Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.5779482000000002,
+   "minutes": 3.52735,
+   "at": "2026-12-01T03:28:56.267Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.540038,
+   "minutes": 4.5835,
+   "at": "2026-12-01T17:01:58.308Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.4392125999999998,
+   "minutes": 3.5399166666666666,
+   "at": "2026-12-01T17:40:49.679Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.1464032,
+   "minutes": 4.697466666666667,
+   "at": "2026-12-01T17:45:31.822Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 1.2433586,
+   "minutes": 5.17565,
+   "at": "2026-12-01T17:50:42.686Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.1099826,
+   "minutes": 5.05315,
+   "at": "2026-12-01T17:55:49.330Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -411,7 +521,547 @@
      5
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A booking that stands survives a seek back and suppresses the replayed crossing, so the event is never booked again",
+   "where": "packages/animator/src/timeline/booking.ts:207 (createBooker → retract / seek; scanTrack dedupe line 177)",
+   "severity": "medium",
+   "scenario": "booked timeline, lookahead 100, event at t=500 whose `book` returns nothing (allowed: `EventBookingHandle | void`), or one with a handle whose `when` the clock has already reached. Playhead at 450 books it as (lap 0, r 500). Consumer calls `seek(0)`. `retract` keeps it (`ahead` is true, and `stopWhere` skips bookings with no handle or `when <= now`), `seek` clears only the cursors. Every later tick's `bookings.filter(ahead)` keeps it, since the playhead (now < 500) is behind it. When playback reaches 500 again, `bookings.some(same)` matches lap 0 / r 500 and the event is not booked: the replay is silent. Should be: a seek that lands behind a standing booking makes the next arrival a new crossing and books it (the \"must not book twice\" guard only applies to a seek that lands before the booking without passing back over its original crossing). Any transport \"return to start\" on a non-looping timeline reaches this for every no-handle event in the last lookahead window.",
+   "fix": [
+    "packages/animator/src/timeline/booking.ts"
+   ],
+   "size": "function",
+   "cause": "dedupe identity (lap, r) outlives a seek back",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10,
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     6,
+     9,
+     10,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A book-only event inside a retimed nested timeline never runs on a booked timeline, with no warning",
+   "where": "packages/animator/src/timeline/booking.ts:114 (visitPlacements); fireEvents.ts:87 (createEventFirer)",
+   "severity": "medium",
+   "scenario": "root timeline with `booking`, a nested `TimelineTrack` with `rate: 2` (or `loop`, or `remap`) holding an event whose binder answers `book` only (the usual shape for an audio cue from `bindClip`). `visitPlacements` skips retimed tracks, so the booker never books it; the firer only calls `ev.fire?.(lateBy)` (undefined here) and suppresses its \"has `book` but no booking clock\" warning because `booked` is true. The cue never sounds and nothing says so. On an unbooked timeline the same event at least warns. Should be: a crossed event in a retimed nested timeline is booked at its crossing (e.g. `book(clock.now())`, as a late booking), or the warning fires.",
+   "fix": [
+    "packages/animator/src/timeline/fireEvents.ts",
+    "packages/animator/src/timeline/crossings.ts",
+    "packages/animator/src/timeline/types.ts"
+   ],
+   "size": "function",
+   "cause": "book option dropped on the retimed path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     6,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "checkClip never validates a timeline track's window or shown, though bindClip reads them",
+   "where": "packages/animator/src/timeline/clipShape.ts:105 (timeline); read at clip.ts:141 (bindTrack)",
+   "severity": "medium",
+   "scenario": "a clip from a file with `\"window\": [100]`, `\"window\": \"ab\"` or `\"shown\": 7` on a timeline track. checkClip passes it; `bindTrack` copies `[track.window[0], track.window[1]]` → `[100, undefined]` (or `['a','b']`), so `t < window[1]` is always false and the nested timeline is never sampled, silently; `shown: 7` is handed to `binder.target(7)` as a name. Should be: refused naming the field, as `bindClip` promises for \"a clip with a field of the wrong type\" (needs `isPair` for `window` and `optionalString` for `shown`).",
+   "fix": [
+    "packages/animator/src/timeline/clipShape.ts"
+   ],
+   "size": "line",
+   "cause": "missing shape checks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nested timeline's window limits its sampling but not its events, which still fire and get booked outside the window",
+   "where": "packages/animator/src/timeline/fireEvents.ts:92 (createEventFirer); packages/animator/src/timeline/booking.ts:112 (visitPlacements)",
+   "severity": "medium",
+   "scenario": "a TimelineTrack `{ at: 0, window: [100, 200], timeline: { tracks: [eventTrack with an event at t=50] } }`. trackHolds skips the nested tracks while `t` is outside `[100, 200)` and lets go of their targets. But `createEventFirer` and `visitPlacements` never read `track.window`, so the event at root 50 fires (and books) while the layer \"does not exist\". `TimelineTrack.window` is documented as \"where it exists… as a Lottie layer's in and out points\". Sampling and firing answer the same question, whether the nested timeline is present at `t`, in two different ways.",
+   "fix": [
+    "packages/animator/src/timeline/fireEvents.ts",
+    "packages/animator/src/timeline/booking.ts",
+    "packages/animator/src/timeline/types.ts"
+   ],
+   "size": "function",
+   "cause": "window read only by the sampler",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A field-by-field sampled track returns the key's own value object at a key time, and one shared object outside its keys, so callers can mutate key data or aliased results",
+   "where": "packages/animator/src/timeline/sampleTrack.ts:136 (sampleTrack); sampleTrack.ts:51 (build)",
+   "severity": "low",
+   "scenario": "a track of `{x, y}` or number-array keys with no `interpolate`, `interpolator` or `target`. Between keys, `onTick` gets a fresh object from `axes.from`. At exactly a key's time it gets `exact.get(t)`, which is the key's own `value`. Before the first key or after the last it gets `b.first`/`b.last`, also the key's value. So an `onTick` that mutates or keeps its sample (a common pattern for poses) rewrites the keyframe, and the change persists in later samples and in `toClip`. `Built.fresh` exists so that \"a caller changing its sample leaves the key alone\", but that guard covers only interpolate and target tracks, so this decision is answered two ways.",
+   "fix": [
+    "packages/animator/src/timeline/sampleTrack.ts"
+   ],
+   "size": "function",
+   "cause": "fresh map not built for axes-lerped tracks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11,
+    14
+   ],
+   "sources": {
+    "claude": [
+     7,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "toClip's documented call on a running timeline drops the timeline's duration and does not typecheck",
+   "where": "packages/animator/src/timeline/clip.ts:325 (toClip docstring)",
+   "severity": "medium",
+   "scenario": "the docs say `toClip({ tracks: handle.tracks(), loop: handle.loop() })`. `handle.tracks()` returns `readonly Track[]`, which is not assignable to `BoundClip.tracks: Track[]`, so the example fails to compile as written. Cast through, it still leaves out `duration`: a timeline created with `duration: 1000` whose tracks end at 600 round-trips to a clip that plays 600 ms, cutting the tail and moving every loop seam. The example needs `duration: handle.duration()` (and a readonly-accepting parameter type).",
+   "fix": [
+    "packages/animator/src/timeline/clip.ts",
+    "packages/animator/src/timeline/types.ts"
+   ],
+   "size": "line",
+   "cause": "doc example omits duration; readonly mismatch",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     8,
+     9,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "setTimeScale or resume on a finished timeline does not revive it, so it cannot play backward from its end",
+   "where": "packages/animator/src/timeline/createTimeline.ts:121 (setTimeScale)",
+   "severity": "medium",
+   "scenario": "a timeline plays to its end; `tick` retires it. The consumer calls `setTimeScale(-1)` to play it back. `rearm` already decides \"at the end\" by `wantScale() * direction() < 0` (so a reversed timeline at `duration` would be revived), but only `seek` and `edit` call `rearm`; `setTimeScale` just stores the scale on a handle the animator no longer ticks, and the timeline stays parked at `duration` with no error. The same holds after rewinding to 0 at a negative scale and then setting a positive one, and when the animator's `direction()` flips. It only plays after an unrelated `seek(time())`.",
+   "size": "function",
+   "cause": "rearm not called on scale change",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A seek made from a sampled track's onTick during a frame is not treated as a seek by that frame's event firing",
+   "where": "packages/animator/src/timeline/createTimeline.ts:69 (tick); packages/animator/src/timeline/fireEvents.ts:37 (createEventCursor.to)",
+   "severity": "medium",
+   "scenario": "`tick` samples (`sampler.apply`) before `crossings.fire()`. An `onTick` that calls `handle.seek(x)` places the event cursor at `x` before `events.to` captures `was = places`, so the frame does not count as sought: the event at exactly `x` fires on that same frame (the seek docs say it fires when playback next advances), on a wrapping frame the tail flush fires everything from `x` to `duration`, and on the last frame `finished` is still true with `sought` false, so `onDone` runs although the handler just sent the playhead back. Event handlers that seek are handled (unruled 2026-11-11); `onTick`, which the same ruling's `seek` path calls, is not.",
+   "fix": [
+    "packages/animator/src/timeline/crossings.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "function",
+   "cause": "seek detection starts after sampling",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    15
+   ],
+   "sources": {
+    "claude": [
+     8,
+     9,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A seek made from a sampled track's onTick is overwritten by the rest of the outer sampling pass, which keeps sampling the remaining tracks at the old time",
+   "where": "packages/animator/src/timeline/trackHolds.ts:139 (createTrackSampler → visit)",
+   "severity": "low",
+   "scenario": "track A's `onTick` calls `handle.seek(t2)`. `sampleNow` runs a nested `sampler.apply` at t2, which places every target hold at t2's value. The outer `visit` then carries on with the tracks after A at the old `t`, and `place` writes the old frame's values over the seek's. A render made after `seek` returns shows those later tracks at the old time, which contradicts the `seek` doc (\"a target they hold reads and shows the new value before seek returns\"). Only `gone()` stops the outer pass; a seek does not.",
+   "fix": [
+    "packages/animator/src/timeline/trackHolds.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "function",
+   "cause": "re-entrant apply not detected",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A timeline revived at its end to play backward can finish immediately on the next tick and fire onDone",
+   "where": "packages/animator/src/timeline/createTimeline.ts:69 (tick, finished)",
+   "severity": "medium",
+   "scenario": "a forward timeline finishes and retires at t = duration. The consumer calls `setTimeScale(-1)` and then `seek(duration)` to play it in reverse. `rearm` revives it (`atEnd(true)` is false) and rebases `offset = duration`. On any frame where the entry's clock reads what it read at the rebase (the revived row's first tick, if its clock starts at 0), `t === duration`, and `finished = pos.atEnd(false) && !parked` is true even though `rate < 0`. `onDone` fires, `done` is set, and `pos.time() < duration` is false, so the entry retires again without playing backward. `finished` ignores direction while `rewound` checks it. Expected: `finished` requires `rate >= 0`.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "line",
+   "cause": "end test ignores play direction",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "toClip writes a remap curve containing non-finite points, which JSON serializes as null and so corrupts the clip",
+   "where": "packages/animator/src/timeline/clip.ts:281 (retimingToClip)",
+   "severity": "low",
+   "scenario": "a nested track with `remap: { curve: { bezier: [0.4, 0, Infinity, 1] } }` or `{ linear: [0, NaN, 1] }`. `retimingToClip` checks the window and length for finiteness but copies the curve through `JSON.parse(JSON.stringify(...))`, which silently turns the non-finite points into `null`. The clip then fails `bindClip`, or a key's bezier is refused, far from where it was written. Expected (toClip's doc): throw, naming where, on a value JSON cannot hold, as `easingOf` does for a key's bezier points.",
+   "fix": [
+    "packages/animator/src/timeline/clip.ts"
+   ],
+   "size": "line",
+   "cause": "remap curve not finiteness-checked",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "claude": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An edit that changes a nested timeline's duration changes the booking key, so its standing events are booked a second time",
+   "where": "packages/animator/src/timeline/booking.ts:81 (placeKey); identity check booking.ts:179 (scanTrack)",
+   "severity": "medium",
+   "scenario": "a booked event on a track nested under a timeline track has `book` returning no handle, so it stands, and it is still ahead of the playhead. `edit` changes the nested timeline's `duration` (for example 400 → 500). `retract` keeps the no-handle booking under place `\"at:400\"`. The next scan names the placement `\"at:500\"`, finds no cursor and no booking with that place, and books the same crossing again. The event plays twice. Nothing else about the placement changed, so a change in where it stops should not make it a new run of events.",
+   "fix": [
+    "packages/animator/src/timeline/booking.ts"
+   ],
+   "size": "function",
+   "cause": "placement identity includes its end",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "claude": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "toClip rejects loop: Infinity, a valid endless loop, instead of writing it as true",
+   "where": "packages/animator/src/timeline/clip.ts:340 (toClip); clip.ts:286 (retimingToClip)",
+   "severity": "low",
+   "scenario": "a timeline or nested track written by hand with `loop: Infinity` plays forever (`passesOf(Infinity)` is endless, and `playhead.lapsOf` accepts it). `toClip` throws \"the timeline loops Infinity times, which JSON cannot hold\". It could write `true`, the same policy in a form JSON holds.",
+   "fix": [
+    "packages/animator/src/timeline/clip.ts"
+   ],
+   "size": "line",
+   "cause": "finite check applied where an equivalent JSON form exists",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "claude": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The same TimelineTrack object listed twice in one tracks array shares a single hold per target, so the two placements collide",
+   "where": "packages/animator/src/timeline/trackHolds.ts:147 (visit, placementId)",
+   "severity": "low",
+   "scenario": "`tracks: [nested, nested]`, where `nested` is one `TimelineTrack` object whose window or timing makes the two placements sample differently, or that is the same object with `at` read twice. Both get the path `/<id>`, so `place` finds the same `Held` for each track inside. The second visit overwrites the first's value and `t`, and only one hold opens per target. The comment says one track nested in two places is two runs. That holds when two `TimelineTrack` objects share a timeline, but not when one object appears twice. Booking keys placements by an occurrence count and so separates them.",
+   "fix": [
+    "packages/animator/src/timeline/trackHolds.ts"
+   ],
+   "size": "line",
+   "cause": "placement keyed by object identity, not occurrence",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "bindClip's checkClip accepts a clip loop value that animator.timeline refuses",
+   "where": "packages/animator/src/timeline/clipShape.ts:126 (checkClip)",
+   "severity": "low",
+   "scenario": "a clip file with `\"loop\": 2.5` (or `-1`) passes `checkClip` (only `typeof loop === 'number'`), `bindClip` returns it, and the error surfaces later as a `RangeError` from `playhead.lapsOf` when the bound clip reaches `animator.timeline`, without naming the clip field. `bindClip` documents refusing a clip \"with a field of the wrong type, naming it\"; the root loop's real contract is a whole number of passes, and the check answers that question differently from the playhead.",
+   "fix": [
+    "packages/animator/src/timeline/clipShape.ts",
+    "packages/animator/src/timeline/playhead.ts"
+   ],
+   "size": "line",
+   "cause": "root loop validated by type, not by the playhead's rule",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "claude": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A nested timeline's shown target is committed at 1 when its parent's window closes",
+   "where": "packages/animator/src/timeline/trackHolds.ts:152 (createTrackSampler visit) and :163 (apply sweep)",
+   "severity": "medium",
+   "scenario": "Timeline A has `window: [0, 500)` and holds nested timeline B, which has `shown` and no window. At t < 500, B's `shown` hold shows 1. When the playhead passes 500, A's children are no longer visited, so B's shown track is not placed. The sweep in `apply` then calls `h.hold?.leave(true)`, which commits what the target was showing (1). B's content stays visible while B does not exist, because its parent doesn't. It should read 0, as it does when B's own window closes. The release on finish or cancel commits 1 the same way, even where the playhead stands outside an enclosing window.",
+   "fix": [
+    "packages/animator/src/timeline/trackHolds.ts"
+   ],
+   "size": "function",
+   "cause": "shown holds swept like sampled tracks, committing the last value instead of 0",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "claude": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A throwing fire handler escapes the frame, while a throwing book handler is caught and logged",
+   "where": "packages/animator/src/timeline/fireEvents.ts:77 (createEventFirer fire)",
+   "severity": "low",
+   "scenario": "An event's `fire` throws. The exception leaves `crossings.fire()` in the middle of `tick`: the cursor's `at` is never advanced, the later events of that frame never fire, `book` is skipped, and the next frame fires the thrown event again (the cursor still stands before it). The same event's `book` throwing is caught in `bookEvent` (booking.ts:113) with `console.error`, and playback goes on. One handler error is handled two different ways.",
+   "size": "line",
+   "cause": "no try/catch around `ev.fire`, unlike `bookEvent`",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "claude": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An edit that shortens the duration clamps the playhead but leaves the event cursor past it, so events are skipped once the duration grows again",
+   "where": "packages/animator/src/timeline/createTimeline.ts:140 (edit); packages/animator/src/timeline/playhead.ts:97 (setDuration)",
+   "severity": "medium",
+   "scenario": "a non-looping timeline is playing at t = 900 (event cursor `at` = 900) with events at 600 and 800. `edit` removes the last key, so the duration becomes 500. `setDuration` clamps the playhead to 500 and the timeline finishes. A second `edit` (undo) restores the duration to 1000. `rearm` revives it and playback runs from 500. The `EventCursor` still stands at 900, so `fire` uses `firstAfter(events, 900)` and the events at 600 and 800 never fire. The booker does fire them: `retract` → `rewind` pulls its cursors back to the playhead, so a `book` event in that span is booked while its `fire` is skipped. The same decision gets two different answers.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/animator/src/timeline/crossings.ts"
+   ],
+   "size": "function",
+   "cause": "setDuration moves the playhead without placing the event cursor",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An event handler that pauses the timeline mid-frame has that frame's booking pass rebook every event the pause just retracted",
+   "where": "packages/animator/src/timeline/createTimeline.ts:69 (createTimeline tick → crossings.book)",
+   "severity": "medium",
+   "scenario": "an event's `fire` calls `handle.pause()` (pause at a marker) on a timeline with `booking`. `pause()` calls `crossings.retract()`, which stops every booking ahead and rewinds the booker's cursors to the playhead. `fire()` returns false (a pause does not move the cursor), so the same tick goes on to `crossings.book(virtualNow)`, which calls `booker.tick(virtualNow, rate)` with the `rate` captured by `frame()` before the handler ran (still > 0). The booker rescans from the playhead and books every event within `lookahead` again, with fresh handles. Only the next frame (scale 0, `clock.halt()` true) stops them, and `stopWhere` spares any booking whose `when <= now` — so an event lying within about one frame after the pause point is booked and sounds while the timeline is paused. Expected: once a handler has paused the timeline, the frame books nothing.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/animator/src/timeline/crossings.ts"
+   ],
+   "size": "line",
+   "cause": "stale frame rate after a handler changes playback",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "toClip's recipe for a running timeline writes the passes left instead of the loop count authored",
+   "where": "packages/animator/src/timeline/clip.ts:327 (toClip doc comment)",
+   "severity": "medium",
+   "scenario": "the docstring says to call `toClip({ tracks: handle.tracks(), loop: handle.loop() })` on a running timeline. A timeline created with `duration: 2000` whose keys end at 1000 yields a clip with no `duration`; `bindClip` of that clip plays for 1000 ms. `handle.loop()` answers the passes still left (`loopsLeft + 1`), so a `loop: 3` timeline saved during its third pass is written as `loop: 1`. Expected: the recipe round-trips the timeline — include `duration: handle.duration()`, and say the loop written is what remains (or give a way to read the policy as set).",
+   "size": "line",
+   "cause": "doc example omits duration; loop() reports remaining passes",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
   }
  ],
- "lines": 1806
+ "lines": 1806,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "71833dcf9df06117b310aacd1918ece8f69aff18"
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "71833dcf9df06117b310aacd1918ece8f69aff18",
+   "to": "cdfbf6cf8b078d59808e56eb46bee229d737b906"
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "cdfbf6cf8b078d59808e56eb46bee229d737b906",
+   "to": "50f4f232fdab47204da9ff39f1d4e7a759670ba7"
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "50f4f232fdab47204da9ff39f1d4e7a759670ba7",
+   "to": "3297ba410066ed854006dcf02180d7498eca73e4"
+  }
+ ],
+ "reviewAt": "3297ba410066ed854006dcf02180d7498eca73e4"
 }

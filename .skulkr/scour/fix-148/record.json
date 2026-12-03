@@ -1,0 +1,274 @@
+{
+ "run": 148,
+ "area": "animator.timeline",
+ "commit": "d89cd560b2aa6d42080a8fb798f50c77bb40d226",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-12-02T19:18:17.667Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d89cd560b2aa6d42080a8fb798f50c77bb40d226",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/fireEvents.ts",
+      "packages/animator/src/timeline/crossings.ts",
+      "packages/animator/src/timeline/types.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/crossings.ts",
+      "packages/animator/src/timeline/createTimeline.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/createTimeline.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/createTimeline.ts",
+      "packages/animator/src/timeline/crossings.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/createTimeline.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/createTimeline.ts",
+      "packages/animator/src/timeline/crossings.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/fireEvents.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/trackHolds.ts",
+      "packages/animator/src/timeline/createTimeline.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/trackHolds.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/trackHolds.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/booking.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/clipShape.ts",
+      "packages/animator/src/timeline/playhead.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/sampleTrack.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] Book-only event in a retimed nested timeline never runs on a booked timeline (scour): fixed df48c96412",
+     "sha": "df48c96412"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] A seek from `onTick` is not treated as that frame's seek by event firing (scour): fixed 5806071a66",
+     "sha": "5806071a66"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] A timeline revived at its end to play backward finishes again at once (scour): fixed 10432e658b",
+     "sha": "10432e658b"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] A handler's pause is undone by the same frame's booking pass, which books the events again (scour): fixed af78e46d90",
+     "sha": "af78e46d90"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] `setTimeScale`/`resume` don't revive a finished timeline (scour): fixed 2dc8716cd2",
+     "sha": "2dc8716cd2"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] An edit that shortens the duration leaves the event cursor past the playhead (scour): fixed 7c41b44f7f",
+     "sha": "7c41b44f7f"
+    },
+    {
+     "id": "D32",
+     "verdict": "not a defect",
+     "line": "[D32] A throwing `fire` escapes the frame while a throwing `book` is caught (scour): not a defect (under the animator, a throw from `fire` retires the timeline at that frame, logged and with an `error` event, the same as a throwing `onTick` under the 2026-11-17 ruling in `docs/unruled.md`. The \"fires again next frame\" case only happens in a test harness that keeps ticking after the throw).",
+     "sha": null
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] A seek from `onTick` is overwritten by the rest of the outer sampling pass (scour): fixed e64d1951bf",
+     "sha": "e64d1951bf"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] One `TimelineTrack` object listed twice shares one hold per target (scour): fixed 4ab3e011d1",
+     "sha": "4ab3e011d1"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] A nested `shown` is committed at 1 when its parent's window closes (scour): fixed 0b704e8af7",
+     "sha": "0b704e8af7"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] A nested timeline's duration edit changes the booking key and books its events twice (scour): fixed e0ea3cb106",
+     "sha": "e0ea3cb106"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] `checkClip` accepts a clip loop that `animator.timeline` refuses (scour): fixed d6b08dfbdb",
+     "sha": "d6b08dfbdb"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] A field-lerped track returns the key's own value object at a key and outside its keys (scour): fixed 0fa3150f43",
+     "sha": "0fa3150f43"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour148-animator.timeline-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2883,
+     "total": 2883
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 4.1804458,
+   "minutes": 42.7232
+  },
+  {
+   "n": 2,
+   "on": "b3f18d61c248bea25c4fb9ceaacca712f6da727c",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/clip.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/clip.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/clip.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] remap curve points that aren't finite get written as null (scour): fixed 35dc40b491",
+     "sha": "35dc40b491"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] the doc's recipe writes the passes left instead of the loop count set (scour): fixed 811d528c64. The missing `duration` half no longer applied, because the doc already passes `handle.duration()`. The loop half did apply, so the doc now says to pass the `loop` the timeline was created with, since `handle.loop()` answers the passes left. This is a doc-only change with no test.",
+     "sha": "811d528c64"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] `loop: Infinity` is refused instead of being written as `true` (scour): fixed 6d94c3bf52",
+     "sha": "6d94c3bf52"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour148-animator.timeline-b2",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2782,
+     "total": 2782
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5517644,
+   "minutes": 7.54675
+  }
+ ]
+}

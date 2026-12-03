@@ -173,6 +173,33 @@ describe('a GPOS whose tables share one long list', () => {
     expect(reads).toBeLessThan(100_000);
   });
 
+  it('walks a lookup that many indexes name once', () => {
+    const n = 2000;
+    const lookupList = 10 + 8 + 4 + n * 2;
+    const gpos = [
+      ...u32(0x00010000), ...u16(0), ...u16(10), ...u16(lookupList),
+      ...u16(1), ...kern, ...u16(8),
+      ...lookupIndexes(n),
+      // Every index the one pair lookup, whose subtables all point at one PairPos.
+      ...u16(n), ...Array.from({ length: n }, () => u16(2 + n * 2)).flat(),
+      ...u16(2), ...u16(0), ...u16(n), ...Array.from({ length: n }, () => u16(6 + n * 2)).flat(),
+      ...pairPos(2, -50),
+    ];
+    const bytes = sfntWithGpos(gpos);
+    const real = DataView.prototype.getUint16;
+    let reads = 0;
+    DataView.prototype.getUint16 = function (this: DataView, at: number, littleEndian?: boolean) {
+      reads++;
+      return real.call(this, at, littleEndian);
+    };
+    try {
+      gposPairKerning(bytes);
+    } finally {
+      DataView.prototype.getUint16 = real;
+    }
+    expect(reads).toBeLessThan(100_000);
+  });
+
   it('gives up on a ScriptList whose LangSys tables name long features more times than the font holds', () => {
     const langSyses = 2000;
     const lookups = 2000;

@@ -31,7 +31,9 @@ afterEach(() => {
   delete (HTMLCanvasElement.prototype as unknown as { transferControlToOffscreen?: unknown }).transferControlToOffscreen;
 });
 
-function Stack({ start }: { start: () => Worker }) {
+function Stack({ start, layers = LAYERS, onStack }: {
+  start: () => Worker; layers?: RenderLayer<unknown>[]; onStack?: (stack: ReturnType<typeof useWorkerStack>) => void;
+}) {
   const top = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef(VIEW);
   const surface = useRef<CanvasWorkerSurface>({
@@ -39,9 +41,10 @@ function Stack({ start }: { start: () => Worker }) {
     paints: (id) => id.startsWith('scene:'),
     inputs: () => ({ scene: scene as never }),
   }).current;
-  const stack = useWorkerStack(surface, LAYERS, undefined, { canvas: top, lease }, {
+  const stack = useWorkerStack(surface, layers, undefined, { canvas: top, lease }, {
     viewRef, dims: () => ({ width: 10, height: 10 }), requestRedraw: () => {},
   });
+  onStack?.(stack);
   return stack ? <WorkerCanvasStack stack={stack} top={<canvas ref={top} />} /> : null;
 }
 
@@ -71,5 +74,13 @@ describe('useWorkerStack', () => {
     expect(started).toHaveLength(1);
     expect(started[0]!.terminate).toHaveBeenCalledTimes(1);
     vi.mocked(console.error).mockRestore();
+  });
+
+  it('reports running when none of its layers is worker-painted', () => {
+    let stack: ReturnType<typeof useWorkerStack> = null;
+    const view = render(<Stack start={() => startWorker()} layers={[{ id: 'page' }] as never} onStack={(s) => { stack = s; }} />);
+    expect(started).toHaveLength(0);
+    expect(stack!.handle.status).toEqual({ state: 'running' });
+    view.unmount();
   });
 });

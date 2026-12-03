@@ -231,6 +231,15 @@ describe('connectDevtools', () => {
     deliver({ type: 'error', protocol: 2, requestId: null, message: 'protocol mismatch: the page speaks 2, the panel 1' });
     expect(client.state()).toMatchObject({ status: 'error', error: /protocol mismatch/ });
   });
+
+  it('rejects the requests in flight when an error about no request ends the connection', async () => {
+    let deliver: (m: PageMessage) => void = () => {};
+    const transport: PanelTransport = { send: () => {}, onMessage: (l) => { deliver = l; return () => {}; } };
+    const client = connectDevtools(transport);
+    const inFlight = client.request('a', { type: 'get-state' });
+    deliver({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message: 'unreadable request id' });
+    await expect(inFlight).rejects.toThrow(/unreadable request id/);
+  });
 });
 
 describe('two clients over one channel', () => {

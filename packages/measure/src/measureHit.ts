@@ -12,20 +12,24 @@ export interface MeasureHit {
 
 /**
  * The measurement under `p`, newest first: an end within `tolerance` world
- * units of it, else a line within the same distance. A hidden or locked
- * measurement (`nodeGates`) is passed over.
+ * units of it, else a line within the same distance. The ends of `prefer`
+ * (the picked measurement) come before every other's, so a handle drawn on
+ * it stays grabbable under a newer measurement's coinciding end. A hidden or
+ * locked measurement (`nodeGates`) is passed over.
  */
 export function measureHitAt(
   scene: Pick<Scene<unknown, string, unknown>, 'nodesOnLayer' | 'get' | 'layers' | 'overrides'>,
   ms: Pick<Measurements, 'layer'>,
   p: MeasurePoint,
   tolerance: number,
+  prefer: NodeId | null = null,
 ): MeasureHit | null {
   const gates = nodeGates(scene);
   // Hit where the ends are shown: a gesture moving one publishes it as a data override.
   const shown = shownLookup(scene);
   const ids = measureIds(scene, ms).reverse().filter((id) => !gates.hidden(id) && !gates.locked(id));
-  for (const id of ids) {
+  const endOrder = prefer !== null && ids.includes(prefer) ? [prefer, ...ids.filter((id) => id !== prefer)] : ids;
+  for (const id of endOrder) {
     const ends = measureEndsOf(shown.get(id));
     if (!ends) continue;
     for (const part of ['end', 'start'] as const) {

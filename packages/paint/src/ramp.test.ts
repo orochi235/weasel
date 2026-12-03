@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToOklchDeg, oklchDegToHex } from './colorSpaces';
-import { colorRamp, rampColor } from './ramp';
+import { colorRamp, colorRampCss, rampColor } from './ramp';
 
 describe('colorRamp', () => {
   it('defaults to OKLCH, matching oklchDegToHex at the lerped L/C/H', () => {
@@ -58,5 +58,18 @@ describe('colorRamp', () => {
       const hex = rampColor('#303030', '#d0d0d0', 0.5, { chroma: curve });
       expect(hexToOklchDeg(hex).C).toBeGreaterThan(0.1);
     });
+  });
+});
+
+describe('colorRampCss', () => {
+  it('blends in OKLCH unless told otherwise, passing colors through as written', () => {
+    expect(colorRampCss({ colors: ['var(--low)', '#fff'] })).toBe('linear-gradient(in oklch to right, var(--low), #fff)');
+    expect(colorRampCss({ colors: ['#000', '#fff'], space: 'srgb', hue: 'longer' }, 'top')).toBe('linear-gradient(in srgb to top, #000, #fff)');
+    expect(colorRampCss({ colors: ['#f00', '#00f'], space: 'hsl', hue: 'longer' })).toBe('linear-gradient(in hsl longer hue to right, #f00, #00f)');
+  });
+
+  it('fills with a lone color, and has no form for none', () => {
+    expect(colorRampCss({ colors: ['red'] })).toBe('linear-gradient(in oklch to right, red, red)');
+    expect(colorRampCss({ colors: [] })).toBeUndefined();
   });
 });

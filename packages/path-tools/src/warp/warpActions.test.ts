@@ -207,6 +207,24 @@ describe('pin', () => {
   });
 });
 
+describe('pin.addPin', () => {
+  it("makes a fresh pin warp with pin.drag's tuned tolerance", () => {
+    const scene = makeScene();
+    const tuned = (id: string, given: Record<string, unknown>) => (id === 'pin.drag' ? { tolerance: 2, ...given } : given);
+    const addPin = createAddPinAction().invoker as ImmediateInvoker;
+    addPin.run({ ...depsOf(scene), actionParams: tuned } as never, { press: { x: 0, y: 0 } });
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)?.tolerance).toBe(2);
+  });
+
+  it("keeps a tolerance its binding passes over pin.drag's tuned one", () => {
+    const scene = makeScene();
+    const tuned = (id: string, given: Record<string, unknown>) => (id === 'pin.drag' ? { tolerance: 2, ...given } : given);
+    const addPin = createAddPinAction().invoker as ImmediateInvoker;
+    addPin.run({ ...depsOf(scene), actionParams: tuned } as never, { press: { x: 0, y: 0 }, tolerance: 1 });
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)?.tolerance).toBe(1);
+  });
+});
+
 describe('paths warped together', () => {
   /** Two 100×100 squares on `data.path`, `a` at the origin and `b` at (150, 0), both selected. */
   function pairScene(): S {

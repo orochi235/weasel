@@ -39,6 +39,116 @@
    "minutes": 0.11605,
    "at": "2026-11-25T21:15:07.293Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.8046946000000006,
+   "minutes": 3.03165,
+   "at": "2026-11-29T17:05:51.915Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.1506116,
+   "minutes": 2.8415333333333335,
+   "at": "2026-11-29T17:08:42.646Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9752128,
+   "minutes": 2.3511166666666665,
+   "at": "2026-11-29T17:11:03.907Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9357716,
+   "minutes": 2.266316666666667,
+   "at": "2026-11-29T17:13:20.115Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.9675572000000001,
+   "minutes": 2.45445,
+   "at": "2026-11-29T17:15:47.593Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8432048,
+   "minutes": 2.0803833333333333,
+   "at": "2026-11-29T17:17:52.674Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8624014000000001,
+   "minutes": 2.249,
+   "at": "2026-11-29T17:20:07.842Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.2103514,
+   "minutes": 3.1060833333333333,
+   "at": "2026-11-29T17:23:14.468Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.0658578,
+   "minutes": 2.5919166666666666,
+   "at": "2026-11-29T17:25:50.328Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.5875586000000004,
+   "minutes": 1.9755666666666667,
+   "at": "2026-12-01T16:45:03.498Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -56,6 +166,297 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "inPlane remaps the whole drag trail with the current plane map when the camera moves, while the drag's start stays pinned at the press-time map, so trail and start disagree",
+   "where": "packages/core/src/interactions/actions/planeInput.ts:262 (trailCarrier), with packages/core/src/interactions/actions/planeInput.ts:236 (livePlane start0)",
+   "severity": "medium",
+   "scenario": "a lasso/brush/sand drag (`drag.points`) on a node in a `parallax` layer, and the camera pans or zooms mid-drag (edge auto-pan, or a wheel the handle does not claim). `planeMap` changes, so `trailCarrier` sees `!same`, clears `out`, and maps every earlier sample through the *new* map. Each sample was a camera-world point taken under the old camera; the plane point it marked was `toPlane(oldMap, p)`. Remapped, the trail already drawn slides across the plane content by the parallax difference. `start`, however, is held at `toPlane(mapAtPress, pressedAt)` (\"fixed in the plane at the moment it was pressed, whatever the camera does after\"), so after a pan `points[0]` and `drag.start` disagree and the trail no longer begins at the press. One question — which map carries an earlier sample — is answered two ways.",
+   "fix": [
+    "packages/core/src/interactions/actions/planeInput.ts"
+   ],
+   "size": "function",
+   "cause": "trail remapped with live map, start pinned to press map",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "useStandardDeps' sources answer undefined for a key the caller left out, shadowing any source beneath instead of reading below",
+   "where": "packages/core/src/interactions/actions/useActionSet.ts:52 (useStandardDeps)",
+   "severity": "medium",
+   "scenario": "`useStandardDeps` registers `selection`, `view`, `scene`, `history` (and `activeTool`) unconditionally, each as `() => depsRef.current[key]`, ignoring the `below` argument `DepSource` is given (packages/routing/src/interactions/actions/depNode.ts:45, 99). A registry read returns the newest source's answer as-is, so when a caller omits a key — `labkit/examples/3d-lab/SolidInstrument.tsx:278` passes no `view`; any caller without an active-tool context and no `activeTool` — the registry answers `undefined` for that name even though an outer scope or an earlier registration sources it. Likewise `operands` falls to `depReg.get('selection')` rather than `below()`, so an `operands` source registered earlier in the same scope (e.g. a child's `useDepSource('operands', …)`, whose effect runs before the parent's) is displaced by the selection fallback.",
+   "size": "function",
+   "cause": "source ignores `below`",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/useActionSet.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "resolveSpatialReference takes a non-numeric width/height as 0 instead of rejecting the malformed value",
+   "where": "packages/core/src/interactions/actions/spatialReference.ts:49 (resolveSpatialReference)",
+   "severity": "low",
+   "scenario": "`{ x: 10, y: 10, width: '40', height: 20 }` (say, read from a param panel or JSON as a string) resolves to a zero-width rect at x=10, so align/flip line up against a point the caller never named. The doc says a malformed value gives `null`. Only `undefined` should default to 0; any other non-number should return null. A negative width or height also passes through as an inverted rect.",
+   "size": "line",
+   "cause": "`typeof === 'number'` default swallows bad types",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "inPlane draws a radial insert preview's radius at the averaged scale under a plane that scales its axes differently",
+   "where": "packages/core/src/interactions/actions/planeInput.ts:327 (insertExtrasFromPlane)",
+   "severity": "low",
+   "scenario": "a parallax layer with `zoom: { x: 1, y: 0.5 }` (ScalarOrXY allows it) gives a PlaneMap with unequal scales. A polygon or star dragged out in that plane commits a regular shape in plane units, which shows on screen as an ellipse. The overlay instead carries the radius divided by `(sx + sy) / 2`, so the live preview draws a circle-inscribed shape that matches neither axis, while `bounds` (mapped per axis) disagrees with it. A non-uniform map can't be carried in one radius. Carrying the geometry as a path, or adding a `copies`-style affine, would draw what lands.",
+   "size": "function",
+   "cause": "scalar radius under anisotropic map",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "closeRun skips clearing previews and firing onRunEnd when the pose hold's drop throws",
+   "where": "packages/core/src/interactions/actions/runLifecycle.ts:205 (closeRun)",
+   "severity": "low",
+   "scenario": "a transform's close runs `gesture.hold.drop()` outside `runEvery`; if it throws (a scene listener notified by the override drop throws), `previews.clear()`, every behavior's `onSettled` and `lifecycle.end` never run, so a consumer's `onRunStart` gets no matching `onRunEnd` and behaviors keep whatever they release in `onSettled`. The docstring promises `onRunEnd` fires even when a step throws; the drop should be one of the `runEvery` steps.",
+   "fix": [
+    "packages/core/src/interactions/actions/runLifecycle.ts"
+   ],
+   "size": "line",
+   "cause": "first close step outside the error-collecting runner",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "resolveSpatialReference accepts a negative width or height and returns an inverted rect instead of rejecting it",
+   "where": "packages/core/src/interactions/actions/spatialReference.ts:49 (resolveSpatialReference)",
+   "severity": "low",
+   "scenario": "a caller passes a rect it built from a drag that went up and to the left, e.g. `{ x: 100, y: 100, width: -40, height: -20 }`. The function returns those bounds as they are: the left edge is 100 and the right edge is 60. Align-right then lines up against 60 and align-left against 100, which is the reverse, and flip mirrors about a center that is correct only by accident. It should normalize the rect (`rectBetween`), as `rectToPlane` does in parallax.ts, or reject it.",
+   "size": "line",
+   "cause": "the extent is not normalized",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "useNotices throws when used outside a DepRegistryProvider, though its doc says it silently does nothing there",
+   "where": "packages/core/src/interactions/actions/useNotices.ts:8 (useNotices)",
+   "severity": "medium",
+   "scenario": "mount a component calling `useNotices(n)` with no `<DepRegistryProvider>` above it. `useDepSource` calls `useDepRegistry()`, which throws `useDepRegistry: no DepRegistryProvider in scope` (`routing/.../depRegistry.tsx:24-27`). The docstring promises a silent no-op, so a host following it crashes its render. Either use `useOptionalDepRegistry` and register when present, or correct the doc.",
+   "fix": [
+    "packages/core/src/interactions/actions/useNotices.ts"
+   ],
+   "size": "function",
+   "cause": "doc/code disagree on missing registry",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "claude": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "inPlane overwrites a/b/center/radius/samples in every insert preview's extras, including a consumer kind's own extras",
+   "where": "packages/core/src/interactions/actions/planeInput.ts:322 (insertExtrasFromPlane)",
+   "severity": "low",
+   "scenario": "a consumer insert kind on a parallax layer publishes `extras: { center: <some anchor>, radius: 4 }` (or any key named `a`, `b`, `center`, `radius`, `outerRadius`, `samples`) meaning something other than the kit's geometry, such as a radius in screen px or a value that is already camera-world. `insertExtrasFromPlane` never looks at `ov.shape`, so it maps those keys through `fromPlane` and divides `radius` by the plane scale. The docstring says \"A consumer kind's extras are opaque, and pass through\". It should map only for the kit shapes `insertPreviewExtent` reads (`line`, `polygon`, `star`, `pencil`), passing the shape in.",
+   "fix": [
+    "packages/core/src/interactions/actions/planeInput.ts"
+   ],
+   "size": "function",
+   "cause": "extras mapped without checking the shape",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "commitRunOps runs the transform followers on an empty batch, which finishTransformOps skips",
+   "where": "packages/core/src/interactions/actions/runLifecycle.ts:115 (commitRunOps)",
+   "severity": "low",
+   "scenario": "a transform gesture ends with `given = []` (a behavior's `onEnd` claims the commit with `[]`, which `reduceBehaviorEnd` documents as a claim). `commitRunOps` calls `target.finish([], label)`, so every `transformFollowers` `finish` runs and may add ops of its own, which then commit. `finishTransformOps` (`transformFinish.ts:63`) answers the same question with `ops.length > 0 ? finish(...) : ops` and commits nothing for an empty batch. The same \"finish this transform's batch\" decision has two answers depending on the path. Route both through `finishTransformOps`.",
+   "fix": [
+    "packages/core/src/interactions/actions/runLifecycle.ts",
+    "packages/core/src/interactions/actions/transformFinish.ts"
+   ],
+   "size": "line",
+   "cause": "duplicate finish logic with a different empty-batch guard",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "YIELDS_TO only yields to an action registered in the same useActionSet call",
+   "where": "packages/core/src/interactions/actions/useActionSet.ts:107 (useActionSet)",
+   "severity": "medium",
+   "scenario": "`<SceneCanvas>` registers `ingest` (from `ingestPreset`) through its own `useActionSet(standardActions)`, and the host also calls editing's `useStandardActions`, whose list holds `clipboard.pasteEvent`. Each call checks `liveIds` of its own list only, so `clipboard.pasteEvent` registers beside `ingest` and a Cmd+V is answered twice. The doc says the action stays unregistered \"while another one is registered\", which needs a check against the registry, not the local list.",
+   "fix": [
+    "packages/core/src/interactions/actions/useActionSet.ts"
+   ],
+   "size": "function",
+   "cause": "yield checked against local list, not the registry",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "resolveOverlays keeps a zero-area insert preview that has width or height",
+   "where": "packages/core/src/interactions/actions/resolveOverlays.ts:146 (resolveOverlays)",
+   "severity": "low",
+   "scenario": "a rect or ellipse insert dragged straight down gives bounds `{ width: 0, height: 50 }`. The check drops only `width === 0 && height === 0`, so a zero-area box preview is published and painted as a sliver. The type's doc promises \"a zero-area insert of anything but a pencil\" is already gone, and a painter trusting \"whatever is in this list is worth painting\" draws it.",
+   "size": "line",
+   "cause": "zero-size test where zero-area is documented",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "claude": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "inPlane maps a drag affordance's fixedPoint with each frame's plane map, so a resize or rotate pivot drifts in the plane when the camera moves",
+   "where": "packages/core/src/interactions/actions/planeInput.ts:222 (livePlane carry)",
+   "severity": "low",
+   "scenario": "a resize handle drag on a node in a `parallax` layer during autopan. `aff.fixedPoint` is the opposite corner (or the rotate pivot) in camera world, captured at press. `carry` maps it with `map()` read on each `onMove`, unlike `start`, which is held at the press map. Once the camera moves, the map changes, and the plane fixed point moves while the node's real corner in the plane has not. The pinned corner then slides, and the resize grows or shrinks from the wrong point. It should be mapped once at press, as `start0` is.",
+   "fix": [
+    "packages/core/src/interactions/actions/planeInput.ts"
+   ],
+   "size": "line",
+   "cause": "press-time point mapped with live map",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
   }
- ]
+ ],
+ "lines": 2301,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "34a24b5af8403f4d60cfb1bafbd1de355028999d"
+  }
+ ],
+ "reviewAt": "34a24b5af8403f4d60cfb1bafbd1de355028999d"
 }

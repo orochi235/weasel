@@ -182,6 +182,22 @@ describe('event booking', () => {
     expect(r.whens()).toEqual([START + 1010]);
   });
 
+  it('fires and books a nested timeline\'s events only inside its window, the out point left out', () => {
+    const track: EventTrack = { kind: 'event', events: [] };
+    const r = rig({
+      duration: 1000,
+      lookahead: 1000,
+      tracks: [{ kind: 'timeline', at: 0, window: [100, 200], timeline: { tracks: [track] } }],
+    });
+    const fired: number[] = [];
+    track.events = [50, 100, 150, 200].map((t) => ({ ...bookingEvent(r.log, t), fire: () => { fired.push(t); } }));
+    r.frame(0);
+    expect(r.whens()).toEqual([START + 100, START + 150]);
+    r.frame(300);
+    expect(fired).toEqual([100, 150]);
+    expect(r.log).toHaveLength(2);
+  });
+
   it('warns once when an event can book but the timeline has no clock', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const book = vi.fn();
@@ -264,6 +280,19 @@ describe('event booking across transport changes', () => {
     r.frame(100);
     r.frame(160);
     expect(whens).toEqual([START + 150]);
+  });
+
+  it('books again an event with no stop that a seek back behind where it was booked will cross again', () => {
+    const track: EventTrack = { kind: 'event', events: [] };
+    const r = rig({ duration: 1000, tracks: [track] });
+    const whens: number[] = [];
+    track.events = [{ t: 150, book: (when) => { whens.push(when); } }];
+    r.frame(0);
+    r.frame(90);
+    r.handle.seek(0);
+    r.frame(100);
+    r.frame(160);
+    expect(whens).toEqual([START + 150, START + 240]);
   });
 
   it('books again an event a seek back past it will play again', () => {

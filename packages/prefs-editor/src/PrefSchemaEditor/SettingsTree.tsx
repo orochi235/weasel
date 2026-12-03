@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { isPrefLeaf, isPrefSection } from '@weasel-js/prefs';
-import { Icon, PrefKindBadge, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
+import { Icon, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
 import { seekRows, soughtRow } from './rowSearch';
 import { GROUP_ICON, type PaletteDrag } from './Palette';
 import {
   childrenOf, joinPath, isAliasable, aliasedPaths, aliasesTo, type SchemaNode, type SchemaRoot, valuePathOf,
 } from '@weasel-js/prefs/edit';
-import { leafLabel, nodeLabel } from './structureRows';
+import { leafBadge, leafLabel, nodeLabel } from './structureRows';
 import { nodeIcon } from './nodeIcon';
 import s from './PrefSchemaEditor.module.css';
 import { icon } from '../icons.gen';
@@ -20,7 +20,7 @@ function toRows(over: SchemaRoot, node: SchemaNode, path: string | null, placed:
       if (!isAliasable(over, id)) return [];
       const label = nodeLabel(child.name, key);
       const pointed = placed.has(valuePathOf(over, id));
-      return [{ ...row, label: leafLabel(pointed ? <span className={s.pointed}>{label}</span> : label), leading: nodeIcon(child, false), trailing: <PrefKindBadge kind={child.type ?? child.kind} /> }];
+      return [{ ...row, label: leafLabel(pointed ? <span className={s.pointed}>{label}</span> : label), leading: nodeIcon(child, false), trailing: leafBadge(child) }];
     }
     const children = toRows(over, child, id, placed);
     if (children.length === 0) return [];

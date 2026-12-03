@@ -32,6 +32,20 @@ Modes are selected with a data attribute, which cascades:
 <html data-wzl-mode="light">
 ```
 
+Each axis attribute holds until an inner element stamps that axis again, and a
+theme holds until an inner element stamps another one. An element can stamp one
+axis and keep the rest from its ancestors:
+
+```html
+<html data-wzl-mode="light">
+  <section data-wzl-theme="acme" data-wzl-mode="dark">
+    <aside data-wzl-mode="light">           <!-- acme, light -->
+      <div data-wzl-density="compact">…</div>     <!-- acme, light, compact -->
+    </aside>
+  </section>
+</html>
+```
+
 ## Custom themes
 
 ```ts

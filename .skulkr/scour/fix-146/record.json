@@ -1,0 +1,232 @@
+{
+ "run": 146,
+ "area": "editing.actions.insert",
+ "commit": "c161b89e0e0d33b55fd36a3ff740415f7abf7647",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-12-02T16:40:28.308Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c161b89e0e0d33b55fd36a3ff740415f7abf7647",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/placeAction.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/placeAction.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/placeAction.ts",
+      "packages/editing/src/actions/insert/extras.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/placeAction.ts",
+      "packages/editing/src/actions/insert/extras.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/placeAction.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/shape.ts",
+      "packages/editing/src/actions/insert/extras.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/rotateAction.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/rotateAction.ts",
+      "packages/core/src/interactions/actions/actionParamSchema.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/lands.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/session.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Place passes click event fields into a custom kind's extras (scour): fixed db4670bbf7",
+     "sha": "db4670bbf7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Place's size check lets an Infinity size through (scour): fixed ac0ecf2f4e",
+     "sha": "ac0ecf2f4e"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Click-placed polygon or star comes out √2× too big and turned 45° (scour): fixed 20aa6d4ad3",
+     "sha": "20aa6d4ad3"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] Click-placed polygon or star ignores the size's proportions (scour): fixed 20aa6d4ad3. Same cause as D8, fixed in the same commit by fitting the radius to min(w, h)/2 with rotation 0.",
+     "sha": "20aa6d4ad3"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] Click-to-place commits a pencil stroke with no samples (scour): fixed 8dec36cdbd",
+     "sha": "8dec36cdbd"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] minSize growing the box turns a polygon or star (scour): fixed 9be1396b56",
+     "sha": "9be1396b56"
+    },
+    {
+     "id": "D4",
+     "verdict": "not a defect",
+     "line": "[D4] insert.rotate ignores deltaMode (scour): not a defect (no longer applies). The dispatcher's wheel channel now turns deltas into pixels with `wheelPixels` before any action sees them (`packages/routing/src/interactions/dispatcher/channels/wheel.ts:39`).",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] insert.rotate reads only deltaY, so a Shift+wheel that arrives as deltaX does nothing (scour): fixed d04dcade2b",
+     "sha": "d04dcade2b"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Insert preview's `lands` ignores a quantize rule that changes only data (scour): fixed 912538b000. The landing is now measured from the quantized data and pose through the `poseDescriptor` dep's descriptor for each node. With the default descriptor, a change it can't measure still shows no `lands`.",
+     "sha": "912538b000"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] Behaviors that already started get no cancel or settle when a later onStart throws (scour): fixed 82f36a01b1",
+     "sha": "82f36a01b1"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour146-editing.actions.insert-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1497,
+     "total": 1497
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.5653103999999995,
+   "minutes": 33.982216666666666
+  },
+  {
+   "n": 2,
+   "on": "bbfeb6a277b22c81ad8ae672cad52d6b3f90f276",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/commit.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/commit.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/commit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] insert cancel leaves the cleared selection unrestored when a behavior's `onCancel` throws (scour): fixed b7bad5f12e",
+     "sha": "b7bad5f12e"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] a behavior's Op[] answer is dropped on a scene-less canvas even when `applyOps` is wired (scour): fixed 558f759f0c. With no scene the ops now go through `applyOps`, and with no `applyOps` it warns and commits nothing. That rule is my own call, recorded in `docs/unruled.md`.",
+     "sha": "558f759f0c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] a behavior's empty `[]` answer counts as a commit, so the cleared selection is lost with no undo step (scour): fixed 558f759f0c. An empty answer now counts as no commit: the selection comes back and `onSettled` hears `false`. Also my own call, recorded in `docs/unruled.md`.",
+     "sha": "558f759f0c"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour146-editing.actions.insert-b2",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1494,
+     "total": 1494
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.5955952,
+   "minutes": 7.614183333333333
+  }
+ ]
+}

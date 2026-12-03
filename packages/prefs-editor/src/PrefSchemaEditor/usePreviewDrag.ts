@@ -80,7 +80,9 @@ export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, 
       !ev.altKey ? 'move' : modHeld(ev) && aliasable ? 'link' : 'copy';
     // A copy or an alias is new where it lands, so the place is asked about it with no path of its own.
     const held = (ev: PointerEvent): string[] => (effectOf(ev) === 'move' ? paths : []);
-    const landing = (ev: PointerEvent): SchemaNode[] => (effectOf(ev) === 'link' ? [aliasOf(schema(), path)] : nodes);
+    // Made once per drag, so a drop held on one spot keeps its identity across moves and is not drawn again.
+    let aliased: SchemaNode[] | undefined;
+    const landing = (ev: PointerEvent): SchemaNode[] => (effectOf(ev) === 'link' ? (aliased ??= [aliasOf(schema(), path)]) : nodes);
     const update = (ev: PointerEvent) => {
       place.over(landing(ev), held(ev), { x: ev.clientX, y: ev.clientY });
       // Offset from the pointer so what is under it stays visible.

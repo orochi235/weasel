@@ -134,7 +134,7 @@ describe('createLoupeModel', () => {
               const got = loupe.pick(o.p);
               let want: string | null;
               if (!m.disposed && world.gone) teardown();
-              if (m.disposed) want = null;
+              if (m.disposed || world.hidden) want = null;
               else if (!o.p) want = coversAt(world, m.aim) ? null : colorAt(world, m.aim);
               else if (!world.lens) want = null;
               else {

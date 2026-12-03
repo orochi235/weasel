@@ -12,7 +12,7 @@ import { transformPoint, mat3, multiply, PATH_Z, rotateAboutPoint, scale, transl
 import { createCellHighlightLayer } from './cellHighlight';
 import { createGridLayer } from './layer';
 import { pointToGridCell } from './pointToGridCell';
-import { sceneGridRegions, type GridRegion } from './regions';
+import { regionAt, sceneGridRegions, type GridRegion } from './regions';
 
 /** A path's coordinates in world units: `coords` measured from its `origin`. */
 const worldCoords = (path: unknown): number[] => {
@@ -33,9 +33,13 @@ const square = (x: number, y: number, size: number) => [
   { x, y }, { x: x + size, y }, { x: x + size, y: y + size }, { x, y: y + size },
 ];
 
+/** Every path a group draws, through the groups its clips nest in it. */
+const pathsIn = (g: DrawCommand): DrawCommand[] =>
+  g.kind === 'group' ? (g as GroupDrawCommand).children.flatMap(pathsIn) : [g];
+
 /** The x of every vertical line a group draws. */
 const verticals = (g: DrawCommand): number[] =>
-  (g as GroupDrawCommand).children
+  pathsIn(g)
     .filter((c): c is PathDrawCommand => c.kind === 'path')
     .filter((c) => c.path.kind === 'polygon')
     .map((c) => worldCoords(c.path))
@@ -62,6 +66,27 @@ describe('createGridLayer — unit scopes', () => {
     expect(contours(root!)).toBe(2);
     expect(verticals(inner!)).toEqual([20, 25, 30, 35, 40, 45, 50, 55, 60]);
     expect(contours(inner!)).toBe(1);
+  });
+
+  it('keeps the root lattice out of where two regions overlap and where a region overhangs', () => {
+    const layer = createGridLayer({
+      spacing: 10,
+      scopes: { root: ROOT },
+      regions: () => [region, { outline: square(50, 50, 80), chain: [ROOT, HALF] }],
+      bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    });
+    const [root] = layer.draw(undefined, VIEW, DIMS);
+    // Even-odd over one clip would count the overlap and the overhang inside twice and put them back;
+    // each clip here holds the outline and at most one hole, and they intersect.
+    const clips: number[] = [];
+    for (let g: DrawCommand | undefined = root; g?.kind === 'group'; g = (g as GroupDrawCommand).children[0]) clips.push(contours(g));
+    expect(clips).toEqual([2, 2, 1]);
+  });
+
+  it('takes the later of two overlapping regions at a point, as it paints on top', () => {
+    const later: GridRegion = { outline: square(50, 50, 30), chain: [ROOT, HALF] };
+    expect(regionAt([region, later], { x: 55, y: 55 })).toBe(later);
+    expect(regionAt([region, later], { x: 25, y: 25 })).toBe(region);
   });
 
   it('cuts a nested region out of the one around it', () => {

@@ -6,6 +6,7 @@ import {
 import { nodeText } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
 import s from './Button.module.css';
+import { Spinner } from '../Spinner';
 import { ButtonTooltip, type TooltipFields } from '../Tooltip/buttonTooltip';
 import type { DisableableProps } from '../Disabled';
 import { type AppearanceProps, useAppearance } from '../appearance';
@@ -65,31 +66,6 @@ export type ButtonIconOnly = ButtonBase & {
  * since an icon-only button has no text for a screen reader to announce.
  */
 export type ButtonProps = ButtonRegular | ButtonIconOnly;
-
-function Spinner(): ReactNode {
-  return (
-    <span className={s.spinner} aria-hidden="true">
-      <svg viewBox="0 0 16 16" width="14" height="14">
-        <circle
-          cx="8"
-          cy="8"
-          r="6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeOpacity="0.25"
-        />
-        <path
-          d="M 8 2 A 6 6 0 0 1 14 8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
-  );
-}
 
 /**
  * Standard button. `loading` swaps the leading icon for a spinner, marks the

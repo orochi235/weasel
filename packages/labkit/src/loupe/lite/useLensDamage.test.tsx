@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SurfaceContext } from '../../surface/SurfaceContext';
 import type { SurfaceHandle } from '../../surface/useTiledSurface';
+import { hostPointOf } from './hostLoupe';
 import type { LoupeLens } from './types';
 import { useLensDamage } from './useLensDamage';
 
@@ -74,5 +75,26 @@ describe('a solid lens turned hollow while it is up', () => {
     result.current?.(lensAt(100, 100));
     expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
     expect(invalidateBox).toHaveBeenCalledWith({ left: 90, top: 90, width: 20, height: 20 });
+  });
+});
+
+describe('a hollow lens on a bordered host', () => {
+  it('damages the client box around the point the pointer was read at, inside the border', () => {
+    const { el, invalidateBox, wrapper } = hosted();
+    el.style.border = '4px solid';
+    document.body.append(el);
+    const { result } = renderHook(
+      () => useLensDamage(true, undefined, { current: { current: el } }),
+      { wrapper },
+    );
+    const at = hostPointOf(el, {
+      over: true,
+      client: { clientX: 54, clientY: 54 },
+      peeking: false,
+    });
+    expect(at).toEqual({ x: 50, y: 50 });
+    result.current?.(lensAt(at?.x ?? 0, at?.y ?? 0));
+    expect(invalidateBox).toHaveBeenCalledWith({ left: 44, top: 44, width: 20, height: 20 });
+    el.remove();
   });
 });

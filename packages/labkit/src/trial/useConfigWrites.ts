@@ -1,0 +1,185 @@
+import { useLatest } from '@weasel-js/core';
+import { isDev } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
+import { type RefObject, useCallback, useContext, useMemo } from 'react';
+import { useStore } from 'zustand/react';
+import { isAuto } from '../config/auto';
+import { resolveAutoConfig } from '../config/autoConfig';
+import { LabOverContext, writesOver } from '../config/over';
+import { configValueAt, hasConfigPath, schemaNodeAt } from '../config/path';
+import type { ResolvedConfig } from '../config/types';
+import type { Instrument } from '../instrument/types';
+import type { LabStore } from '../state/store';
+import type { TrialRecord } from '../state/types';
+import { stateOp } from '../undo/stateOp';
+import type { TrialConfigChangeHandler } from './trialConfigChange';
+import type { TrialHistorySource } from './trialHistory';
+import type { useWriteGestures } from './useWriteGestures';
+import { settledGesture, type WriteGesture } from './writeGesture';
+
+/** A write of one of a trial's config values, by dotted path. */
+export type ConfigWrite = (path: string, value: unknown) => void;
+
+/** What `useConfigWrites` reads. */
+export interface ConfigWritesOptions {
+  store: LabStore;
+  trialId: string;
+  // biome-ignore lint/suspicious/noExplicitAny: instruments are stored contravariantly; see InstrumentList
+  instrument: Instrument<any, any, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  schema: ResolvedConfig;
+  stored: () => TrialRecord | undefined;
+  /** The handlers the trial's descendants hear config changes with. */
+  changes: () => readonly TrialConfigChangeHandler[];
+  ownHistory: () => TrialHistorySource | null;
+  /** The gesture the trial's last write began or continued, which these read and replace. */
+  lastWriteRef: RefObject<WriteGesture | null>;
+  gestures: ReturnType<typeof useWriteGestures>;
+}
+
+/** Whether writing `value` at `path` would leave `record` as it is. A write that changes nothing records nothing,
+ *  as an edit that would change nothing does nothing. */
+function changesNothing(record: TrialRecord, path: string, value: unknown): boolean {
+  const unpinned = record.auto?.includes(path) ?? false;
+  return isAuto(value)
+    ? unpinned
+    : !unpinned && deepEqual(configValueAt(record.config, path), value);
+}
+
+function warnUnknownPath(record: TrialRecord, schema: ResolvedConfig, path: string): void {
+  if (
+    isDev() &&
+    !hasConfigPath(record.config as Record<string, unknown>, path) &&
+    schemaNodeAt(schema.group, path) === undefined
+  ) {
+    console.warn(
+      `[labkit] setConfig: unknown path "${path}" for instrument "${record.instrumentName}"`,
+    );
+  }
+}
+
+/** A trial's recorded config writes: what `TrialWrites` documents as `setConfig` and `draftConfig`. */
+export function useConfigWrites({
+  store,
+  trialId,
+  instrument,
+  schema,
+  stored,
+  changes,
+  ownHistory,
+  lastWriteRef,
+  gestures,
+}: ConfigWritesOptions): { setConfig: ConfigWrite; draftConfig: ConfigWrite } {
+  const { version, continuing, keyFor, recordWrite, takeBackIfUnchanged } = gestures;
+  const updateTrialState = useStore(store, (s) => s.updateTrialState);
+  const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
+  const over = useLatest(useContext(LabOverContext));
+
+  const apply = useCallback(
+    (path: string, value: unknown, draft: boolean): void => {
+      if (writesOver(schema, path)) {
+        const lab = over.current;
+        if (!lab) return;
+        const read = () => configValueAt(over.current?.values, path);
+        if (!isAuto(value) && deepEqual(read(), value)) return;
+        const put = (v: unknown) => over.current?.set(path, v);
+        const same = continuing(path);
+        recordWrite(path, draft, same, keyFor(same), stateOp(structuredClone(read()), read, put));
+        lab.set(path, value);
+        return;
+      }
+      const before = stored();
+      if (!before || changesNothing(before, path, value)) return;
+      warnUnknownPath(before, schema, path);
+      const same = continuing(path);
+      const key = keyFor(same);
+      const made: { gesture?: WriteGesture } = {};
+      const resolved = (r: TrialRecord): unknown =>
+        resolveAutoConfig(schema, r.config, new Set(r.auto ?? []));
+      const run = (): void => {
+        made.gesture = recordWrite(path, draft, same, key);
+        updateTrialConfig(trialId, path, value);
+        const after = stored();
+        const handlers = changes();
+        if (!after || handlers.length === 0) return;
+        const config = resolved(after);
+        const prev = resolved(before);
+        for (const handler of handlers) handler(config, prev);
+      };
+      const own = ownHistory();
+      if (own?.batch) own.batch('config.change', run, { coalesceKey: key });
+      else run();
+      // After the batch has closed: a state it returns can replace the scene the batch wrote, which
+      // closing the batch would otherwise store back over it.
+      const after = stored();
+      if (instrument.onConfigChange && after) {
+        const next = instrument.onConfigChange(resolved(after), resolved(before), after.state);
+        updateTrialState(trialId, next as never);
+      }
+      // The step this write made is its gesture's own, which the next write to the path continues. A write made
+      // inside it has replaced the gesture, which then ends here.
+      if (made.gesture && lastWriteRef.current === made.gesture) {
+        lastWriteRef.current = { ...made.gesture, version: version() };
+      }
+      if (same) takeBackIfUnchanged();
+    },
+    [
+      stored,
+      schema,
+      over,
+      recordWrite,
+      takeBackIfUnchanged,
+      updateTrialConfig,
+      updateTrialState,
+      trialId,
+      instrument,
+      changes,
+      keyFor,
+      version,
+      continuing,
+      ownHistory,
+      lastWriteRef,
+    ],
+  );
+
+  const write = useCallback(
+    (path: string, value: unknown, draft: boolean): void => {
+      apply(path, value, draft);
+      lastWriteRef.current = settledGesture(lastWriteRef.current, path, draft);
+    },
+    [apply, lastWriteRef],
+  );
+  return useMemo(
+    () => ({
+      setConfig: (path: string, value: unknown) => write(path, value, false),
+      draftConfig: (path: string, value: unknown) => write(path, value, true),
+    }),
+    [write],
+  );
+}
+
+/** `TrialWrites.showConfig` for trial `trialId`: the write `setConfig` makes, recording nothing and running nothing. */
+export function useShowConfig({
+  store,
+  trialId,
+  schema,
+  stored,
+}: Pick<ConfigWritesOptions, 'store' | 'trialId' | 'schema' | 'stored'>): ConfigWrite {
+  const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
+  const over = useLatest(useContext(LabOverContext));
+  return useCallback(
+    (path: string, value: unknown): void => {
+      if (writesOver(schema, path)) {
+        const lab = over.current;
+        if (lab && (isAuto(value) || !deepEqual(configValueAt(lab.values, path), value))) {
+          lab.set(path, value);
+        }
+        return;
+      }
+      const before = stored();
+      if (!before || changesNothing(before, path, value)) return;
+      warnUnknownPath(before, schema, path);
+      updateTrialConfig(trialId, path, value);
+    },
+    [schema, over, stored, updateTrialConfig, trialId],
+  );
+}

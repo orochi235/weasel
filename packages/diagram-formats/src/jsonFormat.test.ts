@@ -181,4 +181,16 @@ describe('DIAGRAM_JSON version', () => {
     expect(() => DIAGRAM_JSON.read!(doc([graph('p', ['a']), graph('q', ['b'])]))).not.toThrow();
     expect(() => DIAGRAM_JSON.read!(doc([graph('p', ['p'])]))).not.toThrow();
   });
+
+  it('refuses a document whose edges repeat an id, or reuse a node id', () => {
+    const doc = (edges: object[], crossPageEdges?: object[]) => JSON.stringify({
+      format: 'weasel-diagram', version: 2, ...(crossPageEdges ? { crossPageEdges } : {}),
+      pages: [{ kind: 'graph', id: 'p', width: 10, height: 10, data: { nodes: [{ id: 'a' }, { id: 'b' }], edges } }],
+    });
+    const edge = (id: string) => ({ id, from: 'a', to: 'b' });
+    expect(() => DIAGRAM_JSON.read!(doc([edge('e1'), edge('e1')]))).toThrow('uses the id "e1" twice');
+    expect(() => DIAGRAM_JSON.read!(doc([edge('a')]))).toThrow('uses the id "a" twice');
+    expect(() => DIAGRAM_JSON.read!(doc([edge('e1')], [edge('e1')]))).toThrow('uses the id "e1" twice');
+    expect(() => DIAGRAM_JSON.read!(doc([edge('e1'), edge('e2')]))).not.toThrow();
+  });
 });

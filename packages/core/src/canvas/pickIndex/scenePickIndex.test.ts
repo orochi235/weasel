@@ -139,6 +139,35 @@ describe('scenePickIndex freshness', () => {
     expect(pick(scene, at(300, 110))).toEqual(['d']);
   });
 
+  it('follows a painter registration and an outside source after the index is built', () => {
+    let landed = 0;
+    drops.push(addOutsideSource(() => landed));
+    let reach = 20;
+    const scene = sceneWith({ x: 0, y: 0, width: 20, height: 20 }, { data: { fat: true } });
+    scene.add({
+      id: asNodeId('d'), kind: 'mark', layer: 'main', pose: { x: 0, y: 100, width: 0, height: 0 }, data: { fill: { paint: { color: '#000' } } },
+      dependsOn: [A],
+      derivePath: () => {
+        noteOutsideRead();
+        return rectPath(0, 100, reach, 20);
+      },
+    } as never);
+    indexed(scene, at(60, 10));
+    const built = pickIndexBuildCount();
+    indexed(scene, at(60, 10));
+    expect(pickIndexBuildCount()).toBe(built + 1);
+    drops.push(registerNodeShape({
+      id: 'test:fat',
+      matches: (n) => (n.data as { fat?: boolean } | null)?.fat === true,
+      paint: () => [],
+      ink: () => ({ filled: true, outset: 50, inset: 0 }),
+    }, { priority: 'high' }));
+    expect(indexed(scene, at(60, 10))).toEqual(['a']);
+    reach = 400;
+    landed++;
+    expect(indexed(scene, at(300, 110))).toEqual(['d']);
+  });
+
   it('neither a still scene nor an edit to it rebuilds', () => {
     const scene = sceneWith({ x: 0, y: 0, width: 20, height: 20 });
     pick(scene, at(10, 10));

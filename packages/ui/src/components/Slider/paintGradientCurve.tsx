@@ -1,5 +1,6 @@
 import { useId, type ReactElement } from 'react';
 import { trackShapeD, type TrackRun } from '@weasel-js/geom';
+import { rampSamples } from '@weasel-js/paint';
 import type { TrackCtx } from './';
 import type { GradientTrackOptions } from './paintGradientTrack';
 import s from './paintGradientTrack.module.css';
@@ -26,10 +27,11 @@ function bandEnds(run: TrackRun): [number, number] {
  * A gradient track on a curve: the band stroked in one segment per sample, each a linear ramp along its chord between
  * the samples at its ends, with the end colors carried over the band past the value span.
  */
-export function GradientCurve({ ctx, gradient, samples, activeRange, hatch }: {
+export function GradientCurve({ ctx, gradient, samples, breaks, activeRange, hatch }: {
   ctx: TrackCtx;
   gradient: (t: number) => string;
   samples: number;
+  breaks?: readonly number[];
   activeRange: [number, number] | undefined;
   hatch: Hatch;
 }): ReactElement {
@@ -38,17 +40,18 @@ export function GradientCurve({ ctx, gradient, samples, activeRange, hatch }: {
   if (run.from === run.to) return <svg className={s.curve} aria-hidden="true" />;
   const [bandLo, bandHi] = bandEnds(run);
   const seam = run.length > 0 ? OVERLAP / run.length : 0;
-  const color = Array.from({ length: samples + 1 }, (_, i) => gradient(i / samples));
+  const at = rampSamples(gradient, samples, breaks);
 
-  const ramps = color.slice(1).map((end, i) => {
-    const a = run.at(i / samples).point;
-    const b = run.at((i + 1) / samples).point;
-    const d = stretchD(run, i / samples, Math.min(1, (i + 1) / samples + seam));
-    return { id: `${id}r${i}`, a, b, from: color[i]!, to: end, d };
+  const ramps = at.slice(1).map((end, i) => {
+    const start = at[i]!;
+    const a = run.at(start.t).point;
+    const b = run.at(end.t).point;
+    const d = stretchD(run, start.t, Math.min(1, end.t + seam));
+    return { id: `${id}r${i}`, a, b, from: start.after, to: end.before, d };
   });
   const ends = [
-    bandLo < 0 && { d: stretchD(run, bandLo, seam), stroke: color[0]! },
-    bandHi > 1 && { d: stretchD(run, 1 - seam, bandHi), stroke: color[samples]! },
+    bandLo < 0 && { d: stretchD(run, bandLo, seam), stroke: at[0]!.after },
+    bandHi > 1 && { d: stretchD(run, 1 - seam, bandHi), stroke: at.at(-1)!.before },
   ].filter((e) => e !== false);
 
   const low = activeRange ? ctx.valueToFraction(activeRange[0]) : 0;

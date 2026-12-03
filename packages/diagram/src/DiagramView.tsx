@@ -1,4 +1,4 @@
-import { canvasToClient, SceneCanvas, useDepSource, useLatest, useScene, viewRectToScreen, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize, type Scene, type SceneCanvasApi, type SceneCanvasHit } from '@weasel-js/core';
+import { canvasToClient, contentBoxOf, SceneCanvas, useDepSource, useLatest, useScene, viewRectToScreen, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize, type Scene, type SceneCanvasApi, type SceneCanvasHit } from '@weasel-js/core';
 import { adoptCssOnce } from '@weasel-js/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref, type RefObject } from 'react';
 import { createSpecRouter } from './avoid/specRoutes';
@@ -14,7 +14,7 @@ import { useHeldImages, useReleasedImages } from './imageRelease';
 import { useItemDrop } from './itemDrop';
 import { useLiveLayout, type LiveLayout } from './live';
 import { usePagesView } from './usePagesView';
-import { DEFAULT_FIT_PADDING, diagramViewBounds, useDiagramFit } from './diagramFit';
+import { DEFAULT_FIT_PADDING, useDiagramFit, useDiagramViewBounds } from './diagramFit';
 import { useBatchedEdits } from './batchedEdits';
 import { useMirroredSelection } from './mirrorSelection';
 import { useOverlayPlacement, worldRectOf } from './overlays';
@@ -118,10 +118,7 @@ function Inner({
     headerHit(hit);
   }, [mirror, headerHit]);
   const current = useCallback(() => Array.from(source(), ({ node, pose }) => ({ ...node, pose })), [source]);
-  const viewBounds = useMemo(
-    () => (bounded ? diagramViewBounds(specs, fitPadding ?? DEFAULT_FIT_PADDING, pagesBox) : undefined),
-    [bounded, specs, fitPadding, pagesBox],
-  );
+  const { viewBounds, settleBounds } = useDiagramViewBounds(bounded === true, specs, current, fitPadding ?? DEFAULT_FIT_PADDING, pagesBox);
   const fitting = useDiagramFit({
     canvasRef, specs, current, controlled,
     size: { width: width ?? measured?.width ?? 0, height: height ?? measured?.height ?? 0 },
@@ -131,7 +128,7 @@ function Inner({
   const { defaultView } = fitting;
   const settled = useLatest((moved: number) => {
     liveOpts?.onSettle?.(moved);
-    if (moved !== 0) fitting.settle();
+    if (moved !== 0) fitting.settle(settleBounds());
   });
   const live = useLiveLayout<RectPose>({
     ...liveOpts, scene, source, algorithm: run?.algorithm ?? 'force', onSettle: (moved) => settled.current(moved),
@@ -245,15 +242,17 @@ function useDiagramApi(
     fit: fitNow,
     live,
     worldAt: (clientX, clientY) => {
-      const [x, y] = canvasRef.current?.clientToWorld(clientX, clientY) ?? [clientX, clientY];
+      const canvas = canvasRef.current;
+      if (canvas == null) return null;
+      const [x, y] = canvas.clientToWorld(clientX, clientY);
       return { x, y };
     },
     visible: () => {
       const canvas = canvasRef.current;
-      const r = canvas?.element?.getBoundingClientRect();
+      const r = canvas?.element ? contentBoxOf(canvas.element) : undefined;
       if (canvas == null || r === undefined || r.width === 0 || r.height === 0) return null;
       const [x0, y0] = canvas.clientToWorld(r.left, r.top);
-      const [x1, y1] = canvas.clientToWorld(r.right, r.bottom);
+      const [x1, y1] = canvas.clientToWorld(r.left + r.width * r.scale.x, r.top + r.height * r.scale.y);
       return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
     },
     rectOf: (id) => {

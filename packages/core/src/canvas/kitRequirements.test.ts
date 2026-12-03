@@ -57,6 +57,9 @@ describe('satisfiesRange', () => {
     expect(satisfiesRange('1.0.0', '1.0.0 - 2.0.0')).toBeNull();
     expect(satisfiesRange('1.0.0', 'latest')).toBeNull();
     expect(satisfiesRange('1.0.0', '')).toBeNull();
+    expect(satisfiesRange('1.8.0', '1.x.7')).toBeNull();
+    expect(satisfiesRange('1.8.0', '*.2')).toBeNull();
+    expect(satisfiesRange('1.8.0', '1.x.x')).toBe(true);
   });
 });
 

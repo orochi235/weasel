@@ -3,7 +3,7 @@ import { PathBuilder, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createEditAnchorsDepForTests as makeEditAnchorsDep } from '@weasel-js/core/test-seams';
-import { tugPathAction } from './tugPath';
+import { TUG_PATH_PARAMS, tugPathAction } from './tugPath';
 
 /** Open path (0, 0) → (100, 0) → (100, 50): anchors 0, 1, 2. */
 function elbow(): PolygonPath {
@@ -151,5 +151,12 @@ describe('tugPathAction', () => {
 
   it('binds nothing itself: the Tug tool binds it', () => {
     expect(tugPathAction.defaultBinding).toBeUndefined();
+  });
+});
+
+describe('TUG_PATH_PARAMS', () => {
+  it('says what Shift gives under each shape, Eased included', () => {
+    const { description } = (TUG_PATH_PARAMS as unknown as { children: { mode: { description: string } } }).children.mode;
+    expect(description).toMatch(/Straight under Arc or Eased/);
   });
 });

@@ -7,7 +7,7 @@
 import { biquadCoefficients } from './biquad';
 import { envelopeLevel, resolveEnvelope, type Envelope } from './envelope';
 import { lerp } from './lerp';
-import { checkFinite, checkGain, checkRate } from './param';
+import { checkFinite, checkGain, checkRate, FLOAT32_MAX } from './param';
 import { sineShape, waveShape } from './oscillator';
 import { NOISE_SECONDS, checkNoise, isInharmonic, noiseSamples, resolveNote } from './synthVoice';
 import type { NoiseColor, NoiseOptions, NoteOptions, VoiceFilter } from './types';
@@ -48,7 +48,6 @@ interface Shaping {
 }
 
 /** The largest float32, where a node's playback rate and detune stop. */
-const FLOAT32_MAX = 3.4028234663852886e38;
 const MOST_DETUNE = 1200 * Math.log2(FLOAT32_MAX);
 
 /** Clamped as a node clamps its `playbackRate` and `detune`, so an overflowing tune plays rather than renders NaN. */

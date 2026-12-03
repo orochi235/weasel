@@ -81,6 +81,8 @@ export function inferTypes(tokens: Record<string, RawToken>, provenance: Record<
   for (const [name, token] of Object.entries(tokens)) {
     // A reference is typed by what it reaches, reported there; a name whose production failed was reported then.
     if (token.type !== UNTYPED || refName(token.value) !== undefined || failed.has(name)) continue;
-    issues.push({ kind: 'untyped-pin', token: name });
+    const { layer, pinned } = getOwn(provenance, name)!;
+    if (pinned || (layer !== 'semantics' && layer !== 'components')) issues.push({ kind: 'untyped-pin', token: name });
+    else issues.push({ kind: 'untyped', token: name, layer });
   }
 }

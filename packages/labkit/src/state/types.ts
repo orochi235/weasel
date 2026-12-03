@@ -136,6 +136,8 @@ export interface LabStoreState {
 export interface TrialStateHandle<TS, TC> {
   state: TS;
   setState: (next: TS | ((prev: TS) => TS)) => void;
+  /** Write a state an edit is passing through: see `RenderContext.draftState`. */
+  draftState: (next: TS | ((prev: TS) => TS)) => void;
   config: TC;
   /** The config as stored, before any auto path is resolved. What the control
    *  panel renders, so an auto row pins back to the value it was holding. */

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { isDataForkFont, isFontCollection, sfntFromCollection } from './sfnt';
+import { checkTableRecords, isDataForkFont, isFontCollection, sfntFromCollection } from './sfnt';
 import { createOpenTypeParser } from './opentypeParser';
 import { synthesizeCollection } from './fontFiles.fixture';
 import { writeFont } from './writtenFont.fixture';
@@ -163,5 +163,53 @@ describe('a collection member whose directory names a table twice', () => {
     const view = new DataView(bytes);
     view.setUint32(record(1), view.getUint32(record(0)));
     expect(() => sfntFromCollection(bytes)).toThrow(/font collection is damaged: table ".{4}" is listed twice/);
+  });
+});
+
+describe('a single font whose directory the checks and opentype.js would read differently', () => {
+  const font = (): ArrayBuffer => writeFont({
+    family: 'Probe', unitsPerEm: 1000, glyphs: [{ unicodes: [65], advance: 500, contours: [] }],
+  });
+  const record = (bytes: ArrayBuffer, wanted: string): number => {
+    const view = new DataView(bytes);
+    for (let i = 0; i < view.getUint16(4); i++) if (tag(view, 12 + i * 16) === wanted) return 12 + i * 16;
+    throw new Error(`no ${wanted} record`);
+  };
+
+  const CHECKED = ['cmap', 'CFF ', 'glyf', 'loca'];
+
+  it('passes a well-formed font', () => {
+    expect(() => checkTableRecords(font(), CHECKED)).not.toThrow();
+    expect(() => checkTableRecords(interBytes(), CHECKED)).not.toThrow();
+  });
+
+  it('passes a table it was not asked about, listed twice or past the end of the file', () => {
+    const bytes = font();
+    const view = new DataView(bytes);
+    const at = record(bytes, 'post');
+    view.setUint32(at + 12, bytes.byteLength);
+    expect(() => checkTableRecords(bytes, CHECKED)).not.toThrow();
+  });
+
+  it('refuses a tag listed twice', async () => {
+    const bytes = font();
+    const view = new DataView(bytes);
+    const cmap = record(bytes, 'cmap');
+    const other = cmap === 12 ? 28 : 12;
+    view.setUint32(other, view.getUint32(cmap));
+    expect(() => checkTableRecords(bytes, CHECKED)).toThrow(/table "cmap" is listed twice/);
+    await expect(createOpenTypeParser()(bytes)).rejects.toThrow(/listed twice/);
+  });
+
+  it('refuses a table whose stated length runs past the end of the file', async () => {
+    const bytes = font();
+    const view = new DataView(bytes);
+    view.setUint32(record(bytes, 'cmap') + 12, bytes.byteLength);
+    expect(() => checkTableRecords(bytes, CHECKED)).toThrow(/table "cmap" runs past the end of the file/);
+    await expect(createOpenTypeParser()(bytes)).rejects.toThrow(/runs past the end/);
+  });
+
+  it('refuses a directory cut off by the end of the file', () => {
+    expect(() => checkTableRecords(font().slice(0, 20), CHECKED)).toThrow(/table directory runs past the end/);
   });
 });

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `geom.paths.part1` (38 files, 5706 lines) at 
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.58). The next defect should cost about $2.08. `skulkr scour report geom.paths.part1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.19, or 40 occasions have run.
+Stopped: fewer than 1 defect per thousand lines estimated unseen (0.58). The next defect should cost about $2.05. `skulkr scour report geom.paths.part1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,7 +16,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        3 |   3 |        3 |   3 |   0 |          – |      – |        – | $0.17 |    $0.06 |     0.1 |
-|   2 | claude |        5 |   5 |        8 |   8 |   0 |       22.0 |   14.0 |   100.0% | $1.97 |    $0.27 |     3.7 |
+|   2 | claude |        5 |   5 |        8 |   8 |   0 |       22.0 |   14.0 |    77.8% | $1.97 |    $0.27 |     3.7 |
 |   3 | claude |        4 |   1 |        9 |   6 |   3 |       13.0 |    4.0 |    33.3% | $0.99 |    $0.35 |     3.8 |
 |   4 | claude |        5 |   3 |       12 |   7 |   5 |       15.7 |    3.7 |    27.9% | $2.08 |    $0.43 |     4.6 |
 |   5 | claude |        6 |   0 |       12 |   5 |   3 |       15.3 |    3.3 |    16.7% | $2.30 |    $0.63 |     4.5 |

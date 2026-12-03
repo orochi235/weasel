@@ -81,6 +81,18 @@ describe('DocumentFonts', () => {
     expect(s).toMatch(new RegExp(`/FontName /[A-Z]{6}\\+${emb.postScriptName}\\b`));
   });
 
+  it('embeds a face whose font forbids subsetting whole, though told to subset', async () => {
+    registerInter('pdf-inter-nosubset');
+    const objects = new PdfObjects();
+    const fonts = new DocumentFonts(objects, withEmbedding({ subsettable: false }));
+    const font = (await fonts.face('pdf-inter-nosubset', 400, 'normal'))!;
+    font.use(0x41);
+    const s = await render(objects, fonts);
+    const emb = (await registryFontSource.embedding('pdf-inter-nosubset', 400, 'normal'))!;
+    expect(s).toContain(`/Length1 ${emb.sfnt.byteLength}`);
+    expect(s).toMatch(new RegExp(`/FontName /${emb.postScriptName}\\b`));
+  });
+
   it('tags two subsets of one face differently, and one subset the same every time', async () => {
     registerInter('pdf-inter-tag');
     const tag = async (cps: number[]) => {

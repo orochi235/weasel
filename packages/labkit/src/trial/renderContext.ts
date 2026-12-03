@@ -13,6 +13,8 @@ export interface RenderContextSources {
   over: OverAccess | undefined;
   /** Write the trial's state, after snapshotting it. */
   setState: RenderContext['setState'];
+  /** Write a state an edit is passing through, snapshotting the first of a run. */
+  draftState: RenderContext['draftState'];
   setConfig: RenderContext['setConfig'];
   showConfig: RenderContext['showConfig'];
   reportAuto: RenderContext['reportAuto'];
@@ -35,6 +37,7 @@ export function createRenderContext(src: RenderContextSources): RenderContext<un
     state: record.state,
     config: src.config,
     setState: src.setState,
+    draftState: src.draftState,
     setConfig: src.setConfig,
     showConfig: src.showConfig,
     reportAuto: src.reportAuto,

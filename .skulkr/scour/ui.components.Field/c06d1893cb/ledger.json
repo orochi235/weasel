@@ -1,0 +1,444 @@
+{
+ "area": "ui.components.Field",
+ "commit": "c06d1893cb74ebf02786bb0bb58d4425d1b41691",
+ "files": [
+  "packages/ui/src/components/Field/Field.module.css",
+  "packages/ui/src/components/Field/Field.stories.tsx",
+  "packages/ui/src/components/Field/Field.tsx",
+  "packages/ui/src/components/Field/fieldSemantics.tsx",
+  "packages/ui/src/components/Field/fieldSize.module.css",
+  "packages/ui/src/components/Field/fieldSize.ts",
+  "packages/ui/src/components/Field/fieldSlots.tsx",
+  "packages/ui/src/components/Field/index.ts",
+  "packages/ui/src/components/Field/mixedHint.ts",
+  "packages/ui/src/components/Field/racField.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.6657702000000001,
+   "minutes": 1.75155,
+   "at": "2026-11-30T04:28:34.703Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7227772,
+   "minutes": 1.94015,
+   "at": "2026-11-30T04:30:31.346Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5724302,
+   "minutes": 1.69585,
+   "at": "2026-11-30T04:32:13.371Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5596114000000001,
+   "minutes": 1.6366,
+   "at": "2026-11-30T04:33:53.285Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6245033999999999,
+   "minutes": 1.9654,
+   "at": "2026-11-30T04:35:51.682Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6826472,
+   "minutes": 2.1165666666666665,
+   "at": "2026-11-30T04:37:58.991Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.9118269999999998,
+   "minutes": 1.8072833333333334,
+   "at": "2026-11-30T04:39:49.830Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.5148008000000001,
+   "minutes": 1.2133666666666667,
+   "at": "2026-11-30T04:41:02.901Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.5210994,
+   "minutes": 1.4198833333333334,
+   "at": "2026-11-30T04:42:30.133Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.5667116,
+   "minutes": 1.7215166666666668,
+   "at": "2026-11-30T04:44:13.656Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.6844854,
+   "minutes": 2.2203666666666666,
+   "at": "2026-11-30T04:46:27.325Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A row Field with a description or error drops a fill-width control onto a line below its label",
+   "where": "packages/ui/src/components/Field/Field.module.css:141 (`.row.footed`)",
+   "severity": "medium",
+   "scenario": "`<Field orientation=\"row\" label=\"Name\" description=\"…\"><Input /></Field>` (or Select, NumberField, UnitField, ComboBox). Those controls' root wears `.control`, which sets `width: 100%`, and keeps the default `flex: 0 1 auto`, so its flex base size is the whole row. `.row.footed` turns on `flex-wrap: wrap`, and lines are broken on base sizes before shrinking: label (`flex: 1 0 auto`) plus a 100%-based control overflow, so the control wraps onto its own line under the label. Without a description the row doesn't wrap and the control shrinks in beside the label, so adding a description changes where the control sits. The `Group` story in Field.stories.tsx (row + description + two `UnitField`s) puts each UnitField on a line of its own. What should happen: only the description and error drop, as the rule's comment says. The control stays beside the label, the way `.control.row:not(.fit) .frame { flex: 1 1 0 }` handles the same case inside a control's own row.",
+   "fix": [
+    "packages/ui/src/components/Field/Field.module.css"
+   ],
+   "size": "line",
+   "cause": "wrap plus 100% flex basis on the child control",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A Field's label click does nothing for a control that isn't a labelable element (Slider, custom `role` controls)",
+   "where": "packages/ui/src/components/Field/Field.tsx:65 (`Field` label `htmlFor`) and :87 (`focusButton`)",
+   "severity": "low",
+   "scenario": "`<Field label=\"Opacity\"><Slider … /></Field>`, the docstring's and README's own example. The label renders `htmlFor={ids.id}`, but `SliderThumb` (`thumbName`) never puts the field's `id` on the thumb, so the `for` points at no element and clicking \"Opacity\" neither focuses nor moves anything. The `useFieldControl` docstring's `Knob` example (`<div role=\"slider\" {...useFieldControl(props)}>`) does take the id, but a `div` isn't labelable, so `label.control` is null and `focusButton` returns. In both cases a click on the label does nothing, while `focusButton`'s doc says \"a click on a field's label only focuses its control\". What should happen: the label click focuses the control's focusable element for any control the field names, either by falling back to `document.getElementById(htmlFor)?.focus()` or by having `Slider` take the id.",
+   "fix": [
+    "packages/ui/src/components/Field/Field.tsx",
+    "packages/ui/src/components/Slider/SliderThumb.tsx"
+   ],
+   "size": "function",
+   "cause": "label focus relies on native labelable `control`",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Once a control supplies its own id, the Field label's htmlFor still points at the Field's generated id, which no element has",
+   "where": "packages/ui/src/components/Field/Field.tsx:64 (Field); packages/ui/src/components/Field/fieldSemantics.tsx:77-91 (useFieldControl)",
+   "severity": "low",
+   "scenario": "`<Field label=\"Size\"><Input id=\"w\" aria-label=\"Width\" /></Field>` (or any control with `aria-label`/`aria-labelledby`/its own label). `useFieldControl` sets `naming = null`, so the control neither takes `ids.id` nor calls `claim`; the field still draws `<label htmlFor={ids.id}>`, which matches no element. Clicking the visible \"Size\" label focuses nothing, and the `<label>` labels nothing. It should either point at the control's own id (claim it whenever `own.id` is set, named or not) or render as a plain span when nothing takes the field's id.",
+   "fix": [
+    "packages/ui/src/components/Field/fieldSemantics.tsx"
+   ],
+   "size": "function",
+   "cause": "claim gated on the control being unnamed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A kit control inside a Field that has an error draws its own empty error line in addition to the Field's",
+   "where": "packages/ui/src/components/Field/fieldSlots.tsx:66 (FieldFoot); packages/ui/src/components/Field/racField.ts:24 (useRacField)",
+   "severity": "low",
+   "scenario": "`<Field label=\"Name\" error=\"Required\"><Input /></Field>`. `useRacField` sets `isInvalid` from the field, so the Input's own `FieldError` renders (React Aria renders it whenever the field is invalid) with no `errorMessage`, i.e. an empty `.error.below` span. In the Input's column flex it adds one `--wzl-space-2` gap below the frame, and in a `row` Input `.control.row .below { flex-basis: 100% }` wraps it onto an empty line with a row gap, before the Field's own error text. `FieldFoot` should draw `FieldError` only when `errorMessage` is given (or the control's own `invalid`), since the field draws the field's error.",
+   "size": "line",
+   "cause": "FieldError rendered unconditionally while isInvalid comes from the outer field",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "When one control releases its claimed id, the Field clears the label's target even though another control in the same field still claims one",
+   "where": "packages/ui/src/components/Field/fieldSemantics.tsx:91 (useFieldControl)",
+   "severity": "low",
+   "scenario": "A non-group `Field` holds two controls, each with an id of its own (say `<ColorControls id=\"a\">` and a conditionally rendered `<NativeInput id=\"b\">`). Both run `claim(own.id)`, so the label's `htmlFor` follows whichever layout effect ran last. When one of them unmounts or changes its id, its cleanup calls `claim(undefined)`. The label then points at `ids.id`, which neither control has, even though the other control still holds its own id, so clicking the label focuses nothing. The claim needs to be tracked per claimant, or the cleanup should clear only its own value (`claim(prev => prev === claimed ? undefined : prev)`).",
+   "fix": [
+    "packages/ui/src/components/Field/fieldSemantics.tsx",
+    "packages/ui/src/components/Field/Field.tsx"
+   ],
+   "size": "function",
+   "cause": "unconditional claim(undefined) in the cleanup",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Field's row-layout selectors are not scoped to its own parts, so they also style the label and foot of any control nested inside the Field",
+   "where": "packages/ui/src/components/Field/Field.module.css:40 (.row .label), :145 (.row.footed .below)",
+   "severity": "low",
+   "scenario": "Put `<Field orientation=\"row\" label=\"Size\" description=\"…\"><Input label=\"W\" description=\"px\" /></Field>` (a row field around a control that draws its own label and description). `.row .label` and `.row.footed .below` are descendant selectors, so the inner Input's stacked `.label` gets `flex: 1 0 auto` and its `.below` gets `flex-basis: 100%` inside a column flexbox, where that basis is a height, not a width. The inner control's layout then depends on which field is outside it. A child combinator (`.row > .label`, `.row.footed > .below`) would scope both rules to the field's own slots, the way `.control.row .label` already wins only through its extra class.",
+   "size": "line",
+   "cause": "descendant combinator where a child combinator was meant",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "claude": [
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Field/Field.module.css"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "An empty aria-label counts as the control naming itself, so the field's label is dropped and the control ends up with no accessible name",
+   "where": "packages/ui/src/components/Field/fieldSemantics.tsx:79 (useFieldControl)",
+   "severity": "low",
+   "scenario": "a control forwarding `aria-label={props['aria-label'] ?? ''}`, or a consumer passing `aria-label=\"\"`, inside `<Field label=\"Gain\">`. `named` tests `!== undefined`, so `''` counts as a name: the field's `labelId` and `id` are withheld, `aria-label=\"\"` is written, and the control has no accessible name, while the visible \"Gain\" label points at an id nothing carries. An empty label should read as no label, as `shows()` treats `''` for the field's own slots.",
+   "size": "line",
+   "cause": "presence test instead of a non-empty test",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "shows() counts an empty array as content, so an empty error list marks the field invalid",
+   "where": "packages/ui/src/components/Field/fieldSemantics.tsx:133 (shows)",
+   "severity": "medium",
+   "scenario": "`<Field label=\"Name\" error={errors.map((e) => <div key={e}>{e}</div>)}>` with `errors = []` → `shows([])` is true, so `useFieldIds` mints an error id, `invalid` is true, the control gets `aria-invalid` (and through `useRacField`, `isInvalid`, so its frame turns red), the root gets `data-invalid`, and an empty `.error` span is drawn and named in `aria-describedby`. React draws nothing for `[]`, so the field should read as valid; the same holds for `description={[]}` (an empty description span referenced by `aria-describedby`, and `footed` set).",
+   "fix": [
+    "packages/ui/src/components/Field/fieldSemantics.tsx"
+   ],
+   "size": "line",
+   "cause": "emptiness test misses empty arrays",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    11
+   ],
+   "sources": {
+    "claude": [
+     5,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A group field's error never sets an invalid state, either for assistive tech or on screen",
+   "where": "packages/ui/src/components/Field/Field.tsx:63 (Field)",
+   "severity": "medium",
+   "scenario": "`<Field label=\"Page size\" group error=\"Too wide\"><UnitField aria-label=\"Width\" …/><UnitField aria-label=\"Height\" …/></Field>`. `scope` is `null`, so neither UnitField gets `aria-invalid`/`isInvalid`; the group `div` gets only `data-invalid`, and `role=\"group\"` gets no `aria-invalid`. No stylesheet reads `data-invalid` on a `.field` root: the only rule is `.control[data-invalid] .frame` (Field.module.css:105), and Field's root never carries `.control`. The error is read as a description, but no control or frame shows invalid. The prop's own doc says the error \"describes and marks invalid\". The same `data-invalid` on a non-group Field's root is equally dead, since its control has to mark itself.",
+   "fix": [
+    "packages/ui/src/components/Field/Field.tsx",
+    "packages/ui/src/components/Field/Field.module.css"
+   ],
+   "size": "function",
+   "cause": "group scope hands down nothing, including `invalid`",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "claude": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "When the control names itself, the Field still points its label's htmlFor at the generated id, which the control no longer carries",
+   "where": "packages/ui/src/components/Field/Field.tsx:60 (Field); packages/ui/src/components/Field/fieldSemantics.tsx:79 (useFieldControl)",
+   "severity": "low",
+   "scenario": "`<Field label=\"Snap\"><Checkbox>Snap to grid</Checkbox></Field>`, or any control with its own `aria-label` and no `id`. `useFieldControl` sets `naming = null`, so the control takes no id and never claims one. The field's `<label htmlFor={claimed ?? ids.id}>` still names `${base}-control`, which no element has. Clicking the visible label does nothing, and the label is tied to no element. If the control has its own `id`, it never claims it (claiming needs `naming`), so the label points at the wrong id even though the right one is in the DOM.",
+   "fix": [
+    "packages/ui/src/components/Field/fieldSemantics.tsx",
+    "packages/ui/src/components/Field/Field.tsx"
+   ],
+   "size": "function",
+   "cause": "the claim is gated on the control taking the field's name",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "useRacField drops a control's explicit invalid={false}, so React Aria's own validation decides invalidity instead",
+   "where": "packages/ui/src/components/Field/racField.ts:24 (useRacField)",
+   "severity": "low",
+   "scenario": "a control rendered `<Input invalid={false} validate={…} />` (or `invalid={hasError}` with `hasError` false) outside an erroring Field: `own.invalid || attrs['aria-invalid']` is `false || undefined` → `undefined`, so `isInvalid` is never passed. React Aria treats `isInvalid: false` as controlled-valid and `undefined` as uncontrolled, so the caller's \"this value is valid\" is lost and `validate`/native constraint errors still show and mark the field invalid. The field's error should override `false` (as documented), but without one `false` should reach React Aria.",
+   "fix": [
+    "packages/ui/src/components/Field/racField.ts"
+   ],
+   "size": "line",
+   "cause": "`||` collapses false to undefined",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A self-naming control still receives the field's description, error and aria-invalid, contrary to the README's claim that it takes nothing from the field",
+   "where": "packages/ui/src/components/Field/fieldSemantics.tsx:79 (useFieldControl)",
+   "severity": "low",
+   "scenario": "README \"Fields, names and focus\" says a control that names itself (`aria-label`, `aria-labelledby`, or its own label) \"takes nothing from the field\". The code (and its own docstring) keeps the field's `describedBy` and `invalid` for such a control: `<Field description=\"…\" error=\"…\"><Knob aria-label=\"Gain\" /></Field>` gets `aria-describedby` and `aria-invalid`. A consumer reading the README would expect no description and add their own, describing it twice. The README should say only the name and id are left alone.",
+   "fix": [
+    "packages/ui/README.md"
+   ],
+   "size": "line",
+   "cause": "README out of step with the merge rule",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A row Field's label can no longer shrink or wrap, so a long label squeezes its control to zero width",
+   "where": "packages/ui/src/components/Field/Field.module.css:39 (.row .label)",
+   "severity": "medium",
+   "scenario": "`<Field orientation=\"row\" label=\"Snap objects to the grid while dragging\"><Input … /></Field>` in a narrow inspector panel (say 220px wide). `.row .label` is now `flex: 1 0 auto`. A zero shrink factor with an `auto` basis holds the label at its max-content width, a single unwrapped line. A `.row` without `footed` has no `flex-wrap`, and the control root is `width: 100%; min-width: 0` with the default shrink factor, so the control takes all of the overflow. It collapses to 0px, or the label runs past the row's edge. It should be wrapping the label onto more lines, or sharing the row with the control. Commit 5a0b97347c fixed the opposite case (a 0-basis label that wrapped one word per line) by removing all shrink. `flex: 1 1 auto` with a `min-width` floor (or `max-width`) would keep the label at its own width when it fits and still let it wrap when it doesn't.",
+   "fix": [
+    "packages/ui/src/components/Field/Field.module.css"
+   ],
+   "size": "line",
+   "cause": "flex-shrink 0 on a max-content basis",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     10,
+     11
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 595
+}

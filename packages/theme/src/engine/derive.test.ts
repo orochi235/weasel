@@ -64,6 +64,14 @@ describe('derive', () => {
     expect(issues).toContainEqual({ kind: 'missing-axis-value', path: 'semantics.edge.step', axis: 'mode', value: 'light' });
   });
 
+  it('reports an untyped semantic or component as untyped in its own layer, not as a pin', () => {
+    const { issues } = derive({ name: 'x', semantics: { radius: { value: '4px' } }, components: { 'chip-r': '2px' } });
+    expect(issues).toEqual([
+      { kind: 'untyped', token: 'radius', layer: 'semantics' },
+      { kind: 'untyped', token: 'chip-r', layer: 'components' },
+    ]);
+  });
+
   it('throws on a dangling reference', () => {
     expect(() => derive({ ...T, pins: { a: { value: '{nope}', type: 'color' } } })).toThrow(/nope/);
   });
@@ -88,6 +96,13 @@ describe('derive', () => {
     );
     expect(issues).toEqual([{ kind: 'missing-axis-value', path: 'ramps.gray.lightness.0', axis: 'mode', value: 'light' }]);
     expect(Object.keys(tokens)).toEqual(['surface']);
+  });
+
+  it('reports bad steps on a ramp whose other parameters also fail to settle', () => {
+    const ramps = { blue: { kind: 'lightness', steps: 'abc', hue: '{seeds.nope}', lightness: [0.9, 0.2] } } as unknown as ThemeDefinition['ramps'];
+    const { issues } = derive({ name: 'x', ramps });
+    expect(issues).toContainEqual({ kind: 'invalid', path: 'ramps.blue.steps', message: 'expected a list of step names' });
+    expect(issues.some((i) => i.kind === 'invalid' && i.path === 'ramps.blue.hue')).toBe(true);
   });
 
   it('throws on a reference that dangles only at this selection', () => {
@@ -364,13 +379,35 @@ describe('derive', () => {
   });
 
   it('reports a categorical ramp with more anchors than steps', () => {
-    const anchors = [10, 120, 240].map((hue, i) => ({ name: 'abc'[i], hue, lightness: 0.7 }));
-    const { tokens, issues } = derive({ name: 'x', ramps: { sw: { kind: 'categorical', steps: ['a', 'b'], anchors } } });
+    const anchors = [30, 150, 270, 30].map((hue, i) => ({ name: 'abcd'[i], hue, lightness: 0.7 }));
+    const { tokens, issues } = derive({ name: 'x', ramps: { sw: { kind: 'categorical', steps: ['a', 'b', 'c'], anchors } } });
+    expect(issues).toEqual([{ kind: 'invalid', path: 'ramps.sw.anchors', message: '4 anchors for 3 steps; the ones past the last step are left out' }]);
+    expect(Object.keys(tokens)).toEqual(['sw-a', 'sw-b', 'sw-c']);
+  });
+
+  it('reports a lightness ramp whose lightness or curve lies outside 0 to 1', () => {
+    const { issues } = derive({ name: 'x', ramps: { gray: { ...GRAY, lightness: [0.98, 1.3], curve: 4 } } });
     expect(issues).toEqual([
-      { kind: 'invalid', path: 'ramps.sw.anchors', message: '3 anchors for 2 steps; the ones past the last step are left out' },
-      { kind: 'infeasible-ramp', ramp: 'sw' },
+      { kind: 'invalid', path: 'ramps.gray.lightness.1', message: 'expected a number from 0 to 1' },
+      { kind: 'invalid', path: 'ramps.gray.curve', message: 'expected a number from 0 to 1' },
     ]);
-    expect(Object.keys(tokens)).toEqual(['sw-a', 'sw-b']);
+  });
+
+  it('reads a short or eight-digit hex as a ramp anchor or surface gate', () => {
+    const { tokens, issues } = derive({
+      name: 'x',
+      ramps: {
+        gray: { ...GRAY, anchor: { '50': '#FFF', '900': '#000000ff' } },
+        sw: { kind: 'categorical', steps: ['a', 'b'], gates: { surface: '#fff' } },
+      },
+    });
+    expect(issues.filter((i) => i.kind === 'invalid')).toEqual([]);
+    expect([tokens['gray-50'].value, tokens['gray-900'].value]).toEqual(['#ffffff', '#000000']);
+  });
+
+  it('refuses a translucent hex as a ramp anchor', () => {
+    const { issues } = derive({ name: 'x', ramps: { gray: { ...GRAY, anchor: { '50': '#ffffff80' } } } });
+    expect(issues).toEqual([{ kind: 'invalid', path: 'ramps.gray.anchor.50', message: 'expected an opaque hex color' }]);
   });
 
   it('reports a lightness ramp loaded without lightness instead of crashing', () => {

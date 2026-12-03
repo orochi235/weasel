@@ -48,8 +48,8 @@ const plotTemplate = (kind: PlotKind): PageTemplate => ({
 });
 
 /** Every template, by id, in menu order: each diagram type's, the sequence diagram's, then each chart kind's. */
-export const PAGE_TEMPLATES: Readonly<Record<string, PageTemplate>> = Object.freeze(Object.fromEntries([
+export const PAGE_TEMPLATES: Readonly<Record<string, PageTemplate>> = Object.freeze(Object.assign(Object.create(null) as Record<string, PageTemplate>, Object.fromEntries([
   ...Object.values(DIAGRAM_TYPES).map(graphTemplate),
   SEQUENCE_TEMPLATE,
   ...(Object.keys(PLOT_STARTERS) as PlotKind[]).map(plotTemplate),
-].map((t) => [t.id, t])));
+].map((t) => [t.id, t]))));

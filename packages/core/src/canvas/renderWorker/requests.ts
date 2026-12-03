@@ -4,11 +4,15 @@ import { after } from '@weasel-js/registry';
 export interface Requests<T> {
   /** Send a request under a fresh id, and wait for its answer: `missing` when none comes within
    *  the timeout or the requests are drained first. `settled` hears the answer as it lands, in
-   *  the same task. A `send` that throws leaves nothing waiting and rethrows. */
+   *  the same task, after the promise has its answer. A `send` that throws leaves nothing waiting
+   *  and rethrows. */
   ask(send: (id: number) => void, settled?: (value: T) => void): Promise<T>;
   /** Answer request `id`. An id no longer waiting is ignored: its answer came too late. */
   settle(id: number, value: T): void;
-  /** Answer everything still waiting as missing. */
+  /** Whether request `id` still waits. */
+  waits(id: number): boolean;
+  /** Answer everything still waiting as missing. A `settled` that throws stops none of the
+   *  others; the first error rethrows once all are answered. */
   drain(): void;
   /** How many requests wait. */
   readonly size: number;
@@ -39,7 +43,7 @@ export function createRequests<T>(bounds: RequestBounds<T>): Requests<T> {
       let resolve!: (value: T) => void;
       const promise = new Promise<T>((r) => { resolve = r; });
       const cancel = after(bounds.timeout, () => { finish(id, bounds.missing()); bounds.onTimeout?.(); });
-      waiting.set(id, { answer: (value) => { settled?.(value); resolve(value); }, cancel });
+      waiting.set(id, { answer: (value) => { resolve(value); settled?.(value); }, cancel });
       try {
         send(id);
       } catch (e) {
@@ -50,8 +54,17 @@ export function createRequests<T>(bounds: RequestBounds<T>): Requests<T> {
       return promise;
     },
     settle: finish,
+    waits: (id) => waiting.has(id),
     drain() {
-      for (const id of [...waiting.keys()]) finish(id, bounds.missing());
+      let failed: { error: unknown } | undefined;
+      for (const id of [...waiting.keys()]) {
+        try {
+          finish(id, bounds.missing());
+        } catch (error) {
+          failed ??= { error };
+        }
+      }
+      if (failed) throw failed.error;
     },
     get size() { return waiting.size; },
   };

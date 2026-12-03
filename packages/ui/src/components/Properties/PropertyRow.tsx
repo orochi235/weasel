@@ -48,6 +48,13 @@ export interface PropertyRowProps extends PropertyMetricProps, DisableableProps 
    * the grid cell: the control then sits beside its label. `span` outranks it.
    */
   hug?: boolean;
+  /**
+   * In an inline row, hold the control and the readout after it in one box that wraps on its own: they
+   * move under the label together, and where they still do not fit one line, the readout goes under the
+   * control, at the row's end. For a readout that can outgrow `--wzl-prop-readout-reserve`, such as a
+   * slider's quoted auto value.
+   */
+  pairReadout?: boolean;
   children: ReactNode;
   /** The id of the row's control, which the row's `<label>` points at and hands the control through
    *  `useFieldControl`. A `group` row hands its control no id. */
@@ -169,11 +176,11 @@ export function PropertyRow(props: PropertyRowProps) {
     [group, htmlFor, labelId, errorId, invalid],
   );
   // The readout in the head is the row's too: a slider's names itself after the label as its track does.
+  const control = <InsideRow scope={scope}><ReasonTold reason={why}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>;
   const body = (
     <FieldScope value={field}>
       {head}
-      <InsideRow scope={scope}><ReasonTold reason={why}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>
-      {tail}
+      {tail && props.pairReadout ? <span className={s.readoutPair}>{control}{tail}</span> : <>{control}{tail}</>}
       {message}
     </FieldScope>
   );

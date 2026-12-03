@@ -223,7 +223,7 @@ export class DocumentFonts {
     } catch (err) {
       return skip('is not a well-formed TrueType font', err);
     }
-    return new Face(this.objects, emb, baseFontName(emb, family, weight, style), this.subset);
+    return new Face(this.objects, emb, baseFontName(emb, family, weight, style), this.subset && emb.subsettable !== false);
   }
 
   /** Writes every face's objects; call before `PdfObjects.settle`. */

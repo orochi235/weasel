@@ -4,7 +4,7 @@
  * than one in each cache.
  */
 import type { ResolvedRun } from '../runs/resolveRuns';
-import type { Structural, Variant } from './layoutCache';
+import type { Variant } from './layoutCache';
 import type { LaidOutRuns } from './layoutRuns';
 import type { Painting } from './paintCache';
 
@@ -23,9 +23,6 @@ export interface RunsEntry {
    *  result is handed on, so the object alone does not say it is the same layout. */
   paintedStamp: number;
   paintMin: number | undefined;
-  /** The structural entry these runs filled, which compares later runs with
-   *  them: it is dead once they are refilled in place. */
-  listed: Structural | null;
 }
 
 let entries = new WeakMap<readonly ResolvedRun[], RunsEntry>();
@@ -44,7 +41,6 @@ export function entryFor(runs: readonly ResolvedRun[]): RunsEntry {
   if (e === undefined) {
     e = spare.pop() ?? {
       generation: -1, variants: [], painting: null, paintedOn: null, paintedStamp: 0, paintMin: undefined,
-      listed: null,
     };
     entries.set(runs, e);
   }
@@ -65,7 +61,6 @@ export function emptyEntry(e: RunsEntry): void {
   e.painting = null;
   e.paintedOn = null;
   e.paintMin = undefined;
-  e.listed = null;
 }
 
 /** Take back an entry whose `variants` the caller has emptied. */

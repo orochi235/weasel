@@ -4,6 +4,45 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: releases page, icon dropdowns, forge Globals (2026-12-02 ~00:20)
+
+Pushed to `main` through `1d0d306796`; `test:batch` on that commit passed (2026-12-02: 3,691 test files, 416 browser
+files, and the postbuild). All of Mike's requests below are built and committed:
+
+- Mike, 2026-12-01: "on the sites releases page, we need to do a better job of separating new functionality from bugfixes,
+  most of which probably shouldn't be listed at all unless you seek them out, the same way you'd specify --verbose on a
+  cli cmd".
+- Mike, of `LastOperationPanel` moving to `ui-canvas`, 2026-12-02: "sure, move it".
+- Mike, 2026-12-02, of the ragged ramp swatches: "can we treat the dropdown items like table rows and basically show a
+  table where each row is two left-aligned cells?"
+- Mike, 2026-12-02: "in forge, can we divide the global settings into subpanels? one for font-related things"
+
+Nothing left. `ui-input`, `ui`, and `ui-canvas` `dist` were rebuilt here after the push; skulkr's dashboard reads `ui`'s
+and was not looked at in a browser.
+
+Calls made without a ruling:
+
+- Releases page: fixes and internal changes are unlisted behind a switch (`?verbose=1`); a `fix` that is also `api`,
+  `perf`, `behavior`, or `data` counts as a fix, and one that is also `breaking`, `deprecates`, or `new` does not;
+  a `visual` change alone is Changed; a release of only fixes keeps its row.
+- Dropdowns: any `Select` or `ComboBox` list holding one icon is a table, whatever the trigger's alignment; a list
+  without icons is as it was.
+- forge: the subpanels are Appearance and Typography, since labkit lifts a section's first row into a heading of the
+  same name; Devtools is in neither; the toolbar and Globals menu are unchanged.
+- The sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and `radio` enums draw no ramp,
+  as they draw no icon; a ramp is an enum leaf, not a new pref kind.
+
+Traps:
+
+- `composes` makes a CSS-module class two names, so `querySelector(`.${s.x}`)` on it finds nothing; `alignOverTrigger.tsx`
+  queries `s.optionLabel`, so its second class goes on the element.
+- A lone `npm run build -w @weasel-js/ui` against a stale `ui-input` `dist` leaves `ui`'s `dist` half-written: build
+  `ui-input` first.
+- A fetch with `--to .` had left theme's whole `dist` in the repo root, where `react.js` shadowed React in forge and on
+  the fleet; moved out. `other-commit/` and `.onto-fetch-cache.json` stay.
+- skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), alpo-linked on 53e2f67afe. Its dashboard
+  typecheck fails in four files that change did not touch, which nobody has checked against the commit before it.
+
 ## In flight (2026-11-30)
 
 - **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:

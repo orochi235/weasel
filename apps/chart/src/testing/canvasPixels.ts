@@ -1,4 +1,4 @@
-import { HOME_VIEW, fitViewToBounds, viewWorldToScreen } from '@weasel-js/core';
+import { HOME_VIEW, contentBoxOf, fitViewToBounds, viewWorldToScreen } from '@weasel-js/core';
 import { CHART_PAGE } from '../chartDocument';
 import { PAGE_FIT_PADDING } from '../pages/useChartPages';
 import { canvasGl } from '@weasel-js/core/testing/canvasPixels';
@@ -15,8 +15,9 @@ export function at(host: HTMLElement, x: number, y: number): { x: number; y: num
 /** The RGBA bytes the canvas drew inside a client rect, bottom row first. */
 export function readClientPixels(canvas: HTMLCanvasElement, a: { x: number; y: number }, b: { x: number; y: number }): Uint8Array {
   const gl = canvasGl(canvas);
-  const box = canvas.getBoundingClientRect();
-  const dpr = canvas.width / box.width;
+  // The buffer is stretched across the content box, in client px here.
+  const box = contentBoxOf(canvas);
+  const dpr = canvas.width / (box.width * box.scale.x);
   const x0 = Math.round((a.x - box.left) * dpr);
   const x1 = Math.round((b.x - box.left) * dpr);
   const y0 = Math.round((a.y - box.top) * dpr);

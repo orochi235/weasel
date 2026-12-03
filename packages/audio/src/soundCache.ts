@@ -14,7 +14,8 @@ export interface SoundCache {
   /** Let go of a handle's buffer. A voice already playing it plays on; one that
    *  comes due later drops as `unready`, and a later `load` of its url fetches it again. */
   free(handle: SoundHandle): void;
-  /** `free` every handle. */
+  /** `free` every handle. A `load` or `decode` still pending rejects rather
+   *  than store its buffer after the clear. */
   clear(): void;
 }
 
@@ -33,8 +34,11 @@ export function createSoundCache(
   const urlById = new Map<string, string>();
   // In-flight loads, so two concurrent `load` calls for one url share a fetch.
   const inflight = new Map<string, Promise<SoundHandle>>();
+  // Bumped by `clear`, so a decode that started before it stores nothing.
+  let epoch = 0;
 
-  const store = (buffer: AudioBuffer): SoundHandle => {
+  const store = (buffer: AudioBuffer, since: number, what: string): SoundHandle => {
+    if (since !== epoch) throw new Error(`@weasel-js/audio: the cache was cleared while ${what} loaded`);
     const id = `snd_${++counter}`;
     buffers.set(id, buffer);
     return { id };
@@ -47,12 +51,13 @@ export function createSoundCache(
       const pending = inflight.get(url);
       if (pending) return pending;
 
+      const since = epoch;
       const task = (async () => {
         const res = await fetchFn(url);
         if (!res.ok) throw new Error(`@weasel-js/audio: failed to load ${url} (${res.status})`);
         const bytes = await res.arrayBuffer();
         const buffer = await ctx.decodeAudioData(bytes);
-        const handle = store(buffer);
+        const handle = store(buffer, since, url);
         byUrl.set(url, handle);
         urlById.set(handle.id, url);
         return handle;
@@ -64,7 +69,7 @@ export function createSoundCache(
       } finally {
         // Always clear: a failed load must not be cached, or a retry can never
         // succeed for the lifetime of the page.
-        inflight.delete(url);
+        if (inflight.get(url) === task) inflight.delete(url);
       }
     },
     async loadAll(urls) {
@@ -74,9 +79,10 @@ export function createSoundCache(
       return Object.assign(Object.create(null) as Record<string, SoundHandle>, Object.fromEntries(names.map((n, i) => [n, handles[i]])));
     },
     async decode(bytes) {
-      return store(await ctx.decodeAudioData(bytes));
+      const since = epoch;
+      return store(await ctx.decodeAudioData(bytes), since, 'a decode');
     },
-    register: (buffer) => store(buffer),
+    register: (buffer) => store(buffer, epoch, 'a buffer'),
     buffer: (handle) => buffers.get(handle.id) ?? null,
     free(handle) {
       buffers.delete(handle.id);
@@ -86,6 +92,8 @@ export function createSoundCache(
       byUrl.delete(url);
     },
     clear() {
+      epoch++;
+      inflight.clear();
       buffers.clear();
       byUrl.clear();
       urlById.clear();

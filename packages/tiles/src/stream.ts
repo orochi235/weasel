@@ -3,12 +3,13 @@
  * nearest first, with a cap on how many load at once; a load the view no longer wants is aborted;
  * and tiles held past the bound are released, the longest unwanted first.
  */
-import type { TileScheme } from './scheme';
+import type { TileScheme, WantedTile } from './scheme';
 
 /** How a stream loads and frees a tile's payload. */
 export interface TileStreamOptions<K, V, P> {
   scheme: TileScheme<K, V>;
-  /** The one level every tile is loaded at. */
+  /** The level tiles are loaded at, unless a view would want more than `maxHeld` there: then the finest
+   *  coarser level where it wants no more. */
   level: number;
   load(key: K, signal: AbortSignal): Promise<P>;
   /** Free a payload the stream let go of. */
@@ -63,7 +64,7 @@ export class TileStream<K, V, P> {
    */
   update(view: V, ahead?: V): void {
     if (this.disposed) return;
-    const { scheme, level } = this.opts;
+    const { scheme } = this.opts;
     const n = ++this.update_;
     const wanted: K[] = [];
     const seen = new Set<string>();
@@ -73,9 +74,10 @@ export class TileStream<K, V, P> {
       seen.add(id);
       wanted.push(k);
     };
-    for (const w of scheme.wanted(view, level)) if (!w.ring) want(w.key);
-    for (const w of scheme.wanted(view, level)) if (w.ring) want(w.key);
-    if (ahead) for (const w of scheme.wanted(ahead, level)) want(w.key);
+    const shown = this.wantedAt(view);
+    for (const w of shown) if (!w.ring) want(w.key);
+    for (const w of shown) if (w.ring) want(w.key);
+    if (ahead !== undefined) for (const w of this.wantedAt(ahead)) want(w.key);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;
@@ -92,14 +94,44 @@ export class TileStream<K, V, P> {
     this.trim();
   }
 
+  /** What `view` wants at the stream's level, or at the finest coarser one where it wants no more than
+   *  `maxHeld`: zoomed far out, or far from the origin, a fixed level would want more keys than can be
+   *  held, or keys it cannot name. */
+  private wantedAt(view: V): readonly WantedTile<K>[] {
+    const { scheme, level } = this.opts;
+    const cap = this.opts.maxHeld ?? 256;
+    const fits = scheme.levelFor(view, undefined);
+    let z = Number.isFinite(fits) ? Math.min(level, fits) : level;
+    let wanted = scheme.wanted(view, z);
+    while (z < level) {
+      let finer: readonly WantedTile<K>[];
+      try {
+        finer = scheme.wanted(view, z + 1);
+      } catch (error) {
+        if (error instanceof RangeError) break;
+        throw error;
+      }
+      if (finer.length > cap) break;
+      z++;
+      wanted = finer;
+    }
+    return wanted;
+  }
+
   /** Release every tile and abort every load. */
   dispose(): void {
     this.disposed = true;
     for (const l of this.loading.values()) l.abort.abort();
     this.loading.clear();
     this.queue = [];
-    for (const h of this.held.values()) this.opts.release(h.key, h.payload);
+    const held = [...this.held.values()];
     this.held.clear();
+    let failed: { error: unknown } | undefined;
+    for (const h of held) {
+      try { this.opts.release(h.key, h.payload); }
+      catch (error) { failed ??= { error }; }
+    }
+    if (failed) throw failed.error;
   }
 
   private pump(): void {

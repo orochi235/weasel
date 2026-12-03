@@ -164,7 +164,7 @@ export function panelCommands(
       const edit = values.editing?.entry === e ? values.editing : undefined;
       out.push(...(edit
         ? typingCommands(b, r, edit, m, ink, selection, (s) => measure(s, m.font.size, ctx.defaultFont), box.trailing?.x)
-        : textCommands(b, r, values.text(e), m, ink, e.disabled ? 'off' : 'live')));
+        : textCommands(b, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', box.trailing?.x)));
     }
     const end = box.trailing;
     if (e.kind === 'submenu' && end) out.push(caret(b.x + end.x + end.width / 2, b.y + r.y + r.height / 2, color));

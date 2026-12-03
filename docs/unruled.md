@@ -1041,6 +1041,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-17 (my call, audit round 33): `toClip` throws, naming where, on a timeline whose `duration` is infinite, as it
   does on any time, offset, weight or bezier point that is not finite: JSON writes each as `null`. A clip has no form
   for an endless timeline; leaving `duration` out lets it play to its last track's end instead.
+- 2026-12-02 (my call, scour fix 151): a compositor spring or coast taken back to the main thread while it plays
+  backward carries on as a tween along its path, which cannot retarget, so its `setTarget` and `setVelocity` throw
+  until that tween ends, then do nothing. They had done nothing silently; honoring them would need a physics
+  continuation that can run backward.
 - Open (animator second property pass, 2026-11-11): a spring or a coast ends at the first frame that finds it under its
   rest threshold, so where it ends depends on the frames: one at 0 → 1 (stiffness 120, damping 14, velocity 18.5)
   ends at a frame at 892 ms, but a single frame at 1062 ms finds it 1.0009 and still moving, and it runs on.
@@ -1165,6 +1169,17 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-11 (my call, second property pass): a record cache that hears another writer change a record while only a
   write of its own is on its way reads the record back from storage once that write lands, and takes what it reads
   as a remote change; the change still reaches `onOverruled` when heard.
+- 2026-12-02 (my call, scour fix 142, under the 2026-11-30 ruling to compare versions before taking a cross-tab
+  change): no adapter carries a version, so a record cache reads storage back, and takes what it holds, for any change
+  heard to a record it has written, rather than taking the change. Versioned records would change what is stored.
+- 2026-12-02 (my call, scour fix 142): a record cache's flush on `pagehide` or a hidden page sends its queued writes
+  beside a batch already on its way rather than after it, trusting the substrate to apply writes in the order they
+  were made, as IndexedDB, Web Storage, the URL hash, and memory do; a custom adapter that reorders them can land the older one last.
+- 2026-12-02 (my call, scour fix 142): `defaultStorage()` and `fallbackStorage` give the preferred adapter 5 s to
+  answer before falling back, so an IndexedDB open blocked by another tab's connection does not hang every caller; a
+  slow first open past that uses localStorage for the page.
+- 2026-12-02 (my call, scour fix 142): `pickFile` called where `navigator.userActivation.isActive` is false resolves
+  null at once with a warning rather than rejecting; a browser without `userActivation` still clicks and waits.
 - Open (2026-11-11): a record cache with `retryMs: 0`, or a negative one, tries a failed read or write again every
   tick for as long as storage fails, since doubling 0 leaves 0; nothing floors the backoff.
 - 2026-11-11 (my call, modes/registry/select/menu second property pass): `matchQuery`, a menu's access letters,
@@ -1353,8 +1368,15 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   handle a token that is missing.
 - 2026-11-21 (my call, audit round 64): `emitCss` declares a token that depends on several axes in the blocks of every
   subset of them too, valued at the left-out axes' defaults, so an element stamping only `data-wzl-mode` (as the site's
-  color mode does) reads such a token at that mode. Attributes split across nested elements still do not combine: one
-  stamping only `data-wzl-density` reads the left-out mode at its default, not at an ancestor's.
+  color mode does) reads such a token at that mode. Attributes split across nested elements combine (ruled
+  2026-11-30, Mike): an element stamping only `data-wzl-density` reads the mode its nearest ancestor stamped, and an
+  element stamping an axis inside a non-default theme reads that theme's values. Each axis value and theme sets a
+  toggle property (`--wzl\.mode\=light`, empty when on and `initial` when off), and a block whose token varies on what it
+  leaves out picks the value through `var()` fallbacks gated on them. An element stamping only `data-wzl-theme` still
+  reads that theme at its defaults.
+- Ruled 2026-11-30 (Mike, scour fix 150): `derive` reads an inherited entry at an axis value only a descendant adds
+  as the theme that wrote it would at its default, as `tokenAt` and the stylesheet already did, so the parent's `by`
+  entries report no missing value there and a child's rule measuring them sees what the runtime shows.
 - Open (2026-11-11, theme second pass): a token a theme produces at only some selections still shows at the others
   in the stylesheet, which cannot unset it: a reference to it there reads the value from where it is declared, while
   `resolveTheme` has no token. Only a definition with issues does this. The same holds across `extends`: a child
@@ -1385,6 +1407,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   presses when read-only by default was the alternative, which would trust every layer to refuse its own edits.
 
 ## Diagram, audio, and labkit
+
+- 2026-12-02 (audit round 140, audio, my call): the scheduler, and so `createAudioEngine`, throws a `RangeError` on
+  a pass interval not shorter than the lookahead (`lookahead: 0` included), with no override. Why: every pass then
+  reaches a booked event after its time, so playback jitters late and `onLate` reports a steady stream.
 
 - 2026-11-23 (audit round 80, audio): a voice's `release()` before its `when` cancels it with `onDrop('stopped')`,
   as `VoiceHandle.release`'s doc says, even once the scheduler's lookahead has started it, node and worklet alike.
@@ -1716,6 +1742,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   every variant it no longer names, which then reads `unknown`, and releases the tables that variant loaded, as a new
   `icons` value releases the last one's tables; a load in flight for a dropped variant adds nothing. A bare
   `provideVariants` still only adds; `{ replace: true }` is the provider's path.
+- 2026-12-01 (my call, scour fix 136): `qualify`, and so a package's `icon()`, throws a `TypeError` on a name that is
+  neither a qualified ref nor a bare name making one (`':x'`, `'a b'`, `'a:b:c'`), rather than return a string
+  `splitIconRef` and `toIconRef` refuse, branded as a ref. Only untyped callers can pass one.
 - Open (icons second property pass, 2026-11-11): the registry and icons-plugin take a table whose namespace, or a
   glyph's name, holds a colon or whitespace, which no `splitIconRef` reads: namespace `a` with glyph `b:c` and
   namespace `a:b` with glyph `c` share the slot `a:b:c` under two owners. Whether such a table is refused.
@@ -3231,10 +3260,6 @@ Calls the lanes made without a ruling:
   kind's extras carry `originMode: 'center'`. Inscribing a radial shape in the box unturned was the alternative.
 ## Audit round forty-seven (2026-11-20): font outlines
 
-- 2026-11-20 (the fixer's call): the default outline parser rejects a variable font (one with `fvar`) asked for by a
-  PostScript name other than its nameID 6, the default instance's, since it draws only default outlines; a local
-  variable font's other named instances keep their text on the SDF tier. Applying the instance's `fvar` coordinates
-  was the alternative, and needs `gvar`/`CFF2` support opentype.js does not have.
 - 2026-11-20 (the fixer's call): GPOS pair kerning applies one LangSys's `kern` lookups per pair, trying `latn`'s,
   then `DFLT`'s, then the rest in ScriptList order, and taking the first whose lookups cover the pair. Layout knows
   no run's script, so picking one script for every pair was the alternative, and loses kerning other scripts' lookups
@@ -4220,6 +4245,11 @@ Calls the lanes made without a ruling:
 - 2026-11-23 (the fixer's call): the loupe model's `holdPin` takes the pin even over a point `pinAt` refuses (one the
   lens covers, or any while it is hidden), so a pin put back after a canceled gesture is never lost; it samples the
   aim only once the aim can be seen. Refusing such a pin, as `pinAt` does, was the alternative.
+## Scour fix 141 (2026-12-02): loupe
+
+- 2026-12-02 (the fixer's call): the loupe model's `pick` answers `null` and reports nothing while the lens is hidden,
+  with or without a point, as `resample` ignores a hidden lens. Sampling `p` itself, as `sourceAt` answers for a
+  hidden lens, was the alternative.
 ## Audit round seventy-nine (2026-11-23): renderer, part two
 
 - 2026-11-23 (the fixer's call): a paint kind declaring a program id that a kind of another id, registered and not yet
@@ -4568,3 +4598,95 @@ Calls the lanes made without a ruling:
 - 2026-11-30 (my call, scour fix 116): a dev server's walk for icon tables stops at the root of the git repository
   holding the app (a `.git` file or directory) when no workspace root comes first, rather than at the app's own
   package root, which would drop the `node_modules` of an enclosing project the app genuinely resolves from.
+
+## Audit scour fix 126 (2026-12-01): geom paths, part one
+
+- 2026-12-01 (the fixer's call): geom's `regularPolygonPath` throws a `RangeError` unless `sides` is a whole number of at
+  least 3, and `starPath` unless `points` is a whole number of at least 2. `Infinity` looped without end; a fraction drew
+  a wedge with a short last edge, and fewer sides a line or nothing. Core's shape generators already round and clamp to
+  3–32 before calling.
+
+## Audit scour fix 128 (2026-12-01): diagram, part one
+
+- 2026-12-01 (the fixer's call): a data pool whose `box` is too small for its lanes grows along its stack to hold them,
+  each lane at least its least size and a given `size` kept whole, rather than keeping the box and cutting the last lane
+  down or running it past the box. A box with room to spare still gives the spare to the last lane.
+- 2026-12-01 (the fixer's call): a connection starts from or lands on a body only when it has a port `showsPort` shows,
+  and a body end is drawn to one of those, as a port end already was.
+
+## Audit scour fix 132 (2026-12-01): GradientEditor
+
+- 2026-12-01 (the fixer's call): a `GradientEditor` holding its own selection keeps the selected stop's index when
+  `value` changes, since it cannot tell another document's gradient from an undo of its own edit. A host that shows
+  one editor for one document after another gives it a `key` per document, or owns `selectedStop`.
+- 2026-12-01 (the fixer's call): a `GradientHandles` or `MeshHandles` edit that sent `onInput` and then changed
+  nothing (a drag released where it began, a key step the value refused) ends as a cancel: `onInput` hears the
+  value it began from and `onCancel` follows, so a caller that opened something on `onInput` closes it.
+## Audit scour fix 131 (2026-12-01): MenuBar, part two
+
+- 2026-12-01 (the fixer's call): with several `MenuBar`s mounted, F10 focuses one: the bar sharing the deepest
+  ancestor with focus, so the bar holding focus keeps it and a pane's bar answers from that pane's fields, and the
+  first in document order on a tie. It focused the first bar mounted, wherever focus was.
+## Audit scour fix 125 (2026-12-01): renderer's GPU layer
+
+- 2026-12-01 (the fixer's call): reading the canvas back from a WebGL context made without `preserveDrawingBuffer`
+  warns once in development that a read after the browser has shown the frame answers transparent black, and still
+  reads; a read inside the frame's own task is correct. Refusing such a context when a renderer opens it, as one
+  without a stencil is refused, was the alternative, and that breaks a caller that never reads back.
+- 2026-12-01 (the fixer's call): a straight `ImageBitmap` upload on WebGL keeps its texels exactly only when its data
+  says `bitmapAlpha: 'straight'`; without it the bitmap still goes through a premultiplying 2D canvas, silently. WebGL
+  has no way to learn what a bitmap holds, and warning on every untold straight upload would fire for every font atlas.
+
+## Audit scour fix 134 (2026-12-01): text layout
+
+- 2026-12-01 (the fixer's call): under `direction: 'auto'` with a bidi engine, a blank line aligns as the line with text
+  before it reads, and blank lines opening a text as the first line with text after them. UAX #9 gives an empty
+  paragraph level 0, which set a blank line in a right-to-left text on the opposite edge from its neighbors.
+## Audit scour fix 136 (2026-12-01): icons registry
+
+- 2026-12-01 (the fixer's call): `IconEntry.owner` is the namespace's owner as `IconRegistry.owner` answers it, so an
+  overridden icon stays filed under the package that owns its namespace; `overridden` and the reflection's sources
+  say who replaced it. An override in a namespace no table claims reports the override's source, since `owner` is a
+  string and nobody else owns it.
+## Audit scour fix 138 (2026-12-01): path-tools, part three
+
+- 2026-12-01 (the fixer's call): an Add Pin click on text whose face is still loading does nothing and warns through
+  `notices`, rather than waiting for the face or pinning only the selected paths. The click starts the face's load, so
+  the next click converts the text.
+## Audit scour fix 139 (2026-12-02): clock
+
+- 2026-12-02 (the fixer's call): a clock declared `seekable: false` keeps its `elapsed` through a `declare`, an
+  `override`, and a `duration` or `loop` write, clamped to the run, so only a run that now ends before it moves it
+  back. A seekable clock still keeps its pass and the time shown within it. Refusing such a change on a clock that
+  is not seekable was the alternative; a lab's config edit redeclares a running clock, so a throw would land there.
+
+## Audit scour fix 143 (2026-12-02): UnitField
+
+- 2026-12-02 (the fixer's call): a `UnitField` holding an endless end submits `Infinity` or `-Infinity` under its
+  `name`, which JavaScript's `Number()` and most float parsers read, and its docs say so. Submitting it empty was the
+  alternative, and that reads back as no value.
+- 2026-12-02 (the fixer's call): a `UnitField` unmounted while holding typed text settles it as blur would: it commits
+  text that reads as a value and gives back the starting value otherwise. Reverting it, as Escape does, was the
+  alternative; a field left mid-typing by a click elsewhere commits, and a panel closing by shortcut now matches it.
+
+## Audit scour fix 146 (2026-12-02): editing.actions.insert
+
+- 2026-12-02 (the fixer's call): an insert behavior answering the release with `[]` counts as no commit: the selection
+  the press cleared is put back and `onSettled` hears `false`. Committing the selection clear alone as an undo step was
+  the alternative; that leaves a draw with no visible result holding an undo entry.
+- 2026-12-02 (the fixer's call): a scene-less insert hands a behavior's ops to `applyOps` (tracked, `transient`
+  ignored, since there is no scene to apply untracked into), and with no `applyOps` warns and commits nothing.
+
+## Audit scour fix 149 (2026-12-02): core's stream and selection
+
+- 2026-12-02 (the fixer's call): `streamScene` adds a cell's nodes and removes a dropped cell's with the lock guard
+  lifted, since loading and unloading are not the user's edits. A locked layer still streams; keeping every locked
+  streamed node for good (adopting it) was the alternative, and it grows the scene with every locked cell the view passes.
+
+## Audit scour fix 151 (2026-12-02): animator's holds
+
+- 2026-12-02 (the fixer's call): a hold released with a commit, while the other holds on its target leave the committed
+  value less than 1% of an axis, no longer keeps what that axis shows exactly. The committed value eases from the
+  move that would keep it (capped at 100 times what the holds add) to the released hold's own value as the others
+  reach full cover. Keeping it exactly moved the committed value up to a billion times as far, then jumped to the
+  hold's value at full cover.

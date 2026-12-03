@@ -1,0 +1,208 @@
+{
+ "run": 143,
+ "area": "ui.components.NumberField",
+ "commit": "888faf153556c18bd46cd1a54696f63d3e0177e0",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-12-02T15:19:49.528Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "888faf153556c18bd46cd1a54696f63d3e0177e0",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/useUnitTyping.ts",
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/useUnitTyping.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/useUnitTyping.ts",
+      "packages/ui/src/components/NumberField/UnitField.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/useUnitTyping.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/useUnitTyping.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/NumberField.tsx",
+      "packages/ui/src/components/NumberField/Steppers.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/Steppers.tsx",
+      "packages/ui/src/components/NumberField/useStepRepeat.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] UnitField's ref is dropped under React 18 (scour): fixed 366649d9ee",
+     "sha": "366649d9ee"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] Hidden form input submits \"Infinity\" with nothing saying so (scour): fixed 1c4abec4a0. The `name` docs now say an endless end submits `Infinity` or `-Infinity`, and docs/unruled.md records that call. No failing test was possible for a docs-only fix.",
+     "sha": "1c4abec4a0"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] Wheel notches arriving before a re-render step from a stale value (scour): fixed a7aa1c6475, narrowed in e6361bc672 so only wheel steps carry on from an unrendered step. The first version also carried keyboard steps, which broke PropertyField.test (\"steps like a spin button\") with a caller that never re-renders. The test \"steps once for a notch however far it reaches\" now expects `[[4], [3]]`.",
+     "sha": "a7aa1c6475"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] `required` only set aria-required, so an empty field did not block form submission (scour): fixed 986cc424ae",
+     "sha": "986cc424ae"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] `inputMode=\"decimal\"` gives touch keyboards no minus sign, units, or offsets (scour): fixed f43308bddc",
+     "sha": "f43308bddc"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] A ctrl+wheel trackpad pinch stepped the value instead of zooming (scour): fixed 1804690b2b",
+     "sha": "1804690b2b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] The wheel focus check missed fields inside a shadow root (scour): fixed cb0eace109",
+     "sha": "cb0eace109"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] Unmounting mid-typing neither commits nor reverts the onInput preview (scour): fixed cbf9f9fb3a. It now commits as blur would; docs/unruled.md records that call.",
+     "sha": "cbf9f9fb3a"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Escape after an idle settle doesn't revert to the pre-typing value (scour): fixed 3286ecd3d7 in the docs. The existing idle test \"puts back the value it last committed on Escape\" shows this behavior is deliberate, so the docs for `UnitField`, `onInput`, and `settleWhenIdle` now say Escape puts back the last committed value.",
+     "sha": "3286ecd3d7"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] Stepping a mixed field set every value to one number (scour): fixed fde12852a3. Arrows, Page Up and Down, steppers, and the wheel now go to `onOffset(±step)`; Home and End stay absolute.",
+     "sha": "fde12852a3"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] A draft typed before the field turned disabled or read-only still committed (scour): fixed 6cbbff0bef",
+     "sha": "6cbbff0bef"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Stepper labels were hard-coded English (scour): fixed fc3bbf7880. NumberField now keeps React Aria's localized labels, and UnitField's steppers use the same strings in the field's locale (new `stepperLabels.ts`).",
+     "sha": "fc3bbf7880"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] A held stepper kept repeating after the window lost focus (scour): fixed 776f4b42ce",
+     "sha": "776f4b42ce"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour143-ui.components.NumberField-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1126,
+     "total": 1126
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 3.8108782000000017,
+   "minutes": 32.4413
+  }
+ ]
+}

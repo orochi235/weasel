@@ -70,3 +70,44 @@ describe('localStorageAdapter where the browser refuses site data', () => {
     await cache.close();
   });
 });
+
+describe('a first read landing on a seeded cache', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('reports only the records storage holds differently', async () => {
+    const backing = new Map<string, unknown>([
+      ['p:a', { n: 1 }],
+      ['p:b', 2],
+    ]);
+    const cache = openRecordsSync({ storage: blockedAtFirst(backing, 1), prefix: 'p:' });
+    cache.seed([
+      ['a', { n: 1 }],
+      ['b', 1],
+    ]);
+    const heard: string[] = [];
+    cache.subscribe((changes) => heard.push(...changes.map((c) => c.name)));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(cache.writable).toBe(true);
+    expect(heard).toEqual(['b']);
+  });
+});
+
+describe('a first read over a memory adapter', () => {
+  it('hears a peer write that lands after listing, before the read hands over to its lasting listener', async () => {
+    const backing = new Map<string, unknown>();
+    const peer = createMemoryAdapter(backing);
+    const opening = openRecords({ storage: createMemoryAdapter(backing), prefix: 'p:' });
+    void peer.set('p:x', 1);
+    const cache = await opening;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cache.get('x')).toBe(1);
+    await cache.close();
+  });
+});

@@ -17,7 +17,7 @@ import { textHitAt } from './textHitAt';
 import { registerHostTextEditor, type HostTextEditorHandle } from './hostTextEditors';
 import { editedData, sceneTextDrafts } from './sceneTextDrafts';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
-import { layoutBoxOf, type Point2 } from '@weasel-js/routing';
+import { contentBoxOf, layoutBoxOf, type Point2 } from '@weasel-js/routing';
 import { meanScale } from '@weasel-js/geom';
 import { isTextData, type StyledRun, type TextFit, type TextPaint, type TextStyle, type TextVerticalAlign } from '@weasel-js/text';
 import type { TextOverflow } from '../node/textPainter';
@@ -221,7 +221,7 @@ export function useSceneTextEditor<
     const canvas = root ? findMountedCanvas(root, canvasRef.current()) : null;
     if (!root || !canvas) return null;
     // Layout boxes: under an ancestor transform a client offset is the container's px times its scale.
-    const a = layoutBoxOf(canvas.element);
+    const a = contentBoxOf(canvas.element);
     const b = layoutBoxOf(root);
     return {
       canvas,

@@ -228,7 +228,7 @@ export function brokenConstraintLink(scene: AnyScene, id: string): BrokenConstra
   if (!link) return null;
   const paths = link.nodes.map((n) => resolveEditablePathOf(shownNodeOf(scene, n, 'document')));
   const points = paths.every((p) => p) ? paths.flatMap((p) => pathAnchorPoints(p!)) : null;
-  if (points && unsatisfiedConstraints(points, [link.constraint]).length === 0) return null;
+  if (points && unsatisfiedConstraints(points, [link.constraint], { float32: true }).length === 0) return null;
   return { ...link, points };
 }
 

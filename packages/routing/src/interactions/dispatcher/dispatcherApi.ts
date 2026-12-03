@@ -79,6 +79,12 @@ export interface DispatcherContext {
   refused?: (refusal: Refusal) => void;
 }
 
+/** How far `Dispatcher.cancelAll` reaches. */
+export interface CancelAllOptions {
+  /** Leave the handles UI controls began (`beginUiOngoing`) in flight: an input teardown never sees them end. */
+  keepUi?: boolean;
+}
+
 /** Which of a surface's key bindings a key from the page reaches. */
 export interface KeyReach {
   held: boolean;
@@ -235,9 +241,10 @@ export interface Dispatcher {
   explain(event: InputEvent, ctx: DispatcherContext, opts?: ResolveAllOptions): DispatchRecord;
 
   /**
-   * Synthesize an end-of-gesture for every in-flight ongoing handle.
+   * Synthesize an end-of-gesture for every in-flight ongoing handle; with `keepUi`, for every one but the handles
+   * UI controls began (`beginUiOngoing`).
    */
-  cancelAll(reason: 'commit' | 'cancel'): void;
+  cancelAll(reason: 'commit' | 'cancel', opts?: CancelAllOptions): void;
 
   /**
    * The ongoing handles in flight, keyed by gesture id: `.has(gestureId)` asks whether a gesture is

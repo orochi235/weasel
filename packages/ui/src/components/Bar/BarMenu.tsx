@@ -87,8 +87,10 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
           {...popIconAttr(icon)}
           aria-haspopup="menu"
           aria-expanded={trigger.open}
-          onPointerDown={trigger.press}
+          {...(off ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
+          onPointerDown={off ? undefined : trigger.press}
           onClick={(e) => {
+            if (off) return;
             pending.current = false;
             trigger.click(e, resolve, side);
           }}

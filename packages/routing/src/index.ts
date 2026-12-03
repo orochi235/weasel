@@ -185,7 +185,7 @@ export {
 } from './interactions/dispatcher/dispatcher';
 export type {
   DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing, DispatcherContext, KeyReach, UiOngoingControl,
-  ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, Dispatcher,
+  ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions, Dispatcher,
 } from './interactions/dispatcher/dispatcher';
 export * from './interactions/dispatcher/dispatchRecord';
 export * from './interactions/dispatcher/matcher';
@@ -224,7 +224,7 @@ export type { AssemblyInputs } from './contributions/assemble';
 export { mergeContributions } from './contributions/merge';
 export { createModeShortcutsContribution, modeShortcutSpec } from './contributions/modeShortcuts';
 export type { ModeShortcutHandlers } from './contributions/modeShortcuts';
-export { captureGesture, captureKey, createKeymapStack, describeKeymap, KEYMAP_HOLD, createKeymapContribution, keymapLeaderBindingId, keymapLeaderId, keymapShortcuts } from './keymaps';
+export { captureGesture, captureKey, createKeymapStack, describeKeymap, KEYMAP_HOLD, createKeymapContribution, keymapLeaderBindingId, keymapLeaderId, keymapActionShortcuts, keymapShortcuts } from './keymaps';
 export type { CaptureGestureOptions, CaptureKeyOptions, CaptureKind, CapturedSpec, DescribeKeymapOptions, KeymapDef, KeymapDescription, KeymapRow, KeymapStack, KeymapUnbound, KeymapVerdict, OpenKeymap } from './keymaps';
 
 // ─── tools ────────────────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ export {
 } from './ingestion/ingestItems';
 export type { IngestItem } from '@weasel-js/gestures';
 export {
-  canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
+  canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, contentBoxOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
   type ShownScroller,
 } from './viewport/clientToCanvas';
 export { dlog, dwarn, isDebugEnabled } from './dlog';

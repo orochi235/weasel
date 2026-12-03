@@ -3,7 +3,7 @@
  * anything else showing the canvas's own pixels goes through.
  */
 import { clamp, type Rect } from '@weasel-js/geom';
-import { layoutBoxOf } from '@weasel-js/routing';
+import { contentBoxOf } from '@weasel-js/routing';
 import { canvasPaintsWith } from './canvasBackend';
 import { readCanvasPixels } from './readCanvasPixels';
 
@@ -30,8 +30,9 @@ export function regionOnCanvas(
   canvas: HTMLCanvasElement, region: Rect | undefined, at: { x: number; y: number },
   rw: (dpr: number) => number, rh: (dpr: number) => number,
 ): Rect | null {
-  // Its CSS size, which `region` is in: an ancestor transform changes the client rect and not the buffer.
-  const css = layoutBoxOf(canvas);
+  // The CSS size the buffer is stretched across, which `region` is in: inside the border and padding, and
+  // unchanged by an ancestor transform, which changes the client rect and not the buffer.
+  const css = contentBoxOf(canvas);
   if (css.width === 0) return null;
   const dpr = canvas.width / css.width;
   const target = region

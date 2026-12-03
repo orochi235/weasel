@@ -97,3 +97,27 @@ export function applyUserRotation(extras: InsertExtras, userRotation: number): v
     (extras as { rotation: number }).rotation += userRotation;
   }
 }
+
+/** Size a polygon's or star's extras to sit inside a `size` box centered on `center`, its first vertex at the
+ *  binding's rotation or 0: a click places a size, not a drag whose length and angle a radial kind would read. */
+export function fitRadialExtras(
+  extras: InsertExtras,
+  center: { x: number; y: number },
+  size: { width: number; height: number },
+  rotation: unknown,
+): void {
+  if (extras.kind !== 'polygon' && extras.kind !== 'star') return;
+  const radius = Math.min(size.width, size.height) / 2;
+  const e = extras as { center?: unknown; radius?: number; outerRadius?: number; rotation: number };
+  e.center = { x: center.x, y: center.y };
+  if (extras.kind === 'polygon') e.radius = radius;
+  else e.outerRadius = radius;
+  e.rotation = rotation !== undefined ? Number(rotation) : 0;
+}
+
+/** Raise a from-center polygon's or star's radius to at least `min`. */
+export function floorRadius(extras: InsertExtras, min: number): void {
+  const e = extras as { radius?: number; outerRadius?: number };
+  if (extras.kind === 'polygon' && e.radius !== undefined) e.radius = Math.max(e.radius, min);
+  if (extras.kind === 'star' && e.outerRadius !== undefined) e.outerRadius = Math.max(e.outerRadius, min);
+}

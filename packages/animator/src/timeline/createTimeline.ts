@@ -25,6 +25,28 @@ function resample(sampler: TrackSampler, tracks: Track[], pos: Playhead, live: b
   if (!live) sampler.release();
 }
 
+/** Whether `onDone` has fired for the end the playhead stands at. A turn away from that end clears it,
+ *  and a turn back before a frame or a seek sets it again: the playhead never left. */
+function createDoneLatch() {
+  let done = false;
+  let turnedFrom: boolean | null = null;
+  return {
+    is: () => done,
+    set() { done = true; },
+    forget() { turnedFrom = null; },
+    /** Turned toward the start when `back`; `atEnd` says whether the playhead stands at an end. True when it can play. */
+    turn(back: boolean, atEnd: (back: boolean) => boolean): boolean {
+      if (atEnd(back)) {
+        if (turnedFrom === back) { done = true; turnedFrom = null; }
+        return false;
+      }
+      if (done) turnedFrom = !back;
+      done = false;
+      return true;
+    },
+  };
+}
+
 /**
  * Create a timeline as a registered animator animation.
  *
@@ -46,7 +68,7 @@ export function createTimeline(
 ): TimelineHandle {
   const pos = createPlayhead(timelineEnd(opts), opts.loop ?? false);
   let lastVirtual = 0;
-  let done = false;
+  const done = createDoneLatch();
   let canceled = false;
 
   const edited = createEmitter();
@@ -57,13 +79,14 @@ export function createTimeline(
 
   const tick = (virtualNow: number, scale?: number): boolean => {
     lastVirtual = virtualNow;
+    done.forget();
     const rate = scale ?? (entry.isPaused() ? 0 : entry.timeScale());
     crossings.frame(rate);
     // A held playhead a seek left on the seam, or at the end, has not reached it until it plays: what sits there fires then.
     const parked = rate === 0 && (pos.onSeam() || pos.atEnd(false));
     if (!parked) pos.advance(virtualNow, crossings.wrapped);
 
-    const finished = pos.atEnd(false) && !parked;
+    const finished = rate >= 0 && pos.atEnd(false) && !parked;
     const rewound = rate < 0 && pos.atEnd(true);
     pos.clamp();
 
@@ -75,10 +98,10 @@ export function createTimeline(
     if (canceled) return true;
     crossings.book(virtualNow);
 
-    if ((finished || rewound) && !done && !sought) { done = true; opts.onDone?.(); playbackChanged(); }
+    if ((finished || rewound) && !done.is() && !sought) { done.set(); opts.onDone?.(); playbackChanged(); }
     // Re-read: `onDone` may have seeked back or extended the duration, and
     // retiring the entry would strand the replay its own handler just started.
-    if (sought || (rewound ? pos.time() > 0 : pos.time() < pos.duration()) || parked) return false;
+    if (sought || (rate < 0 ? !pos.atEnd(true) : pos.time() < pos.duration()) || parked) return false;
     entry.retire();
     sampler.release();
     return true;
@@ -101,9 +124,7 @@ export function createTimeline(
   /** Put a finished timeline back on the animator's table. A re-registered
    *  entry's `virtualNow` restarts at 0, so `offset` carries the playhead. */
   const rearm = (): void => {
-    if (canceled || pos.atEnd(entry.wantScale() * direction() < 0)) return;
-    done = false;
-    if (entry.live()) return;
+    if (canceled || !done.turn(entry.wantScale() * direction() < 0, pos.atEnd) || entry.live()) return;
     crossings.rearm();
     lastVirtual = 0;
     pos.rebase();
@@ -116,15 +137,17 @@ export function createTimeline(
     ...entry.base,
     // Not just `onCancel`: canceling a finished timeline never reaches the animator, yet a seek must not revive it.
     cancel() { onCancel(); entry.base.cancel(); },
-    pause() { entry.pause(); crossings.retract(); playbackChanged(); },
-    resume() { entry.resume(); playbackChanged(); },
-    setTimeScale(s) { entry.setTimeScale(s); playbackChanged(); },
+    pause() { entry.pause(); crossings.retract(); crossings.halt(); playbackChanged(); },
+    // A finished timeline turned toward the end it stands away from plays again.
+    resume() { entry.resume(); rearm(); playbackChanged(); },
+    setTimeScale(s) { entry.setTimeScale(s); rearm(); playbackChanged(); },
     timeScale: entry.timeScale,
     isPaused: entry.isPaused,
     isCanceled: () => canceled,
     seek(to) {
       const landed = landing(to, pos.duration(), pos.lapsLeft());
       crossings.retract();
+      done.forget();
       pos.place(landed, lastVirtual);
       crossings.sought(landed);
       rearm();
@@ -144,6 +167,7 @@ export function createTimeline(
       fn();
       sampler.edited();
       pos.setDuration(timelineEnd(opts));
+      crossings.pulled();
       crossings.retract();
       rearm();
       sampleNow();

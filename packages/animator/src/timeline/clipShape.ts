@@ -6,6 +6,7 @@ import { curve } from '@msb235/blits';
 import { EASINGS } from '@weasel-js/geom';
 import type { Clip } from './clip';
 import { resolveKeyEasing, type BlitsEasing } from './keyEasing';
+import { isWholeLoop } from './playhead';
 
 type Raw = Record<string, unknown>;
 
@@ -110,6 +111,8 @@ function timeline(v: unknown, where: string, depth: number): void {
     else if (t.kind === 'event') events(t, at);
     else if (t.kind === 'timeline') {
       need(typeof t.at === 'number', `${at}'s at`, 'is not a number');
+      need(t.window === undefined || isPair(t.window), `${at}'s window`, 'is not two times');
+      optionalString(t.shown, `${at}'s shown`);
       retiming(t, at);
       timeline(t.timeline, `${at}'s timeline`, depth + 1);
     } else refuse(at, 'is not a sampled, event, or timeline track');
@@ -121,7 +124,7 @@ export function checkClip(clip: unknown): asserts clip is Clip {
   need(isRaw(clip), 'the clip', 'is not an object');
   const { version, loop, ranges } = clip as Raw;
   if (version !== 1) throw new Error(`bindClip: this clip is version ${String(version)}, and version 1 is the one understood.`);
-  need(loop === undefined || typeof loop === 'boolean' || typeof loop === 'number', "the clip's loop", 'is neither true, false nor a count');
+  need(loop === undefined || typeof loop === 'boolean' || (typeof loop === 'number' && isWholeLoop(loop)), "the clip's loop", 'is neither true, false nor a whole count');
   need(ranges === undefined || isRaw(ranges), "the clip's ranges", 'is not an object');
   for (const [name, range] of Object.entries((ranges ?? {}) as Raw)) need(isPair(range), `the range "${name}"`, 'is not a start and an end');
   timeline(clip, 'the clip', 0);

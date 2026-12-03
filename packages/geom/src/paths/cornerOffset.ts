@@ -41,11 +41,12 @@ export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] 
     const half = Math.acos(Math.max(-1, Math.min(1, din.x * b.x + din.y * b.y)));
     const probe = Math.min(inLen, outLen) * 0.01;
     const sign = pathContainsPoint(sharp, v.x + b.x * probe, v.y + b.y * probe) ? 1 : -1;
-    const radius = spec.radius + (sign * distance) / Math.tan(half);
+    // The drawn cut, which `contourCuts` may have clamped below `spec.radius` to fit short edges.
+    const radius = Math.min(inLen, outLen) + (sign * distance) / Math.tan(half);
     if (!(radius > 0)) continue;
     const at = { x: v.x - (b.x * sign * distance) / Math.sin(half), y: v.y - (b.y * sign * distance) / Math.sin(half) };
     const reach = radius * 2 + 1;
-    const wedge = new PathBuilder()
+    const wedge = new PathBuilder().autoOrigin()
       .moveTo(at.x + din.x * reach, at.y + din.y * reach)
       .lineTo(at.x, at.y)
       .lineTo(at.x + dout.x * reach, at.y + dout.y * reach)

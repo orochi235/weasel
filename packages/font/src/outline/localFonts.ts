@@ -53,7 +53,7 @@ export function canQueryLocalFonts(): boolean {
  * and "Bold" would otherwise claim every heavier face for 700.
  */
 const WEIGHT_WORDS: readonly (readonly [string, number])[] = [
-  ['extrablack', 950], ['ultrablack', 950],
+  ['extrablack', 950], ['ultrablack', 950], ['extraheavy', 950], ['ultraheavy', 950],
   ['extrabold', 800], ['ultrabold', 800],
   ['extralight', 200], ['ultralight', 200],
   ['semibold', 600], ['demibold', 600],
@@ -91,6 +91,9 @@ function weightOf(s: string): number | undefined {
 
 const isSlanted = (s: string): boolean => s.includes('italic') || s.includes('oblique');
 
+/** A word naming a width other than normal, which the registry's (family, weight, style) slots have no place for. */
+const STRETCHED = /condensed|narrow|compressed|expanded|extended|(?:^|[\s_-])(?:wide|cond)(?=$|[\s_-])/;
+
 /** A Japanese face's numbered weight, `W0` to `W9` (Hiragino Sans), as hundreds. */
 const NUMBERED_WEIGHT = /(?:^|[\s_-])w(\d)(?=$|[\s_-])/;
 
@@ -100,13 +103,25 @@ function numberedWeight(style: string): number | undefined {
 }
 
 /**
+ * The weight and slant words, which a word of a style string may run together ("BoldItalic"), the prefixes
+ * `joinWeightWords` closes up onto a weight the table lacks ("ultrathin"), and the names of a family's regular face.
+ * "Book" is left out: it is lighter than a Roman or Regular it shares the 400 slot with (Avenir).
+ */
+const PLAIN_WORDS: readonly string[] = [
+  ...WEIGHT_WORDS.map(([word]) => word).filter((word) => word !== 'book'),
+  'italic', 'oblique', 'extra', 'ultra', 'semi', 'roman', 'plain',
+];
+
+/**
  * How many words of a `FontData.style` string are *not* weight or slant —
  * "Condensed", "Display", "Poster". A face with none of them is the plain
- * member of its slot, and the one to keep when two faces collide.
+ * member of its slot, and the one to keep when two faces collide. A word
+ * counts unless it is made of nothing but weight and slant words, so
+ * "CondensedBold" counts and "BoldItalic" does not.
  */
 function styleQualifierCount(style: string): number {
   const words = joinWeightWords(style).split(/[\s_-]+/).filter(Boolean);
-  return words.filter((w) => !isSlanted(w) && weightOf(w) === undefined).length;
+  return words.filter((w) => !NUMBERED_WEIGHT.test(w) && PLAIN_WORDS.reduce((rest, p) => rest.replaceAll(p, ''), w) !== '').length;
 }
 
 /** Options for `enableLocalFontOutlines`. */
@@ -160,11 +175,14 @@ export async function enableLocalFontOutlines(
   const data = await query.call(globalThis);
 
   // Several installed faces can land on one (family, weight, style) slot —
-  // "Helvetica Neue Condensed Bold" reduces to 700/normal exactly like
-  // "Helvetica Neue Bold". Pick the least-qualified name for each slot.
+  // "Avenir Next Demi Bold" and "Avenir Next Display Demi Bold" both reduce to
+  // 600/normal. Pick the least-qualified name for each slot. A face of another
+  // width ("Helvetica Neue Condensed Black") takes none: the SDF tier asks CSS
+  // for a normal width, so text would change width across the outline threshold.
   const chosen = new Map<string, { font: LocalFontData; qualifiers: number }>();
   for (const font of data) {
     if (wanted && !wanted.has(font.family)) continue;
+    if (STRETCHED.test(joinWeightWords(font.style))) continue;
     const { weight, style } = parseFontStyle(font.style);
     const key = `${font.family}|${weight}|${style}`;
     const qualifiers = styleQualifierCount(font.style);
@@ -178,6 +196,7 @@ export async function enableLocalFontOutlines(
   for (const { font } of chosen.values()) {
     const variant = parseFontStyle(font.style);
     const existing = outlineCssSource(font.family, variant.weight, variant.style)?.registration;
+    families.add(font.family);
     if (existing && !registeredHere.has(existing) && !opts.replace) {
       kept++;
       continue;
@@ -191,7 +210,6 @@ export async function enableLocalFontOutlines(
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
     registeredHere.add(outlineCssSource(font.family, variant.weight, variant.style)!.registration);
-    families.add(font.family);
   }
   return {
     families: [...families].sort((a, b) => a.localeCompare(b)),

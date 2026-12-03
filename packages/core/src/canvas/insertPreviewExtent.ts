@@ -59,6 +59,16 @@ export function insertPreviewExtent(ov: InsertPreviewLike): InsertPreviewExtent 
   return ov.lands ? fitted(made, ov.lands) : made;
 }
 
+/**
+ * Whether an extent has a preview to draw, which the paint and the gesture's reported bounds both ask: a pencil
+ * needs two samples, a line some length, and every other shape some area, as the insert commits it.
+ */
+export function isInsertPreviewDrawn({ bounds, geometry }: InsertPreviewExtent): boolean {
+  if (geometry.kind === 'pencil') return geometry.samples.length >= 2;
+  if (geometry.kind === 'line') return bounds.width !== 0 || bounds.height !== 0;
+  return bounds.width !== 0 && bounds.height !== 0;
+}
+
 /** `e` scaled and moved so its extent is `to`. An axis it has no extent on only moves. */
 function fitted(e: InsertPreviewExtent, to: Bounds): InsertPreviewExtent {
   const b = e.bounds;
@@ -93,18 +103,18 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
   switch (ov.shape) {
     case 'line': {
       const e = extras as Partial<{ a: Point; b: Point }>;
-      const a = e.a ?? { x: b.x, y: b.y };
-      const b2 = e.b ?? { x: b.x + b.width, y: b.y + b.height };
+      const a = pointOr(e.a, { x: b.x, y: b.y });
+      const b2 = pointOr(e.b, { x: b.x + b.width, y: b.y + b.height });
       return { shape: ov.shape, bounds: aabbOf([a, b2]) ?? box, geometry: { kind: 'line', a, b: b2 } };
     }
     case 'polygon': {
       const e = extras as Partial<{
         sides: number; rotation: number; center: Point; radius: number;
       }>;
-      const center = e.center ?? { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-      const radius = e.radius ?? Math.min(b.width, b.height) / 2;
+      const center = pointOr(e.center, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+      const radius = numberOr(e.radius, Math.min(b.width, b.height) / 2);
       const sides = shapeCountFor(e.sides, SHAPE_DEFAULTS.sides);
-      const rotation = e.rotation ?? 0;
+      const rotation = numberOr(e.rotation, 0);
       return {
         shape: ov.shape,
         bounds: boxOf(regularPolygonPath(center, radius, sides, rotation)),
@@ -116,11 +126,11 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
         points: number; innerRadiusRatio: number; rotation: number;
         center: Point; outerRadius: number;
       }>;
-      const center = e.center ?? { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-      const outerRadius = e.outerRadius ?? Math.min(b.width, b.height) / 2;
-      const innerRadius = outerRadius * (e.innerRadiusRatio ?? SHAPE_DEFAULTS.innerRadiusRatio);
+      const center = pointOr(e.center, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+      const outerRadius = numberOr(e.outerRadius, Math.min(b.width, b.height) / 2);
+      const innerRadius = outerRadius * numberOr(e.innerRadiusRatio, SHAPE_DEFAULTS.innerRadiusRatio);
       const points = shapeCountFor(e.points, SHAPE_DEFAULTS.points);
-      const rotation = e.rotation ?? 0;
+      const rotation = numberOr(e.rotation, 0);
       return {
         shape: ov.shape,
         bounds: boxOf(starPath(center, outerRadius, points, innerRadius, rotation)),
@@ -129,7 +139,7 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
     }
     case 'pencil': {
       const e = extras as Partial<{ samples: ReadonlyArray<Point> }>;
-      const samples = e.samples ?? [];
+      const samples = Array.isArray(e.samples) ? e.samples.filter(isFinitePoint) : [];
       return {
         shape: ov.shape,
         bounds: aabbOf(samples) ?? box,
@@ -140,6 +150,11 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
       return { shape: ov.shape, bounds: box, geometry: { kind: 'box' } };
   }
 }
+
+const numberOr = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const isFinitePoint = (p: unknown): p is Point =>
+  typeof p === 'object' && p !== null && Number.isFinite((p as Point).x) && Number.isFinite((p as Point).y);
+const pointOr = (p: unknown, fallback: Point): Point => (isFinitePoint(p) ? p : fallback);
 
 /** A radial shape's extent is the box of the shape it makes, as the commit stores it. */
 function boxOf(path: Path): Bounds {

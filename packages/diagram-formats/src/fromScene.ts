@@ -181,6 +181,11 @@ const isContainerOrPool = (node: ReadNode): boolean => {
   return trait?.container?.role === 'container' || trait?.container?.role === 'pool';
 };
 
+/** The one page {@link documentFromScene} reads a scene with no page list onto. */
+export function contentPageOf<TData, TLayer extends string>(scene: Scene<TData, TLayer, RectPose>): PlacedPage {
+  return contentPage(inWorld(scene));
+}
+
 /** `scene` read with every node at the pose it is drawn at in document space. */
 function inWorld<TData, TLayer extends string>(scene: Scene<TData, TLayer, RectPose>): AnyScene {
   const raw = scene as unknown as AnyScene;

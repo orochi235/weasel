@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useWindowEvent } from '@weasel-js/react';
 import num from '@weasel-js/theme/numeric.module.css';
-import { type Filter, matches, NO_FILTER, type ReleaseIndexEntry, type Tag, TAGS } from '@shared/releases';
+import { type Filter, isQuiet, matches, NO_FILTER, type ReleaseIndexEntry, type Tag, TAGS } from '@shared/releases';
 import { hasOwnKey } from '@weasel-js/registry';
 import { isReleasesPage, VERSION_PARAM } from './routes';
 import { isPlainClick } from './isPlainClick';
@@ -13,6 +13,7 @@ import './Releases.css';
  *  router and it rewrites itself to the bare view id on every change. */
 const PACKAGE_PARAM = 'pkg';
 const TAG_PARAM = 'tag';
+const VERBOSE_PARAM = 'verbose';
 
 type Counts = readonly [packages: readonly (readonly [string, number])[], tags: readonly (readonly [Tag, number])[]];
 
@@ -27,8 +28,8 @@ function packagesIn(releases: readonly ReleaseIndexEntry[]): string[] {
 function countsIn(releases: readonly ReleaseIndexEntry[], packages: readonly string[], filter: Filter): Counts {
   const byPackage = new Map<string, number>(packages.map((p) => [p, 0]));
   const byTag = new Map<Tag, number>();
-  const tagsOnly: Filter = { packages: [], tags: filter.tags };
-  const packagesOnly: Filter = { packages: filter.packages, tags: [] };
+  const tagsOnly: Filter = { ...filter, packages: [] };
+  const packagesOnly: Filter = { packages: filter.packages, tags: [], verbose: true };
   for (const release of releases) {
     for (const entry of release.shape) {
       const forPackages = matches(entry, tagsOnly);
@@ -54,6 +55,7 @@ function readFilter(): Filter {
   return {
     packages: readList(params, PACKAGE_PARAM),
     tags: readList(params, TAG_PARAM).filter((t): t is Tag => hasOwnKey(TAGS, t)),
+    verbose: params.has(VERBOSE_PARAM),
   };
 }
 
@@ -70,7 +72,12 @@ function currentPage(): string {
 /** Write this view's query params, each dropped when it has no value. */
 function writeParams(filter: Filter, version: string | null): void {
   const url = new URL(window.location.href);
-  const params = [[PACKAGE_PARAM, filter.packages], [TAG_PARAM, filter.tags], [VERSION_PARAM, version ? [version] : []]] as const;
+  const params = [
+    [PACKAGE_PARAM, filter.packages],
+    [TAG_PARAM, filter.tags],
+    [VERBOSE_PARAM, filter.verbose ? ['1'] : []],
+    [VERSION_PARAM, version ? [version] : []],
+  ] as const;
   for (const [name, list] of params) {
     if (list.length === 0) url.searchParams.delete(name);
     else url.searchParams.set(name, list.join(','));
@@ -116,7 +123,7 @@ export function ReleasesPageLink({ id, children }: { id: string; children: React
 function useReleaseFilter(id: string, known: ReadonlySet<string>) {
   const [wanted, setWanted] = useState<Filter>(readFilter);
   const filter = useMemo(
-    () => ({ packages: wanted.packages.filter((p) => known.has(p)), tags: wanted.tags }),
+    () => ({ ...wanted, packages: wanted.packages.filter((p) => known.has(p)) }),
     [wanted, known],
   );
 
@@ -131,8 +138,9 @@ function useReleaseFilter(id: string, known: ReadonlySet<string>) {
   const toggleTag = useCallback((tag: Tag) => {
     setWanted((f) => ({ ...f, tags: toggled(f.tags, tag) }));
   }, []);
-  const clear = useCallback(() => setWanted(NO_FILTER), []);
-  return { wanted, filter, togglePackage, toggleTag, clear };
+  const setVerbose = useCallback((verbose: boolean) => setWanted((f) => ({ ...f, verbose })), []);
+  const clear = useCallback(() => setWanted((f) => ({ ...NO_FILTER, verbose: f.verbose })), []);
+  return { wanted, filter, togglePackage, toggleTag, setVerbose, clear };
 }
 
 /** A release history, newest first, with its filter and `?v=` deep link. Each release's
@@ -156,12 +164,17 @@ export function ReleaseHistory({
 }) {
   const listed = useMemo(() => packagesIn(releases), [releases]);
   const known = useMemo(() => new Set(listed), [listed]);
-  const { wanted, filter, togglePackage, toggleTag, clear } = useReleaseFilter(id, known);
+  const { wanted, filter, togglePackage, toggleTag, setVerbose, clear } = useReleaseFilter(id, known);
   const [packageCounts, tagCounts] = useMemo(() => countsIn(releases, listed, filter), [releases, listed, filter]);
-  const shown = useMemo(
-    () => releases.filter((release) => release.shape.some((e) => matches(e, filter))),
-    [releases, filter],
-  );
+  // A release holding only fixes keeps its place in the list, with nothing under it.
+  const shown = useMemo(() => {
+    const verbose: Filter = { ...filter, verbose: true };
+    return releases.filter((release) => release.shape.some((e) => matches(e, verbose)));
+  }, [releases, filter]);
+  const quiet = useMemo(() => {
+    const packagesOnly: Filter = { packages: filter.packages, tags: [], verbose: true };
+    return releases.reduce((n, r) => n + r.shape.filter((e) => isQuiet(e.tags) && matches(e, packagesOnly)).length, 0);
+  }, [releases, filter]);
 
   /** The version the URL named at mount, kept in the URL while this view shows it. */
   const [version, setVersion] = useState(() => readVersion(releases));
@@ -212,6 +225,8 @@ export function ReleaseHistory({
           filter={filter}
           packageCounts={packageCounts}
           tagCounts={tagCounts}
+          quiet={quiet}
+          onVerbose={setVerbose}
           onTogglePackage={togglePackage}
           onToggleTag={toggleTag}
           onClear={clear}

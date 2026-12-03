@@ -9,7 +9,7 @@ import {
   TrialSceneCanvas,
 } from '@weasel-js/labkit';
 import { Button } from '@weasel-js/ui/components/Button';
-import { LastOperationPanel } from '@weasel-js/ui/components/LastOperationPanel';
+import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { type PathLabState, usePathEditTrial } from './pathEditLabScene';
 import { PathLabStage } from './pathLab/pathLab';
 import '@weasel-js/labkit/styles.css';

@@ -34,7 +34,8 @@ export function createResumeWatch(
     if (typeof window === 'undefined') return;
     for (const g of gestures) window.removeEventListener(g, onGesture);
   };
-  if (ctx.state !== 'running') arm();
+  // A closed context never runs again, so no gesture can resume it.
+  if (ctx.state !== 'running' && ctx.state !== 'closed') arm();
 
   // A browser suspends the context when the tab goes away, and the gesture
   // listeners are long removed by then. Without this the engine is
@@ -42,7 +43,6 @@ export function createResumeWatch(
   // once-per-engine latch.
   const onStateChange = (): void => {
     if (disposed) return;
-    // A closed context never runs again, so no gesture can resume it.
     if (ctx.state === 'closed') return disarm();
     if (ctx.state === 'running') {
       disarm();

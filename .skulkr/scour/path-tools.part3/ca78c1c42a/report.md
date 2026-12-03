@@ -4,8 +4,8 @@ Repeated blind reviews of the area `path-tools.part3` (37 files, 3597 lines) at 
 `ca78c1c42a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D5 has been found 6 times, so it goes to a spot fix first. The next defect should cost about $1.31. `skulkr scour report path-tools.part3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (19.5%). The next defect should cost about $1.29. `skulkr scour report path-tools.part3` rewrites this file from the ledger.
 
 ## Yield by occasion
 

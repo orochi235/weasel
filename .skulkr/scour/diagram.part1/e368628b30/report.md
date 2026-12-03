@@ -4,8 +4,8 @@ Repeated blind reviews of the area `diagram.part1` (39 files, 5392 lines) at the
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $1.57. `skulkr scour report diagram.part1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $1.56. `skulkr scour report diagram.part1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,13 +16,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.16 |    $0.08 |     0.1 |
-|   2 | claude |        3 |   3 |        5 |   5 |   0 |       10.0 |    5.0 |   100.0% | $2.16 |    $0.46 |     3.5 |
-|   3 | claude |        3 |   2 |        7 |   6 |   1 |       19.0 |   12.0 |    64.3% | $0.81 |    $0.45 |     2.7 |
+|   2 | claude |        3 |   3 |        5 |   5 |   0 |       10.0 |    5.0 |    66.7% | $2.16 |    $0.46 |     3.5 |
+|   3 | claude |        3 |   2 |        7 |   6 |   1 |       12.0 |    5.0 |    64.3% | $0.81 |    $0.45 |     2.7 |
 |   4 | claude |        3 |   2 |        9 |   7 |   2 |       18.2 |    9.2 |    53.5% | $1.22 |    $0.48 |     3.4 |
 |   5 | claude |        4 |   2 |       11 |   8 |   2 |       23.8 |   12.8 |    47.4% | $0.92 |    $0.48 |     3.6 |
-|   6 | claude |        3 |   2 |       13 |  10 |   1 |       54.7 |   41.7 |    53.4% | $1.39 |    $0.51 |     4.5 |
-|   7 | claude |        4 |   2 |       15 |  11 |   1 |       66.9 |   51.9 |    48.5% | $1.33 |    $0.53 |     4.0 |
-|   8 | claude |        2 |   1 |       16 |  12 |   1 |       79.0 |   63.0 |    48.8% | $0.86 |    $0.55 |     2.9 |
+|   6 | claude |        3 |   2 |       13 |  10 |   1 |       31.8 |   18.8 |    53.4% | $1.39 |    $0.51 |     4.5 |
+|   7 | claude |        4 |   2 |       15 |  11 |   1 |       38.6 |   23.6 |    48.5% | $1.33 |    $0.53 |     4.0 |
+|   8 | claude |        2 |   1 |       16 |  12 |   1 |       44.9 |   28.9 |    48.8% | $0.86 |    $0.55 |     2.9 |
 |   9 | claude |        3 |   1 |       17 |  11 |   3 |       34.9 |   17.9 |    38.1% | $1.24 |    $0.59 |     3.6 |
 |  10 | claude |        4 |   1 |       18 |  10 |   4 |       29.3 |   11.3 |    29.6% | $1.98 |    $0.67 |     3.1 |
 

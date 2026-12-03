@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import {
   createSelectionModel,
   createEachSelectionModel,
+  refilling,
   soloFrom,
   stepsOf,
   SWEEP_CAP,
@@ -87,6 +88,9 @@ export interface SegmentedSweepProps<V> {
    *  or a lost pointer puts them back. `true` sweeps from any segment; a function decides per press. A segment that
    *  runs a drag of its own takes the press instead. */
   sweep?: SegmentSweep<NoInfer<V>>;
+  /** Turning off the last segment on turns every one on instead, whether a click, a key or a sweep did it; a sweep
+   *  that leaves none on does so as it ends. For a filter, where nothing on shows nothing. Default false. */
+  refill?: boolean;
 }
 
 /**
@@ -150,7 +154,8 @@ function behaviorOf<V extends string | number>(
     };
     return { role: 'toolbar', aria: () => ({}), press: fire, keys: { onAction: fire } };
   }
-  const model = props.mode === 'each' ? createEachSelectionModel(props.items) : createSelectionModel<V>(props, items.map((it) => it.value));
+  const plain = props.mode === 'each' ? createEachSelectionModel(props.items) : createSelectionModel<V>(props, items.map((it) => it.value));
+  const model = (props.mode === 'each' || props.mode === 'multiple') && props.refill ? refilling(plain, items.length, usable) : plain;
   const keys = selectionRoving(model, items.length, usable);
   const press = (i: number): void => model.press(i);
   // Radios choose as the arrows move; segments that only take focus are toggle buttons.
@@ -247,7 +252,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   return (
     <>
       {holdScope(props, row)}
-      <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} swept={guard.swept} />
+      <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} refill={'refill' in props && props.refill} swept={guard.swept} />
     </>
   );
 }

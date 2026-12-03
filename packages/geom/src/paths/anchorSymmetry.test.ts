@@ -45,6 +45,14 @@ describe('anchorSymmetry', () => {
     expect(anchorSymmetry(set, ACROSS_50)).toBeNull();
     expect(anchorSymmetry(set, ACROSS_50, 0.01)?.partners).toEqual([0, 3, 2, 1]);
   });
+
+  it('answers null when the anchors mirror but the segments joining them do not', () => {
+    // (0, 0) → (100, 0) → (50, 50): its mirror runs (100, 0) → (0, 0) → (50, 50).
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 50 }]], closed: [false] };
+    expect(anchorSymmetry(set, ACROSS_50)).toBeNull();
+    set.closed[0] = true;
+    expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([1, 0, 2]);
+  });
 });
 
 describe('translateAnchorsSymmetric', () => {
@@ -153,5 +161,11 @@ describe('bendSegmentSymmetric', () => {
     const [a, b] = set.anchors[0];
     expect(b.inHandle!.x).toBeCloseTo(100 - a.outHandle!.x, 9);
     expect(b.inHandle!.y).toBeCloseTo(a.outHandle!.y, 9);
+  });
+  it('answers false, as bendSegment does, for a grip on a subpath past the end', () => {
+    const set = kite();
+    const sym = anchorSymmetry(set, ACROSS_50)!;
+    expect(bendSegmentSymmetric(set, { sub: 2, segIdx: 0, t: 0.5 }, 10, 0, [sym])).toBe(false);
+    expect(bendSegmentSymmetric(set, { sub: 0, segIdx: 9, t: 0.5 }, 10, 0, [sym])).toBe(false);
   });
 });

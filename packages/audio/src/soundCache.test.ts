@@ -146,4 +146,23 @@ describe('createSoundCache.register', () => {
     expect(handles.constructor).toBeUndefined();
     expect(Object.keys(handles)).toEqual(['hit', '__proto__x']);
   });
+
+  it('stores nothing from a load that clear overtook, and loads the url afresh after', async () => {
+    const ctx = createFakeAudioContext();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const fetchFn = vi.fn(async () => {
+      await gate;
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    }) as never;
+    const cache = createSoundCache(ctx as never, fetchFn);
+    const pending = cache.load('/a.wav');
+    cache.clear();
+    const fresh = cache.load('/a.wav');
+    release();
+    await expect(pending).rejects.toThrow(/cleared/);
+    const h = await fresh;
+    expect(cache.buffer(h)).not.toBeNull();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
 });

@@ -77,7 +77,7 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   ];
 
   return (
-    <HandleOverlay width={width} height={height} className={className} session={{ ...session, cancel: (sent) => { setFrozen(null); session.cancel(sent); } }} hold={ownHold(props)}>
+    <HandleOverlay width={width} height={height} className={className} session={{ ...session, end: () => { setFrozen(null); session.end(); }, cancel: () => { setFrozen(null); session.cancel(); } }} hold={ownHold(props)}>
       {edges.map((edge, i) => (
         // Guides have no identity beyond their place in the walk.
         <Edge key={`e${i}`} points={[toScreen(edge[0]), toScreen(edge[1]), toScreen(edge[2]), toScreen(edge[3])]} />

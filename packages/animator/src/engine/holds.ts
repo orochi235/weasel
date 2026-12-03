@@ -1,4 +1,4 @@
-import { wrapAngle } from '@weasel-js/geom';
+import { lerp, wrapAngle } from '@weasel-js/geom';
 import { axisIndexes } from '../axisNames';
 import { committedInto, type TargetState } from '../target';
 import type { AnimationContext } from './context';
@@ -51,6 +51,10 @@ function both(s: TargetState, skip: HoldLayer, committed: readonly number[]) {
   return { all, rest, own: store.valueOf(skip, row), weighs: skip.weights[row]! > 0 };
 }
 
+/** The share of a target left to its committed value below which a release that commits stops
+ *  keeping what shows exactly, so the committed value moves at most 1 / this times as far. */
+const NEARLY_COVERED = 0.01;
+
 /** How far the committed value moves as `leaving` goes, so the target shows what it did. */
 function settle(
   s: TargetState, f: ReturnType<typeof both>, covers: Uint8Array | null, committed: readonly number[],
@@ -61,11 +65,12 @@ function settle(
     if (covers && !covers[a]) return 0;
     // Holds that cover the committed value outright leave it nothing to show: it takes this one's,
     // unless this one weighs nothing, and so showed nothing and was never asked its value.
-    if (rest.total[a]! >= 1 - 1e-9) {
-      if (!weighs) return 0;
-      return angles.includes(a) ? wrapAngle(own[a]! - c) : own[a]! - c;
-    }
-    return (all.delta[a]! - rest.delta[a]!) / (1 - rest.total[a]!);
+    const takes = !weighs ? 0 : angles.includes(a) ? wrapAngle(own[a]! - c) : own[a]! - c;
+    const open = 1 - rest.total[a]!;
+    if (open < 1e-9) return takes;
+    const keeps = (all.delta[a]! - rest.delta[a]!) / Math.max(open, NEARLY_COVERED);
+    // Where the committed value barely shows, keeping what shows would fling it far off: ease into taking this one's.
+    return open >= NEARLY_COVERED ? keeps : lerp(takes, keeps, open / NEARLY_COVERED);
   });
 }
 
@@ -127,10 +132,8 @@ export function leaveHold(ctx: AnimationContext, s: TargetState, layer: HoldLaye
       ctx.targets.holding(store, -1);
       s.held -= 1;
       if (s.held === 0) s.holds = null;
-    }
-    if (s.held === 0) {
       // Nothing stands in front of the committed value now, so it takes what waited beside it.
-      const beside = s.beside;
+      const beside = s.held === 0 ? s.beside : null;
       if (beside) {
         setBeside(s, null);
         absorb(s, beside);
@@ -157,6 +160,8 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
   const ax = s.axes;
   const state = s as unknown as TargetState;
   const covers = checkHold(ctx, state, o.value(), o.axes);
+  // Read as `value` is, so a weight that throws as the hold opens goes to whoever opened it.
+  o.weight();
   state.handoff?.release();
   let gone = false;
   let broken = false;
@@ -170,8 +175,8 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
     : (out: Float64Array, at: number) => out.set(ax.to(o.value()), at);
   const { layer } = enterHold(ctx, state, (store, row) => store.free(row), {
     value: (out, at) => {
-      if (broken) return;
-      try { write(out, at); } catch (error) { fail(error); }
+      if (broken) return false;
+      try { write(out, at); return true; } catch (error) { fail(error); return false; }
     },
     weight: () => {
       if (broken) return 0;
@@ -180,14 +185,22 @@ export function openHold<T>(ctx: AnimationContext, o: HoldSource<T>): OpenHold {
     covers,
     fixed: o.fixed === true,
   });
-  ctx.touch(state, true);
+  try {
+    ctx.touch(state, true);
+  } catch (error) {
+    leaveHold(ctx, state, layer, covers, false);
+    throw error;
+  }
 
   const leave = (commit: boolean): void => {
     if (gone) return;
     gone = true;
     state.parts.delete(stop);
-    leaveHold(ctx, state, layer, covers, commit);
-    ctx.touch(state, true);
+    try {
+      leaveHold(ctx, state, layer, covers, commit);
+    } finally {
+      ctx.touch(state, true);
+    }
   };
   // Whatever stops the target (its `stop`, its row's removal, a `show` that throws) lets go of it.
   const stop = (): void => leave(true);

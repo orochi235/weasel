@@ -45,6 +45,15 @@ describe('ItemList cuts', () => {
     expect(screen.queryByRole('separator')).toBeNull();
   });
 
+  it('draws a cut on the first row above it under minGroup 0, and moves it to the top', () => {
+    const onChange = vi.fn();
+    render(<Cut initial={['c']} minGroup={0} onChange={onChange} cutLabel={() => 'run above'} />);
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'Home' });
+    expect(onChange).toHaveBeenLastCalledWith(['a']);
+    expect(order(screen.getByRole('listbox'))).toBe('|ABCDEF');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '0');
+  });
+
   it('moves a focused cut one gap per arrow, keeping focus on it', () => {
     const onChange = vi.fn();
     render(<Cut onChange={onChange} />);
@@ -99,6 +108,14 @@ describe('ItemList cuts', () => {
     render(<Cut cutLabel={(g) => `Group ${g.index + 1}`} />);
     const bar = screen.getByRole('separator', { name: 'Group 2' });
     expect(bar.textContent).toBe('Group 2');
+  });
+
+  it('marks a cut busy through cutBusy, with a spinner beside its label', () => {
+    render(<Cut cutLabel={(g) => `Group ${g.index + 1}`} cutBusy={(g) => g.index === 2} />);
+    const busy = screen.getByRole('separator', { name: 'Group 3' });
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    expect(busy.querySelector('svg circle')).not.toBeNull();
+    expect(screen.getByRole('separator', { name: 'Group 2' })).not.toHaveAttribute('aria-busy');
   });
 
   it('heads each group through renderGroup', () => {

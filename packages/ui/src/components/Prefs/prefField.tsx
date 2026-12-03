@@ -4,6 +4,7 @@ import { clampToBounds, endlessAllows, withInfinity } from '@weasel-js/quantity'
 import { isBuiltinPref, prefDisplayBounds, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint, type PrefValueBase } from '@weasel-js/prefs';
 import { defaultDisplay } from '../Properties/NumberControls';
 import { resolveIcon } from '../Icon/resolveIcon';
+import { RampSwatch } from '../RampSwatch';
 import type { PropertyControlProps } from '../Properties/PropertyField';
 import type { PropertyOption } from '../Properties/fieldTypes';
 import { type LiveControl, type ParamsSurface, withCommitPolicy } from './commitPolicy';
@@ -130,9 +131,9 @@ function numberFieldProps(leaf: PrefNumber, state: PrefFieldState): PropertyCont
   };
 }
 
-/** An enum leaf's option as its control's: the glyph its icon names in place of the name. */
-function enumOption({ value, label, icon, short, description, disabled, disabledReason }: PrefEnumOption): PropertyOption<string> {
-  return { value, label, glyph: resolveIcon(icon), short, description, disabled, disabledReason };
+/** An enum leaf's option as its control's: its glyph the icon it names, else a swatch of its ramp. */
+function enumOption({ value, label, icon, ramp, short, description, disabled, disabledReason }: PrefEnumOption): PropertyOption<string> {
+  return { value, label, glyph: resolveIcon(icon) ?? (ramp && <RampSwatch ramp={ramp} />), short, description, disabled, disabledReason };
 }
 
 /** A font weight as its field, against its family: the state's own `fontFamily`, else the sibling one. */

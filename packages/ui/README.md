@@ -92,8 +92,8 @@ its accessible name, description and error from them, so the label is written on
 
 A field of several controls takes `group`: it becomes a group named by its label, and each control names itself.
 A `PropertyRow` is a field the same way. A control of your own joins in by spreading `useFieldControl()` onto its
-focusable element; one that names itself (`aria-label`, `aria-labelledby`, or a label of its own) takes nothing
-from the field.
+focusable element; one that names itself (`aria-label`, `aria-labelledby`, or a label of its own) keeps its own
+name and id, and still takes the field's description and error.
 
 Every control's `ref` reaches the element focus goes to:
 

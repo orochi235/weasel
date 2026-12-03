@@ -4,7 +4,7 @@
  * in what order under a budget. The payload and how it is baked are the caller's.
  */
 import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
-import type { TileBox, TileScheme, WantedTile } from './scheme';
+import { boxesMeet, type TileBox, type TileScheme, type WantedTile } from './scheme';
 
 /** One quad of a frame: draw `tile`'s payload over `at`'s bounds, sampling `source` of it, at `alpha`. */
 export interface TileDraw<K, P> {
@@ -126,9 +126,15 @@ export class TilePyramid<K, V, P> {
     const ring = wanted.filter((w) => w.ring).map((w) => w.key);
     this.cache.pinFloor(floor.map((k) => scheme.idOf(k)));
 
-    // Room the byte bound leaves past the screen, its stand-ins and the floor: tiles baked past it
-    // would be evicted before they were used, and baked again.
-    const room = per === undefined ? Infinity : Math.max(0, Math.floor(this.cache.maxBytes / per) - (2 * n + floor.length));
+    // Room the byte bound leaves past the screen, its stand-ins and the floor, and past what is held
+    // and what the screen and floor still need: tiles baked past it would be evicted before they were
+    // used, and baked again. Without `bytesPerTile`, a held tile's mean size stands in for it.
+    const max = this.cache.maxBytes;
+    const reserved = per === undefined ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length));
+    const size = per ?? (this.cache.count > 0 ? this.cache.bytes / this.cache.count : undefined);
+    const room = (missing: number): number => (size === undefined || !Number.isFinite(max)
+      ? reserved
+      : Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes) / size) - missing)));
     const { order, waiting } = this.bakeOrder(floor, onScreen, ring, level, view, frame, room);
     let baked = 0, unfinished = 0;
     const start = budget.clock();
@@ -144,7 +150,7 @@ export class TilePyramid<K, V, P> {
     const pending = order.length - baked + unfinished + waiting;
 
     const floorLevel = Math.min(...floor.map((k) => scheme.levelOf(k)));
-    const { draws, fading, stale } = this.drawsFor(onScreen, frame, now, floorLevel);
+    const { draws, fading, stale } = this.drawsFor(onScreen, frame, now, floor, floorLevel);
     const workingSet = onScreen.length + ring.length + floor.length;
     this.cache.trim(frame, workingSet);
     this.trimInFlight(Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT));
@@ -154,7 +160,9 @@ export class TilePyramid<K, V, P> {
   /** Free every tile. */
   clear(): void {
     this.cache.clear();
-    this.forget([...this.inFlight.keys()]);
+    // A bake asked before now may still arrive, holding content from before the clear.
+    this.editedAt = this.frameNo;
+    for (const b of this.inFlight.values()) b.dirtiedAt = this.frameNo;
     this.presumed.clear();
     this.level = undefined;
   }
@@ -217,19 +225,23 @@ export class TilePyramid<K, V, P> {
     return t.dirtiedAt < frame - 1 ? 'stale' : 'waiting';
   }
 
-  /** Floor, then what is missing on screen, then what is stale there, then the first `room` of the
-   *  level above and the ring; and how many stale tiles wait out their hold before they can join it. */
-  private bakeOrder(floor: readonly K[], onScreen: readonly K[], ring: readonly K[], level: number, view: V, frame: number, room: number): { order: K[]; waiting: number } {
+  /** Floor, then what is missing on screen, then what is stale there, then up to `room` of the level
+   *  above and the ring that need a bake; and how many stale tiles wait out their hold before they can join it. */
+  private bakeOrder(
+    floor: readonly K[], onScreen: readonly K[], ring: readonly K[], level: number, view: V, frame: number,
+    room: (missing: number) => number,
+  ): { order: K[]; waiting: number } {
     const { scheme } = this.opts;
     const seen = new Set<string>();
     const out: K[] = [];
-    let waiting = 0;
+    let waiting = 0, missing = 0;
     const take = (k: K, want: 'missing' | 'stale' | 'either') => {
       const id = scheme.idOf(k);
       if (seen.has(id)) return;
       const need = this.needs(k, frame);
       if (need === null || (want !== 'either' && (need === 'missing') !== (want === 'missing'))) return;
       seen.add(id);
+      if (need === 'missing') missing++;
       if (need === 'waiting') waiting++;
       else out.push(k);
     };
@@ -237,15 +249,28 @@ export class TilePyramid<K, V, P> {
     for (const k of onScreen) take(k, 'missing');
     for (const k of onScreen) take(k, 'stale');
     const extra = [...scheme.wanted(view, level - 1).filter((w) => !w.ring).map((w) => w.key), ...ring];
-    for (const k of extra.slice(0, room)) take(k, 'either');
+    // A tile already held costs no room.
+    const left = room(missing);
+    const before = out.length + waiting;
+    for (const k of extra) {
+      if (out.length + waiting - before >= left) break;
+      take(k, 'either');
+    }
     return { order: out, waiting };
   }
 
-  private drawsFor(onScreen: readonly K[], frame: number, now: number, floorLevel: number) {
+  private drawsFor(onScreen: readonly K[], frame: number, now: number, floor: readonly K[], floorLevel: number) {
     const { scheme } = this.opts;
     const fadeMs = this.opts.fadeMs ?? 160;
-    const up = this.opts.standInLevels ?? 8;
-    const down = this.opts.finerLevels ?? 2;
+    // No search goes past the levels held, so an `Infinity` of either option ends.
+    let coarsest = Infinity, finest = -Infinity;
+    for (const t of this.cache.tiles()) {
+      const l = scheme.levelOf(t.key);
+      if (l < coarsest) coarsest = l;
+      if (l > finest) finest = l;
+    }
+    const upTo = this.opts.standInLevels ?? 8;
+    const downTo = this.opts.finerLevels ?? 2;
     const coarse: TileDraw<K, P>[] = [];
     const fine: TileDraw<K, P>[][] = [];
     const own: TileDraw<K, P>[] = [];
@@ -262,6 +287,8 @@ export class TilePyramid<K, V, P> {
     };
     const fadeOf = (t: HeldTile<K, P>): number => (fadeMs > 0 ? Math.min(1, Math.max(0, (now - t.bornAt) / fadeMs)) : 1);
     for (const at of onScreen) {
+      const up = Math.max(0, Math.min(upTo, scheme.levelOf(at) - coarsest));
+      const down = Math.max(0, Math.min(downTo, finest - scheme.levelOf(at)));
       const t = this.cache.get(scheme.idOf(at));
       const alpha = t === undefined ? 0 : fadeOf(t);
       if (t !== undefined && alpha >= 1) {
@@ -283,7 +310,8 @@ export class TilePyramid<K, V, P> {
         from = anc.key;
       }
       coarse.push(...chain.reverse());
-      this.finerHeld(at, down, 1, (child, depth) => {
+      const floorBoxes = floor.map((k) => scheme.boundsOf(k));
+      this.finerHeld(at, down, 1, floorBoxes, floorLevel, (child, depth) => {
         mark(child);
         const a = fadeOf(child);
         if (a < 1) fading = true;
@@ -310,13 +338,19 @@ export class TilePyramid<K, V, P> {
     }
   }
 
-  private finerHeld(key: K, levels: number, depth: number, visit: (t: HeldTile<K, P>, depth: number) => void): void {
-    if (levels <= 0) return;
+  /** The held tiles within `levels` below `key`, or past them the floor tiles under it. */
+  private finerHeld(
+    key: K, levels: number, depth: number, floorBoxes: readonly Float64Array[], floorLevel: number,
+    visit: (t: HeldTile<K, P>, depth: number) => void,
+  ): void {
     const { scheme } = this.opts;
+    const past = levels <= 0;
+    if (past && !(scheme.levelOf(key) < floorLevel)) return;
     for (const c of scheme.childrenOf(key)) {
+      if (past && !floorBoxes.some((f) => boxesMeet(scheme.boundsOf(c), f, scheme.dim))) continue;
       const t = this.cache.get(scheme.idOf(c));
-      if (t !== undefined) visit(t, depth);
-      else this.finerHeld(c, levels - 1, depth + 1, visit);
+      if (t !== undefined && (!past || this.cache.isFloor(t.id))) visit(t, depth);
+      else this.finerHeld(c, levels - 1, depth + 1, floorBoxes, floorLevel, visit);
     }
   }
 }

@@ -146,10 +146,6 @@ function TrialRuntime({
     record,
     config,
     over,
-    setState: (next) => {
-      snapshotIfNeeded('state.change');
-      updateTrialState(record.id, next);
-    },
     ...writes,
     reportAuto,
     emit: snapshotIfNeeded,

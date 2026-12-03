@@ -357,7 +357,7 @@ describe('clock laws', () => {
       try { h = createClock(s); } catch { return; }
       apply(h, list);
       if (d !== undefined) h.clock.duration = d;
-      const at = clockPosition(h.clock, s.duration, s.origin);
+      const at = clockPosition(h.clock, s.duration, s.origin, s.loop);
       const back = createClock(s, at);
       expect(reading(back.clock)).toEqual(reading(h.clock));
       t3.count(at.passEnd ? 'pass end' : at.duration !== undefined ? 'redurated' : 'plain');

@@ -7,6 +7,7 @@ import type { SerializedNode, SerializedScene } from '../../core/scene/types';
 import type { View } from '../../core/viewport/view';
 import type { IdBuffer, ImageRasterSize } from '@weasel-js/renderer';
 import type { Rect } from '@weasel-js/geom';
+import type { LodOptions } from '../lod/lodWalk';
 
 /** A node as it crosses: its saved form, function fields as registry keys. */
 export type WireNode = SerializedNode<unknown, string, unknown>;
@@ -63,6 +64,8 @@ export interface FrameInputs {
   size?: { width: number; height: number; dpr: number };
   layers?: { layerVisibility?: Record<string, boolean>; layerOrder?: readonly string[] };
   cull?: boolean;
+  /** Level of detail for the scene's groups; `null` turns it off. */
+  lod?: LodOptions | null;
   /** `null` clears them. */
   extraCommands?: DrawCommand[] | null;
   /** Every scrolled container, whenever any scroll changed. */

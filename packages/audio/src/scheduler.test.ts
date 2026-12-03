@@ -358,9 +358,11 @@ describe('createScheduler timing', () => {
     for (const bad of [
       { lookahead: Number.NaN }, { lookahead: -1 }, { interval: 0 }, { interval: Number.NaN },
       { interval: Number.POSITIVE_INFINITY }, { interval: 2 ** 31 },
+      { lookahead: 0 }, { lookahead: 20 }, { lookahead: 50, interval: 50 }, { interval: 100 },
     ]) {
       expect(() => createScheduler({ ...base, ...bad })).toThrow(RangeError);
     }
-    expect(() => createScheduler({ ...base, lookahead: 0, interval: 2 ** 31 - 1 })).not.toThrow();
+    expect(() => createScheduler({ ...base, lookahead: 2 ** 31, interval: 2 ** 31 - 1 })).not.toThrow();
+    expect(() => createScheduler({ ...base, lookahead: 2, interval: 1 })).not.toThrow();
   });
 });

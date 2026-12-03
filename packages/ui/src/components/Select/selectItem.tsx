@@ -9,7 +9,8 @@ import {
 import { heldItemProps, useHeldAriaRef } from '../heldItem';
 import type { ListOption } from '../listOption';
 import type { OptionKey } from '../../optionKey';
-import { withIcon } from './optionLabels';
+import { optionCells } from './optionLabels';
+import listbox from './listbox.module.css';
 import s from './Select.module.css';
 
 /** True inside `SelectValue`'s copy of the selected row, which shows its label and not its note. */
@@ -103,10 +104,10 @@ export function SelectItem({ children, icon, className, textValue, description, 
       {note ? (
         <span className={s.optionBody}>
           {/* A description slot needs a label slot beside it, or the row's name takes in the description too. */}
-          <OptionLabel>{withIcon(icon, <Text slot="label">{children}</Text>)}</OptionLabel>
+          <OptionLabel>{optionCells(icon, <Text slot="label">{children}</Text>)}</OptionLabel>
           <OptionNote>{note}</OptionNote>
         </span>
-      ) : <OptionLabel>{withIcon(icon, children)}</OptionLabel>}
+      ) : <OptionLabel>{optionCells(icon, children)}</OptionLabel>}
     </RACListBoxItem>
   );
 }
@@ -114,7 +115,7 @@ export function SelectItem({ children, icon, className, textValue, description, 
 /** A box around the label alone, not just text and not its note: landing the list over its trigger means
  *  measuring where this row's label line sits. */
 function OptionLabel({ children }: { children: ReactNode }) {
-  return <span className={s.optionLabel}>{children}</span>;
+  return <span className={`${s.optionLabel} ${listbox.optionLine}`}>{children}</span>;
 }
 
 function OptionNote({ children }: { children: string }) {

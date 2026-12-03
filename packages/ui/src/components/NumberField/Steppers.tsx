@@ -1,21 +1,38 @@
-import type { RefObject } from 'react';
+import { useId, type RefObject } from 'react';
 import s from './NumberField.module.css';
 import { useStepRepeat } from './useStepRepeat';
 import { isPrimaryPress } from '@weasel-js/gestures';
+import { stepperLabelsFor } from './stepperLabels';
+
+/** Whom a `UnitField`'s steppers name, in which locale: the field's `aria-label`, else the element `labelledBy` names. */
+export interface StepperNaming {
+  locale: string;
+  fieldLabel: string;
+  labelledBy?: string;
+}
 
 /** A `UnitField`'s up and down buttons: each steps once on a tap and repeats while held. `spin` steps by an
- *  arrow key's name, and `spent` says whether that key has nowhere left to step to. */
-export function Steppers({ spin, spent, disabled, atMax, atMin }: {
+ *  arrow key's name, and `spent` says whether that key has nowhere left to step to. Each is named as React Aria's
+ *  `NumberField` names its own, in the field's locale and with the field's name. */
+export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
   spin: RefObject<(key: string) => boolean>;
   spent: RefObject<(key: string) => boolean>;
   disabled: boolean;
   atMax: boolean;
   atMin: boolean;
+  naming: StepperNaming;
 }) {
+  const labels = stepperLabelsFor(naming.locale);
+  const ids = { up: useId(), down: useId() };
+  const named = (id: string, label: string) => ({
+    id,
+    'aria-label': label.trim(),
+    'aria-labelledby': naming.labelledBy === undefined ? undefined : `${id} ${naming.labelledBy}`,
+  });
   const repeat = useStepRepeat(spin, spent);
-  const stepper = (key: 'ArrowUp' | 'ArrowDown', label: string, glyph: string, atBound: boolean) => (
+  const stepper = (key: 'ArrowUp' | 'ArrowDown', name: StepperName, glyph: string, atBound: boolean) => (
     <Stepper
-      label={label}
+      name={name}
       glyph={glyph}
       disabled={atBound || disabled}
       onHold={() => repeat.start(key)}
@@ -25,14 +42,20 @@ export function Steppers({ spin, spent, disabled, atMax, atMin }: {
   );
   return (
     <div className={s.steppers}>
-      {stepper('ArrowUp', 'Increment', '▲', atMax)}
-      {stepper('ArrowDown', 'Decrement', '▼', atMin)}
+      {stepper('ArrowUp', named(ids.up, labels.increase(naming)), '▲', atMax)}
+      {stepper('ArrowDown', named(ids.down, labels.decrease(naming)), '▼', atMin)}
     </div>
   );
 }
 
+interface StepperName {
+  id: string;
+  'aria-label': string;
+  'aria-labelledby': string | undefined;
+}
+
 interface StepperProps {
-  label: string;
+  name: StepperName;
   glyph: string;
   disabled: boolean;
   onHold: () => void;
@@ -40,13 +63,13 @@ interface StepperProps {
   onTap: () => void;
 }
 
-function Stepper({ label, glyph, disabled, onHold, onRelease, onTap }: StepperProps) {
+function Stepper({ name, glyph, disabled, onHold, onRelease, onTap }: StepperProps) {
   return (
     <button
       type="button"
       className={s.stepper}
       data-wzl-subordinate=""
-      aria-label={label}
+      {...name}
       tabIndex={-1}
       disabled={disabled}
       // Keeps focus in the input, where a press on the button would take it.

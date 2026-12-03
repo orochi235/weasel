@@ -107,6 +107,12 @@ describe('resolveOverlays — insertPreview', () => {
     expect(resolveOverlays([insert('rect', { x: 5, y: 5, width: 0, height: 0 })])).toEqual([]);
   });
 
+  it('drops a box insert with no width or no height, and keeps a line along one axis', () => {
+    expect(resolveOverlays([insert('rect', { x: 5, y: 5, width: 0, height: 50 })])).toEqual([]);
+    expect(resolveOverlays([insert('ellipse', { x: 5, y: 5, width: 50, height: 0 })])).toEqual([]);
+    expect(resolveOverlays([insert('line', { x: 5, y: 5, width: 50, height: 0 })])).toHaveLength(1);
+  });
+
   it('keeps a zero-area pencil — a closed loop sweeps no AABB but is real', () => {
     const samples = [
       { x: 5, y: 5 },

@@ -32,4 +32,18 @@ describe('onLeave', () => {
     document.removeEventListener('visibilitychange', late);
     expect(order).toEqual(['captured', 'document']);
   });
+
+  it('gives each registration of one function its own pagehide listener', () => {
+    const fn = vi.fn();
+    const stopFirst = onLeave(fn);
+    const stopSecond = onLeave(fn);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(fn).toHaveBeenCalledTimes(2);
+    stopFirst();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(fn).toHaveBeenCalledTimes(3);
+    stopSecond();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
 });

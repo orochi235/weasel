@@ -79,13 +79,20 @@ class Release implements fc.Command<Model, Real> {
     const at = shown(m);
     m.holds[i] = null;
     if (this.commit) {
-      // The committed value moves so what shows stays; under holds that cover it outright it takes this one's, if it weighed anything.
+      // The committed value moves so what shows stays; under holds that cover it outright it takes this one's, if it weighed anything,
+      // and where they leave it under 1% it eases from the one to the other.
       for (const a of hold.axes) {
         const rest = m.holds.filter((h): h is ModelHold => h !== null && h.axes.includes(a));
         const total = rest.reduce((s, h) => s + share(h.weight), 0);
         const pulled = rest.reduce((s, h) => s + share(h.weight) * h.value[a], 0);
-        if (total < 1 - 1e-9) m.committed[a] = (at[a] - pulled) / (1 - total);
-        else if (share(hold.weight) > 0) m.committed[a] = hold.value[a];
+        const takes = share(hold.weight) > 0 ? hold.value[a] : m.committed[a];
+        const open = 1 - total;
+        if (open < 1e-9) m.committed[a] = takes;
+        else if (open >= 0.01) m.committed[a] = (at[a] - pulled) / open;
+        else {
+          const keeps = m.committed[a] + (at[a] - pulled - open * m.committed[a]) / 0.01;
+          m.committed[a] = takes + (keeps - takes) * (open / 0.01);
+        }
       }
       tl.count('release, committing');
     }

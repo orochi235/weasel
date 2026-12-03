@@ -48,6 +48,13 @@ describe.each(controls)('%s in a Field', (_, make, control) => {
     renderWithIcons(<Field label="Amount" description="Per item." error="Too many.">{make()}</Field>);
     expect(control()).toHaveAccessibleDescription(expect.stringContaining('Per item. Too many.'));
   });
+
+  it('carries the id the field label points at', () => {
+    renderWithIcons(<Field label="Amount">{make()}</Field>);
+    const target = screen.getByText('Amount').getAttribute('for');
+    expect(target).not.toBeNull();
+    expect(document.getElementById(target!)).toBe(control());
+  });
 });
 
 // The boxed controls taking `invalid`, each told it is valid by a binding that knows only its own error.
@@ -65,6 +72,13 @@ describe.each(boxed)('%s with invalid={false} in a Field showing an error', (_, 
     const { container } = renderWithIcons(<Field label="Amount" error="Too many.">{make()}</Field>);
     const root = container.firstElementChild!;
     expect([...root.querySelectorAll('[data-invalid]')].length).toBeGreaterThan(0);
+  });
+});
+
+describe.each(boxed)('%s with invalid={false} and no field around it', (_, make) => {
+  it('reads as valid over its own validation', () => {
+    const { container } = renderWithIcons(cloneElement(make() as ReactElement<{ validate?: unknown; validationBehavior?: unknown }>, { validate: () => 'Never.', validationBehavior: 'aria' }));
+    expect(container.querySelector('[data-invalid]')).toBeNull();
   });
 });
 
@@ -106,13 +120,14 @@ describe('a compound field', () => {
     expect(screen.getAllByRole('spinbutton').map((el) => el.getAttribute('aria-label'))).toEqual(['Width', 'Height']);
   });
 
-  it('marks its members invalid by neither name nor error', () => {
+  it('reads as invalid itself, and marks its members invalid by neither name nor error', () => {
     renderWithIcons(
       <Field label="Size" error="Too wide." group>
         <UnitField aria-label="Width" value={1} onChange={none} />
       </Field>,
     );
     expect(screen.getByRole('group', { name: 'Size' })).toHaveAccessibleDescription('Too wide.');
+    expect(screen.getByRole('group', { name: 'Size' })).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('spinbutton')).not.toHaveAttribute('aria-invalid');
   });
 });
@@ -122,6 +137,15 @@ describe("a click on a Field's label", () => {
     renderWithIcons(<Field label="Amount"><Input id="amount" /></Field>);
     await userEvent.click(screen.getByText('Amount'));
     expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it.each([
+    ['Slider', () => <Slider min={0} max={10} thumbs={[{ value: 3 }, { value: 6 }]} onInput={none} />],
+    ['InlineRange', () => <InlineRange value={3} onChange={none} />],
+  ])('focuses a %s, which is no labelable element', async (_, make) => {
+    renderWithIcons(<Field label="Amount">{make()}</Field>);
+    await userEvent.click(screen.getByText('Amount'));
+    expect(screen.getAllByRole('slider')[0]).toHaveFocus();
   });
 
   it("focuses a Select's trigger without opening it", async () => {

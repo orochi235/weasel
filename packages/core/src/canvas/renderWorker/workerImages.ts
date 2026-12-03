@@ -5,7 +5,7 @@
  * answers from its own image cache with a copy it transfers.
  */
 import {
-  getImageBitmap, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
+  getImageBitmap, imageLoader, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
   type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import type { FromWorker, ToWorker } from './protocol';
@@ -16,9 +16,11 @@ type Ask = (src: string, size: ImageRasterSize | undefined) => Promise<ImageBitm
 /** Every page this realm's hosts serve, oldest first. The image cache is the realm's, so a load
  *  asks each page in turn until one answers: a `bitmapSrc` name is only the page that minted it's. */
 const pages: Ask[] = [];
+/** The loader the first host found in place, which loads what no page has to serve. */
+let before: ImageLoader = loadImageBitmap;
 
 const loadFromPages: ImageLoader = async (src, size) => {
-  if (!isVectorImageSrc(src) && !isBitmapSrc(src)) return loadImageBitmap(src, size);
+  if (!isVectorImageSrc(src) && !isBitmapSrc(src)) return before(src, size);
   let failure: unknown = new Error(`weasel render worker: no page to load ${src} from`);
   for (const ask of [...pages]) {
     try {
@@ -44,13 +46,19 @@ export interface PageImages {
 export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' }>) => void): PageImages {
   const waiting = new Map<number, Waiter>();
   let next = 0;
+  let closed = false;
   const askPage: Ask = (src, size) => new Promise<ImageBitmap>((resolve, reject) => {
+    // A load that copied the page list before this page closed still reaches it, and moves on.
+    if (closed) return reject(new Error('weasel render worker: the page closed'));
     const id = ++next;
     waiting.set(id, { resolve, reject });
     ask(size ? { type: 'image', id, src, size } : { type: 'image', id, src });
   });
   pages.push(askPage);
-  if (pages.length === 1) setImageLoader(loadFromPages);
+  if (pages.length === 1) {
+    before = imageLoader();
+    setImageLoader(loadFromPages);
+  }
   return {
     answer(answer) {
       const waiter = waiting.get(answer.id);
@@ -62,8 +70,10 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
     dispose() {
       const at = pages.indexOf(askPage);
       if (at < 0) return;
+      closed = true;
       pages.splice(at, 1);
-      if (pages.length === 0) setImageLoader(null);
+      // A loader the worker set over this one since is its own to keep.
+      if (pages.length === 0 && imageLoader() === loadFromPages) setImageLoader(before);
       for (const w of waiting.values()) w.reject(new Error('weasel render worker: the page closed'));
       waiting.clear();
     },
@@ -82,6 +92,16 @@ export function answerImage(
   let landings = 0;
   let seen: ImageBitmap | undefined;
   let first = true;
+  let stopped = false;
+  const send = (copy: ImageBitmap) => {
+    if (stopped) return copy.close();
+    try {
+      reply({ type: 'image', id, src, bitmap: copy });
+    } catch (e) {
+      copy.close();
+      reply({ type: 'image', id, src, error: String(e) });
+    }
+  };
   const attempt = (): boolean => {
     const bitmap = getImageBitmap(src, size);
     // The ready notice is the page's, for any source: only a new raster of this one is a landing.
@@ -93,10 +113,9 @@ export function answerImage(
     // the page starts none: its texture side may be smaller than the worker's.
     if (bitmap && (bigEnough || landings > 0 || !imagePending(src))) {
       // A copy, so the page's own stays whole and the worker's cache can own the one it gets.
-      createImageBitmap(bitmap).then(
-        (copy) => reply({ type: 'image', id, src, bitmap: copy }),
-        (e: unknown) => reply({ type: 'image', id, src, error: String(e) }),
-      );
+      createImageBitmap(bitmap).then(send, (e: unknown) => {
+        if (!stopped) reply({ type: 'image', id, src, error: String(e) });
+      });
       return true;
     }
     // A name the page minted and has let go of never loads again.
@@ -107,7 +126,7 @@ export function answerImage(
     }
     return false;
   };
-  if (attempt()) return () => {};
-  const off = subscribeImageReady(() => { if (attempt()) off(); });
-  return off;
+  let off = () => {};
+  if (!attempt()) off = subscribeImageReady(() => { if (attempt()) off(); });
+  return () => { stopped = true; off(); };
 }

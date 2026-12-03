@@ -79,6 +79,15 @@ describe('commitRunOps — whether the commit landed', () => {
     expect(() => commitRunOps(at, transient(), boom)).toThrow('refused');
   });
 
+  it('runs no follower on an empty batch, as finishTransformOps does', () => {
+    const finish = vi.fn((all: Op[]) => [...all, ...into()]);
+    const { scene, at } = target('takes');
+    const before = scene.historyIndex();
+    expect(commitRunOps({ ...at, finish }, recorded(), [])).toBe(true);
+    expect(finish).not.toHaveBeenCalled();
+    expect(scene.historyIndex()).toBe(before);
+  });
+
   it('takes a consumer applyOps at its word', () => {
     const applyOps = vi.fn();
     expect(commitRunOps(target('refuses', applyOps).at, recorded(), into())).toBe(true);
@@ -130,5 +139,16 @@ describe('closeRun', () => {
     const onRunEnd = vi.fn();
     expect(() => closeRun(closing(refuse, onRunEnd), false)).toThrow('refused');
     expect(onRunEnd).toHaveBeenCalledWith(false);
+  });
+
+  it('still clears the previews, settles the behaviors, and fires onRunEnd when the hold\'s drop throws', () => {
+    const onRunEnd = vi.fn();
+    const onSettled = vi.fn();
+    const gesture = { ...closing(onSettled, onRunEnd), hold: { drop: refuse } as never };
+    gesture.previews.set('a', {});
+    expect(() => closeRun(gesture, true)).toThrow('refused');
+    expect(gesture.previews.size).toBe(0);
+    expect(onSettled).toHaveBeenCalledWith('ctx', true);
+    expect(onRunEnd).toHaveBeenCalledWith(true);
   });
 });

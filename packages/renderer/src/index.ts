@@ -126,6 +126,7 @@ export {
   holdImageBitmaps,
   isBitmapSrc,
   imageLoadsSettled,
+  imageLoader,
   imagePending,
   imageStatus,
   isVectorImageSrc,

@@ -43,6 +43,18 @@ describe('pickFile', () => {
     ({ pickFile } = await import('./fileIO'));
   });
 
+  it('resolves null at once, with a warning, when called without a user gesture to open the picker', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { isActive: false, hasBeenActive: true } });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    await expect(pickFile('.json')).resolves.toBeNull();
+    expect(click).not.toHaveBeenCalled();
+    expect(document.querySelector('input[type=file]')).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('user gesture'));
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it('resolves null and removes its input when the picker is canceled', async () => {
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
       this.dispatchEvent(new Event('cancel'));

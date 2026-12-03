@@ -23,5 +23,8 @@ describe('checkTargetTween and checkTargetSpring', () => {
     expect(() => checkTargetTween(target(), { to: { x: 1, y: 2 }, from: { x: Infinity, y: 0 }, ms: 100 })).toThrow(/from/);
     expect(() => checkTargetSpring(target(), { to: { x: 1, y: 2 }, mass: -1 })).toThrow(/mass/);
     expect(() => checkTargetSpring(target(), { to: { x: 1, y: 2 }, stiffness: 0 })).toThrow(/stiffness/);
+    for (const c of [{ stiffness: Infinity }, { damping: Infinity }, { mass: Infinity }]) {
+      expect(() => checkTargetSpring(target(), { to: { x: 1, y: 2 }, ...c })).toThrow(/finite/);
+    }
   });
 });

@@ -6,6 +6,7 @@ import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { MenuBar } from './MenuBar';
 import { menuBarTitles } from './menuBarTitles';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
+import { Disabled, ReadOnly } from '../Disabled';
 
 afterEach(cleanup);
 
@@ -36,7 +37,7 @@ function setup(schema = SCHEMA) {
       <MenuBar schema={schema} />
     </ActionsProvider>,
   );
-  return { file: screen.getByRole('menuitem', { name: 'File' }), edit: screen.getByRole('menuitem', { name: 'Edit' }) };
+  return { file: screen.queryByRole('menuitem', { name: 'File' })!, edit: screen.queryByRole('menuitem', { name: 'Edit' })! };
 }
 
 const rowNames = () => screen.getAllByRole('menuitem').filter((el) => el.closest('[role="menu"]')).map((el) => el.textContent);
@@ -83,12 +84,29 @@ describe('MenuBar', () => {
     expect(rowNames()).toEqual(['Undo']);
   });
 
-  it('switches to another title’s menu on a touch tap, whose pointerenter comes just before its press', () => {
+  it.each(['touch', 'pen'])('switches to another title’s menu on a %s tap, whose pointerenter comes just before its press', (pointerType) => {
     const { file, edit } = setup();
     fireEvent.pointerDown(file);
-    fireEvent.pointerEnter(edit, { pointerType: 'touch' });
-    fireEvent.pointerDown(edit, { pointerType: 'touch' });
+    fireEvent.pointerEnter(edit, { pointerType });
+    fireEvent.pointerDown(edit, { pointerType });
     expect(screen.getByRole('menu').getAttribute('aria-labelledby')).toBe(edit.id);
+  });
+
+  it('names the open menu by its title when the title’s key holds a space', () => {
+    setup(pref.group('', { 'my tools': pref.group('Tools', { new: pref.action('file.new') }, { as: 'menu' }) }));
+    const tools = screen.getByRole('menuitem', { name: 'Tools' });
+    fireEvent.pointerDown(tools);
+    const ids = screen.getByRole('menu').getAttribute('aria-labelledby')!.split(/\s+/);
+    expect(ids.map((id) => document.getElementById(id))).toEqual([tools]);
+  });
+
+  it('keeps the title that last had focus tabbable after the pointer opens and closes another', () => {
+    const { file, edit } = setup();
+    act(() => file.focus());
+    fireEvent.pointerDown(edit);
+    fireEvent.pointerDown(edit);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect([file.tabIndex, edit.tabIndex]).toEqual([0, -1]);
   });
 
   it('runs the row a press on a title is released over', () => {
@@ -202,6 +220,47 @@ describe('MenuBar', () => {
     expect(bar.textContent).not.toContain('Zoom');
     expect([...bar.children].map((el) => el.getAttribute('role'))).toEqual(['menuitem', 'menuitem']);
     expect(bar.parentElement!.textContent).toContain('Zoom');
+  });
+
+  it('still gives focus back after a title regains focus from nowhere, as when the window is refocused', () => {
+    const { file } = setup();
+    const before = screen.getByRole('button', { name: 'Before' });
+    act(() => before.focus());
+    act(() => file.focus());
+    fireEvent.focusIn(file, { relatedTarget: null });
+    fireEvent.keyDown(file, { key: 'Escape' });
+    expect(document.activeElement).toBe(before);
+  });
+
+  it('gives focus back to an app’s own menu that had it, which is not one of the bar’s', () => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <div role="menu" tabIndex={-1} aria-label="App menu" />
+        <MenuBar schema={SCHEMA} />
+      </ActionsProvider>,
+    );
+    const app = screen.getByRole('menu', { name: 'App menu' });
+    const file = screen.getByRole('menuitem', { name: 'File' });
+    act(() => app.focus());
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'Escape' });
+    expect(document.activeElement).toBe(app);
+  });
+
+  it('gives focus back in another document it is drawn into, as a same-origin popout is', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument!;
+    const before = doc.body.appendChild(doc.createElement('button'));
+    const host = doc.body.appendChild(doc.createElement('div'));
+    render(<ActionsProvider><RegisterActions actions={ACTIONS} /><MenuBar schema={SCHEMA} /></ActionsProvider>, { container: host });
+    const file = doc.querySelector<HTMLElement>('[role="menuitem"]')!;
+    act(() => before.focus());
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'Escape' });
+    expect(doc.activeElement).toBe(before);
+    cleanup();
+    frame.remove();
   });
 
   it('gives focus back to where it was after a menu opened by press is escaped twice', () => {
@@ -327,6 +386,52 @@ describe('MenuBar conditions', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Before' }));
   });
 
+  it('gives focus back to what had it when the focused title becomes hidden', () => {
+    const tree = (on: boolean) => (
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <button type="button">Before</button>
+        <MenuBar schema={GATED} values={{ on }} />
+      </ActionsProvider>
+    );
+    const { rerender } = render(tree(true));
+    const before = screen.getByRole('button', { name: 'Before' });
+    act(() => before.focus());
+    act(() => screen.getByRole('menuitem', { name: 'File' }).focus());
+    rerender(tree(false));
+    expect(screen.queryByRole('menuitem', { name: 'File' })).toBeNull();
+    expect(document.activeElement).toBe(before);
+  });
+
+  it('keeps a run of non-menu entries mounted when its first entry is hidden or a menu between runs is', () => {
+    const schema = pref.group('', {
+      snap: { ...pref.boolean('Snap', false), showIf: { path: 'on' } },
+      on: pref.boolean('On', false),
+      zoom: pref.number('Zoom', 100),
+      file: { ...pref.group('File', { new: pref.action('file.new') }, { as: 'menu' }), showIf: { path: 'on' } },
+      grid: pref.boolean('Grid', false),
+    });
+    const tree = (on: boolean) => <ActionsProvider><MenuBar schema={schema} values={{ on }} /></ActionsProvider>;
+    const { rerender } = render(tree(true));
+    const runs = () => [...screen.getByRole('menubar').parentElement!.children].slice(1);
+    const [first, second] = runs();
+    expect(second).toBeDefined();
+    rerender(tree(false));
+    const now = runs();
+    expect(now[0]).toBe(first);
+    expect(now).toContain(second);
+  });
+
+  it('judges an entry beside the titles against the bar’s own schema when an over schema is given', () => {
+    const schema = pref.group('', {
+      view: pref.group('View', { grid: pref.boolean('Grid', true) }, { as: 'menu' }),
+      zoom: { ...pref.number('Zoom', 100), showIf: { path: 'view.grid' } },
+    });
+    const over = pref.group('', { theme: pref.boolean('Theme', false) });
+    render(<ActionsProvider><MenuBar schema={schema} over={over} /></ActionsProvider>);
+    expect(screen.getByRole('menubar').parentElement!.textContent).toContain('Zoom');
+  });
+
   const MIXED: PrefGroup = pref.group('', {
     on: pref.boolean('On', false),
     file: { ...pref.group('File', { new: pref.action('file.new') }, { as: 'menu' }) },
@@ -349,6 +454,32 @@ describe('MenuBar conditions', () => {
     return file;
   };
 
+  it('steps past a disabled title with the arrow keys, as Left and Right from an open menu do', () => {
+    const file = openFile();
+    fireEvent.pointerDown(file);
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'View' }));
+  });
+
+  it('leaves the menu as it is on Right off a row when no other title can open', () => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <MenuBar schema={pref.group('', { file: WITH_SUBMENU.children.file! })} />
+      </ActionsProvider>,
+    );
+    const file = screen.getByRole('menuitem', { name: 'File' });
+    act(() => file.focus());
+    fireEvent.keyDown(file, { key: 'ArrowDown' });
+    const menu = screen.getByRole('menu');
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    fireEvent.keyDown(menu, { key: 'ArrowRight' });
+    const now = screen.getByRole('menu');
+    expect(now).toBe(menu);
+    expect(document.getElementById(now.getAttribute('aria-activedescendant')!)?.textContent).toBe('New');
+  });
+
   it('closes an open menu when a disabled title is pressed', () => {
     const file = openFile();
     fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Edit' }));
@@ -364,9 +495,54 @@ describe('MenuBar conditions', () => {
     expect(document.activeElement).toBe(view);
   });
 
+  it('keeps tracking the pointer past a title with no rows, opening the next title it moves onto', () => {
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <MenuBar schema={pref.group('', { ...MIXED.children, edit: SCHEMA.children.edit! })} values={{ on: false }} />
+      </ActionsProvider>,
+    );
+    const view = screen.getByRole('menuitem', { name: 'View' });
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
+    fireEvent.pointerEnter(view);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(view.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(rowNames()).toEqual(['Undo']);
+  });
+
   it('closes an open menu whose title becomes disabled', () => {
     openThenFlip('Edit');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Edit' }).getAttribute('aria-expanded')).not.toBe('true');
+  });
+});
+
+describe('MenuBar in a Disabled or ReadOnly scope', () => {
+  const VIEW: PrefGroup = pref.group('', { view: pref.group('View', { grid: pref.boolean('Grid', false) }, { as: 'menu' }) });
+
+  it('opens no title inside a Disabled scope', () => {
+    render(<ActionsProvider><Disabled><MenuBar schema={VIEW} /></Disabled></ActionsProvider>);
+    const view = screen.getByRole('menuitem', { name: 'View' });
+    expect(view.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.pointerDown(view);
+    act(() => view.focus());
+    fireEvent.keyDown(view, { key: 'ArrowDown' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('writes nothing from a menu row inside a ReadOnly scope', () => {
+    const changes: unknown[] = [];
+    render(
+      <ActionsProvider>
+        <ReadOnly><MenuBar schema={VIEW} values={{ 'view.grid': false }} onChange={(path, value) => changes.push([path, value])} /></ReadOnly>
+      </ActionsProvider>,
+    );
+    const view = screen.getByRole('menuitem', { name: 'View' });
+    act(() => view.focus());
+    fireEvent.keyDown(view, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Grid' })).toBeDefined();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' });
+    expect(changes).toEqual([]);
   });
 });

@@ -127,6 +127,12 @@ describe('nearestOpenEnds', () => {
     expect(near).toEqual([{ sub: 0, end: 'first' }, { sub: 1, end: 'first' }]);
     expect(nearestOpenEnds({ anchors: [[pt(0, 0), pt(1, 0)]], closed: [false] })).toBeNull();
   });
+
+  it('counts a lone anchor as an end, as subpathEndAt does', () => {
+    const set: AnchorSet = { anchors: [[pt(0, 0), pt(10, 0)], [pt(12, 0)], [pt(40, 0), pt(50, 0)]], closed: [false, false, false] };
+    expect(subpathEndAt(set, 2)).toEqual({ sub: 1, end: 'last' });
+    expect(nearestOpenEnds(set)).toEqual([{ sub: 0, end: 'last' }, { sub: 1, end: 'last' }]);
+  });
 });
 
 describe('joinSubpathEnds with a tension', () => {

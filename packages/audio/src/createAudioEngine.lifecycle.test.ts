@@ -148,6 +148,16 @@ describe('createAudioEngine re-suspension', () => {
     engine.dispose();
   });
 
+  it('listens for no gesture on a context that is already closed', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'closed';
+    const add = vi.spyOn(window, 'addEventListener');
+    const engine = createAudioEngine({ context: ctx as never, setTimer: () => 1, clearTimer: () => {} });
+    expect(add.mock.calls.map(([type]) => type)).not.toContain('pointerdown');
+    add.mockRestore();
+    engine.dispose();
+  });
+
   it('re-arms the gesture listener after the context suspends again', async () => {
     const { ctx, engine } = engineHarness();
     window.dispatchEvent(new Event('pointerdown'));

@@ -352,3 +352,54 @@ describe('loupe model: a surface that answers later', () => {
     expect(then).toHaveBeenCalledWith(undefined, expect.any(Function));
   });
 });
+
+describe('loupe model: a lens taken away or out of sight', () => {
+  it('tears down, rather than throwing, on a surface that calls back while subscribing and finds the lens gone', () => {
+    const onDispose = vi.fn();
+    const unsubscribe = vi.fn();
+    const { surface } = stubSurface({
+      gone: () => true,
+      subscribeFrame: (fn) => { fn(); return unsubscribe; },
+    });
+    expect(() => createLoupeModel({ surface, onDispose })).not.toThrow();
+    expect(onDispose).toHaveBeenCalledTimes(1);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers a source point for the point itself, and tears down, once the lens is gone', () => {
+    const onDispose = vi.fn();
+    let gone = false;
+    const { surface } = stubSurface({ covers: (p) => p.x < 100, gone: () => gone });
+    const loupe = createLoupeModel({ surface, onDispose });
+    gone = true;
+    expect(loupe.sourceAt({ x: 70, y: 50 })).toEqual({ x: 70, y: 50 });
+    expect(onDispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('picks nothing while the lens is hidden, as sourceAt treats it as absent', () => {
+    const onPick = vi.fn();
+    const sample = vi.fn(() => '#010203');
+    const { surface } = stubSurface({ sample, hidden: () => true });
+    const loupe = createLoupeModel({ surface, onPick });
+    expect(loupe.pick({ x: 70, y: 50 })).toBeNull();
+    expect(loupe.pick()).toBeNull();
+    expect(sample).not.toHaveBeenCalled();
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('samples a pin put back out of sight on the next call that finds it in sight, on a surface without frames', () => {
+    const onColorChange = vi.fn();
+    let hidden = false;
+    const { surface } = stubSurface({ sample: (p) => `#${String(p.x).padStart(6, '0')}`, hidden: () => hidden });
+    const loupe = createLoupeModel({ surface, onColorChange });
+    loupe.aimAt({ x: 10, y: 0 });
+    hidden = true;
+    loupe.holdPin({ x: 20, y: 0 });
+    expect(loupe.color).toBe('#000010');
+    hidden = false;
+    loupe.aimAt({ x: 30, y: 0 });
+    expect(loupe.aim).toEqual({ x: 20, y: 0 });
+    expect(loupe.color).toBe('#000020');
+    expect(onColorChange).toHaveBeenLastCalledWith('#000020');
+  });
+});

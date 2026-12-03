@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IdBuffer } from '@weasel-js/renderer';
 import type { AnyRenderWorker } from './liveClients';
-import { paintPageRun, paintWorkerRun, readStackIds, snapshotStack, type StackFrame, type StackSurface } from './workerStack';
+import { groupsFor, paintPageRun, paintWorkerRun, readStackIds, snapshotStack, type StackFrame, type StackSurface } from './workerStack';
 import { combinedStatus, type RenderWorkerStatus } from './workerHealth';
 
 const RECT = { x: 0, y: 0, width: 1, height: 1 };
@@ -20,6 +20,12 @@ describe('readStackIds', () => {
   it('answers null when a canvas gave no ids, rather than read its pixels as empty', async () => {
     expect(await readStackIds([worker(null), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
     expect(await readStackIds([{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }], new Map(), RECT, undefined)).toBeNull();
+  });
+
+  it('answers null when a canvas gave ids over another area than the top one', async () => {
+    expect(await readStackIds([worker(ids(5)), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
+    const shifted = { ...ids(5, 6), x: 1 };
+    expect(await readStackIds([worker(shifted), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
   });
 });
 
@@ -57,6 +63,28 @@ describe('paintWorkerRun', () => {
 });
 
 describe('snapshotStack', () => {
+  it('answers null when a worker gives no snapshot, rather than compose the stack without it', async () => {
+    const close = vi.fn();
+    const answering = (b: ImageBitmap | null): StackSurface => ({
+      by: 'worker', run: { by: 'worker', ids: ['scene'] },
+      client: { snapshot: () => Promise.resolve(b) } as unknown as AnyRenderWorker,
+    });
+    const page = { by: 'page', run: { by: 'page', ids: ['a'] }, canvas: { width: 4, height: 4 }, lease: null } as unknown as StackSurface;
+    vi.stubGlobal('OffscreenCanvas', class {
+      constructor(public width: number, public height: number) {}
+      getContext() { return { drawImage: () => {} }; }
+      transferToImageBitmap() { return 'composed'; }
+    });
+    try {
+      const bitmap = { width: 4, height: 4, close } as unknown as ImageBitmap;
+      expect(await snapshotStack([answering(bitmap), answering(null), page], 4, 4)).toBeNull();
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(await snapshotStack([{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }, page], 4, 4)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('closes every bitmap a worker answered with, drawn or not', async () => {
     const close = vi.fn();
     const bitmap = (width: number) => ({ width, height: width, close }) as unknown as ImageBitmap;
@@ -106,10 +134,28 @@ describe('paintPageRun', () => {
       dims: { width: 1, height: 1, dpr: 1 }, cache: new Map(), groups: undefined, paints: () => false,
       retain: false, timed,
     } as unknown as StackFrame;
-    paintPageRun(renderer, { by: 'page', ids: ['a'] }, 0, frame, new Map());
+    paintPageRun(renderer, { by: 'page', ids: ['a'] }, 0, frame, { frames: new Map(), warnedGroups: new Set() });
     expect(timed).toHaveLength(1);
     expect(timed[0]!.spans.map((sp) => sp.id)).toEqual(['a']);
     expect(timed[0]!.render).toBe(stats);
     expect(render.mock.calls[0]![2]).toEqual({ spans: timed[0]!.spans });
+  });
+});
+
+describe('groupsFor', () => {
+  it('warns once per stack about a group naming a worker-painted layer, whatever another stack warned', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const groups = [{ id: 'fx', layers: ['scene'] }] as never;
+      const ids = new Set(['a']);
+      const first = new Set<string>();
+      groupsFor(groups, ids, () => false, first);
+      groupsFor(groups, ids, () => false, first);
+      expect(warn).toHaveBeenCalledTimes(1);
+      groupsFor(groups, ids, () => false, new Set());
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

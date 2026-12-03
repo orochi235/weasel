@@ -35,6 +35,25 @@ export interface ColorRampOptions {
   chroma?: ChromaCurve;
 }
 
+/** A run of colors from low to high, evenly spaced: what a scale or a heat map shades along. */
+export interface ColorRamp {
+  /** Any CSS colors, a `var()` included. */
+  colors: readonly string[];
+  /** The space neighbors blend in. Default `'oklch'`. */
+  space?: ColorInterpolationSpace;
+  /** Polar spaces only. Default `'shorter'`. */
+  hue?: HueInterpolation;
+}
+
+/** `ramp` as a CSS `linear-gradient` running low to high toward `to`, or `undefined` where it has no colors. The browser does the blending, so a `var()` color follows its theme. */
+export function colorRampCss(ramp: ColorRamp, to: 'right' | 'left' | 'top' | 'bottom' = 'right'): string | undefined {
+  const { colors, space = 'oklch', hue = 'shorter' } = ramp;
+  if (colors.length === 0) return undefined;
+  const polar = space === 'oklch' || space === 'hsl';
+  const stops = colors.length === 1 ? [colors[0]!, colors[0]!] : colors;
+  return `linear-gradient(in ${space}${polar && hue === 'longer' ? ' longer hue' : ''} to ${to}, ${stops.join(', ')})`;
+}
+
 const rgb = (hex: string): [number, number, number] => {
   const [r, g, b] = hexToRgba(hex);
   return [r, g, b];

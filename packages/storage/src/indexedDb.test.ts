@@ -122,3 +122,21 @@ describe('createIndexedDbAdapter — a request that fails', () => {
     await expect(adapter.set('a', 2)).rejects.toMatchObject({ name: 'ConstraintError' });
   });
 });
+
+describe('createIndexedDbAdapter — telling other tabs', () => {
+  it('sends the value it stored, not the caller\'s object as it is by the time the write commits', async () => {
+    const database = fresh();
+    const writer = createIndexedDbAdapter({ database });
+    const peer = createIndexedDbAdapter({ database });
+    const heard: unknown[] = [];
+    const stop = peer.subscribe!('', (changes) => heard.push(...changes));
+    const value = { n: 1 };
+    const written = writer.set('k', value);
+    value.n = 2;
+    await written;
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    expect(heard).toEqual([['k', { n: 1 }]]);
+    expect(await peer.get('k')).toEqual({ n: 1 });
+    stop();
+  });
+});

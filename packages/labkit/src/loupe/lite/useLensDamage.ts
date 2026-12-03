@@ -1,5 +1,5 @@
 import { useLatest } from '@weasel-js/react';
-import { layoutBoxOf } from '@weasel-js/routing';
+import { contentBoxOf } from '@weasel-js/routing';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import type { Box } from '../../surface/rect';
 import { useSurfaceOptional } from '../../surface/useSurfaceTile';
@@ -7,7 +7,7 @@ import type { LoupeLens } from './types';
 
 /** The lens's box in client px, at whatever scale `host`, whose own px it is in, is shown. */
 function clientBoxOf(host: HTMLElement, lens: LoupeLens): Box {
-  const at = layoutBoxOf(host);
+  const at = contentBoxOf(host);
   return {
     left: at.left + (lens.center.x - lens.width / 2) * at.scale.x,
     top: at.top + (lens.center.y - lens.height / 2) * at.scale.y,

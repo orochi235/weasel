@@ -112,6 +112,32 @@ describe('a voice that never played', () => {
     expect(byHandle.onDone).not.toHaveBeenCalled();
   });
 
+  it('reports `stopped` when stopped inside the lookahead before it is heard, by handle, key or stopAll', async () => {
+    const { ctx, engine, tick } = engineHarness();
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const byHandle = callbacks();
+    const byKey = callbacks();
+    const byAll = callbacks();
+    const voice = engine.play(sound, { ...byHandle, when: 50 });
+    engine.play(sound, { ...byKey, when: 50, cancelKey: 'k' });
+    tick();
+    await endOfTask();
+    voice.stop();
+    engine.cancelKey('k');
+    engine.play(sound, { ...byAll, when: 50 });
+    tick();
+    await endOfTask();
+    engine.stopAll();
+    // A stopped source's `onended` fires from the clock.
+    ctx._advance(200);
+    await endOfTask();
+    for (const cb of [byHandle, byKey, byAll]) {
+      expect(cb.onDrop.mock.calls).toEqual([['stopped']]);
+      expect(cb.onDone).not.toHaveBeenCalled();
+    }
+  });
+
   it('reports `unready` when its sound is not loaded in this engine', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const other = engineHarness();

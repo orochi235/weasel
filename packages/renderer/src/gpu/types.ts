@@ -238,9 +238,18 @@ export type GpuBufferUsage = 'static' | 'dynamic';
 
 /** A texture's pixels, whole: from a decoded image, or tightly packed bytes.
  *  `premultiply` says what the texture holds, premultiplied or straight texels,
- *  whichever the source holds; packed bytes are stored as they are. */
+ *  whichever the source holds; packed bytes are stored as they are.
+ *  `bitmapAlpha` says what an `ImageBitmap` source holds, the `premultiplyAlpha` it
+ *  was made with, when its maker knows. WebGL cannot learn it, so without it a
+ *  bitmap goes through a 2D canvas, which keeps premultiplied 8-bit texels: a
+ *  straight upload loses color where alpha is low. Told, WebGL uploads a bitmap
+ *  that already holds what the texture should exactly as held. */
 export type GpuTextureData =
-  | { readonly source: GpuImageSource; readonly premultiply: boolean }
+  | {
+    readonly source: GpuImageSource;
+    readonly premultiply: boolean;
+    readonly bitmapAlpha?: 'straight' | 'premultiplied';
+  }
   | { readonly width: number; readonly height: number; readonly data: ArrayBufferView | null };
 
 /** The backend. Everything it hands out is valid until the device's context
@@ -276,7 +285,8 @@ export interface GpuDevice {
   createTexture(format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData): GpuTexture;
   /** Replace the whole texture's pixels. */
   writeTexture(texture: GpuTexture, data: GpuTextureData): void;
-  /** Patch `width × height` texels at `x, y` from tightly packed bytes. */
+  /** Patch `width × height` texels at `x, y` from tightly packed bytes. Throws a `RangeError` for a patch past the
+   *  texture or bytes too few for it. */
   writeSubTexture(texture: GpuTexture, x: number, y: number, width: number, height: number, data: ArrayBufferView): void;
   generateMipmaps(texture: GpuTexture): void;
   setSampling(texture: GpuTexture, sampling: Partial<GpuSampling>): void;

@@ -130,6 +130,16 @@ describe('withGlobals', () => {
   });
 });
 
+describe('a global declared in a section', () => {
+  it('pins at the same path, under that heading inside Globals', () => {
+    const out = withGlobals(f.schema({}), { ...declarations, font: { ...declarations.font!, section: 'Fonts' } });
+    expect(out.defaults()).toEqual({ $globals: { mode: 'lab', font: 'lab' } });
+    const { children } = out.nodes.$globals as ConfigBranch;
+    expect((children.font as ConfigNode<string>).options.section).toEqual({ label: 'Fonts', layout: 'inline', pack: 'pairs' });
+    expect((children.mode as ConfigNode<string>).options.section).toBeUndefined();
+  });
+});
+
 describe('a global that follows the app', () => {
   const following: GlobalDeclarations = {
     ...declarations,

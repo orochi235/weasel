@@ -594,7 +594,8 @@
  ],
  "lines": 891,
  "spotTried": [
-  "D4"
+  "D4",
+  "D6"
  ],
  "spotFixes": [
   {
@@ -628,7 +629,15 @@
    "after": 11,
    "from": "9ec993ad8a7125ee35df688500fd48414ecd780a",
    "to": "c785d098509e3756ff0b8e776dc616ee963f5f39"
+  },
+  {
+   "id": "D6",
+   "run": 115,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "c785d098509e3756ff0b8e776dc616ee963f5f39",
+   "to": "17690fcaeaf2a642b6bd6b1cc85257d4f3de855f"
   }
  ],
- "reviewAt": "c785d098509e3756ff0b8e776dc616ee963f5f39"
+ "reviewAt": "17690fcaeaf2a642b6bd6b1cc85257d4f3de855f"
 }

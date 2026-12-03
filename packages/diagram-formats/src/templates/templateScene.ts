@@ -1,10 +1,11 @@
 /** A template as a new scene, or as one more page of one. */
 import {
-  addOnPages, addPage, layoutPages, nextPageId, pagesOf, type AddNodeSpec, type Page, type Scene,
+  addOnPages, addPage, layoutPages, nextPageId, pagesOf, setPages, type AddNodeSpec, type Page, type Scene,
 } from '@weasel-js/core';
 import { DIAGRAM_TYPE_DOC_KEY, diagramThemeOf, diagramTypeDocValue, type DiagramTheme } from '@weasel-js/diagram';
 import { documentSpecs, pageSpecs, type DocumentScene, type DocumentSpecsOptions } from '../toScene';
 import type { PageTemplate } from './catalog';
+import { contentPageOf } from '../fromScene';
 
 /** A new document of one page made from `template`, as {@link documentSpecs} draws it, with the diagram type the
  *  template names. */
@@ -35,12 +36,17 @@ export function addTemplatePage<TData, TLayer extends string, TPose>(
   const { index, size, theme, ...rest } = opts;
   const draw = { ...rest, theme: theme ?? diagramThemeOf(scene) };
   const doc = pagesOf(scene as never);
-  const pages = doc?.pages ?? [];
+  // A scene with content and no pages gets a page around that content first, so it stays off the template's page.
+  const held = doc === null && scene.roots.length > 0 ? contentPageOf(scene as never) : null;
+  const pages: readonly Page[] = doc?.pages ?? (held !== null ? [{ id: held.id, width: held.width, height: held.height }] : []);
+  // The held page's run starts where the content is, since placing content on pages does not move it.
+  const layout = held !== null ? { origin: { x: held.x, y: held.y } } : doc?.layout;
   const id = nextPageId(pages);
   const at = Math.max(0, Math.min(index ?? pages.length, pages.length));
-  const placeAt = (page: Page) => layoutPages([...pages.slice(0, at), page, ...pages.slice(at)], doc?.layout)[at]!;
+  const placeAt = (page: Page) => layoutPages([...pages.slice(0, at), page, ...pages.slice(at)], layout)[at]!;
   const { page, specs } = pageSpecs(template.page(id, size), placeAt, draw);
   scene.batch('Add page', () => {
+    if (held !== null) setPages(scene, { pages, layout });
     addPage(scene, page, { index: at });
     addOnPages(scene, specs as unknown as readonly AddNodeSpec<TData, TLayer, TPose>[]);
   });

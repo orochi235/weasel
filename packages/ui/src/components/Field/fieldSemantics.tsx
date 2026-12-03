@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useLayoutEffect, type ReactElement, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { describedBy } from '../Disabled/HoldReason';
 
 /**
@@ -14,8 +14,11 @@ export interface FieldSemantics {
   describedBy?: string;
   /** The field shows an error. */
   invalid?: boolean;
-  /** Told the id the control takes in place of `id`, or `undefined` when it gives it up, so the label can point at it. */
-  claim?: (id: string | undefined) => void;
+  /**
+   * Told the id the control's element carries in place of `id`, or `null` when the label should point at nothing,
+   * so the label can follow it. Returns the call that withdraws that claim.
+   */
+  claim?: (id: string | null) => () => void;
 }
 
 const FieldContext = createContext<FieldSemantics | null>(null);
@@ -63,7 +66,8 @@ export interface FieldControlAttrs {
 /**
  * The name, id and description a control's focusable element takes: the field's around it, merged with the
  * control's own. A control that names itself — an `aria-label`, an `aria-labelledby`, or a label it draws — keeps
- * that name and its own id, and the field's description and error still describe it.
+ * that name and its own id, and the field's description and error still describe it. The field's label points at
+ * whatever id the control carries, and at nothing when it carries none of the field's or draws a label of its own.
  *
  * ```tsx
  * function Knob(props: { 'aria-label'?: string }) {
@@ -74,25 +78,39 @@ export interface FieldControlAttrs {
  */
 export function useFieldControl(own: OwnFieldSemantics = {}): FieldControlAttrs {
   const field = useFieldSemantics();
-  const named = own.labeled || own['aria-label'] !== undefined || own['aria-labelledby'] !== undefined;
+  const named = own.labeled || !!own['aria-label'] || !!own['aria-labelledby'];
   const naming = named ? null : field;
   const attrs: FieldControlAttrs = {};
   const id = own.id ?? naming?.id;
   if (id !== undefined) attrs.id = id;
-  if (own['aria-label'] !== undefined) attrs['aria-label'] = own['aria-label'];
-  const labelledBy = own['aria-labelledby'] ?? naming?.labelId;
+  if (own['aria-label']) attrs['aria-label'] = own['aria-label'];
+  const labelledBy = own['aria-labelledby'] || naming?.labelId;
   if (labelledBy !== undefined) attrs['aria-labelledby'] = labelledBy;
   const described = describedBy(field?.describedBy, own['aria-describedby']);
   if (described !== undefined) attrs['aria-describedby'] = described;
   if (field?.invalid) attrs['aria-invalid'] = true;
-  const claim = naming?.claim;
-  const claimed = own.id !== undefined && own.id !== naming?.id ? own.id : undefined;
+  const claim = field?.claim;
+  const target = own.labeled ? null : (id ?? null);
+  const claimed = target === field?.id ? undefined : target;
   useLayoutEffect(() => {
     if (claim === undefined || claimed === undefined) return undefined;
-    claim(claimed);
-    return () => claim(undefined);
+    return claim(claimed);
   }, [claim, claimed]);
   return attrs;
+}
+
+/**
+ * The id a field's label points at, and the `claim` its control moves it with: the latest claim still standing, or
+ * `fallback` while there is none.
+ */
+export function useLabelTarget(fallback: string): [string | null, (id: string | null) => () => void] {
+  const [claims, setClaims] = useState<ReadonlyArray<{ id: string | null }>>([]);
+  const claim = useCallback((id: string | null) => {
+    const entry = { id };
+    setClaims((c) => [...c, entry]);
+    return () => setClaims((c) => c.filter((e) => e !== entry));
+  }, []);
+  return [claims.length > 0 ? claims[claims.length - 1]!.id : fallback, claim];
 }
 
 /** The ids a field draws its parts with: the control's, and its label's, description's and error's where it has them. */
@@ -129,7 +147,9 @@ export function useFieldIds({
   };
 }
 
-/** Whether a slot (a label, an output, a description, an error) has anything to show: React draws nothing for `true`, as for `false`. */
+/** Whether a slot (a label, an output, a description, an error) has anything to show: React draws nothing for `true`,
+ *  as for `false`, nor for an array of nothing. */
 export function shows(slot: ReactNode): boolean {
+  if (Array.isArray(slot)) return slot.some(shows);
   return slot != null && typeof slot !== 'boolean' && slot !== '';
 }

@@ -10,8 +10,8 @@ const any = (a: readonly number[]): boolean => a.some((x) => x !== 0);
 /** The spring's constants, refused where blits' closed forms cannot solve them. */
 export function constantsFor(o: Parameters<typeof resolveSpringConstants>[0], kind: AnimationKind, toward: boolean) {
   const c = resolveSpringConstants(o);
-  if (!(c.damping > 0) || !(c.mass > 0) || (toward && !(c.stiffness > 0))) {
-    throw new Error(`${kind}: an animation on a target needs positive damping and mass, and stiffness to reach \`to\``);
+  if (!(c.damping > 0) || !(c.mass > 0) || (toward && !(c.stiffness > 0)) || !Number.isFinite(c.mass + c.damping + c.stiffness)) {
+    throw new Error(`${kind}: an animation on a target needs positive damping and mass, and stiffness to reach \`to\`, each finite`);
   }
   return c;
 }

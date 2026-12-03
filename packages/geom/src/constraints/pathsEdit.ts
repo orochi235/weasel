@@ -10,7 +10,7 @@ import { unsatisfiedConstraints } from './check';
 import {
   anchorsBefore, pathAnchorPoints, remapConstraints, segmentBetween, withAnchorPoints,
 } from './pathConstraints';
-import type { ConstraintPoint, HandleRef } from './points';
+import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
 import { solveConstraints } from './solve';
 import { constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
 
@@ -61,7 +61,10 @@ export interface PathLink {
 
 /** What {@link constrainPathsEdit} answers. */
 export interface ConstrainedPathsEdit {
-  /** Each item, in order: its path with the constraints holding, and its own constraints renumbered for it. */
+  /**
+   * Each item, in order: its path with the constraints holding, and its own constraints renumbered for it.
+   * One naming an anchor its path never had comes back unchanged and in `unsatisfied`.
+   */
   items: { path: PolygonPath; constraints: PathConstraint[]; unsatisfied: number[] }[];
   /** Each link renumbered over its paths' anchors after the edit; null when the edit removed an anchor it names. */
   links: { constraint: PathConstraint | null; satisfied: boolean }[];
@@ -71,16 +74,20 @@ export interface ConstrainedPathsEdit {
 
 /** The handles of `now` turned or stretched from where their anchors' `reference` had them. */
 function handlesMoved(now: readonly ConstraintPoint[], reference: readonly (ConstraintPoint | undefined)[]): HandleRef[] {
-  const offset = (p: ConstraintPoint, h: { x: number; y: number } | undefined) => h && { x: h.x - p.x, y: h.y - p.y };
-  // Translating an anchor moves its handles by the same amount, which can round their offsets.
-  const near = (a?: { x: number; y: number }, b?: { x: number; y: number }) =>
-    a === b || (!!a && !!b && Math.abs(a.x - b.x) <= 1e-9 * (1 + Math.abs(a.x)) && Math.abs(a.y - b.y) <= 1e-9 * (1 + Math.abs(a.y)));
+  // Translating an anchor moves its handles by the same amount, but a path stores each coordinate as a
+  // float32, which rounds the anchor and the handle apart by up to an ulp of either.
+  const near = (p: ConstraintPoint, h: ConstraintPoint['inHandle'], r: ConstraintPoint, g: ConstraintPoint['inHandle']) => {
+    if (!h || !g) return h === g;
+    const close = (a: number, b: number, c: number, d: number) =>
+      Math.abs((b - a) - (d - c)) <= FLOAT32_EPSILON * (Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d)) + 1e-12;
+    return close(p.x, h.x, r.x, g.x) && close(p.y, h.y, r.y, g.y);
+  };
   return now.flatMap((p, anchor) => {
     const r = reference[anchor];
     if (!r) return [];
     const sides: HandleRef[] = [];
-    if (!near(offset(p, p.inHandle), offset(r, r.inHandle))) sides.push({ anchor, side: 'in' });
-    if (!near(offset(p, p.outHandle), offset(r, r.outHandle))) sides.push({ anchor, side: 'out' });
+    if (!near(p, p.inHandle, r, r.inHandle)) sides.push({ anchor, side: 'in' });
+    if (!near(p, p.outHandle, r, r.outHandle)) sides.push({ anchor, side: 'out' });
     return sides;
   });
 }
@@ -130,10 +137,12 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   // Every constraint numbered over all the anchors before the edit, the items' own first.
   const all: PathConstraint[] = [];
   const angles: (number | undefined)[] = [];
-  // One naming an anchor its own path lacks names no anchor at all, rather than another path's.
+  // One naming an anchor its own path lacks stays out of the solve, and comes back as it was, failing.
+  const misfit = new Map<number, { item: number; c: PathConstraint }>();
   items.forEach((it, i) => it.constraints.forEach((c) => {
-    all.push((constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a))
-      || { kind: 'fixed', anchor: -1 });
+    const mapped = constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a);
+    if (!mapped) misfit.set(all.length, { item: i, c });
+    all.push(mapped || { kind: 'fixed', anchor: -1 });
     angles.push(it.axisAngle);
   }));
   const ownCount = all.length;
@@ -145,7 +154,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
 
   const wasAll = was.flat();
   const nowAll = now.flat();
-  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles }));
+  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true }));
   // An `onPath` whose segment the edit split or broke has no segment left to hold its anchor on;
   // one whose subpath the edit turned round reads its segment the way the path now runs it.
   const remapped = remapConstraints(all, wasAnchor);
@@ -163,7 +172,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const reference = wasAnchor.map((old) => (old === undefined ? undefined : wasAll[old]));
   // A path the edit left alone gives way only when the edited ones cannot, but an anchor held
   // on a segment still follows the segment.
-  const sliding = new Set(kept.flatMap((c) => (c.kind === 'onPath' ? [c.anchor] : [])));
+  const sliding = new Set(kept.flatMap((c, i) => (c.kind === 'onPath' && !skip.includes(i) ? [c.anchor] : [])));
   const still = (i: number) => {
     const { item } = itemOf(i, nowStart);
     const it = items[item];
@@ -184,8 +193,18 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     unsatisfied: [],
   }));
   const outLinks: ConstrainedPathsEdit['links'] = links.map(() => ({ constraint: null, satisfied: false }));
-  kept.forEach((c, k) => {
-    const old = from[k];
+  const keptAt = new Map(from.map((old, k) => [old, k]));
+  all.forEach((_, old) => {
+    const bad = misfit.get(old);
+    if (bad) {
+      const out = outItems[bad.item];
+      out.unsatisfied.push(out.constraints.length);
+      out.constraints.push(bad.c);
+      return;
+    }
+    const k = keptAt.get(old);
+    if (k === undefined) return;
+    const c = kept[k];
     if (old < ownCount) {
       const { item } = itemOf(constraintFirstAnchor(all[old]), wasStart);
       const out = outItems[item];

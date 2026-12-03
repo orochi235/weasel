@@ -50,4 +50,12 @@ describe('prefLeavesHolding', () => {
     const read = prefShownReader({ name: '', children: { u } }, (path) => prefValueAt(values, path));
     expect(read('u.x.y')).toBe(true);
   });
+
+  it('lets a root-path condition read a list entry field through its encoding', () => {
+    const italic = { ...toggle, encoding: { read: (v: unknown) => v === 'italic', write: (on: boolean) => (on ? 'italic' : 'normal') } } as PrefLeaf;
+    const styles = { kind: 'list', name: 'S', description: '', default: [], item: object({ italic }) } as unknown as PrefLeaf;
+    const values = { styles: [{ italic: 'italic' }] };
+    const read = prefShownReader({ name: '', children: { styles } }, (path) => prefValueAt(values, path));
+    expect(read('styles.0.italic')).toBe(true);
+  });
 });

@@ -28,6 +28,127 @@
    "minutes": 0.19288333333333332,
    "at": "2026-11-26T05:07:50.376Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.3169204,
+   "minutes": 2.7088833333333335,
+   "at": "2026-11-28T17:15:26.970Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.085816,
+   "minutes": 2.5543333333333336,
+   "at": "2026-11-28T17:18:00.513Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9301805999999999,
+   "minutes": 2.703866666666667,
+   "at": "2026-11-28T17:20:42.973Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7835144,
+   "minutes": 2.308333333333333,
+   "at": "2026-11-28T17:23:01.672Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.9931676,
+   "minutes": 2.1296833333333334,
+   "at": "2026-11-28T18:03:44.327Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.7645704,
+   "minutes": 2.444833333333333,
+   "at": "2026-11-28T18:06:11.146Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.7771931999999999,
+   "minutes": 2.4349333333333334,
+   "at": "2026-11-28T18:08:37.500Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.6766994000000001,
+   "minutes": 1.9121,
+   "at": "2026-11-28T18:10:32.401Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.784946,
+   "minutes": 1.9923,
+   "at": "2026-11-28T18:12:32.133Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.0910111999999998,
+   "minutes": 2.4133500000000003,
+   "at": "2026-12-01T16:50:29.685Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.7938689999999999,
+   "minutes": 2.3083,
+   "at": "2026-12-01T16:52:48.606Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -59,14 +180,272 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    7,
+    9,
+    11
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3,
+     7,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/icons/src/registry.ts",
+    "packages/icons/src/names.ts"
+   ],
+   "size": "line"
+  },
+  {
+   "id": "D3",
+   "claim": "Swapping a variant's loader while it is loading or after it has loaded keeps the old loader's tables, and the new loader never runs",
+   "where": "packages/icons/src/variants.ts:44 (provide), packages/icons/src/variants.ts:56 (load)",
+   "severity": "low",
+   "scenario": "`<IconRegistryProvider variants={{ all: locale === 'a' ? loadA : loadB }}>`. `all` loads with `loadA` (state `loaded`), then the prop switches to `loadB`. `provide` replaces the loader but only resets a `failed` state to `idle`, so the state stays `loaded`, `load` returns at once, and `loadA`'s tables stay registered forever. The same happens if `loadA` is still in flight when `loadB` arrives and then succeeds: `current()` is still true, so `loadA`'s tables go in and the state becomes `loaded`. The provider's prop doc says \"A new value replaces the last\"; only a variant the new value drops is released, a variant whose loader changed is not reloaded.",
+   "fix": [
+    "packages/icons/src/variants.ts",
+    "packages/icons/src/react/IconRegistryProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "loader replacement only consulted in the `failed` state",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "isGlyph accepts a glyph whose tags are not strings",
+   "where": "packages/icons/src/registry.ts:53 (isGlyph)",
+   "severity": "low",
+   "scenario": "a JSON table with `\"tags\": [1, null]` passes `assertGlyph` (only `Array.isArray(g.tags)` is checked) though `IconGlyph.tags` is `readonly string[]`; a catalog search calling `tag.toLowerCase()` then throws on that entry. The check names \"an array of tags\" as the contract but does not hold its element type.",
+   "fix": [
+    "packages/icons/src/registry.ts"
+   ],
+   "size": "line",
+   "cause": "element type of `tags` unchecked",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "When IconRegistryScope switches from joining a parent to owning its own registry, it renders one pass with an empty registry",
+   "where": "packages/icons/src/react/IconRegistryProvider.tsx:56 (IconRegistryScope / useOwnedRegistry)",
+   "severity": "low",
+   "scenario": "a `WeaselProvider` inside another provider first renders with `icons={undefined}` (joins the parent), then gets `icons={tables}`. `own` turns true and the context switches to the owned registry at once, but that registry was seeded empty at mount and its tables arrive only in the effect, so every `useIconGlyph` below reads `undefined` for one committed render: glyphs that were drawn from the parent blank out, then reappear. The seed-in-render path that avoids this on first mount is not taken on the switch.",
+   "fix": [
+    "packages/icons/src/react/IconRegistryProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "tables registered only in an effect after the context switch",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "IconEntry.owner reports an override's source instead of the namespace's owner, so entries() and owner() disagree",
+   "where": "packages/icons/src/registry.ts:121 (createIconRegistry → entries)",
+   "severity": "low",
+   "scenario": "register the `shape` table (owner `@weasel-js/icons`), then `registry.override(icon('triangle'), glyph)`. `registry.owner('shape')` answers `@weasel-js/icons`, but the `shape:triangle` entry from `entries()` has `owner: 'override'` (or whatever `source` the override passed). The entry already carries `overridden: true` to flag the override, so `owner` reading as the override's source answers \"who owns this icon\" a second, different way; a gallery grouping entries by owner files every overridden glyph under a fake owner `override`. An override-only ref (no table) also reports `overridden: true` though the field's doc says \"over a table's glyph\".",
+   "fix": [
+    "packages/icons/src/registry.ts"
+   ],
+   "size": "line",
+   "cause": "owner taken from the live registrant's source",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "qualify and splitIconRef/toIconRef disagree on what counts as a qualified icon name",
+   "where": "packages/icons/src/names.ts:11 (qualify)",
+   "severity": "low",
+   "scenario": "`scopedIcon('shape')` called from untyped code (JS, a cast, a name built at run time) with `'a b'` or `':x'`: `qualify` treats any name holding a colon as already qualified and qualifies one holding whitespace, returning `'shape:a b'` or `':x'` as an `IconRef`, which `QUALIFIED` rejects, so `toIconRef`/`toIconSpec` read the same string as no icon and `splitIconRef` returns `undefined`. Two answers to \"is this a qualified ref\" in one file; `qualify` should test with `QUALIFIED` (or the bare-name half of it). The type of `scopedIcon` keeps typed callers out, so only untyped input reaches it.",
+   "fix": [
+    "packages/icons/src/names.ts"
+   ],
+   "size": "line",
+   "cause": "two predicates for one decision",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "claude": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "markLayers' cut layer is not a filled silhouette for a mark part with an explicit fill=\"none\"",
+   "where": "packages/icons/src/mark.ts:46 (markLayers)",
+   "severity": "low",
+   "scenario": "a mark glyph (third-party table, or a future `ui:mark*`) draws an outline with `<circle ... fill=\"none\"/>`. The cut group sets `fill=\"currentColor\"`, but the attribute on the element wins, so the cut is only the stroked ring. The subject then shows through the mark's interior instead of being cleared, unlike the same circle written without `fill` (as `ui:markSearch` does). The silhouette rewrite handles `stroke=\"none\"` and `fill-rule=\"evenodd\"` but not `fill=\"none\"`. No shipped mark hits this today.",
+   "size": "line",
+   "cause": "silhouette rewrite misses fill=\"none\"",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "entries() reports overridden: true for an override that has no table glyph under it",
+   "where": "packages/icons/src/registry.ts:124 (createIconRegistry → entries)",
+   "severity": "low",
+   "scenario": "`r.override(ref('app:x'), g)` with no table registering `app:x` produces an entry with `overridden: true`. `IconEntry.overridden` is documented as \"Registered with `override`, over a table's glyph\", and here there is no table glyph. Expected: true only when a table registrant sits in `shadowed`, or the doc changed to \"registered with override\".",
+   "size": "line",
+   "cause": "checks rank, not a shadowed table",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "claude": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "markLayers' cut layer adds a second stroke-width to a mark part that already has one alongside stroke=\"none\"",
+   "where": "packages/icons/src/mark.ts:47 (markLayers)",
+   "severity": "low",
+   "scenario": "a mark body part like `<path stroke-width=\"1\" stroke=\"none\" fill=\"currentColor\" …/>` (the shape eight glyphs in `packages/core/src/icons.table.json` and `packages/editing/src/icons.table.json` already have) is used as `IconComposite.mark`, whose type admits any `IconRef`. The `replaceAll('stroke=\"none\"', 'stroke-width=\"…\"')` produces an element with two `stroke-width` attributes. Parsed as HTML/innerHTML, the first one wins, so the band shrinks to the part's own width when that attribute comes first. Parsed as XML (DOMParser, an SVG data URL, an `<img>`), a duplicate attribute is a fatal parse error and the whole cut layer fails to render. The cut should carry exactly one band-width `stroke-width`.",
+   "fix": [
+    "packages/icons/src/mark.ts"
+   ],
+   "size": "line",
+   "cause": "string replace adds an attribute without removing the existing one",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A failed variant load retries itself whenever the provider re-rendered during the load, which inline variants objects make routine",
+   "where": "packages/icons/src/variants.ts:73 (createVariants → load), with packages/icons/src/react/useIconVariant.ts:18–22",
+   "severity": "low",
+   "scenario": "`<IconRegistryProvider variants={{ all: () => import('virtual:weasel-icons/all') }}>` written inline, as the prop's own doc shows, under a parent that re-renders while the import is in flight (any state change above it). Each render's effect calls `provideVariants(..., { replace: true })` with a fresh loader, so `loaders.get(name) !== loader` when the run settles. A failed import (offline, 404 chunk) is then set to `'idle'` instead of `'failed'`. `useIconVariant`'s effect depends on `idle`, sees it go false → true, and calls `loadVariant` again at once. If the parent keeps re-rendering during each attempt, the failing import is retried with no limit and the state goes loading → idle → loading and never reaches `failed`. The hook's comment says a failure is retried by the next mount, not by a render loop. Expected: a loader that only changed identity, not what it loads, should not count as \"a new loader to try\". Settle on `'failed'` unless the replacement was provided after the failure, or have the provider compare the variant names and not the function identities.",
+   "fix": [
+    "packages/icons/src/variants.ts",
+    "packages/icons/src/react/IconRegistryProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "loader identity treated as a new loader",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "override accepts an unqualified ref that add would refuse, so the override is listed but never resolves",
+   "where": "packages/icons/src/registry.ts:122 (createIconRegistry → override)",
+   "severity": "low",
+   "scenario": "a caller reads an override's ref from runtime data and casts it (`r.override('plus' as IconRef, g)`, or `'ui:pl us'`). `override` checks only the glyph, so it pushes under the raw key. `entries()` then lists an `IconEntry` whose `ref` is `'plus'`, which a picker shows and saves, and `toIconRef`/`toIconSpec` drop it on load. `get('ui:plus')` never sees it. `add` refuses exactly this case (\"A ref a saved value cannot read back would be listed and picked, then lost on load\"), so the registry decides ref validity two different ways. It should throw a `TypeError` the way `add` does when `toIconRef(ref) === undefined`.",
+   "fix": [
+    "packages/icons/src/registry.ts"
+   ],
+   "size": "line",
+   "cause": "ref validation only on the table path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "claude": [
+     11,
+     12
     ]
    }
   }
  ],
- "lines": 713
+ "lines": 713,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "504b66bbdd41a191e146a34b7f705d78be8b6074"
+  }
+ ],
+ "reviewAt": "504b66bbdd41a191e146a34b7f705d78be8b6074"
 }

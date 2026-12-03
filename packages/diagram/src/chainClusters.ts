@@ -176,6 +176,19 @@ export function levelGaps(
 }
 
 /**
+ * The gap after each rank but the last, `rankGap` widened for cluster boxes as {@link bandGaps}
+ * widens them, each node centered in its rank's band, as layered and tree layouts place them.
+ */
+export function rankedGaps(graph: Graph, rows: readonly (readonly GraphNode[])[], axes: LayoutAxes, rankGap: number): number[] {
+  const depth = rows.map((row) => maxOf(row, (n) => extent(n.bounds, axes.rank)));
+  const from: number[] = [0];
+  for (let k = 1; k < rows.length; k++) from[k] = from[k - 1]! + depth[k - 1]!;
+  const start = new Map<string, number>();
+  rows.forEach((row, k) => row.forEach((n) => start.set(n.id, from[k]! + (depth[k]! - extent(n.bounds, axes.rank)) / 2)));
+  return bandGaps(graph, rows, axes, rows.slice(1).map(() => rankGap), (id) => start.get(id));
+}
+
+/**
  * `gaps`, the gap after each band of nodes but the last, widened by the
  * insets of the clusters that end at the band before it or start at the one
  * after, the way `rankGaps` widens a layered layout's ranks. Then, where the

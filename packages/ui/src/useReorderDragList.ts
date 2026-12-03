@@ -34,7 +34,9 @@ export interface UseReorderDragListOptions {
   threshold?: number;
   /** Selector matching the container's children that are rows, for a list
    *  that interleaves other elements (a table's detail rows). Default: every
-   *  child is a row. */
+   *  child is a row. A child it matches is a row even when marked
+   *  {@link REORDER_SKIP}, such as an `ItemList`'s cut taken as a drop slot of
+   *  its own. */
   rowSelector?: string;
   /** Selector matching the container's children that only wrap rows (a run of
    *  rows in a group of its own), so each one's children are rows of this
@@ -140,14 +142,16 @@ function screenLine(across: boolean): ReorderLine {
   };
 }
 
-/** Marks a child of a reorderable list's container that is not one of its rows, such as an overlay drawn among them. */
+/** Marks a child of a reorderable list's container that is not one of its rows, such as an overlay drawn among them,
+ *  unless the list's `rowSelector` names it. */
 export const REORDER_SKIP = 'data-reorder-skip';
 
 function rowElements(
   container: HTMLElement,
   { rowSelector, groupSelector }: Pick<UseReorderDragListOptions, 'rowSelector' | 'groupSelector'>,
 ): HTMLElement[] {
-  const children = Array.from(container.children).filter((el) => !el.hasAttribute(REORDER_SKIP));
+  const children = Array.from(container.children)
+    .filter((el) => !el.hasAttribute(REORDER_SKIP) || (rowSelector !== undefined && el.matches(rowSelector)));
   const rows = groupSelector
     ? children.flatMap((el) => (el.matches(groupSelector) ? Array.from(el.children) : [el]))
     : children;

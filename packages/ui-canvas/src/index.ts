@@ -4,6 +4,7 @@
 export * from './components/inspector/AnchorFields';
 export * from './components/inspector/CharacterOptions';
 export * from './components/inspector/SelectionPanel';
+export * from './components/LastOperationPanel';
 export * from './components/PlotDataPanel';
 export * from './components/Rulers';
 export * from './components/SceneGradientHandles';

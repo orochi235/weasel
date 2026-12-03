@@ -78,7 +78,7 @@ describe('holdPosition', () => {
       a.clock.sync(now);
       for (const dt of frames) a.clock.sync((now += dt));
       if (seek !== undefined) a.clock.seek(seek, 'end');
-      const at = clockPosition(a.clock, s.duration, s.origin);
+      const at = clockPosition(a.clock, s.duration, s.origin, s.loop);
       const b = createClock(s);
       const hold = holdPosition(b, at);
       const { rate: _ra, ...ra } = reading(a.clock);

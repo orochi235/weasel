@@ -33,13 +33,14 @@ type Lookup =
 
 export class GlProgram implements GpuProgram {
   readonly kind = 'program' as const;
-  readonly handle: WebGLProgram;
+  /** `null` for a program made on a lost context, which draws nothing. */
+  readonly handle: WebGLProgram | null;
   readonly writesIds: boolean;
   private readonly uniforms = new Map<string, WebGLUniformLocation>();
   private readonly arrays = new Map<string, GlArray>();
   private readonly attributes = new Map<string, number>();
-  /** Each sampler's unit, by name, and an array's first. */
-  private readonly samplerUnits = new Map<string, number>();
+  /** Each sampler's unit, by name, and an array's first, with how many units it takes. */
+  private readonly samplerUnits = new Map<string, { readonly base: number; readonly size: number }>();
   /** What each unit this program samples holds, by unit. */
   readonly textures: (GpuTexture | null)[] = [];
   /** The stages, held until the link is known to have succeeded, for their logs if it did not. */
@@ -58,12 +59,18 @@ export class GlProgram implements GpuProgram {
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     const vs = this.compile(gl.VERTEX_SHADER, vertSrc);
-    const fs = this.compile(gl.FRAGMENT_SHADER, fragSrc);
-    const program = gl.createProgram();
+    const fs = vs && this.compile(gl.FRAGMENT_SHADER, fragSrc);
+    const program = fs && gl.createProgram();
+    this.writesIds = rewritten !== null;
     if (!program) {
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      throw new Error('createProgram returned null');
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      if (!gl.isContextLost()) throw new Error(`${fs ? 'createProgram' : 'createShader'} returned null`);
+      // As `settle` does for a context lost mid-link: the program draws nothing, and a restore builds a new one.
+      this.handle = null;
+      this.stages = null;
+      this.pending = null;
+      return;
     }
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
@@ -72,7 +79,6 @@ export class GlProgram implements GpuProgram {
     gl.linkProgram(program);
     this.handle = program;
     this.stages = [vs, fs];
-    this.writesIds = rewritten !== null;
     if (rewritten) this.lookupUniforms([ID_UNIFORM]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.
     if (host.completionStatus === null) this.settle();
@@ -91,22 +97,23 @@ export class GlProgram implements GpuProgram {
     gl.deleteProgram(this.handle);
   }
 
-  private compile(type: number, source: string): WebGLShader {
+  private compile(type: number, source: string): WebGLShader | null {
     const gl = this.host.gl;
     const shader = gl.createShader(type);
-    if (!shader) throw new Error('createShader returned null');
+    if (!shader) return null;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     return shader;
   }
 
-  /** Whether the program has finished compiling and linking, asked without waiting for it. */
+  /** Whether the program has finished compiling and linking, asked without waiting for it. A failed one has
+   *  finished too: it answers `true`, as WebGPU's does, and throws its `ShaderCompileError` from its first use. */
   ready(): boolean {
     if (this.pending === null) return true;
     const status = this.host.completionStatus;
-    // A lost context, or a restored one the extension is not enabled on again, answers null: `settle` knows both.
-    if (status !== null && this.host.gl.getProgramParameter(this.handle, status) === false) return false;
-    this.settle();
+    // A lost context answers null, which `finish` knows.
+    if (status !== null && this.host.gl.getProgramParameter(this.handle!, status) === false) return false;
+    this.finish();
     return true;
   }
 
@@ -115,28 +122,33 @@ export class GlProgram implements GpuProgram {
    * Every read of a location comes through here, so a program used before it is ready waits for it then.
    */
   settle(): void {
+    if (this.pending !== null) this.finish();
     if (this.failure) throw this.failure;
-    if (this.pending === null) return;
+  }
+
+  /** Wait for the link, record a failure, and run the lookups asked for meanwhile. */
+  private finish(): void {
     const gl = this.host.gl;
     const [vs, fs] = this.stages!;
     this.stages = null;
-    const lookups = this.pending;
+    const lookups = this.pending!;
     this.pending = null;
     const failed = ([[vs, 'vertex'], [fs, 'fragment']] as const).find(([sh]) => !gl.getShaderParameter(sh, gl.COMPILE_STATUS));
-    if (failed || !gl.getProgramParameter(this.handle, gl.LINK_STATUS)) {
+    if (failed || !gl.getProgramParameter(this.handle!, gl.LINK_STATUS)) {
       // A lost context answers every status as failed; the program draws nothing, and a restore builds a new one.
       if (gl.isContextLost()) return;
       this.failure = failed
         ? new ShaderCompileError(failed[1], gl.getShaderInfoLog(failed[0]) ?? '')
-        : new ShaderCompileError('link', gl.getProgramInfoLog(this.handle) ?? '');
+        : new ShaderCompileError('link', gl.getProgramInfoLog(this.handle!) ?? '');
       gl.deleteShader(vs);
       gl.deleteShader(fs);
       gl.deleteProgram(this.handle);
-      throw this.failure;
+      return;
     }
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);
     gl.deleteShader(fs);
+    this.assignSamplerUnits();
     for (const lookup of lookups) {
       if (lookup.kind === 'uniforms') this.lookupUniforms(lookup.names);
       else if (lookup.kind === 'arrays') this.lookupUniformArrays(lookup.decls);
@@ -146,6 +158,7 @@ export class GlProgram implements GpuProgram {
 
   lookupUniforms(names: readonly string[]): void {
     if (this.pending) { this.pending.push({ kind: 'uniforms', names }); return; }
+    if (!this.handle) return;
     for (const name of names) {
       const loc = this.host.gl.getUniformLocation(this.handle, name);
       if (loc !== null) this.uniforms.set(name, loc);
@@ -156,6 +169,7 @@ export class GlProgram implements GpuProgram {
    *  driver optimized away has no location and is left out. */
   lookupUniformArrays(decls: ReadonlyMap<string, { type: string; size: number }>): void {
     if (this.pending) { this.pending.push({ kind: 'arrays', decls }); return; }
+    if (!this.handle) return;
     for (const [name, { type, size }] of decls) {
       const base = `${name}[0]`;
       const location = this.uniforms.get(base) ?? this.host.gl.getUniformLocation(this.handle, base);
@@ -167,6 +181,7 @@ export class GlProgram implements GpuProgram {
     const unbound = names.filter((name) => !this.attributes.has(name));
     if (unbound.length === 0) return;
     if (this.pending) { this.pending.push({ kind: 'attributes', names: unbound }); return; }
+    if (!this.handle) return;
     for (const name of unbound) {
       const loc = this.host.gl.getAttribLocation(this.handle, name);
       if (loc >= 0) this.attributes.set(name, loc);
@@ -227,31 +242,53 @@ export class GlProgram implements GpuProgram {
     if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, count);
   }
 
-  /** Units are handed out in the order samplers are first set, an array's as
-   *  one block, and each sampler uniform is written once, when its unit is. */
+  /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
+   *  samples the unset texel, as on WebGPU, rather than whatever unit 0 holds. A context that reports none
+   *  (a stub) has a unit handed out when a sampler is first set. */
+  private assignSamplerUnits(): void {
+    const gl = this.host.gl;
+    const handle = this.handle!;
+    const count: unknown = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
+    if (typeof count !== 'number') return;
+    const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
+    for (let i = 0; i < count; i++) {
+      const info = gl.getActiveUniform(handle, i);
+      if (!info || !types.includes(info.type)) continue;
+      const loc = gl.getUniformLocation(handle, info.name);
+      if (loc !== null) this.assignSamplerUnit(info.name.replace(/\[0\]$/, ''), loc, info.size);
+    }
+  }
+
+  private assignSamplerUnit(name: string, loc: WebGLUniformLocation, size: number): { base: number; size: number } {
+    const unit = { base: this.textures.length, size };
+    for (let i = 0; i < size; i++) this.textures.push(null);
+    this.samplerUnits.set(name, unit);
+    this.host.use(this);
+    const gl = this.host.gl;
+    if (size === 1) gl.uniform1i(loc, unit.base);
+    else gl.uniform1iv(loc, Int32Array.from({ length: size }, (_, i) => unit.base + i));
+    return unit;
+  }
+
+  /** Each sampler uniform is written once, when its unit is given. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
     this.settle();
-    let base = this.samplerUnits.get(name);
-    const size = this.arrays.get(name)?.size ?? 1;
-    if (base === undefined) {
+    let unit = this.samplerUnits.get(name);
+    if (unit === undefined) {
       const loc = this.at(name);
       if (loc === undefined) return;
+      const size = this.arrays.get(name)?.size ?? 1;
       checkSamplerIndex(name, index, size);
-      base = this.textures.length;
-      for (let i = 0; i < size; i++) this.textures.push(null);
-      this.samplerUnits.set(name, base);
-      const gl = this.host.gl;
-      if (size === 1) gl.uniform1i(loc, base);
-      else gl.uniform1iv(loc, Int32Array.from({ length: size }, (_, i) => base! + i));
+      unit = this.assignSamplerUnit(name, loc, size);
     } else {
-      checkSamplerIndex(name, index, size);
+      checkSamplerIndex(name, index, unit.size);
     }
-    this.textures[base + index] = texture;
+    this.textures[unit.base + index] = texture;
   }
 }
 
 /** The GL program behind `program`, for a test matching recorded calls. */
-export function glProgramHandle(program: GpuProgram): WebGLProgram {
+export function glProgramHandle(program: GpuProgram): WebGLProgram | null {
   return (program as GlProgram).handle;
 }
 

@@ -82,9 +82,13 @@ function parseComparator(token: string): Comparator[] | null {
   const p = PARTIAL_RE.exec(m[2]!);
   if (!p) return null;
   const nums: number[] = [];
+  let wild = false;
   for (const part of [p[1], p[2], p[3]]) {
-    if (part === undefined || /^[xX*]$/.test(part)) break;
-    nums.push(Number(part));
+    if (part === undefined) break;
+    // npm refuses a number after a wildcard (`1.x.7`), as it does a prerelease on a partial.
+    if (/^[xX*]$/.test(part)) wild = true;
+    else if (wild) return null;
+    else nums.push(Number(part));
   }
   const pre = preOf(p[4]);
   if (pre.length > 0 && nums.length < 3) return null;

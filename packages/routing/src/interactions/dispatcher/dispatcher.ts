@@ -38,10 +38,11 @@ import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
 import type { Refusal } from '../actions/refusal';
 
-import type { Dispatcher, DispatcherContext } from './dispatcherApi';
+import type { CancelAllOptions, Dispatcher, DispatcherContext } from './dispatcherApi';
+import { isUiGestureId } from './gestureIds';
 
 export type {
-  Dispatcher, DispatcherContext, KeyReach, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate, UiOngoingControl,
+  CancelAllOptions, Dispatcher, DispatcherContext, KeyReach, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate, UiOngoingControl,
 } from './dispatcherApi';
 export { createDispatchTrace, createTraceRing } from './dispatchTrace';
 export type { DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing } from './dispatchTrace';
@@ -136,9 +137,9 @@ export function createDispatcher(opts?: {
     return fired ? 'handled' : 'unhandled';
   }
 
-  function cancelAll(reason: 'commit' | 'cancel'): void {
-    uiOngoing.clear();
-    endAllGestures(run, reason);
+  function cancelAll(reason: 'commit' | 'cancel', opts?: CancelAllOptions): void {
+    if (!opts?.keepUi) uiOngoing.clear();
+    endAllGestures(run, reason, opts?.keepUi ? isUiGestureId : undefined);
   }
 
   // Wrap handleInput + cancelAll to notify once per invocation that found or
@@ -154,10 +155,10 @@ export function createDispatcher(opts?: {
       if (before > 0 || inFlight.handles.size > 0) notify();
     }
   };
-  const cancelAllWithNotify: typeof cancelAll = (reason) => {
+  const cancelAllWithNotify: typeof cancelAll = (reason, opts) => {
     const before = inFlight.handles.size;
     try {
-      cancelAll(reason);
+      cancelAll(reason, opts);
     } finally {
       if (before > 0) notify();
     }

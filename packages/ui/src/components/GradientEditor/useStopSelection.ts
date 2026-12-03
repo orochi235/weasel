@@ -18,7 +18,7 @@ export interface StopSelection {
 /**
  * The selected stop, held here unless the caller passes one. It starts on the
  * first stop along the gradient, and a selection that names no stop — the list
- * shrank under it — reads as that one too.
+ * shrank under it, or it is not a whole index — reads as that one too.
  */
 export function useStopSelection(
   stops: readonly GradStop[],
@@ -28,7 +28,7 @@ export function useStopSelection(
   const order = stopOrder(stops);
   const [own, setOwn] = useState(order[0]);
   const asked = controlled ?? own;
-  const selected = asked >= 0 && asked < stops.length ? asked : order[0];
+  const selected = Number.isInteger(asked) && asked >= 0 && asked < stops.length ? asked : order[0];
 
   const select = (index: number, report = false): void => {
     if (index === asked && !report) return;

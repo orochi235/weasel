@@ -31,7 +31,8 @@ export const GRAPH_SIZES: readonly GraphSize[] = [
 
 export const GROUP_COUNT = 5;
 
-/** A random graph of `size`, scattered around the middle of `bounds`. */
+/** A random graph of `size`, scattered around the middle of `bounds`. Throws a
+ *  RangeError when `size.links` is more than `size.count` nodes have distinct pairs. */
 export function makeGraph(
   size: GraphSize,
   bounds: { width: number; height: number },
@@ -47,16 +48,25 @@ export function makeGraph(
       y: bounds.height / 2 + (random() - 0.5) * spread,
     });
   }
+  const pairs = (size.count * (size.count - 1)) / 2;
+  if (size.links > pairs) {
+    throw new RangeError(`makeGraph: ${size.count} nodes have ${pairs} distinct pairs, not ${size.links}`);
+  }
   const seen = new Set<number>();
   const links: GraphLink[] = [];
-  while (links.length < size.links) {
-    const a = Math.floor(random() * size.count);
-    const b = Math.floor(random() * size.count);
-    if (a === b) continue;
+  const link = (a: number, b: number): void => {
     const key = Math.min(a, b) * size.count + Math.max(a, b);
-    if (seen.has(key)) continue;
+    if (a === b || seen.has(key)) return;
     seen.add(key);
     links.push({ source: nodes[a].id, target: nodes[b].id });
+  };
+  // A random that keeps repeating itself would never finish; past this many
+  // draws the rest are taken in order.
+  for (let draws = 0; links.length < size.links && draws < size.links * 20 + 100; draws++) {
+    link(Math.floor(random() * size.count), Math.floor(random() * size.count));
+  }
+  for (let a = 0; a < size.count && links.length < size.links; a++) {
+    for (let b = a + 1; b < size.count && links.length < size.links; b++) link(a, b);
   }
   return { nodes, links };
 }

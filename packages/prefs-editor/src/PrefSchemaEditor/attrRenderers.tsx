@@ -70,24 +70,26 @@ function PairEditor({ ctx }: { ctx: LeafContext }) {
   const partners = pair === undefined ? [] : typeof pair.with === 'string' ? [pair.with] : [...pair.with];
   const label = pair?.label ?? '';
   const write = (nextWith: readonly string[], nextLabel: string) => {
-    const kept = nextWith.filter((p) => p !== '');
+    const kept = [...new Set(nextWith.filter((p) => p !== ''))];
     ctx.setValue(kept.length === 0 ? undefined : {
       with: kept.length === 1 ? kept[0]! : kept,
-      ...(nextLabel.trim() !== '' ? { label: nextLabel } : {}),
+      ...(nextLabel !== '' ? { label: nextLabel } : {}),
     });
   };
   const options = (ctx.fields ?? []).map((f) => ({ value: f.path, label: `${f.name} (${f.path})` }));
+  // A field another row holds is not offered again.
+  const free = (own?: string) => options.filter((o) => o.value === own || !partners.includes(o.value));
   return (
     <div className={s.options}>
       {partners.map((path, i) => (
         <div key={i} className={s.pairRow}>
           <Select aria-label={`Paired field ${i + 1}`} selectedKey={path}
-            options={options.some((o) => o.value === path) ? options : [{ value: path, label: path }, ...options]}
+            options={options.some((o) => o.value === path) ? free(path) : [{ value: path, label: path }, ...free(path)]}
             onSelectionChange={(k) => write(partners.map((p, j) => (j === i ? String(k) : p)), label)} />
           <Button {...CLOSE_BUTTON_PROPS} aria-label={`Remove paired field ${i + 1}`} onClick={() => write(partners.filter((_, j) => j !== i), label)} />
         </div>
       ))}
-      <Select aria-label="Add a paired field" placeholder="Add field…" selectedKey={null} options={options}
+      <Select aria-label="Add a paired field" placeholder="Add field…" selectedKey={null} options={free()}
         onSelectionChange={(k) => write([...partners, String(k)], label)} />
       {partners.length > 0 && (
         <Input aria-label="Row label" placeholder="Row label (default: this pref's name)" value={label}

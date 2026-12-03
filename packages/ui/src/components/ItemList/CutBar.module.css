@@ -7,7 +7,7 @@
   flex: none;
   min-height: 9px;
   padding: 0 var(--wzl-space-4) 0 var(--wzl-space-1);
-  color: var(--wzl-fg-subtle);
+  color: var(--wzl-cut-color, var(--wzl-fg-subtle));
   border-radius: var(--wzl-radius-sm);
   font-size: var(--wzl-font-size-xs);
   line-height: 1;
@@ -31,7 +31,7 @@
 
 .cut:hover,
 .cut[data-dragging] {
-  color: var(--wzl-fg-muted);
+  color: var(--wzl-cut-color, var(--wzl-fg-muted));
 }
 
 .cut:focus-visible {
@@ -50,13 +50,13 @@
 
 .line {
   flex: 1 1 0;
-  height: 1px;
+  height: var(--wzl-cut-thickness, 1px);
   background: currentColor;
 }
 
 .cut[data-axis='x'] .line {
   height: auto;
-  width: 1px;
+  width: var(--wzl-cut-thickness, 1px);
 }
 
 .cut[data-dragging] .line {
@@ -66,7 +66,12 @@
 .label {
   flex: none;
   white-space: nowrap;
-  color: var(--wzl-fg-muted);
+  color: var(--wzl-cut-color, var(--wzl-fg-muted));
+  font-weight: var(--wzl-cut-weight, inherit);
+}
+
+.spinner {
+  flex: none;
 }
 
 .cut[data-axis='x'] .label {

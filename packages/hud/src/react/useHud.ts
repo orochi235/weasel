@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useThemeOptional } from '@weasel-js/theme/react';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createHud, type Hud } from '../hud';
@@ -8,8 +8,9 @@ import { createHudContribution } from '../tool';
 
 /**
  * Create a HUD, and — given the canvas's ref handle — attach it to that
- * canvas. Returns the Hud immediately (unbound); attaches in an effect after
- * the canvas ref populates. Cleans up on unmount.
+ * canvas. Returns the Hud immediately (unbound); attaches in the effect of the
+ * first commit that finds the canvas ref populated, so a canvas mounted later
+ * attaches once this component renders again. Cleans up on unmount.
  *
  * Omit the ref when the HUD installs through {@link useHudContribution}
  * instead, which attaches it as part of the canvas's `ambient` entry.
@@ -25,13 +26,22 @@ export function useHud(
   const [hud] = useState(() => createHud());
   const attachOptions = useAttachOptions(options.font);
 
+  const attached = useRef<{ api: CanvasExtensionApi; options: AttachHudOptions; detach: () => void } | null>(null);
+  // Every commit, not on deps: a canvas mounted after the first effect fills the same ref object and changes no dep.
   useEffect(() => {
-    const api = canvasRef?.current;
+    const api = canvasRef?.current ?? null;
+    const was = attached.current;
+    if (was?.api === api && was.options === attachOptions) return;
+    was?.detach();
+    attached.current = null;
     if (!api) return;
-    const detach = attachHud(api, hud, attachOptions);
+    attached.current = { api, options: attachOptions, detach: attachHud(api, hud, attachOptions) };
     api.requestRedraw();
-    return detach;
-  }, [hud, canvasRef, attachOptions]);
+  });
+  useEffect(() => () => {
+    attached.current?.detach();
+    attached.current = null;
+  }, []);
 
   return hud;
 }

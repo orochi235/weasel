@@ -38,6 +38,17 @@ describe('pref builders', () => {
     expect(SCHEMA).toEqual(literal);
   });
 
+  it('build a ramp leaf as an enum whose options carry their ramps', () => {
+    const ramps = pref.ramp('Heat', 'ice', { ice: ['#12233a', '#a9e2f3'], gray: { colors: ['#000', '#fff'], space: 'srgb' } });
+    expect(ramps).toEqual({
+      kind: 'enum', name: 'Heat', description: '', default: 'ice', control: 'select',
+      options: [
+        { value: 'ice', label: 'Ice', ramp: { colors: ['#12233a', '#a9e2f3'] } },
+        { value: 'gray', label: 'Gray', ramp: { colors: ['#000', '#fff'], space: 'srgb' } },
+      ],
+    });
+  });
+
   it('keep an option written out in full, beside ones given as a value', () => {
     const leaf = pref.enum('Size', 's', ['s', { value: 'xl', label: 'Extra large', short: ['XL'] }]);
     expect(leaf.options).toEqual([{ value: 's', label: 'S' }, { value: 'xl', label: 'Extra large', short: ['XL'] }]);

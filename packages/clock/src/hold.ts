@@ -1,4 +1,4 @@
-import { passesOf, placeOf } from './place';
+import { passesOf, passPoint, placeOf } from './place';
 import type { Clock, ClockHandle, ClockPosition } from './types';
 
 /** The time `clock` shows within its pass: its origin plus how far it stands into
@@ -6,7 +6,7 @@ import type { Clock, ClockHandle, ClockPosition } from './types';
  *  before only when the clock stands at that end, as its `phase` says. */
 export function shownInPass(clock: Pick<Clock, 'origin' | 'elapsed' | 'duration' | 'pass'>): number {
   if (!Number.isFinite(clock.duration)) return clock.origin + clock.elapsed;
-  return clock.origin + clock.elapsed - clock.pass * clock.duration;
+  return clock.origin + (clock.elapsed - clock.pass * clock.duration);
 }
 
 /** Moves `clock` to shown time `ms` within the pass it stands in, clamped to that pass: the inverse of `shownInPass`.
@@ -54,7 +54,7 @@ export function holdAt(handle: ClockHandle, shown: number | null): PlayheadHold 
 }
 
 /** A recorded position `holdPosition` holds at. */
-export type HeldPosition = Pick<ClockPosition, 'elapsed' | 'passEnd' | 'duration' | 'origin'>;
+export type HeldPosition = Pick<ClockPosition, 'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin'>;
 
 /**
  * As {@link holdAt}, but at a recorded position across the whole run, so a
@@ -82,7 +82,8 @@ export function holdPosition(handle: ClockHandle, at: HeldPosition): PlayheadHol
  *  where it would stand unclamped, which a pass too short or starting too late does not reach yet. */
 function elapsedOn(clock: Clock, at: HeldPosition): [elapsed: number, line: Line, wanted: number] {
   const line: Line = at.passEnd ? 'end' : 'start';
-  const from = at.duration ?? clock.duration;
+  const measured = at.measured === null ? Number.POSITIVE_INFINITY : at.measured;
+  const from = at.duration ?? measured ?? clock.duration;
   const origin = at.origin ?? clock.origin;
   if (from === clock.duration && origin === clock.origin) return [at.elapsed, line, at.elapsed];
   if (!Number.isFinite(from) || !Number.isFinite(clock.duration)) {
@@ -102,8 +103,7 @@ function elapsedOn(clock: Clock, at: HeldPosition): [elapsed: number, line: Line
   }
   const shown = origin + into - clock.origin;
   const within = Math.min(Math.max(0, shown), clock.duration);
-  const end = within > 0 && within === clock.duration;
-  const elapsed = pass * clock.duration + within;
+  const { elapsed, end } = passPoint(pass, within, clock.duration);
   return [elapsed, end ? 'end' : 'start', within === shown ? elapsed : pass * clock.duration + shown];
 }
 
@@ -122,6 +122,7 @@ function holdWhere(
   let origin = clock.origin;
   let loop = clock.loop;
   let set = clock.elapsed;
+  let pass = clock.pass;
 
   const release = (): void => {
     released = true;
@@ -140,6 +141,7 @@ function holdWhere(
     origin = clock.origin;
     loop = clock.loop;
     set = clock.elapsed;
+    pass = clock.pass;
   };
 
   if (!clock.seekable) {
@@ -151,7 +153,7 @@ function holdWhere(
       if (busy || released) return;
       if (clock.rate !== 0 || clock.ramping) release();
       else if (clock.duration !== duration || clock.origin !== origin || clock.loop !== loop) place();
-      else if (clock.elapsed !== set) release();
+      else if (clock.elapsed !== set || clock.pass !== pass) release();
     });
   }
 

@@ -5,7 +5,7 @@
  * client went (a hidden `<Activity>` or a re-suspended boundary keeps the element) is spent: a
  * hold on it answers `null`, and its owner mounts a new canvas.
  */
-import { startSceneRenderWorker, type SceneRenderInputs, type SceneRenderWorker } from './startSceneRenderWorker';
+import { startSceneRenderWorker, wasHandedOver, type SceneRenderInputs, type SceneRenderWorker } from './startSceneRenderWorker';
 import type { RenderWorkerOptions } from './workerHealth';
 
 export type AnyRenderWorker = SceneRenderWorker<unknown, string, unknown>;
@@ -16,8 +16,8 @@ const SPENT = new WeakSet<HTMLCanvasElement>();
 
 /** The client painting `canvas`, started from `start` and `inputs` if none is. `release` lets it
  *  go: a task later, unless the canvas is held again first. A start that throws holds nothing
- *  and rethrows; the worker it made, if any, is terminated. `null` for a spent canvas, which no
- *  worker can take again. */
+ *  and rethrows; the worker it made, if any, is terminated, and a canvas it handed over before
+ *  throwing is spent. `null` for a spent canvas, which no worker can take again. */
 export function holdRenderWorker(
   canvas: HTMLCanvasElement,
   start: () => Worker,
@@ -28,7 +28,12 @@ export function holdRenderWorker(
   let entry = LIVE.get(canvas);
   if (entry?.release !== undefined) clearTimeout(entry.release);
   else if (!entry) {
-    entry = { client: startSceneRenderWorker(start(), canvas, inputs, options) };
+    try {
+      entry = { client: startSceneRenderWorker(start(), canvas, inputs, options) };
+    } catch (e) {
+      if (wasHandedOver(canvas)) SPENT.add(canvas);
+      throw e;
+    }
     LIVE.set(canvas, entry);
   }
   const held = entry;

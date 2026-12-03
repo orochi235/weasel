@@ -29,6 +29,21 @@ function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean 
   });
 }
 
+/** How often a sleeping loop looks for a new element under a target whose clock it skipped while playing. */
+const TARGET_WATCH_MS = 250;
+
+/** Whether a target of a playing clock out of sight names an element not yet observed, as one replaced resolves. */
+function retargeted(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>): boolean {
+  return entries.some(
+    (entry) =>
+      !entry.handle.clock.inert &&
+      entry.targets.some((target) => {
+        const el = target();
+        return el instanceof Element && !seen.has(el);
+      }),
+  );
+}
+
 /** Has `io` observe every element a registration names, and lets go of the
  *  rest; `named` is scratch, reused across calls. */
 function syncObserved(
@@ -75,22 +90,43 @@ export function useClockLoop(
   const named = useRef(new Set<Element>());
   const observer = useRef<IntersectionObserver | null>(null);
   const entries = useRef<readonly Entry[]>([]);
+  const watch = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loop = useVisibleRaf(
     (timestamp, loop) => {
       syncObserved(entries.current, observer.current, seen.current, named.current);
       let live = false;
+      let skipped = false;
+      let failed: { error: unknown } | null = null;
       for (const entry of entries.current) {
         const { clock } = entry.handle;
         if (outOfSight(entry, seen.current)) {
           clock.rebase();
+          if (!clock.inert) skipped = true;
           continue;
         }
         if (clock.inert) continue;
-        clock.sync(timestamp);
+        try {
+          clock.sync(timestamp);
+        } catch (error) {
+          // Thrown once every other clock has synced and the loop is kept running for them.
+          failed ??= { error };
+          continue;
+        }
         if (!clock.inert) live = true;
       }
       if (live) loop.request();
+      // An element swapped in under a target while the loop sleeps is reported by nothing, so it is looked for.
+      else if (skipped && watch.current === null) {
+        const check = (): void => {
+          watch.current = null;
+          if (retargeted(entries.current, seen.current)) loop.request();
+          else if (entries.current.some((e) => !e.handle.clock.inert && outOfSight(e, seen.current)))
+            watch.current = setTimeout(check, TARGET_WATCH_MS);
+        };
+        watch.current = setTimeout(check, TARGET_WATCH_MS);
+      }
+      if (failed) throw failed.error;
     },
     {
       ...options,
@@ -114,6 +150,8 @@ export function useClockLoop(
       });
     }
     return () => {
+      if (watch.current !== null) clearTimeout(watch.current);
+      watch.current = null;
       observer.current?.disconnect();
       observer.current = null;
       seenNow.clear();

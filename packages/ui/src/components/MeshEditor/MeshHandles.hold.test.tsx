@@ -28,4 +28,4 @@ describeHold('MeshHandles', (mount, own) => {
     },
     changed: () => onChange.mock.calls.length + onInput.mock.calls.length > 0,
   };
-});
+}, { readonlyRole: false });

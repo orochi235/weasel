@@ -1,0 +1,180 @@
+{
+ "run": 137,
+ "area": "geom.constraints",
+ "commit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-12-02T00:24:43.710Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/check.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/pathsEdit.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/pathsEdit.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/check.ts",
+      "packages/geom/src/constraints/pathsEdit.ts",
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/pathsEdit.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/solve.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/points.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/points.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/conflicts.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/pathConstraints.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 0dfe3bd86b (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "0dfe3bd86b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 6d763ef632 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "6d763ef632"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 47704dd06c (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "47704dd06c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a288f519b2 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "a288f519b2"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3612e7dafd (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "3612e7dafd"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 662167ab33 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "662167ab33"
+    },
+    {
+     "id": "D1",
+     "verdict": null,
+     "line": null,
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed da7497d41b (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "da7497d41b"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed da7497d41b (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "da7497d41b"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 2f915f23d2 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "2f915f23d2"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c28beaa873 (read from its commit's Defect trailer; the report gave no line)",
+     "sha": "c28beaa873"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour137-geom.constraints-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5035,
+     "total": 5035
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.9650778000000002,
+   "minutes": 57.59883333333333
+  }
+ ]
+}

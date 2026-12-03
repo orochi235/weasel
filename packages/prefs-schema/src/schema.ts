@@ -3,6 +3,7 @@
 // compose those into one registry, which `PrefsForm` renders and `openPrefs`
 // stores.
 
+import type { ColorRamp } from '@weasel-js/paint';
 import type { IconSpec } from '@weasel-js/icons';
 import type { PrefAction, PrefActions } from './action';
 import type { PrefAlias } from './alias';
@@ -192,6 +193,8 @@ export interface PrefEnumOption<T extends string = string> {
   label: string;
   short?: readonly string[];
   icon?: IconSpec;
+  /** The color ramp the option stands for, drawn as a swatch where an icon would be. An `icon` that resolves is drawn instead. */
+  ramp?: ColorRamp;
   /** Help for the option, read in its tooltip. */
   description?: string;
   disabled?: boolean;

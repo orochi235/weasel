@@ -148,8 +148,8 @@ function foldClosingCurve(sub: PenAnchor[]): void {
  *   - Either handle present → C segment, with missing handles defaulting to
  *     the anchor point itself (degenerate but valid; renders as a near-line).
  * Given `like`, the path being reshaped, the result keeps its fill rules and
- * its origin; without it, the result is measured from the origin `originFor`
- * picks for its points, if any.
+ * its origin; without it, or when `like` has no origin, the result is
+ * measured from the origin `originFor` picks for its points, if any.
  */
 export function anchorsToPath(
   anchors: PenAnchor[][],
@@ -158,7 +158,7 @@ export function anchorsToPath(
 ): PolygonPath {
   const b = new PathBuilder();
   if (like?.origin) b.setOrigin(like.origin.x, like.origin.y);
-  else if (!like) b.autoOrigin();
+  else b.autoOrigin();
   for (let s = 0; s < anchors.length; s++) {
     const sub = anchors[s];
     if (sub.length === 0) continue;
@@ -190,7 +190,9 @@ export function anchorsToPath(
   }
   const built = b.build();
   const corners = compactCorners(cornersAsRead(anchors, closed, built));
-  const base = like ? { ...withoutCorners(like), commands: built.commands, coords: built.coords } : built;
+  const base = like
+    ? { ...withoutCorners(like), commands: built.commands, coords: built.coords, ...(built.origin ? { origin: built.origin } : {}) }
+    : built;
   return corners ? { ...base, corners } : base;
 }
 
@@ -263,7 +265,7 @@ export function segmentEnds(
   segIdx: number,
 ): { a: PenAnchor; b: PenAnchor } | null {
   const s = anchors[sub];
-  if (!s || segIdx < 0) return null;
+  if (!s || !Number.isInteger(segIdx) || segIdx < 0) return null;
   if (segIdx + 1 < s.length) return { a: s[segIdx], b: s[segIdx + 1] };
   if (closed?.[sub] && s.length > 1 && segIdx === s.length - 1) return { a: s[segIdx], b: s[0] };
   return null;

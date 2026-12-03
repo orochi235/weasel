@@ -4,6 +4,7 @@ import { skeletonAxes } from '../rig/skeletonAxes';
 import { IDENTITY_JOINT, type SkeletonPose, type Skeleton } from '../rig/types';
 import { createTarget, type Target } from '../target';
 import { bindClip, toClip, type Clip, type ClipBinder, type ClipKey, type ClipSampledTrack } from './clip';
+import { makeTimeline } from './createTimeline.test-harness';
 import { sampleTrack } from './sampleTrack';
 import type { EventTrack, NestedTimeline, SampledTrack, TimelineTrack, Track } from './types';
 
@@ -103,6 +104,12 @@ describe('bindClip', () => {
 });
 
 describe('toClip', () => {
+  it("takes a running timeline's tracks, duration and loop as its docs call it", () => {
+    const { handle } = makeTimeline({ duration: 1000, loop: true, tracks: [{ kind: 'event', events: [{ t: 600, name: 'end' }] }] });
+    const clip = toClip({ tracks: handle.tracks(), duration: handle.duration(), loop: handle.loop() });
+    expect(clip).toMatchObject({ duration: 1000, loop: true, tracks: [{ kind: 'event', events: [{ t: 600, name: 'end' }] }] });
+  });
+
   it('answers the clip a timeline was bound from, through JSON', () => {
     const back = toClip(bindClip(CLIP, binder()));
     expect(JSON.parse(JSON.stringify(back))).toEqual(CLIP);
@@ -153,6 +160,18 @@ describe('toClip', () => {
     expect(clip({ kind: 'event', label: 'e', events: [{ t: NaN, name: 'n' }] })).toThrow(/track "e" has an event at t = NaN/);
     expect(clip({ kind: 'timeline', label: 'n', at: Infinity, timeline: { tracks: [] } })).toThrow(/track "n" is at Infinity/);
     expect(clip({ kind: 'timeline', label: 'n', at: 0, timeline: { tracks: [], duration: -Infinity } })).toThrow(/track "n"'s duration is -Infinity/);
+  });
+
+  it('throws on a remap curve holding a number JSON would write as null', () => {
+    const nested = (curve: unknown): Track => ({ kind: 'timeline', label: 'n', at: 0, timeline: { tracks: [] }, remap: { curve } as never });
+    expect(() => toClip({ tracks: [nested({ bezier: [0.4, 0, Infinity, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding Infinity/);
+    expect(() => toClip({ tracks: [nested({ linear: [0, NaN, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding NaN/);
+  });
+
+  it('writes an endless loop count as true', () => {
+    expect(toClip({ tracks: [], loop: Infinity }).loop).toBe(true);
+    const nested: Track = { kind: 'timeline', label: 'n', at: 0, timeline: { tracks: [] }, loop: Infinity };
+    expect(toClip({ tracks: [nested] }).tracks[0]).toMatchObject({ loop: true });
   });
 });
 

@@ -106,6 +106,12 @@ export function setImageLoader(fn: ImageLoader | null): void {
   loader = fn ?? loadImageBitmap;
 }
 
+/** The loader the cache loads through now: {@link loadImageBitmap} unless {@link setImageLoader}
+ *  replaced it. A replacement can keep this one to hand on what it does not serve. */
+export function imageLoader(): ImageLoader {
+  return loader;
+}
+
 function notify(): void {
   ready.emit();
 }

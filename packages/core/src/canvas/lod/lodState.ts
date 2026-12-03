@@ -14,13 +14,16 @@ export interface LodState {
   rungOf(id: string): RungId | undefined;
   /** Whether `id` was drawn in its last frame at a rung that skips its children. */
   skips(id: string): boolean;
-  /** The nearest of `ancestors` (innermost first) drawn at a rung that skips its children, or null. */
+  /** The outermost of `ancestors` (innermost first) drawn at a rung that skips its children, or null. */
   collapsedAbove(ancestors: readonly { id: string }[]): string | null;
   /** How many entries are held: at most what the walks of the last frame visited. */
   size(): number;
   /** Start a walk under `key` (one per scene layer the view paints): the previous walk's picks
    *  stay readable as `prev` until `end`. */
   begin(key: string): LodWalkRecord;
+  /** Drop the record of every walk key not in `keys`: what the view's owner calls when a scene
+   *  layer stops being painted, so its last picks no longer answer for it. */
+  keep(keys: Iterable<string>): void;
 }
 
 /** One walk's writes into a {@link LodState}. */
@@ -58,6 +61,10 @@ export function createLodState(): LodState {
       let n = 0;
       for (const m of walks.values()) n += m.size;
       return n;
+    },
+    keep(keys) {
+      const kept = new Set(keys);
+      for (const key of [...walks.keys()]) if (!kept.has(key)) walks.delete(key);
     },
     begin(key) {
       const before = walks.get(key);

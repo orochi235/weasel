@@ -81,13 +81,12 @@ describe('TilePyramid', () => {
 
   it('bakes the floor first, then the tiles on screen, under the tile budget', () => {
     const { pyramid, made, bake } = setup();
-    const first = pyramid.run(view(0, 0, 1), 0, bake, { ...budget, tiles: 2 });
-    expect(first.baked).toBe(2);
     const floor = planeFloor(scheme, TILE, BOUNDS).map((k) => scheme.idOf(k));
-    expect(floor).toHaveLength(1);
-    expect(made[0]!.id).toBe(floor[0]);
+    const first = pyramid.run(view(0, 0, 1), 0, bake, { ...budget, tiles: floor.length + 1 });
+    expect(first.baked).toBe(floor.length + 1);
+    expect(made.slice(0, floor.length).map((p) => p.id)).toEqual(floor);
     // Then the on-screen tile nearest the view's center.
-    expect(made[1]!.id.startsWith(`${first.level}/`)).toBe(true);
+    expect(made[floor.length]!.id.startsWith(`${first.level}/`)).toBe(true);
     expect(first.pending).toBeGreaterThan(0);
   });
 
@@ -191,6 +190,31 @@ describe('TilePyramid floor', () => {
   });
 });
 
+describe('TilePyramid floor below the view', () => {
+  it('stands the floor in for a view coarser than it by more than finerLevels', () => {
+    const { pyramid, bake } = setup();
+    pyramid.run(view(0, 0, 0.1), 0, bake, { ...budget, tiles: 100 });
+    const floor = planeFloor(scheme, TILE, BOUNDS);
+    const frame = pyramid.run(view(0, 0, 0.001), 1, () => null, { ...budget, tiles: 0 });
+    expect(floor[0]!.z - frame.level).toBeGreaterThan(2);
+    expect(frame.draws.filter((d) => d.tile.key.z === floor[0]!.z)).toHaveLength(floor.length);
+  });
+});
+
+describe('TilePyramid search depths', () => {
+  it('ends a frame whose standInLevels and finerLevels are Infinity', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, Fake>({
+      scheme, maxBytes: 64 * TILE_BYTES, minCount: 16, bytesPerTile: TILE_BYTES, fadeMs: 0,
+      bytesOf: () => TILE_BYTES, release: () => {}, floor: () => planeFloor(scheme, TILE, BOUNDS),
+      standInLevels: Infinity, finerLevels: Infinity,
+    });
+    const bake = (k: PlaneTileKey): Fake => ({ id: scheme.idOf(k), freed: false });
+    pyramid.run(view(0, 0, 0.1), 0, bake, { ...budget, tiles: 100 });
+    const frame = pyramid.run(view(100, 100, 4096, 400, 300), 1, () => null, { ...budget, tiles: 0 });
+    expect(frame.draws.length).toBeGreaterThan(0);
+  });
+});
+
 describe('TilePyramid draws', () => {
   it('gives each draw a source of its own', () => {
     const { pyramid, bake } = setup();
@@ -214,6 +238,58 @@ describe('TilePyramid partial bakes', () => {
   });
 });
 
+describe('TilePyramid prefetch room', () => {
+  it('spends the room on the ring once the level above is held', () => {
+    const v: PlaneTileView = { box: [0, 0, 1000, 1000], pxPerUnit: 1, ring: 1 };
+    const level = scheme.levelFor(v, undefined);
+    const shown = (z: number) => scheme.wanted(v, z).filter((w) => !w.ring);
+    const n = shown(level).length, above = shown(level - 1).length;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
+      scheme, bytesOf: () => TILE_BYTES, release: () => {}, floor: () => [], fadeMs: 0,
+      bytesPerTile: TILE_BYTES, maxBytes: (2 * n + above) * TILE_BYTES,
+    });
+    pyramid.run(v, 0, () => ({}), { ...budget, tiles: 100 });
+    const asked: PlaneTileKey[] = [];
+    pyramid.run(v, 1, (k) => { asked.push(k); return {}; }, { ...budget, tiles: 100 });
+    const ring = new Set(scheme.wanted(v, level).filter((w) => w.ring).map((w) => scheme.idOf(w.key)));
+    expect(asked.some((k) => ring.has(scheme.idOf(k)))).toBe(true);
+  });
+});
+
+describe('TilePyramid prefetch without bytesPerTile', () => {
+  it('settles a still view with nothing pending and nothing rebaked', () => {
+    const v = view(0, 0, 1);
+    const z = scheme.levelFor(v, undefined);
+    const onScreen = scheme.wanted(v, z).filter((w) => !w.ring).length;
+    let made = 0;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
+      scheme, bytesOf: () => TILE_BYTES, release: () => {}, floor: () => planeFloor(scheme, TILE, BOUNDS), fadeMs: 0,
+      minCount: 16, maxBytes: (onScreen + 4) * TILE_BYTES,
+    });
+    const bake = () => { made++; return {}; };
+    let last = pyramid.run(v, 0, bake, { ...budget, tiles: 3 });
+    for (let f = 1; f < 60; f++) last = pyramid.run(v, f, bake, { ...budget, tiles: 3 });
+    expect(last.pending).toBe(0);
+    const before = made;
+    pyramid.run(v, 60, bake, { ...budget, tiles: 3 });
+    expect(made).toBe(before);
+  });
+});
+
+describe('TilePyramid clear', () => {
+  it('holds a bake asked before a clear as stale when it arrives after it', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
+      scheme, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    const v: PlaneTileView = { box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 };
+    pyramid.run(v, 0, () => null, { ...budget, tiles: 100 });
+    pyramid.clear();
+    const frame = pyramid.run(v, 1, () => ({}), { ...budget, tiles: 100 });
+    expect(frame.stale).toHaveLength(1);
+    expect(frame.pending).toBeGreaterThan(0);
+  });
+});
+
 describe('TilePyramid byte bound', () => {
   it('stops lowering the level once a coarser one would not put fewer tiles on screen', () => {
     const floor = planeFloor(scheme, TILE, BOUNDS, 8);
@@ -234,7 +310,8 @@ describe('TilePyramid byte bound and the ring', () => {
     const v = view(0, 0, 1);
     const z = scheme.levelFor(v, undefined);
     const onScreen = scheme.wanted(v, z).filter((w) => !w.ring).length;
-    const { pyramid, made, bake } = setup((2 * onScreen + 1 + 4) * TILE_BYTES);
+    const floor = planeFloor(scheme, TILE, BOUNDS).length;
+    const { pyramid, made, bake } = setup((2 * onScreen + floor + 4) * TILE_BYTES);
     let last = pyramid.run(v, 0, bake, { ...budget, tiles: 100 });
     for (let f = 1; f < 30; f++) last = pyramid.run(v, f, bake, { ...budget, tiles: 100 });
     expect(last.level).toBe(z);

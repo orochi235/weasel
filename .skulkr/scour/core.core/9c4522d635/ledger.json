@@ -41,6 +41,50 @@
    "minutes": 0.12233333333333334,
    "at": "2026-11-25T21:14:03.251Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2696654,
+   "minutes": 2.585666666666667,
+   "at": "2026-11-29T12:59:56.795Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6447232,
+   "minutes": 2.082066666666667,
+   "at": "2026-11-29T13:02:01.934Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.733968,
+   "minutes": 2.409,
+   "at": "2026-11-29T13:04:26.909Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8728258,
+   "minutes": 2.8892,
+   "at": "2026-11-29T13:07:20.485Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -51,13 +95,28 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     4,
+     5
     ]
-   }
+   },
+   "scenario": "`scene.untracked(() => fresh.map((spec) => scene.add(spec)))` adds the specs one at a time. `scene.add` throws on a locked target layer, a locked parent, a missing parent, or an id collision (treeEdits.ts addPayload). If spec k throws, specs 0..k-1 are already in the scene, but `streamed` never hears of them because the `forEach` after the map never runs. TileStream reports the error and asks for the cell again later. The reload filters those ids out (`scene.get(spec.id) !== undefined`), so no release ever removes them. Locking a layer while cells are still streaming in hits this. The adds should be all or nothing, or every id that did land should be recorded before the error propagates.",
+   "cause": "partial batch not rolled back or tracked",
+   "fix": [
+    "packages/core/src/core/stream/streamScene.ts"
+   ],
+   "size": "function",
+   "confidence": "likely"
   },
   {
    "id": "D2",
@@ -66,13 +125,224 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3
+    ]
+   },
+   "scenario": "the pointer or pen is over element A, so `hovering` is true. The ref then points at element B, or `target` changes. The effect calls `bound.current.off()` and listens on B, but never resets `hovering`. A's `pointerleave` is no longer heard, so `hovering` stays true until the pointer happens to enter and leave B. Rebinding should reset `hovering` to false.",
+   "cause": "hover state not reset on rebind",
+   "fix": [
+    "packages/core/src/core/stylus/usePointerStylus.ts"
+   ],
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "release throws on a streamed node covered by a lock after already forgetting the cell's ids, so those nodes stay in the scene permanently",
+   "where": "packages/core/src/core/stream/streamScene.ts:118 (release)",
+   "severity": "medium",
+   "scenario": "a cell's nodes are streamed onto layer L; the user locks L (or locks a streamed node); the view pans away and TileStream releases the cell. `release` first deletes every id from `streamed`/`holders` (lines 114-117), then calls `scene.untracked(() => scene.removeMany(drop))`. `removeMany` runs `refuse(nid, 'remove')` on each id (treeEdits.ts:115), and that throws on a locked node. The throw comes out of `stream.update`/`trim`, so the caller's `onViewChange` throws. The nodes stay in the scene and are no longer streamed or adopted, so no later drop removes them, and a reload skips them because `scene.get(id)` finds them. Memory grows for every locked cell the view passes over. It should instead keep those nodes (adopt them, as it does for nodes held by the document), or remove them with locks lifted.",
+   "fix": [
+    "packages/core/src/core/stream/streamScene.ts"
+   ],
+   "size": "function",
+   "cause": "removal not guarded against locks; bookkeeping cleared before the throwing call",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "dropping one cell also removes streamed dependents and children that belong to cells still in view",
+   "where": "packages/core/src/core/stream/streamScene.ts:109 (release)",
+   "severity": "medium",
+   "scenario": "a node in cell B names a node in cell A as its `parent` or in `dependsOn`. `holders` records this, so the source contract allows it. A was loaded first, so B's add succeeds. The view leaves A but keeps B. `kept` holds a node back only when its `removalClosure` reaches a node that is *not* streamed. B's node is streamed, so A's node is dropped, and `removeMany` cascades it away with B's still-wanted node. Because the edit is untracked, no edit pass fires. B's id stays in `streamed`, so `stats().nodes` overcounts, and the node does not come back while B is held. A node held by a streamed node in a cell that is still held should keep its holder.",
+   "fix": [
+    "packages/core/src/core/stream/streamScene.ts"
+   ],
+   "size": "function",
+   "cause": "closure check ignores streamed nodes of other held cells",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "legalSelection caches one view per api rather than per (api, selectable), so a second selectable predicate gets the first one's view",
+   "where": "packages/core/src/core/selection/legalSelection.ts:28 (legalSelection)",
+   "severity": "low",
+   "scenario": "two callers wrap one SelectionApi with different `selectable` rules, for example two scenes that share a selection api. Each call evicts the other's entry in `views`, so each render returns a new view object. Any memo or effect keyed on it reruns every render, which breaks the stated guarantee \"One view per `api` and `selectable`, so it is as stable a memo or effect dependency as `api`\". Keying the cache as a WeakMap of `api` to a WeakMap/Map keyed by `selectable` would keep that promise.",
+   "fix": [
+    "packages/core/src/core/selection/legalSelection.ts"
+   ],
+   "size": "line",
+   "cause": "single-slot cache keyed on api only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A cell left and re-entered while its load is in flight is held empty and never reloaded",
+   "where": "packages/core/src/core/stream/streamScene.ts:107 (streamScene, load)",
+   "severity": "medium",
+   "scenario": "the view wants cell A, its load starts; the next `update` no longer wants A, so TileStream aborts the load; a third `update` wants A again before the load settles (a quick pan back and forth). The load resolves, `load` sees `signal.aborted` and returns `[]`. TileStream (`packages/tiles/src/stream.ts:126`) holds a payload whose aborted load is wanted again instead of releasing it, and `done` does not requeue a cell it now holds. Result: cell A is held with no nodes, so its content stays missing until A is trimmed out and loaded afresh. It should either add the loaded specs, or report the cell as not loaded so it is asked for again.",
+   "fix": [
+    "packages/core/src/core/stream/streamScene.ts",
+    "packages/tiles/src/stream.ts"
+   ],
+   "size": "line",
+   "cause": "the abort check in `load` contradicts the stream's rule for keeping an aborted load that is wanted again",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A new source gives a stream with no view, so nothing loads until the view moves",
+   "where": "packages/core/src/core/stream/useSceneStream.ts:17 (useSceneStream)",
+   "severity": "medium",
+   "scenario": "a component swaps `source` (another dataset) while the view stays still. `useMemo` builds a new `StreamHandle` whose `last` is `null`, so `attach` replays nothing. The old stream is disposed and its nodes are removed. The doc says to call `update` from `onViewChange` \"and once with the first view\", which has already been done, so the canvas stays empty until the user pans. The handle should carry the last view across a new source, as it already does across an effect rerun.",
+   "size": "function",
+   "cause": "the replayed view lives on the per-source handle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/stream/useSceneStream.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "legalSelection's add/toggle/applyClick publish an illegal selection before settling it",
+   "where": "packages/core/src/core/selection/legalSelection.ts:52 (legalSelection view add, toggle, applyClick)",
+   "severity": "low",
+   "scenario": "calling `view.add(lockedId)` runs `api.add(lockedId)` first, which writes and notifies subscribers with a selection holding the locked node. `settle()` then writes a second time to remove it. Subscribers of the raw store (chrome, a layers panel, `usePublishSelection`) see the illegal selection for one notification, and every such call makes two store writes instead of zero. `set` narrows before writing; the other mutators should compute their result and write once, or no-op when the id is not selectable.",
+   "size": "function",
+   "cause": "the write is checked after it reaches the store, not before",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "stableStringify writes undefined, functions and symbols inside an array as null, colliding with a real null",
+   "where": "packages/core/src/core/stableStringify.ts:25 (stableStringify, sorted array branch)",
+   "severity": "low",
+   "scenario": "`stableStringify([undefined]) === stableStringify([null])`, and both are `\"[null]\"`. The doc promises \"two values produce one string only when they are equal\", and says a value JSON writes nothing for becomes the bare word `undefined`. That only happens at the top level and in object members, which are filtered out, not in array slots. Equality callers such as forge's `Workshop.tsx:178` (`setLabValues`) and `frameLink.ts:84` then treat a change between `null` and `undefined` in an array-valued global as no change. What should happen: array slots should get a tag of their own, or the doc should drop the promise.",
+   "size": "line",
+   "cause": "array members not tagged the way object members are filtered",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "stableStringify writes every Map and Set as {}, so two with different contents compare equal",
+   "where": "packages/core/src/core/stableStringify.ts:27 (stableStringify, sorted object branch)",
+   "severity": "low",
+   "scenario": "`stableStringify(new Map([['a', 1]])) === stableStringify(new Map())`: both are `\"{}\"`, because `Object.entries` of a `Map` or `Set` is empty. A cache key built with it (`forge/src/shell/instrumentCache.ts:67`, `labkit/src/lab/openLab.ts:56`) for an entry holding a Map or Set reuses a stale entry. This breaks the module's stated promise that strings match only when values are equal. What should happen: tag them like bigint (`{\"$type\":\"map\",\"value\":[…]}`), or state the limit in the doc.",
+   "size": "function",
+   "cause": "only JSON-shaped values are tagged; keyed collections fall through to `Object.entries`",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "usePointerStylus attaches its listeners to window when given a null element instead of attaching none",
+   "where": "packages/core/src/core/stylus/usePointerStylus.ts:66 (usePointerStylus, per-commit effect)",
+   "severity": "low",
+   "scenario": "a caller passes an element held in state from a callback ref (`const [el, setEl] = useState<Element | null>(null)`), which the signature types as `Element | null`. Until the element mounts, `target == null` sends the hook to `window`, so moves and the page root's hover anywhere on the page update the state. A ref whose `current` is null listens to nothing, as the docs say. An explicit null element should do the same; only an omitted target should mean `window`. Once the hook moves to the element, `hovering` keeps whatever the page root last set (no `pointerleave` arrives from the old listener).",
+   "size": "line",
+   "cause": "`== null` treats null like undefined",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }
- ]
+ ],
+ "lines": 1821
 }

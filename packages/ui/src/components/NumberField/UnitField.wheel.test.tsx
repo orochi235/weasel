@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
 
 describe('UnitField wheel', () => {
-  function wheel(field: HTMLElement, deltaY: number, deltaMode = 0): boolean {
-    const e = new WheelEvent('wheel', { deltaY, deltaMode, bubbles: true, cancelable: true });
+  function wheel(field: HTMLElement, deltaY: number, deltaMode = 0, ctrlKey = false): boolean {
+    const e = new WheelEvent('wheel', { deltaY, deltaMode, ctrlKey, bubbles: true, cancelable: true });
     act(() => { field.dispatchEvent(e); });
     return e.defaultPrevented;
   }
@@ -37,7 +38,7 @@ describe('UnitField wheel', () => {
     field.focus();
     wheel(field, 3, WheelEvent.DOM_DELTA_LINE);
     wheel(field, 400);
-    expect(onChange.mock.calls).toEqual([[4], [4]]);
+    expect(onChange.mock.calls).toEqual([[4], [3]]);
   });
 
   it('drops a partial swipe that turns back', () => {
@@ -48,5 +49,43 @@ describe('UnitField wheel', () => {
     wheel(field, 40);
     wheel(field, -40);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  // A trackpad pinch arrives as a ctrl+wheel; it zooms the page rather than edit the number.
+  it('leaves a ctrl+wheel to the page', () => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    expect(wheel(field, -100, 0, true)).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('steps a field focused inside a shadow root', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const container = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+    const onChange = vi.fn();
+    const { unmount } = render(<UnitField value={5} onChange={onChange} aria-label="Width" />, { container });
+    const field = container.querySelector('input')!;
+    field.focus();
+    expect(wheel(field, -100)).toBe(true);
+    expect(onChange).toHaveBeenCalledWith(6);
+    unmount();
+    host.remove();
+  });
+
+  // A free-spinning wheel sends several notches before the field renders the first step.
+  it('steps each notch that arrives before the field renders the last', () => {
+    function Host() {
+      const [value, setValue] = useState(5);
+      return <UnitField value={value} onChange={setValue} aria-label="Width" />;
+    }
+    render(<Host />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    act(() => {
+      for (let i = 0; i < 3; i++) field.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    });
+    expect(field).toHaveValue('8');
   });
 });

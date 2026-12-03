@@ -1,0 +1,311 @@
+{
+ "run": 131,
+ "area": "ui.components.MenuBar",
+ "commit": "7ab5e5f6cac35fb67a4d426e8a88e2a88b4421a1",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "started": "2026-12-01T21:32:56.291Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7ab5e5f6cac35fb67a4d426e8a88e2a88b4421a1",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx",
+      "packages/ui/src/components/MenuBar/MenuBarTitle.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx",
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx",
+      "packages/ui/src/components/MenuBar/menuBarHandle.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBarTitle.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarFocus.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarFocus.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarFocus.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarFocus.ts",
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/MenuBar.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] MenuBar ignored `Disabled`/`ReadOnly` scopes (scour): fixed 33bf9dba10",
+     "sha": "33bf9dba10"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] A title key with a space broke the menu's `aria-labelledby` (scour): fixed 8e2a7a6e90",
+     "sha": "8e2a7a6e90"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] Hovering over a title with no rows ended menu tracking (scour): fixed 70cab295b1",
+     "sha": "70cab295b1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Left/Right with no other title that can open closed and reopened the same menu (scour): fixed 7b9afb7227",
+     "sha": "7b9afb7227"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Arrow keys on the titles stopped on disabled titles (scour): fixed c97d978b1c",
+     "sha": "c97d978b1c"
+    },
+    {
+     "id": "D16",
+     "verdict": "not a defect",
+     "line": "[D16] Hovering a disabled title left the old menu open (scour): not a defect (ruled). `docs/unruled.md` (audit round 58, 2026-11-20) says \"The pointer moving onto a disabled title leaves the open menu as it is.\"",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] Non-menu runs were judged a second time against a different root when `over` was given (scour): fixed 0c40f868a4",
+     "sha": "0c40f868a4"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] `MenuBarHandle.focus` went to the title the pointer last opened, not the one that last had focus (scour): fixed 576a2da858",
+     "sha": "576a2da858"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] A pen tap on another title closed the menus instead of switching (scour): fixed c5f46c34aa",
+     "sha": "c5f46c34aa"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] A non-menu run remounted when its first leaf or a menu between runs was hidden (scour): fixed 8a2babd700",
+     "sha": "8a2babd700"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] Any `[role=\"menu\"]` on the page counted as inside the bar (scour): fixed 85e2a3add0",
+     "sha": "85e2a3add0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Focus capture in a same-origin popout used the parent window's realm and document (scour): fixed a5a4a1bb6a. The same commit also fixes `hasFocus` and `inside` in `MenuBar.tsx`, which had the same cross-realm mistake.",
+     "sha": "a5a4a1bb6a"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] A title regaining focus with no `relatedTarget` forgot where to give focus back (scour): fixed 871f6ce621",
+     "sha": "871f6ce621"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] A focused title hidden by `showIf` dropped focus to the body (scour): fixed 81c9cc1cf3",
+     "sha": "81c9cc1cf3"
+    },
+    {
+     "id": "D15",
+     "verdict": "not a defect",
+     "line": "[D15] F10 with a menu open left the menu open (scour): not a defect (no longer applies). The bar's dispatcher drops every key whose target is inside a `role=\"menu\"` (`packages/routing/src/interactions/dispatcher/channels/keyboard.ts:74`, `inMenu`), and an open menu always holds focus, so F10 never reaches `menu.bar` while a menu is open. I checked this with a test: the key never arrived.",
+     "sha": null
+    }
+   ],
+   "commits": 14,
+   "branch": "scour131-ui.components.MenuBar-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 697,
+     "total": 697
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.8889338000000007,
+   "minutes": 42.65711666666667
+  },
+  {
+   "n": 2,
+   "on": "aa7912421b9f635e926a5cae67cd3d2eaceb4546",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx",
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuBar/useMenuBarKeys.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] Access chord matched by physical key as well as by letter, so on AZERTY, QWERTZ, or Dvorak it opened the wrong title or had to pick between two (scour): fixed 1b07256794",
+     "sha": "1b07256794"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Two mounted MenuBars both answered F10 (scour): fixed 1be47def37. In practice the first-mounted bar always took F10, even when focus was inside the second bar. Now F10 focuses the bar sharing the deepest ancestor with focus, and the first on the page on a tie. That is my own call, recorded in `docs/unruled.md`.",
+     "sha": "1be47def37"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] F10 never focused the bar from a text field (scour): fixed 2de487a396. The routing keyboard channel now lets a function key (F1–F24) through in a text field, but only to bindings declaring `inFields`. Bindings without it still leave every key to the field. The bar's F10 binding now declares `inFields`. This changes `@weasel-js/routing` behavior, and its changeset says so.",
+     "sha": "2de487a396"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] F10 was taken even when the bar had no title to focus (scour): fixed 7be793c6c9",
+     "sha": "7be793c6c9"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour131-ui.components.MenuBar-b2",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3626,
+     "total": 3626
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.5813589999999995,
+   "minutes": 20.744733333333333
+  }
+ ]
+}

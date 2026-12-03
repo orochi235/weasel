@@ -345,6 +345,16 @@ const Editor = defineInstrument<{ items: Item[] }, {}>({
 
 The snapshot is taken **before** the state change, so undoing returns to the pre-shuffle state. `snapshotOn` is a set: each event in the list triggers at most one snapshot per call, even if multiple events match the same change.
 
+Each `ctx.setState` is a step of its own. For an edit that moves through many states, such as a drag, write the passing ones with `ctx.draftState` and the last with `ctx.setState`; together they are one step:
+
+```tsx
+onPointerMove={(e) => ctx.draftState((s) => ({ ...s, at: pointAt(e) }))}
+onPointerUp={(e) => ctx.setState((s) => ({ ...s, at: pointAt(e) }))}
+onPointerCancel={() => ctx.setState(stateAtPress)}
+```
+
+A drag settled on the state it began with leaves no step.
+
 System events worth knowing:
 
 - `'state.change'` — fired after `ctx.setState` (built-in)

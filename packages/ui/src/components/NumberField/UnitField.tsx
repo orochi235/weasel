@@ -1,4 +1,4 @@
-import { type FocusEventHandler, type ReactNode, type Ref, type RefObject, useEffect, useRef } from 'react';
+import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useRef } from 'react';
 import { useObjectRef } from 'react-aria';
 import { decimal, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
@@ -26,7 +26,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   /** The live value: every keystroke that reads as a number, and every step.
    *  Typing that ends in Escape, in text the field cannot read, in the value it
    *  began from, or in an offset for `onOffset`, sends the value it began from,
-   *  so a caller holding the live value gets it back. */
+   *  so a caller holding the live value gets it back. Once a pause has committed
+   *  typing (`settleWhenIdle`), that committed value is where it began. */
   onInput?: (value: number) => void;
   /**
    * An amount typed as `+=` or `-=` and a number — `+=5`, `-=2mm` — committed
@@ -69,7 +70,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   /** Up and down buttons beside the value, which repeat while held. */
   steppers?: boolean;
   /** Commit typed text once typing rests, as well as on blur or Enter: text that reads as a value inside the
-   *  bounds, while the field keeps the text as typed. Defaults to the `typing.settleWhenIdle` kit setting. */
+   *  bounds, while the field keeps the text as typed. What a pause commits stays: Escape after it puts back that
+   *  value, not the one before typing. Defaults to the `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
   /** Which end of the field the steppers sit at. Defaults to `'start'`. */
   stepperSide?: StepperSide;
@@ -83,7 +85,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   /** The value is wrong: the field is drawn and announced as invalid, and shows `errorMessage`. */
   invalid?: boolean;
   required?: boolean;
-  /** Submits the value, as a plain number in the unit the field shows, with a form under this name. */
+  /** Submits the value, as a plain number in the unit the field shows, with a form under this name: empty for no
+   *  value, and `Infinity` or `-Infinity` for an endless end, as JavaScript's `Number()` reads them. */
   name?: string;
   autoFocus?: boolean;
   onFocus?: FocusEventHandler<HTMLInputElement>;
@@ -94,8 +97,6 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   'aria-label'?: string;
   'aria-labelledby'?: string;
   'aria-describedby'?: string;
-  /** Receives the `<input>`, to move focus to it. */
-  ref?: Ref<HTMLInputElement>;
 }
 
 /** Which end of a `UnitField` its steppers sit at. */
@@ -114,17 +115,18 @@ function reader(accepts: Readonly<UnitTable> | undefined, display: Display, loca
 
 /**
  * A number typed as text, so it can carry a unit: `12mm` in a field showing
- * centimeters commits `1.2`. Commits on blur or Enter, reverts on Escape or on
- * text it cannot read, and clamps to its bounds. Steps like a spin button —
+ * centimeters commits `1.2`. Commits on blur or Enter, and once typing rests
+ * unless `settleWhenIdle` is off; reverts to the value last committed on Escape
+ * or on text it cannot read, and clamps to its bounds. Steps like a spin button —
  * arrows, Page Up and Down, Home and End to a bound, the wheel while focused,
  * and optional steppers. React Aria's `NumberField` refuses letters as they
  * are typed, which is why this is not that.
  *
  * It takes the same `label`, `description` and `errorMessage` slots as
  * `NumberField`; with no label or `aria-label` of its own, it takes the name,
- * description and error of a `Field` around it. `ref` reaches the `<input>`.
+ * description and error of a `Field` around it. `ref` reaches the `<input>`, to move focus to it.
  */
-export function UnitField(props: UnitFieldProps) {
+export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, ref: Ref<HTMLInputElement>) {
   const { disabled, disabledReason, readOnly, readOnlyReason, label, orientation, description, errorMessage, invalid: invalidProp, required, name, width = 'fill', className, size, ...body } = props;
   const sized = useFieldSizeClass(size, className);
   const own = useFieldIds({ id: props.id, label: shows(label), description: shows(description), error: !!invalidProp && shows(errorMessage) });
@@ -140,12 +142,12 @@ export function UnitField(props: UnitFieldProps) {
   return hold.wrap(
     <div className={fieldRootClass({ orientation, width, fit: s.fit, className: sized })} {...(invalid ? { 'data-invalid': '' } : {})}>
       {own.labelId !== undefined && <label id={own.labelId} htmlFor={field.id} className={f.label}>{label}</label>}
-      <UnitFieldBody {...body} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} hold={hold} />
+      <UnitFieldBody {...body} inputRef={ref} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} hold={hold} />
       {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(shown) ? '' : String(shown)} disabled={hold.access.state === 'disabled'} />}
       <NativeFieldFoot ids={own} description={description} error={errorMessage} />
     </div>,
   );
-}
+});
 
 function UnitFieldBody({
   value: valueProp,
@@ -171,12 +173,12 @@ function UnitFieldBody({
   autoFocus,
   onFocus,
   onBlur,
-  ref,
+  inputRef,
   field,
   required,
-}: Omit<UnitFieldProps, keyof HoldProps | 'id' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'> & { hold: NativeHold; field: FieldControlAttrs; required?: boolean }) {
+}: Omit<UnitFieldProps, keyof HoldProps | 'id' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'> & { hold: NativeHold; field: FieldControlAttrs; required?: boolean; inputRef: Ref<HTMLInputElement> }) {
   const value = mixed ? Number.NaN : valueProp;
-  const input = useObjectRef(ref);
+  const input = useObjectRef(inputRef);
   const locale = { locale: useFieldLocale(localeProp) };
   const shown = Number.isNaN(value) ? null : qty(value, display, locale);
   const typing = useUnitTyping({
@@ -184,6 +186,7 @@ function UnitFieldBody({
     read: reader(accepts, display, locale.locale),
     bounds: { step, min: minValue, max: maxValue, endless },
     disabled,
+    mixed,
     settleWhenIdle,
     callbacks: { onChange, onInput, onCancel, onOffset, onClear },
   });
@@ -209,10 +212,12 @@ function UnitFieldBody({
         {...field}
         type="text"
         role="spinbutton"
-        inputMode="decimal"
+        inputMode={keypadReads({ accepts, onOffset, minValue, endless, display }) ? 'decimal' : 'text'}
         autoComplete="off"
         autoFocus={autoFocus}
         aria-required={required || undefined}
+        // Mixed shows empty while it stands for values, so it never blocks a submit.
+        required={(required && !mixed) || undefined}
         aria-valuenow={Number.isFinite(value) ? value : undefined}
         aria-valuetext={shown?.spoken}
         aria-valuemin={minValue}
@@ -238,10 +243,21 @@ function UnitFieldBody({
           disabled={disabled}
           atMax={typing.spent('ArrowUp')}
           atMin={typing.spent('ArrowDown')}
+          naming={{
+            locale: locale.locale,
+            fieldLabel: field['aria-label'] ?? '',
+            labelledBy: field['aria-label'] ? undefined : field['aria-labelledby'],
+          }}
         />
       )}
     </div>
   );
+}
+
+/** Whether a touch decimal keypad, digits and a separator only, can type all the field reads: no minus sign, unit,
+ *  infinity, offset for `onOffset`, or a display's own notation. */
+function keypadReads({ accepts, onOffset, minValue, endless, display }: Pick<UnitFieldProps, 'accepts' | 'onOffset' | 'minValue' | 'endless' | 'display'>): boolean {
+  return !accepts && !onOffset && minValue !== undefined && minValue >= 0 && endless === undefined && display === FULL_PRECISION;
 }
 
 /** How far a wheel travels for one step: a mouse notch, three lines in Firefox and 100 px in Chrome, reaches it in one
@@ -249,27 +265,27 @@ function UnitFieldBody({
 const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
 
 /** The wheel steps only a focused field, so scrolling past one changes nothing. One step per `WHEEL_STEP_PX` of travel,
- *  and at most one per event. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
+ *  and at most one per event; a ctrl+wheel, a trackpad pinch, is left to zoom the page. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
  *  step scrolls it. */
 function useWheelSteps(
   input: RefObject<HTMLInputElement | null>,
-  spin: RefObject<(key: string) => boolean>,
-  spent: RefObject<(key: string) => boolean>,
+  spin: RefObject<(key: string, carry?: boolean) => boolean>,
+  spent: RefObject<(key: string, carry?: boolean) => boolean>,
 ): void {
   useEffect(() => {
     const el = input.current;
     if (!el) return;
     let travel = 0;
     const onWheel = (e: WheelEvent) => {
-      if (document.activeElement !== el || e.deltaY === 0) return;
+      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0 || e.ctrlKey) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
-      if (spent.current(key)) return;
+      if (spent.current(key, true)) return;
       e.preventDefault();
       const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
       if (Math.abs(travel) < WHEEL_STEP_PX) return;
       travel = 0;
-      spin.current(key);
+      spin.current(key, true);
     };
     const onBlur = () => { travel = 0; };
     el.addEventListener('wheel', onWheel, { passive: false });

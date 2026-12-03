@@ -153,14 +153,18 @@ export function createTable(host: TableHost): Table {
     if (hub.watched) hub.emit({ type: 'end', animation: infoOf(a) });
   };
 
+  // Animations whose `onCancel` is running: one that starts under its own key or cancels itself is retired once.
+  const retiring = new Set<number>();
   const retire = (id: number, by?: ActiveAnimation, error?: true): void => {
     const a = animations.get(id);
-    if (!a) return;
+    if (!a || retiring.has(id)) return;
+    retiring.add(id);
     // A throw from it, a target's setter as the animation commits, still takes it off the table;
     // the throw goes on after, but one retired for a throw of its own has had its throw reported.
     const [threw, thrown] = attempt(() => a.onCancel?.());
     codec.stop(id);
     remove(a);
+    retiring.delete(id);
     // A target that came to rest is owed one more show, and no frame may be coming. A frame in
     // progress shows it itself, and asks for the next after its ticks, as `register` says.
     if (host.resting() && !host.framing()) host.requestFrame();
@@ -242,21 +246,36 @@ export function createTable(host: TableHost): Table {
       remove(a);
       fireCompletion(a.id);
     },
-    cancelAll(cleared) {
-      const retired: ActiveAnimation[] = [];
-      // Over the table as it stands: one an earlier `onCancel` retired is not canceled twice. A
-      // throw from one, a target's setter, cancels the rest all the same and goes on after.
-      const [threw, thrown] = attempt(() => each(animations.values(), (a) => {
-        retired.push(a);
-        try { a.onCancel?.(); } finally { codec.stop(a.id); }
-      }));
-      roster.clear();
-      cleared();
-      for (const a of retired) fireCompletion(a.id);
-      // One reported ended already, from an `onDone` that called this, was not canceled.
-      if (hub.watched) for (const a of retired) if (!a.ended) hub.emit({ type: 'cancel', animation: infoOf(a) });
-      if (threw) throw thrown;
-    },
+    cancelAll: (cleared) => cancelEvery({ animations, retiring, codec, hub, clear: roster.clear, fireCompletion }, cleared),
     watchCompletion,
   };
+}
+
+interface CancelEveryParts {
+  animations: Map<number, ActiveAnimation>;
+  retiring: Set<number>;
+  codec: TableHost['codec'];
+  hub: TableHost['hub'];
+  clear: () => void;
+  fireCompletion: (id: number) => void;
+}
+
+/** {@link Table.cancelAll}: every animation on the table canceled, `cleared` run once none is left. */
+function cancelEvery({ animations, retiring, codec, hub, clear, fireCompletion }: CancelEveryParts, cleared: () => void): void {
+  const retired: ActiveAnimation[] = [];
+  // Over the table as it stands: one an earlier `onCancel` retired is not canceled twice. A
+  // throw from one, a target's setter, cancels the rest all the same and goes on after.
+  const [threw, thrown] = attempt(() => each(animations.values(), (a) => {
+    if (retiring.has(a.id)) return;
+    retiring.add(a.id);
+    retired.push(a);
+    try { a.onCancel?.(); } finally { codec.stop(a.id); }
+  }));
+  clear();
+  for (const a of retired) retiring.delete(a.id);
+  cleared();
+  for (const a of retired) fireCompletion(a.id);
+  // One reported ended already, from an `onDone` that called this, was not canceled.
+  if (hub.watched) for (const a of retired) if (!a.ended) hub.emit({ type: 'cancel', animation: infoOf(a) });
+  if (threw) throw thrown;
 }

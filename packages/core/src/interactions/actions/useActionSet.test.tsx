@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { useEffect } from 'react';
 import { act, render } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import type { Action, ActionsRegistry, SelectionApi } from '@weasel-js/routing';
@@ -66,6 +67,31 @@ describe('useStandardDeps change notices', () => {
   });
 });
 
+describe('useStandardDeps sources', () => {
+  it('read the source beneath for a key the caller left out', () => {
+    const view = { x: 3 };
+    const operands = ['n9'];
+    let registry!: DepRegistry;
+    function Earlier() {
+      const reg = useDepRegistry();
+      useEffect(() => {
+        const offView = reg.register('view' as never, (() => view) as never);
+        const offOperands = reg.register('operands' as never, (() => operands) as never);
+        return () => { offView(); offOperands(); };
+      }, [reg]);
+      return null;
+    }
+    function Probe() {
+      registry = useDepRegistry();
+      useStandardDeps({ selection: selectionOf(['a']) });
+      return <Earlier />;
+    }
+    render(<DepRegistryProvider><Probe /></DepRegistryProvider>);
+    expect(registry.get('view' as never)).toBe(view);
+    expect(registry.get('operands' as never)).toBe(operands);
+  });
+});
+
 describe('useActionSet', () => {
   it('leaves out exactly the ids it is told to, whatever characters they hold', () => {
     const actions = ['a', 'b', 'a\u0000b'].map((id) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action);
@@ -93,5 +119,39 @@ describe('useActionSet', () => {
     const utils = render(view([first]));
     utils.rerender(view([second]));
     expect(reg.list()[0]).toBe(second);
+  });
+
+  it('leaves clipboard.pasteEvent out while another call has ingest registered, and back in once it goes', () => {
+    const make = (id: string) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action;
+    const ingest = [make('ingest')];
+    const paste = [make('clipboard.pasteEvent'), make('other')];
+    let reg!: ActionsRegistry;
+    function Probe({ withIngest, ingestFirst }: { withIngest: boolean; ingestFirst: boolean }) {
+      reg = useActionsRegistry()!;
+      return (
+        <>
+          {ingestFirst && withIngest && <ActionSet actions={ingest} />}
+          <ActionSet actions={paste} />
+          {!ingestFirst && withIngest && <ActionSet actions={ingest} />}
+        </>
+      );
+    }
+    function ActionSet({ actions }: { actions: readonly Action[] }) {
+      useActionSet(actions);
+      return null;
+    }
+    const ids = () => reg.list().map((a) => a.id).sort();
+    for (const ingestFirst of [true, false]) {
+      const view = (withIngest: boolean) => (
+        <DepRegistryProvider><ActionsProvider><Probe withIngest={withIngest} ingestFirst={ingestFirst} /></ActionsProvider></DepRegistryProvider>
+      );
+      const utils = render(view(true));
+      expect(ids()).toEqual(['ingest', 'other']);
+      utils.rerender(view(false));
+      expect(ids()).toEqual(['clipboard.pasteEvent', 'other']);
+      utils.rerender(view(true));
+      expect(ids()).toEqual(['ingest', 'other']);
+      utils.unmount();
+    }
   });
 });

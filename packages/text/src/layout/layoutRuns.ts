@@ -33,13 +33,13 @@
 import type { BmFont, BmFontChar, GlyphMetrics, ResolveResult } from '@weasel-js/font';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import { resolveAlign } from '../textStyle';
-import { analyzeParagraphs, isParagraphSeparator, orderLine } from './bidiLines';
+import { analyzeParagraphs, isParagraphSeparator, orderLine, type AnalyzedParagraphs } from './bidiLines';
 import { directionOfLevel, warnRtlWithoutEngine } from './bidiRegistry';
 import { warnShapingWithoutEngine } from './shaperRegistry';
 import { LayoutColumns } from './layoutColumns';
 import { measureRuns, type Entry } from './layoutEntries';
 import { mirrorEntries } from './mirrorEntries';
-import { breakLines, placeLine, type LineOptions } from './layoutLines';
+import { breakLines, placeLine, releaseLines, LAYOUT_SCRATCH_MAX, type Line, type LineOptions } from './layoutLines';
 import { resolveLayoutOpts, type LayoutRunsOptions } from './layoutOpts';
 import { rejoinSplitPairs } from '../runs/codePointCuts';
 import type { BidiEngine } from './bidiSeam';
@@ -215,6 +215,13 @@ function mirrorLine(
   return mirrorEntries(entries, levels, (cp) => bidi.mirror(cp), runs);
 }
 
+/** The base level of the first line from `from` on that holds text: what the
+ *  blank lines opening a text read as. */
+function firstBaseLevel(paragraphs: AnalyzedParagraphs, lines: readonly Line[], from: number): number {
+  for (let i = from; i < lines.length; i++) if (lines[i].entries.length > 0) return paragraphs.baseLevel(lines[i].start);
+  return 0;
+}
+
 /**
  * Lay out `authored` into lines of placed glyphs. Wrapping, baselines and
  * tracking follow the rules in this file's module doc. A surrogate pair two
@@ -252,14 +259,17 @@ export function layoutRuns(
   let y = 0;
   let width = 0;
   let start = 0;
+  // A blank line has no text to take a direction from, so it reads as the text before it.
+  let level = -1;
   for (let i = 0; i < broken.length; i++) {
     const line = broken[i];
     const order = orderLine(paragraphs, line.start, line.entries.length);
     // L4, done per line rather than during analysis: the same code point
     // mirrors in one run and not in another, and the level is known only now.
     if (bidi) line.entries = mirrorLine(bidi, line.entries, order.levels, runs);
-    const reads = direction !== 'auto' ? direction
-      : directionOfLevel(line.entries.length > 0 ? paragraphs?.baseLevel(line.start) ?? 0 : 0);
+    if (paragraphs !== null && line.entries.length > 0) level = paragraphs.baseLevel(line.start);
+    else if (paragraphs !== null && level < 0) level = firstBaseLevel(paragraphs, broken, i);
+    const reads = direction !== 'auto' ? direction : directionOfLevel(Math.max(level, 0));
     const placed = placeLine(
       line, y, order, resolveAlign(align, reads), lineOpts, cols!, start, i,
     );
@@ -268,8 +278,18 @@ export function layoutRuns(
     y += line.height;
   }
   lines.length = broken.length;
+  if (entries.length > LAYOUT_SCRATCH_MAX) {
+    releaseLines();
+    ENTRIES.length = 0;
+    CPS.length = 0;
+  }
   if (cols === null) return { lines, bounds: { width, height: y } };
   cols.bounds.width = width;
   cols.bounds.height = y;
   return (cols.laid ??= { lines, bounds: cols.bounds });
+}
+
+/** Test helper: how many entries and code points the layout scratch holds. */
+export function _layoutScratchForTests(): { entries: number; cps: number } {
+  return { entries: ENTRIES.length, cps: CPS.length };
 }

@@ -157,7 +157,8 @@ export function attachInput(
     pointer.dispose();
     held?.release();
     // Watched still, so a re-bind's cancel clears the overlay it leaves.
-    for (const d of src.dispatchers()) d.cancelAll('cancel');
+    // UI controls' handles stay: no listener of these drives them.
+    for (const d of src.dispatchers()) d.cancelAll('cancel', { keepUi: true });
     redraw.stop();
     src.context().keymaps?.closeAll();
   };

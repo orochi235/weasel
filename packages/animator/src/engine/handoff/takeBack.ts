@@ -42,21 +42,22 @@ export function continueOnMainThread<T>(
   // covered the run's: the committed value steps back to where the run stands.
   const dest = target.committed();
   if (!backward) target.commit(at(local));
+  // Forward from where it stands, even when started inside something starting at its end.
   if (!backward && p) {
-    return startOffsetPhysics(ctx, {
+    return ctx.starting(false, () => startOffsetPhysics(ctx, {
       ...shared,
       to: p.to ? ax.from(p.to) : null,
       from: at(local),
       velocity: ax.from(motion.velocity(local)),
       stiffness: p.stiffness, damping: p.damping, mass: p.mass, restThreshold: p.restThreshold,
-    }, p.kind);
+    }, p.kind));
   }
   if (!backward) {
     const left = Math.max(motion.ms - local, 1);
-    return startOffsetTween(ctx, {
+    return ctx.starting(false, () => startOffsetTween(ctx, {
       ...shared, to: dest, ms: left, easing: linear,
       interpolator: () => (u) => at(local + u * left),
-    });
+    }));
   }
   const back = Math.max(local, 1);
   // The destination stays committed, as under a run played back on the main thread.

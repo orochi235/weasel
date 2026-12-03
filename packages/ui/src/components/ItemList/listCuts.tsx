@@ -25,7 +25,11 @@ export interface ItemListCutProps {
   renderGroup?(group: CutGroup): ReactNode;
   /** Text drawn over the cut above `group`, which also names the cut to assistive tech. */
   cutLabel?(group: CutGroup): string | undefined;
-  /** The fewest rows a group may hold: a dragged cut stops short of it, and Mod+Enter refuses a cut under it. Default 1. */
+  /** The cut above `group` waits on a change, such as a move the app has yet to confirm: it draws a spinner beside its
+   *  label and reads as busy. */
+  cutBusy?(group: CutGroup): boolean;
+  /** The fewest rows a group may hold: a dragged cut stops short of it, and Mod+Enter refuses a cut under it. Default 1.
+   *  0 lets the first group be empty, so a cut may sit above the first row. */
   minGroup?: number;
   /** Which way the rows run. `x` lays them in a row, moves between them with Left and Right, and stands each cut
    *  upright. Default `y`. */
@@ -74,10 +78,14 @@ export function useListCuts(o: ListCutsInput): ListCuts {
 
   if (!editable && !o.cuts?.length && !renderGroup) return { before: () => [], dragger: null, cutAbove: undefined };
 
-  const places = cutPlacesIn(ids, cuts);
-  const groups = groupsOf(ids, cuts);
-  const at = new Map<number, { place: CutPlace | null; group: CutGroup }>();
-  groups.forEach((group, g) => at.set(g === 0 ? 0 : places[g - 1]!.gap, { place: g === 0 ? null : places[g - 1]!, group }));
+  const places = cutPlacesIn(ids, cuts, rules);
+  const groups = groupsOf(ids, cuts, rules);
+  // Under `minGroup: 0` the first group may be empty, so two groups start at gap 0.
+  const at = new Map<number, { place: CutPlace | null; group: CutGroup }[]>();
+  groups.forEach((group, g) => {
+    const gap = g === 0 ? 0 : places[g - 1]!.gap;
+    at.set(gap, [...(at.get(gap) ?? []), { place: g === 0 ? null : places[g - 1]!, group }]);
+  });
 
   const onKey = (place: CutPlace) => (key: CutKey) => {
     const given = o.cuts ?? [];
@@ -92,10 +100,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     onCutsChange?.([...next]);
   };
 
-  const before = (i: number): ReactElement[] => {
-    const here = at.get(i);
-    if (!here) return [];
-    const { place, group } = here;
+  const before = (i: number): ReactElement[] => (at.get(i) ?? []).flatMap(({ place, group }) => {
     const range = place && cutRangeIn(ids, cuts, place.cut, rules);
     return [
       place && range ? (
@@ -105,6 +110,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
           range={range}
           axis={axis}
           label={cutLabel?.(group)}
+          busy={o.cutBusy?.(group)}
           editable={editable}
           reachable={editable && o.reachable}
           movable={editable && o.movable}
@@ -123,7 +129,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
         </div>
       ) : null,
     ].filter((el): el is ReactElement => el !== null);
-  };
+  });
 
   const spans = () => ids.flatMap((id) => {
     const r = o.rowEl(id)?.getBoundingClientRect();

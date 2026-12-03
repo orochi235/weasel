@@ -221,11 +221,12 @@ describe('createClock', () => {
       clock.duration = 300;
       expect(clock.elapsed).toBe(600);
       expect([clock.pass, clock.phase]).toEqual([1, 1]);
-      const position = clockPosition(clock, 100);
+      const position = clockPosition(clock, 100, 0, true);
       expect(position).toEqual({
         elapsed: 600,
         rate: 0,
         duration: 300,
+        measured: 300,
         passEnd: true,
       });
       const reopened = createClock({ duration: 100, loop: true }, position).clock;
@@ -455,21 +456,22 @@ describe('createClock', () => {
       clock.duration = 300;
       clock.seek(150);
       const position = clockPosition(clock, 100);
-      expect(position).toEqual({ elapsed: 150, rate: 0, duration: 300 });
+      expect(position).toEqual({ elapsed: 150, rate: 0, duration: 300, measured: 300 });
       const reopened = createClock({ duration: 100 }, position).clock;
       expect(reopened.duration).toBe(300);
       expect(reopened.phase).toBeCloseTo(0.5);
       expect(clockPosition(createClock({ duration: 100 }).clock, 100)).toEqual({
         elapsed: 0,
         rate: 0,
+        measured: 100,
       });
     });
 
     it('records an origin other than the declared one', () => {
       const h = createClock({ duration: 100, origin: -20 });
-      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 0, rate: 0 });
+      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 0, rate: 0, measured: 100 });
       h.override({ origin: -50 });
-      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 30, rate: 0, origin: -50 });
+      expect(clockPosition(h.clock, 100, -20)).toEqual({ elapsed: 30, rate: 0, measured: 100, origin: -50 });
     });
   });
 
@@ -576,5 +578,126 @@ describe("Reset on a clock that opens at its 'end'", () => {
     expect(h.clock.duration).toBe(1000);
     h.reset();
     expect(h.clock.elapsed).toBe(1000);
+  });
+});
+
+describe('a subscriber reacting to a sync', () => {
+  it('keeps the end of a pass it seeks to when the run ends', () => {
+    const { clock } = started({ duration: 1000, loop: 2, rate: 1 });
+    clock.subscribe(() => {
+      if (clock.ended) clock.seek(1000, 'end');
+    });
+    clock.sync(2500);
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.pass).toBe(0);
+    expect(clock.phase).toBe(1);
+    expect(clock.inert).toBe(false);
+  });
+
+  it('keeps a seek it makes when a ramp settles, and owes it a frame', () => {
+    const { clock } = started({ duration: 10_000, rate: 1 });
+    clock.ramp(0, 300);
+    clock.subscribe(() => {
+      if (!clock.ramping) clock.seek(100);
+    });
+    clock.sync(500);
+    expect(clock.elapsed).toBe(100);
+    expect(clock.inert).toBe(false);
+  });
+});
+
+describe('a ramp that turns the clock back within one frame', () => {
+  it('ends the run at the end it reaches before turning', () => {
+    const { clock } = started({ duration: 1000, rate: 2 });
+    clock.sync(450);
+    clock.ramp(-2, 400);
+    clock.sync(850);
+    expect(clock.ended).toBe(true);
+    expect(clock.elapsed).toBe(1000);
+    expect(clock.rate).toBe(0);
+  });
+
+  it('stops at the start it reaches before turning forward', () => {
+    const { clock } = started({ duration: 1000, rate: 1 });
+    clock.seek(100);
+    clock.rate = -2;
+    clock.sync(0);
+    clock.ramp(2, 400);
+    clock.sync(400);
+    expect(clock.elapsed).toBe(0);
+    expect(clock.rate).toBe(0);
+  });
+});
+
+describe('clockPosition and a loop set since the declaration', () => {
+  it('reopens the run with that loop, in the pass it stood in', () => {
+    const spec = { duration: 1000 };
+    const { clock } = started({ ...spec, rate: 1 });
+    clock.loop = true;
+    clock.sync(3500);
+    const at = clockPosition(clock, spec.duration, 0, false);
+    expect(at.loop).toBe(true);
+    const again = createClock(spec, at);
+    expect(again.clock.loop).toBe(true);
+    expect(again.clock.elapsed).toBe(3500);
+    expect(again.clock.pass).toBe(3);
+    expect(again.clock.ended).toBe(false);
+  });
+
+  it('records no loop for a clock still making its declared passes', () => {
+    const { clock } = started({ duration: 1000, loop: 2 });
+    expect(clockPosition(clock, 1000, 0, 2).loop).toBeUndefined();
+  });
+});
+
+describe('clockPosition partway through a ramp', () => {
+  it('reopens the ramp, which carries the rate on to its target', () => {
+    const { clock } = started({ duration: 10_000 });
+    clock.ramp(1, 2000);
+    clock.sync(500);
+    const at = clockPosition(clock, 10_000);
+    expect(at.ramp?.to).toBe(1);
+    const again = createClock({ duration: 10_000 }, at).clock;
+    expect(again.ramping).toBe(true);
+    expect(again.rate).toBe(clock.rate);
+    again.sync(0);
+    again.sync(2000);
+    expect(again.rate).toBe(1);
+    expect(again.ramping).toBe(false);
+  });
+});
+
+describe('reset after the run was made longer', () => {
+  it('opens a start past the declared end where the clock first opened', () => {
+    const h = createClock({ duration: 1000, start: 5000 });
+    expect(h.clock.elapsed).toBe(1000);
+    h.clock.loop = true;
+    h.reset();
+    expect(h.clock.elapsed).toBe(1000);
+    const endless = createClock({ duration: 1000, start: Number.POSITIVE_INFINITY });
+    endless.clock.duration = Number.POSITIVE_INFINITY;
+    endless.reset();
+    expect(endless.clock.elapsed).toBe(1000);
+  });
+});
+
+describe('a pass too short to count', () => {
+  it('reads a finite pass and phase once elapsed over duration leaves the double range', () => {
+    const { clock } = started({ duration: Number.MIN_VALUE, loop: true, rate: 1 });
+    clock.sync(10);
+    expect(Number.isFinite(clock.pass)).toBe(true);
+    expect(clock.phase).toBeGreaterThanOrEqual(0);
+    expect(clock.phase).toBeLessThanOrEqual(1);
+    clock.duration = 1;
+    expect(Number.isNaN(clock.elapsed)).toBe(false);
+  });
+});
+
+describe('the end of a fractional loop', () => {
+  it('reads the phase where the last, partial pass ends', () => {
+    const { clock } = started({ duration: 1000, loop: 2.5, rate: 1 });
+    clock.sync(5000);
+    expect(clock.ended).toBe(true);
+    expect([clock.pass, clock.phase]).toEqual([2, 0.5]);
   });
 });

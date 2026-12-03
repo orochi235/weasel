@@ -1,4 +1,4 @@
-import { jsonLossWarner, parse, toJson } from './json';
+import { jsonLossWarner, parse, sameStored, toJson } from './json';
 import type { SyncStorageAdapter } from './types';
 
 interface WebStorage {
@@ -57,6 +57,7 @@ function webStorage(area: () => Storage, name: string, crossTab: boolean): WebSt
     listSync: listNow,
     set: async (key, value) => writeNow(key, value),
     delete: async (key) => writeNow(key, undefined),
+    sameStored,
   };
   if (crossTab) {
     adapter.subscribe = (prefix, on) => {
@@ -129,7 +130,8 @@ export function readLocal(key: string, area?: StorageArea): unknown {
  *  `localStorage` the same way. */
 export function writeLocal(key: string, value: unknown, area?: StorageArea): boolean {
   try {
-    if (!area) local.writeNow(key, value);
+    // localStorage itself, passed as `area`, goes through the adapter so a live subscription learns the key.
+    if (!area || (typeof localStorage !== 'undefined' && area === localStorage)) local.writeNow(key, value);
     else if (value === undefined) area.removeItem(key);
     else {
       warnAreaLoss(key, value);

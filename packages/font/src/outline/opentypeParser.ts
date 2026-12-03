@@ -11,7 +11,7 @@
  */
 
 import { OUTLINE_PRECISION, type FaceEmbedding, type OutlineFace, type OutlineParser } from './OutlineFace';
-import { isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection, tableOf } from './sfnt';
+import { checkTableRecords, isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection, tableOf } from './sfnt';
 import { checkCff } from './cffCheck';
 import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
@@ -73,16 +73,34 @@ function assertSameFont(parsed: OpenTypeFont, sfnt: ArrayBuffer): void {
   }
 }
 
+/** A variable font's axis coordinates, by axis tag. */
+type Coordinates = Record<string, number>;
+
+/** opentype.js 2's variation support, which its 1.x typings lack. */
+interface Variation {
+  getTransform(glyph: OpenTypeGlyph, coords: Coordinates): OpenTypeGlyph;
+}
+
+type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
+
 /**
- * Wrap a parsed opentype.js font.
+ * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it names one of a variable font's named
+ * instances. An instance's outlines and advances (from `HVAR`) follow its coordinates; its kerning and vertical
+ * metrics are the default instance's, and it offers no embedding, since the font program a document would embed
+ * draws the default.
  *
  * `charToGlyphIndex` reports 0 — `.notdef` — for a codepoint the font does
  * not cover. That is a real glyph (the tofu box) and it renders, so report
  * the miss instead and let the caller's fallback ladder run.
  */
 function createOutlineFace(
-  font: OpenTypeFont, gpos: PairKerning | null, sfnt: ArrayBuffer,
+  font: OpenTypeFont, gpos: PairKerning | null, sfnt: ArrayBuffer, instance: Coordinates | null,
 ): OutlineFace {
+  const variation = (font as OpenTypeFont & { variation?: Variation }).variation;
+  // Copied per call: opentype.js pads the tags of the coordinates it is handed in place.
+  const glyphAt = (index: number): OpenTypeGlyph => (instance && variation
+    ? variation.getTransform(font.glyphs.get(index), { ...instance })
+    : font.glyphs.get(index));
   const upem = font.unitsPerEm;
   if (!(Number.isFinite(upem) && upem > 0)) {
     throw new Error(`the font states no usable units per em (${String(upem)}); its head table is missing or damaged`);
@@ -92,6 +110,7 @@ function createOutlineFace(
   const faceMetrics = faceMetricsFromTables({ unitsPerEm: upem, hhea, post, os2 });
   const ascender = faceMetrics?.ascent ?? font.ascender / upem;
   if (!Number.isFinite(ascender)) throw new Error('the font states no ascent; its hhea and OS/2 tables are missing or damaged');
+  const descender = faceMetrics?.descent ?? finiteOr(-font.descender / upem, 0);
   return {
     unitsPerEm: upem,
     ascender,
@@ -99,10 +118,10 @@ function createOutlineFace(
     advanceOf(cp: number): number | null {
       const index = font.charToGlyphIndex(String.fromCodePoint(cp));
       if (!index) return null;
-      const advance = advanceWidthOf(font, index);
+      const advance = advanceWidthOf(glyphAt, index);
       return advance === null ? null : advance / upem;
     },
-    ...(isSfnt(sfnt) ? { embedding: () => embeddingOf(font, sfnt, ascender, faceMetrics?.descent ?? 0) } : {}),
+    ...(isSfnt(sfnt) && !instance ? { embedding: () => embeddingOf(font, sfnt, ascender, descender) } : {}),
     kernOf(left: number, right: number): number {
       const l = font.charToGlyphIndex(String.fromCodePoint(left));
       const r = font.charToGlyphIndex(String.fromCodePoint(right));
@@ -115,7 +134,7 @@ function createOutlineFace(
       if (!index) return null;
       // Unoptimized: opentype.js's optimizer drops a contour's last line when it ends within one *unit* of the
       // start, and at one unit per em that is every last line; a CFF contour, which closes implicitly, loses a vertex.
-      const path = font.glyphs.get(index).getPath(0, 0, 1) as unknown as PathData;
+      const path = glyphAt(index).getPath(0, 0, 1) as unknown as PathData;
       // A damaged CFF charstring reads past its operand stack, and opentype.js writes the coordinates it lacks as NaN.
       if (!path.commands.every(finiteCommand)) throw new Error('its outline holds a coordinate that is not a finite number');
       const d = path.toPathData({ decimalPlaces: OUTLINE_PRECISION, optimize: false, flipY: false });
@@ -127,9 +146,9 @@ function createOutlineFace(
 
 /** A glyph's advance in font units, or `null` when reading it throws: a CFF glyph's advance comes from parsing its
  *  charstring, and a damaged one costs that glyph alone, as it does for `glyphD`. */
-function advanceWidthOf(font: import('opentype.js').Font, index: number): number | null {
+function advanceWidthOf(glyphAt: (index: number) => OpenTypeGlyph, index: number): number | null {
   try {
-    return font.glyphs.get(index).advanceWidth ?? 0;
+    return glyphAt(index).advanceWidth ?? 0;
   } catch {
     return null;
   }
@@ -152,9 +171,11 @@ interface EmbedTables {
   os2?: { version?: number; fsType?: number; sCapHeight?: number };
   head?: { xMin: number; yMin: number; xMax: number; yMax: number };
   post?: { italicAngle?: number };
-  glyf?: unknown;
-  cff?: unknown;
 }
+
+/** opentype.js draws a font's `glyf` outlines when it has a `glyf` and `loca` pair, and its `CFF `, else its `CFF2`,
+ *  otherwise, whatever its signature says. */
+const hasTrueTypeOutlines = (sfnt: ArrayBuffer): boolean => tableOf(sfnt, 'glyf') !== null && tableOf(sfnt, 'loca') !== null;
 
 /** TrueType (`00 01 00 00`, `true`) or CFF (`OTTO`). */
 function isSfnt(bytes: ArrayBuffer): boolean {
@@ -168,6 +189,7 @@ const isWoff2 = (bytes: ArrayBuffer): boolean => bytes.byteLength >= 4 && new Da
 const finiteOr = (n: number | undefined, fallback: number): number => (Number.isFinite(n) ? n! : fallback);
 
 const RESTRICTED = 0x0002;
+const NO_SUBSETTING = 0x0100;
 const BITMAP_ONLY = 0x0200;
 /** Preview & Print, and Editable. */
 const LOOSER_THAN_RESTRICTED = 0x0004 | 0x0008;
@@ -183,7 +205,8 @@ function outlinesEmbeddable(os2: EmbedTables['os2']): boolean {
   return (os2?.version ?? 0) < 3 && (fsType & LOOSER_THAN_RESTRICTED) !== 0;
 }
 
-/** `ascent` and `descent` are the face's in ems, for a font whose `hhea` states none. */
+/** `ascent` and `descent` are the face's in ems, `descent` positive below the baseline: the embedding states the
+ *  vertical metrics the face sets text by. */
 function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent: number, descent: number): FaceEmbedding {
   // Typed `any` by the 1.x typings; read through the narrow shape instead.
   const t = font.tables as EmbedTables;
@@ -191,15 +214,16 @@ function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent
     sfnt,
     postScriptName: postScriptNameOf(sfnt) ?? '',
     unitsPerEm: font.unitsPerEm,
-    outlines: t.cff && !t.glyf ? 'cff' : 'truetype',
+    outlines: hasTrueTypeOutlines(sfnt) ? 'truetype' : 'cff',
     embeddable: outlinesEmbeddable(t.os2),
+    subsettable: ((t.os2?.fsType ?? 0) & NO_SUBSETTING) === 0,
     glyphIndexOf(cp) {
       return font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
     },
-    advanceOfGlyph: (gid) => advanceWidthOf(font, gid) ?? 0,
-    ascent: finiteOr(font.ascender, ascent * font.unitsPerEm),
-    descent: finiteOr(font.descender, -descent * font.unitsPerEm),
-    capHeight: t.os2?.sCapHeight || finiteOr(font.ascender, ascent * font.unitsPerEm),
+    advanceOfGlyph: (gid) => advanceWidthOf((i) => font.glyphs.get(i), gid) ?? 0,
+    ascent: ascent * font.unitsPerEm,
+    descent: -descent * font.unitsPerEm,
+    capHeight: t.os2?.sCapHeight || ascent * font.unitsPerEm,
     italicAngle: t.post?.italicAngle ?? 0,
     bbox: [t.head?.xMin ?? 0, t.head?.yMin ?? 0, t.head?.xMax ?? 0, t.head?.yMax ?? 0],
   };
@@ -210,8 +234,8 @@ function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent
  * (`.ttc`, `.dfont`); `postScriptName` picks the member of a collection, and
  * is ignored for a single static font. A collection with no member of that
  * name rejects: its first member is usually Regular, and bold text drawn from
- * it is lighter above the outline threshold than below it. A variable font
- * rejects a name other than its default instance's for the same reason.
+ * it is lighter above the outline threshold than below it. In a variable font
+ * it picks a named instance, and one it names none of rejects for the same reason.
  *
  * With `parsed`, the bytes are the ones that font was parsed from, and nothing parses them again: the face is built
  * from `parsed`, with the GPOS kerning and the checks a parse of those bytes gets. The bytes must be one font, not a
@@ -242,24 +266,65 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
         `no member of the font file is named "${postScriptName}" (it holds ${member.names.join(', ')})`);
     }
     const single = member.bytes;
-    // A variable font's nameID 6 names its default instance, the only one whose outlines opentype.js draws.
-    if (postScriptName !== undefined && tableOf(single, 'fvar')) {
-      const defaultName = postScriptNameOf(single);
-      if (defaultName !== postScriptName) {
-        throw new Error(`"${postScriptName}" is not the default instance of its variable font `
-          + `(${defaultName === null ? 'which names none' : `"${defaultName}"`}), and the outline parser draws only that one`);
-      }
-    }
-    // opentype.js reads `CFF `, else `CFF2`, whenever the font lacks a glyf and loca pair, whatever its signature
-    // says, and reads either by the version its header names.
-    const cff = tableOf(single, 'glyf') && tableOf(single, 'loca')
-      ? null
-      : tableOf(single, 'CFF ') ?? tableOf(single, 'CFF2');
+    // The tables the checks below read, and the ones that decide which outlines opentype.js reads.
+    checkTableRecords(single, ['cmap', 'CFF ', 'CFF2', 'glyf', 'loca']);
+    // opentype.js reads a `CFF ` or `CFF2` table by the version its header names.
+    const cff = hasTrueTypeOutlines(single) ? null : tableOf(single, 'CFF ') ?? tableOf(single, 'CFF2');
     if (cff) checkCff(cff);
     const cmap = tableOf(single, 'cmap');
     if (cmap) checkCmap(cmap);
-    return createOutlineFace(parse(single), gposPairKerning(single), single);
+    const font = parse(single);
+    const instance = postScriptName !== undefined && tableOf(single, 'fvar')
+      ? requireInstanceCoordinates(font, single, postScriptName)
+      : null;
+    return createOutlineFace(font, gposPairKerning(single), single, instance);
   };
+}
+
+/** A name in the language opentype.js keys `en`, else the first it holds. */
+const englishOf = (t: Record<string, string> | undefined): string | undefined => t?.en ?? Object.values(t ?? {})[0];
+
+/** Letters and digits only, as a PostScript name derived from other names keeps them. */
+const postScriptLetters = (s: string): string => s.replace(/[^A-Za-z0-9]/g, '');
+
+interface FvarInstance {
+  name?: Record<string, string>;
+  postScriptName?: Record<string, string>;
+  coordinates: Coordinates;
+}
+
+/**
+ * The coordinates of the named instance of a variable font that `postScriptName` names, or `null` when it names the
+ * default instance (nameID 6) or the font's outlines do not vary. Throws when it names no instance.
+ *
+ * An instance is named by its own `postScriptNameID`, by the name Adobe Technical Note 5902 derives (the family
+ * prefix, nameID 25 or else the family name, a hyphen and the subfamily, `SFPro-Bold`), or by macOS's form for a font
+ * without either (the default's name, an underscore and the subfamily, `Skia-Regular_Bold`).
+ */
+function requireInstanceCoordinates(font: OpenTypeFont, sfnt: ArrayBuffer, postScriptName: string): Coordinates | null {
+  const defaultName = postScriptNameOf(sfnt);
+  if (postScriptName === defaultName) return null;
+  const tables = font.tables as { fvar?: { instances?: FvarInstance[] } };
+  const instances = tables.fvar?.instances ?? [];
+  const names = font.names as unknown as Record<string, Record<string, Record<string, string>> | undefined>;
+  const prefixName = Object.values(names).map((platform) => englishOf(platform?.[25])).find(Boolean)
+    ?? font.getEnglishName('preferredFamily') ?? font.getEnglishName('fontFamily') ?? '';
+  const prefix = postScriptLetters(prefixName);
+  const namesOf = (i: FvarInstance): string[] => {
+    const sub = englishOf(i.name) ?? '';
+    return [
+      englishOf(i.postScriptName) ?? '',
+      `${prefix}-${postScriptLetters(sub)}`,
+      defaultName ? `${defaultName}_${sub.trim().split(/\s+/).join('-')}` : '',
+    ];
+  };
+  const found = instances.find((i) => namesOf(i).includes(postScriptName));
+  if (!found) {
+    const held = instances.map((i) => namesOf(i)[0] || namesOf(i)[1]);
+    throw new Error(`"${postScriptName}" names no instance of its variable font (default "${defaultName ?? 'unnamed'}"`
+      + `${held.length > 0 ? `; it holds ${held.slice(0, 8).join(', ')}${held.length > 8 ? ', …' : ''}` : ''})`);
+  }
+  return (font as OpenTypeFont & { variation?: Variation }).variation ? { ...found.coordinates } : null;
 }
 
 /** The parser used when a registration supplies none of its own. */

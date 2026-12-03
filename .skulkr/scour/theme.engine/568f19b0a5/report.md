@@ -4,8 +4,8 @@ Repeated blind reviews of the area `theme.engine` (29 files, 3262 lines) at the 
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.17, or 40 occasions have run.
-Stopped: D2 has been found 6 times, so it goes to a spot fix first. The next defect should cost about $2.32. `skulkr scour report theme.engine` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.19, or 40 occasions have run.
+Stopped: the next defect would cost about $2.30, over the limit of $2.19 (4× the $0.55 going rate). The next defect should cost about $2.30. `skulkr scour report theme.engine` rewrites this file from the ledger.
 
 ## Yield by occasion
 

@@ -12,7 +12,7 @@
  */
 
 import type { InsertPreviewGeometry } from '../../canvas/insertPreviewExtent';
-import { insertPreviewExtent } from '../../canvas/insertPreviewExtent';
+import { insertPreviewExtent, isInsertPreviewDrawn } from '../../canvas/insertPreviewExtent';
 import type { Bounds } from '../../core/viewport/fitViewToBounds';
 import type { KitInsertShape } from '../../core/shapeKinds';
 import type { OngoingOverlay, OverlayRole } from '@weasel-js/routing';
@@ -131,11 +131,9 @@ export function resolveOverlays(overlays: Iterable<OngoingOverlay>): ResolvedOve
         break;
       }
       case 'insertPreview': {
-        const { bounds, geometry } = insertPreviewExtent(ov);
-        // A pencil can be meaningful at zero AABB — a closed loop, a
-        // sub-threshold gesture — where every other shape cannot.
-        if (bounds.width === 0 && bounds.height === 0 && ov.shape !== 'pencil') break;
-        if (geometry.kind === 'pencil' && geometry.samples.length < 2) break;
+        const extent = insertPreviewExtent(ov);
+        if (!isInsertPreviewDrawn(extent)) break;
+        const { bounds, geometry } = extent;
         out.push({
           kind: 'insertPreview',
           visibilityId: 'action.insert-preview',

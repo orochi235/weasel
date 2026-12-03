@@ -39,9 +39,14 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
     if (!h) return;
     held.delete(row);
     h.s.parts.delete(h.part);
-    leaveHold(ctx, h.s, layer, covers, commit);
-    // Read apart once, as the pass no longer shows it.
-    rows.mark(row);
+    try {
+      leaveHold(ctx, h.s, layer, covers, commit);
+    } finally {
+      // A hold left on the row folds again without this one's share.
+      if (store.count[row]! > 0) store.refold(row);
+      // Read apart once, as the pass no longer shows it.
+      rows.mark(row);
+    }
   };
   const touch = (): void => {
     for (const row of held.keys()) store.refold(row);
@@ -62,17 +67,24 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
       enterHold(ctx, s, (st) => (layer ??= st.layer()), { covers, fixed: true });
       layer.values.set(table.committed.subarray(row * n, (row + 1) * n), row * n);
       layer.weights[row] = weight;
-      const part = (): void => letGo(row, true);
+      const part = (): void => {
+        try {
+          letGo(row, true);
+        } finally {
+          // The last row gone, nothing is left to release.
+          if (held.size === 0 && ctx.has(id)) try { leave(true); } finally { ctx.finish(id); }
+        }
+      };
       s.parts.add(part);
       held.set(row, { s, part });
     }
+    layer ??= store.layer();
+    touch();
   } catch (error) {
     // A row another animator moves: the rows taken before it are let go as they were found.
     if (layer) leave(false);
     throw error;
   }
-  layer ??= store.layer();
-  touch();
   seed.onCancel = () => leave(true);
   seed.tick = () => {
     if (!ctx.tripwire()) return false;

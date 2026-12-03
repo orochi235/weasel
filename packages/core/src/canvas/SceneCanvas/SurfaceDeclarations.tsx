@@ -9,7 +9,8 @@ function keysFor(prefix: string, ids: readonly string[]): string[] {
   return ids.map((id) => {
     const n = met.get(id) ?? 0;
     met.set(id, n + 1);
-    return n === 0 ? `${prefix}:${id}` : `${prefix}:${id}#${n}`;
+    // The count goes before the id, which can hold any character, so no id reads as another's repeat.
+    return n === 0 ? `${prefix}:${id}` : `${prefix}#${n}:${id}`;
   });
 }
 

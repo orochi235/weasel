@@ -64,6 +64,17 @@ describe('generate', () => {
     expect(pinned.swatches.some((s) => hueGap(s.lch.H, 110) < 12 && s.lch.L > 0.86)).toBe(true);
   });
 
+  it('holds no hue away from a gray anchor, whose hue is noise', () => {
+    // A gray's OKLCH hue comes out near 90, right beside this yellow anchor.
+    const anchors: Anchor[] = [
+      { name: 'other', hue: 200, lightness: 0.6, chroma: 0 },
+      { name: 'yellow', hue: 90, lightness: 0.9 },
+    ];
+    const { feasible, stats } = generate(withC({ count: 8, anchors }));
+    expect(feasible).toBe(true);
+    expect(stats.minHueGap).toBeGreaterThanOrEqual(floorDegrees(withC({ count: 8 })));
+  });
+
   it('keeps the first count anchors, infeasibly, when given more', () => {
     const anchors: Anchor[] = [10, 80, 150, 220, 290].map((hue, i) => ({ name: `a${i}`, hue, lightness: 0.7 }));
     const { swatches, feasible } = generate(withC({ count: 3, anchors, order: 'hue' }));

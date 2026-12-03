@@ -1,6 +1,6 @@
 import { useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { sampleGradientStops, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
-import { Slider, type Thumb } from '../Slider';
+import { sampleGradientStops, type ColorSpace, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { Slider, type Thumb, type TrackCtx } from '../Slider';
 import { paintGradientTrack } from '../Slider/paintGradientTrack';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOrder, useStopSelection } from './useStopSelection';
@@ -18,14 +18,43 @@ const HANDLE = '[role="slider"]';
 type StopThumb = Thumb & { color: string };
 
 /** A handle's face: the stop's own color over the checker, so a translucent stop reads as one. */
-function StopFace({ color, selected }: { color: string; selected: boolean }): ReactElement {
+function StopFace({ color, selected, dragged }: { color: string; selected: boolean; dragged: boolean }): ReactElement {
   return (
     <span
       className={s.stop}
       data-stop=""
       data-selected={selected ? '' : undefined}
+      data-dragged={dragged ? '' : undefined}
       style={{ '--stop': color } as CSSProperties}
     />
+  );
+}
+
+/** One handle per stop, in `stops`' order, each named by its place along the gradient. */
+function stopThumbs(stops: readonly GradStop[], order: number[], selected: number, position: Intl.NumberFormat): StopThumb[] {
+  return stops.map((stop, index) => ({
+    value: stop.offset,
+    color: stop.color,
+    label: String(order.indexOf(index) + 1),
+    valueText: position.format(stop.offset),
+    shape: { render: ({ active }) => <StopFace color={stop.color} selected={index === selected} dragged={active} /> },
+  }));
+}
+
+/** The track under the handles: the gradient over the checker, sampled at every stop so a hard edge stays one. */
+function stopTrack(stops: readonly GradStop[], space: ColorSpace): (ctx: TrackCtx) => ReactNode {
+  const paintTrack = paintGradientTrack({
+    gradient: (t) => sampleGradientStops(stops, t, space),
+    // The track lerps between samples in sRGB whatever the gradient does,
+    // so a hue arc needs more of them to not read as a straight line.
+    samples: space === 'rgb' ? 32 : 64,
+    breaks: stops.map((stop) => stop.offset),
+  });
+  return (ctx) => (
+    <>
+      <div className={s.checker} />
+      {paintTrack(ctx)}
+    </>
   );
 }
 
@@ -62,12 +91,16 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const handleEls = (): HTMLElement[] => Array.from(trackRef.current?.querySelectorAll<HTMLElement>(HANDLE) ?? []);
-  const focusNext = useFocusAfterCommit(stops.length, (index, how) => {
+  // Set while a landing focuses its handle: the selection it reports is already sent.
+  const landing = useRef(false);
+  const focusNext = useFocusAfterCommit(stops, (index, how) => {
     select(index, how.report);
-    if (how.focus) handleEls()[index]?.focus();
+    if (!how.focus) return;
+    landing.current = true;
+    try { handleEls()[index]?.focus(); } finally { landing.current = false; }
   });
   const commit = (next: GradientPaint): void => {
-    focusNext.committing();
+    focusNext.committing(next.stops);
     onChange(next);
   };
   const cancel = (): void => { focusNext.drop(); onCancel(); };
@@ -91,26 +124,14 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     commit(withStops(stops.filter((_, i) => i !== index)));
   };
 
-  const thumbs: StopThumb[] = stops.map((stop, index) => ({
-    value: stop.offset,
-    color: stop.color,
-    label: String(order.indexOf(index) + 1),
-    valueText: position.format(stop.offset),
-    shape: { render: () => <StopFace color={stop.color} selected={index === selected} /> },
-  }));
-
-  const paintTrack = paintGradientTrack({
-    gradient: (t) => sampleGradientStops(stops, t, space),
-    // The track lerps between samples in sRGB whatever the gradient does,
-    // so a hue arc needs more of them to not read as a straight line.
-    samples: space === 'rgb' ? 32 : 64,
-  });
+  const thumbs = stopThumbs(stops, order, selected, position);
 
   return (
     <>
       <div
         ref={trackRef}
         onFocus={(e) => {
+          if (landing.current) return;
           const index = handleEls().indexOf(e.target as HTMLElement);
           if (index >= 0) select(index);
         }}
@@ -119,6 +140,8 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
           const index = handleEls().indexOf(e.target as HTMLElement);
           if (index < 0) return;
           e.preventDefault();
+          // The drag's release would commit every thumb it holds, putting the stop back.
+          if (trackRef.current?.querySelector('[data-stop][data-dragged]')) return;
           remove(index, true);
         }}
       >
@@ -143,12 +166,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
             removed(index, false);
             return true;
           }}
-          renderTrack={(ctx) => (
-            <>
-              <div className={s.checker} />
-              {paintTrack(ctx)}
-            </>
-          )}
+          renderTrack={stopTrack(stops, space)}
         />
       </div>
 

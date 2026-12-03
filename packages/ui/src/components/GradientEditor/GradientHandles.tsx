@@ -75,6 +75,9 @@ function renderForKind(
   if (value.kind === 'linear-gradient') {
     const from = toScreen(value.from);
     const to = toScreen(value.to);
+    // A zero-length gradient has no direction, so an endpoint stays a pixel off the other, as the radius does.
+    const away = (p: Point, fixed: Point, at: Point, other: Point) =>
+      apart(toLocal(p), fixed, onePixel(at, toLocal), unit(fixed, other));
     return (
       <>
         <Guide x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
@@ -82,13 +85,13 @@ function renderForKind(
           radius={handleRadius}
           at={from}
           label="Gradient start"
-          onDrag={(p, phase) => emit({ ...value, from: toLocal(p) }, phase)}
+          onDrag={(p, phase) => emit({ ...value, from: away(p, value.to, to, value.from) }, phase)}
         />
         <DragPoint
           radius={handleRadius}
           at={to}
           label="Gradient end"
-          onDrag={(p, phase) => emit({ ...value, to: toLocal(p) }, phase)}
+          onDrag={(p, phase) => emit({ ...value, to: away(p, value.from, from, value.to) }, phase)}
         />
       </>
     );
@@ -97,8 +100,7 @@ function renderForKind(
   if (value.kind === 'radial-gradient') {
     const center = toScreen(value.center);
     const edge = toScreen({ x: value.center.x + value.radius, y: value.center.y });
-    // One overlay pixel, so the floor holds whatever the gradient's units are.
-    const floor = distance(toLocal({ x: center.x + 1, y: center.y }), toLocal(center));
+    const floor = onePixel(center, toLocal);
     return (
       <>
         <path className={s.guide} d={circlePath(value.center, value.radius, toScreen)} />
@@ -157,6 +159,19 @@ const GUIDE_SEGMENTS = 64;
 
 function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/** One overlay pixel at `at`, in gradient space, so a floor holds whatever the gradient's units are. */
+function onePixel(at: Point, toLocal: (p: Point) => Point): number {
+  return distance(toLocal({ x: at.x + 1, y: at.y }), toLocal(at));
+}
+
+/** `p` kept at least `floor` from `fixed`: pushed out along the line from `fixed` through it, or along `dir` where they meet. */
+function apart(p: Point, fixed: Point, floor: number, dir: Point): Point {
+  const d = distance(p, fixed);
+  if (d >= floor) return p;
+  const along = d > 0 ? unit(fixed, p) : dir;
+  return { x: fixed.x + along.x * floor, y: fixed.y + along.y * floor };
 }
 
 /** The unit direction from `a` to `b`, or +x where they meet. */

@@ -5,16 +5,16 @@ const entry = (id: string, tags: Tag[]): ChangelogEntry =>
   ({ id, packages: ['core'], titleHtml: id, bodyHtml: '', tags, rank: 0, pick: false });
 
 describe('summarize', () => {
-  it('counts only entries outside Internal toward the fallback threshold', () => {
-    const internal = Array.from({ length: FALLBACK_MIN_ENTRIES - 1 }, (_, i) => entry(`i${i}`, ['internal']));
-    const summary = summarize({ version: '1.0.0', entries: [...internal, entry('f', ['fix'])] });
+  it('counts only entries outside the quiet groups toward the fallback threshold', () => {
+    const quiet = Array.from({ length: FALLBACK_MIN_ENTRIES }, (_, i) => entry(`q${i}`, [i % 2 ? 'internal' : 'fix']));
+    const summary = summarize({ version: '1.0.0', entries: [...quiet, entry('n', ['new'])] });
     expect(summary.highlights).toEqual([]);
   });
 
-  it('falls back to highlights once enough entries are outside Internal', () => {
-    const fixes = Array.from({ length: FALLBACK_MIN_ENTRIES }, (_, i) => entry(`f${i}`, ['fix']));
-    const summary = summarize({ version: '1.0.0', entries: [...fixes, entry('i', ['internal'])] });
-    expect(summary.highlights.map((h) => h.id)).not.toContain('i');
+  it('falls back to highlights once enough entries are outside the quiet groups', () => {
+    const news = Array.from({ length: FALLBACK_MIN_ENTRIES }, (_, i) => entry(`n${i}`, ['new']));
+    const summary = summarize({ version: '1.0.0', entries: [...news, entry('f', ['fix'])] });
+    expect(summary.highlights.map((h) => h.id)).not.toContain('f');
     expect(summary.highlights).toHaveLength(3);
   });
 });

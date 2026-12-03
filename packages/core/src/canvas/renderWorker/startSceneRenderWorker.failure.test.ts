@@ -68,6 +68,22 @@ describe('a render worker that errs after it started', () => {
     expect(w.lastFrame()).toMatchObject({ scene: { reset: expect.anything() }, view: VIEW, size: expect.anything() });
   });
 
+  it('ignores a lost answer that arrives after its frame timed out', () => {
+    vi.useFakeTimers();
+    const w = start();
+    w.answer({ type: 'ready' });
+    w.client.sync();
+    const late = w.lastFrame();
+    vi.advanceTimersByTime(1000);
+    w.client.sync();
+    expect(w.lastFrame()).toMatchObject({ scene: { reset: expect.anything() } });
+    w.answer({ type: 'drawn', id: late.id, lost: true });
+    w.answer({ type: 'drawn', id: w.lastFrame().id });
+    w.client.sync();
+    expect(frames(w.posted)).toHaveLength(3);
+    expect(w.lastFrame().scene).toBeUndefined();
+  });
+
   it('remembers a bounded number of the warnings it gave', () => {
     const w = start();
     w.answer({ type: 'ready' });

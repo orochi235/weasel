@@ -231,3 +231,22 @@ describe('GradientEditor', () => {
     });
   });
 });
+
+describe('GradientEditor readOnly', () => {
+  const value: GradientPaint = {
+    kind: 'linear-gradient',
+    from: { x: 0, y: 0 },
+    to: { x: 100, y: 0 },
+    stops: [{ offset: 0, color: '#ff0000ff' }, { offset: 0.5, color: '#00ff00ff' }, { offset: 1, color: '#0000ffff' }],
+    units: 'local',
+  };
+
+  it('takes readOnly and its reason itself, as a read-only scope gives them', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<GradientEditor value={value} readOnly readOnlyReason="Locked" onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Gradient stop 2' }), { key: 'Delete' });
+    fireEvent.click(screen.getByRole('radio', { name: 'OKLab' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Locked').length).toBeGreaterThan(0);
+  });
+});

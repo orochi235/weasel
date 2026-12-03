@@ -44,6 +44,16 @@ describe('recordingIO', () => {
     expect(back).toEqual(sample);
   });
 
+  it('deserializeRecording refuses a baseline scene replay could not restore, and an event with no time', async () => {
+    const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    for (const scene of [{}, { version: 2, scene: {} }, { version: 1, scene: {}, view: {} }]) {
+      await expect(read({ ...sample, scene })).rejects.toThrow('not a WeaselDraw recording');
+    }
+    await expect(read({ ...sample, events: [{ type: 'keydown', key: 'a' }] })).rejects.toThrow('not a WeaselDraw recording');
+    const kept = { ...sample, scene: { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } } };
+    expect(await read(kept)).toEqual(kept);
+  });
+
   it('deserializeRecording reads a viewport saved as w/h', async () => {
     const old = { ...sample, viewport: { w: 1200, h: 800 } };
     const back = await deserializeRecording(new Blob([JSON.stringify(old)], { type: 'application/json' }));

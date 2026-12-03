@@ -10,13 +10,16 @@ import { sampledCssStops } from '@weasel-js/paint';
  * 1) to a CSS color; `samples` is how many stops the resulting
  * linear-gradient uses. The ramp is laid on the same span as the thumbs, so a
  * thumb at 0.3 sits over `gradient(0.3)`; any track beyond the span takes the
- * end colors.
+ * end colors. `breaks` are further fractions sampled where the ramp jumps or
+ * turns between samples, such as a gradient's stops; each is read from both
+ * sides, so two stops at one place draw a hard edge.
  * `activeRange`, given in the slider's own value units, keeps that span at
  * full strength and dims + hatches the rest.
  */
 export type GradientTrackOptions = {
   gradient: (t: number) => string;
   samples?: number;
+  breaks?: readonly number[];
   activeRange?: [number, number];
   hatch?: {
     angleDeg?: number;
@@ -37,15 +40,15 @@ const DEFAULT_HATCH = { angleDeg: 135, stripe: 2, gap: 4, dim: 75 };
  * hatching.
  */
 export function paintGradientTrack(opts: GradientTrackOptions): (ctx: TrackCtx) => ReactNode {
-  const { gradient, samples = 16, activeRange, hatch } = opts;
+  const { gradient, samples = 16, breaks, activeRange, hatch } = opts;
 
   return (ctx: TrackCtx) => {
     if (ctx.along) {
-      return <GradientCurve ctx={ctx} gradient={gradient} samples={samples} activeRange={activeRange} hatch={{ ...DEFAULT_HATCH, ...hatch }} />;
+      return <GradientCurve ctx={ctx} gradient={gradient} samples={samples} breaks={breaks} activeRange={activeRange} hatch={{ ...DEFAULT_HATCH, ...hatch }} />;
     }
     // Laid from the span's start: its right end under 'rtl'.
     const [start, end] = ctx.shape.direction === 'rtl' ? ['right', 'left'] : ['left', 'right'];
-    const baseGradient = `linear-gradient(to ${end}, ${sampledCssStops(gradient, samples, ctx.fractionToPosition)})`;
+    const baseGradient = `linear-gradient(to ${end}, ${sampledCssStops(gradient, samples, ctx.fractionToPosition, breaks)})`;
 
     const layers: string[] = [];
     if (activeRange) {

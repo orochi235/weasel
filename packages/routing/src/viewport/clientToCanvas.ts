@@ -13,8 +13,10 @@ export interface LayoutBox {
 }
 
 /**
- * `el`'s box in its own CSS pixels — the size layout gave it, which an
- * ancestor transform does not change — at its client position.
+ * `el`'s border box in its own CSS pixels — the size layout gave it, which an
+ * ancestor transform does not change — at its client position. A canvas or
+ * an `<svg>` draws inside its border and padding: map points on one through
+ * {@link contentBoxOf}.
  */
 export function layoutBoxOf(el: ShownElement): LayoutBox {
   const r = el.getBoundingClientRect();
@@ -22,11 +24,47 @@ export function layoutBoxOf(el: ShownElement): LayoutBox {
   return { left: r.left, top: r.top, width: (r.width ?? 0) / scale.x, height: (r.height ?? 0) / scale.y, scale };
 }
 
+const NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 };
+
+/** Border plus padding on each side of `el`, in its CSS px; none for an object that is not an element in a window. */
+function insetOf(el: ShownElement): typeof NO_INSET {
+  const node = el as Partial<Element>;
+  const style = node.nodeType === 1 ? node.ownerDocument?.defaultView?.getComputedStyle?.(node as Element) : undefined;
+  if (!style) return NO_INSET;
+  const px = (side: string) => (parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0)
+    + (parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
+  return { left: px('left'), top: px('top'), right: px('right'), bottom: px('bottom') };
+}
+
 /**
- * Convert client coords to element CSS-pixel coords (relative to the element's
- * top-left), dividing out any scale an ancestor transform shows it at. Apps
- * drawing in CSS-pixel space feed the result directly into world math when
- * pan/zoom is identity. With pan/zoom, compose this with your
+ * `el`'s content box, the {@link layoutBoxOf} box inside its border and
+ * padding: where a canvas's drawing buffer is stretched across, and an
+ * `<svg>`'s viewport. Every canvas↔client mapping measures this box, so a
+ * bordered canvas maps the pointer onto the pixel under it.
+ *
+ * Reads the computed style after the client rect, whose layout flush leaves
+ * the style already resolved, so each call costs one style lookup beside the
+ * rect it already took.
+ */
+export function contentBoxOf(el: ShownElement): LayoutBox {
+  const box = layoutBoxOf(el);
+  const inset = insetOf(el);
+  if (inset === NO_INSET) return box;
+  const { scale } = box;
+  return {
+    left: box.left + inset.left * scale.x,
+    top: box.top + inset.top * scale.y,
+    width: Math.max(0, box.width - inset.left - inset.right),
+    height: Math.max(0, box.height - inset.top - inset.bottom),
+    scale,
+  };
+}
+
+/**
+ * Convert client coords to element CSS-pixel coords, relative to the corner of
+ * its {@link contentBoxOf | content box}, where a canvas draws, dividing out
+ * any scale an ancestor transform shows it at. Apps drawing in CSS-pixel space
+ * feed the result directly into world math when pan/zoom is identity. With pan/zoom, compose this with your
  * inverse-viewport transform.
  */
 export function clientToCanvas(
@@ -34,16 +72,16 @@ export function clientToCanvas(
   clientX: number,
   clientY: number,
 ): [number, number] {
-  return clientToCanvasRect(layoutBoxOf(canvas), clientX, clientY);
+  return clientToCanvasRect(contentBoxOf(canvas), clientX, clientY);
 }
 
-/** The inverse of {@link clientToCanvas}: a point in `canvas`'s CSS pixels as client coords. */
+/** The inverse of {@link clientToCanvas}: a point in `canvas`'s content-box CSS pixels as client coords. */
 export function canvasToClient(
   canvas: ShownElement,
   x: number,
   y: number,
 ): [number, number] {
-  const { left, top, scale } = layoutBoxOf(canvas);
+  const { left, top, scale } = contentBoxOf(canvas);
   return [left + x * scale.x, top + y * scale.y];
 }
 
@@ -62,14 +100,16 @@ export interface ShownScroller extends ShownElement {
  */
 export function scrolledPlaceOf(el: Pick<ShownElement, 'getBoundingClientRect'>, scroller: ShownScroller): { x: number; y: number } {
   const r = el.getBoundingClientRect();
-  const [x, y] = clientToCanvas(scroller, r.left, r.top);
+  // From the border box's corner: the border comes off below, and a scroller's padding scrolls with its content.
+  const [x, y] = clientToCanvasRect(layoutBoxOf(scroller), r.left, r.top);
   return { x: x - (scroller.clientLeft ?? 0) + scroller.scrollLeft, y: y - (scroller.clientTop ?? 0) + scroller.scrollTop };
 }
 
 /**
  * Box-taking variant of `clientToCanvas`, for a box measured once and read on
- * every move: a {@link LayoutBox}, or any `{ left, top }`. Its `scale`, when it
- * has one, is divided out; a bare `DOMRect` has none and maps unscaled.
+ * every move: a {@link LayoutBox} (a canvas's from {@link contentBoxOf}), or
+ * any `{ left, top }`. Its `scale`, when it has one, is divided out; a bare
+ * `DOMRect` has none and maps unscaled.
  */
 export function clientToCanvasRect(
   rect: { left: number; top: number; scale?: { x: number; y: number } },

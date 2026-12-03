@@ -276,8 +276,9 @@ export interface DiagramViewApi {
   fit(): void;
   /** The run `layout` started: stop it where it stands, or cancel it. */
   live: LiveLayout;
-  /** The world point under a client point: where a drop from outside the canvas lands. */
-  worldAt(clientX: number, clientY: number): Vec2;
+  /** The world point under a client point: where a drop from outside the canvas lands. `null` before the
+   *  canvas mounts or after it unmounts. */
+  worldAt(clientX: number, clientY: number): Vec2 | null;
   /** The world rect the canvas shows, or `null` before it has a size. */
   visible(): Rect | null;
   /** Where a node, cluster or edge is drawn, in client coordinates — for an

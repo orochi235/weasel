@@ -1,9 +1,9 @@
 import { lerp } from '@weasel-js/geom';
-import { firstAfter, firstAtOrAfter } from './booking';
+import { bookEvent, firstAfter, firstAtOrAfter, windowSpan } from './booking';
 import type { TimelineReport } from './createTimeline';
 import { nestedLength } from './length';
 import { forwardRuns, retimed } from './nestedClock';
-import type { Track } from './types';
+import type { EventBooking, TimelineEvent, TimelineTrack, Track } from './types';
 
 
 /** Fires the events of `tracks` the playhead crossed going from `from` to `to`, at any depth.
@@ -57,12 +57,19 @@ export function createEventCursor(fire: FireEvents, gone: () => boolean): EventC
   };
 }
 
-/** `booked` says whether the timeline has a booking clock: an event with `book` on one that has
- *  none warns, once. */
-export function createEventFirer(report: TimelineReport | undefined, booked: boolean): FireEvents {
+/** `booking` is the timeline's booking clock: an event with `book` on a timeline with none warns, once. One inside a
+ *  retimed nested timeline, which the booker does not book ahead, is booked as it is crossed. */
+export function createEventFirer(report: TimelineReport | undefined, booking: EventBooking | undefined): FireEvents {
   // Track indexes from the root down to the track being fired, for `report`.
   const path: number[] = [];
   let warnedUnbooked = false;
+  let retimedDepth = 0;
+  const bookCrossed = (ev: TimelineEvent, lateBy: number): void => {
+    if (!booking) {
+      if (!warnedUnbooked) console.warn('timeline: an event has `book` but the timeline has no `booking` clock; it never books.');
+      warnedUnbooked = true;
+    } else if (retimedDepth > 0 && lateBy <= (booking.maxLate ?? Infinity)) bookEvent(ev, booking.clock.now());
+  };
   const fire: FireEvents = (tracks, from, to, fromOpen, moved, lateOf = (t) => to - t) => {
     for (let k = 0; k < tracks.length; k += 1) {
       const track = tracks[k];
@@ -78,35 +85,42 @@ export function createEventFirer(report: TimelineReport | undefined, booked: boo
             report.fire(track, path, ev, lateBy);
             path.pop();
           }
-          if (ev.book && !booked && !warnedUnbooked) {
-            warnedUnbooked = true;
-            console.warn('timeline: an event has `book` but the timeline has no `booking` clock; it never books.');
-          }
+          if (ev.book) bookCrossed(ev, lateBy);
           if (moved()) return true;
         }
-      } else if (track.kind === 'timeline' && retimed(track)) {
-        path.push(k);
-        let stopped = false;
-        for (const run of forwardRuns(track, from - track.at, to - track.at)) {
-          // Through a remap a run's own clock is taken as moving evenly between its ends.
-          const span = run.to - run.from;
-          const parentAt = (t: number): number => track.at
-            + (span > 0 ? lerp(run.parentFrom, run.parentTo, (t - run.from) / span) : run.parentTo);
-          stopped = fire(track.timeline.tracks, run.from, run.to, run.opens || fromOpen, moved, (t) => lateOf(parentAt(t)));
-          if (stopped) break;
-        }
-        path.pop();
-        if (stopped) return true;
       } else if (track.kind === 'timeline') {
-        const end = nestedLength(track.timeline);
-        if (from - track.at > end) continue;
+        // Outside its window a nested timeline does not exist, so its events neither fire nor book there.
+        const [lo, hi] = windowSpan(track);
+        const enters = from < lo;
         path.push(k);
-        const stopped = fire(track.timeline.tracks, from - track.at, Math.min(to - track.at, end), fromOpen, moved, (t) => lateOf(t + track.at));
+        const stopped = fireNested(track, enters ? lo : from, Math.min(to, hi), enters || fromOpen, moved, lateOf);
         path.pop();
         if (stopped) return true;
       }
     }
     return false;
+  };
+  /** Fires `track`'s events crossed going from `from` to `to` on its parent's clock. */
+  const fireNested = (
+    track: TimelineTrack, from: number, to: number, fromOpen: boolean, moved: () => boolean, lateOf: (t: number) => number,
+  ): boolean => {
+    if (from > to) return false;
+    if (retimed(track)) {
+      for (const run of forwardRuns(track, from - track.at, to - track.at)) {
+        // Through a remap a run's own clock is taken as moving evenly between its ends.
+        const span = run.to - run.from;
+        const parentAt = (t: number): number => track.at
+          + (span > 0 ? lerp(run.parentFrom, run.parentTo, (t - run.from) / span) : run.parentTo);
+        retimedDepth += 1;
+        try {
+          if (fire(track.timeline.tracks, run.from, run.to, run.opens || fromOpen, moved, (t) => lateOf(parentAt(t)))) return true;
+        } finally { retimedDepth -= 1; }
+      }
+      return false;
+    }
+    const end = nestedLength(track.timeline);
+    if (from - track.at > end) return false;
+    return fire(track.timeline.tracks, from - track.at, Math.min(to - track.at, end), fromOpen, moved, (t) => lateOf(t + track.at));
   };
   return fire;
 }

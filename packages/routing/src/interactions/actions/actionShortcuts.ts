@@ -4,7 +4,7 @@
  */
 import type { GestureSpec, ShortcutInput } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
-import type { Action } from './action';
+import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
 import { actionBindings } from './binding';
 import { resolveParams, type BindingOptions } from './bindingOpts';
@@ -75,7 +75,7 @@ export function bindingShortcuts(
     if (kind && spec.kind !== kind) continue;
     const shortcut = keySpecShortcut(spec);
     if (!shortcut) continue;
-    if (params && !paramsMatch(invokedParams(action, resolveParams(opts?.params) as Record<string, unknown> | undefined), params)) continue;
+    if (params && !paramsMatch(boundParams(action, opts), params)) continue;
     const token = `${shortcut.key}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
     if (seen.has(token)) continue;
     seen.add(token);
@@ -91,6 +91,18 @@ export function bindingShortcuts(
  */
 export function actionItemShortcuts(item: ActionItem): string | readonly ActionShortcut[] {
   return item.shortcut ?? actionShortcuts(item.action, item.params);
+}
+
+/** The params `action` runs with from a binding's `opts`: its own `params` under every tuning's. */
+export function boundParams(action: Action, opts?: BindingOptions<object>): Record<string, unknown> {
+  return invokedParams(action, resolveParams(opts?.params) as Record<string, unknown> | undefined);
+}
+
+/** The variant of `action` a binding's `opts` pick, by the params it runs with. */
+export function boundVariant(action: Action, opts?: BindingOptions<object>): ActionVariant | undefined {
+  if (!action.variants) return undefined;
+  const params = boundParams(action, opts);
+  return action.variants.find((v) => paramsMatch(params, v.params));
 }
 
 /** Whether `bound` (a binding's `opts.params`) carries every value in `wanted`. */

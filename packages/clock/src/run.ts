@@ -1,6 +1,6 @@
 import type { Transport } from '@msb235/blits';
 import type { createEmitter } from '@weasel-js/registry';
-import { passesOf, placeOf } from './place';
+import { passesOf, passPoint, placeOf } from './place';
 import type { ClockSpec } from './types';
 import { checkDuration, checkLoop, checkOrigin, checkSpeed } from './validate';
 
@@ -23,6 +23,8 @@ export interface Run {
   /** Inert as of the last sync: the next one only records the time. */
   slept: boolean;
   wakeFired: boolean;
+  /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
+  seekable: boolean;
 }
 
 export interface Hub {
@@ -54,14 +56,9 @@ export function passOf(run: Run): { pass: number; into: number } {
 export function placeIn(run: Run, pass: number, into: number): void {
   const last = Math.ceil(passesOf(run.loop)) - 1;
   const within = Math.min(Math.max(0, into), run.duration);
-  const at = Math.min(pass, last);
-  // A pass's end is written as the next pass's start, which is how `placeOf` finds the line. A sum from the later
-  // half of a pass that rounds onto or past that line stands at its end.
-  const line = (at + 1) * run.duration;
-  const sum = at * run.duration + within;
-  const end = within > 0 && (within === run.duration || (within > run.duration / 2 && sum >= line));
+  const { elapsed, end } = passPoint(Math.min(pass, last), within, run.duration);
   // Far out a pass's start and the time into it sum past the double range; an endless run holds the largest time.
-  run.elapsed = Math.min(Number.MAX_VALUE, clamp(run, end ? line : sum));
+  run.elapsed = Math.min(Number.MAX_VALUE, clamp(run, elapsed));
   run.edge = run.elapsed > 0 && end;
 }
 
@@ -75,7 +72,7 @@ export function change(run: Run, hub: Hub): void {
 export function setDuration(run: Run, hub: Hub, next: number): void {
   checkDuration(next);
   if (next === run.duration) return;
-  if (Number.isFinite(run.duration) && Number.isFinite(next)) {
+  if (run.seekable && Number.isFinite(run.duration) && Number.isFinite(next)) {
     const ended = run.elapsed >= run.span;
     const pass = passAt(run);
     const phase = phaseAt(run);
@@ -133,9 +130,9 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   run.origin = origin;
   run.speed = declared.speed;
   // An endless run has no pass to keep, so a run made or left endless keeps its time, as a duration write does.
-  if (finite) placeIn(run, pass, within);
+  if (finite && run.seekable) placeIn(run, pass, within);
   else {
-    run.elapsed = clamp(run, within);
+    run.elapsed = clamp(run, run.seekable ? within : run.elapsed);
     run.edge = false;
   }
   change(run, hub);

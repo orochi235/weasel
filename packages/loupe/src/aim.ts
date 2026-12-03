@@ -31,7 +31,7 @@ export function createLoupeAim(surface: LoupeSurface, mode: LoupeAimMode): Loupe
   const copy = (p: LoupePoint): LoupePoint => ({ x: p.x, y: p.y });
   const held = (p: LoupePoint) => copy(surface.worldAt?.(p) ?? p);
   let pinned: LoupePoint | null = mode === 'pinned' ? held(followed) : null;
-  const now = () => (pinned ? (surface.pointFor?.(pinned) ?? copy(pinned)) : copy(followed));
+  const now = () => copy(pinned ? (surface.pointFor?.(pinned) ?? pinned) : followed);
   return {
     get mode() { return pinned ? 'pinned' : 'follow'; },
     get pinned() { return pinned && copy(pinned); },
