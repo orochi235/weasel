@@ -2,8 +2,12 @@
  * The kit's built-in stroke-marker vocabulary.
  *
  * Every terminator is authored with its anchor at the origin and pointing +X,
- * so the line arrives from -X and no geometry sits at positive X. `dot` is the
- * exception: it is centered on its anchor, for `markerMid`. Coordinates are
+ * so the line arrives from -X and no ink sits at positive X: an outlined head
+ * sits back by half its outline width, which its round caps and joins reach
+ * past its vertices. `dot` is the exception: it is centered on its anchor, for
+ * `markerMid`. A filled head's inset puts the line's end inside the head, so
+ * no gap shows where they meet; a hollow one's stops it at the back edge, so
+ * the line does not show through. Coordinates are
  * in units of `MarkerCtx.size`, which defaults to the resolved stroke width —
  * one definition is therefore correct at any line weight.
  *
@@ -40,6 +44,15 @@ function subpaths(size: number, ...parts: ReadonlyArray<readonly [readonly numbe
 
 function poly(pts: readonly number[], size: number, close = true): PolygonPath {
   return subpaths(size, [pts, close]);
+}
+
+/** `pts` moved `d` back along -X. */
+const back = (d: number, pts: readonly number[]): number[] => pts.map((v, i) => (i % 2 === 0 ? v - d : v));
+
+/** Subpaths of a head outlined `width` thick, moved back by half that width,
+ *  so the ink its round caps and joins put past a vertex stops at the anchor. */
+function outlined(width: number, size: number, ...parts: ReadonlyArray<readonly [readonly number[], boolean]>): PolygonPath {
+  return subpaths(size, ...parts.map(([pts, close]) => [back(width / 2, pts), close] as const));
 }
 
 /** Enough segments that a circle of radius `r` world units strays from the
@@ -95,7 +108,7 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
   {
     id: 'arrow-open',
     reads: [],
-    inset: 0,
+    inset: 0.5,
     fill: 'none',
     outline: { width: 1 },
     // Open at the back, so the ribbon runs to the vertex and the arms meet it.
@@ -103,7 +116,7 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     // arm, so the V still reads open. Shorter or narrower and the two arms
     // close the gap themselves and it paints as a solid triangle.
     path: ({ size }: MarkerCtx) =>
-      poly([-2.867, -2.007, 0, 0, -2.867, 2.007], size, false),
+      outlined(1, size, [[-2.867, -2.007, 0, 0, -2.867, 2.007], false]),
   },
   {
     id: 'arrow-concave',
@@ -116,10 +129,10 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     id: 'triangle-hollow',
     reads: [],
     // Inset to its back edge, so the line does not show through the hollow.
-    inset: 4,
+    inset: 4.25,
     fill: 'none',
     outline: { width: 0.5 },
-    path: ({ size }: MarkerCtx) => poly([0, 0, -4, -2, -4, 2], size),
+    path: ({ size }: MarkerCtx) => outlined(0.5, size, [[0, 0, -4, -2, -4, 2], true]),
   },
   {
     id: 'diamond',
@@ -131,10 +144,10 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
   {
     id: 'diamond-hollow',
     reads: [],
-    inset: 4,
+    inset: 4.25,
     fill: 'none',
     outline: { width: 0.5 },
-    path: ({ size }: MarkerCtx) => poly([0, 0, -2, -1.2, -4, 0, -2, 1.2], size),
+    path: ({ size }: MarkerCtx) => outlined(0.5, size, [[0, 0, -2, -1.2, -4, 0, -2, 1.2], true]),
   },
   {
     id: 'circle',
@@ -155,7 +168,7 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     inset: 0,
     fill: 'none',
     outline: { width: 1 },
-    path: ({ size }: MarkerCtx) => poly([0, -1.5, 0, 1.5], size, false),
+    path: ({ size }: MarkerCtx) => outlined(1, size, [[0, -1.5, 0, 1.5], false]),
   },
   {
     id: 'dot',
@@ -170,30 +183,30 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     inset: 0,
     // The run to the anchor repeats the line beneath it, and puts the head's
     // leading edge on the anchor as every marker's is.
-    path: ({ size }: MarkerCtx) => subpaths(size, crowBar(-2), crowBar(-4), [[-4, 0, 0, 0], false]),
+    path: ({ size }: MarkerCtx) => outlined(1, size, crowBar(-2), crowBar(-4), [[-4, 0, 0, 0], false]),
   },
   {
     id: 'crow-many',
     ...CROW,
     inset: 0,
-    path: ({ size }: MarkerCtx) => subpaths(size, ...CROW_FOOT),
+    path: ({ size }: MarkerCtx) => outlined(1, size, ...CROW_FOOT),
   },
   {
     id: 'crow-zero-one',
     ...CROW,
-    inset: 7.5,
-    path: (ctx: MarkerCtx) => subpaths(ctx.size, crowBar(-2), ...crowZero(-5.5, ctx)),
+    inset: 8,
+    path: (ctx: MarkerCtx) => outlined(1, ctx.size, crowBar(-2), ...crowZero(-5.5, ctx)),
   },
   {
     id: 'crow-one-many',
     ...CROW,
     inset: 0,
-    path: ({ size }: MarkerCtx) => subpaths(size, ...CROW_FOOT, crowBar(-5.5)),
+    path: ({ size }: MarkerCtx) => outlined(1, size, ...CROW_FOOT, crowBar(-5.5)),
   },
   {
     id: 'crow-zero-many',
     ...CROW,
-    inset: 9.5,
-    path: (ctx: MarkerCtx) => subpaths(ctx.size, ...CROW_FOOT, ...crowZero(-7.5, ctx)),
+    inset: 10,
+    path: (ctx: MarkerCtx) => outlined(1, ctx.size, ...CROW_FOOT, ...crowZero(-7.5, ctx)),
   },
 ];

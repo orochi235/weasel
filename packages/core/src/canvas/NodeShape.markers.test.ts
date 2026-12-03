@@ -48,8 +48,8 @@ describe('markers on a path node', () => {
     const inkOf = (n: unknown) =>
       findNodeShape(n as never)!.ink!(n as never, POSE as never, { scale: 1 } as never)!.outset;
     // A head turns with its segment, so it reaches its box's farthest corner: arrow-open's
-    // (-2.867, ±2.007), bar's (0, ±1.5). Both carry a 1-unit outline, half of it outside the geometry.
-    const corner = key === 'arrow-open' ? Math.hypot(2.867, 2.007) : 1.5;
+    // (-3.367, ±2.007), bar's (-0.5, ±1.5). Both carry a 1-unit outline, half of it outside the geometry.
+    const corner = key === 'arrow-open' ? Math.hypot(3.367, 2.007) : Math.hypot(0.5, 1.5);
     const reach = corner + 0.5;
     expect(inkOf(marked)).toBeCloseTo(inkOf(plain) + reach * 2, 3);
   });
