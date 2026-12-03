@@ -8,6 +8,9 @@
  *   faces it reads on demand.
  * - `svgNodesToKitDrafts` lowers a parsed tree to scene nodes, and
  *   `svgNodesFromKit` walks a scene back to `SvgNode`s.
+ * - `exportDocumentSvg(scene)` writes a whole document, pages and all, in the
+ *   scene vocabulary (`wzs`) that `svgNodesToKitDrafts` and `addSvgDrafts`
+ *   read back into the scene it was.
  * - `unpackSvgFiles` plugs into core's ingestion pipeline:
  *   `<SceneCanvas ingestion={{ svg: { unpack: unpackSvgFiles } }}>`.
  *
@@ -32,11 +35,12 @@ export {
   fillDataFromSvg,
   strokeDataFromSvg,
   type SvgSceneDraft,
+  type SvgDraftEffect,
   type SvgLeafNode,
   type SvgNodesToKitDraftsOptions,
 } from './unpack';
 export type { SvgDraftBounds, SvgDraftPose } from './draftPose';
-export { svgDraftSpecs, type SvgDraftSpecsOptions } from './draftSpecs';
+export { addSvgDrafts, svgDraftSpecs, type AddSvgDraftsOptions, type SvgDraftSpecsOptions } from './draftSpecs';
 export { svgClipBinder, type SvgClipScene } from './smilBinder';
 export type { DraftFade, Fades } from './draftFades';
 export {
@@ -82,3 +86,15 @@ export {
   type ExportRegionSvgOptions,
   type SvgExportOptions,
 } from './regionSvg';
+export { documentSvgNodes, type DocumentSvgNodesOptions } from './documentSvgNodes';
+export { exportDocumentSvg, type ExportDocumentSvgOptions } from './documentSvg';
+export {
+  SCENE_META_NAMESPACES,
+  SCENE_META_NS,
+  SCENE_META_PREFIX,
+  sceneMetaOf,
+  withSceneMeta,
+  type SceneMetaAttrs,
+} from './sceneMeta';
+export { generatorAttrs } from './sceneMetaNode';
+export { svgDocumentBackground, svgDocumentPages } from './sceneMetaPages';

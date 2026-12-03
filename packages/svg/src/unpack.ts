@@ -10,31 +10,26 @@
  * Stroke widths, dashes, font sizes, and letter spacing live in data, so
  * they take the clamp separately.
  */
-import type { ParseResult, SvgAnimatedFrom, SvgGroupNode, SvgNode, SvgPathNode } from './types';
-import { mapFillPaint } from './fillPaint';
+import type { ParseResult, SvgAnimatedFrom, SvgGroupNode, SvgNode } from './types';
 import { withTransformsBaked } from './bakeTransforms';
 import type { SvgKitLeafData } from './fromKit';
-import { fadeFill, fadeRun, fadeStroke } from './fadePaint';
-import { groupTakes, NO_TAKES, takesOf, type Takes } from './draftTakes';
-import { framedTextDraft, framedTextParts, type FramedTextParts } from './framedText';
-import { groupBoxParts } from './groupBox';
-import {
-  boundsOfPath,
-  getMarker,
-  INHERIT,
-  registerMarker,
-  unionAabb,
-  type BooleanShapeOp,
-  type ImageNodeData,
-  type NodeClip,
-  type Path,
-} from '@weasel-js/core';
-import { DEFAULT_TEXT_FILL } from '@weasel-js/text';
-import { fillDataFromSvg, fillInBoxFrame, runInBoxFrame, strokeDataFromSvg, strokeInBoxFrame } from './draftPaint';
+import { NO_TAKES } from './draftTakes';
+import { getMarker, registerMarker, type BooleanShapeOp, type NodeClip, type PathEffect } from '@weasel-js/core';
+import type { SvgDraftPose } from './draftPose';
+import { createFadeWalk, type DraftFade } from './draftFades';
+import { leafPusher } from './draftLeaf';
+import { visitNode, type DraftWalk } from './draftWalk';
+import { linkEffectSources } from './draftSceneMeta';
+import { isBackgroundNode } from './sceneMetaPages';
 
 export { fillDataFromSvg, strokeDataFromSvg } from './draftPaint';
-import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
-import { createFadeWalk, type DraftFade, type FadeWalk } from './draftFades';
+
+/** A live path effect a group was written for: the effect, and the leaf drafts it derives from, in the
+ *  order its kind reads them, or `null` when the document holds one of them as no leaf. */
+export interface SvgDraftEffect {
+  effect: PathEffect;
+  sources: readonly string[] | null;
+}
 
 /**
  * One node the unpack wants the scene to materialize, in parent-before-child
@@ -51,12 +46,19 @@ import { createFadeWalk, type DraftFade, type FadeWalk } from './draftFades';
  * `source` is the id of the element a draft was lowered from, where it has one. A leaf that an
  * opacity animation in the parsed `clip` reaches carries `fade`: what `svgClipBinder` needs to
  * fade it again, and one whose paint an animated element moves carries `animatedFrom`.
+ * `locked`, `page`, and `effect` come from the scene vocabulary (`wzs`): a node written locked, a
+ * root written in a page's group, which names that page's id, and a group written for a live path effect.
  */
 export type SvgSceneDraft<TData = Record<string, unknown>> =
-  | { kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true; source?: string; animatedFrom?: SvgAnimatedFrom }
+  | {
+    kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true;
+    source?: string; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
+    /** The live path effect this group shows the paths of (`wzs:effect`). */
+    effect?: SvgDraftEffect;
+  }
   | {
     kind: 'mark'; id: string; parentId: string | null; pose: SvgDraftPose; data: TData; clip?: NodeClip; hidden?: true;
-    source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom;
+    source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
     /** A boolean group of the drafts under it, as `svgNodesFromKit` writes one: give it core's
      *  `booleanGroupFields()` and this as `data.boolean`. Its data's `path` is the result as the
      *  file drew it, which the derivation replaces. */
@@ -85,7 +87,8 @@ export interface SvgNodesToKitDraftsOptions<TData> {
    *  with its clip as the mark's `clip: 'outline'`, and anything after that,
    *  such as baked copies, as the mark's further children. A clip on the
    *  claimed `<g>` itself clips the mark as a group around it. A `<g>` whose
-   *  first element is a group, or whose second is not, is a group. */
+   *  first element is a group, or whose second is not, is a group. Default:
+   *  a `<g>` marked `wzs:role="mark"`. */
   mark?(source: SvgGroupNode): boolean;
 }
 
@@ -108,6 +111,14 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * its operands under it and shown. A text node with a background that
  * `svgLeafFromKit` wrote is drafted as that one text leaf, with `background`,
  * `padding`, and `overflow: 'clip'` where it clips.
+ *
+ * It reads the scene vocabulary (`wzs`) the document export writes: a leaf's
+ * corners, generator, frame edge, shadow, and minimum size, and its name
+ * (`label`) land in its data, before `options.leaf` sees it; a group's name lands
+ * in its data, and its lock and live path effect on the draft, the effect's
+ * sources linked to the drafts of the leaves the file names. A page's group is
+ * no draft: each draft directly under it names the page as `page`, and a page's
+ * background is left out. A group for an effect is kept with nothing under it.
  */
 export function svgNodesToKitDrafts<TData = Record<string, unknown>>(
   input: ParseResult | readonly SvgNode[],
@@ -122,224 +133,10 @@ export function svgNodesToKitDrafts<TData = Record<string, unknown>>(
   }
   const drafts: SvgSceneDraft<TData>[] = [];
   const fades = createFadeWalk(isNodeList(input) ? undefined : input.clip);
-  const pushLeaf = leafPusher(drafts, nextId, options, fades);
-
-  // Returns the pose `n` was drafted with, so a parent container can union
-  // its children's axis-aligned boxes; null for empty groups. `inherited` is
-  // the product of the enclosing groups' opacities, and `from` what a child
-  // that sets no paint can take from its container as `'inherit'`.
-  const visit = (source: SvgNode, parentId: string | null, inherited: number, from: Takes): SvgDraftPose | null =>
-    fades.under(source, () => visitFaded(source, parentId, inherited, from));
-
-  const visitFaded = (source: SvgNode, parentId: string | null, inherited: number, from: Takes): SvgDraftPose | null => {
-    const boxed = source.kind === 'group' ? groupBoxParts(source) : null;
-    const n = boxed?.group ?? source;
-    const k = inherited * (n.opacity ?? 1);
-    // A leaf an animation fades or repaints holds its paint, since the container's would not change with it.
-    const takes = Object.keys(fades.now.by).length > 0 || n.animatedFrom ? NO_INHERIT : takesOf(n, from, k);
-    if (n.kind === 'group') {
-      const framed = n.textFrame ? framedTextParts(n) : null;
-      if (framed) return visitFramedText(n, framed, parentId, k);
-      const [own, kids, ...more] = n.children;
-      if (own && own.kind !== 'group' && kids?.kind === 'group' && kids.boolean) {
-        return visitMark(n, own, kids, more, parentId, k, takes);
-      }
-      // A boolean group whose result is empty is written with no path before its operands.
-      if (own?.kind === 'group' && own.boolean) {
-        return visitMark(n, emptyResultOf(n), own, [kids, ...more].filter((c) => c !== undefined), parentId, k, takes, true);
-      }
-      if (own && own.kind !== 'group' && (kids === undefined || kids.kind === 'group') && options.mark?.(n)) {
-        if (n.clip) return visit(clippingGroup(n), parentId, inherited, from);
-        return visitMark(n, own, kids, more, parentId, k, takes);
-      }
-      const draft: Extract<SvgSceneDraft<TData>, { kind: 'group' }> = {
-        kind: 'group',
-        id: nextId(n),
-        parentId,
-        pose: { x: 0, y: 0, width: 0, height: 0 },
-        data: n.clip ? { path: n.clip, fill: null } : {},
-        ...(n.clip ? { clip: 'outline' as const } : {}),
-        ...(n.hidden ? { hidden: true } : {}),
-        ...(n.id !== undefined ? { source: n.id } : {}),
-        ...(n.animatedFrom ? { animatedFrom: n.animatedFrom } : {}),
-      };
-      drafts.push(draft);
-      const at = drafts.length - 1;
-      const acc = unionAabb(n.children.map((c) => visit(c, draft.id, k, groupTakes(n, takes, k))));
-      const box = boxed && boxOfPath(boxed.box.path);
-      const pose = box ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
-      if (!pose) {
-        // Nothing beneath has a box, so any draft beneath is a kept empty group.
-        const kept = drafts.length > at + 1 || (options.keepEmpty?.(n) ?? false);
-        if (!kept) drafts.splice(at, 1);
-        else if (n.clip) draft.pose = boxOfPath(n.clip);
-        return null;
-      }
-      draft.pose = pose;
-      Object.assign(draft.data, containerPaint(n, takes, draft.pose, k), boxed ? boxPaint(boxed.box, draft.pose, k) : {});
-      return box && !n.clip ? unionAabb([box, acc]) : draft.pose;
-    }
-
-    const { pose, data } = leafDraft(n, takes, k);
-    return pushLeaf(n, parentId, pose, data, () => leafDraft(n, takes, 1).data);
-  };
-
-  const visitFramedText = (n: SvgGroupNode, parts: FramedTextParts, parentId: string | null, k: number): SvgDraftPose | null => {
-    const source: SvgLeafNode = { ...parts.text, ...(n.meta ? { meta: n.meta } : {}), ...(n.hidden ? { hidden: true } : {}) };
-    const box = boxOfPath(parts.box.path);
-    const paint = fillDataFromSvg(parts.box.fill, box);
-    const { pose, data } = framedTextDraft(parts, leafDraft(parts.text, NO_INHERIT, k), box, paint && fadeFill(paint, k));
-    return pushLeaf(source, parentId, pose, data);
-  };
-
-  // A mark with children as `svgNodesFromKit`'s `mark` option writes one.
-  // A mark its leaf leaves out leaves its children to its parent.
-  const visitMark = (
-    n: SvgGroupNode, own: SvgLeafNode, kids: SvgGroupNode | undefined, more: readonly SvgNode[],
-    parentId: string | null, k: number, takes: { fill: boolean; stroke: boolean }, empty = false,
-  ): SvgDraftPose | null => {
-    const inner = groupTakes(n, takes, k);
-    const pose = visit(own, parentId, k, inner);
-    const mark = pose === null ? null : drafts.at(-1) as Extract<SvgSceneDraft<TData>, { kind: 'mark' }>;
-    const under = mark?.id ?? parentId;
-    if (mark && n.hidden) mark.hidden = true;
-    if (mark && kids?.clip) mark.clip = 'outline';
-    if (mark && kids?.boolean) mark.boolean = kids.boolean;
-    const poses = [pose];
-    if (kids) {
-      const at = drafts.length;
-      const kk = k * (kids.opacity ?? 1);
-      const below = groupTakes(kids, takesOf(kids, inner, kk), kk);
-      fades.under(kids, () => { for (const c of kids.children) poses.push(visit(c, under, kk, below)); });
-      if (kids.hidden && !kids.boolean) for (const d of drafts.slice(at)) if (d.parentId === under) d.hidden = true;
-    }
-    for (const c of more) poses.push(visit(c, under, k, inner));
-    if (!empty) return unionAabb(poses);
-    // An empty result has no box of its own, so the mark takes its operands'.
-    const box = unionAabb(poses.slice(1));
-    if (mark && box) mark.pose = box;
-    return box;
-  };
-
-  for (const n of nodes) visit(n, null, 1, NO_TAKES);
+  const walk: DraftWalk<TData> = { drafts, nextId, options, fades, pushLeaf: leafPusher(drafts, nextId, options, fades) };
+  for (const n of nodes) if (!isBackgroundNode(n)) visitNode(walk, n, null, 1, NO_TAKES);
+  linkEffectSources(drafts);
   return drafts;
-}
-
-/** What drafts one leaf into `drafts`, answering the pose it was drafted with, or null where `options.leaf` leaves it out. */
-function leafPusher<TData>(
-  drafts: SvgSceneDraft<TData>[], nextId: (source: SvgNode) => string, options: SvgNodesToKitDraftsOptions<TData>, fades: FadeWalk,
-) {
-  return (source: SvgLeafNode, parentId: string | null, pose: SvgDraftPose, data: SvgKitLeafData, unfaded?: () => SvgKitLeafData): SvgDraftPose | null => {
-    const id = nextId(source);
-    const out = options.leaf ? options.leaf(id, { pose, data }, source) : (data as TData);
-    if (out === null) return null;
-    const fade = unfaded && fades.fadeOf(source, unfaded);
-    drafts.push({
-      kind: 'mark', id, parentId, pose, data: out, ...(source.hidden ? { hidden: true } : {}),
-      ...(source.id !== undefined ? { source: source.id } : {}), ...(fade ? { fade } : {}),
-      ...(source.animatedFrom ? { animatedFrom: source.animatedFrom } : {}),
-    });
-    return pose;
-  };
-}
-
-/** A leaf's draft pose and its kit-painter data. `takes` says which paints it
- *  takes from its container as `'inherit'`; `k` is the opacity it is faded by. */
-function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolean }, k: number): { pose: SvgDraftPose; data: SvgKitLeafData } {
-  if (n.kind === 'text') {
-    const pose: SvgDraftPose = {
-      x: n.x, y: n.y, width: n.width, height: n.height,
-    };
-    if (n.rotation) pose.rotation = n.rotation;
-    if (n.transform) pose.transform = n.transform;
-    const box: SvgDraftBounds = {
-      x: pose.x, y: pose.y, width: pose.width, height: pose.height,
-    };
-    // Absent is SVG's initial black, which a kit text node has to state.
-    const fill = n.fill === undefined ? DEFAULT_TEXT_FILL : n.fill;
-    return { pose, data: {
-      text: n.text,
-      ...(n.style ? { style: n.style } : {}),
-      ...(n.verticalAlign ? { verticalAlign: n.verticalAlign } : {}),
-      ...(n.runs ? { runs: n.runs.map((r) => fadeRun(runInBoxFrame(r, box), k)) } : {}),
-      // `null` is the document saying `fill="none"`.
-      ...(takes.fill ? { fill: INHERIT } : { fill: fill && mapFillPaint(fill, (p) => fadeFill(fillInBoxFrame(p, box), k)) }),
-      ...(takes.stroke ? { stroke: INHERIT }
-        : n.stroke !== undefined ? { stroke: fadeStroke(strokeInBoxFrame(n.stroke, box), k) } : {}),
-    } };
-  }
-
-  if (n.kind === 'image') {
-    const pose: SvgDraftPose = { x: n.x, y: n.y, width: n.width, height: n.height };
-    if (n.rotation) pose.rotation = n.rotation;
-    if (n.transform) pose.transform = n.transform;
-    return { pose, data: {
-      image: {
-        src: n.href,
-        ...(k !== 1 ? { opacity: k } : {}),
-        ...(n.source ? { source: { ...n.source } } : {}),
-        ...(n.flipX ? { flipX: true } : {}),
-        ...(n.flipY ? { flipY: true } : {}),
-      } satisfies ImageNodeData['image'],
-    } };
-  }
-
-  const b = boxOfPath(n.path);
-  const pose: SvgDraftPose = { x: b.x, y: b.y, width: b.width, height: b.height };
-  if (n.rotation) pose.rotation = n.rotation;
-  const fill = fillDataFromSvg(n.fill, b);
-  const strokeFromSvg = strokeDataFromSvg(n.stroke, b);
-  return { pose, data: {
-    path: n.path,
-    ...(takes.fill ? { fill: INHERIT } : fill !== undefined ? { fill: fill && { paint: fadeFill(fill, k) } } : {}),
-    ...(takes.stroke ? { stroke: INHERIT }
-      : strokeFromSvg !== undefined ? { stroke: fadeStroke(strokeFromSvg, k) } : {}),
-  } };
-}
-
-/** A claimed `<g>` with a clip of its own, as a group clipping it: the clip
- *  reaches the mark's own element too, which a mark's own clip does not. */
-function clippingGroup(n: SvgGroupNode): SvgGroupNode {
-  const { clip, ...unclipped } = n;
-  return {
-    kind: 'group', clip, children: [unclipped],
-    ...(n.fill ? { fill: n.fill } : {}), ...(n.stroke ? { stroke: n.stroke } : {}), ...(n.inherits ? { inherits: n.inherits } : {}),
-  };
-}
-
-/** A group's paint as its container's `data`, which its children's `'inherit'` reads. */
-function containerPaint(
-  n: SvgGroupNode, takes: { fill: boolean; stroke: boolean }, box: SvgDraftBounds, k: number,
-): SvgKitLeafData {
-  const fill = fillDataFromSvg(n.fill, box);
-  const stroke = strokeDataFromSvg(n.stroke, box);
-  return {
-    ...(takes.fill ? { fill: INHERIT } : fill ? { fill: { paint: fadeFill(fill, k) } } : {}),
-    ...(takes.stroke ? { stroke: INHERIT } : stroke ? { stroke: fadeStroke(stroke, k) } : {}),
-  };
-}
-
-/** A painted group's box as its `background` and `border`. */
-function boxPaint(box: SvgPathNode, at: SvgDraftBounds, k: number): SvgKitLeafData {
-  const fill = fillDataFromSvg(box.fill, at);
-  const stroke = strokeDataFromSvg(box.stroke, at);
-  return { ...(fill ? { background: { paint: fadeFill(fill, k) } } : {}), ...(stroke ? { border: fadeStroke(stroke, k) } : {}) };
-}
-
-/** The leaf a boolean group `n` draws when its result is empty: no outline, in `n`'s paint. */
-function emptyResultOf(n: SvgGroupNode): SvgLeafNode {
-  const path: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new Float32Array(0), fillRule: 'nonzero' };
-  return {
-    kind: 'path', path, fill: n.fill ?? { kind: 'none' },
-    ...(n.stroke ? { stroke: n.stroke } : {}), ...(n.inherits ? { inherits: n.inherits } : {}),
-  };
-}
-
-const NO_INHERIT = { fill: false, stroke: false };
-
-function boxOfPath(path: Path): SvgDraftBounds {
-  const b = boundsOfPath(path);
-  return { x: b.x, y: b.y, width: b.width, height: b.height };
 }
 
 function isNodeList(input: ParseResult | readonly SvgNode[]): input is readonly SvgNode[] {

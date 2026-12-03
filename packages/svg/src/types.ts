@@ -330,7 +330,8 @@ export interface ParseOptions {
    * Map of prefix → URI for XML namespaces the caller wants surfaced.
    * Attributes and child elements in a declared namespace are collected
    * into `SvgNode.meta` (per element) or `ParseResult.documentMeta` (root).
-   * Content in an undeclared namespace is dropped.
+   * Content in an undeclared namespace is dropped. The scene vocabulary
+   * (`wzs`, `SCENE_META_NAMESPACES`) is always collected.
    */
   namespaces?: Record<string, string>;
   /**

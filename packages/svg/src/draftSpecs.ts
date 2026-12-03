@@ -1,9 +1,14 @@
 import {
+  addOnPages,
   booleanGroupFields,
   localizeWorldPoses,
+  pathEffectNode,
+  registeredPathEffects,
   type AddNodeSpec,
   type NodeId,
+  type PathEffectDerivations,
   type PoseComposition,
+  type Scene,
 } from '@weasel-js/core';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgKitLeafData } from './fromKit';
@@ -15,33 +20,97 @@ export interface SvgDraftSpecsOptions<TLayer extends string> {
   layer: TLayer;
   /** The scene's pose composition (`scene.composition`), which stores each pose in its container's frame. */
   composition: PoseComposition<SvgDraftPose>;
+  /** The derivations a path effect is made live with: the scene's, `registeredPathEffects(scene.registry)`.
+   *  Without them every effect opens as the paths it was written as. */
+  pathEffects?: PathEffectDerivations | null;
 }
+
+type Spec<TData, TLayer extends string> = AddNodeSpec<TData | SvgKitLeafData, TLayer, SvgDraftPose>;
 
 /**
  * `svgNodesToKitDrafts`'s drafts as the node specs a scene adds, parent before child: each
  * pose made local to the frame it is stored in, a boolean draft given `booleanGroupFields()` and
  * its operation as `data.boolean`, and `clip` and `hidden` carried over. Hand each to
  * `scene.add` or `ops.insert` (`@weasel-js/core/ops`), in order.
+ *
+ * A group written for a live path effect opens as that effect, over the leaves it names, where
+ * `pathEffects` can derive it and the drafts hold every source as a leaf; the paths it was written
+ * as are left out. Otherwise it opens as a group of those paths, and as nothing when it holds none.
+ * A draft's name stays in its data as `label`. A draft's `locked` and `page` need the scene:
+ * {@link addSvgDrafts} applies them.
  */
 export function svgDraftSpecs<TData, TLayer extends string>(
   drafts: readonly SvgSceneDraft<TData>[],
   opts: SvgDraftSpecsOptions<TLayer>,
-): AddNodeSpec<TData | SvgKitLeafData, TLayer, SvgDraftPose>[] {
-  const specs = drafts.map((d): AddNodeSpec<TData | SvgKitLeafData, TLayer, SvgDraftPose> => {
-    const base = {
+): Spec<TData, TLayer>[] {
+  const leaves = new Set(drafts.filter((d) => d.kind === 'mark').map((d) => d.id));
+  const parents = new Set(drafts.map((d) => d.parentId));
+  const skipped = new Set<string>();
+  const specs: Spec<TData, TLayer>[] = [];
+  for (const d of drafts) {
+    if (d.parentId !== null && skipped.has(d.parentId)) {
+      skipped.add(d.id);
+      continue;
+    }
+    const at = {
       id: d.id as NodeId,
-      layer: opts.layer,
-      pose: d.pose,
       parent: d.parentId as NodeId | null,
-      ...(d.clip ? { clip: d.clip } : {}),
       ...(d.hidden ? { hidden: true } : {}),
     };
-    if (d.kind === 'group') return { ...base, kind: 'group', data: d.data };
-    if (!d.boolean) return { ...base, kind: 'mark', data: d.data };
-    // A boolean group derives its path from its operands, so the path the file drew is dropped.
-    const { path: _path, ...rest } = d.data as Record<string, unknown>;
-    return { ...base, ...booleanGroupFields<SvgDraftPose>(), data: { ...rest, boolean: d.boolean } as TData };
-  });
+    if (d.kind === 'group' && d.effect) {
+      const sources = d.effect.sources;
+      if (opts.pathEffects && sources?.every((s) => leaves.has(s))) {
+        skipped.add(d.id);
+        const node = pathEffectNode(d.effect.effect, sources as NodeId[], opts.layer, opts.pathEffects);
+        const label = d.data.label === undefined ? {} : { label: d.data.label };
+        specs.push({ ...node, ...at, data: { ...node.data, ...label } } as unknown as Spec<TData, TLayer>);
+        continue;
+      }
+      if (!parents.has(d.id)) {
+        skipped.add(d.id);
+        continue;
+      }
+    }
+    const base = { ...at, layer: opts.layer, pose: d.pose, ...(d.clip ? { clip: d.clip } : {}) };
+    if (d.kind === 'group') {
+      specs.push({ ...base, kind: 'group', data: d.data });
+    } else if (!d.boolean) {
+      specs.push({ ...base, kind: 'mark', data: d.data });
+    } else {
+      // A boolean group derives its path from its operands, so the path the file drew is dropped.
+      const { path: _path, ...rest } = d.data as Record<string, unknown>;
+      specs.push({ ...base, ...booleanGroupFields<SvgDraftPose>(), data: { ...rest, boolean: d.boolean } as TData });
+    }
+  }
   // Localized after the boolean fields are on: a boolean group is an envelope, not its operands' frame.
   return localizeWorldPoses(specs, opts.composition);
+}
+
+/** Options for {@link addSvgDrafts}. */
+export interface AddSvgDraftsOptions<TLayer extends string> {
+  /** The layer every node goes on. */
+  layer: TLayer;
+  /** Put each root on the page the document wrote it in, where the scene has that page. Without, or where
+   *  the document names none, each root goes on the page holding it. */
+  pages?: boolean;
+}
+
+/**
+ * Add `svgNodesToKitDrafts`'s drafts to `scene`, through {@link svgDraftSpecs} with the path effects the
+ * scene registers, each root placed on its page as `addOnPages` places it, and lock each node the document
+ * wrote locked, once everything under it is in. The drafts' ids are the nodes' ids, so mint them with
+ * `scene.mintId()`. Call inside the caller's batch. Returns the ids added, in order.
+ */
+export function addSvgDrafts<TData, TLayer extends string>(
+  scene: Scene<TData | SvgKitLeafData, TLayer, SvgDraftPose>,
+  drafts: readonly SvgSceneDraft<TData>[],
+  opts: AddSvgDraftsOptions<TLayer>,
+): NodeId[] {
+  const specs = svgDraftSpecs(drafts, {
+    layer: opts.layer, composition: scene.composition, pathEffects: registeredPathEffects(scene.registry),
+  });
+  const pageOf = new Map(opts.pages ? drafts.flatMap((d) => (d.page === undefined ? [] : [[d.id, d.page] as const])) : []);
+  const ids = addOnPages(scene, specs, { pageOf: (id) => pageOf.get(id) });
+  for (const d of drafts) if (d.locked && scene.get(d.id as NodeId) !== undefined) scene.setLocked(d.id as NodeId, true);
+  return ids;
 }

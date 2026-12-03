@@ -1,0 +1,167 @@
+/**
+ * The walk every scene export makes: a scene's document as `SvgNode`s, each node written the way the
+ * canvas paints it. A region export and a document export differ only in where the walk starts, what it
+ * leaves out, and how it marks what it writes.
+ */
+import {
+  boundsOfPath,
+  composeWorldPose,
+  composesFrames,
+  definesFrame,
+  derivedDepOf,
+  derivedPartsOf,
+  documentOf,
+  effectivePose,
+  findNodeShape,
+  INHERIT,
+  isAnnotationNode,
+  nodeShapesOf,
+  pathInPoseBox,
+  resolvePartPaint,
+  scenePoseAdapter,
+  type InheritedPaint,
+  type NodeShapeEntry,
+  type NodeShapes,
+  type Path,
+  type RectPose,
+} from '@weasel-js/core';
+import type { ExportScene } from '@weasel-js/export';
+import {
+  svgLeafFromKit,
+  svgNodesFromKit,
+  type SvgKitInherited,
+  type SvgKitLeafData,
+  type SvgKitPose,
+  type SvgKitTree,
+  type SvgKitTreeNode,
+  type SvgNodesFromKitOptions,
+} from './fromKit';
+import { svgFromPainter, warnOncePerCall } from './painterLeaf';
+import type { SvgGroupNode, SvgNode } from './types';
+
+/** A node of an export's document. */
+export type SceneNode = NonNullable<ReturnType<ExportScene['get']>>;
+
+/** How one export walks a scene. */
+export interface SceneSvgWalk {
+  /** Painters asked before the registered ones (`registerNodeShape`), the first that claims a node drawing it. */
+  painters?: readonly NodeShapeEntry<unknown, RectPose>[];
+  /** Hears what a painter drew that SVG cannot hold, once per kind. */
+  onWarn?: (message: string) => void;
+  /** The ids the walk starts from, in paint order. */
+  roots: readonly string[];
+  /** Whether a node on a shown layer is written, with what is under it; `worldPoseOf` reads any node's world pose. */
+  include?(node: SceneNode, worldPoseOf: (node: SceneNode) => RectPose): boolean;
+  /** Mark what the walk writes: see `SvgNodesFromKitOptions`. A derived node's parts reach `stamp` as one
+   *  group, `effect` telling it which node's they are. */
+  marks?: Pick<SvgNodesFromKitOptions, 'group' | 'mark' | 'stamp'> & {
+    /** Decorate the group a path effect's parts are written in. */
+    effect?(node: SceneNode, group: SvgGroupNode): SvgGroupNode;
+  };
+}
+
+const poseOf = (pose: RectPose): SvgKitPose => ({
+  x: pose.x, y: pose.y, width: pose.width, height: pose.height,
+  ...(pose.rotation ? { rotation: pose.rotation } : {}),
+  ...(pose.transform ? { transform: pose.transform } : {}),
+});
+
+/** The painter that draws `node`: the first of `painters` to claim it, else a registered one. The kit's
+ *  own (`kit:*`) are left to `svgLeafFromKit`, which writes their text, images, and markers as SVG. */
+function painterOf(
+  painters: readonly NodeShapeEntry<unknown, RectPose>[], node: SceneNode, shapes: NodeShapes,
+): NodeShapeEntry<unknown, RectPose> | undefined {
+  const given = painters.find((p) => p.matches(node as never));
+  if (given) return given;
+  const registered = findNodeShape(node, shapes);
+  return registered && !registered.id.startsWith('kit:') ? registered : undefined;
+}
+
+const one = (nodes: SvgNode[]): SvgNode | null =>
+  nodes.length === 0 ? null : nodes.length === 1 ? nodes[0]! : { kind: 'group', children: nodes };
+
+const derives = (node: SceneNode): boolean =>
+  node.kind !== 'group' && (node.dependsOn?.length ?? 0) > 0 && node.derivePath !== undefined;
+
+const isPathEffect = (node: SceneNode): boolean =>
+  (node.data as { pathEffect?: unknown } | undefined)?.pathEffect !== undefined;
+
+/** `scene`'s document walked as `walk` says. */
+export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] {
+  // An export writes the document, not what an open gesture or edit is showing.
+  const scene = documentOf(live);
+  const painters = walk.painters ?? [];
+  const warn = warnOncePerCall(walk.onWarn);
+  const hiddenLayers = new Set(scene.layers.filter((l) => !l.visible).map((l) => l.id));
+  const poseCache = new Map<string, RectPose>();
+  // A child stores its pose in its parent's frame; the walk below is handed every pose in the world.
+  const poses = { ...scenePoseAdapter(scene as never), getPose: (id: string) => effectivePose(scene, scene.get(id as never)!) };
+  const pose = (node: SceneNode): RectPose => {
+    let p = poseCache.get(node.id);
+    if (p === undefined) poseCache.set(node.id, (p = composeWorldPose(poses as never, node.id, scene.composition.compose as never) as RectPose));
+    return p;
+  };
+
+  /** A path derived in `node`'s own frame, placed where the canvas draws it: through the nearest frame above. */
+  const placed = (node: SceneNode, path: Path): { path: Path; pose: RectPose } => {
+    const box = boundsOfPath(path);
+    let frame = node.parent ?? null;
+    while (frame !== null && !definesFrame(scene.get(frame)!)) frame = scene.get(frame)!.parent ?? null;
+    const above = frame !== null && composesFrames(scene.composition) ? pose(scene.get(frame)!) : undefined;
+    const at = above ? scene.composition.compose(above as never, box as never) as RectPose : box;
+    return { path: pathInPoseBox(path, at), pose: at };
+  };
+
+  /** A derived path's parts, each painted as the derived-node painter paints it. */
+  const derivedNodes = (node: SceneNode, path: Path, inherited: SvgKitInherited): SvgNode[] => {
+    const parts = derivedPartsOf(path) ?? [{ path, fill: INHERIT, stroke: INHERIT }];
+    const effect = isPathEffect(node);
+    return parts.flatMap((part) => {
+      const at = effect ? placed(node, part.path) : { path: part.path, pose: boundsOfPath(part.path) };
+      const paint = resolvePartPaint(part, node.data as SvgKitLeafData, inherited as InheritedPaint);
+      return svgLeafFromKit({ path: at.path, ...paint }, at.pose) ?? [];
+    });
+  };
+
+  const tree: SvgKitTree = {
+    roots: walk.roots,
+    childrenOf: (id) => scene.childrenOf(id as never),
+    get(id) {
+      const node = scene.get(id as never);
+      if (!node) return undefined;
+      return {
+        kind: node.kind, data: node.data, pose: poseOf(pose(node)),
+        ...(node.hidden ? { hidden: true } : {}),
+        ...(node.clip ? { clip: node.clip } : {}),
+        ...(node.clipFromPose ? { clipFromPose: node.clipFromPose as SvgKitTreeNode['clipFromPose'] } : {}),
+        ...(node.copiesFromPose ? { copiesFromPose: node.copiesFromPose as SvgKitTreeNode['copiesFromPose'] } : {}),
+      };
+    },
+  };
+
+  const shapes = nodeShapesOf(scene);
+  const marks = walk.marks ?? {};
+  return svgNodesFromKit(tree, {
+    shapes,
+    ...(walk.onWarn ? { onWarn: walk.onWarn } : {}),
+    ...(marks.group ? { group: marks.group } : {}),
+    ...(marks.mark ? { mark: marks.mark } : {}),
+    ...(marks.stamp ? { stamp: marks.stamp } : {}),
+    include(id) {
+      const node = scene.get(id as never);
+      if (!node || hiddenLayers.has(node.layer) || isAnnotationNode(scene as never, id)) return false;
+      return walk.include ? walk.include(node, pose) : true;
+    },
+    leaf(id, kit, inherited) {
+      const node = scene.get(id as never)!;
+      const path = derives(node) ? derivedDepOf(scene, node.id)?.path ?? null : null;
+      // A marked effect is written though it shows nothing, so it reopens live.
+      if (marks.effect && isPathEffect(node) && derives(node)) {
+        return marks.effect(node, { kind: 'group', children: path ? derivedNodes(node, path, inherited) : [] });
+      }
+      if (path) return one(derivedNodes(node, path, inherited));
+      const painter = painterOf(painters, node, shapes);
+      return painter ? svgFromPainter(painter as NodeShapeEntry, node, kit.pose, inherited, warn) : undefined;
+    },
+  });
+}

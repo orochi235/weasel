@@ -44,6 +44,7 @@ import { insideUse, parseUse, spaceOfUse } from './use';
 import { readAnimations } from './animations';
 import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, watchShapes } from './smilShapes';
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
+import { SCENE_META_NAMESPACES } from './sceneMeta';
 
 const quiet = (): void => {};
 
@@ -86,7 +87,8 @@ function readDocument(
 
   bindStylesheets(doc, mediaEnvironmentFor(root, opts.media), onWarn);
 
-  const namespaces = opts.namespaces ?? {};
+  // The scene's own vocabulary is always read, so a document weasel wrote reopens as it was.
+  const namespaces = { ...SCENE_META_NAMESPACES, ...opts.namespaces };
   // Build a URI → prefix index for fast lookup during traversal.
   const uriToPrefix = new Map(Object.entries(namespaces).map(([prefix, uri]) => [uri, prefix]));
 
