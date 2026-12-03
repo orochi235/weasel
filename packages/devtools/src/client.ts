@@ -80,6 +80,9 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
   let nextId = 1;
   // Names this connection to the page, fresh on each open, so traffic for another panel or an earlier open is ignored.
   let session = '';
+  // Whether the page has tagged anything with `session`. Once it has, its untagged traffic is another panel's;
+  // a page that predates tagging sends nothing tagged, and all of it is this connection's.
+  let tagged = false;
 
   const set = (patch: Partial<DevtoolsClientState>): void => {
     const next = { ...state, ...patch };
@@ -106,7 +109,8 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
 
   const receive = (m: unknown): void => {
     if (!off || !isPageMessage(m)) return;
-    if (m.session !== undefined && m.session !== session) {
+    if (m.session === session) tagged = true;
+    else if (m.session !== undefined || tagged) {
       // Another panel's traffic on a channel this one shares. Its `sup` after ours means the page serves it instead.
       if (m.type === 'sup' && state.status === 'connected') replaced();
       return;
@@ -163,6 +167,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     },
     open() {
       if (off) return;
+      tagged = false;
       session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       off = transport.onMessage(receive);
       const before = state;

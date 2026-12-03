@@ -305,6 +305,19 @@ describe('the end of a connection', () => {
     expect(client.state().status).toBe('connecting');
     expect(seen).toEqual(['yo']);
   });
+  it('hears an untagged sup after its own tagged one as another panel replacing it', () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: sessionOf(t.sent) });
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
+    expect(client.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
+  });
+  it('takes an untagged sup as its own from a page that does not tag', () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
+    expect(client.state().status).toBe('connected');
+  });
 });
 
 describe('followTrace', () => {
