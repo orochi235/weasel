@@ -47,18 +47,19 @@ function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = []): Sl
  * A bar's children as the items of its line. A `Bar.Group` is one unit with a divider on each side, and an `end` one
  * has a spacer ahead of it; a `Bar.Item` carries its own key, container, and attributes. `mark` gives every keyed
  * unit a container, so a reorder can move it. A keyless child is keyed by its slot, so a conditional child ahead of it
- * leaves it mounted; a key an earlier child already holds falls back to the slot, with a warning.
+ * leaves it mounted; a key an earlier child already holds falls back to the slot, and is listed in `repeated`.
  */
-export function lineItems(children: ReactNode, mark: boolean): LineItem[] {
+export function lineItems(children: ReactNode, mark: boolean): { items: LineItem[]; repeated: string[] } {
   const items: Pending[] = [];
   const taken = new Set<string>();
+  const repeated: string[] = [];
   const own = (key: string | null, path: string): string => {
     if (key === null) return path;
     if (!taken.has(key)) {
       taken.add(key);
       return key;
     }
-    console.warn(`weasel: two of a Bar's children share the key "${key}", so the later one is keyed by its place and is not a unit a reorder moves. Give each child of a bar a key of its own.`);
+    repeated.push(key);
     return path;
   };
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
@@ -83,7 +84,7 @@ export function lineItems(children: ReactNode, mark: boolean): LineItem[] {
       items.push({ key, content: child, ...unit(key, child.key, '') });
     }
   });
-  return tidyDividers(items);
+  return { items: tidyDividers(items), repeated };
 }
 
 /** `items` keyed, with no divider opening or closing the line, next to a spacer, or next to another. */
