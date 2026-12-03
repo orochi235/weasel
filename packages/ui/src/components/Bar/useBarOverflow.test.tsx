@@ -43,3 +43,16 @@ it('measures the element that replaces its root, not the one that left', () => {
   rerender(<Line keys={['a']} drawn={['a']} footer />);
   expect(screen.getByTestId('bar').dataset.natural).toBe('50');
 });
+
+it("measures its items in its own untransformed frame, under an ancestor scaled 2x", () => {
+  const isBar = (el: Element) => el.getAttribute('data-testid') === 'bar';
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
+    return { width: isBar(this) ? 200 : 80, height: isBar(this) ? 40 : 40 } as DOMRect;
+  });
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function width(this: HTMLElement) {
+    return isBar(this) ? 100 : 40;
+  });
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => 20);
+  render(<Line keys={['a', 'b']} drawn={['a', 'b']} />);
+  expect(screen.getByTestId('bar').dataset.natural).toBe('80');
+});

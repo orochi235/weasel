@@ -70,11 +70,17 @@ export function useBarOverflow(
       more.current = 0;
     }
     if (!on || el === null) return;
+    // Screen lengths over the bar's untransformed one, so a scaled ancestor leaves items in the frame its room is in.
+    let scale = 1;
     const along = (node: Element): number => {
       const box = node.getBoundingClientRect();
-      return vertical ? box.height : box.width;
+      return (vertical ? box.height : box.width) / scale;
     };
     const measure = (): void => {
+      const own = el.getBoundingClientRect();
+      const layout = vertical ? el.offsetHeight : el.offsetWidth;
+      const shown = vertical ? own.height : own.width;
+      scale = layout > 0 && shown > 0 ? shown / layout : 1;
       const held = new Set(keysRef.current);
       for (const key of sizes.current.keys()) if (!held.has(key)) sizes.current.delete(key);
       for (const child of el.querySelectorAll(`:scope > [${BAR_ITEM}]`)) sizes.current.set(child.getAttribute(BAR_ITEM)!, child.hasAttribute(BAR_SPACER) ? 0 : along(child));
