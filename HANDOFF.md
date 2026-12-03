@@ -46,21 +46,38 @@ Traps:
 ## In flight (2026-12-02)
 
 - **Animator over blits, branch `animator-over-blits` (this worktree).** Mike, 2026-12-01: "don't stop until it's
-  done". Every arc has landed; what is left is two costs in the TODO entry "Rebuild animator as a front end over
-  blits" (a rotation target, a compositor spring's start), then a batch to merge.
-  - blits 1.8.0 is released and pinned (2026-12-02, on Mike's "release it"; he said not a major). The branch's fleet
-    run at `76033ad258` passed every test; its gate failed typecheck and `check:part-caches`, fixed in `03c5fad6b9`
-    and rechecked on the fleet.
-  - weasel's `.alpo.json` signed blits up as `@msb235/*`, which caught `@msb235/alpo`; narrowed (`3a8948fd33`).
-  - **Linked again** through alpo to blits `.worktrees/space-lands-in` (`22b6d42b`, unreleased): `landsIn` for a
-    spring on a rotation. Releasing it (a patch) needs Mike's word. Until then the fleet tests this branch against
-    1.8.0 without the fix, and the link serves vite and vitest only: an esbuild bundle needs
-    `--alias:@msb235/blits=<that worktree>/dist/index.js`. Rebuild its `dist` on the fleet after any blits change
-    (`onto do --kind build --out dist --to dist -- npm run build`; `tsc` is refused here).
-  - Before/after runs: `tests/perf/recorded/animator-over-blits-2026-12-02`. `.worktrees/bench-main` is a detached
-    `main` holding an uncommitted copy of `animator-arcs.bench.ts`, for the "before" side; remove it once merged.
+  done". Every arc has landed. Left, in order: rerun `tests/perf/bench/animator-arcs.bench.ts` on teitou, before
+  (`.worktrees/bench-main`, a detached `main` holding an uncommitted copy of the bench) and after (this branch), into
+  `tests/perf/recorded/animator-over-blits-2026-12-02`; rewrite the TODO entry "Rebuild animator as a front end over
+  blits" around the new numbers; merge through a batch (`npm run test:batch`; the change touches dependencies, so it is
+  a full run); then retire that entry, recheck `docs/blits-seam.md`, delete this section, and remove
+  `.worktrees/bench-main`.
+  - blits 1.8.1 is released (2026-12-02, Mike: "release blits but as 1.8.n+1"; earlier "DO NOT do a major") and
+    pinned, animator's peer `^1.8.1` (`a380c1bed1`); the alpo link is gone. It carries `solveSpring` (a spring solved
+    with no mix) and `landsIn` on a rotation. Root and animator typecheck pass on the fleet on 1.8.1. The branch has
+    had no test run since `solveSpring`: the 52 handoff tests passed locally, one file at a time.
+  - **blits-rapier 0.7.12 did not reach npm** although its release run printed `+ @msb235/blits-rapier@0.7.12`; the
+    run was rerun (`gh run view 47012680521 -R orochi235/blits`). Check
+    `curl -s https://registry.npmjs.org/@msb235%2fblits-rapier` for 0.7.12 before anything else; if it is still
+    missing, find why rather than retag (never skip a version).
+  - Mike chose (2026-12-02, "ok" to the recommendation) to answer the compositor spring's slow start with blits'
+    `solveSpring` rather than reuse a mix or accept the cost. Locally a start fell from about 55 µs to 5 µs (main
+    about 5 locally, 22 on teitou); the teitou rerun is still owed. The rotation target was about 8× plain locally
+    against the entry's 3× bound; nothing more was done on it.
   - Known approximation: two voices on one rotation compose in the order the target reads them (slot, adjust,
     moves, beside), which matches cue order except when a `replaces` spring cues its rest before its move.
+  - An esbuild bundle ignores alpo links; any future link needs `--alias:@msb235/blits=<checkout>/dist/index.js`.
+
+- **draw's SVG code moving into `@weasel-js/svg`** runs in its own session (opened 2026-12-02 on Mike's "spawn a new
+  iterm tab/agent to refactor the svg code into weasel"), in `.worktrees/svg-into-kit`. Its brief:
+  `/private/tmp/claude-501/-Users-mike-src-weasel/aea36156-7c0c-45a8-a549-08643e857114/scratchpad/svg-into-kit.md`.
+  Not this session's to merge.
+
+- **Fleet runs with alpo links: designed, not built.** Mike asked (2026-12-02) "is there something we could do to alpo
+  and/or onto so it facilitated fleet runs with local links?" Pitch, unanswered: onto gains companion repos on a job
+  (`--with blits=<checkout>`, synced like the main tree, `ONTO_TREE_BLITS` on the node); alpo gains a node-side step
+  that runs `alpo link <lib> --from $ONTO_TREE_<LIB>` and builds the library; weasel's `test:fleet` passes the links
+  through. A linked run checks a branch and never gates a merge.
 
 - **The kit's loupe is on `LensOverlay`, merged in batch `batch/2026-11-30-loupe` (2026-11-30).** Left:
   - Task 12's outside consumers are moved on unpushed `loupe-on-lens` branches (2026-11-30): agnew `bcc2e06`
