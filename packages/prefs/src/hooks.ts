@@ -4,7 +4,7 @@ import {
   type PrefGroup, type PrefGroupAt, type PrefGroupPath, type PrefPath, type PrefScope, type PrefSelection,
   type PrefValueAt, type PrefValuesOf,
 } from '@weasel-js/prefs-schema';
-import { isPlainObject } from '@weasel-js/registry';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import type { PrefsStore } from './store';
 
 /** One leaf of `store`, as React state. */
@@ -66,7 +66,7 @@ export function usePrefGroup<S extends PrefGroup, P extends PrefGroupPath<S>>(
 function merged(held: unknown, next: unknown): unknown {
   if (!isPlainObject(held) || !isPlainObject(next)) return next;
   const out: Record<string, unknown> = { ...held };
-  for (const [key, value] of Object.entries(next)) out[key] = merged(held[key], value);
+  for (const [key, value] of Object.entries(next)) setOwn(out, key, merged(getOwn(held, key), value));
   return out;
 }
 
