@@ -176,6 +176,8 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
 
   let prevX = pl.points[0], prevY = pl.points[1];
   const segCount = pl.closed ? ptCount : ptCount - 1;
+  // On a closed line, a dash ending on the last segment ends at the seam, where closeOut joins it.
+  const seamSeg = pl.closed ? lastSegmentOver(pl, tol) : -1;
 
   for (let i = 0; i < segCount; i++) {
     const start = pointAt(i);
@@ -196,7 +198,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
         dashRemaining -= segLen;
         prevX = end.x; prevY = end.y;
         segLen = 0;
-        if (dashRemaining <= tol) flushAndAdvance(end);
+        if (dashRemaining <= tol && !(onPhase && i === seamSeg)) flushAndAdvance(end);
       } else {
         traveled += dashRemaining;
         const frac = traveled / segFullLen;
@@ -228,6 +230,17 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
   }
   if (tail && tail.pts.length >= 4) closeOut(pl, tail, out, tol);
   return out;
+}
+
+/** The index of `pl`'s last closed-loop segment longer than `tol`. */
+function lastSegmentOver(pl: Polyline, tol: number): number {
+  const p = pl.points;
+  const n = p.length / 2;
+  for (let i = n - 1; i >= 0; i--) {
+    const j = (i + 1) % n;
+    if (Math.hypot(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1]) > tol) return i;
+  }
+  return -1;
 }
 
 /**

@@ -24,4 +24,16 @@ describe('splitForDash', () => {
     const runs = splitForDash(line([0, 0, 4 * k, 0]), [k, k]);
     expect(runs.map((r) => [r.points[0] / k, r.points[r.points.length - 2] / k].map(Math.round))).toEqual([[0, 1], [2, 3]]);
   });
+
+  it('closes a dash exactly as long as a closed subpath into one loop', () => {
+    const runs = splitForDash(SQUARE, [40, 40]);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ closed: true, points: [0, 0, 10, 0, 10, 10, 0, 10] });
+  });
+
+  it('joins a dash ending exactly at the seam to the one starting there', () => {
+    const runs = splitForDash(SQUARE, [10, 5, 25, 5]);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].points).toEqual([10, 5, 10, 10, 0, 10, 0, 0, 10, 0]);
+  });
 });
