@@ -1,5 +1,5 @@
 import { useId, useRef, type ReactElement, type ReactNode } from 'react';
-import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
+import { decimal, normalizeBands, retag, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
 import { linearScale, type ContinuousScaleFactory } from '@weasel-js/scale';
@@ -148,6 +148,10 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt,
   });
 
+  // `max` has no `from` of its own, so it is shown in the last band's tag, as `min` is in the first's.
+  const lastFrom = shown.at(-1)?.from;
+  const maxShown = lastFrom === undefined ? hi : retag(lastFrom, hi);
+
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
       edge={edge}
@@ -158,7 +162,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       limits={limits}
       scale={sc}
       display={display}
-      tagged={edge === 'min' ? shown[0]?.from : undefined}
+      tagged={edge === 'min' ? shown[0]?.from : maxShown}
       toUnit={toUnit}
       pointerUnit={pointerUnit}
       drag={drag}
@@ -185,7 +189,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
         ends={
           props.onRangeChange && [
             { edge: 'min', at: lo, label: <QuantityText value={shown[0]?.from ?? lo} display={rulerDisplay(display)} mute /> },
-            { edge: 'max', at: hi, label: <QuantityText value={hi} display={rulerDisplay(display)} mute /> },
+            { edge: 'max', at: hi, label: <QuantityText value={maxShown} display={rulerDisplay(display)} mute /> },
           ]
         }
         onPointerDown={hold.gate(onTrackPointerDown)}
