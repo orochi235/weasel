@@ -46,8 +46,12 @@ export function vertexWidthFromSides(left: number, right: number): VertexWidth {
 }
 
 /** `entry` with every length in it multiplied by `k`; an unset one stays unset. */
-export function scaleVertexWidth(entry: VertexWidth, k: number): VertexWidth {
-  return typeof entry === 'number' ? entry * k : { left: entry.left * k, right: entry.right * k };
+export function scaleVertexWidth(entry: VertexWidth, k: number): VertexWidth;
+export function scaleVertexWidth(entry: VertexWidth | null | undefined, k: number): VertexWidth | null | undefined;
+export function scaleVertexWidth(entry: VertexWidth | null | undefined, k: number): VertexWidth | null | undefined {
+  if (typeof entry === 'number') return entry * k;
+  if (entry == null || typeof entry !== 'object') return entry;
+  return { left: entry.left * k, right: entry.right * k };
 }
 
 /** The farthest any edge of a stroke of `width` sits from its path. A nib

@@ -35,6 +35,11 @@ describe('scaleVertexWidth', () => {
     expect(scaleVertexWidth(3, 2)).toBe(6);
     expect(scaleVertexWidth({ left: 1, right: 4 }, 2)).toEqual({ left: 2, right: 8 });
   });
+
+  it('leaves a missing entry missing', () => {
+    expect(scaleVertexWidth(null, 2)).toBeNull();
+    expect(scaleVertexWidth(undefined, 2)).toBeUndefined();
+  });
 });
 
 describe('widestHalfWidth', () => {
