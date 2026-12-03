@@ -57,6 +57,8 @@ export function createLoop(
   /** The pass in flight. */
   let pass = fromEnd ? max : -1;
   let first = true;
+  /** Passes started so far. */
+  let starts = 0;
 
   const next = (): void => {
     if (canceled) return;
@@ -75,8 +77,11 @@ export function createLoop(
     }
     pass = i;
     current = null;
+    const start = ++starts;
     try {
-      current = supervisor.starting(back, () => factory(i, next));
+      const started = supervisor.starting(back, () => factory(i, next));
+      // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
+      if (start === starts && !canceled) current = started;
     } catch (err) {
       // A pass that cannot start ends the loop: left registered, it would hold `isActive` and the
       // frame loop for good, with no pass in flight to call `next`.
