@@ -7,7 +7,7 @@ import { type PrefGroup, prefHoldsValue, prefLeaves, prefValueAt, isPrefScope, t
 import { prefScopeOptionValue, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
 import { admittedSelectors, prefSelectors } from './splitCheck';
 import { unsetHeldOf } from './snapshot';
-import { compositeKey, isFiniteNumber } from '@weasel-js/registry';
+import { compositeKey, createWarnOnce, isFiniteNumber } from '@weasel-js/registry';
 
 /** How {@link prefsCss} names and writes things. */
 export interface PrefsCssOptions {
@@ -75,6 +75,23 @@ function cssValue(leaf: PrefLeaf, value: unknown): string | null {
   }
 }
 
+const warn = createWarnOnce();
+
+/** Each path's name under `name`, null for one whose name an earlier path already took, which it warns of: the
+ *  default names write `look.gridGap` and `look.grid.gap` alike. */
+function claimNames(paths: Iterable<string>, name: (path: string) => string | null): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  const taken = new Map<string, string>();
+  for (const path of paths) {
+    const named = name(path);
+    const first = named === null ? undefined : taken.get(named);
+    if (first !== undefined) warn(`[prefs] "${path}" and "${first}" are both written as ${named}; leaving out "${path}"`);
+    else if (named !== null) taken.set(named, path);
+    out.set(path, first === undefined ? named : null);
+  }
+  return out;
+}
+
 /** One choice of options, a selector's path and its option per step, and the value read under it. */
 type Told = { under: [selector: string, option: string][]; value: unknown };
 
@@ -117,7 +134,9 @@ function toldApart(held: unknown, optionsOf: (selector: string) => readonly stri
  * unit, and bare otherwise; a boolean as `1` or `0`; a color as it is held, unless its
  * text could end its rule or leaves a bracket open; an
  * enum's option as an identifier; a string quoted. A leaf of any other kind is
- * left out unless `value` writes it.
+ * left out unless `value` writes it. Where two leaves' properties, or two
+ * selectors' attributes, come out the same name, the first keeps it and the
+ * other is left out, with a warning.
  */
 export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): string {
   const root = options.root ?? ':root';
@@ -132,11 +151,13 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     return [path, typeof held === 'string' ? held : leaf.default as string];
   }));
   const base = store.values({ at: defaults });
+  const properties = claimNames(leaves.keys(), (path) => property(path, leaves.get(path)!));
+  const attributes = claimNames(selectors.keys(), attribute);
 
   const blocks = new Map<string, { under: Told['under']; lines: string[] }>();
   const declare = (under: Told['under'], path: string, leaf: PrefLeaf, value: unknown): void => {
-    const name = property(path, leaf);
-    if (name === null) return;
+    const name = properties.get(path);
+    if (name == null || under.some(([selector]) => attributes.get(selector) == null)) return;
     const given = options.value?.(value, leaf, path);
     const text = given === undefined ? cssValue(leaf, value) : given;
     if (text === null) return;
@@ -160,7 +181,7 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     .map((block, i) => ({ ...block, i }))
     .sort((a, b) => a.under.length - b.under.length || a.i - b.i)
     .map(({ under, lines }) => {
-      const matched = under.map(([selector, option]) => `[${attribute(selector)}=${quoted(option)}]`).join('');
+      const matched = under.map(([selector, option]) => `[${attributes.get(selector)!}=${quoted(option)}]`).join('');
       const at = root === ':host' && matched !== '' ? `:host(${matched})` : `${root}${matched}`;
       return `:where(${at}) {\n${lines.join('\n')}\n}`;
     })
@@ -170,10 +191,11 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
 /**
  * The attribute for each selector and the option it is set to: what to set
  * on the `root` element for the blocks of {@link prefsCss} to match the
- * store's own choice.
+ * store's own choice. A selector whose attribute an earlier one already
+ * has is left out, as {@link prefsCss} leaves it out.
  */
 export function prefsCssAttributes(store: Pick<PrefsCssSource, 'schema' | 'get'>, options: Pick<PrefsCssOptions, 'attribute'> = {}): Record<string, string> {
   const attribute = options.attribute ?? ((selector: string): string => `data-${kebab(selector)}`);
-  const leaves = prefLeaves(store.schema);
-  return Object.fromEntries([...prefSelectors(leaves).keys()].map((path) => [attribute(path), store.get(path) as string]));
+  const attributes = claimNames(prefSelectors(prefLeaves(store.schema)).keys(), attribute);
+  return Object.fromEntries([...attributes].flatMap(([path, name]) => (name === null ? [] : [[name, store.get(path) as string]])));
 }
