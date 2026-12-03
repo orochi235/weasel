@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { TokenScale } from '@weasel-js/labkit';
 import type { StoryGlobals } from '../../protocol/messages';
-import type { CssOverrides } from './overrides';
+import { type CssOverrides, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEdit } from './saveScales';
 import { applyTokenEdits, canSave } from './saveTokens';
 import { useTrialSelection } from './useTrialSelection';
@@ -88,7 +88,7 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
     const generated = new Set(scales.flatMap((scale) => scale.tokens));
     return Object.fromEntries(
       Object.entries(overrides).flatMap(([name, value]) => {
-        if (!name.startsWith(TOKEN_PREFIX) || generated.has(name)) return [];
+        if (!name.startsWith(TOKEN_PREFIX) || generated.has(name) || isUnset(value)) return [];
         const token = name.slice(TOKEN_PREFIX.length);
         return canSave(definition, token, selection) ? [[token, value]] : [];
       }),

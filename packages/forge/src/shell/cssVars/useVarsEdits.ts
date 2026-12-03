@@ -12,7 +12,7 @@ export interface VarsEdits {
   /** The scale each edited group's overrides were generated from. */
   readonly edited: Readonly<Record<string, TokenScale>>;
   readonly history: VarsHistory;
-  /** Override one variable, or with `null` drop its override. */
+  /** Override one variable, or with `null` drop its override. An empty value, from an emptied field, is held unset. */
   write(name: string, value: string | null): void;
   /** Regenerate a group's scale from `next`, overriding each of its steps. */
   editScale(group: string, next: TokenScale): void;

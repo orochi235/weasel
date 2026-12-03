@@ -106,4 +106,13 @@ describe('useThemeSave', () => {
       text: 'Saved to themes/weasel.json, but the trial’s edits could not be cleared: boom',
     });
   });
+
+  it('leaves a token whose field was emptied out of the save', async () => {
+    const { api, puts } = store(saved);
+    expect(mount(api, { '--wzl-gray-50': '' }).result.current.pending).toBe(false);
+
+    const { save } = mount(api, { '--wzl-gray-50': '', '--wzl-surface-sunken': '#101010' });
+    await save();
+    expect(puts[0]?.pins?.['gray-50']).toEqual(weasel.pins?.['gray-50']);
+  });
 });
