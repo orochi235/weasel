@@ -93,3 +93,18 @@ describe('a row hint and grade in a DOM menu', () => {
     expect(screen.getByRole('menuitem', { name: /Cut/ })).not.toHaveAttribute('data-grade');
   });
 });
+
+describe('a row released over while a release runs it', () => {
+  it('runs only for the primary button', () => {
+    const ran = vi.fn();
+    render(
+      <OpenPanels
+        open={{ seq: 1, entries: [{ kind: 'item', key: 'a', label: 'A', run: ran }], client: { x: 0, y: 0 }, source: 'pointer' }}
+        close={() => {}}
+        releaseRuns
+      />,
+    );
+    fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'A' }), { button: 1 });
+    expect(ran).not.toHaveBeenCalled();
+  });
+});

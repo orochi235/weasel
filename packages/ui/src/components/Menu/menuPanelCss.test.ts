@@ -32,8 +32,8 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
     });
   });
 
-  it('caps a panel at the viewport\'s height and scrolls what is past it', () => {
-    expect(rule('.panel')).toMatchObject({ 'max-height': '100vh', 'overflow-y': 'auto' });
+  it('caps a panel at the visible viewport\'s height, as placement bounds it, and scrolls what is past it', () => {
+    expect(rule('.panel')).toMatchObject({ 'max-height': '100dvh', 'overflow-y': 'auto' });
   });
 
   it('sets a row a small control tall, its columns the icon, the label, and the trailing part, a --wzl-space-2 apart', () => {

@@ -6,7 +6,7 @@
   z-index: var(--wzl-z-popover);
   box-sizing: border-box;
   min-width: 180px;
-  max-height: 100vh;
+  max-height: 100dvh;
   overflow-y: auto;
   padding: var(--wzl-space-2);
   color: var(--wzl-fg);

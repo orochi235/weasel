@@ -11,6 +11,8 @@ import { MenuColorValue, editsColor } from './MenuColorValue';
 import s from './Menu.module.css';
 
 const leftToBrowser = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey;
+// React bubbles an event from a picker the row portals out along the component tree; only the row's own DOM drives it.
+const onRow = (e: MouseEvent) => e.currentTarget.contains(e.target as Node);
 
 /** Why a disabled row cannot be chosen, in words, or `undefined` for a row with nothing to say. */
 export function disabledReasonText(e: MenuEntry | undefined): string | undefined {
@@ -53,6 +55,7 @@ export function MenuRow(props: {
   const why = rowTipText(e);
 
   const onClick = (ev: MouseEvent) => {
+    if (!onRow(ev)) return;
     const browser = link && !e.disabled && leftToBrowser(ev);
     if (link && !browser) ev.preventDefault();
     if (browser) props.onLeave();
@@ -71,8 +74,8 @@ export function MenuRow(props: {
     'aria-haspopup': e.kind === 'submenu' ? ('menu' as const) : picks ? ('dialog' as const) : undefined,
     'aria-expanded': e.kind === 'submenu' ? expanded : picks ? props.picking : undefined,
     'aria-controls': e.kind === 'submenu' && expanded ? props.controls : undefined,
-    onPointerMove: props.onHover,
-    onPointerUp: (ev: PointerEvent) => { if (!e.disabled) props.onRelease(link && leftToBrowser(ev)); },
+    onPointerMove: (ev: PointerEvent) => { if (onRow(ev)) props.onHover(ev); },
+    onPointerUp: (ev: PointerEvent) => { if (ev.button === 0 && !e.disabled && onRow(ev)) props.onRelease(link && leftToBrowser(ev)); },
     onClick,
   };
   const content = (

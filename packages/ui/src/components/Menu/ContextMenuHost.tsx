@@ -103,16 +103,19 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
     if (el) parts.current.set(key, el); else parts.current.delete(key);
   }, []);
   const stack = useSyncExternalStore(controller.subscribe, controller.stack, controller.stack);
-  const isInside = useCallback(
+  const inMenu = useCallback(
     (t: EventTarget | null) =>
-      (t instanceof Node && [...panels.current.values(), ...parts.current.values()].some((el) => el.contains(t)))
-      || inside?.(t) === true,
-    [inside],
+      t instanceof Node && [...panels.current.values(), ...parts.current.values()].some((el) => el.contains(t)),
+    [],
   );
+  const isInside = useCallback((t: EventTarget | null) => inMenu(t) || inside?.(t) === true, [inMenu, inside]);
   useDismiss(isInside, close);
 
   const root = useMemo(() => (open.under ? { client: open.client, under: open.under, ...(open.side ? { side: open.side } : {}) } : { client: open.client }), [open]);
-  const focusable = takeFocus || (typeof document !== 'undefined' && document.activeElement?.id.startsWith(`${idBase}-panel-`) === true);
+  // Focus on a panel moves on to the deepest one; focus in a row's field or picker stays put, so an edit survives.
+  const focused = typeof document === 'undefined' ? null : document.activeElement;
+  const onPanel = focused !== null && [...panels.current.values()].includes(focused as HTMLElement);
+  const focusable = onPanel || (takeFocus && !inMenu(focused));
   const rowId = (level: number) => `${idBase}-${level}-${stack[level]}`;
   const rowRect = (level: number): MenuRect | null => {
     const el = stack[level] == null ? null : document.getElementById(rowId(level));
