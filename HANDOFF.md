@@ -46,23 +46,32 @@ Traps:
 ## In flight (2026-12-02)
 
 - **Animator over blits, branch `animator-over-blits` (this worktree).** Mike, 2026-12-01: "don't stop until it's
-  done". Every arc has landed. Left, in order: rerun `tests/perf/bench/animator-arcs.bench.ts` on teitou, before
-  (`.worktrees/bench-main`, a detached `main` holding an uncommitted copy of the bench) and after (this branch), into
-  `tests/perf/recorded/animator-over-blits-2026-12-02`; rewrite the TODO entry "Rebuild animator as a front end over
-  blits" around the new numbers; merge through a batch (`npm run test:batch`; the change touches dependencies, so it is
-  a full run); then retire that entry, recheck `docs/blits-seam.md`, delete this section, and remove
-  `.worktrees/bench-main`.
-  - blits 1.8.1 is released (2026-12-02, Mike: "release blits but as 1.8.n+1"; earlier "DO NOT do a major") and
-    pinned, animator's peer `^1.8.1` (`a380c1bed1`); the alpo link is gone. It carries `solveSpring` (a spring solved
-    with no mix) and `landsIn` on a rotation. Root and animator typecheck pass on the fleet on 1.8.1. The branch has
-    had no test run since `solveSpring`: the 52 handoff tests passed locally, one file at a time.
-  - Mike chose (2026-12-02, "ok" to the recommendation) to answer the compositor spring's slow start with blits'
-    `solveSpring` rather than reuse a mix or accept the cost. Locally a start fell from about 55 µs to 5 µs (main
-    about 5 locally, 22 on teitou); the teitou rerun is still owed. The rotation target was about 8× plain locally
-    against the entry's 3× bound; nothing more was done on it.
+  done". Every arc has landed except the rotation target's cost, whose fix is in blits and unreleased. Read the
+  TODO entry "Rebuild animator as a front end over blits" for the numbers. State (2026-12-02 ~21:40):
+  - blits branch `sphere-crowds` (worktree `~/src/blits/.worktrees/sphere-crowds`, commits `4980fd71` and
+    `ad5acbaf` on blits `main`), not merged, not released: a space motion (rotation, hue) now joins its crowd,
+    and a rotation's stretch start is placed once per stretch through a new internal `Space.placed`. Its gate
+    (lint, typecheck, 4199 tests, build) passed on the fleet at `ad5acbaf`. Values match blits main to 12 places
+    on the rotation bench.
+  - Measured on teitou, interleaved (`--quiet --max-cores 1`), a bundled frame-and-read loop of 1000 springing
+    rotation targets: 6.8× plain on blits main, 3.7× with crowds alone, 2.7× with placed starts. Raw runs and
+    the bundles are in the scratchpad only (`.../efc4d812-.../scratchpad/abrepo`, `abc2-out`); the recorded
+    before/after for the release is the `animator-arcs` bench below.
+  - weasel side, committed: a lone rotation target mixes on `quat()` without a vec, and `turnInto` skips an
+    identity block (changeset `animator-lone-rotation-folds`). Its branch fleet run had 3 angle-axis failures,
+    fixed in `e0a1fc8bf4` and passing locally one file at a time; no fleet run since.
+  - Next, in order: Mike's go to merge `sphere-crowds` and release blits as 1.8.2 (his rule: never a major;
+    "1.8.n+1" was his call for 1.8.1); pin weasel to it (animator peer `^1.8.2`, a changeset saying so);
+    rerun `tests/perf/bench/animator-arcs.bench.ts` before/after on teitou as
+    `tests/perf/recorded/animator-over-blits-2026-12-02/README.md` describes (install and build the branch tree
+    in a job of its own first, or setup breaks `--max-cores 1`); retire the TODO entry if the rotation is within
+    3×; merge through a batch (`npm run test:batch`, a full run since dependencies change); then recheck
+    `docs/blits-seam.md`, delete this section, and remove `.worktrees/bench-main`.
   - Known approximation: two voices on one rotation compose in the order the target reads them (slot, adjust,
     moves, beside), which matches cue order except when a `replaces` spring cues its rest before its move.
-  - An esbuild bundle ignores alpo links; any future link needs `--alias:@msb235/blits=<checkout>/dist/index.js`.
+  - An esbuild bundle ignores alpo links; bundle with `--alias:@msb235/blits=<checkout>/src/index.ts`.
+  - blits has two older worktrees, `replaces-velocity` and `space-lands-in`, whose work shipped in 1.8.0/1.8.1;
+    not removed here.
 
 - **draw's SVG code moving into `@weasel-js/svg`** runs in its own session (opened 2026-12-02 on Mike's "spawn a new
   iterm tab/agent to refactor the svg code into weasel"), in `.worktrees/svg-into-kit`. Its brief:

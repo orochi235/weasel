@@ -360,19 +360,16 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
   hold's weight on the axes it covers, its distance from the committed value, angles meeting at their
   mean direction (`holdStore.ts`, 2026-12-01). A voice per hold on a mix cost 10–15× the old
   in-animator fold, and no shape of voices came near 2×.
-  Holds met their bound on teitou (2026-12-02): 1000 rows held by `holdRows` cost 1.15× main, and
-  a tween under a hold 1.02× (`tests/perf/recorded/animator-over-blits-2026-12-02`). What is left:
-  1. **A rotation target costs 31× a plain one, 8× with an unreleased blits fix.** On teitou (2026-12-02), 1000 springing four-axis
-     targets read 3.1 ms a frame with one rotation against 0.10 ms plain. Most of that was blits'
-     `landsIn` answering 0 for a motion in a space, so animator asked `landed` every frame and
-     solved each voice again; blits `space-lands-in` (`22b6d42b`, unreleased) bounds it, and with
-     it and a read that builds no arrays a frame is 1.5 ms against 0.19 plain here. The rest is
-     blits' sphere solve for the two voices a spring keeps. Closes when
+  Holds met their bound on teitou (2026-12-02): 1000 rows held by `holdRows` cost 1.10× main, a
+  tween under a hold 0.98×, and a spring handed to the compositor starts as fast as on main (1.00×,
+  `solveSpring` in blits 1.8.1) (`tests/perf/recorded/animator-over-blits-2026-12-02`). What is left:
+  1. **A rotation target costs 6.8× a plain one on blits 1.8.1, 2.7× with unreleased blits.** On
+     teitou (2026-12-02, interleaved runs of a bundled frame-and-read loop), 1000 springing
+     four-axis targets with one rotation took 0.607 ms a frame against 0.089 plain. blits
+     `sphere-crowds` (`ad5acbaf`, unreleased) runs a rotation in a crowd, placing each stretch's
+     start once rather than every frame, and with it the rotation took 0.247 against 0.091. Closes
+     when a blits release carries it, weasel pins that release, and
      `tests/perf/bench/animator-arcs.bench.ts` on one fleet node puts a rotation within 3× plain.
-  2. **A spring handed to the compositor starts 4× slower than on main.** 91 against 22 µs a start
-     on teitou (2026-12-02, same bench): `physicsMotion` builds a blits mix for each one and plays
-     it to landing. Closes when that bench puts it within 1.5× main, or Mike rules the cost
-     acceptable.
 
   Closes when every arc above has.
 
