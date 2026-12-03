@@ -4,6 +4,7 @@ import { sceneMutators } from 'core/scene/sceneMutators';
 import { asNodeId } from 'core/scene/types';
 import { createMoveToIndexOp } from './reorder';
 import { createOpRegistry } from './registry';
+import { createInsertOp } from './create';
 import { createSetPoseOp } from './setPose';
 import type { Op } from './types';
 import { writtenBy } from './writtenBy';
@@ -31,6 +32,19 @@ describe('writtenBy', () => {
     const written = writtenBy(sc as never, [createSetPoseOp({ id: 'a', from: sc.get(asNodeId('a'))!.pose, to })]);
     expect(written?.get('a')?.pose).toEqual(to);
     expect(sc.get(asNodeId('a'))!.pose).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+
+  it('reads the pose a batch writes to a node it also inserts, and leaves out one only inserted', () => {
+    const sc = scene();
+    const pose = { x: 0, y: 0, width: 1, height: 1 };
+    const node = (id: string) => ({ id, kind: 'mark', layer: 'default', pose, data: {}, parent: null });
+    const to = { x: 9, y: 0, width: 1, height: 1 };
+    const written = writtenBy(sc as never, [
+      createInsertOp({ node: node('n') }), createInsertOp({ node: node('m') }),
+      createSetPoseOp({ id: 'n', from: pose, to }),
+    ]);
+    expect(written?.get('n')).toEqual({ pose: to, data: {} });
+    expect(written?.has('m')).toBe(false);
   });
 
   it('leaves an op its first apply, so its undo records the order the real apply finds', () => {

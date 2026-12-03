@@ -42,7 +42,7 @@ export function createArrangeOp(
     // Names what it moved, so a coalesced entry never undoes to a pose only
     // a later push wrote.
     get coalesceKey() {
-      return self.placed === undefined ? undefined : `arrange:${self.placed.map((p) => p.id).sort().join(',')}`;
+      return self.placed === undefined ? undefined : `arrange:${JSON.stringify(self.placed.map((p) => p.id).sort())}`;
     },
     apply(adapter) {
       if (self.placed === undefined) self.placed = compute?.() ?? [];

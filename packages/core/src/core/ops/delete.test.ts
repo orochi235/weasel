@@ -160,6 +160,22 @@ describe('createDeleteOp', () => {
   });
 });
 
+describe('createDeleteOp over nodes that store no parent', () => {
+  it('captures the subtree once, parent first', () => {
+    const order: Record<string, string[]> = { ROOT: ['g'], g: ['c1', 'c2'] };
+    const nodes = new Map(['g', 'c1', 'c2'].map((id) => [id, { id }]));
+    const adapter = {
+      getNode: (id: string) => nodes.get(id),
+      getChildren: (parentId: string | null) => (order[parentId ?? 'ROOT'] ?? []).slice(),
+      removeNode: () => {},
+    };
+    const op = createDeleteOp<{ id: string }>({ node: { id: 'g' } });
+    op.apply(adapter);
+    const cascaded = (op.args as { cascaded: { node: { id: string }; index: number }[] }).cascaded;
+    expect(cascaded.map((e) => [e.node.id, e.index])).toEqual([['g', 0], ['c1', 0], ['c2', 1]]);
+  });
+});
+
 describe('createDeleteOp — slot anchoring', () => {
   it('records the following sibling, and null when the node was last', () => {
     const adapter = makeAdapter([leaf('a', 1), leaf('b', 2), leaf('c', 3)]);

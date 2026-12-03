@@ -9,6 +9,9 @@ export type LayoutRef<TPose = unknown> = LayoutStrategy<TPose> | string | null;
 
 interface SetLayoutAdapter<TPose> {
   setLayout(id: string, layout: LayoutRef<TPose>): void;
+  /** The strategy registry key `key` names, so a keyed op can tell it is
+   *  already in place. */
+  resolveLayout?(key: string): LayoutStrategy<TPose> | undefined;
 }
 
 /** Arguments to {@link createSetLayoutOp}: swap container `id`'s layout
@@ -37,10 +40,11 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
     label: label ?? 'Set layout',
     coalesceKey,
     apply(adapter) {
-      // A key names a strategy only the scene's registry resolves, so only a
-      // strategy or `null` can be seen to be in place already.
-      const held = typeof to !== 'string' && alreadyHolds(adapter, id, (node) => (node.layout ?? null) === to);
-      (adapter as SetLayoutAdapter<TPose>).setLayout(id, to);
+      const a = adapter as SetLayoutAdapter<TPose>;
+      // A key is seen in place only where the adapter resolves it.
+      const want = typeof to === 'string' ? a.resolveLayout?.(to) : to;
+      const held = alreadyHolds(adapter, id, (node) => want !== undefined && (node.layout ?? null) === want) ?? from === to;
+      a.setLayout(id, to);
       return held ? false : undefined;
     },
     invert() {

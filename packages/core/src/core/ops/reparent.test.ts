@@ -54,6 +54,30 @@ describe('createReparentOp', () => {
     expect(adapter.getChildren('real')).toEqual(['a', 'x']);
   });
 
+  describe('back into the parent it has', () => {
+    function inP() {
+      const order = new Map<string | null, string[]>([['P', ['a', 'x']]]);
+      return {
+        getParent: () => 'P',
+        getChildren: (p: string | null) => (order.get(p) ?? []).slice(),
+        setParent: () => {},
+        setChildOrder: (p: string | null, ids: string[]) => { order.set(p, ids); },
+      };
+    }
+
+    it('reports a no-op at the slot it holds', () => {
+      expect(createReparentOp({ id: 'a', fromParentId: 'P', toParentId: 'P', toIndex: 0 }).apply(inP())).toBe(false);
+    });
+
+    it('reports a no-op with no destination slot when the order stays', () => {
+      expect(createReparentOp({ id: 'a', fromParentId: 'Q', toParentId: 'P' }).apply(inP())).toBe(false);
+    });
+
+    it('reports a write that moves it among its siblings', () => {
+      expect(createReparentOp({ id: 'a', fromParentId: 'P', toParentId: 'P', toIndex: 1 }).apply(inP())).toBeUndefined();
+    });
+  });
+
   it('default label is "Reparent"', () => {
     const op = createReparentOp({ id: 'a', fromParentId: null, toParentId: 'p' });
     expect(op.label).toBe('Reparent');

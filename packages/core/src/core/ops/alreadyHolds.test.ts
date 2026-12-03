@@ -54,3 +54,28 @@ describe('an op writing what the node already holds', () => {
     expect(s.get(id)?.pose).toEqual(POSE);
   });
 });
+
+describe('an op through an adapter with no getNode', () => {
+  const write = () => {};
+  const adapter = {
+    setHidden: write, setLocked: write, setLayer: write, setData: write,
+    setPose: write, setDependsOn: write, setLayout: write,
+  };
+  const cases: Record<string, Op> = {
+    setHidden: createSetHiddenOp({ id: 'n', from: true, to: true }),
+    setLocked: createSetLockedOp({ id: 'n', from: false, to: false }),
+    setLayer: createSetLayerOp({ id: 'n', from: 'a', to: 'a' }),
+    setData: createSetDataOp({ id: 'n', from: { tags: ['x'] }, to: { tags: ['x'] } }),
+    setDependsOn: createSetDependsOnOp({ id: 'n', from: ['q'], to: ['q'] }),
+    setLayout: createSetLayoutOp({ id: 'n', from: 'grid', to: 'grid' }),
+  };
+  for (const [name, op] of Object.entries(cases)) {
+    it(`reports a no-op when from equals to: ${name}`, () => {
+      expect(op.apply(adapter)).toBe(false);
+    });
+  }
+
+  it('still reports a write when from and to differ', () => {
+    expect(createSetLayerOp({ id: 'n', from: 'a', to: 'b' }).apply(adapter)).toBeUndefined();
+  });
+});

@@ -19,8 +19,9 @@ export interface WrittenNode {
  */
 export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): Map<string, WrittenNode> | null {
   const after = new Map<string, WrittenNode>();
+  const inserted = new Map<string, WrittenNode>();
   const current = (id: string): WrittenNode | null => {
-    const node = after.get(id) ?? sc.get(id as NodeId);
+    const node = after.get(id) ?? inserted.get(id) ?? sc.get(id as NodeId);
     return node ? { pose: node.pose, data: node.data } : null;
   };
   const write = (id: string, field: keyof WrittenNode, value: unknown) => {
@@ -34,7 +35,8 @@ export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[
     setPose: (id: string, pose: unknown) => write(id, 'pose', pose),
     setData: (id: string, data: unknown) => write(id, 'data', data),
     setParent: noop, setChildOrder: noop, setLayer: noop, setDependsOn: noop, setLayout: noop,
-    setHidden: noop, setLocked: noop, removeNode: noop, insertNode: noop,
+    setHidden: noop, setLocked: noop, removeNode: noop,
+    insertNode: (node: WrittenNode & { id: string }) => { inserted.set(node.id, { pose: node.pose, data: node.data }); },
     getSelection: (): string[] => [...sc.getSelection()],
     setSelection: noop,
   };

@@ -1,4 +1,5 @@
 import type { Op } from './types';
+import { sameList } from '@weasel-js/registry';
 import { registerKitOpFactory } from './registry';
 import { captureSlot, resolveSlot, slotFromIndex, type OrderedReader, type SiblingSlot } from './slot';
 
@@ -63,6 +64,9 @@ function optionalSlot(slot: SiblingSlot | undefined, index: number | undefined):
  * Op: change `id`'s parent and sibling slot, inverting back to the prior
  * parent and slot.
  *
+ * Reports a no-op when the node stays under the parent it had, in the order
+ * it had there.
+ *
  * `coalesceKey` defaults to `reparent:${id}` so successive reparents of the
  * same id batch-merge cleanly.
  */
@@ -94,8 +98,10 @@ export function createReparentOp(args: ReparentArgs): Op {
         fromSlot = observed;
         argsForSerial.fromSlot = observed;
       }
+      const before = fromParentId === toParentId ? a.getChildren(toParentId) : null;
       a.setParent(id, toParentId);
       if (toSlot) placeAt(a, toParentId, id, toSlot);
+      return before !== null && sameList(before, a.getChildren(toParentId)) ? false : undefined;
     },
     invert() {
       return createReparentOp({

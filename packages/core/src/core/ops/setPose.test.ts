@@ -31,4 +31,10 @@ describe('createSetPoseOp', () => {
     const op = createSetPoseOp<FakePose>({ id: 'a', from: { x: 0, y: 0 }, to: { x: 1, y: 1 }, label: 'Move' });
     expect(op.label).toBe('Move');
   });
+
+  it('reports a no-op for a nested pose equal to from, with no getNode', () => {
+    const p = { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+    const op = createSetPoseOp({ id: 'a', from: p, to: structuredClone(p) });
+    expect(op.apply({ setPose: () => {} })).toBe(false);
+  });
 });
