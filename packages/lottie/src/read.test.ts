@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
+import { nodeAsShown } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
+import type { SvgGroupNode, SvgNode, SvgPathNode } from '@weasel-js/svg';
+import layers from './__fixtures__/layers.json';
+import precomp from './__fixtures__/precomp.json';
+import shapes from './__fixtures__/shapes.json';
+import { playLottie } from './play.fixture';
+import { readLottie } from './read';
+import { writeLottie } from './write';
+
+const sampled = (tracks: readonly ClipTrack[]): ClipSampledTrack[] =>
+  tracks.flatMap((t) => (t.kind === 'sampled' ? [t] : t.kind === 'timeline' ? sampled(t.timeline.tracks) : []));
+const trackFor = (clip: Clip, target: string) => sampled(clip.tracks).find((t) => t.target === target);
+const timelines = (tracks: readonly ClipTrack[]): ClipTimelineTrack[] =>
+  tracks.flatMap((t) => (t.kind === 'timeline' ? [t, ...timelines(t.timeline.tracks)] : []));
+function leaves(nodes: readonly SvgNode[]): SvgPathNode[] {
+  return nodes.flatMap((n) => (n.kind === 'group' ? leaves(n.children) : n.kind === 'path' ? [n] : []));
+}
+function find(nodes: readonly SvgNode[], id: string): SvgNode | undefined {
+  for (const n of nodes) {
+    if (n.id === id) return n;
+    const inner = n.kind === 'group' ? find(n.children, id) : undefined;
+    if (inner) return inner;
+  }
+  return undefined;
+}
+
+const still = <T>(k: T) => ({ a: 0, k });
+const shapeLayer = (extra: Record<string, unknown>) => ({
+  ty: 4, ind: 1, nm: 'l', ip: 0, op: 30, st: 0,
+  ks: { a: still([0, 0]), p: still([0, 0]), s: still([100, 100]), r: still(0), o: still(100) },
+  shapes: [{ ty: 'rc', p: still([10, 10]), s: still([20, 20]), r: still(0) }, { ty: 'fl', c: still([1, 0, 0, 1]), o: still(100), r: 1 }],
+  ...extra,
+});
+const anim = (layerList: unknown[], extra: Record<string, unknown> = {}) => ({ fr: 30, ip: 0, op: 30, w: 100, h: 100, layers: layerList, ...extra });
+
+describe('readLottie', () => {
+  it('reads a looping clip over the animation\'s frames, the first layer drawn on top', () => {
+    const read = readLottie(shapes);
+    expect(read.clip).toMatchObject({ version: 1, loop: true, duration: 2000 });
+    expect(read.nodes.map((n) => n.id)).toEqual(['box', 'ring']);
+    expect(read.viewBox).toEqual({ x: 0, y: 0, width: 200, height: 200 });
+    expect(read.warnings).toEqual([expect.stringMatching(/^"box" fades as a whole/)]);
+  });
+
+  it('eases into each key by the tangents of the key before it, and holds where it says to', () => {
+    const read = readLottie(shapes);
+    const p = trackFor(read.clip, 'box~p.transform.translate')!;
+    expect(p.keys).toEqual([
+      { t: 0, value: [60, 120] },
+      { t: 1000, value: [110, 140], easing: { bezier: [0.33, 0, 0.67, 1] } },
+      { t: (50 / 30) * 1000, value: [80, 150], easing: { steps: 1 } },
+    ]);
+  });
+
+  it('holds a property from 0 at its first key, and reads straight tangents as no easing', () => {
+    const o = trackFor(readLottie(shapes).clip, 'box.opacity')!;
+    expect(o.keys[0]).toEqual({ t: 0, value: 1 });
+    expect(o.keys[1]).toEqual({ t: (10 / 30) * 1000, value: 1 });
+    expect(o.keys[2].easing).toBeUndefined();
+  });
+
+  it('splits a position given by axis, and a scale whose axes ease apart, into a group per axis', () => {
+    const read = readLottie(layers);
+    expect(trackFor(read.clip, 'blink~x.transform.translate')!.keys[1].value).toEqual([90, 0]);
+    expect(trackFor(read.clip, 'blink~sx.transform.scale')!.keys[1]).toMatchObject({ value: [1, 1], easing: { bezier: [0.2, 0, 0.4, 1] } });
+    expect(trackFor(read.clip, 'blink~sy.transform.scale')!.keys[1]).toMatchObject({ value: [1, 1.5], easing: { bezier: [0.8, 0, 0.6, 1] } });
+    // A scale from 0 is laid down at 1, which the track moves away from.
+    expect((find(read.nodes, 'blink~sx') as SvgGroupNode).transform).toEqual([1, 0, 0, 1, 0, 0]);
+  });
+
+  it('windows a layer to its in and out points, hiding it through <id>.display', () => {
+    const [blink] = timelines(readLottie(layers).clip.tracks);
+    expect(blink).toMatchObject({ at: 0, window: [500, 1500], shown: 'blink.display' });
+    const played = playLottie(layers);
+    const leaf = leaves([find(played.imported.nodes, 'blink')!])[0];
+    const alpha = () => played.scene.overrides.read(played.idOf(leaf.id!))?.alpha ?? 1;
+    played.at(300);
+    expect(alpha()).toBe(0);
+    played.at(1000);
+    expect(alpha()).toBe(1);
+  });
+
+  it('lends a parent\'s moving transform to its child', () => {
+    const read = readLottie(layers);
+    expect(trackFor(read.clip, 'arm^pivot~r.transform.rotate')).toBeDefined();
+    expect(read.animatedTransforms!['arm^pivot~r'].own).toEqual([1, 0, -0, 1, 0, 0]);
+  });
+
+  it('plays a precomposition from its layer\'s start time, and through its time remap', () => {
+    const read = readLottie(precomp);
+    const [remapped, , late] = timelines(read.clip.tracks);
+    expect(remapped).toMatchObject({ at: 0, remap: { window: [0, 500], length: 2000, curve: { bezier: [0.33, 0, 0.67, 1] } } });
+    expect(late).toMatchObject({ at: (20 / 30) * 1000 });
+  });
+
+  it('moves the scene: a trim edge, a fill color and a rotation', () => {
+    const played = playLottie(shapes);
+    played.at(750);
+    const ring = played.idOf('ring/circle/line');
+    expect(played.trims.resolve(ring)?.end).toBeGreaterThan(0);
+    expect(played.trims.resolve(ring)?.end).toBeLessThan(1);
+    const paint = (nodeAsShown(played.scene.overrides, played.scene.get(played.idOf('box/rect/paint'))!).data as { fill: { paint: { color: string } } }).fill.paint;
+    expect(paint.color).not.toBe('#ff3333');
+  });
+
+  it('warns once each for an expression, an unsupported layer, a mask and a modifier, and still reads the rest', () => {
+    const warned: string[] = [];
+    const read = readLottie(anim([
+      shapeLayer({ ks: { o: { a: 0, k: 100, x: 'wiggle(1, 2)' } } }),
+      { ty: 5, ind: 2, nm: 'words', ip: 0, op: 30 },
+      shapeLayer({ ind: 3, nm: 'masked', hasMask: true, masksProperties: [{}] }),
+      shapeLayer({ ind: 4, nm: 'rep', shapes: [{ ty: 'rp' }, ...shapeLayer({}).shapes] }),
+    ]), { onWarn: (m) => warned.push(m) });
+    expect(warned).toHaveLength(4);
+    expect(warned.join('\n')).toMatch(/expression[\s\S]*text layer[\s\S]*masks[\s\S]*repeats/);
+    expect(leaves(read.nodes)).toHaveLength(3);
+  });
+
+  it('builds a rectangle from its top right corner downward, as lottie-web does, so a trim starts where it does', () => {
+    const [leaf] = leaves(readLottie(anim([shapeLayer({})])).nodes);
+    expect(leaf.path).toEqual(expect.objectContaining({ kind: 'polygon' }));
+    expect(leaf.fill).toEqual({ kind: 'solid', color: '#ff0000', opacity: 1 });
+  });
+});
+
+describe('readLottie reading what writeLottie wrote', () => {
+  it('reads back an equivalent clip: the same keys, easings and paint', () => {
+    const line: SvgNode = {
+      kind: 'path', id: 'line', path: pathFromD('M0 0 L100 0'), fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 2 },
+    };
+    const clip: Clip = {
+      version: 1, loop: true, duration: 1000, tracks: [
+        { kind: 'sampled', target: 'line.opacity', keys: [{ t: 0, value: 0 }, { t: 500, value: 1, easing: { bezier: [0.4, 0, 0.2, 1] } }] },
+        { kind: 'sampled', target: 'line.trim.end', keys: [{ t: 0, value: 0 }, { t: 1000, value: 1 }] },
+      ],
+    };
+    const read = readLottie(writeLottie([line], clip, { fps: 60 }));
+    expect(read.clip).toMatchObject({ loop: true, duration: 1000 });
+    const [opacity, end] = sampled(clip.tracks);
+    const sameAt = (a: ClipSampledTrack, b: ClipSampledTrack) => {
+      const at = (x: ClipSampledTrack, t: number) => sampleTrack({ kind: 'sampled', keys: x.keys } as SampledTrack<number>, t) as number;
+      for (let t = 0; t <= 1000; t += 50) expect(at(a, t)).toBeCloseTo(at(b, t), 3);
+    };
+    sameAt(trackFor(read.clip, 'line.opacity')!, opacity);
+    expect(trackFor(read.clip, 'line.opacity')!.keys[1].easing).toEqual({ bezier: [0.4, 0, 0.2, 1] });
+    sameAt(sampled(read.clip.tracks).find((t) => t.target?.endsWith('.trim.end'))!, end);
+    const [leaf] = leaves(read.nodes);
+    expect(leaf.stroke).toMatchObject({ paint: { kind: 'solid', color: '#ff0000' }, width: 2 });
+  });
+});

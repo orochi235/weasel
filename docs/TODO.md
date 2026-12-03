@@ -299,14 +299,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   "roving" keys retimed for constant speed, and auto-orient along the path (blits: "Keys on a vector channel
   travel a curve"). Closes when `Clip` carries spatial tangents, constant speed and orient-along-path.
 
-- **(P3) [agent] Lottie import, `@weasel-js/lottie`** (2026-11-25). Lottie JSON's layers, shapes and precomps into
-  scene nodes and its keyframes into a `Clip`; per-key bezier tangents map to blits' bezier easing, and a layer's
-  in and out points to a nested timeline track's `window` and its time remap (`tm`) to the track's `remap`, its
-  `shown` bound to a target that hides the layer's node
-  (no binder has one yet). A package of its own because Lottie is a scene format, not SVG. Closes when a set of reference
-  Lottie files plays from the import matching lottie-web's frames.
-
-
 ### Animation export follow-ups
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
