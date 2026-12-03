@@ -85,7 +85,7 @@ export function resolvePartials(wave: Inharmonic): (SynthPartial & { gain: numbe
   if (wave.partials.length === 0) {
     throw new RangeError('@weasel-js/audio: an inharmonic wave needs at least one partial');
   }
-  let total = 0;
+  let largest = 0;
   for (const p of wave.partials) {
     if (!(p.ratio > 0) || !Number.isFinite(p.ratio)) {
       throw new RangeError(`@weasel-js/audio: partial ratio must be a positive number, got ${p.ratio}`);
@@ -94,11 +94,14 @@ export function resolvePartials(wave: Inharmonic): (SynthPartial & { gain: numbe
       throw new RangeError(`@weasel-js/audio: partial decay must be a positive number of ms, got ${p.decay}`);
     }
     checkFinite('partial gain', p.gain);
-    total += Math.abs(p.gain ?? 1);
+    largest = Math.max(largest, Math.abs(p.gain ?? 1));
   }
+  // Scaled by the largest first, so gains near the double range don't sum to Infinity.
+  const scaled = (p: SynthPartial): number => (largest > 0 ? (p.gain ?? 1) / largest : 0);
+  const total = wave.partials.reduce((sum, p) => sum + Math.abs(scaled(p)), 0);
   return wave.partials.map((p) => ({
     ratio: p.ratio,
-    gain: total > 0 ? (p.gain ?? 1) / total : 0,
+    gain: total > 0 ? scaled(p) / total : 0,
     decay: p.decay,
   }));
 }
