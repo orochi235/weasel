@@ -151,7 +151,9 @@ export function turnInto(
 ): void {
   const q = scratch;
   for (const at of blocks) {
-    for (let i = 0; i < 4; i++) q[i] = delta[dt + at + i]!;
+    const d = dt + at;
+    if (delta[d] === 0 && delta[d + 1] === 0 && delta[d + 2] === 0 && delta[d + 3] === 1) continue;
+    for (let i = 0; i < 4; i++) q[i] = delta[d + i]!;
     if (w !== 1) turnBy(q, 0, w);
     mul(q, 0, out, ot + at, q, 4);
     for (let i = 0; i < 4; i++) out[ot + at + i] = q[4 + i]!;

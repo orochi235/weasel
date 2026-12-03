@@ -99,7 +99,9 @@ export function createLaneMix(
     if (blocks.has(i)) { each.push(quat() as Channel<unknown>); i += 3; }
     else each.push((turns.has(i) ? turn : sum()) as Channel<unknown>);
   }
-  return mix<unknown, Out>(kit<Out>({ v: vec(each as never) as unknown as Channel<number[]> }));
+  // A lone rotation skips the vec, which would copy it out and back on every fold.
+  const v = each.length === 1 ? each[0]! : vec(each as never);
+  return mix<unknown, Out>(kit<Out>({ v: v as unknown as Channel<number[]> }));
 }
 
 /** A list of axes as a lane keeps it: sorted, joined by commas. */
