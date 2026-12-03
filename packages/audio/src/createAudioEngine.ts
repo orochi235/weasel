@@ -38,6 +38,7 @@ export interface AudioEngine {
   unlock(): Promise<void>;
   /** Engine time in ms. */
   now(): number;
+  /** Rejects once the engine is disposed, as do `loadAll` and `decode`; `register` throws. */
   load(url: string): Promise<SoundHandle>;
   loadAll(urls: Record<string, string>): Promise<Record<string, SoundHandle>>;
   decode(bytes: ArrayBuffer): Promise<SoundHandle>;
@@ -230,6 +231,9 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   let spatialOpts: SpatialOptions = {};
   let disposed = false;
   const taps = new Set<AnalyserTap>();
+  const checkLive = (): void => {
+    if (disposed) throw new Error('@weasel-js/audio: engine is disposed');
+  };
   const chains = createChainPool(ctx, (opts.voiceLimit ?? 32) * busNames.length);
   const warn = createDropWarnings();
   const watch = createResumeWatch(ctx, {
@@ -257,10 +261,10 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
       await synth.loaded;
     },
     now,
-    load: sounds.load,
-    loadAll: sounds.loadAll,
-    decode: sounds.decode,
-    register: sounds.register,
+    load: async (url) => { checkLive(); return sounds.load(url); },
+    loadAll: async (urls) => { checkLive(); return sounds.loadAll(urls); },
+    decode: async (bytes) => { checkLive(); return sounds.decode(bytes); },
+    register: (buffer) => { checkLive(); return sounds.register(buffer); },
     free: sounds.free,
     play: (sound, playOpts = {}) =>
       voices.launch(playOpts, bufferStarter(ctx, sounds, warn, sound, playOpts.loop ?? false)),
@@ -280,7 +284,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     busNames: graph.names,
     activeVoices: active,
     analyser(busName, tapOpts) {
-      if (disposed) throw new Error('@weasel-js/audio: engine is disposed');
+      checkLive();
       // Every tap is one more live FFT, tracked so `dispose()` detaches it; a
       // consumer calling this per frame still wants to keep one tap rather than mint one.
       const tap = createAnalyserTap(ctx, busName === undefined ? graph.master : graph.node(busName), tapOpts);
@@ -294,7 +298,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
       };
     },
     graph(bus) {
-      if (disposed) throw new Error('@weasel-js/audio: engine is disposed');
+      checkLive();
       return patches.create(bus ?? busNames[0]);
     },
     setListener(p, o) {

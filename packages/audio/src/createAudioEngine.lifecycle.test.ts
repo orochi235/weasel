@@ -95,6 +95,16 @@ describe('createAudioEngine disposal', () => {
     expect(node.connectedFrom).toEqual([]);
   });
 
+  it('refuses to load, decode or register once disposed, fetching nothing', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
+    const { ctx, engine } = engineHarness({ fetchFn });
+    engine.dispose();
+    await expect(engine.load('/a.wav')).rejects.toThrow(/disposed/);
+    await expect(engine.loadAll({ a: '/a.wav' })).rejects.toThrow(/disposed/);
+    await expect(engine.decode(new ArrayBuffer(8))).rejects.toThrow(/disposed/);
+    expect(() => engine.register(ctx.createBuffer(1, 8, 48000) as never)).toThrow(/disposed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });
 
 describe('createAudioEngine automatic unlock', () => {
