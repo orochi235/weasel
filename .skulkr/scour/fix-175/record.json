@@ -1,0 +1,147 @@
+{
+ "run": 175,
+ "area": "text-tools",
+ "commit": "d939c92a74dfb24253aafa203dd610dd8d955d27",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T22:05:43.777Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d939c92a74dfb24253aafa203dd610dd8d955d27",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/node/textLadder.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/node/textLadder.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/node/textLadder.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/node/textLadder.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/actions/editEffectText.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/editor/textHitAt.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/editor/useSceneTextEdit.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/node/properties.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/text-tools/src/tools/sticky/stickyNode.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed e3e09aa34e (guided)",
+     "sha": "e3e09aa34e"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed dac6e04d44 (guided)",
+     "sha": "dac6e04d44"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 6a3ea1c674 (guided)",
+     "sha": "6a3ea1c674"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed b498f1f8ac (guided)",
+     "sha": "b498f1f8ac"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d577463082 (guided)",
+     "sha": "d577463082"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ede6784068 (guided)",
+     "sha": "ede6784068"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 487c7ae281 (guided)",
+     "sha": "487c7ae281"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour175-text-tools-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 14.313116666666666,
+   "guided": true
+  }
+ ]
+}

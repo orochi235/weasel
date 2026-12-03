@@ -46,6 +46,50 @@
    "at": "2026-11-26T23:11:48.543Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.3883391999999999,
+   "minutes": 2.7172166666666664,
+   "at": "2026-11-29T14:38:31.712Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7456400000000001,
+   "minutes": 2.2882333333333333,
+   "at": "2026-11-29T14:40:49.232Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.1009336,
+   "minutes": 3.34555,
+   "at": "2026-11-29T14:44:10.124Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9438662,
+   "minutes": 3.1791833333333335,
+   "at": "2026-11-29T14:47:21.062Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -90,6 +134,175 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A text node with a background (sticky note) disappears entirely, background included, below 3 px font size because the ladder's `none` rung draws nothing",
+   "where": "packages/text-tools/src/node/textLadder.ts:83 (TEXT_LADDER, none rung)",
+   "severity": "medium",
+   "scenario": "whiteboard preset, a default sticky note (fontSize 18, 160×160 yellow background), zoom out to 15%: font is 2.7 device px, so the `none` rung (`children: 'skip'`, no paint) draws nothing, and the note's ~24 px yellow box, edge and shadow disappear from the board. The `greek` rung draws `textBackdropOf` for exactly this case, but the `none` rung doesn't. It should still draw the backdrop and leave out only the lines.",
+   "fix": [
+    "packages/text-tools/src/node/textLadder.ts"
+   ],
+   "size": "function",
+   "cause": "rung decided by font size alone, ignores the box's own ink",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Passing `style` to the sticky tool replaces the defaults, so the note loses its default wrap and centering",
+   "where": "packages/text-tools/src/tools/sticky/stickyNode.ts:72 (stickyData)",
+   "severity": "medium",
+   "scenario": "`createStickyTool({ style: { fontFamily: 'Inter' } })` (or `createTextToolsPreset({ sticky: { style: … } })`): `look.style ?? STICKY_DEFAULTS.style` replaces `{ fontSize: 18, align: 'center', wrap: true }` wholesale, so the note's text no longer wraps (it runs off the side and the default `overflow: 'clip'` cuts it), is left-aligned, and is set at 16. StickyStyle says every field has a default in STICKY_DEFAULTS, but setting one style field loses the others. It should merge `{ ...STICKY_DEFAULTS.style, ...look.style }`.",
+   "size": "line",
+   "cause": "object default replaced, not merged",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/tools/sticky/stickyNode.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The ladder picks a rung from the node-wide font size alone, so rich text with larger runs and shrink-to-fit text get the wrong rung",
+   "where": "packages/text-tools/src/node/textLadder.ts:39 (textFontSizeOf, TEXT_LADDER.sizeOf)",
+   "severity": "medium",
+   "scenario": "a text node at style fontSize 16 with a 60-unit heading run, at zoom 0.3: the size read is 16×0.3 = 4.8 px, below `TEXT_FULL_FROM_PX`, so the readable 18 px heading is drawn as gray bars, and the bars are laid out at em 16, not at the run's size. Going the other way, a `fit: 'shrink'` note shrunk to a 3-unit size is still laid out as full glyphs at zoom 1, even though its glyphs are under 6 px. The rung should follow the largest size actually set (runs and fit), not `data.style.fontSize`.",
+   "size": "function",
+   "cause": "size read from style alone, ignores runs and fit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/node/textLadder.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Greek bars always put `start` alignment on the left and `end` on the right, ignoring text direction, so RTL text is aligned the wrong way",
+   "where": "packages/text-tools/src/node/textLadder.ts:66 (paintGreekText)",
+   "severity": "low",
+   "scenario": "RTL text (Arabic or Hebrew, `direction: 'rtl'` or auto-detected) with `align: 'start'`: the full rung sets it on the right, but the greek bars sit on the left (and `end` puts them on the right instead of the left), so the bars jump sides as the zoom crosses 6 px.",
+   "size": "line",
+   "cause": "logical alignment mapped as physical",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/node/textLadder.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A double-click on a text node's overflowing glyphs doesn't open the editor, though a single click there selects the node",
+   "where": "packages/text-tools/src/editor/textHitAt.ts:79 (textHitAt)",
+   "severity": "medium",
+   "scenario": "drag a small text box and type a line longer than the box (`wrap` off, `overflow` visible, the defaults). The glyphs past the box's right edge are drawn, and `TEXT_PAINTER.silhouette` (the union of line boxes, uncut when not clipped) makes a click there select the node. A double-click on those same glyphs falls through: `textPoseContainsPoint` tests only the pose rect (`packages/text/src/hitTest.ts:47`), so `textAt` returns null and `enterTextEditAt` reports NotApplicable. Picking and edit-hit answer \"is this text under the pointer\" two different ways; the hit should also take the line boxes (cut to the box only when `overflow: 'clip'`).",
+   "fix": [
+    "packages/text-tools/src/editor/textHitAt.ts"
+   ],
+   "size": "function",
+   "cause": "box-only containment test, unlike the silhouette",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Greek bars ignore `wrap`, so a wrapping node (every sticky note) draws one bar per paragraph in the wrong place instead of per wrapped line",
+   "where": "packages/text-tools/src/node/textLadder.ts:47 (paintGreekText)",
+   "severity": "medium",
+   "scenario": "Take a sticky note (`wrap: true`, `verticalAlign: 'center'` by default) holding one sentence that the full rung wraps to 4 lines. Zoomed into the greek range, it draws one bar clamped to the box width and centered as a single line. Zooming across 6 px then jumps from 1 centered bar to 4 lines. Commit 50f0713f04 says the bars are laid \"where the full rung lays out the lines\", but `lines = d.text.split('\\n')` counts only hard breaks. `shrinkOf`'s height fit for `fit: 'shrink'` with wrap uses the same undercount.",
+   "fix": [
+    "packages/text-tools/src/node/textLadder.ts"
+   ],
+   "size": "function",
+   "cause": "source lines used for wrapped lines",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "`editEffectText` opens the text of any text-on-path effect clicked during path edit, not only the effect over the path being edited",
+   "where": "packages/text-tools/src/actions/editEffectText.ts:12 (textUnder)",
+   "severity": "low",
+   "scenario": "Path edit is open on path A, and the user clicks the body of an unrelated effect B, which lays text T2 along path C. `textUnder` checks only that some path edit is open (`open.editingId`) and that the clicked node has an `items` source. It never relates `under` to `editingId`, so the click opens T2 for editing instead of leaving path edit or selecting B. The module doc scopes the action to \"path edit on a path an effect hides\". The check should require that `under`'s effect is the one over `open.editingId`.",
+   "size": "line",
+   "cause": "missing editingId relation check",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
     ]
    }
   }
