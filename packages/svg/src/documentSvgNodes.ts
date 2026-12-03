@@ -71,7 +71,7 @@ export function documentSvgNodes(live: ExportScene, opts: DocumentSvgNodesOption
       },
       mark: (_id, g) => withSceneMeta(g, { role: SCENE_ROLES.mark }),
       effect: (node, g) => withSceneMeta(g, effectAttrs({
-        effect: (node.data as { pathEffect: never }).pathEffect, dependsOn: (node.dependsOn ?? []).map(String),
+        effect: (node.data as { pathEffect: never }).pathEffect, dependsOn: Array.isArray(node.dependsOn) ? node.dependsOn.map(String) : [],
       })),
     },
   };

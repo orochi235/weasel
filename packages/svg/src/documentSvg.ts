@@ -1,7 +1,7 @@
 /**
  * A whole document as an SVG file weasel reopens as the scene it was, or a selection of it.
  */
-import { pagesBounds, placedPagesOf, type RenderDiagnosticSink } from '@weasel-js/core';
+import { documentOf, pagesBounds, placedPagesOf, type RenderDiagnostic, type RenderDiagnosticSink } from '@weasel-js/core';
 import { layoutTextPose } from '@weasel-js/text';
 import {
   captureExport, exportBackgroundOf, exportReporter,
@@ -45,10 +45,12 @@ function mergeMeta(a: NamespaceMeta, b: NamespaceMeta | undefined): NamespaceMet
  * (`svgDocumentBackground`). See {@link documentSvgNodes} for how each node is written.
  *
  * With `roots`, it writes those nodes and what is under them, fitted to their ink (strokes and marker heads
- * included), with no pages and no background: a selection, as a clipboard carries it.
+ * included), with no pages and no background: a selection, as a clipboard carries it. A selection is read
+ * when this is called, as a copy is, so an edit made while it loads, a Cut's delete included, reaches none
+ * of it.
  *
  * It waits for the paint kinds and faces the document needs, writes text in the lines the canvas lays it
- * out into, and writes one revision of the document, as every export does: see `captureExport`. What failed
+ * out into, and otherwise writes one revision of the document, as every export does: see `captureExport`. What failed
  * to load, and what SVG cannot hold, goes to `onDiagnostic`, and the file is written without it; a `strict`
  * export rejects with `ExportIncompleteError` instead. `namespaces` and `documentMeta` add a consumer's own
  * vocabulary beside the scene's.
@@ -78,11 +80,21 @@ export async function exportDocumentSvg(scene: ExportScene, opts: ExportDocument
       },
     };
   };
+  if (roots) {
+    const heard: RenderDiagnostic[] = [];
+    const hear = (d: RenderDiagnostic) => { heard.push(d); };
+    const { nodes, serialize } = write(documentOf(scene), hear);
+    await warmSvg(nodes, serialize, hear);
+    const svg = serializeSvg(nodes, serialize);
+    heard.forEach(reporter.report);
+    reporter.settle();
+    return svg;
+  }
   const svg = await captureExport(scene, [], {
     // What these nodes cannot hold is said when `read` writes them.
     warm: (doc, _r, report) => {
       const { nodes, serialize } = write(doc, () => {});
-      return warmSvg(nodes, { ...serialize, onWarn: said(report) }, report);
+      return warmSvg(nodes, serialize, report);
     },
     read: (doc, _r, report) => {
       const { nodes, serialize } = write(doc, report);
