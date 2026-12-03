@@ -34,4 +34,11 @@ describe("a showIf on a list's or a map's item", () => {
     expect(checkPrefCondition({ path: 'on' }, schema, { within: schema.children.stops as PrefList })).toEqual([]);
     expect(checkPrefCondition({ path: 'on' }, schema)).toEqual([]);
   });
+
+  it("checks a test read from its group against the site's group, as it does outside an item", () => {
+    const within = schema.children.weights as PrefMap;
+    const test = { path: 'gone', from: 'group' as const };
+    expect(checkPrefCondition(test, schema, { within, group: '' }).map((p) => p.code)).toEqual(['no-leaf']);
+    expect(checkPrefCondition(test, schema, { within, itemShowIf: true, group: '' }).map((p) => p.code)).toEqual(['item-show', 'no-leaf']);
+  });
 });

@@ -134,7 +134,7 @@ export function checkPrefCondition(
   if (site.itemShowIf && site.within) {
     const { kind } = site.within;
     const problem = `a ${kind}'s item is drawn with each entry and is never hidden: put the condition on the entry's fields, or on the ${kind}`;
-    return [{ code: 'item-show', problem }, ...checkPrefCondition(condition, schema, { within: site.within }, over)];
+    return [{ code: 'item-show', problem }, ...checkPrefCondition(condition, schema, { ...site, itemShowIf: false }, over)];
   }
   const form = formOf(condition);
   if (form === undefined) {
