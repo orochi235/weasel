@@ -1,0 +1,83 @@
+{
+ "run": 165,
+ "area": "forge.shell.cssVars",
+ "commit": "bb4c55b4b9d58c04ef4d36c61b594fd459e28623",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T05:42:09.386Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bb4c55b4b9d58c04ef4d36c61b594fd459e28623",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/useThemeSave.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/useThemeSave.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/useThemeSave.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+      "packages/forge/src/shell/cssVars/useThemeSave.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 77f70bf8d4 (guided)",
+     "sha": "77f70bf8d4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 7e9bd14b4c (guided)",
+     "sha": "7e9bd14b4c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed a487ef1f23 (guided)",
+     "sha": "a487ef1f23"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e2ca1bb457 (guided)",
+     "sha": "e2ca1bb457"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour165-forge.shell.cssVars-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 19.4235,
+   "guided": true
+  }
+ ]
+}
