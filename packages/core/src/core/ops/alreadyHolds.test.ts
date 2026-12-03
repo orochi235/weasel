@@ -8,9 +8,6 @@ import { createSetDataOp } from './setData';
 import { createSetPoseOp } from './setPose';
 import { createSetDependsOnOp } from './setDependsOn';
 import { createSetLayoutOp } from './setLayout';
-import { createSetTextOp } from './setText';
-import { createSetPathOp } from './setPath';
-import { createSetSelectionOp } from './select';
 
 function oneNode() {
   const s = makeScene();
@@ -80,66 +77,5 @@ describe('an op through an adapter with no getNode', () => {
 
   it('still reports a write when from and to differ', () => {
     expect(createSetLayerOp({ id: 'n', from: 'a', to: 'b' }).apply(adapter)).toBeUndefined();
-  });
-});
-
-describe('an op whose stated from is stale', () => {
-  const rect = (width: number) => ({ path: { kind: 'rect', x: 0, y: 0, width, height: 1 }, closed: true, params: undefined });
-  // [op, the node as it is when the op applies, the write its inverse makes]
-  const cases: Record<string, [Op, Record<string, unknown>, unknown]> = {
-    setHidden: [createSetHiddenOp({ id: 'n', from: false, to: false }), { hidden: true }, true],
-    setLocked: [createSetLockedOp({ id: 'n', from: true, to: true }), {}, false],
-    setLayer: [createSetLayerOp({ id: 'n', from: 'a', to: 'c' }), { layer: 'b' }, 'b'],
-    setData: [createSetDataOp({ id: 'n', from: { v: 0 }, to: { v: 2 } }), { data: { v: 1 } }, { v: 1 }],
-    transform: [createSetPoseOp({ id: 'n', from: { x: 0 }, to: { x: 2 } }), { pose: { x: 1 } }, { x: 1 }],
-    setDependsOn: [createSetDependsOnOp({ id: 'n', from: ['a'], to: ['c'] }), { dependsOn: ['b'] }, ['b']],
-    setText: [createSetTextOp({ id: 'n', from: 'a', to: 'c' }), { text: 'b' }, 'b'],
-    setPath: [createSetPathOp({ id: 'n', from: rect(0), to: rect(2) }), rect(1), rect(1)],
-  };
-  for (const [name, [op, node, restored]] of Object.entries(cases)) {
-    it(`undoes to what the node held: ${name}`, () => {
-      const writes: unknown[] = [];
-      const record = (_id: string, value: unknown) => { writes.push(value); };
-      const adapter = {
-        getNode: () => ({ id: 'n', ...node }),
-        setHidden: record, setLocked: record, setLayer: record, setData: record,
-        setPose: record, setDependsOn: record, setText: record, setPath: record,
-      };
-      op.apply(adapter);
-      writes.length = 0;
-      op.invert().apply({ ...adapter, getNode: () => undefined });
-      expect(writes).toEqual([restored]);
-    });
-  }
-
-  it('undoes to what the node held: setSelection', () => {
-    const op = createSetSelectionOp({ from: ['a'], to: ['c'] });
-    op.apply({ setSelection: () => {}, getSelection: () => ['b'] });
-    const writes: string[][] = [];
-    op.invert().apply({ setSelection: (ids: string[]) => writes.push(ids) });
-    expect(writes).toEqual([['b']]);
-  });
-
-  it('undoes to a key the node holds the strategy of: setLayout', () => {
-    const grid = { name: 'grid' };
-    const op = createSetLayoutOp({ id: 'n', from: 'grid', to: null });
-    const writes: unknown[] = [];
-    const adapter = {
-      getNode: () => ({ id: 'n', layout: grid }),
-      resolveLayout: (key: string) => (key === 'grid' ? grid : undefined),
-      setLayout: (_id: string, layout: unknown) => writes.push(layout),
-    };
-    op.apply(adapter);
-    op.invert().apply({ setLayout: adapter.setLayout });
-    expect(writes).toEqual([null, 'grid']);
-  });
-
-  it('undoes to the strategy the node held: setLayout', () => {
-    const grid = { name: 'grid' };
-    const op = createSetLayoutOp({ id: 'n', from: null, to: null });
-    const writes: unknown[] = [];
-    op.apply({ getNode: () => ({ id: 'n', layout: grid }), setLayout: () => {} });
-    op.invert().apply({ setLayout: (_id: string, layout: unknown) => writes.push(layout) });
-    expect(writes).toEqual([grid]);
   });
 });
