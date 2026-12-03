@@ -93,6 +93,13 @@ describe('quantity shape', () => {
     expect(qty(tag(3, unit('ft'))).to('mm', sys).text).toBe('914.4mm');
   });
 
+  it("drops the old unit's spoken names once converted, and keeps them when the unit stays", () => {
+    const sys = { base: 'mm', units: { mm: 1, in: 25.4 } };
+    const inches = unit('in', { spoken: ['inch', 'inches'] });
+    expect(qty(tag(1, inches, 'in')).to('mm', sys).spoken).toBe('25.4 millimeters');
+    expect(qty(tag(2, inches, 'in')).to('in', sys).spoken).toBe('2 inches');
+  });
+
   it('reads typed text in the target unit once converted', () => {
     const accepts = { mm: 1, cm: 10 };
     const named = qty(tag(12, unit('mm', { accepts }), 'mm')).to('cm', METRIC_MM);

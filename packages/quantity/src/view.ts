@@ -2,6 +2,7 @@ import { textOf, type Part } from './kind';
 import type { UnitTable } from './number';
 import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
 import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Tagged } from './quantity';
+import type { UnitDisplay } from './kinds/measure';
 import { toneOf, type ValueTone } from './tones';
 import { entryScale, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
 
@@ -26,7 +27,7 @@ export class QuantityView<Q extends Quantity = Quantity> {
   /** The unit the text names: a `unit` display's own, else the tag's, as the `unit` kind writes it. */
   private get shownUnit(): Unit | undefined {
     const d = this.display;
-    return d?.kind === 'unit' && typeof d['unit'] === 'string' ? d['unit'] : this.unit;
+    return (d?.kind === 'unit' ? (d as UnitDisplay).unit : undefined) ?? this.unit;
   }
   /** The display in effect: the value's own, else the fallback. */
   get display(): Display | undefined {
@@ -63,15 +64,18 @@ export class QuantityView<Q extends Quantity = Quantity> {
   /** The same amount in `target`, converted through `system`, tagged with it. It converts from the unit the
    *  value shows in: its `unit` display's, else its tag's, else the system's base. */
   to(target: Unit, system: UnitSystem): QuantityView {
-    const from = unitScale(system, this.shownUnit ?? system.base);
+    const source = this.shownUnit ?? system.base;
+    const from = unitScale(system, source);
     const to = unitScale(system, target);
     const base = this.value * from.factor + from.offset;
     const value = (base - to.offset) / to.factor;
     const shown = (d: Display | undefined): Display | undefined => {
       if (d?.kind !== 'unit') return d;
       const accepts = d['accepts'] as UnitTable | undefined;
+      // Spoken names belong to the unit they name.
+      const { spoken: _spoken, ...rest } = d;
       return {
-        ...d,
+        ...(source === target ? d : rest),
         ...(d['unit'] === undefined ? {} : { unit: target }),
         ...(accepts === undefined ? {} : { accepts: rescaled(accepts, from, to) }),
       };
