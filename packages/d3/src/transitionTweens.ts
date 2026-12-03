@@ -1,6 +1,5 @@
 import type { NodeId } from '@weasel-js/core';
 import type { Animator, AnimationHandle, EasingFn } from '@weasel-js/animator';
-import { lerp } from '@weasel-js/geom';
 
 /** A `.tween()` registered on a transition. */
 export interface CustomTween<TData> {
@@ -60,16 +59,8 @@ export function customTweenJob<TData>(
     ms: timing.duration,
     easing: timing.easing,
     cancelKey,
+    // With none, the animator tweens a number, or a numeric array or record, itself.
     interpolator: ct.interpolate,
-    interpolate: ct.interpolate
-      ? undefined
-      : ((a, b, t) => {
-          // Fallback per-tick interpolator for numeric values when no factory is given.
-          if (typeof a === 'number' && typeof b === 'number') return lerp(a, b, t);
-          throw new Error(
-            `d3Bind.transition.tween("${ct.name}"): non-numeric value without an interpolate factory`,
-          );
-        }),
     onTick,
     onDone: done,
     onCancel: canceled,

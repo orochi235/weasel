@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
+import { act } from '@testing-library/react';
+import { RECT_POSE_DESCRIPTOR, linear } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core';
 import { createTransitionRig, type Pose } from './transitionRig.fixture';
 
@@ -28,5 +29,23 @@ describe('d3Bind.join — a pose mapper answering undefined', () => {
     s.bind([{ id: 'a', x: 5 }]);
     expect(() => s.binding([{ id: 'a', x: 9 }]).pose(() => undefined as never).join()).toThrow(/no pose/);
     expect(s.x('a')).toBe(5);
+  });
+});
+
+describe('d3Bind transition — a custom tween with no interpolate', () => {
+  it('tweens a numeric array as the animator does, to its end', async () => {
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    const seen: unknown[] = [];
+    let end!: Promise<void>;
+    act(() => {
+      end = s.bind([{ id: 'a', x: 0 }]).transition().duration(100).ease(linear)
+        .tween({ name: 'c', from: () => [0, 0], to: () => [10, 5], apply: (_d, _id, v) => void seen.push(v) })
+        .on('interrupt', () => void seen.push('interrupt')).end();
+    });
+    s.play(200);
+    await end;
+    expect(seen).not.toContain('interrupt');
+    expect(seen.at(-1)).toEqual([10, 5]);
   });
 });

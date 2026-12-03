@@ -63,18 +63,27 @@ export function createItemRuns(
           list.push(run);
           // A finished tween stays on the animator's table until its frame is done, so a chained
           // one starting from this `onDone` under the same key retires it, as a cancel: gone first.
-          run.handle = job(() => {
-            run.gone = true;
-            jobDone();
-          }, () => {
-            if (run.gone) return;
-            // Marked first: the stop below cancels this item's handles, and this one is already off the table.
+          try {
+            run.handle = job(() => {
+              run.gone = true;
+              jobDone();
+            }, () => {
+              if (run.gone) return;
+              // Marked first: the stop below cancels this item's handles, and this one is already off the table.
+              run.gone = true;
+              stops[i]();
+            });
+          } catch (err) {
+            // The animator refuses a value it cannot tween (a custom tween with no interpolate, over
+            // neither a number nor numeric axes): drop the item as an interrupt, or it never ends.
+            console.error(`d3Bind.transition: a tween could not start for item ${i}; dropping it`, err);
             run.gone = true;
             stops[i]();
-          });
+            break;
+          }
           // Stopped while this one started: it may have missed that stop's cancel, and the rest never start.
           if (handles.get(i) !== list) {
-            run.handle.cancel();
+            run.handle?.cancel();
             break;
           }
         }

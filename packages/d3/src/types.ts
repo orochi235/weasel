@@ -94,7 +94,8 @@ export interface D3Transition<TData, TPose = unknown> {
    *  tweens from where the node stands, and without `.pose()` leaves the pose alone. */
   pose(fn: (d: TData, i: number) => TPose): this;
   /** A custom tween, applied each frame by `apply`. A transition runs one tween per `name`:
-   *  another of the same name replaces it, as in d3. */
+   *  another of the same name replaces it, as in d3. Without `interpolate`, a number, numeric
+   *  array or numeric record tweens as the animator tweens it; any other value interrupts its item. */
   tween<TValue>(opts: {
     name: string;
     from: (d: TData, i: number) => TValue;
