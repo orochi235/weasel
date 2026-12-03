@@ -67,6 +67,12 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
     const next = withSeams(committed, seams);
     const current = draftRef.current;
     if (sameSeams(next, current?.bands ?? committed)) return;
+    // Back where it began: a release here sends neither onChange nor onCancel, so nothing else would drop the draft.
+    if (current && sameSeams(next, current.from ?? committed)) {
+      setDraft(null);
+      onInput?.(next);
+      return;
+    }
     const ghost = current?.ghost ?? seamGhost(committed, next, min, max);
     if (!ghost) return;
     setDraft({ bands: next, ghost, from: current?.from ?? committed });
