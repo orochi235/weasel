@@ -221,4 +221,25 @@ describe('useRowNavigation', () => {
     fireEvent.click(x);
     expect(document.activeElement).toBe(row('c'));
   });
+
+  it('re-anchors on the heir when the anchored row is removed', () => {
+    const seen: (string | null)[] = [];
+    function Removable() {
+      const [rows, setRows] = useState(FLAT);
+      const nav = useRowNavigation<HTMLDivElement>({ rows, onExtend: () => { seen.push(nav.anchor.current); } });
+      return rows.map((r) => (
+        <div key={r.id} role="option" aria-selected={false} ref={nav.rowRef(r.id)} tabIndex={-1} onFocus={() => nav.onFocus(r.id)} onKeyDown={(e) => nav.onKeyDown(r.id, e)}>
+          {r.id}<button type="button" onClick={() => setRows(rows.filter((o) => o.id !== r.id))}>x</button>
+        </div>
+      ));
+    }
+    render(<Removable />);
+    act(() => row('b').focus());
+    const x = row('b').querySelector('button')!;
+    act(() => x.focus());
+    fireEvent.click(x);
+    expect(document.activeElement).toBe(row('c'));
+    key('ArrowDown', { shiftKey: true });
+    expect(seen).toEqual(['c']);
+  });
 });

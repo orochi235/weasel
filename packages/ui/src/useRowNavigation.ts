@@ -142,7 +142,9 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     go,
     onFocus: (id) => {
       setFocusId(id);
-      if (!opts.anchorOnFocus) anchor.current ??= id;
+      if (!opts.anchorOnFocus) {
+        if (!rows.some((r) => r.id === anchor.current)) anchor.current = id;
+      }
       else if (extending.current !== id) anchor.current = id;
     },
     onKeyDown: (id, e) => {
