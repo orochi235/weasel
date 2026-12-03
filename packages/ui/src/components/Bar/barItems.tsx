@@ -90,13 +90,14 @@ export function lineItems(children: ReactNode, mark: boolean): { items: LineItem
   return { items: tidyDividers(items), repeated };
 }
 
-/** `items` keyed, with no divider opening or closing the line, next to a spacer, or next to another. */
+/** `items` keyed, with no divider opening or closing the line, next to a spacer, or next to another. A divider is keyed by
+ *  its neighbors, so a child joining elsewhere leaves its key, and its measured length, as they were. */
 function tidyDividers(items: readonly Pending[]): LineItem[] {
   const gap = (item: { divider?: boolean; spacer?: boolean } | undefined): boolean => item === undefined || item.divider === true || item.spacer === true;
   const shown: LineItem[] = [];
   items.forEach((item, i) => {
     if (item.divider && (gap(shown.at(-1)) || gap(items[i + 1]))) return;
-    shown.push({ ...item, key: item.divider ? `divider:${i}` : item.key! });
+    shown.push({ ...item, key: item.divider ? `divider:${shown.at(-1)!.key}:${items[i + 1]!.key!}` : item.key! });
   });
   while (shown.at(-1)?.divider) shown.pop();
   return shown;

@@ -72,4 +72,10 @@ describe('lineItems', () => {
     const units = Array.from(container.querySelectorAll('[data-bar-unit]'), (el) => el.getAttribute('data-bar-unit'));
     expect(units).toEqual(['view.fit', 'file.fit', 'zoom']);
   });
+
+  it('keys a divider by its neighbors, so a child joining ahead of it leaves its key as it was', () => {
+    const line = [<i key="x" />, <BarGroup key="g"><b /></BarGroup>, <u key="y" />];
+    const dividers = (children: React.ReactNode[]) => keys(children).filter((key) => key.startsWith('divider'));
+    expect(dividers([<s key="new" />, ...line])).toEqual(dividers(line));
+  });
 });

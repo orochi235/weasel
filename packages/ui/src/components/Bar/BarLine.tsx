@@ -37,7 +37,7 @@ export function BarLine(props: BarLineProps) {
   const leading = useBarLead(barLead(props));
 
   const menu = overflow === 'menu';
-  const { bar: barRef, kept, natural, least } = useBarOverflow(menu, items.map((item) => item.key), vertical, leading != null, items.find((item) => !item.spacer)?.key);
+  const { bar: barRef, kept, holdMore, natural, least } = useBarOverflow(menu, items.map((item) => item.key), vertical, leading != null, items.find((item) => !item.spacer)?.key);
   useReportDockLeast(least);
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation });
   const roveRef = rove.rootRef;
@@ -53,7 +53,7 @@ export function BarLine(props: BarLineProps) {
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={s.status}>{keys.announcement}</span>}
       {leading && <span className={s.lead} {...leading.attrs}>{leading.content}</span>}
       {line.map((item) => drawBarItem(item, vertical))}
-      {rest.length > 0 && (
+      {(rest.length > 0 || holdMore) && (
         <span className={s.cell} {...{ [BAR_MORE]: '' }}>
           <BarOverflow label={overflowLabel}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
         </span>

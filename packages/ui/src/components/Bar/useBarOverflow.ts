@@ -31,6 +31,9 @@ const SLACK = 0.5;
  * several bars into one line leaves each this much. Undefined until the first
  * item has been measured.
  *
+ * `holdMore` says the bar keeps its More button while it draws every item to measure one it has never seen, so a
+ * menu open from it stays open.
+ *
  * `lead` says whether the bar draws a lead, so that one appearing or leaving measures the line again. `first`
  * is the key of the first item that is a cell, which stands in for the button until it is drawn: a spacer has no
  * length of its own to keep.
@@ -41,12 +44,13 @@ export function useBarOverflow(
   vertical: boolean,
   lead = false,
   first: string | undefined = keys[0],
-): { bar: RefObject<HTMLDivElement | null>; kept: number; natural: number | undefined; least: number | undefined } {
+): { bar: RefObject<HTMLDivElement | null>; kept: number; holdMore: boolean; natural: number | undefined; least: number | undefined } {
   const bar = useRef<HTMLDivElement | null>(null);
   const sizes = useRef(new Map<string, number>());
   const more = useRef(0);
   const axis = useRef(vertical);
   const [kept, setKept] = useState(Number.POSITIVE_INFINITY);
+  const [holdMore, setHoldMore] = useState(false);
   const [natural, setNatural] = useState<number | undefined>(undefined);
   const [least, setLeast] = useState<number | undefined>(undefined);
   const signature = compositeKey(keys);
@@ -80,7 +84,9 @@ export function useBarOverflow(
       const lead = el.querySelector(`:scope > [${BAR_LEAD}]`);
       if (lead !== null) room.size -= along(lead) + room.gap;
       const all = keysRef.current;
-      setKept(fitting(all, sizes.current, more.current, room));
+      const fit = fitting(all, sizes.current, more.current, room);
+      setHoldMore(fit === Number.POSITIVE_INFINITY && kept < all.length && all.some((key) => !sizes.current.has(key)));
+      setKept(fit);
       const line = lineLength(all, sizes.current, room.gap);
       const lead0 = lead === null ? 0 : along(lead) + (all.length > 0 ? room.gap : 0);
       const frame = frameOf(el, vertical);
@@ -94,7 +100,7 @@ export function useBarOverflow(
     return watchResize([el, ...el.children], measure);
   }, [on, el, signature, kept, vertical, keysRef, lead, first]);
 
-  return { bar, kept: on ? Math.min(kept, keys.length) : keys.length, natural: on ? natural : undefined, least: on ? least : undefined };
+  return { bar, kept: on ? Math.min(kept, keys.length) : keys.length, holdMore: on && holdMore, natural: on ? natural : undefined, least: on ? least : undefined };
 }
 
 /** The length of `keys` laid end to end `gap` apart, or undefined while one has never been measured. */
