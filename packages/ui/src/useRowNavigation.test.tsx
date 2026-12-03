@@ -188,6 +188,16 @@ describe('useRowNavigation', () => {
     expect(document.activeElement).toBe(row('banana'));
   });
 
+  it('lands a typed-to row as a plain move does, reaching and anchoring it', () => {
+    const onReach = vi.fn();
+    const rows = ['alpha', 'beta', 'gamma'].map((id) => ({ id }));
+    render(<List rows={rows} opts={{ textOf: (id) => id, onReach }} />);
+    act(() => row('alpha').focus());
+    key('g');
+    expect(document.activeElement).toBe(row('gamma'));
+    expect(onReach).toHaveBeenLastCalledWith('gamma');
+  });
+
   it('cycles through the rows a repeated letter starts, and builds a prefix from different letters', () => {
     const rows = ['apple', 'avocado', 'banana', 'apricot'].map((id) => ({ id }));
     render(<List rows={rows} opts={{ textOf: (id) => id }} />);

@@ -130,7 +130,7 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     opts.onReach?.(to.id);
   };
 
-  const handle = rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go });
+  const handle = rowKeyHandler({ rows, opts, typeahead, focusLater, go });
 
   return {
     tabStop,
@@ -159,17 +159,16 @@ interface KeyCtx {
   rows: readonly FocusRow[];
   opts: RowNavigationOptions<HTMLElement>;
   typeahead: ReturnType<typeof useTypeahead>;
-  focus(id: string): void;
   focusLater(id: string): void;
   go(from: string, index: number, extend: boolean): void;
 }
 
 /** What a key on a row does; the returned function says whether it handled the key. */
-function rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go }: KeyCtx): (id: string, e: KeyboardEvent) => boolean {
-  const typeAhead = (key: string, from: number): boolean => {
+function rowKeyHandler({ rows, opts, typeahead, focusLater, go }: KeyCtx): (id: string, e: KeyboardEvent) => boolean {
+  const typeAhead = (id: string, key: string, from: number): boolean => {
     const hit = typeahead.type(rows, from, key, { label: (r) => opts.textOf!(r.id) });
     if (hit === null) return false;
-    focus(rows[hit]!.id);
+    go(id, hit, false);
     return true;
   };
 
@@ -194,7 +193,7 @@ function rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go }: KeyCtx)
       case 'selectAll': opts.onSelectAll!(); return true;
       case 'move': if (act.at !== null) go(id, act.at, act.extend); return true;
       case 'activate': opts.onAction!(id, modsOf(e)); return true;
-      case 'type': return typeAhead(e.key, i) || act.held;
+      case 'type': return typeAhead(id, e.key, i) || act.held;
       case 'toggle': {
         const dir = inlineDirection(e.currentTarget);
         if (tree!.toggle(id) || e.key !== (dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft')) return true;
