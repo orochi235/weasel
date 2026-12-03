@@ -1,5 +1,7 @@
 import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
+import { unitSpellings } from './catalog';
+import { roundWhole, shiftedDecimal } from './places';
 
 /**
  * Units — a tiny customizable unit system.
@@ -37,13 +39,34 @@ export interface UnitSystem {
   units: Record<Unit, UnitEntry>;
 }
 
+/** Unit names mapped to their conversions, as a {@link UnitSystem}'s `units` are. */
+export type UnitTable = Record<string, UnitEntry>;
+
+/**
+ * `units` with every other spelling the unit catalog knows for each of its
+ * units: `"` wherever `in` is, `ft` wherever `'` is.
+ */
+export function withSpellings(units: Readonly<UnitTable>): Readonly<UnitTable> {
+  const named = new Set(Object.keys(units));
+  const added: [string, UnitEntry][] = [];
+  for (const [known, entry] of Object.entries(units)) {
+    for (const n of unitSpellings(known)) {
+      if (named.has(n)) continue;
+      named.add(n);
+      added.push([n, entry]);
+    }
+  }
+  return added.length === 0 ? units : { ...units, ...Object.fromEntries(added) };
+}
+
 /**
  * One unit's scale, with the bare-number shorthand widened and the offset
- * defaulted — what every conversion in the kit reads. Throws if the system
- * does not carry the unit.
+ * defaulted — what every conversion in the kit reads. The unit may be named in
+ * any spelling the catalog knows for one the system carries (`′` for `ft`).
+ * Throws if the system does not carry the unit.
  */
 export function unitScale(unitSystem: UnitSystem, unit: Unit): Required<UnitScale> {
-  const entry = Object.hasOwn(unitSystem.units, unit) ? unitSystem.units[unit] : undefined;
+  const entry = entryNamed(unitSystem.units, unit) ?? entryNamed(withSpellings(unitSystem.units), unit);
   if (entry === undefined) {
     const known = Object.keys(unitSystem.units).join(', ') || '(none)';
     throw new Error(
@@ -51,6 +74,10 @@ export function unitScale(unitSystem: UnitSystem, unit: Unit): Required<UnitScal
     );
   }
   return entryScale(entry);
+}
+
+function entryNamed(units: Readonly<UnitTable>, unit: Unit): UnitEntry | undefined {
+  return Object.hasOwn(units, unit) ? units[unit] : undefined;
 }
 
 /** An entry's scale, with the bare-number shorthand widened and the offset defaulted. */
@@ -104,7 +131,8 @@ export function formatUnit(
   const { factor, offset } = scaleOrThrow('formatUnit', unitSystem, displayUnit);
   const places = opts?.places ?? 2;
   const suffix = opts?.suffix ?? true;
-  const display = (baseValue - offset) / factor;
+  // Rounded as written, a half away from zero, as `Intl` rounds for the `unit` kind: 1.005 is 1.01, not 1.00.
+  const display = shiftedDecimal(roundWhole(shiftedDecimal((baseValue - offset) / factor, places)), -places);
   let s = display.toFixed(places);
   if (Number(s) === 0) s = s.replace(/^-/, '');
   if (!opts?.pad && s.includes('.') && !s.includes('e')) {

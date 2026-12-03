@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { unit } from './kinds/measure';
+import { tag } from './quantity';
+import { qty } from './view';
 import {
   resolveUnit,
   ANGLE_RADIANS,
@@ -187,5 +190,27 @@ describe('formatAxes', () => {
 
   it('formats both axes in one unit of a shared system', () => {
     expect(formatAxes({ x: 36, y: 6 }, 'ft', IMPERIAL_INCHES)).toEqual({ x: '3ft', y: '0.5ft' });
+  });
+});
+
+describe('a unit written in a spelling the catalog knows', () => {
+  it('resolves, formats and converts as its unit does, on every path', () => {
+    expect(unitScale(IMPERIAL_INCHES, '′')).toEqual({ factor: 12, offset: 0 });
+    expect(resolveUnit({ value: 5, unit: '′' }, IMPERIAL_INCHES)).toBe(60);
+    expect(formatUnit(60, '′', IMPERIAL_INCHES)).toBe('5′');
+    expect(qty(tag(5, undefined, '″')).to('ft', IMPERIAL_INCHES).value).toBeCloseTo(5 / 12);
+  });
+
+  it('still throws for a unit the system carries under no spelling', () => {
+    expect(() => unitScale(IMPERIAL_INCHES, 'mm')).toThrow("unknown unit 'mm'");
+  });
+});
+
+describe('formatUnit rounding a decimal half', () => {
+  it('rounds it away from zero as written, as the unit display kind does', () => {
+    expect(formatUnit(1.005, 'mm', METRIC_MM)).toBe('1.01mm');
+    expect(formatUnit(2.675, 'mm', METRIC_MM)).toBe('2.68mm');
+    expect(formatUnit(-1.005, 'mm', METRIC_MM)).toBe('-1.01mm');
+    expect(formatUnit(1.005, 'mm', METRIC_MM)).toBe(qty({ value: 1.005, unit: 'mm' }, unit('mm')).text);
   });
 });

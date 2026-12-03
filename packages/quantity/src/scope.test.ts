@@ -45,6 +45,10 @@ describe('formatScoped', () => {
   it('shows a root measure in a unit of the innermost scope', () => {
     expect(formatScoped(1, 'cm', [SCENE, ASSEMBLY])).toBe('2.54cm');
   });
+
+  it('says so on an empty scope list, rather than reading past its end', () => {
+    expect(() => formatScoped(1, 'cm', [])).toThrow('formatScoped: scopes is empty; pass at least the root scope');
+  });
 });
 
 describe('magnificationOf', () => {
@@ -69,5 +73,11 @@ describe('scopesOf', () => {
   it('leaves out a scope the node declares for its own children', () => {
     expect(scopesOf('assembly', SCENE, tree)).toEqual([SCENE]);
     expect(scopesOf('assembly', SCENE, { ...tree, inclusive: true })).toEqual([SCENE, ASSEMBLY]);
+  });
+
+  it('throws on a parent chain that loops, rather than walking it forever', () => {
+    const loop: Record<string, string> = { a: 'b', b: 'c', c: 'b' };
+    expect(() => scopesOf('a', SCENE, { parentOf: (id: string) => loop[id], scopeOf: () => undefined }))
+      .toThrow("scopesOf: the parent chain from 'a' loops back to 'b'");
   });
 });

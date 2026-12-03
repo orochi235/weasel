@@ -1,5 +1,6 @@
 import { intlParts, spokenSign, textOf, type DisplayKind } from '../kind';
-import { belowCompact, formatCompactIn, parseNumberIn, roundWhole } from '../number';
+import { belowCompact, formatCompactIn, parseNumberIn } from '../number';
+import { roundWhole } from '../places';
 
 /** A plain number. `places` fixes the decimals, trailing zeros included;
  *  otherwise up to `maxPlaces` (default 3) show and trailing zeros drop. */

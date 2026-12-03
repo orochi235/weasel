@@ -15,3 +15,16 @@ export function decimalPlaces(n: number): number {
   const places = (dot < 0 ? 0 : mantissa.length - dot - 1) - (e < 0 ? 0 : Number(text.slice(e + 1)));
   return Math.min(MAX_DECIMAL_PLACES, Math.max(0, places));
 }
+
+/** `n` to the nearest whole number, a half away from zero, as `Intl` rounds one: `Math.round(-2.5)` is −2. */
+export function roundWhole(n: number): number {
+  const r = Math.sign(n) * Math.round(Math.abs(n));
+  return r === 0 ? 0 : r;
+}
+
+/** `n` times `10 ** power`, moved through its shortest decimal form so 0.145 at 2 is 14.5 and not 14.499999999999998. */
+export function shiftedDecimal(n: number, power: number): number {
+  if (!Number.isFinite(n)) return n;
+  const [mantissa, exponent = '0'] = String(n).split('e');
+  return Number(`${mantissa}e${Number(exponent) + power}`);
+}

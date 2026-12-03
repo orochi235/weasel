@@ -5,6 +5,7 @@ import { decimal } from './kinds/plain';
 import { parseAs, present } from './present';
 import { retag, tag } from './quantity';
 import { rarityTones, toneAt, withTones, type Tones } from './tones';
+import { unit } from './kinds/measure';
 import { qty } from './view';
 
 const RARITY = rarityTones();
@@ -24,6 +25,11 @@ describe('stepped tones', () => {
     expect(toneAt(RARITY, Infinity)?.index).toBe(4);
     expect(toneAt(RARITY, NaN)).toBeUndefined();
     expect(toneAt({ stops: [] }, 1)).toBeUndefined();
+  });
+
+  it('give NaN no tone over a range of zero width', () => {
+    expect(toneAt(rarityTones([5, 5]), NaN)).toBeUndefined();
+    expect(toneAt(rarityTones([5, 5]), 6)?.name).toBe('legendary');
   });
 
   it('place stops by value without `over`, and by fraction of it with', () => {
@@ -116,5 +122,23 @@ describe('a toned display', () => {
     const range = presentRange(0.1, 0.95, display);
     expect(range.html).toContain('data-tone="common"');
     expect(range.html).toContain('data-tone="legendary"');
+  });
+});
+
+describe('tones through a unit conversion', () => {
+  const TEMPERATURE = { base: 'degC', units: { degC: 1, degF: { factor: 5 / 9, offset: -160 / 9 } } };
+  const stops = [{ from: 0, data: { color: 'blue', name: 'cold' } }, { from: 25, data: { color: 'red', name: 'hot' } }];
+
+  it('keeps the tone a value had, its stops rescaled into the new unit', () => {
+    const warm = qty(tag(20, withTones(unit(), { stops }), 'degC')).to('degF', TEMPERATURE);
+    expect(warm.value).toBeCloseTo(68);
+    expect(warm.tone?.name).toBe('cold');
+    expect(qty(tag(30, withTones(unit(), { stops }), 'degC')).to('degF', TEMPERATURE).tone?.name).toBe('hot');
+  });
+
+  it('rescales the range a ramp is placed over', () => {
+    const over: Tones = { over: [0, 100], stops: [{ from: 0, data: { color: 'blue' } }, { from: 0.5, data: { color: 'red' } }] };
+    expect(qty(tag(40, undefined, 'degC'), withTones(decimal(), over)).to('degF', TEMPERATURE).tone?.index).toBe(0);
+    expect(qty(tag(60, withTones(decimal(), over), 'degC')).to('degF', TEMPERATURE).tone?.index).toBe(1);
   });
 });

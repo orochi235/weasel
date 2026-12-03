@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { formatCompact, formatNumber, parseNumber } from './localized';
-import { parseSignedNumber, roundWhole, type UnitTable } from './number';
+import { parseSignedNumber, type UnitTable } from './number';
+import { roundWhole } from './places';
 import { decimalPlaces } from './places';
 import { decimal } from './kinds/plain';
 import { present } from './present';

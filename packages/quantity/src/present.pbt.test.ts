@@ -5,7 +5,7 @@ import { fraction, multiplier, nearestFraction, percent, ratio, readableFraction
 import { bytes, currency, duration, unit } from './kinds/measure';
 import { ordinal, roman } from './kinds/numeral';
 import { scientific } from './kinds/scientific';
-import { roundWhole } from './number';
+import { roundWhole } from './places';
 import { parseAs, present } from './present';
 import { withInfinity, type Display } from './quantity';
 import { finite, locale, LOCALES, numberish, runs, timeoutFor, typed } from './pbt.fixture';

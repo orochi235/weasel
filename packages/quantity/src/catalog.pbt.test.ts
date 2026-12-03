@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import fc from 'fast-check';
 import { catalogUnit, catalogUnits, registerUnit, unitSpellings, unitSymbol, withUnit, type CatalogUnit, type UnitDefinition } from './catalog';
-import { withSpellings } from './number';
+import { withSpellings } from './units';
 import { runs, timeoutFor } from './pbt.fixture';
 
 const RUNS = runs(150);

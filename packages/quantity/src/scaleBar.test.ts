@@ -36,6 +36,11 @@ describe('scaleBar', () => {
     expect(() => scaleBar({ pxPerUnit: 2.5, scopes: [INCHES], lengths: [] })).toThrow(RangeError);
   });
 
+  it('measures a length by the scopes\' factors alone, however far their offsets put zero', () => {
+    const far: UnitScope = { system: IMPERIAL_INCHES, scale: { factor: 1, offset: 1e16 } };
+    expect(scaleBar({ pxPerUnit: 10, scopes: [INCHES, far] })).toMatchObject({ length: 12, px: 120, label: '1ft' });
+  });
+
   it('settles for the shortest when none fits', () => {
     expect(scaleBar({ pxPerUnit: 1e6, scopes: [INCHES] })).toMatchObject({ length: 0.001 });
   });

@@ -1,5 +1,4 @@
-import { entryScale, type UnitEntry } from './units';
-import { unitSpellings } from './catalog';
+import { entryScale, withSpellings, type UnitEntry, type UnitTable } from './units';
 import { remembered } from './memo';
 
 /**
@@ -43,12 +42,6 @@ export function parseSignedNumber(text: string): number {
 /** `text` with every {@link MINUS_SIGN} an ASCII hyphen: an exponent's sign as well as the number's. */
 const hyphenated = (text: string): string => text.replaceAll(MINUS_SIGN, '-');
 
-/** `n` to the nearest whole number, a half away from zero, as `Intl` rounds one: `Math.round(-2.5)` is −2. */
-export function roundWhole(n: number): number {
-  const r = Math.sign(n) * Math.round(Math.abs(n));
-  return r === 0 ? 0 : r;
-}
-
 /** One unsigned number in the text `readNumber` sees: digits, with an optional `.` fraction. */
 const TERM_NUMBER = String.raw`\d+(?:\.\d+)?|\.\d+`;
 
@@ -87,13 +80,6 @@ export function parseNumberIn(text: string, units: Readonly<UnitTable> | undefin
 }
 
 /** `n`, or NaN when it is infinite: an infinity reads only from a word for it, never from digits. */
-/** `n` times `10 ** power`, moved through its shortest decimal form so 0.145 at 2 is 14.5 and not 14.499999999999998. */
-export function shiftedDecimal(n: number, power: number): number {
-  if (!Number.isFinite(n)) return n;
-  const [mantissa, exponent = '0'] = String(n).split('e');
-  return Number(`${mantissa}e${Number(exponent) + power}`);
-}
-
 export const finiteOrNaN = (n: number): number => (Number.isFinite(n) ? n : Number.NaN);
 
 /** `parseNumber` once every number in the text is in `en-US` form with no grouping. */
@@ -213,24 +199,8 @@ export function numberWithin(text: string, locale: string): string {
 export const decimalOf = (locale: string): string => shapeOf(locale).decimal;
 
 /** Suffixes a person may type, each mapped to its conversion into the shown unit. */
-export type UnitTable = Record<string, UnitEntry>;
+export type { UnitTable };
 
-/**
- * `units` with every other spelling the unit catalog knows for each of its
- * units: `"` wherever `in` is, `ft` wherever `'` is.
- */
-export function withSpellings(units: Readonly<UnitTable>): Readonly<UnitTable> {
-  const named = new Set(Object.keys(units));
-  const added: [string, UnitEntry][] = [];
-  for (const [known, entry] of Object.entries(units)) {
-    for (const n of unitSpellings(known)) {
-      if (named.has(n)) continue;
-      named.add(n);
-      added.push([n, entry]);
-    }
-  }
-  return added.length === 0 ? units : { ...units, ...Object.fromEntries(added) };
-}
 
 /** Divided by the reciprocal below 1: 12 * 0.1 is 1.2000000000000002, 12 / 10 is 1.2. */
 function scaled(n: number, factor: number): number {
