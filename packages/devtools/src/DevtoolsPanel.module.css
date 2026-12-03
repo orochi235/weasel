@@ -64,7 +64,8 @@
   gap: var(--wzl-space-2);
 }
 
-.tabPanel {
+/* Scoped under the panel so it outranks ui's Tabs `.panel` padding whichever sheet loads first. */
+.panel .tabPanel {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
