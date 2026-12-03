@@ -124,8 +124,8 @@
 }
 
 /* Accent mixed toward transparent rather than a flat token, so the tint
-   reads over whatever surface the consumer's theme puts behind it. */
-.selected {
+   reads over whatever surface the consumer's theme puts behind it. Doubled to outrank `.band:hover`. */
+.band.selected {
   background: color-mix(in srgb, var(--wzl-accent) 22%, transparent);
   border-color: var(--wzl-accent);
   box-shadow: inset 0 0 0 1px var(--wzl-accent);
