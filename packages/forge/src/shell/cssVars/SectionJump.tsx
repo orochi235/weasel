@@ -35,6 +35,10 @@ function sectionsOf(panel: Element): HTMLElement[] {
   return [...panel.querySelectorAll<HTMLElement>('[data-token-category]')];
 }
 
+function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 /** The CSS Vars panel's sections as a row of icons: picks one to scroll to it, and lights the one at the top. */
 export function SectionJump() {
   const ref = useRef<HTMLDivElement>(null);
@@ -50,7 +54,8 @@ export function SectionJump() {
     const read = () => {
       const panel = root.querySelector(PANEL);
       const sections = panel ? sectionsOf(panel) : [];
-      setPresent(sections.map((s) => s.dataset.tokenCategory as TokenCategory));
+      const categories = sections.map((s) => s.dataset.tokenCategory as TokenCategory);
+      setPresent((was) => (sameList(was, categories) ? was : categories));
       const hold = held.current;
       if (hold && Math.abs(hold.scroller.scrollTop - hold.top) > 1) held.current = null;
       if (!panel || held.current) return;
