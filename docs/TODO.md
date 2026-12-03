@@ -337,42 +337,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   move with different easings and the length rises mid-span.
 - **(P3) [agent] Two inlined exports collide.** Their keyframe names and `#id` selectors are global to the page.
 
-## Timing on blits
-
-What weasel still times for itself, read against blits on 2026-11-25. The direction is in CLAUDE.md
-("animator becomes a front end over blits").
-
-- **(P2) [agent] Rebuild animator as a front end over blits.** Every spring and coast moves on blits'
-  closed forms and comes to rest when blits says its voices have landed (2026-11-27), and a spring with
-  `onTick` reads its value from blits' lane; one on a target still reads its two voices each frame for
-  the value it hands `onTick`, since they share the target's subject. An animation with voices reads
-  its clock from them and paces them with one rate (`voiceClocks.ts`, 2026-11-30); the schedule
-  keeps a clock only for one with none. A spring or coast handed to the compositor is sampled into
-  keyframes from that same blits voice, cued alone on a mix of its own, and ends as it lands
-  (2026-11-30). Every voice is tagged with its animation's `cancelKey`, and a spring that interrupts
-  the key cues its rest with blits' `replaces`, which takes the key's voices on the target over at
-  their velocity; the voices an interrupt stops play on until it has cued (2026-12-01; unreleased in
-  blits, linked through alpo until a release carries it). What is left is scheduling, split into
-  arcs that each land alone with animator's suite unchanged. Every wait, a stagger's next item included, is a
-  silent blits timer voice woken by `marks` (`timers.ts`, 2026-12-01); an animation re-arms its timer with
-  `sleep` (renamed from `defer` on Mike's ruling, 2026-12-01). A row's holds fold through blits'
-  `role()`, a role's fold over flat arrays with no mix (blits `replaces-velocity`, unreleased): each
-  hold's weight on the axes it covers, its distance from the committed value, angles meeting at their
-  mean direction (`holdStore.ts`, 2026-12-01). A voice per hold on a mix cost 10–15× the old
-  in-animator fold, and no shape of voices came near 2×.
-  Holds met their bound on teitou (2026-12-02): 1000 rows held by `holdRows` cost 1.10× main, a
-  tween under a hold 0.98×, and a spring handed to the compositor starts as fast as on main (1.00×,
-  `solveSpring` in blits 1.8.1) (`tests/perf/recorded/animator-over-blits-2026-12-02`). What is left:
-  1. **A rotation target costs 6.8× a plain one on blits 1.8.1, 2.7× with unreleased blits.** On
-     teitou (2026-12-02, interleaved runs of a bundled frame-and-read loop), 1000 springing
-     four-axis targets with one rotation took 0.607 ms a frame against 0.089 plain. blits
-     `sphere-crowds` (`ad5acbaf`, unreleased) runs a rotation in a crowd, placing each stretch's
-     start once rather than every frame, and with it the rotation took 0.247 against 0.091. Closes
-     when a blits release carries it, weasel pins that release, and
-     `tests/perf/bench/animator-arcs.bench.ts` on one fleet node puts a rotation within 3× plain.
-
-  Closes when every arc above has.
-
 ## Audio
 
 - **(P3) [maintainer] Nobody has listened to the side-scroller's music bed.** `MUSIC_GAIN`
