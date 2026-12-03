@@ -487,6 +487,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
 
+- **(P2) [agent] A HUD menu redraw rebuilds its controller, dropping the highlight, open submenus, and drafts.**
+  `packages/hud/src/menu/attachMenuHost.ts` `sync()` drops and rebuilds the menu widget (its controller and text
+  editor with it) on every host change, a redraw with the same `seq` included. Scour ui.components.Menu D1 fixed the
+  DOM host (`ContextMenuHost.tsx`) with `MenuController.setEntries` (2026-12-03); the HUD wants the same: one widget
+  per `seq`, a redraw handing it the new entries, drafts committed only on close.
 - **(P3) [agent] The HUD's list widget draws no cuts.** `ItemList` splits its rows into groups with cuts (bars a
   drag or a key moves, model in `packages/ui-logic/src/cuts.ts`); `packages/hud/src/widgets/list/` lays its rows
   out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
