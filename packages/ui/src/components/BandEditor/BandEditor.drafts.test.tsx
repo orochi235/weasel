@@ -37,3 +37,42 @@ describe('a drag released where it started', () => {
     expect(container.querySelector('[role="group"]')!.hasAttribute('data-dragging')).toBe(false);
   });
 });
+
+describe('a seam drag and an edge drag at once', () => {
+  const touch = (pointerId: number, clientX: number) => ({ clientX, clientY: 20, button: 0, pointerId, pointerType: 'touch' });
+  const setup = () => {
+    const calls = { onInput: vi.fn(), onChange: vi.fn(), onRangeInput: vi.fn(), onRangeChange: vi.fn() };
+    const { container } = render(<BandEditor value={BANDS} min={0} max={100} limits={[0, 200]} scale="linear" {...calls} />);
+    return {
+      ...calls,
+      seam: container.querySelector('[data-band-strip] [role="slider"]')!,
+      edge: container.querySelector('[data-range-edge="max"]')!,
+    };
+  };
+
+  it('leaves the seam still while an edge drag holds the draft', () => {
+    const { seam, edge, onInput, onChange, onRangeChange } = setup();
+    fireEvent.pointerDown(edge, touch(1, 400));
+    fireEvent.pointerDown(seam, touch(2, 80));
+    fireEvent.pointerMove(document, touch(2, 120));
+    fireEvent.pointerMove(document, touch(1, 360));
+    fireEvent.pointerUp(document, touch(2, 120));
+    fireEvent.pointerUp(document, touch(1, 360));
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onRangeChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts no edge drag while a seam drag holds the draft', () => {
+    const { seam, edge, onRangeInput, onRangeChange, onChange } = setup();
+    fireEvent.pointerDown(seam, touch(1, 80));
+    fireEvent.pointerMove(document, touch(1, 120));
+    fireEvent.pointerDown(edge, touch(2, 400));
+    fireEvent.pointerMove(document, touch(2, 360));
+    fireEvent.pointerUp(document, touch(2, 360));
+    fireEvent.pointerUp(document, touch(1, 120));
+    expect(onRangeInput).not.toHaveBeenCalled();
+    expect(onRangeChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
