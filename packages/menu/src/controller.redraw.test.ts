@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createMenuController } from './controller';
+import type { MenuEntry } from './entries';
+
+const item = (key: string, run = () => {}): MenuEntry => ({ kind: 'item', key, label: key, run });
+const sub = (key: string, entries: MenuEntry[]): MenuEntry => ({ kind: 'submenu', key, label: key, entries });
+
+function setup(entries: MenuEntry[]) {
+  const onClose = vi.fn();
+  const c = createMenuController({ entries, onClose });
+  return { c, onClose };
+}
+
+describe('setEntries', () => {
+  it('keeps the highlight on its row when rows are added above it', () => {
+    const { c } = setup([item('a'), item('b')]);
+    c.hover(0, 1);
+    c.setEntries([item('new'), item('a'), item('b')]);
+    expect(c.stack()).toEqual([2]);
+    expect(c.entriesAt(0).map((e) => e.key)).toEqual(['new', 'a', 'b']);
+  });
+
+  it('keeps an open submenu and its highlight where their rows still exist', () => {
+    const { c } = setup([item('a'), sub('arr', [item('x'), item('y')])]);
+    c.press(0, 1);
+    c.key('ArrowDown');
+    c.key('ArrowDown');
+    expect(c.stack()).toEqual([1, 1]);
+    c.setEntries([sub('arr', [item('w'), item('x'), item('y')]), item('a')]);
+    expect(c.stack()).toEqual([0, 2]);
+    expect(c.entriesAt(1).map((e) => e.key)).toEqual(['w', 'x', 'y']);
+  });
+
+  it('falls back to the parent row when the highlighted submenu row is gone', () => {
+    const { c } = setup([item('a'), sub('arr', [item('x'), item('y')])]);
+    c.press(0, 1);
+    c.key('ArrowDown');
+    c.key('ArrowDown');
+    c.setEntries([item('a'), sub('arr', [item('x')])]);
+    expect(c.stack()).toEqual([1]);
+  });
+
+  it('closes a submenu whose row is gone, and drops a top-level highlight whose row is gone', () => {
+    const { c } = setup([item('a'), sub('arr', [item('x')])]);
+    c.press(0, 1);
+    c.setEntries([item('a')]);
+    expect(c.stack()).toEqual([null]);
+  });
+
+  it('closes a submenu whose row is now disabled, keeping the row highlighted', () => {
+    const { c } = setup([item('a'), sub('arr', [item('x')])]);
+    c.press(0, 1);
+    c.setEntries([item('a'), { kind: 'submenu', key: 'arr', label: 'arr', disabled: true, entries: [item('x')] }]);
+    expect(c.stack()).toEqual([1]);
+  });
+
+  it('chooses from the new entries afterward', () => {
+    const ran: string[] = [];
+    const { c, onClose } = setup([item('a', () => ran.push('old'))]);
+    c.hover(0, 0);
+    c.setEntries([item('a', () => ran.push('new'))]);
+    c.key('Enter');
+    expect(ran).toEqual(['new']);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells subscribers, and does nothing once the menu is closed', () => {
+    const { c } = setup([item('a')]);
+    const heard = vi.fn();
+    c.subscribe(heard);
+    c.setEntries([item('a'), item('b')]);
+    expect(heard).toHaveBeenCalledTimes(1);
+    c.key('Escape');
+    c.setEntries([item('z')]);
+    expect(c.entriesAt(0).map((e) => e.key)).toEqual(['a', 'b']);
+  });
+});

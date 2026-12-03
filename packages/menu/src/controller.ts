@@ -5,6 +5,7 @@ import { entriesAt, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberE
 import { firstRow, type MenuStack } from './keys';
 import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
+import { carryStack } from './carryStack';
 import type { MenuDirection, Point, MenuRect } from './placement';
 import { inTriangle } from './triangle';
 
@@ -53,6 +54,9 @@ export interface MenuController {
   colorValue(e: MenuColorEntry): string | undefined;
   /** Write a color row that has a `set`. The menu stays open; subscribers hear it. */
   setColor(e: MenuColorEntry, value: string): void;
+  /** Redraw the open menu with new entries. The highlight and open submenus stay on their rows, matched by `key`;
+   *  where a row is gone, the level above keeps its row and anything under it closes. Subscribers hear it. */
+  setEntries(entries: readonly MenuEntry[]): void;
   subscribe(fn: () => void): () => void;
   dispose(): void;
 }
@@ -68,15 +72,27 @@ function headingIntoChild(
   return inTriangle(p, from, { x: edge, y: child.y }, { x: edge, y: child.y + child.height });
 }
 
+/** At most one pending timer, tagged with its kind: setting one cancels the last, and none fires once `closed`. */
+function createPending(sched: Scheduler, closed: () => boolean) {
+  let stop: (() => void) | null = null;
+  let kind: 'open' | 'diagonal' | null = null;
+  const cancel = () => { stop?.(); stop = null; kind = null; };
+  const later = (k: 'open' | 'diagonal', fn: () => void, ms: number) => {
+    cancel();
+    kind = k;
+    stop = sched.set(() => { stop = null; kind = null; if (!closed()) fn(); }, ms);
+  };
+  return { cancel, later, kind: () => kind };
+}
+
 /** Creates the controller that runs one open menu: highlight, keys, submenus and typeahead. */
 export function createMenuController(opts: MenuControllerOptions): MenuController {
-  const { entries: root, onClose } = opts;
+  const { onClose } = opts;
+  let root = opts.entries;
   const sched = opts.scheduler ?? timerScheduler;
   let stack: MenuStack = [opts.highlightFirst ? firstRow(root) : null];
   let listeners = createEmitter();
   const panels = new Map<number, MenuRect>();
-  let pending: (() => void) | null = null;
-  let pendingKind: 'open' | 'diagonal' | null = null;
   let lastPoint: Point | null = null;
   let deferred: { level: number; index: number | null } | null = null;
   let typed: TypeaheadBuffer = EMPTY_TYPEAHEAD;
@@ -88,12 +104,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     for (const level of [...panels.keys()]) if (level >= next.length) panels.delete(level);
     notify();
   };
-  const cancel = () => { pending?.(); pending = null; pendingKind = null; };
-  const later = (kind: 'open' | 'diagonal', fn: () => void, ms: number) => {
-    cancel();
-    pendingKind = kind;
-    pending = sched.set(() => { pending = null; pendingKind = null; if (!closed) fn(); }, ms);
-  };
+  const { cancel, later, kind: pendingKind } = createPending(sched, () => closed);
   const entryAt = (level: number, index: number) => entriesAt(root, stack, level)[index];
   const isRowAt = (level: number, index: number) => {
     const e = entryAt(level, index);
@@ -157,14 +168,14 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       const sameRow = index === stack[level];
       if (point && !sameRow && headingIntoChild(panels, stack, lastPoint, level, point)) {
         deferred = { level, index };
-        if (pendingKind !== 'diagonal') {
+        if (pendingKind() !== 'diagonal') {
           later('diagonal', () => { if (deferred) hoverNow(deferred.level, deferred.index); }, DIAGONAL_GRACE_MS);
         }
         return;
       }
       if (point) lastPoint = point;
       if (sameRow && stack.length > level + 1) { cancel(); return; }
-      if (sameRow && pendingKind === 'open') return;
+      if (sameRow && pendingKind() === 'open') return;
       hoverNow(level, index);
     },
     press(level, index) {
@@ -175,6 +186,14 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       else openAt(level, index);
     },
     setPanel(level, rect) { panels.set(level, rect); },
+    setEntries(entries) {
+      if (closed) return;
+      cancel();
+      deferred = null;
+      const next = carryStack(root, entries, stack);
+      root = entries;
+      set(next);
+    },
     ...numbers,
     ...createHeldValues(notify, () => closed),
     subscribe: (fn) => listeners.subscribe(fn),

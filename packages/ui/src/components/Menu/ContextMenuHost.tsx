@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { createMenuController, withLinks, type MenuController, type MenuRect } from '@weasel-js/menu';
+import { createMenuController, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { createEmitter } from '@weasel-js/registry';
 import { useWindowEvent } from '@weasel-js/react';
 import { useMenuHost } from '@weasel-js/routing/react';
@@ -12,6 +12,7 @@ import { MenuDraftsContext, MenuPartsContext } from './menuParts';
 
 const noop = () => () => {};
 const nothing = () => null;
+const linked = (entries: readonly MenuEntry[]) => withLinks(entries, (href) => window.location.assign(href));
 
 /** Draws the menu the nearest `<ActionsProvider>`'s host has open. Mount one per app. */
 export function ContextMenuHost() {
@@ -61,19 +62,23 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   const [controller, setController] = useState<MenuController | null>(null);
   const edge = useRef(onEdge);
   const release = useRef(releaseRuns);
-  useLayoutEffect(() => { edge.current = onEdge; });
-  // `open` is a dependency so a new menu arms again while the prop stays true.
-  useLayoutEffect(() => { release.current = releaseRuns; }, [releaseRuns, open]);
+  const latest = useRef({ open, close });
+  useLayoutEffect(() => { edge.current = onEdge; latest.current = { open, close }; });
+  // The menu's `seq` is a dependency so a new menu arms again while the prop stays true; a redraw does not.
+  useLayoutEffect(() => { release.current = releaseRuns; }, [releaseRuns, open.seq]);
   const disarm = () => { release.current = false; };
   useWindowEvent('pointerup', disarm);
   useWindowEvent('pointercancel', disarm);
   const [drafts] = useState(() => createEmitter());
-  // Built where it is disposed, so StrictMode's rerun of this effect gets a live one.
+  const drawn = useRef<readonly MenuEntry[] | null>(null);
+  // One controller per menu, built where it is disposed, so StrictMode's rerun of this effect gets a live one.
   useLayoutEffect(() => {
+    const { open: first } = latest.current;
+    drawn.current = first.entries;
     const c = createMenuController({
-      entries: withLinks(open.entries, (href) => window.location.assign(href)),
-      highlightFirst: open.source === 'keyboard',
-      onClose: close,
+      entries: linked(first.entries),
+      highlightFirst: first.source === 'keyboard',
+      onClose: () => latest.current.close(),
       onEdge: (dir) => edge.current?.(dir),
     });
     setController(c);
@@ -81,7 +86,13 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
       drafts.emit();
       c.dispose();
     };
-  }, [open, close, drafts]);
+  }, [open.seq, drafts]);
+  // A redraw of the same menu hands its controller the new entries, so the highlight and fields' drafts carry over.
+  useLayoutEffect(() => {
+    if (!controller || drawn.current === open.entries) return;
+    drawn.current = open.entries;
+    controller.setEntries(linked(open.entries));
+  }, [controller, open.entries]);
   return controller
     ? (
       <MenuDraftsContext.Provider value={drafts}>
