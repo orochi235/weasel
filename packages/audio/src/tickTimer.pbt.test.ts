@@ -2,7 +2,7 @@
  * Stateful test of the tick timer over a fake worker: timers set and cleared, the worker's replies (late, repeated,
  * or for a timer already cleared), a worker that fails and hands its timers to `setTimeout`, the clock, and
  * dispose. Against a model of the pending timers: each callback runs once at most, never after its clear or the
- * dispose, and a timer the failure handed over fires its whole delay after it.
+ * dispose, and a timer the failure handed over fires when its delay, counted from its booking, ends.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
@@ -12,7 +12,7 @@ import { runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 150;
 
-interface Pending { ms: number; dueAt: number | null }
+interface Pending { ms: number; at: number; dueAt: number | null }
 interface Model {
   now: number;
   worker: boolean;
@@ -56,7 +56,7 @@ class SetTimer implements fc.Command<Model, Real> {
     const handle = r.timer.setTimer(() => { r.fired.push(index); }, this.ms) as number;
     r.handles.push(handle);
     m.ids.push(index);
-    m.pending.set(index, { ms: this.ms, dueAt: m.worker ? null : m.now + this.ms });
+    m.pending.set(index, { ms: this.ms, at: m.now, dueAt: m.worker ? null : m.now + this.ms });
     check(m, r);
   }
   toString = () => `setTimer(${this.ms})`;
@@ -97,7 +97,7 @@ class Fail implements fc.Command<Model, Real> {
   run(m: Model, r: Real): void {
     r.worker._fail();
     if (m.worker && !m.disposed) {
-      for (const p of m.pending.values()) p.dueAt = m.now + p.ms;
+      for (const p of m.pending.values()) p.dueAt = Math.max(m.now, p.at + p.ms);
       m.worker = false;
       seen.count('failed over');
     }

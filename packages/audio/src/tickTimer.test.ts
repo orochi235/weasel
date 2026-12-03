@@ -133,6 +133,18 @@ describe('createTickTimer with a Worker', () => {
     expect(cb).toHaveBeenCalledTimes(1);
   });
 
+  it('re-arms a failed worker\'s timers for the time they had left', () => {
+    env = stubWorkerGlobals();
+    vi.useFakeTimers();
+    const timer = createTickTimer();
+    const cb = vi.fn();
+    timer.setTimer(cb, 25);
+    vi.advanceTimersByTime(20);
+    env.workers[0]._fail();
+    vi.advanceTimersByTime(5);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
   it('books later timers on setTimeout once the worker has failed', () => {
     env = stubWorkerGlobals();
     vi.useFakeTimers();

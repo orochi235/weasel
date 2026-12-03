@@ -32,6 +32,8 @@ export interface TickTimer {
 interface Pending {
   cb: () => void;
   ms: number;
+  /** `performance.now()` when it was booked. */
+  at: number;
   fallback?: () => void;
 }
 
@@ -73,7 +75,7 @@ export function createTickTimer(): TickTimer {
     p.cb();
   };
   const arm = (id: number, p: Pending): void => {
-    p.fallback = after(p.ms, () => fire(id));
+    p.fallback = after(Math.max(0, p.ms - (performance.now() - p.at)), () => fire(id));
   };
   const release = (): void => {
     if (!spawned) return;
@@ -95,7 +97,7 @@ export function createTickTimer(): TickTimer {
   return {
     setTimer(cb, ms) {
       const id = nextId++;
-      const p: Pending = { cb, ms };
+      const p: Pending = { cb, ms, at: performance.now() };
       pending.set(id, p);
       if (spawned) spawned.worker.postMessage({ id, ms });
       else arm(id, p);
