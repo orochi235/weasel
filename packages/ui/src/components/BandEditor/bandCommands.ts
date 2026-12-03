@@ -93,6 +93,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
       return;
     }
     if (key === 's') {
+      if (selectedIndex >= committed.length) return;
       // The middle of the band as drawn, so on a log scale the halves look equal.
       const [from, to] = bandBounds(committed, selectedIndex, min, max);
       if (splitAt(fromUnit((toUnit(from) + toUnit(to)) / 2))) e.preventDefault();
