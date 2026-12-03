@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createScene, loadScene } from './scene';
 import { RIGID_POSE_COMPOSITION, composeWorldPose } from './composePose';
 import { scenePoseAdapter } from './scenePoseAdapter';
+import { sceneMutators } from './sceneMutators';
 import { asNodeId } from './types';
 import type { NodeId, RectPose } from './types';
 import type { LayoutStrategy } from '../../layout/types';
@@ -600,6 +601,15 @@ describe('scene container layout', () => {
         scene.undo();
         expect(scene.layoutOf(C)).toBeNull();
         expect(scene.get(asNodeId('b'))!.pose).toEqual(LOOSE);
+      });
+
+      it('records nothing for an op naming by key the layout the container has', () => {
+        const registry = { layout: { stack: stack() } };
+        const scene = bare(registry);
+        scene.setLayout(C, 'stack');
+        const depth = scene.historyIndex();
+        scene.applyBatch([createSetLayoutOp({ id: C as string, from: 'stack', to: 'stack' })], 'Lay out', sceneMutators(scene));
+        expect(scene.historyIndex()).toBe(depth);
       });
 
       it('undoes and redoes a restored history of that op', () => {

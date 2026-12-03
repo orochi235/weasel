@@ -8,6 +8,7 @@
  * visible layers only. An adapter ops commit through answers with what the
  * document holds, which is {@link documentReads}.
  */
+import { getOwn } from '@weasel-js/registry';
 import type { LayoutStrategy } from '../../layout/types';
 import { documentPose } from './effectivePose';
 import { fnFieldsOfNode } from './nodeFnFields';
@@ -31,6 +32,8 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   /** What a `setDependsOn` op writes through. */
   setDependsOn(id: string, dependsOn: readonly string[] | 'children' | undefined): void;
   setLayout(id: string, layout: LayoutStrategy<TPose> | string | null): void;
+  /** The strategy `key` names in the scene's `registry.layout`. */
+  resolveLayout(key: string): LayoutStrategy<TPose> | undefined;
   /** What a `setHidden` op writes through. */
   setHidden(id: string, hidden: boolean): void;
   /** What a `setLocked` op writes through. */
@@ -74,6 +77,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     setDependsOn: (id, dependsOn) =>
       scene.setDependsOn(asNodeId(id), Array.isArray(dependsOn) ? dependsOn.map(asNodeId) : dependsOn as 'children' | undefined),
     setLayout: (id, layout) => scene.setLayout(asNodeId(id), layout),
+    resolveLayout: (key) => (scene.registry.layout ? getOwn(scene.registry.layout, key) : undefined),
     setHidden: (id, hidden) => scene.setHidden(asNodeId(id), hidden),
     setLocked: (id, locked) => scene.setLocked(asNodeId(id), locked),
     removeNode: (id) => scene.remove(asNodeId(id)),
