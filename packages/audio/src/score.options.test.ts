@@ -13,4 +13,15 @@ describe('createScore options', () => {
     expect(() => createScore(engine, { mood: home('dread'), tonic: Number.NaN })).toThrow(RangeError);
     expect(() => createScore(engine, { mood: home('dread'), gain: 0.2, tonic: 3 })).not.toThrow();
   });
+
+  it('plays a mood set after start but before bar 0 is booked from bar 0', async () => {
+    const { engine, run } = await engineHarness();
+    const seen: string[] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (state) => seen.push(state.cue.name) });
+    score.start(2000);
+    score.setMood(home('wonder'));
+    await run(2100);
+    expect(seen).toEqual(['wonder']);
+    expect(score.state().params.mode).toBe('lydian');
+  });
 });
