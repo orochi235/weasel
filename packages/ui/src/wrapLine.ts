@@ -34,19 +34,26 @@ export function wrapLine(rows: () => readonly Element[]): ReorderLine {
     lines.forEach((l, i) => { if (mid >= l.top) at = i; });
     return at;
   };
+  // A drop target reads every row and the pointer in one synchronous pass, so the layout is read once per pass.
+  let layout: { lines: Line[]; along: (x: number) => number } | null = null;
+  const measured = () => {
+    if (layout) return layout;
+    const all = rows();
+    layout = { lines: linesOf(all), along: alongLine(all) };
+    queueMicrotask(() => { layout = null; });
+    return layout;
+  };
   return {
     row: (el) => {
       const r = el.getBoundingClientRect();
-      const all = rows();
-      const lines = linesOf(all);
+      const { lines, along } = measured();
       const mid = r.top + r.height / 2;
       const at = lines.findIndex((l) => Math.abs(l.mid - mid) < r.height / 2);
-      const along = alongLine(all);
       return { start: Math.max(at, 0) * STRIDE + Math.min(along(r.left), along(r.right)), length: r.width };
     },
     pointer: ({ clientX, clientY }) => {
-      const all = rows();
-      return lineAt(linesOf(all), clientY) * STRIDE + alongLine(all)(clientX);
+      const { lines, along } = measured();
+      return lineAt(lines, clientY) * STRIDE + along(clientX);
     },
   };
 }

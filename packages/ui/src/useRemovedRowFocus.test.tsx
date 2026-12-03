@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { useRemovedRowFocus, type FocusRow } from './useRemovedRowFocus';
 
 function Tree({ rows }: { rows: readonly FocusRow[] }) {
@@ -32,4 +33,28 @@ it('leaves focus where it is when the focused row keeps its element', () => {
   b.focus();
   view.rerender(<Tree rows={[...rows]} />);
   expect(document.activeElement).toBe(b);
+});
+
+function SelfSwapping({ rowRef }: { rowRef: (el: HTMLElement | null) => void }) {
+  const [big, setBig] = useState(false);
+  const swap = <button type="button" onClick={() => setBig(true)}>swap</button>;
+  return big ? <section ref={rowRef} tabIndex={-1}>big</section> : <div ref={rowRef} tabIndex={-1}>small{swap}</div>;
+}
+
+function Owner({ n }: { n: number }) {
+  const rows = [{ id: 'a' }, { id: 'b' }];
+  const kept = useRemovedRowFocus<HTMLElement>(rows, (id, els) => els.get(id)?.focus());
+  return <div data-n={n}><SelfSwapping rowRef={kept.rowRef('a')} /><div ref={kept.rowRef('b')} tabIndex={-1}>b</div></div>;
+}
+
+it('handles a row a child redraws on its own in that commit, not on a later render of the owner', async () => {
+  const view = render(<Owner n={0} />);
+  const swap = screen.getByRole('button', { name: 'swap' });
+  swap.focus();
+  act(() => { fireEvent.click(swap); });
+  await act(async () => { await Promise.resolve(); });
+  expect(document.activeElement).toBe(screen.getByText('big'));
+  (document.activeElement as HTMLElement).blur();
+  view.rerender(<Owner n={1} />);
+  expect(document.activeElement).toBe(document.body);
 });

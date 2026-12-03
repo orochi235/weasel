@@ -251,8 +251,13 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
       shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey,
     };
     let draggedIds: string[] = [];
+    // Rows can come and go above the grabbed one during the drag, so find it again rather than trust `index`.
+    const sourceIndex = () => {
+      const at = optsRef.current.items.findIndex((it) => it.id === id);
+      return at < 0 ? index : at;
+    };
     const liveTarget = (ev: { clientX: number; clientY: number }): number | null => {
-      const t = computeTargetIndex(ev, index);
+      const t = computeTargetIndex(ev, sourceIndex());
       const { items } = optsRef.current;
       return isNoopDrop(indicesOf(items, draggedIds), t, items.length) ? null : t;
     };
@@ -268,14 +273,14 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
       // A press reports its row whether or not the document saw the release.
       missedRelease: 'click',
       onStart: (ev) => {
-        draggedIds = draggedIdsFor(optsRef.current.items, optsRef.current.selectedIds, id, index);
+        draggedIds = draggedIdsFor(optsRef.current.items, optsRef.current.selectedIds, id, sourceIndex());
         setState({ draggedIds, targetIndex: liveTarget(ev), ghost: ghostAt(ev) });
       },
       onMove: (ev) => {
         setState({ draggedIds, targetIndex: liveTarget(ev), ghost: ghostAt(ev) });
       },
       onEnd: (ev) => {
-        const drop = computeTargetIndex(ev, index);
+        const drop = computeTargetIndex(ev, sourceIndex());
         if (!isNoopDrop(indicesOf(optsRef.current.items, draggedIds), drop, optsRef.current.items.length)) {
           optsRef.current.onReorder(draggedIds, drop);
         }

@@ -1,0 +1,45 @@
+import { afterEach, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useRef } from 'react';
+import { walkControls } from './rowControls';
+
+afterEach(() => { cleanup(); });
+
+function Row() {
+  const cell = useRef<HTMLDivElement | null>(null);
+  const target = useRef<HTMLDivElement | null>(null);
+  return (
+    <div onKeyDown={(e) => { if (cell.current && target.current) walkControls(e, cell.current, target.current, false); }}>
+      <div ref={target} tabIndex={-1}>row</div>
+      <div ref={cell}>
+        <button type="button">first</button>
+        <input aria-label="name" defaultValue="abc" />
+        <input aria-label="level" type="range" />
+        <select aria-label="kind"><option>a</option><option>b</option></select>
+        <button type="button">last</button>
+      </div>
+    </div>
+  );
+}
+
+it('steps across the buttons of a row\'s controls with the arrows', () => {
+  render(<Row />);
+  screen.getByRole('button', { name: 'last' }).focus();
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+  expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'kind' }));
+});
+
+it.each([
+  ['a text field', () => screen.getByRole('textbox', { name: 'name' })],
+  ['a slider', () => screen.getByRole('slider', { name: 'level' })],
+  ['a select', () => screen.getByRole('combobox', { name: 'kind' })],
+])('leaves Left and Right to %s, which edits its own value with them', (_, control) => {
+  render(<Row />);
+  const el = control();
+  el.focus();
+  for (const key of ['ArrowLeft', 'ArrowRight']) {
+    const kept = fireEvent.keyDown(el, { key });
+    expect(kept).toBe(true);
+    expect(document.activeElement).toBe(el);
+  }
+});

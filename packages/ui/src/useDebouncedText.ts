@@ -14,6 +14,8 @@ export function useDebouncedText(
 ): { local: string; type: (next: string) => void; flush: () => void } {
   const [local, setLocal] = useState(value);
   const lastExternal = useRef(value);
+  // Counts writes, so the check below runs after one even when the owner refuses it and `value` stays put.
+  const [writes, setWrites] = useState(0);
   // The text typed since the last write, and the timer that will write it.
   const pending = useRef<{ text: string; cancel: () => void } | null>(null);
   const latestWrite = useRef(write);
@@ -29,16 +31,17 @@ export function useDebouncedText(
     if (!commit) return;
     lastExternal.current = waiting.text;
     latestWrite.current(waiting.text);
+    setWrites((n) => n + 1);
   }, []);
 
   useEffect(() => {
     if (value !== lastExternal.current) {
-      // Replaced from outside (a reset): text still waiting would overwrite it.
+      // Replaced from outside (a reset), or a write the owner refused: text still waiting would overwrite it.
       settle(false);
       lastExternal.current = value;
       setLocal(value);
     }
-  }, [value, settle]);
+  }, [value, writes, settle]);
 
   // A row that unmounts inside the debounce window (a closing popover, a tab
   // switch) still owes its last keystrokes.

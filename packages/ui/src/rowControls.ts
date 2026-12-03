@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { CONTROL_SELECTOR } from '@weasel-js/gestures';
+import { CONTROL_SELECTOR, focusedControlOwnsKey, isEditableTarget } from '@weasel-js/gestures';
 import { arrowDir } from '@weasel-js/ui-input';
 import { inlineDirection } from './useRovingTabIndex';
 
@@ -11,6 +11,7 @@ export function untabControls(cell: ParentNode): void {
 /** Left, Right and Escape in a grid row's control cell: from the row's own cell, the arrow toward the controls
  *  enters them; from a control, the arrows step across them, and back out to the row's cell past the first.
  *  In a list whose rows run across (`across: 'vertical'`, a horizontal list) Down and Up do this instead.
+ *  A control that edits its own value with the arrows (a text field, a slider, a select) keeps them; Escape still leaves it.
  *  Returns whether focus moved into the controls or along them. */
 export function walkControls(
   e: KeyboardEvent<HTMLElement>, controlCell: HTMLElement, target: HTMLElement, onTarget: boolean,
@@ -25,6 +26,7 @@ export function walkControls(
     controls[0].focus();
     return true;
   }
+  if (by !== null && (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent))) return false;
   e.preventDefault();
   const at = controls.findIndex((c) => c.contains(e.target as Node));
   if (by === 1) controls[at + 1]?.focus();

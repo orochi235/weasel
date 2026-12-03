@@ -81,6 +81,7 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
   const extending = useRef<string | null>(null);
   const pending = useRef<string | null>(null);
   const pendingFrame = useRef(0);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const typeahead = useTypeahead();
 
   const targetIn = (id: string, map: ReadonlyMap<string, E>) => (opts.target ? opts.target(id, map) : map.get(id));
@@ -95,12 +96,19 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     const el = targetOf(id);
     if (el && document.activeElement !== el) el.focus();
   });
-  useEffect(() => () => cancelAnimationFrame(pendingFrame.current), []);
+  const stopExpiry = () => {
+    cancelAnimationFrame(pendingFrame.current);
+    clearTimeout(pendingTimer.current);
+  };
+  useEffect(() => stopExpiry, []);
 
   const focusLater = (id: string) => {
     pending.current = id;
-    cancelAnimationFrame(pendingFrame.current);
-    pendingFrame.current = requestAnimationFrame(() => { pending.current = null; });
+    stopExpiry();
+    const expire = () => { pending.current = null; stopExpiry(); };
+    pendingFrame.current = requestAnimationFrame(expire);
+    // A hidden tab never runs frames; the timer still bounds the window there.
+    pendingTimer.current = setTimeout(expire, 100);
   };
 
   const tabStop = rows.some((r) => r.id === focusId)
@@ -122,7 +130,7 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     opts.onReach?.(to.id);
   };
 
-  const handle = rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go });
+  const handle = rowKeyHandler({ rows, opts, typeahead, focusLater, go });
 
   return {
     tabStop,
@@ -134,7 +142,9 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     go,
     onFocus: (id) => {
       setFocusId(id);
-      if (!opts.anchorOnFocus) anchor.current ??= id;
+      if (!opts.anchorOnFocus) {
+        if (!rows.some((r) => r.id === anchor.current)) anchor.current = id;
+      }
       else if (extending.current !== id) anchor.current = id;
     },
     onKeyDown: (id, e) => {
@@ -149,17 +159,16 @@ interface KeyCtx {
   rows: readonly FocusRow[];
   opts: RowNavigationOptions<HTMLElement>;
   typeahead: ReturnType<typeof useTypeahead>;
-  focus(id: string): void;
   focusLater(id: string): void;
   go(from: string, index: number, extend: boolean): void;
 }
 
 /** What a key on a row does; the returned function says whether it handled the key. */
-function rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go }: KeyCtx): (id: string, e: KeyboardEvent) => boolean {
-  const typeAhead = (key: string, from: number): boolean => {
+function rowKeyHandler({ rows, opts, typeahead, focusLater, go }: KeyCtx): (id: string, e: KeyboardEvent) => boolean {
+  const typeAhead = (id: string, key: string, from: number): boolean => {
     const hit = typeahead.type(rows, from, key, { label: (r) => opts.textOf!(r.id) });
     if (hit === null) return false;
-    focus(rows[hit]!.id);
+    go(id, hit, false);
     return true;
   };
 
@@ -184,7 +193,7 @@ function rowKeyHandler({ rows, opts, typeahead, focus, focusLater, go }: KeyCtx)
       case 'selectAll': opts.onSelectAll!(); return true;
       case 'move': if (act.at !== null) go(id, act.at, act.extend); return true;
       case 'activate': opts.onAction!(id, modsOf(e)); return true;
-      case 'type': return typeAhead(e.key, i) || act.held;
+      case 'type': return typeAhead(id, e.key, i) || act.held;
       case 'toggle': {
         const dir = inlineDirection(e.currentTarget);
         if (tree!.toggle(id) || e.key !== (dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft')) return true;

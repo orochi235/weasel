@@ -131,6 +131,30 @@ describe('useRowNavigation', () => {
     }
   });
 
+  it('drops an undrawn nudge even when no frame comes, as in a hidden tab', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      function Later() {
+        const [, bump] = useState(0);
+        return (
+          <>
+            <button type="button" onClick={() => bump((n) => n + 1)}>render</button>
+            <List rows={FLAT} opts={{ onNudge: () => true }} />
+          </>
+        );
+      }
+      render(<Later />);
+      act(() => row('b').focus());
+      key('ArrowDown', { altKey: true });
+      act(() => screen.getByRole('button', { name: 'render' }).focus());
+      act(() => { vi.advanceTimersByTime(5000); });
+      fireEvent.click(screen.getByRole('button', { name: 'render' }));
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'render' }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('opens, enters, closes, and leaves a branch with Right and Left', () => {
     function Folding() {
       const [open, setOpen] = useState(false);
@@ -162,6 +186,16 @@ describe('useRowNavigation', () => {
     act(() => row('apple').focus());
     key('b');
     expect(document.activeElement).toBe(row('banana'));
+  });
+
+  it('lands a typed-to row as a plain move does, reaching and anchoring it', () => {
+    const onReach = vi.fn();
+    const rows = ['alpha', 'beta', 'gamma'].map((id) => ({ id }));
+    render(<List rows={rows} opts={{ textOf: (id) => id, onReach }} />);
+    act(() => row('alpha').focus());
+    key('g');
+    expect(document.activeElement).toBe(row('gamma'));
+    expect(onReach).toHaveBeenLastCalledWith('gamma');
   });
 
   it('cycles through the rows a repeated letter starts, and builds a prefix from different letters', () => {
@@ -196,5 +230,26 @@ describe('useRowNavigation', () => {
     act(() => x.focus());
     fireEvent.click(x);
     expect(document.activeElement).toBe(row('c'));
+  });
+
+  it('re-anchors on the heir when the anchored row is removed', () => {
+    const seen: (string | null)[] = [];
+    function Removable() {
+      const [rows, setRows] = useState(FLAT);
+      const nav = useRowNavigation<HTMLDivElement>({ rows, onExtend: () => { seen.push(nav.anchor.current); } });
+      return rows.map((r) => (
+        <div key={r.id} role="option" aria-selected={false} ref={nav.rowRef(r.id)} tabIndex={-1} onFocus={() => nav.onFocus(r.id)} onKeyDown={(e) => nav.onKeyDown(r.id, e)}>
+          {r.id}<button type="button" onClick={() => setRows(rows.filter((o) => o.id !== r.id))}>x</button>
+        </div>
+      ));
+    }
+    render(<Removable />);
+    act(() => row('b').focus());
+    const x = row('b').querySelector('button')!;
+    act(() => x.focus());
+    fireEvent.click(x);
+    expect(document.activeElement).toBe(row('c'));
+    key('ArrowDown', { shiftKey: true });
+    expect(seen).toEqual(['c']);
   });
 });

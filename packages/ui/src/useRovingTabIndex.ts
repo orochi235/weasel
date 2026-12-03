@@ -125,12 +125,12 @@ function listen(
 ): () => void {
   // Children can change without this component rendering — arbitrary
   // children re-render on their own, and `disabled` moves an item out of the
-  // navigable set without touching the child list.
+  // navigable set without touching the child list. `class` and `style` can hide an item, which `canStop` reads.
   const mo = new MutationObserver(() => place(focusedItem()));
   mo.observe(root, {
     childList: true,
     subtree: true,
-    attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert'],
+    attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert', 'class', 'style'],
   });
   const onFocusIn = (e: FocusEvent) => {
     const target = e.target as HTMLElement;
