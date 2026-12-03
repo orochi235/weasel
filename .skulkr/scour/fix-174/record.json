@@ -1,0 +1,45 @@
+{
+ "run": 174,
+ "area": "ui.components.Menu",
+ "commit": "1de7ce53d0525ea392154f04517f5c72c8c5f6f5",
+ "on": "main",
+ "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T21:47:22.519Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1de7ce53d0525ea392154f04517f5c72c8c5f6f5",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+      "packages/menu/src/controller.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ddaddc9f57 (guided)",
+     "sha": "ddaddc9f57"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour174-ui.components.Menu-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 21.67125,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-03T22:09:07.604Z"
+}
