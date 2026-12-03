@@ -14,6 +14,9 @@ export interface GreekSet { lines: GreekLine[]; scale: number }
 
 interface Cell { space: boolean; em: number }
 
+/** Halvings the shrink search makes: the scale lands within 2^-16 of the largest that fits. */
+const SHRINK_STEPS = 16;
+
 /** A world font size, falling back to `base` for one in screen pixels, which never reaches the greek rung. */
 const worldSize = (size: unknown, base: number): number => (typeof size === 'number' ? size : base);
 
@@ -32,25 +35,58 @@ function paragraphsOf(d: Pick<TextNodeData, 'text' | 'style' | 'runs'>): { cells
   return out;
 }
 
-/** `cells` as one line: its width without leading and trailing spaces, and its largest size. */
-function lineOf(cells: readonly Cell[], fallbackEm: number): GreekLine {
-  let a = 0, b = cells.length;
-  while (a < b && cells[a]!.space) a++;
-  while (b > a && cells[b - 1]!.space) b--;
-  let width = 0, em = 0;
-  for (const c of cells) em = Math.max(em, c.em);
-  for (let i = a; i < b; i++) width += cells[i]!.em * CHAR_WIDTH;
-  return { width, em: em > 0 ? em : fallbackEm };
+interface Word { lead: number; width: number; em: number }
+
+/** `cells` as words, each with the width of the spaces before it. */
+function wordsOf(cells: readonly Cell[]): Word[] {
+  const out: Word[] = [];
+  let lead = 0, word: Word | null = null;
+  for (const c of cells) {
+    const w = c.em * CHAR_WIDTH;
+    if (c.space) { if (word) { out.push(word); word = null; lead = 0; } lead += w; continue; }
+    word ??= { lead, width: 0, em: 0 };
+    word.width += w;
+    word.em = Math.max(word.em, c.em);
+  }
+  if (word) out.push(word);
+  return out;
 }
 
-/** `d`'s lines set in `box`, shrunk to fit it when `d.fit` is `'shrink'`. */
+/** `paragraphs` broken at spaces into lines no wider than `maxWidth`; a word wider than that has a line to itself. */
+function wrappedLines(paragraphs: readonly { words: Word[]; em: number }[], maxWidth: number): GreekLine[] {
+  const out: GreekLine[] = [];
+  for (const p of paragraphs) {
+    let line: GreekLine | null = null;
+    for (const w of p.words) {
+      if (line && line.width + w.lead + w.width > maxWidth) { out.push(line); line = null; }
+      if (line) { line.width += w.lead + w.width; line.em = Math.max(line.em, w.em); }
+      else line = { width: w.width, em: w.em };
+    }
+    out.push(line ?? { width: 0, em: p.em });
+  }
+  return out;
+}
+
+/** `d`'s lines set in `box`, wrapped at its width when the style wraps, and shrunk to fit it when `d.fit` is `'shrink'`. */
 export function greekSetOf(d: TextNodeData, box: Rect): GreekSet {
-  const lines = paragraphsOf(d).map((p) => lineOf(p.cells, p.em));
-  if (d.fit !== 'shrink') return { lines, scale: 1 };
+  const paragraphs = paragraphsOf(d).map((p) => ({ words: wordsOf(p.cells), em: p.em }));
+  const wrap = d.style?.wrap ?? DEFAULT_TEXT_STYLE.wrap;
+  const linesAt = (k: number): GreekLine[] => wrappedLines(paragraphs, wrap ? box.width / k : Infinity);
+  const full = linesAt(1);
+  if (d.fit !== 'shrink') return { lines: full, scale: 1 };
   const lineHeight = d.style?.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight;
-  let height = 0, widest = 0;
-  for (const l of lines) { height += l.em * lineHeight; widest = Math.max(widest, l.width); }
-  let k = height > 0 ? Math.min(1, box.height / height) : 1;
-  if (!(d.style?.wrap ?? DEFAULT_TEXT_STYLE.wrap) && widest > 0) k = Math.min(k, box.width / widest);
-  return { lines, scale: Math.max(0, k) };
+  const fits = (lines: readonly GreekLine[], k: number): boolean => {
+    let height = 0, widest = 0;
+    for (const l of lines) { height += l.em * lineHeight; widest = Math.max(widest, l.width); }
+    return height * k <= box.height && widest * k <= box.width;
+  };
+  if (fits(full, 1)) return { lines: full, scale: 1 };
+  // Wrapping at a smaller size fits more on a line, so the scale is searched rather than solved.
+  let lo = 0, hi = 1, best: GreekLine[] = linesAt(Number.MIN_VALUE);
+  for (let i = 0; i < SHRINK_STEPS; i++) {
+    const k = (lo + hi) / 2;
+    const lines = linesAt(k);
+    if (fits(lines, k)) { lo = k; best = lines; } else hi = k;
+  }
+  return { lines: best, scale: lo };
 }
