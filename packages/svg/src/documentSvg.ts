@@ -2,6 +2,7 @@
  * A whole document as an SVG file weasel reopens as the scene it was, or a selection of it.
  */
 import { documentOf, pagesBounds, placedPagesOf, type RenderDiagnostic, type RenderDiagnosticSink } from '@weasel-js/core';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { layoutTextPose } from '@weasel-js/text';
 import {
   captureExport, exportBackgroundOf, exportReporter,
@@ -28,11 +29,11 @@ export interface ExportDocumentSvgOptions
 function mergeMeta(a: NamespaceMeta, b: NamespaceMeta | undefined): NamespaceMeta {
   const out: NamespaceMeta = { ...a };
   for (const [prefix, bucket] of Object.entries(b ?? {})) {
-    const have = out[prefix];
-    out[prefix] = {
+    const have = getOwn(out, prefix);
+    setOwn(out, prefix, {
       ...(have?.attrs || bucket.attrs ? { attrs: { ...have?.attrs, ...bucket.attrs } } : {}),
       ...(have?.elements || bucket.elements ? { elements: { ...have?.elements, ...bucket.elements } } : {}),
-    };
+    });
   }
   return out;
 }
