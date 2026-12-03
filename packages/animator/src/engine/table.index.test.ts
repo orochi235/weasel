@@ -8,7 +8,7 @@ import { createTable } from './table';
 
 function rig() {
   const table = createTable({
-    codec: { stop() {}, has: () => false, rate() {} },
+    codec: { stop() {}, rate() {}, clockOf: () => undefined, seat() {}, release() {} },
     hub: new AnimatorEventHub(),
     elapsed: () => 0,
     direction: () => 1,

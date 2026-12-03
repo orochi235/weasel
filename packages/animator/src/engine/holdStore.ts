@@ -1,4 +1,4 @@
-import { wrapAngle } from '@weasel-js/geom';
+import { angle as angleChannel, quat, role, sum, vec, type Channel, type RoleFold } from '@msb235/blits';
 
 /**
  * One hold on each of any number of a store's rows, its values and weights kept as rows of flat
@@ -111,60 +111,81 @@ function ask(l: Layer, row: number, n: number): void {
   if (src.value && share(l.weights[row]!) > 0 && src.value(l.values, row * n) === false) l.weights[row] = 0;
 }
 
-/**
- * Row `row`'s holds in `layers`, without `skip`, as one distance from `committed` per axis. On
- * each axis the holds over it are alternatives: one weighs `w / max(1, total)`, and what their
- * weights leave short of 1 is the committed value's. An angle goes by way of the direction the
- * holds average to, so two holds turn the short way toward each other.
- */
-function foldRow(
-  layers: readonly Layer[], angle: Uint8Array, n: number, row: number,
-  committed: ArrayLike<number>, at: number, skip: HoldLayer | null, delta: number[], total: number[],
-): void {
-  const base = row * n;
-  const holds = (l: Layer, a: number): number =>
-    (l === skip || !l.has[row] || (l.covers && !l.covers[base + a]) ? 0 : share(l.weights[row]!));
-  for (let a = 0; a < n; a++) {
-    const c = committed[at + a]!;
-    let weight = 0;
-    let sum = 0;
-    let sin = 0;
-    let cos = 0;
-    for (let h = 0; h < layers.length; h++) {
-      const l = layers[h]!;
-      const w = holds(l, a);
-      if (!(w > 0)) continue;
-      const v = l.values[base + a]!;
-      weight += w;
-      if (!angle[a]) sum += w * (v - c);
-      else {
-        sin += w * Math.sin(v);
-        cos += w * Math.cos(v);
-      }
+/** How a row's holds fold: as members of one blits role over an `axes`-wide channel, so they
+ *  are alternatives. Each axis takes `w / max(1, total)` of each hold's distance from the
+ *  committed value, and an angle meets the others at the direction they average to, the short
+ *  way round. */
+function holdRole(n: number, angle: Uint8Array): RoleFold {
+  const turn = angle.some((a) => a) ? angleChannel({ turn: 2 * Math.PI }) : null;
+  const each: Channel<number>[] = Array.from({ length: n }, (_, a) => (angle[a] ? turn! : sum()));
+  return role(vec(each) as unknown as Channel<number[]>);
+}
+
+/** Folds a row's holds against a committed value, as {@link HoldStore.fold} does: the row's
+ *  layers among `layersOf()`, `countOf(row)` of them, through one role over its axes, and each
+ *  rotation in `blocks` through `role(quat())`. */
+function createFold(
+  n: number, angle: Uint8Array, blocks: Int32Array | null, layersOf: () => readonly Layer[], countOf: (row: number) => number,
+): HoldStore['fold'] {
+  const turnFold = blocks ? role(quat()) : null;
+  const holdFold = holdRole(n, angle);
+  /** One row's holds as `holdFold` reads them, axis by axis: grown to the most a row has had. */
+  let values = new Float64Array(n);
+  let weights = new Float64Array(n);
+  const out = new Float64Array(n);
+  const taken = new Float64Array(n);
+
+  return (row, committed, at, skip, delta, total) => {
+    const k = countOf(row);
+    if (values.length < k * n) {
+      values = new Float64Array(k * n);
+      weights = new Float64Array(k * n);
     }
-    if (weight > 0 && angle[a]) {
-      // Where the directions cancel out there is no way round between them: each from committed.
-      const mean = Math.hypot(sin, cos) < 1e-9 ? null : Math.atan2(sin, cos);
-      for (let h = 0; h < layers.length; h++) {
-        const l = layers[h]!;
-        const w = holds(l, a);
-        if (!(w > 0)) continue;
-        const v = l.values[base + a]!;
-        sum += w * (mean === null ? wrapAngle(v - c) : wrapAngle(mean - c) + wrapAngle(v - mean));
+    let m = 0;
+    for (const l of layersOf()) {
+      if (!l.has[row]) continue;
+      const from = row * n;
+      const w = l === skip ? 0 : share(l.weights[row]!);
+      for (let a = 0; a < n; a++) {
+        values[a * k + m] = l.values[from + a]! - committed[at + a]!;
+        weights[a * k + m] = l.covers && !l.covers[from + a] ? 0 : w;
       }
+      // A rotation's distance is the turn from the committed value to the held one: v ⊗ c⁻¹.
+      if (blocks) for (const b of blocks) heldTurn(l.values, from + b, committed, at + b, values, b * k + m, k);
+      m++;
     }
-    total[a] = weight;
-    delta[a] = weight > 0 ? sum / Math.max(1, weight) : 0;
-  }
+    holdFold(values, weights, m, out, 0, taken, 0);
+    // Laid out axis by axis, a block's members are role(quat())'s own layout from `b * k`.
+    if (blocks) for (const b of blocks) turnFold!(values.subarray(b * k), weights.subarray(b * k), m, out, b, taken, b);
+    for (let a = 0; a < n; a++) {
+      total[a] = taken[a]!;
+      delta[a] = taken[a]! > 0 ? out[a]! : 0;
+    }
+    if (blocks) for (const b of blocks) if (!(taken[b]! > 0)) delta[b + 3] = 1;
+  };
+}
+
+/** The turn from the rotation from `ct` in `c` to the one from `vt` in `v`, `v ⊗ c⁻¹`, written into
+ *  `out` axis by axis from `ot`, `stride` apart, as a role's members are laid out. */
+function heldTurn(v: ArrayLike<number>, vt: number, c: ArrayLike<number>, ct: number, out: Float64Array, ot: number, stride: number): void {
+  const ax = v[vt]!, ay = v[vt + 1]!, az = v[vt + 2]!, aw = v[vt + 3]!;
+  const bx = -c[ct]!, by = -c[ct + 1]!, bz = -c[ct + 2]!, bw = c[ct + 3]!;
+  out[ot] = aw * bx + ax * bw + ay * bz - az * by;
+  out[ot + stride] = aw * by - ax * bz + ay * bw + az * bx;
+  out[ot + 2 * stride] = aw * bz + ax * by - ay * bx + az * bw;
+  out[ot + 3 * stride] = aw * bw - ax * bx - ay * by - az * bz;
 }
 
 /** `read` writes row `row`'s committed value into `out` from `at`. `angles` are the axes that
- *  are angles, where holds meet at the direction they average to. */
+ *  are angles, where holds meet at the direction they average to; `rotations` the first axis of
+ *  each block of four that is a unit quaternion, where they meet along the arcs between them and
+ *  `delta` holds the rotation they turn the committed value by, the identity where none holds it. */
 export function createHoldStore(
   axes: number, rows: number, read: (row: number, out: Float64Array, at: number) => void,
-  angles?: readonly number[],
+  angles?: readonly number[], rotations?: readonly number[],
 ): HoldStore {
   const n = axes;
+  const blocks = rotations && rotations.length > 0 ? Int32Array.from(rotations) : null;
   const angle = new Uint8Array(n);
   for (const a of angles ?? []) angle[a] = 1;
   let cap = Math.max(rows, 1);
@@ -184,8 +205,7 @@ export function createHoldStore(
   };
   let pass = 0;
 
-  const fold: HoldStore['fold'] = (row, committed, at, skip, delta, total) =>
-    foldRow(layers, angle, n, row, committed, at, skip, delta, total);
+  const fold = createFold(n, angle, blocks, () => layers, (row) => store.count[row]!);
 
   const scratchDelta = new Array<number>(n);
   const scratchTotal = new Array<number>(n);
@@ -256,6 +276,7 @@ export function createHoldStore(
       store.place[last] = at;
       store.place[row] = -1;
       store.delta.fill(0, row * n, (row + 1) * n);
+      if (blocks) for (const b of blocks) store.delta[row * n + b + 3] = 1;
       store.cover.fill(0, row * n, (row + 1) * n);
     },
     drop,

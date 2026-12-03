@@ -6,7 +6,9 @@ import type {
   AnimationHandle, AnimationKind, PhysicsHandle, TargetPhysicsOptions, TargetTweenOptions,
 } from '../../types';
 import type { AnimationSeed } from '../context';
-import { axesFor, plus, travel } from '../offsets';
+import { velocityFor } from '../carried';
+import { axesFor } from '../offsets';
+import { applyOffset, offsetBetween } from '../offsetMath';
 import { constantsFor, startOffsetPhysics } from '../offsetPhysics';
 import { startOffsetTween } from '../offsetTween';
 import { eligible, free, refuse } from './eligible';
@@ -38,7 +40,7 @@ function begin(
   ahead(s);
   const interrupts = o.interrupt !== false;
   const seed = {
-    id: ctx.nextId(), kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts,
+    id: ctx.nextId(), kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   if (o.cancelKey != null && interrupts) ctx.interrupt(o.cancelKey, seed);
   if (!free(hs.host, s)) {
@@ -86,7 +88,7 @@ export function handOffTween<T>(hs: Handoffs, o: TargetTweenOptions<T>): Animati
     ms: o.ms,
     easing,
     from,
-    delta: travel(ax, to, from),
+    delta: offsetBetween(ax, to, from),
     path: blend && ((e) => ax.to(blend(e))),
   });
   if (ctx.atEnd()) seed.startAt = o.ms;
@@ -114,7 +116,7 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
   const restThreshold = o.restThreshold ?? 0.01;
   // From the destination's side of each angle axis, so the spring turns the short way round.
   const motionOf = (ax: TargetState['axes'], at: readonly number[], v: readonly number[]): Motion => physicsMotion({
-    start: dest ? plus(dest, travel(ax, at, dest)) : at, velocity: v, to: dest, ...constants, threshold: restThreshold,
+    start: dest ? applyOffset(ax, dest, offsetBetween(ax, at, dest)) : at, velocity: v, to: dest, ...constants, threshold: restThreshold,
   });
   const begun = begin(hs, o as TargetPhysicsOptions<unknown>, kind, (s) => {
     dest = o.to == null ? null : axesFor(s.axes, o.to, 'to');
@@ -122,7 +124,7 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
     given = o.from === undefined ? null : axesFor(s.axes, o.from, 'from');
     // Read ahead of the interrupt, which stops the animation whose velocity this is.
     if (o.velocity !== undefined) velocity = axesFor(s.axes, o.velocity, 'velocity');
-    else if (o.cancelKey != null && o.interrupt !== false) velocity = ctx.velocityUnder(o.cancelKey, s);
+    else if (o.cancelKey != null && o.interrupt !== false) velocity = velocityFor(ctx.codec, s, o.cancelKey, true);
     // The interrupt commits what the target shows, which is where it would start.
     const at = given ?? s.axes.to(readTarget(s));
     if (o.compositor === 'require' && motionOf(s.axes, at, velocity ?? at.map(() => 0)).ms <= 0) {

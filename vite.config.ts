@@ -1,5 +1,6 @@
 import { defineConfig, type PluginOption } from 'vite';
 import react from '@vitejs/plugin-react';
+import { alpo } from '@msb235/alpo/vite';
 import { existsSync, statSync, createReadStream } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { weaselAliases } from './scripts/vite-aliases.ts';
@@ -61,6 +62,7 @@ export default defineConfig({
     alias: weaselAliases(import.meta.dirname),
   },
   plugins: [
+    alpo(),
     react(),
     devWatch(),
     devSourcemaps(),

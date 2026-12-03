@@ -113,6 +113,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
     starting: ctx.starting,
     register: table.register,
     finish: table.finish,
+    sleep: ctx.sleep,
     afterTicks: host.afterTicks,
     rateOf: (id) => {
       const a = animations.get(id);

@@ -2,16 +2,18 @@ import type { AnimationHandle, AnimationInfo, AnimationKind } from '../types';
 import type { TargetState } from '../target';
 import type { Codec } from './codec';
 import type { TargetBook } from './offsets';
-import type { Waiting } from './wakes';
+import type { Timed } from './timers';
 
 /** One row of the animator's table. */
-export interface ActiveAnimation extends Waiting {
+export interface ActiveAnimation extends Timed {
   id: number;
   kind: AnimationKind;
   cancelKey?: string;
   label?: string;
   /** The target it moves, where it has one. */
   target?: TargetState;
+  /** Interrupts only the holders of its key on its own `target`: `interrupt: 'target'`. */
+  targetOnly?: boolean;
   /** Built the first time something reports on this entry, then shared. */
   info?: AnimationInfo;
   /** 0–1 where the animation has an end to measure against. */
@@ -26,9 +28,13 @@ export interface ActiveAnimation extends Waiting {
   paused: boolean;
   timeScale: number;
   /** Its own clock, in virtual ms, as it stood when the animator's clock read `anchor`. Between
-   *  the two it runs at its own rate, so no frame has to advance it. */
+   *  the two it runs at its own rate, so no frame has to advance it. Unread where it is `voiced`. */
   base: number;
   anchor: number;
+  /** Its clock is its voices': the codec keeps it, under its id. */
+  voiced: boolean;
+  /** Where a voiced clock woke for its `due`, below which it reads no lower while it plays forward. */
+  floor: number;
   /** Counts registrations: a frame ticks in this order. */
   seq: number;
   /** Where its clock starts, in virtual ms: its end, for one started there to play backward.
@@ -43,18 +49,16 @@ export interface ActiveAnimation extends Waiting {
    *  `tick` is first called at. It is called every frame from then until it finishes.
    *  `Infinity` for one that never needs a tick. */
   due?: number;
-  /** Called when the animation is canceled. Skips onDone. */
+  /** Called when the animation is canceled, and stops its voices. Skips onDone. */
   onCancel?(): void;
   /** Called when its pause state or time scale is set, by handle or by key, and when the
    *  animator turns direction. `rate` is what its voices play at: 0 while paused, below 0
    *  backward. */
   onRate?(paused: boolean, timeScale: number, rate: number): void;
-  /** Its velocity, where that is not its one voice's: a spring on a target runs up to two. */
-  velocity?(): number[];
 }
 
 export type AnimationSeed =
-  Omit<ActiveAnimation, 'paused' | 'timeScale' | 'base' | 'anchor' | 'seq' | 'rewinding' | keyof Waiting>
+  Omit<ActiveAnimation, 'paused' | 'timeScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Timed>
   & {
     /** Registers under an existing `cancelKey` without canceling whoever
      *  holds it. For an animation re-registering itself — a revived
@@ -79,7 +83,7 @@ export interface AnimationContext {
   has(id: number): boolean;
   /** Leaves `id` unticked until its clock has run `ms` more, for one whose `tick` has nothing
    *  to do before then. From then it is ticked every frame, as past its `due`. */
-  defer(id: number, ms: number): void;
+  sleep(id: number, ms: number): void;
   /** Reports `id` as finished, ahead of its `onDone`. */
   reportEnd(id: number): void;
   /** Takes `id` off the table as finished, for one that ends outside its own tick. */
@@ -96,10 +100,10 @@ export interface AnimationContext {
   /** Says `id` threw outside its own tick, from a voice or a hold a frame read: the frame
    *  retires it as it does one whose tick threw. */
   fail(id: number, error: unknown): void;
-  /** Retires whoever holds `key` as interrupted by `by`, ahead of `by`'s own registration. */
+  /** Retires whoever holds `key` as interrupted by `by`, ahead of `by`'s own registration. The
+   *  voices they stop play on until `by` registers, so a spring of `by`'s cued first can take them
+   *  over with blits' `replaces`. */
   interrupt(key: string, by: AnimationSeed): void;
-  /** The summed velocity of the animations holding `key` on `target`; null where none does. */
-  velocityUnder(key: string, target: TargetState): number[] | null;
 }
 
 /** Commits `value` on `s`, just attached; a setter that throws leaves `s` as it was found. */

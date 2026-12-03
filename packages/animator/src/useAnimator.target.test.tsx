@@ -269,6 +269,18 @@ describe('a cancelKey on a target', () => {
     step(16);
     expect(b.target.read()).toBeCloseTo(50, 6);
   });
+
+  it('starts a spring at the velocity of one it interrupts before any frame has drawn it', () => {
+    const { animator, step } = setup();
+    const b = box(0);
+    act(() => { animator.spring({ target: b.target, to: 0, velocity: 400, cancelKey: 'k' }); });
+    act(() => { animator.spring({ target: b.target, to: 0, cancelKey: 'k', stiffness: 1, damping: 1, mass: 1 }); });
+    expect(animator.live()).toHaveLength(1);
+    step(0);
+    step(10);
+    // The first had not moved yet but was leaving at 400 a second, which a soft spring barely slows.
+    expect(b.target.read()).toBeGreaterThan(3.5);
+  });
 });
 
 describe('interrupt: false on a target', () => {

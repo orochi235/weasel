@@ -1,0 +1,1 @@
+   1000  held, steady                          0.0038 ms a frame     3.8 ns a row

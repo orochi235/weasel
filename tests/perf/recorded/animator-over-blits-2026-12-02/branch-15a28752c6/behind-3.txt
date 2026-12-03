@@ -1,0 +1,1 @@
+   1000  a tween under a hold, steady          0.0329 ms a frame    32.9 ns a row

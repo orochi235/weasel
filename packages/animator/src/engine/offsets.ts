@@ -1,7 +1,9 @@
-import { wrapAngle } from '@weasel-js/geom';
 import { commitOrLeave, type AnimationContext } from './context';
 import type { HoldStore } from './holdStore';
 import type { Reader } from './lanes';
+import {
+  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, shareOf, zeroOffset,
+} from './offsetMath';
 import { readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwner, type TargetState } from '../target';
 
 /** `value` as the target's axes, refused where it is not the target's shape or not finite. */
@@ -10,23 +12,22 @@ export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[
   if (a.length !== axes.count || !a.every((x) => Number.isFinite(x))) {
     throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
   }
+  // A velocity's rotation is a rate of change, not a rotation, so only values are held to unit length.
+  if (what !== 'velocity' && what !== 'setVelocity') {
+    for (const at of rotationBlocks(axes) ?? []) {
+      if (!isUnit(a, at)) throw new Error(`animator: \`${what}\` has a rotation at axis ${at} that is not a unit quaternion`);
+    }
+  }
   return a;
 }
 
-/** `a - b` per axis, the short way round on an angle axis. */
-export function travel<T>(axes: TargetAxes<T>, a: readonly number[], b: readonly number[]): number[] {
-  const d = a.map((x, i) => x - b[i]!);
-  for (const i of axes.angles ?? []) d[i] = wrapAngle(d[i]!);
-  return d;
-}
-
+/** Two velocities, or any two arrays of plain numbers, added axis by axis. An offset goes
+ *  through `offsetMath` instead. */
 export const plus = (a: readonly number[], b: readonly number[]): number[] => a.map((x, i) => x + b[i]!);
-export const minus = (a: readonly number[], b: readonly number[]): number[] => a.map((x, i) => x - b[i]!);
-export const norm = (a: readonly number[]): number => Math.hypot(...a);
 
 /** Counts `delta` into what `s` shows until the next frame reads its voices again. */
 export function bump(s: TargetState, delta: readonly number[], sign: 1 | -1): void {
-  for (let i = 0; i < delta.length; i++) s.adjust[i] = s.adjust[i]! + sign * delta[i]!;
+  bumpOffset(s.axes, s.adjust, delta, 0, sign);
   stale(s);
   s.row?.table.mark(s.row.index);
 }
@@ -34,23 +35,23 @@ export function bump(s: TargetState, delta: readonly number[], sign: 1 | -1): vo
 /** Counts `delta` into what `b`, an animation with a destination on `s`, shows until the next
  *  frame reads its voices again. */
 export function bumpBehind(s: TargetState, b: Behind, delta: readonly number[], sign: 1 | -1): void {
-  const adjust = (b.adjust ??= new Array<number>(delta.length).fill(0));
-  for (let i = 0; i < delta.length; i++) adjust[i] = adjust[i]! + sign * delta[i]!;
+  bumpOffset(s.axes, (b.adjust ??= zeroOffset(s.axes)), delta, 0, sign);
   stale(s);
   s.row?.table.mark(s.row.index);
 }
 
 /** Points `holder`, `s` or one of its `behind`, at `slot`, its voices' subject now. One whose
  *  last voice left since the frame is still in what it shows until the next, so that goes into
- *  its `adjust`. */
+ *  its `adjust`; and a holder taking up a slot that voices an interrupt stopped still reach, until
+ *  the claimant registers, takes their last reading out of what it shows. */
 export function seat(s: TargetState, holder: { slot: Reader | null; adjust: number[] | null }, slot: Reader): void {
   const was = holder.slot;
-  if (was && was !== slot && was.refs === 0) {
-    const n = s.axes.count;
-    const adjust = (holder.adjust ??= new Array<number>(n).fill(0));
-    for (let i = 0; i < n; i++) adjust[i] = adjust[i]! + was.cols[was.at + i]!;
+  const count = (from: Reader, sign: 1 | -1): void => {
+    bumpOffset(s.axes, (holder.adjust ??= zeroOffset(s.axes)), from.cols, from.at, sign);
     stale(s);
-  }
+  };
+  if (was && was !== slot && was.refs === 0) count(was, 1);
+  else if (!was && slot.refs > 1) count(slot, -1);
   holder.slot = slot;
 }
 
@@ -69,7 +70,7 @@ function stale(s: TargetState): void {
 /** Adds `delta` into the committed value. */
 export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
   if (s.discard) return;
-  s.set(s.axes.from(plus(s.axes.to(s.get()), delta)));
+  s.set(s.axes.from(applyOffset(s.axes, s.axes.to(s.get()), delta)));
 }
 
 /**
@@ -80,10 +81,9 @@ export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
 export function shareBehind<T>(
   axes: TargetAxes<T>, committed: readonly number[], to: readonly number[], start: readonly number[],
 ): number[] {
-  return travel(axes, committed, to).map((m, i) => (start[i] === 0 ? 0 : m / start[i]!));
+  return shareOf(axes, offsetBetween(axes, committed, to), start);
 }
 
-export const times = (a: readonly number[], b: readonly number[]): number[] => a.map((x, i) => x * b[i]!);
 
 /** Puts an animation with a destination on `s`. `own` answers its voices' sum, `left` what is
  *  left of its move, and `share` how much of its voices' each axis that move is. */
@@ -119,16 +119,16 @@ export function comeOut<T>(s: TargetState<T>, b: Behind, left: readonly number[]
     s.dimmed = false;
     for (const other of s.behind) if (other.kept) s.dimmed = true;
   }
-  return b.kept ? times(left, b.kept) : left.slice();
+  return b.kept ? scaleOffsetBy(s.axes, left, b.kept) : left.slice();
 }
 
 /** Commits an animation where it stopped: `left` of its move into the committed value, and
  *  the rest of its offset, `own`, where `keep` leaves it. */
 export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left: readonly number[], shown: readonly number[]): void {
-  const top = minus(own, left);
-  if (s.held === 0) { keep(s, plus(shown, top)); return; }
-  if (shown.some((x) => x !== 0)) absorb(s, shown);
-  if (top.some((x) => x !== 0)) keep(s, top);
+  const top = offsetUnder(s.axes, own, left);
+  if (s.held === 0) { keep(s, composeOffsets(s.axes, shown, top)); return; }
+  if (!isZeroOffset(s.axes, shown)) absorb(s, shown);
+  if (!isZeroOffset(s.axes, top)) keep(s, top);
 }
 
 /** Leaves `delta`, what a stopping animation was showing on top of the committed value's own
@@ -137,7 +137,7 @@ export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left:
 export function keep<T>(s: TargetState<T>, delta: readonly number[]): void {
   if (s.discard) return;
   if (s.held === 0) absorb(s, delta);
-  else setBeside(s as never, s.beside ? plus(s.beside, delta) : delta.slice());
+  else setBeside(s as never, s.beside ? composeOffsets(s.axes, s.beside, delta) : delta.slice());
   s.row?.table.mark(s.row.index);
 }
 
@@ -145,7 +145,7 @@ export function keep<T>(s: TargetState<T>, delta: readonly number[]): void {
  *  what `keep` left beside it, which {@link commitOver} replaces. */
 export function takeUp<T>(s: TargetState<T>): number[] {
   const committed = s.axes.to(s.get());
-  return s.beside ? plus(committed, s.beside) : committed;
+  return s.beside ? applyOffset(s.axes, committed, s.beside) : committed;
 }
 
 /** Commits `value` on `s`, just attached, in place of what waited beside the committed value;
@@ -260,7 +260,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       for (const b of s.behind) b.move?.leave();
       s.behind.length = 0;
       s.dimmed = false;
-      s.adjust.fill(0);
+      clearOffset(s.axes, s.adjust);
       s.stale = false;
       if (s.show && showing.delete(s)) rested.add(s);
     },
@@ -268,7 +268,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       for (const s of adjusted) {
         // One that came to rest since is cleared already, and may be another animator's now.
         if (!s.stale || s.owner !== token) continue;
-        s.adjust.fill(0);
+        clearOffset(s.axes, s.adjust);
         for (const b of s.behind) b.adjust = null;
         s.stale = false;
       }

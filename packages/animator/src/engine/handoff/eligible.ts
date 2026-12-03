@@ -1,6 +1,6 @@
 import { bindingOf, COMPOSITOR_PROPERTIES, type ElementBinding } from '../../elementTarget';
 import type { TargetState } from '../../target';
-import type { CompositorMode } from '../../targetTypes';
+import type { CompositorMode, Interrupt } from '../../targetTypes';
 import type { HandoffHost } from './handoffs';
 
 /** What decides whether a call can be handed to the compositor. */
@@ -8,7 +8,7 @@ export interface Asking {
   compositor?: CompositorMode;
   onTick?: unknown;
   cancelKey?: string;
-  interrupt?: boolean;
+  interrupt?: Interrupt;
 }
 
 /** Why `o` on `s` must run on the main thread; null where it can go to the compositor once
@@ -18,6 +18,7 @@ export function refusal(host: HandoffHost, s: TargetState, o: Asking): string | 
   if (!binding) return 'its target was not made by createElementTarget';
   if (typeof binding.element.animate !== 'function') return 'this environment has no Element.animate';
   if (o.onTick) return 'it has an onTick, which needs its value on the main thread every frame';
+  if (s.axes.rotations?.length) return 'its target turns as a quaternion, which the compositor does not animate';
   if (s.row || s.held > 0 || s.beside) return 'a hold or a stopped animation still shows on its target';
   const interrupts = o.cancelKey != null && o.interrupt !== false;
   let mine = 0;

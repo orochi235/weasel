@@ -41,13 +41,17 @@ export function startTween<T>(ctx: AnimationContext, o: TweenOptions<T>): Animat
     from: axes ? axes.to(o.from) : [0],
     to: axes ? axes.to(o.to) : [1],
     atEnd,
+    tag: o.cancelKey,
   });
   return ctx.register({
     id,
     kind: 'tween',
     cancelKey: o.cancelKey,
     label: o.label,
-    onCancel: o.onCancel,
+    onCancel() {
+      codec.stop(id);
+      o.onCancel?.();
+    },
     startAt: atEnd ? Math.max(o.ms, 0) : 0,
     progress: (virtualNow) => (o.ms <= 0 ? 1 : Math.min(1, Math.max(0, virtualNow / o.ms))),
     // `nowMs` is the call's own virtual time, so it still decides when the tween ends; the codec

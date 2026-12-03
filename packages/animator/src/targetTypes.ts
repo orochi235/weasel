@@ -9,6 +9,10 @@ import type { AnimationHandle, Interpolate, InterpolatorFactory } from './types'
  *  `'off'` never (the default), `'auto'` where it can be, `'require'` or else throw saying why not. */
 export type CompositorMode = 'auto' | 'off' | 'require';
 
+/** How a new animation treats what already holds its `cancelKey`: `true` interrupts every
+ *  holder, `'target'` only those on its own target, and `false` none, adding to them. */
+export type Interrupt = boolean | 'target';
+
 /** What every animation on a {@link Target} takes. */
 export interface OnTarget<T> {
   /** The value to move. */
@@ -20,8 +24,9 @@ export interface OnTarget<T> {
    *  to let animations on one target add. */
   cancelKey?: string;
   /** False to take `cancelKey` without canceling the animations holding it, so it adds to them
-   *  and `cancelKey`, `pauseKey`, and `isActive` reach them all. Default true. */
-  interrupt?: boolean;
+   *  and `cancelKey`, `pauseKey`, and `isActive` reach them all. `'target'` interrupts only the
+   *  holders on this target, so independent targets can share one key. Default true. */
+  interrupt?: Interrupt;
   /** Names this animation in {@link AnimatorEvent}s and `animator.live()`. */
   label?: string;
   /** On a target `createElementTarget` made, whether the run goes to `Element.animate` and plays
@@ -93,8 +98,9 @@ export interface HoldOptions<T> {
   cancelKey?: string;
   /** Names this hold in {@link AnimatorEvent}s and `animator.live()`. */
   label?: string;
-  /** With `false`, it takes its `cancelKey` without canceling whoever holds it. Default true. */
-  interrupt?: boolean;
+  /** With `false`, it takes its `cancelKey` without canceling whoever holds it; with `'target'`,
+   *  it cancels only the holders on its own target. Default true. */
+  interrupt?: Interrupt;
 }
 
 /** What `animator.hold` returns. `cancel` commits what the hold was showing, as `release()`

@@ -22,13 +22,14 @@ const inRepo = (specifier: string) => {
   return hit === null ? null : relative(REPO, hit);
 };
 
-/** `compilerOptions` from the tsconfig in `dir`, which allows comments. */
-function compilerOptions(dir: string): { paths: Record<string, string[]>; rootDir?: string } | undefined {
-  const raw = readFileSync(join(REPO, dir, 'tsconfig.json'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+/** `compilerOptions` from the tsconfig in `dir` (`file` names it), which allows comments. */
+function compilerOptions(dir: string, file = 'tsconfig.json'): { paths: Record<string, string[]>; rootDir?: string } | undefined {
+  const raw = readFileSync(join(REPO, dir, file), 'utf8').replace(/^\s*\/\/.*$/gm, '');
   return JSON.parse(raw).compilerOptions;
 }
 
-const tsconfigPaths = (dir = '.') => compilerOptions(dir)!.paths;
+/** A tsconfig's own `paths`; the root's live in `tsconfig.base.json`, so alpo's config can follow them. */
+const tsconfigPaths = (dir = '.') => compilerOptions(dir, dir === '.' ? 'tsconfig.base.json' : 'tsconfig.json')!.paths;
 
 /** Where TypeScript's `paths` sends a specifier: an exact key, else the wildcard key with the longest prefix. */
 function viaPaths(paths: Record<string, string[]>, specifier: string): string | null {
@@ -102,6 +103,13 @@ describe('weaselAliases', () => {
 describe('the root tsconfig paths', () => {
   it('are what `npm run gen:tsconfig-paths` writes', () => {
     expect(tsconfigPaths()).toEqual(generatedPaths(REPO));
+  });
+
+  it("come before alpo's config in the root's extends, and not in its own options, so a linked library's paths win", () => {
+    const raw = readFileSync(join(REPO, 'tsconfig.json'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    const root = JSON.parse(raw);
+    expect(root.extends).toEqual(['./tsconfig.base.json', '@msb235/alpo/tsconfig.json']);
+    expect(root.compilerOptions.paths).toBeUndefined();
   });
 
   it('resolve no subpath an exports map does not publish, as the aliases do not', () => {

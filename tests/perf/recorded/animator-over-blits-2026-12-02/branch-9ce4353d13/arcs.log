@@ -1,0 +1,27 @@
+
+> weasel@0.4.0 perf:bench
+> node tests/perf/bench.mjs --out perf-out/arcs.json --raw perf-out/arcs-raw.json tests/perf/bench/animator-arcs.bench.ts
+
+
+ RUN  v5.1.1 /Users/mike/.config/onto/work/weasel-wt1
+
+ ✓  bench (bench)  tests/perf/bench/animator-arcs.bench.ts (3 tests) 6467ms
+   ✓ a spring handed to the compositor, started and canceled 1273ms
+     name          hz     min      max    mean     p75     p99    p995    p999     rme  samples
+     start  14,936.85  0.0567  17.6327  0.0910  0.0682  0.5119  1.9891  2.6162  ±5.98%    10985
+   ✓ 100 springing four-axis targets, a frame read 2547ms
+     name                 hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     plain axes    94,449.29  0.0100  0.0945  0.0107  0.0106  0.0142  0.0171  0.0302  ±0.08%    93866   fastest
+     one rotation   3,753.14  0.2345  1.0248  0.2699  0.2764  0.4028  0.5875  0.8618  ±0.54%     3705
+   ✓ 1000 springing four-axis targets, a frame read 2646ms
+     name                 hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     plain axes    10,053.35  0.0927  0.5186  0.0998  0.1007  0.1246  0.1325  0.1466  ±0.15%    10020   fastest
+     one rotation     327.91  2.6471  5.0990  3.0993  3.1945  4.6798  4.8512  5.0549  ±1.55%      323
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  16:34:58
+   Duration  7.05s (tests 93%, import 3%, environment 3%, setup 1%)
+
+JSON report written to /Users/mike/.config/onto/work/weasel-wt1/tests/perf/results/.vitest-bench-xEyXl5/vitest-bench.json
+perf result: perf-out/arcs.json

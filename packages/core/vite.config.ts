@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
+import { alpo } from '@msb235/alpo/vite';
 import { defineConfig } from 'vite';
 import { entries } from './entries.ts';
 import { weaselIcons } from '../icons-plugin/src/index.ts';
@@ -23,7 +24,7 @@ const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json')
 const external = installedExternal(import.meta.dirname);
 
 export default defineConfig({
-  plugins: [react(), weaselIcons.vite({ mode: 'library' })],
+  plugins: [alpo(), react(), weaselIcons.vite({ mode: 'library' })],
   // In-repo builds that resolve core's source get the same define from
   // `scripts/vite-build-info.ts`.
   define: { __WEASEL_CORE_VERSION__: JSON.stringify(pkg.version) },

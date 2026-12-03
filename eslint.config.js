@@ -11,12 +11,12 @@ import noPackageStarExport from './scripts/eslint/no-package-star-export.mjs';
 import noRenderRefWrite from './scripts/eslint/no-render-ref-write.mjs';
 
 /**
- * Core's internal path aliases, read off the root tsconfig rather than hand-listed. Every package
- * whose tsconfig extends root without overriding `paths` resolves all of them, so every one is a
- * reach-back a leaf-purity rule has to catch.
+ * Core's internal path aliases, read off the root's generated `paths` (tsconfig.base.json) rather
+ * than hand-listed. Every package whose tsconfig extends root without overriding `paths` resolves
+ * all of them, so every one is a reach-back a leaf-purity rule has to catch.
  */
 const CORE_ALIASES = (() => {
-  const raw = readFileSync(new URL('./tsconfig.json', import.meta.url), 'utf8')
+  const raw = readFileSync(new URL('./tsconfig.base.json', import.meta.url), 'utf8')
     .replace(/^\s*\/\/.*$/gm, ''); // tsconfig allows comments; JSON.parse does not
   return Object.keys(JSON.parse(raw).compilerOptions.paths)
     .filter((k) => k.endsWith('/*') && !k.startsWith('@'));
