@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { boundsOfPath, pathFromD } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import { markerHeads, markerPlacementMap, markerPlacements, markerShape } from './markerHeads';
+import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerShape } from './markerHeads';
+import { alignedRibbonStroke } from './alignedRibbonStroke';
 
 const INK = { kind: 'solid', color: '#000' } as const;
 /** A symmetric chevron: its one interior vertex is also its arc-length midpoint. */
@@ -60,5 +61,12 @@ describe('markerPlacements with an unknown key', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toContain('"arow"');
     warn.mockRestore();
+  });
+
+  it('flattens an aligned stroke\'s heads along the doubled ribbon it is cut from', () => {
+    const curve = pathFromD('M0 0 C 4 -8 12 -8 16 0');
+    const stroke: Stroke = { paint: INK, width: 48, align: 'outer', markerEnd: 'arrow' };
+    const ribbon = alignedRibbonStroke(stroke);
+    expect(markerPolylines(curve, stroke, 48, undefined)).toEqual(markerPolylines(curve, ribbon, 96, undefined));
   });
 });

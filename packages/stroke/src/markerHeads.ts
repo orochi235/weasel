@@ -10,6 +10,8 @@ import { getMarker, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
 import { markerSites, type MarkerSite } from './markerSites';
 import { strokeFlattening } from './tessellate/flattening';
+import { ribbonAligns } from './tessellate/stroke';
+import { widestStrokeWidth } from './tessellate/vertexWidths';
 import { windowTrim } from './trim/windowPolylines';
 import {
   coordsOutOfMetric, polylineIntoMetric, type ScreenSpace, type StrokeSpaces,
@@ -161,11 +163,13 @@ function warnUnknownMarker(key: string): void {
     + 'check the spelling, or register it with registerMarker().');
 }
 
-/** The flattening of `path` heads sit on: the corner-resolved path, as the ribbon flattens it. */
+/** The flattening of `path` heads sit on: the corner-resolved path, as the ribbon flattens it. An
+ *  aligned stroke cut from a ribbon twice as wide flattens at that width, as the ribbon does. */
 export function markerPolylines(
   path: Path, stroke: Stroke, strokeWidth: number, flattenTolerance: number | undefined,
 ): Polyline[] {
-  return extractPolylines(path, strokeFlattening(flattenTolerance, strokeWidth, stroke.vertexWidths));
+  const k = ribbonAligns(path, stroke) ? 1 : 2;
+  return extractPolylines(path, strokeFlattening(flattenTolerance, k * widestStrokeWidth(strokeWidth, stroke.vertexWidths)));
 }
 
 /** The runs heads sit on: `polylines`, windowed as the ribbon is under a trim,
