@@ -60,3 +60,15 @@ it('leaves a right-click in a color row\'s picker to the browser, and blocks one
   expect(fireEvent.contextMenu(input)).toBe(true);
   expect(fireEvent.contextMenu(row('Fill'))).toBe(false);
 });
+
+it('leaves the menu alone when the pointer moves, presses, or clicks in a color row\'s picker', () => {
+  openPicker([color('fill', 'Fill'), color('stroke', 'Stroke')]);
+  const menu = screen.getByRole('menu');
+  fireEvent.pointerLeave(menu);
+  const input = screen.getByLabelText('Stroke', { selector: 'input[type="color"]' });
+  fireEvent.pointerMove(input, { clientX: 500, clientY: 5 });
+  fireEvent.pointerUp(input, { button: 0 });
+  fireEvent.click(input);
+  expect(menu.getAttribute('aria-activedescendant')).toBeNull();
+  expect(row('Stroke').getAttribute('aria-expanded')).toBe('true');
+});
