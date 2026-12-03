@@ -1,0 +1,183 @@
+{
+ "run": 155,
+ "area": "d3",
+ "commit": "9ae7f9f01895a17f71fb2ca4940efba0393ca592",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T01:50:20.253Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9ae7f9f01895a17f71fb2ca4940efba0393ca592",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transitionRemoval.ts",
+      "packages/d3/src/pendingRemovals.ts",
+      "packages/d3/src/transition.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transition.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transition.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transition.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transitionRuns.ts",
+      "packages/d3/src/transition.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transitionRuns.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/liveTransitions.ts",
+      "packages/d3/src/transitionRuns.ts",
+      "packages/d3/src/transition.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transitionTweens.ts",
+      "packages/d3/src/transition.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/transitionTweens.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/bind.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/d3/src/selection.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed dd97e87fdb (guided)",
+     "sha": "dd97e87fdb"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 12a2602cf8 (guided)",
+     "sha": "12a2602cf8"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 797929c2fd (guided)",
+     "sha": "797929c2fd"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f269778c3a (guided)",
+     "sha": "f269778c3a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed f1d4d4997f (guided)",
+     "sha": "f1d4d4997f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f1d4d4997f (guided)",
+     "sha": "f1d4d4997f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7b802fce86 (guided)",
+     "sha": "7b802fce86"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 6892e1d0cd (guided)",
+     "sha": "6892e1d0cd"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 125fbc369f (guided)",
+     "sha": "125fbc369f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 0701811f25 (guided)",
+     "sha": "0701811f25"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour155-d3-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 39.44873333333334,
+   "guided": true
+  }
+ ],
+ "landing": "red: batch/2026-12-03-scour155 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-03-scour155; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-155",
+ "finished": "2026-12-03T02:59:33.173Z",
+ "relanded": "2026-12-03T02:59:58.706Z",
+ "stopped": true
+}
