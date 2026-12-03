@@ -2,7 +2,7 @@
 '@weasel-js/lottie': minor
 ---
 
-`readLottie` reads a Lottie animation into SVG nodes and a looping clip, which the SVG import's `svgNodesToKitDrafts` and `svgClipBinder` put in a scene and play.
+`readLottie` reads a Lottie animation into SVG nodes and a looping clip, which the SVG import's drafting and binding play.
 
 ```ts
 const imported = readLottie(json, { onWarn: console.warn });
