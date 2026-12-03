@@ -1,6 +1,6 @@
 import type { Op } from './types';
 import { sameValue } from '../scene/sameValue';
-import { alreadyHolds } from './alreadyHolds';
+import { priorFor } from './alreadyHolds';
 import { registerKitOpFactory } from './registry';
 
 interface SetDataAdapter<TData> {
@@ -16,21 +16,24 @@ export interface SetDataArgs<TData> {
   coalesceKey?: string;
 }
 
-/** Op: set a node's app-defined `data` payload, inverting back to `from`. */
+/** Op: set a node's app-defined `data` payload, inverting back to what it
+ *  replaced. */
 export function createSetDataOp<TData>(args: SetDataArgs<TData>): Op {
-  const { id, from, to, label, coalesceKey } = args;
+  const { id, to, label, coalesceKey } = args;
+  const self: SetDataArgs<TData> = { id, from: args.from, to, label, coalesceKey };
   return {
     name: 'setData',
-    args: { id, from, to, label, coalesceKey },
+    args: self,
     label,
     coalesceKey,
     apply(adapter) {
-      const held = alreadyHolds(adapter, id, (node) => sameValue(node.data, to)) ?? sameValue(from, to);
+      const { prior, held } = priorFor(adapter, id, self.from, to, (node) => node.data as TData, sameValue);
+      self.from = prior;
       (adapter as SetDataAdapter<TData>).setData(id, to);
       return held ? false : undefined;
     },
     invert() {
-      return createSetDataOp<TData>({ id, from: to, to: from, label, coalesceKey });
+      return createSetDataOp<TData>({ id, from: to, to: self.from, label, coalesceKey });
     },
   };
 }

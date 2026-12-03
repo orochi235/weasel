@@ -1,5 +1,5 @@
 import type { Op } from './types';
-import { alreadyHolds } from './alreadyHolds';
+import { priorFor } from './alreadyHolds';
 import { registerKitOpFactory } from './registry';
 
 interface SetTextAdapter {
@@ -15,26 +15,28 @@ export interface SetTextArgs {
   coalesceKey?: string;
 }
 
-/** Op: set a text node's text content, inverting back to `from`. `coalesceKey`
+/** Op: set a text node's text content, inverting back to what it replaced. `coalesceKey`
  *  defaults to `setText:${id}` so successive edits to the same node (typing)
  *  merge into one undo entry within the history's coalesce window. Pass an
  *  explicit key to opt out. Reports a no-op when the node's `text`, read
  *  through the adapter's `getNode`, is already `to`; `from` stands in only
  *  where there is no `getNode`. */
 export function createSetTextOp(args: SetTextArgs): Op {
-  const { id, from, to, label, coalesceKey = `setText:${id}` } = args;
+  const { id, to, label, coalesceKey = `setText:${id}` } = args;
+  const self: SetTextArgs = { id, from: args.from, to, label, coalesceKey };
   return {
     name: 'setText',
-    args: { id, from, to, label, coalesceKey },
+    args: self,
     label,
     coalesceKey,
     apply(adapter) {
-      const held = alreadyHolds(adapter, id, (node) => node.text === to) ?? from === to;
+      const { prior, held } = priorFor(adapter, id, self.from, to, (node) => node.text as string, (a, b) => a === b);
+      self.from = prior;
       (adapter as SetTextAdapter).setText(id, to);
       return held ? false : undefined;
     },
     invert() {
-      return createSetTextOp({ id, from: to, to: from, label, coalesceKey });
+      return createSetTextOp({ id, from: to, to: self.from, label, coalesceKey });
     },
   };
 }
