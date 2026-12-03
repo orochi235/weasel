@@ -296,6 +296,15 @@ describe('the end of a connection', () => {
     expect(failing.state()).toEqual({ status: 'closed', kitVersion: null, roots: [], error: null });
     await expect(failing.request('a', { type: 'get-state' })).rejects.toThrow(/closed/);
   });
+  it('has said yo by the time a subscriber hears it is connecting', () => {
+    const t = manual();
+    const client = createDevtoolsClient(t.transport);
+    const seen: string[] = [];
+    client.subscribe(() => { seen.push(t.sent.map((m) => m.type).join(',')); });
+    client.open();
+    expect(client.state().status).toBe('connecting');
+    expect(seen).toEqual(['yo']);
+  });
 });
 
 describe('followTrace', () => {

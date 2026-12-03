@@ -105,7 +105,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
   const replaced = (): void => end('another devtools panel connected to this page in place of this one');
 
   const receive = (m: unknown): void => {
-    if (state.status === 'closed' || !isPageMessage(m)) return;
+    if (!off || !isPageMessage(m)) return;
     if (m.session !== undefined && m.session !== session) {
       // Another panel's traffic on a channel this one shares. Its `sup` after ours means the page serves it instead.
       if (m.type === 'sup' && state.status === 'connected') replaced();
@@ -165,7 +165,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       if (off) return;
       session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       off = transport.onMessage(receive);
-      set({ status: 'connecting', error: null });
+      const before = state;
       try {
         transport.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session });
       } catch (err) {
@@ -173,7 +173,11 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
         off();
         off = null;
         set({ status: 'error', error: (err as Error).message });
+        return;
       }
+      // Announced only once the yo is out, so a request made on hearing it follows the yo. A transport that
+      // delivers at once has already answered it.
+      if (state === before) set({ status: 'connecting', error: null });
     },
     close() {
       if (off) {
