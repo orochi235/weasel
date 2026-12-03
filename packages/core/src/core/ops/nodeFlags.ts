@@ -1,5 +1,5 @@
 import type { Op } from './types';
-import { alreadyHolds } from './alreadyHolds';
+import { priorFor } from './alreadyHolds';
 import { registerKitOpFactory } from './registry';
 
 interface NodeFlagAdapter {
@@ -18,30 +18,32 @@ export interface NodeFlagArgs {
 }
 
 function flagOp(name: 'setHidden' | 'setLocked', args: NodeFlagArgs): Op {
-  const { id, from, to, label, coalesceKey } = args;
+  const { id, to, label, coalesceKey } = args;
+  const self: NodeFlagArgs = { id, from: args.from, to, label, coalesceKey };
   return {
     name,
-    args: { id, from, to, label, coalesceKey },
+    args: self,
     label,
     coalesceKey,
     apply(adapter) {
       const flag = name === 'setHidden' ? 'hidden' : 'locked';
-      const held = alreadyHolds(adapter, id, (node) => (node[flag] === true) === to) ?? from === to;
+      const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node[flag] === true, (a, b) => a === b);
+      self.from = prior;
       (adapter as NodeFlagAdapter)[name](id, to);
       return held ? false : undefined;
     },
     invert() {
-      return flagOp(name, { id, from: to, to: from, label, coalesceKey });
+      return flagOp(name, { id, from: to, to: self.from, label, coalesceKey });
     },
   };
 }
 
-/** Op: hide or show a node and its subtree (`SceneNode.hidden`), inverting back to `from`. */
+/** Op: hide or show a node and its subtree (`SceneNode.hidden`), inverting back to what it replaced (see `Prior`). */
 export function createSetHiddenOp(args: NodeFlagArgs): Op {
   return flagOp('setHidden', args);
 }
 
-/** Op: lock or unlock a node and its subtree (`SceneNode.locked`), inverting back to `from`. */
+/** Op: lock or unlock a node and its subtree (`SceneNode.locked`), inverting back to what it replaced (see `Prior`). */
 export function createSetLockedOp(args: NodeFlagArgs): Op {
   return flagOp('setLocked', args);
 }
