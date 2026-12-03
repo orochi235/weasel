@@ -8,3 +8,7 @@ One fleet node (teitou), one job per side, `onto do --kind bench`. `main-*` is m
 
 `animator-arcs.bench.ts` was copied into main's tree uncommitted. On main, `rotations` is ignored, so its two
 rotation rows both time plain axes.
+
+Rerun (2026-12-02 evening, same node and commands, after blits 1.8.1's `solveSpring`): `main-aaeedcd629-r2` and
+`branch-15a28752c6`, the branch on blits 1.8.1. The branch's tree was installed and built in a job of its own first,
+since setup inside the `--max-cores 1` job broke its core cap.
