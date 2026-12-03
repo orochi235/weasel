@@ -26,7 +26,7 @@ function flagOp(name: 'setHidden' | 'setLocked', args: NodeFlagArgs): Op {
     coalesceKey,
     apply(adapter) {
       const flag = name === 'setHidden' ? 'hidden' : 'locked';
-      const held = alreadyHolds(adapter, id, (node) => (node[flag] === true) === to);
+      const held = alreadyHolds(adapter, id, (node) => (node[flag] === true) === to) ?? from === to;
       (adapter as NodeFlagAdapter)[name](id, to);
       return held ? false : undefined;
     },

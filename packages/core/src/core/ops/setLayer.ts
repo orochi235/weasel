@@ -27,7 +27,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
     label,
     coalesceKey,
     apply(adapter) {
-      const held = alreadyHolds(adapter, id, (node) => node.layer === to);
+      const held = alreadyHolds(adapter, id, (node) => node.layer === to) ?? from === to;
       (adapter as SetLayerAdapter).setLayer(id, to);
       return held ? false : undefined;
     },

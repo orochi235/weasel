@@ -30,7 +30,8 @@ export function createSetDependsOnOp(args: SetDependsOnArgs): Op {
     label,
     coalesceKey,
     apply(adapter) {
-      const held = alreadyHolds(adapter, id, (node) => sameDependsOn(node.dependsOn as Sources, to as Sources));
+      const held = alreadyHolds(adapter, id, (node) => sameDependsOn(node.dependsOn as Sources, to as Sources))
+        ?? sameDependsOn(from as Sources, to as Sources);
       (adapter as SetDependsOnAdapter).setDependsOn(id, to);
       return held ? false : undefined;
     },

@@ -25,7 +25,7 @@ export function createSetDataOp<TData>(args: SetDataArgs<TData>): Op {
     label,
     coalesceKey,
     apply(adapter) {
-      const held = alreadyHolds(adapter, id, (node) => sameValue(node.data, to));
+      const held = alreadyHolds(adapter, id, (node) => sameValue(node.data, to)) ?? sameValue(from, to);
       (adapter as SetDataAdapter<TData>).setData(id, to);
       return held ? false : undefined;
     },

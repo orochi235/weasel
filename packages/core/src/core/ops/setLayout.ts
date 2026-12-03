@@ -38,8 +38,8 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
     coalesceKey,
     apply(adapter) {
       // A key names a strategy only the scene's registry resolves, so only a
-      // strategy or `null` can be seen to be in place already.
-      const held = typeof to !== 'string' && alreadyHolds(adapter, id, (node) => (node.layout ?? null) === to);
+      // strategy or `null` can be seen on the node to be in place already.
+      const held = alreadyHolds(adapter, id, (node) => typeof to !== 'string' && (node.layout ?? null) === to) ?? from === to;
       (adapter as SetLayoutAdapter<TPose>).setLayout(id, to);
       return held ? false : undefined;
     },
