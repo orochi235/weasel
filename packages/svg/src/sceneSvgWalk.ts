@@ -126,12 +126,18 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
   const tree: SvgKitTree = {
     roots: walk.roots,
     childrenOf: (id) => scene.childrenOf(id as never),
+    // This tree's poses are world, so a boolean group's result is handed over placed in it too.
+    derivedPathOf: (id) => {
+      const path = derivedDepOf(scene, id as never)?.path ?? null;
+      return path && placed(scene.get(id as never)!, path).path;
+    },
     get(id) {
       const node = scene.get(id as never);
       if (!node) return undefined;
       return {
         kind: node.kind, data: node.data, pose: poseOf(pose(node)),
         ...(node.hidden ? { hidden: true } : {}),
+        ...(node.consumesChildren ? { consumesChildren: true } : {}),
         ...(node.clip ? { clip: node.clip } : {}),
         ...(node.clipFromPose ? { clipFromPose: node.clipFromPose as SvgKitTreeNode['clipFromPose'] } : {}),
         ...(node.copiesFromPose ? { copiesFromPose: node.copiesFromPose as SvgKitTreeNode['copiesFromPose'] } : {}),
@@ -154,6 +160,8 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
     },
     leaf(id, kit, inherited) {
       const node = scene.get(id as never)!;
+      // A boolean group's result is written by `svgNodesFromKit`, its operands hidden under it.
+      if (node.consumesChildren) return undefined;
       const path = derives(node) ? derivedDepOf(scene, node.id)?.path ?? null : null;
       // A marked effect is written though it shows nothing, so it reopens live.
       if (marks.effect && isPathEffect(node) && derives(node)) {
