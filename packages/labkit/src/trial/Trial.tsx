@@ -216,7 +216,7 @@ function TrialRuntime({
         actions={actions}
       >
         <TrialBodyScope
-          trialId={record.id}
+          record={record}
           pointer={pointer}
           actions={actions}
           loupeSwitch={loupeSwitch}

@@ -63,11 +63,11 @@ function TrialSceneCanvasInner<TData, TLayer extends string, TPose>(
   useTrialHistory(
     useMemo(() => (history ? sceneTrialHistory(scene, stamps) : null), [history, scene, stamps]),
   );
-  const toolsReported = useSceneToolSlot(trial, onToolsCreated);
+  const toolsReported = useSceneToolSlot(trial, onToolsCreated, rest.defaultActiveTool);
   const title = useTrialTitle();
   const api = useRef<SceneCanvasApi | null>(null);
   const host = useRef<HTMLDivElement | null>(null);
-  useSceneCamera(api, host);
+  useSceneCamera(api, host, rest.viewport?.zoom);
   // A Reset reopens the path the canvas opened on. With none, a host may own what is open, so it is left alone.
   const opening = useLatest(rest.defaultPathEdit);
   useTrialSceneReset(scene, () => {
