@@ -3,7 +3,7 @@
  * track named for what it moves, `<id>.<attribute>` or `<id>.transform.<type>`, with its repeats laid
  * out as keys. What it cannot carry is reported, never dropped silently.
  */
-import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
+import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipTimelineTrack, type SampledTrack } from '@weasel-js/animator';
 import { clockValue, timeList, type TimeRef } from './smilTime';
 import { addValues, distance, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
@@ -189,10 +189,20 @@ function trackOf(el: Element, target: Element, at: Interval, warn: Warn): ClipSa
   return track;
 }
 
+/** An animation that repeats forever on `at.pass` as a nested timeline track looping one pass, from `at.begin`. */
+function looped(track: ClipSampledTrack, at: Interval): ClipTimelineTrack {
+  const nested: ClipTimelineTrack = { kind: 'timeline', label: track.label, at: at.begin, loop: true, timeline: { tracks: [track], duration: at.pass } };
+  // Its clock stands at its first frame before it begins, where SMIL shows the element's own value.
+  if (at.begin > 0) nested.window = [at.begin, null];
+  return nested;
+}
+
 /**
  * The document's SMIL as a clip, or undefined where it has none. An animated element without an
  * `id` is given one, `smil-1` and on, so its node and its tracks name each other; read this before
  * the nodes are. Each element a track moves is entered in `targets` with what it moves: an attribute, or `transform`.
+ * Where every animation repeats forever from 0 on one period, the clip loops on it; otherwise each
+ * that repeats forever is a nested timeline looping its own pass, and the clip plays for good.
  */
 export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<string>>): Clip | undefined {
   const doc = root.ownerDocument;
@@ -200,8 +210,7 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
   let minted = 0;
-  const tracks: ClipSampledTrack[] = [];
-  const loops: Interval[] = [];
+  const made: { track: ClipSampledTrack; at: Interval }[] = [];
   for (const el of elements) {
     if (el.tagName === 'animateMotion') {
       warn(`${nameOf(el)} moves along a path, which the import does not carry yet`);
@@ -218,20 +227,17 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
     }
     const at = times(el);
     if (!at) continue;
-    const track = trackOf(el, target, at, warn);
+    const forever = !Number.isFinite(at.end);
+    const track = trackOf(el, target, forever ? { begin: 0, end: Infinity, pass: at.pass } : at, warn);
     if (!track) continue;
-    tracks.push(track);
+    made.push({ track, at });
     if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(el.tagName === 'animateTransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
-    if (!Number.isFinite(at.end)) loops.push(at);
   }
-  if (tracks.length === 0) return undefined;
-  const clip: Clip = { version: 1, tracks };
-  const [first] = loops;
-  if (first && loops.length === tracks.length && loops.every((l) => l.begin === 0 && l.pass === first.pass)) {
-    clip.loop = true;
-    clip.duration = first.pass;
-  } else if (loops.length > 0) {
-    warn(`${loops.length} animation(s) repeat forever on their own periods, which one clip loop cannot hold; each is imported as one pass`);
+  if (made.length === 0) return undefined;
+  const [first] = made;
+  if (made.every(({ at }) => !Number.isFinite(at.end) && at.begin === 0 && at.pass === first.at.pass)) {
+    return { version: 1, tracks: made.map(({ track }) => track), loop: true, duration: first.at.pass };
   }
-  return clip;
+  const tracks = made.map(({ track, at }) => (Number.isFinite(at.end) ? track : looped(track, at)));
+  return { version: 1, tracks, ...(tracks.some((t) => t.kind === 'timeline') ? { duration: null } : {}) };
 }

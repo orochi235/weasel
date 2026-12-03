@@ -130,11 +130,13 @@ describe('CSS animation import', () => {
     expect(parsed.warnings).toEqual([]);
   });
 
-  it('keeps a looping SMIL clip\'s loop where it agrees with the CSS, and warns where a finite CSS animation stops it', () => {
+  it('keeps a looping SMIL clip\'s loop where it agrees with the CSS, and nests it where a finite CSS animation stops it', () => {
     const smil = '<rect id="s" width="10" height="10"><animate attributeName="x" values="0;10;0" dur="1s" repeatCount="indefinite"/></rect>';
     const finite = parseSvg(doc('@keyframes k { to { opacity: 0 } } #r { animation: k 1s }', `${smil}<rect id="r" width="10" height="10"/>`));
     expect(finite.clip?.loop).toBeUndefined();
-    expect(finite.warnings.some((w) => w.includes('SMIL'))).toBe(true);
+    expect(finite.clip?.duration).toBeNull();
+    expect(finite.clip?.tracks[0]).toMatchObject({ kind: 'timeline', at: 0, loop: true, timeline: { duration: 1000 } });
+    expect(finite.warnings).toEqual([]);
     const agrees = parseSvg(doc('@keyframes k { to { opacity: 0 } } #r { animation: k 1s infinite }', `${smil}<rect id="r" width="10" height="10"/>`));
     expect(agrees.clip?.loop).toBe(true);
     expect(agrees.clip?.duration).toBe(1000);

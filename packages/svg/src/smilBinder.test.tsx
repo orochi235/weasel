@@ -191,4 +191,20 @@ describe('svgClipBinder', () => {
     end(1000);
     expect(scene.get(idOf('b'))!.pose.x).toBeCloseTo(rest.b + 5, 5);
   });
+
+  it('loops an animation on its own period past the end of every other track, leaving its own value before it begins', () => {
+    const { at, shown } = play(doc(`
+      <rect id="r" width="10" height="10" fill="#000" fill-opacity="0.2">
+        <animate attributeName="fill-opacity" from="0" to="1" dur="2s" begin="1s" repeatCount="indefinite"/>
+      </rect>
+      <rect id="s" x="20" width="10" height="10" fill="#000">
+        <animate attributeName="fill-opacity" from="0" to="1" dur="1s" fill="freeze"/>
+      </rect>`));
+    at(500);
+    expect(fillOf(shown('r')).opacity ?? 1).toBeCloseTo(0.2, 5);
+    at(2000);
+    expect(fillOf(shown('r')).opacity).toBeCloseTo(0.5, 5);
+    at(10_500);
+    expect(fillOf(shown('r')).opacity).toBeCloseTo(0.75, 5);
+  });
 });

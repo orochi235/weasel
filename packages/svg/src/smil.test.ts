@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClipSampledTrack } from '@weasel-js/animator';
+import type { ClipSampledTrack, ClipTimelineTrack } from '@weasel-js/animator';
 import { parseSvg } from './index';
 import { clockValue, timeList } from './smilTime';
 
@@ -86,6 +86,23 @@ describe('SMIL as a clip', () => {
   it('loops the clip when every animation repeats forever from 0 on one period', () => {
     const { clip } = read('<rect id="r" width="1" height="1"/><animate href="#r" attributeName="x" from="0" to="1" dur="2s" repeatCount="indefinite"/>');
     expect(clip).toMatchObject({ loop: true, duration: 2000 });
+  });
+
+  it('nests an animation repeating forever on its own period as a looping timeline, and plays the clip for good', () => {
+    const { clip } = read(
+      '<rect id="r" width="1" height="1"/>'
+      + '<animate href="#r" attributeName="x" from="0" to="1" dur="2s" repeatCount="indefinite"/>'
+      + '<animate href="#r" attributeName="y" from="0" to="1" dur="3s" begin="1s" repeatCount="indefinite"/>'
+      + '<animate href="#r" attributeName="width" from="1" to="2" dur="1s" fill="freeze"/>',
+    );
+    expect(clip).toMatchObject({ duration: null });
+    expect(clip?.loop).toBeUndefined();
+    const [x, y, width] = clip!.tracks;
+    expect(x).toMatchObject({ kind: 'timeline', at: 0, loop: true, timeline: { duration: 2000 } });
+    expect(x).not.toHaveProperty('window');
+    expect(y).toMatchObject({ kind: 'timeline', at: 1000, window: [1000, null], loop: true, timeline: { duration: 3000 } });
+    expect(keys((y as ClipTimelineTrack).timeline.tracks[0] as ClipSampledTrack)).toEqual([[0, 0], [3000, 1]]);
+    expect(width).toMatchObject({ kind: 'sampled', target: 'r.width' });
   });
 
   it('times one animation by another\'s end', () => {
