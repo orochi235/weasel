@@ -33,7 +33,8 @@ export function usePref<S extends PrefGroup, P extends PrefPath<S>>(
 }
 
 /** A group of `store` as React state: its values as one object, ready to spread into options typed by
- *  `PrefValuesOf` of the same group, and a setter that writes each leaf a patch names. */
+ *  `PrefValuesOf` of the same group, and a setter that writes each leaf a patch names, an object leaf's patch
+ *  merged into what it holds. */
 export function usePrefGroup<S extends PrefGroup, P extends PrefGroupPath<S>>(
   store: PrefsStore<S>,
   path: P,
@@ -47,7 +48,8 @@ export function usePrefGroup<S extends PrefGroup, P extends PrefGroupPath<S>>(
       const write = (at: string, part: object): void => {
         for (const [key, next] of Object.entries(part)) {
           const leafPath = `${at}.${key}`;
-          if (leaves.has(leafPath)) store.set(leafPath as PrefPath<S>, next as never);
+          const leaf = leaves.get(leafPath);
+          if (leaf) store.set(leafPath as PrefPath<S>, (leaf.kind === 'object' ? merged(store.get(leafPath as PrefPath<S>), next) : next) as never);
           else if (isPlainObject(next)) write(leafPath, next);
           else console.warn(`[prefs] no leaf or group at "${leafPath}"; ignoring it`);
         }
@@ -59,7 +61,17 @@ export function usePrefGroup<S extends PrefGroup, P extends PrefGroupPath<S>>(
   return [value, set];
 }
 
-/** What a group's setter takes: any of its leaves, and any part of a nested group. */
+/** `next` laid over `held` where both are plain objects, field by field, so a patch to an object leaf keeps the
+ *  fields it leaves out; else `next`. */
+function merged(held: unknown, next: unknown): unknown {
+  if (!isPlainObject(held) || !isPlainObject(next)) return next;
+  const out: Record<string, unknown> = { ...held };
+  for (const [key, value] of Object.entries(next)) out[key] = merged(held[key], value);
+  return out;
+}
+
+/** What a group's setter takes: any of its leaves, any part of a nested group, and any part of an object leaf,
+ *  merged into its value. */
 export type PrefGroupPatch<V> = {
   [K in keyof V]?: V[K] extends Record<string, unknown> ? PrefGroupPatch<V[K]> | V[K] : V[K];
 };
