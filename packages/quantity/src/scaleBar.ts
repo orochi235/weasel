@@ -1,5 +1,5 @@
 import { niceStep } from '@weasel-js/geom';
-import { magnificationOf, toRoot, type UnitScope } from './scope';
+import { magnificationOf, type UnitScope } from './scope';
 import { entryScale, resolveUnit, type Unit, type UnitValue } from './units';
 import { decimal } from './kinds/plain';
 import { present } from './present';
@@ -54,7 +54,7 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const { system } = inner;
   const maxPx = opts.maxPx ?? 140;
   const magnification = magnificationOf(opts.scopes);
-  const pxPerBase = opts.pxPerUnit * (toRoot(1, opts.scopes) - toRoot(0, opts.scopes)) * magnification;
+  const pxPerBase = opts.pxPerUnit * lengthInRoot(opts.scopes) * magnification;
   const units = Object.entries(system.units)
     .map(([unit, entry]) => plain(unit, entryScale(entry)))
     .filter((u) => u.offset === 0 && u.factor > 0)
@@ -69,6 +69,14 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const unit = chosen?.unit ?? system.base;
   const label = `${present(length / (chosen?.factor ?? 1), LENGTH, { locale: opts.locale }).text}${unit}`;
   return { length, px: length * pxPerBase, label, unit, magnification };
+}
+
+/** What one innermost base unit of length is worth in root base units: every scope's factor, multiplied. A
+ *  length has no offset, and taking `toRoot(1) - toRoot(0)` loses it to rounding beside a large one. */
+function lengthInRoot(scopes: readonly UnitScope[]): number {
+  let n = 1;
+  for (const scope of scopes) n *= entryScale(scope.scale ?? 1).factor;
+  return n;
 }
 
 /** The longest of `lengths` no longer than `fit`, or the shortest when none is. */
