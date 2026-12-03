@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import type { MeasuredPolyline } from './dash';
+import { splitForDash } from './dash';
+
+const line = (points: number[], closed = false): MeasuredPolyline => ({ points, closed });
+const SQUARE = line([0, 0, 10, 0, 10, 10, 0, 10], true);
+const runLength = (pl: MeasuredPolyline): number => {
+  let len = 0;
+  for (let i = 2; i < pl.points.length; i += 2) {
+    len += Math.hypot(pl.points[i] - pl.points[i - 2], pl.points[i + 1] - pl.points[i - 1]);
+  }
+  return len;
+};
+
+describe('splitForDash', () => {
+  it('dashes a path scaled down with its pattern as it dashes at full size', () => {
+    const k = 1e-10;
+    const runs = splitForDash(line([0, 0, 4 * k, 0]), [k, k]);
+    expect(runs.map((r) => [r.points[0] / k, r.points[r.points.length - 2] / k].map(Math.round))).toEqual([[0, 1], [2, 3]]);
+  });
+});
