@@ -66,6 +66,16 @@ function rejectAll(pending: Map<number, Pending>, err: Error): void {
   pending.clear();
 }
 
+/** Reject what is pending about a root that went: the page never answers one, and the relay drops one in flight to a
+ *  frame that went. */
+function dropFor(pending: Map<number, Pending>, gone: (rootId: string) => boolean): void {
+  for (const [id, p] of pending) {
+    if (!gone(p.rootId)) continue;
+    pending.delete(id);
+    p.reject(new Error(`the root ${p.rootId} is gone`));
+  }
+}
+
 /** `roots` with `root` in it. A root already listed is re-announced when its label or dimension changes; it keeps its place. */
 function withRoot(roots: DevtoolsClientState['roots'], root: DevtoolsClientState['roots'][number]): DevtoolsClientState['roots'] {
   return roots.some((r) => r.id === root.id) ? roots.map((r) => (r.id === root.id ? root : r)) : [...roots, root];
@@ -91,15 +101,6 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     listeners.emit();
   };
 
-  // The page never answers a request about a root that went, and the relay drops one in flight to a frame that went.
-  const dropFor = (gone: (rootId: string) => boolean): void => {
-    for (const [id, p] of pending) {
-      if (!gone(p.rootId)) continue;
-      pending.delete(id);
-      p.reject(new Error(`the root ${p.rootId} is gone`));
-    }
-  };
-
   // The page will not answer this connection again: it refused it, or serves another panel in its place.
   const end = (message: string): void => {
     set({ status: 'error', kitVersion: null, roots: [], error: message });
@@ -118,14 +119,14 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     switch (m.type) {
       case 'sup':
         set({ status: 'connected', kitVersion: m.kitVersion, roots: m.roots, error: null });
-        dropFor((id) => !m.roots.some((r) => r.id === id));
+        dropFor(pending, (id) => !m.roots.some((r) => r.id === id));
         return;
       case 'root-added':
         set({ roots: withRoot(state.roots, m.root) });
         return;
       case 'root-removed':
         set({ roots: state.roots.filter((r) => r.id !== m.rootId) });
-        dropFor((id) => id === m.rootId);
+        dropFor(pending, (id) => id === m.rootId);
         return;
       case 'changed': {
         const areas = Object.keys(m.areas) as DevtoolsArea[];
