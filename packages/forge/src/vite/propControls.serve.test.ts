@@ -40,8 +40,11 @@ describe('propControls serving', () => {
     try {
       await hook(plugin.transform).call({ warn() {}, addWatchFile }, '', story);
       mkdirSync(join(root, 'dist'));
-      writeFileSync(join(root, 'dist/typedoc.json'), '{}');
-      await vi.waitFor(() => expect(reloadModule).toHaveBeenCalledWith({ id: story }), { timeout: 8000, interval: 50 });
+      // Rewritten until it reloads: a write landing before watchFile's first stat is the poller's baseline, never a change.
+      await vi.waitFor(() => {
+        if (reloadModule.mock.calls.length === 0) writeFileSync(join(root, 'dist/typedoc.json'), '{}');
+        expect(reloadModule).toHaveBeenCalledWith({ id: story });
+      }, { timeout: 8000, interval: 250 });
     } finally {
       await hook(plugin.closeServer).call(undefined);
     }
