@@ -99,21 +99,24 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
   );
   useRevealToken(listRef, byTab, show, varsReported(frame), unhide);
 
+  const valued = useMemo(
+    () =>
+      tokens.map((token) => {
+        const override = getOwn(overrides, token.name);
+        return override === undefined ? token : { ...token, value: override, overridden: true };
+      }),
+    [tokens, overrides],
+  );
   const query = filter.trim().toLowerCase();
   const shown = useMemo(
-    () =>
-      tokens
-        .map((token) => {
-          const override = getOwn(overrides, token.name);
-          return override === undefined ? token : { ...token, value: override, overridden: true };
-        })
-        .filter((token) => !query || token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query)),
-    [tokens, overrides, query],
+    () => (query ? valued.filter((token) => token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query)) : valued),
+    [valued, query],
   );
 
+  // From every token, so a filter that lets through some of a scale's steps still shows its base and rule.
   const scales = useMemo(
-    () => (tab === 'theme' ? scalesFor(new Map(shown.map((t) => [t.name, t.value])), overrides, edited) : undefined),
-    [tab, shown, overrides, edited],
+    () => (tab === 'theme' ? scalesFor(new Map(valued.map((t) => [t.name, t.value])), overrides, edited) : undefined),
+    [tab, valued, overrides, edited],
   );
 
   const unsaved = useMemo(() => unsavedScales(edited, overrides), [edited, overrides]);

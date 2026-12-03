@@ -80,12 +80,14 @@ describe('TokenPanel', () => {
       { name: '--wzl-radius', type: 'dimension', group: 'radius', value: '4px' },
     ];
     renderWithIcons(<TokenPanel tokens={scale} onChange={onChange} />);
-    const family = within(screen.getByRole('group', { name: 'radius' }));
-    expect(screen.queryByRole('group', { name: '--wzl-radius-sm' })).toBeNull();
+    const group = screen.getByRole('group', { name: 'radius' });
+    const family = within(group);
+    expect(group).toContainElement(screen.getByRole('group', { name: '--wzl-radius-sm' }));
     expect(family.getAllByRole('slider')).toHaveLength(4);
-    expect(family.getByText('sm')).toBeInTheDocument();
-    expect(family.getByText('lg')).toBeInTheDocument();
-    expect(family.getAllByText('radius')).toHaveLength(2);
+    expect(family.getAllByText('sm')).toHaveLength(2);
+    expect(family.getAllByText('lg')).toHaveLength(2);
+    // The name on the rail, then the step under its thumb and over its field.
+    expect(family.getAllByText('radius')).toHaveLength(3);
     expect(family.getAllByText('px')).toHaveLength(1);
 
     const md = family.getByRole('slider', { name: '--wzl-radius-md' });
@@ -233,6 +235,40 @@ describe('TokenPanel', () => {
       expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'step', step: 4 } });
       fireEvent.click(family.getByRole('radio', { name: 'ratio' }));
       expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'ratio', ratio: 1.3416 } });
+    });
+
+    it('sets a step to the value typed in its field, leaving the factors alone', () => {
+      const onScaleChange = vi.fn();
+      const onChange = vi.fn();
+      renderWithIcons(<TokenPanel tokens={fonts} onChange={onChange} scales={{ f: byFactors }} onScaleChange={onScaleChange} />);
+      const field = within(screen.getByRole('group', { name: 'f' })).getByRole('textbox', { name: '--f-md value' });
+      expect(field).toHaveValue('12');
+      edit(field, '13.5');
+      expect(onChange).toHaveBeenCalledWith('--f-md', '13.5px');
+      expect(onScaleChange).not.toHaveBeenCalled();
+    });
+
+    it('commits a typed step on Enter, and draws a step of a one-step scale as a field too', () => {
+      const onChange = vi.fn();
+      const one = fonts.slice(1, 2);
+      renderWithIcons(<TokenPanel tokens={one} onChange={onChange} scales={{ f: byFactors }} onScaleChange={() => {}} />);
+      const family = within(screen.getByRole('group', { name: 'f' }));
+      expect(family.getByRole('textbox', { name: 'f base' })).toBeInTheDocument();
+      const field = family.getByRole('textbox', { name: '--f-md value' });
+      field.focus();
+      fireEvent.change(field, { target: { value: '11' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(onChange).toHaveBeenCalledWith('--f-md', '11px');
+    });
+
+    it('resets an overridden step alone from beside its field', () => {
+      const onChange = vi.fn();
+      const edited = fonts.map((t) => (t.name === '--f-lg' ? { ...t, value: '20px', overridden: true } : t));
+      renderWithIcons(<TokenPanel tokens={edited} onChange={onChange} scales={{ f: byFactors }} onScaleChange={() => {}} />);
+      const family = within(screen.getByRole('group', { name: 'f' }));
+      expect(family.queryByRole('button', { name: 'Reset --f-md' })).toBeNull();
+      fireEvent.click(within(family.getByRole('group', { name: '--f-lg' })).getByRole('button', { name: 'Reset --f-lg' }));
+      expect(onChange.mock.calls).toEqual([['--f-lg', null]]);
     });
 
     it('overrides a dragged step that no factor can reach', () => {

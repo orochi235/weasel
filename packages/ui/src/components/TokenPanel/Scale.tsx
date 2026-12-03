@@ -210,8 +210,8 @@ function ScaleSlider({
   );
 }
 
-/** A group of sizes: its name on the rail, a slider with a thumb per step under it, and its base and rule beside
- *  the name when it is generated. */
+/** A group of sizes: its name on the rail, a slider with a thumb per step under it and a field per step under that,
+ *  and its base and rule beside the name when it is generated. */
 export function Scale({
   group,
   tokens,
@@ -266,19 +266,19 @@ export function Scale({
             onChange={onChange}
             onScaleChange={onScaleChange}
           />
-        ) : (
-          <div className={s.steps}>
-            {tokens.map((t, i) => (
-              <ScaleStep key={t.name} token={t} label={labels[i] ?? t.name} showUnit={unit === null} onChange={onChange} />
-            ))}
-          </div>
-        )}
+        ) : null}
+        {/* A typed step is a token edit, where a dragged one may refit the rule's factors. */}
+        <div className={s.steps}>
+          {tokens.map((t, i) => (
+            <ScaleStep key={t.name} token={t} label={labels[i] ?? t.name} showUnit={unit === null} onChange={onChange} />
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-/** One step as a number, for a scale the slider cannot draw: mixed units, or a step at zero. */
+/** One step as a number, its exact value typed in, with a reset while it is overridden. */
 function ScaleStep({
   token,
   label,
@@ -307,6 +307,7 @@ function ScaleStep({
           }}
         />
         {showUnit && split.unit ? <span className={s.unit}>{split.unit}</span> : null}
+        {token.overridden ? <Reset name={token.name} onPress={() => onChange(token.name, null)} /> : null}
       </span>
     </div>
   );
