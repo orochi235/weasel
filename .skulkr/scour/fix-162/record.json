@@ -1,0 +1,45 @@
+{
+ "run": 162,
+ "area": "core.core.ops",
+ "commit": "09dca178e2e1c0f9577363370d58bc8ba261e93c",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T04:51:09.792Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "09dca178e2e1c0f9577363370d58bc8ba261e93c",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/ops/arrange.ts",
+      "packages/core/src/core/scene/arrivalWindow.ts",
+      "packages/core/src/core/scene/scene.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 14,
+   "branch": "scour162-core.core.ops-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 6.251216666666667,
+   "guided": true
+  }
+ ]
+}
