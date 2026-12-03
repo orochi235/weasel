@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { applyTheme, type AxisChoice, type Theme } from '@weasel-js/theme';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import type { CSSProperties } from 'react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -14,7 +14,7 @@ export function mountThemed(theme: Theme, selection: AxisChoice) {
   const host = document.createElement('div');
   document.body.append(host);
   const release = applyTheme(host, theme, selection);
-  render(
+  const view = render(
     <DefaultMotif group={titlebar()}>
       <PropertyPanel title="Panel">
         <Button>Plain</Button>
@@ -39,20 +39,21 @@ export function mountThemed(theme: Theme, selection: AxisChoice) {
     { container: host },
   );
 
-  const button = (name: string) => screen.getByRole('button', { name });
-  const group = screen.getByRole('group', { name: 'Group' });
-  const title = document.getElementById(group.getAttribute('aria-labelledby')!)!;
+  const own = within(host);
+  const button = (name: string) => own.getByRole('button', { name });
+  const group = own.getByRole('group', { name: 'Group' });
+  const title = host.querySelector<HTMLElement>(`#${CSS.escape(group.getAttribute('aria-labelledby')!)}`)!;
   return {
     host,
     button,
     panel: host.querySelector(`.${p.panel}`)!,
-    frame: screen.getByRole('textbox', { name: 'Name' }).parentElement!,
+    frame: own.getByRole('textbox', { name: 'Name' }).parentElement!,
     group,
     title,
     strip: title.parentElement!.parentElement!,
-    text: (step: 'fg' | 'muted' | 'subtle') => screen.getByTestId(step),
+    text: (step: 'fg' | 'muted' | 'subtle') => own.getByTestId(step),
     unmount() {
-      cleanup();
+      view.unmount();
       release();
       host.remove();
     },
