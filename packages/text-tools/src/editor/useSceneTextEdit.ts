@@ -284,6 +284,8 @@ export function useSceneTextEditor<
     },
   });
 
+  useCancelOnSceneSwap(scene, edit);
+
   const textAt = useCallback(
     (at: Point2) => {
       const view = resolveView(optsRef.current.view) ?? surface()?.canvas.getView();
@@ -306,6 +308,17 @@ export function useSceneTextEditor<
 
   const drawOne = useMemo(() => drawOneWithoutEditedText(edit.editingId), [edit.editingId]);
   return { ...edit, startEdit, textAt, isTextNode, drawOne };
+}
+
+/** Cancel `edit` when `scene` is replaced: a replacement scene's node of the same id is another node. */
+function useCancelOnSceneSwap(scene: object, edit: Pick<UseTextEditReturn, 'cancelEdit' | 'editingId'>): void {
+  const { cancelEdit, editingId } = edit;
+  const openedOn = useRef(scene);
+  useEffect(() => {
+    if (openedOn.current === scene) return;
+    openedOn.current = scene;
+    if (editingId !== null) cancelEdit();
+  }, [scene, editingId, cancelEdit]);
 }
 
 /** A text node's paint as the canvas paints it: an inherited one is its container's. */

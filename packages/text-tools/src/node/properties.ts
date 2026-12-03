@@ -117,7 +117,8 @@ const isHighSurrogate = (s: string, i: number): boolean => i >= 0 && i < s.lengt
 
 /**
  * `runs` respelled as `text`: the characters between the longest common head
- * and tail are replaced, typed in the style of the run they start in.
+ * and tail are replaced, typed in the style of the run they start in, or,
+ * where nothing is replaced, of the run to their left.
  */
 function respellRuns(runs: readonly StyledRun[], text: string): StyledRun[] {
   const old = runsToPlainText(runs);
@@ -128,7 +129,9 @@ function respellRuns(runs: readonly StyledRun[], text: string): StyledRun[] {
   while (tail < old.length - head && tail < text.length - head && old[old.length - 1 - tail] === text[text.length - 1 - tail]) tail++;
   if (tail > 0 && isHighSurrogate(old, old.length - tail - 1)) tail--;
   const typed = text.slice(head, text.length - tail);
-  return replaceRunRange(runs, head, old.length - tail, typed ? [{ ...runStyleAt(runs, head), text: typed }] : []);
+  const end = old.length - tail;
+  const style = runStyleAt(runs, end > head ? head + 1 : head);
+  return replaceRunRange(runs, head, end, typed ? [{ ...style, text: typed }] : []);
 }
 
 /** A write to `data.text` respells the node's `runs` to match, which the painter and the editor read before it. */

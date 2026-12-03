@@ -56,6 +56,13 @@ describe('editEffectText', () => {
     }
   });
 
+  it('stands aside on an effect over a path other than the one open', () => {
+    const { deps, startEdit } = depsFor({ under: 'fx', editing: 'q' });
+    expect(editEffectTextAction.enabled!(deps as never, AT)).toBe(ActionDisabledReason.NotApplicable);
+    click(deps);
+    expect(startEdit).not.toHaveBeenCalled();
+  });
+
   it('gives a click on an anchor of the open path to the anchor', () => {
     const { deps } = depsFor({ under: 'fx' });
     expect(editEffectTextAction.enabled!(deps as never, { x: 100, y: 50 })).toBe(ActionDisabledReason.NotApplicable);
