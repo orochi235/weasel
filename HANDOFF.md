@@ -4,6 +4,28 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: animation import, Lottie/SMIL/CSS (2026-12-03)
+
+Mike, 2026-12-03: "yeah process the external review and then start on lottie and animated svg". The review and
+the retimed-booking P3 are merged (`main` at `62b3d80c4f` or later). What's left:
+
+- **Batch `batch/2026-12-03-anim-import`** is checked out in `.worktrees/smil-gaps`, and holds `smil-gaps` plus
+  `css-anim-gaps` merged with `main`. Its `test:fleet --since 62b3d80c4f` run was green at `7394db772e`. It is
+  waiting for `lottie-import` (`.worktrees/lottie-import`, built by an agent; its own `test:fleet` was running).
+  Next: merge `lottie-import` into the batch, expect `smilBinder.ts` and `docs/TODO.md` conflicts (Lottie added a
+  hide target to the SVG binder), run `npm run test:fleet -- HEAD --since 7394db772e`, then `npm run test:batch --
+  HEAD`. Once both are green, fast-forward `main` and delete the three worktrees and their branches. Read each
+  agent's untracked `.…-progress.md` in its worktree for what it did.
+- **Still blocked, and recorded in `docs/TODO.md` "Animation import":** stacked additive animations (SMIL and CSS)
+  need an animator hold that sums onto the holds beneath it, rather than one weight-mixed role
+  (`engine/holdStore.ts`; blits already has `add` in `blend-modes.ts`). That changes how the engine composes
+  values, so it ships with before-and-after benchmarks.
+- **❓ For Mike:** where curve tangents live, which blocks SMIL `animateMotion` and Lottie's curved positions
+  (blits TODO "Keys on a vector channel travel a curve", `[maintainer]`). My recommendation is blits' keys patch.
+  Lottie imports positions as straight lines and warns until then.
+- **🧨 Self-authorized by the SMIL agent:** a clip can say "never ends" (`duration: null`, a window `[in, null]`),
+  `f1956d2330`. Revert that commit to undo it.
+
 ## In flight: releases page, icon dropdowns, forge Globals (2026-12-02 ~00:20)
 
 Pushed to `main` through `1d0d306796`; `test:batch` on that commit passed (2026-12-02: 3,691 test files, 416 browser
