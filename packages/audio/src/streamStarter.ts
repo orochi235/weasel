@@ -58,6 +58,9 @@ function mediaSource(
   return shim;
 }
 
+// Chromium's setter throws outside 1/16–16, a range every browser takes.
+const MAX_ELEMENT_RATE = 16;
+
 // An element can be routed into a context once, ever: the node is kept for the element's lifetime
 // and handed from voice to voice, across every engine on that context.
 const routedIn = createPart((_ctx: BaseAudioContext) => ({
@@ -88,7 +91,7 @@ export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamS
           }
           if (opts.loop !== undefined) el.loop = opts.loop;
           if (opts.offset !== undefined) el.currentTime = opts.offset / 1000;
-          voice.retune = () => { el.playbackRate = voice.rate; };
+          voice.retune = () => { el.playbackRate = Math.min(MAX_ELEMENT_RATE, Math.max(1 / MAX_ELEMENT_RATE, voice.rate)); };
           voice.retune();
           const into = voice.out!.input!;
           node.connect(into);

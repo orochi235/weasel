@@ -249,6 +249,16 @@ describe('engine.stream', () => {
     expect(el.playbackRate).toBe(0.5);
   });
 
+  it('clamps the rate to the range every browser lets an element play at', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const voice = engine.stream(el as never, { rate: 20 });
+    tick();
+    expect(el.playbackRate).toBe(16);
+    voice.setRate(0.01);
+    expect(el.playbackRate).toBe(1 / 16);
+  });
+
   it("leaves an element's own loop alone when the call does not say", async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();
