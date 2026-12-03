@@ -25,7 +25,8 @@ export interface SvgDraftSpecsOptions<TLayer extends string> {
   pathEffects?: PathEffectDerivations | null;
 }
 
-type Spec<TData, TLayer extends string> = AddNodeSpec<TData | SvgKitLeafData, TLayer, SvgDraftPose>;
+/** A node spec {@link svgDraftSpecs} returns, ready for `scene.add` or `ops.insert`. */
+export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | SvgKitLeafData, TLayer, SvgDraftPose>;
 
 /**
  * `svgNodesToKitDrafts`'s drafts as the node specs a scene adds, parent before child: each
@@ -42,11 +43,11 @@ type Spec<TData, TLayer extends string> = AddNodeSpec<TData | SvgKitLeafData, TL
 export function svgDraftSpecs<TData, TLayer extends string>(
   drafts: readonly SvgSceneDraft<TData>[],
   opts: SvgDraftSpecsOptions<TLayer>,
-): Spec<TData, TLayer>[] {
+): SvgDraftSpec<TData, TLayer>[] {
   const leaves = new Set(drafts.filter((d) => d.kind === 'mark').map((d) => d.id));
   const parents = new Set(drafts.map((d) => d.parentId));
   const skipped = new Set<string>();
-  const specs: Spec<TData, TLayer>[] = [];
+  const specs: SvgDraftSpec<TData, TLayer>[] = [];
   for (const d of drafts) {
     if (d.parentId !== null && skipped.has(d.parentId)) {
       skipped.add(d.id);
@@ -63,7 +64,7 @@ export function svgDraftSpecs<TData, TLayer extends string>(
         skipped.add(d.id);
         const node = pathEffectNode(d.effect.effect, sources as NodeId[], opts.layer, opts.pathEffects);
         const label = d.data.label === undefined ? {} : { label: d.data.label };
-        specs.push({ ...node, ...at, data: { ...node.data, ...label } } as unknown as Spec<TData, TLayer>);
+        specs.push({ ...node, ...at, data: { ...node.data, ...label } } as unknown as SvgDraftSpec<TData, TLayer>);
         continue;
       }
       if (!parents.has(d.id)) {
