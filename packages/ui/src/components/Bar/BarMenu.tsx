@@ -50,9 +50,9 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const registry = useActionsRegistry();
   const resolveMenu = useBarMenuResolver();
   const trigger = useMenuTrigger();
-  const { side } = useRun();
+  const { side, orientation } = useRun();
   const handle = useBarLead(null);
-  const lead = useMenuLeast(trigger.button);
+  const lead = useMenuLeast(trigger.button, orientation === 'vertical');
 
   const off = useDisabled().disabled;
   // Read-only rows still show their values, which leaving `onChange` out would drop from the menu.
