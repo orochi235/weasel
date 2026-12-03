@@ -56,3 +56,23 @@ describe('a press on an unselected band', () => {
     expect(onSelectionChange.mock.calls).toEqual([[2]]);
   });
 });
+
+describe('a band button activated with no press or focus first', () => {
+  it('selects the band, as assistive technology invoking it expects', () => {
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={0} onSelectionChange={onSelectionChange} onChange={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector('[data-band-index="2"]')!);
+    expect(onSelectionChange.mock.calls).toEqual([[2]]);
+  });
+
+  it('selects nothing while disabled', () => {
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" disabled selectedIndex={0} onSelectionChange={onSelectionChange} onChange={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector('[data-band-index="2"]')!);
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+});

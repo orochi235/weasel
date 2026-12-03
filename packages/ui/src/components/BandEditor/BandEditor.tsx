@@ -140,7 +140,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, draft?.axis?.[0] ?? min, draft?.axis?.[1] ?? max, draft?.range);
   const { snapRadiusPx, unitAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v));
 
-  const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandContextMenu, onRootKeyDown } = createBandCommands({
+  const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
     canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt,
   });
@@ -205,6 +205,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
           bandLabel={bandLabel}
           onBandPointerDown={onBandPointerDown}
           onBandFocus={onBandFocus}
+          onBandClick={onBandClick}
           onBandContextMenu={onBandContextMenu}
           hold={hold}
           onInput={seamInput}

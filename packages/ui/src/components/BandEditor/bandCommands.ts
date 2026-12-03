@@ -72,6 +72,9 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
 
   const onBandFocus = (index: number) => (): void => { select(index); };
 
+  // Activation that came with no press or focus, as assistive technology invokes a button.
+  const onBandClick = (index: number) => (): void => { select(index); };
+
   const lockAt = (index: number): void => {
     const next = toggleLock(committed, index);
     if (next !== committed) onChange(next);
@@ -117,5 +120,5 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     mergeSelected(e, selectedIndex);
   };
 
-  return { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandContextMenu, onRootKeyDown };
+  return { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown };
 }
