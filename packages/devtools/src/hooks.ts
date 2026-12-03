@@ -45,11 +45,16 @@ export function useRootQuery<T>(
   const readRef = useLatest(read);
   const again = useRef<() => void>(() => {});
   const areaKey = areas.join(',');
+  const question = [client, rootId, areaKey, ...deps];
+  const [asked, setAsked] = useState(question);
+  if (asked.length !== question.length || asked.some((v, i) => !Object.is(v, question[i]))) {
+    setAsked(question);
+    setData(undefined);
+    setError(null);
+  }
 
   useEffect(() => {
     let live = true;
-    setData(undefined);
-    setError(null);
     const ask = coalesced(() => (!live ? Promise.resolve() : readRef.current().then(
       (result) => { if (live) { setData(result); setError(null); } },
       (err: Error) => { if (live) setError(err.message); },
