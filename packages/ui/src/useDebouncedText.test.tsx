@@ -70,3 +70,21 @@ it('waits out a debounce longer than one timer holds', () => {
   act(() => vi.advanceTimersByTime(2 ** 31));
   expect(write.mock.calls).toEqual([['word']]);
 });
+
+it('falls back to the value when the owner refuses the write', () => {
+  const { write, result } = mount('old');
+  act(() => result.current.type('abc'));
+  act(() => vi.advanceTimersByTime(150));
+  expect(write.mock.calls).toEqual([['abc']]);
+  expect(result.current.local).toBe('old');
+});
+
+it('keeps the written text when the owner takes it', () => {
+  const write = vi.fn();
+  const { result, rerender } = renderHook(({ value }) => useDebouncedText(value, (v) => { write(v); rerender({ value: v }); }, 150), {
+    initialProps: { value: 'old' },
+  });
+  act(() => result.current.type('abc'));
+  act(() => vi.advanceTimersByTime(150));
+  expect(result.current.local).toBe('abc');
+});
