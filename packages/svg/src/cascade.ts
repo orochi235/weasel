@@ -23,6 +23,7 @@ import {
 } from './stylesheet';
 import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
+import { animationLonghands, isAnimationLonghandInvalid } from './cssTiming';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
 export { CascadeLayers, parseStylesheet, type StyleRule, type StylesheetContext };
@@ -169,7 +170,11 @@ const cascaded = createPart((el: Element): ReadonlyMap<string, string> => {
       for (const [longhand, part] of containerLonghands(value)) take(longhand, part, written);
       return;
     }
-    if (isDeclarationInvalid(prop, value)) {
+    if (prop === 'animation') {
+      for (const [longhand, part] of animationLonghands(value)) take(longhand, part, written);
+      return;
+    }
+    if (isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
       sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }
