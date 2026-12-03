@@ -74,4 +74,10 @@ describe('scopesOf', () => {
     expect(scopesOf('assembly', SCENE, tree)).toEqual([SCENE]);
     expect(scopesOf('assembly', SCENE, { ...tree, inclusive: true })).toEqual([SCENE, ASSEMBLY]);
   });
+
+  it('throws on a parent chain that loops, rather than walking it forever', () => {
+    const loop: Record<string, string> = { a: 'b', b: 'c', c: 'b' };
+    expect(() => scopesOf('a', SCENE, { parentOf: (id: string) => loop[id], scopeOf: () => undefined }))
+      .toThrow("scopesOf: the parent chain from 'a' loops back to 'b'");
+  });
 });

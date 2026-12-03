@@ -84,8 +84,11 @@ export interface ScopeTree<Id> {
  */
 export function scopesOf<Id>(id: Id, root: UnitScope, tree: ScopeTree<Id>): UnitScope[] {
   const inner: UnitScope[] = [];
+  const seen = new Set<Id>();
   let at: Id | null | undefined = tree.inclusive ? id : tree.parentOf(id);
   while (at !== null && at !== undefined) {
+    if (seen.has(at)) throw new Error(`scopesOf: the parent chain from '${String(id)}' loops back to '${String(at)}'`);
+    seen.add(at);
     const scope = tree.scopeOf(at);
     if (scope) inner.push(scope);
     at = tree.parentOf(at);
