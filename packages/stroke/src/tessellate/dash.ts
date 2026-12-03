@@ -163,6 +163,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
     }
   }
   let cur: Run | null = onPhase ? runFrom(pointAt(0), has) : null;
+  const startsOnDot = onPhase && dash[dashIdx] <= tol;
 
   // The direction of the segment being walked: what a zero-length dash's square cap faces.
   let tangent: readonly [number, number] = [1, 0];
@@ -217,9 +218,9 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
   }
 
   const tail: Run | null = cur;
-  // A zero-length dash due exactly at an open line's end is one point; it caps as one
-  // mid-line does. On a closed line that point is the start, whose dash already drew.
-  if (tail && tail.pts.length === 2 && !pl.closed && dash[dashIdx] <= tol) {
+  // A zero-length dash due exactly at the line's end is one point; it caps as one mid-line
+  // does. On a closed line that point is the start, unless the start's own dot drew it.
+  if (tail && tail.pts.length === 2 && !(pl.closed && startsOnDot) && dash[dashIdx] <= tol) {
     const twice = <T>(xs: T[] | null): T[] | null => (xs ? [...xs, ...xs] : null);
     const dot: Run = {
       pts: twice(tail.pts)!, a: twice(tail.a)!, b: twice(tail.b)!, t: twice(tail.t)!,

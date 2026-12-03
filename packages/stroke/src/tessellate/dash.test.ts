@@ -36,4 +36,14 @@ describe('splitForDash', () => {
     expect(runs).toHaveLength(1);
     expect(runs[0].points).toEqual([10, 5, 10, 10, 0, 10, 0, 0, 10, 0]);
   });
+
+  it('draws a zero-length dash due at the seam of a closed subpath whose start sat in a gap', () => {
+    const runs = splitForDash(SQUARE, [0, 6], 2);
+    expect(runs).toHaveLength(7);
+    expect(runs.some((r) => r.points.length === 4 && r.points.every((v) => v === 0))).toBe(true);
+  });
+
+  it('draws a zero-length dash at the seam once when the start drew it', () => {
+    expect(splitForDash(SQUARE, [0, 8])).toHaveLength(5);
+  });
 });
