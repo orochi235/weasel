@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { PrefGroup, PrefLeaf, PrefOrder } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
+import { Bar } from './Bar';
 import { RegisterAction } from '@weasel-js/routing/testing/registerAction';
 
 afterEach(cleanup);
@@ -178,6 +179,18 @@ describe('Alt+arrow reordering', () => {
     expect(button('a')).toHaveAttribute('aria-keyshortcuts');
     rerender(host(<PrefsBar schema={flat} />));
     expect(button('a')).not.toHaveAttribute('aria-keyshortcuts');
+  });
+
+  it("adds its shortcuts to a control's own, and leaves the control's own when onReorder goes", () => {
+    const bar = (reorder: boolean) => (
+      <Bar {...(reorder ? { onReorder: () => {} } : {})}>
+        <button key="save" type="button" aria-keyshortcuts="Meta+S">save</button>
+      </Bar>
+    );
+    const { rerender } = render(bar(true));
+    expect(button('save')).toHaveAttribute('aria-keyshortcuts', 'Meta+S Alt+ArrowLeft Alt+ArrowRight');
+    rerender(bar(false));
+    expect(button('save')).toHaveAttribute('aria-keyshortcuts', 'Meta+S');
   });
 
   it('keeps the place of a child nothing draws', () => {
