@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useLayoutEffect, useReducer, useRef } from 'react';
 import type { GradStop } from '@weasel-js/paint';
 import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
@@ -33,7 +33,8 @@ export function useFocusAfterCommit(stops: readonly GradStop[], land: (index: nu
   const pending = useRef<Pending | null>(null);
   const shown = useLatest(stops);
   const [, settle] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
+  // Before paint, so a selection the commit shifts lands in the frame that shows the new list.
+  useLayoutEffect(() => {
     const want = pending.current;
     const commit = want?.commit;
     if (!want || !commit) return;
