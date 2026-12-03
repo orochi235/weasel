@@ -314,9 +314,9 @@ function makeStage<TData, TPose>(
       return next.handle;
     },
     interrupt: () => stage.interrupt(),
-    remove() {
-      if (scheduled) armRemoval();
-    },
+    // Armed at once, not at schedule, so a join reclaiming a node before a lazy chain's end() still
+    // cancels its removal there.
+    remove: armRemoval,
     end() {
       stage.schedule();
       return progress.end;

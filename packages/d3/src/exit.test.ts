@@ -5,6 +5,7 @@ import { useAnimator } from '@weasel-js/animator/react';
 import type { Animator } from '@weasel-js/animator';
 import { d3Bind } from './bind';
 import type { D3Selection, D3Transition } from './types';
+import { createTransitionRig } from './transitionRig.fixture';
 
 interface Datum {
   id: string;
@@ -210,5 +211,23 @@ describe('d3Bind exit transitions', () => {
     await ended;
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(scene.current.get('a' as never)?.pose.x).toBe(7);
+  });
+});
+
+describe('d3Bind exit transitions — ended lazily', () => {
+  it('one with .remove() ended after a later join brought its key back leaves the node', async () => {
+    const s = createTransitionRig();
+    let pending: D3Transition<Record<string, unknown>, unknown> | undefined;
+    const bind = (data: Datum[]) => s.binding(data)
+      .exit((e) => { if (e.ids.length > 0) pending ??= e.transition().duration(100).remove(); })
+      .join();
+    act(() => void bind([{ id: 'a', x: 0 }]));
+    act(() => void bind([]));
+    act(() => void bind([{ id: 'a', x: 0 }]));
+    let end!: Promise<void>;
+    act(() => { end = pending!.end(); });
+    s.play(200);
+    await end;
+    expect(s.scene.current.get('a' as never)).toBeDefined();
   });
 });
