@@ -1,6 +1,7 @@
 import type { Op } from './types';
 import { registerKitOpFactory } from './registry';
 import { samePolygon, type PolygonPath } from '@weasel-js/geom';
+import { sameValue } from '../scene/sameValue';
 import { alreadyHolds } from './alreadyHolds';
 
 /** The geometry fields a `setPath` op replaces together — the path itself,
@@ -66,7 +67,7 @@ registerKitOpFactory<SetPathArgs>('setPath', (args) => createSetPathOp(args));
 function fieldsEqual(a: SetPathFields, b: SetPathFields): boolean {
   if (a === b) return true;
   if (a.closed !== b.closed) return false;
-  if (!shallowEqual(a.params, b.params)) return false;
+  if (!sameValue(a.params, b.params)) return false;
   return pathEqual(a.path, b.path);
 }
 

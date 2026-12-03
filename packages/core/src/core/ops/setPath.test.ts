@@ -73,4 +73,10 @@ describe('createSetPathOp: the node decides the no-op', () => {
     const op = createSetPathOp({ id: 'a', from: rect(20), to: rect(10) });
     expect(op.apply({ setPath: vi.fn(), getNode: () => ({ id: 'a', ...rect(10) }) })).toBe(false);
   });
+
+  it('reports a no-op when the node holds params equal to `to` but nested', () => {
+    const fields = () => ({ ...rect(10), params: { radii: [4, 4, 4, 4] } });
+    const op = createSetPathOp({ id: 'a', from: rect(20), to: fields() });
+    expect(op.apply({ setPath: vi.fn(), getNode: () => ({ id: 'a', ...fields() }) })).toBe(false);
+  });
 });
