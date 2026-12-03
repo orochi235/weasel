@@ -23,10 +23,11 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
   const known = new Map<Element, Interval | null>();
   const resolving = new Set<Element>();
 
-  const resolve = (ref: TimeRef, of: Element): number | null => {
+  /** Where `ref` falls on the document's clock, for `of`'s begin or end (`which`); null, warned, where nothing tells. */
+  const resolve = (ref: TimeRef, of: Element, which: 'begins' | 'ends'): number | null => {
     if (ref.kind === 'offset') return ref.ms;
     if (ref.kind === 'other') {
-      warn(`${nameOf(of)} begins or ends on "${ref.raw}", which an import has no clock for`);
+      warn(`${nameOf(of)} ${which} on "${ref.raw}", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never ${which === 'begins' ? 'begins' : 'ends'} there`);
       return null;
     }
     const other = doc.getElementById(ref.id);
@@ -35,13 +36,23 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
       return null;
     }
     const at = intervalOf(other);
-    return at && (ref.edge === 'begin' ? at.begin : at.end) + ref.ms;
+    if (!at) {
+      warn(`${nameOf(of)} ${which} by #${ref.id}, which has no time the import knows`);
+      return null;
+    }
+    if (ref.kind === 'sync') return (ref.edge === 'begin' ? at.begin : at.end) + ref.ms;
+    const repeat = at.begin + ref.n * at.pass;
+    if (repeat < at.end) return repeat + ref.ms;
+    warn(`${nameOf(of)} ${which} at #${ref.id}'s repeat ${ref.n}, which it never reaches`);
+    return null;
   };
 
-  const earliest = (raw: string | null, of: Element, fallback: number | null): number | null => {
+  /** The earliest of `raw`'s times, or `fallback` where there is no `raw`; null where none resolves. */
+  const earliest = (raw: string | null, of: Element, which: 'begins' | 'ends', fallback: number | null): number | null => {
     if (raw === null) return fallback;
-    const times = timeList(raw).map((r) => resolve(r, of)).filter((t): t is number => t !== null);
+    const times = timeList(raw).map((r) => resolve(r, of, which)).filter((t): t is number => t !== null);
     if (times.length > 1) warn(`${nameOf(of)} lists several times; it is imported at the earliest, once`);
+    if (times.length === 0 && which === 'begins') warn(`${nameOf(of)} has no begin the import can place; it is not imported`);
     return times.length ? Math.min(...times) : null;
   };
 
@@ -52,7 +63,7 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
       return null;
     }
     resolving.add(el);
-    const begin = earliest(el.getAttribute('begin'), el, 0);
+    const begin = earliest(el.getAttribute('begin'), el, 'begins', 0);
     const durRaw = el.getAttribute('dur');
     const dur = durRaw === null || durRaw.trim() === 'indefinite' ? Infinity : clockValue(durRaw);
     let out: Interval | null = null;
@@ -64,7 +75,7 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
       const byCount = repeat === undefined ? undefined : repeat === 'indefinite' ? Infinity : Number(repeat) * dur;
       const byDur = repeatDur === undefined ? undefined : repeatDur === 'indefinite' ? Infinity : clockValue(repeatDur) ?? undefined;
       let active = byCount === undefined && byDur === undefined ? dur : Math.min(byCount ?? Infinity, byDur ?? Infinity);
-      const end = earliest(el.getAttribute('end'), el, null);
+      const end = earliest(el.getAttribute('end'), el, 'ends', null);
       if (end !== null && end > begin) active = Math.min(active, end - begin);
       out = Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
     }

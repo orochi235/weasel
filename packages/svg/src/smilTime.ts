@@ -18,15 +18,16 @@ export function clockValue(raw: string): number | null {
   return count ? Number(count[1]) * UNIT_MS[(count[2] ?? 's') as keyof typeof UNIT_MS] : null;
 }
 
-/** One entry of a `begin` or `end` list: a time on the document's clock, or the begin or end of
- *  the animation `id`, offset. */
+/** One entry of a `begin` or `end` list: a time on the document's clock, the begin or end of
+ *  the animation `id`, or the start of its `n`th repeat, offset. */
 export type TimeRef =
   | { kind: 'offset'; ms: number }
   | { kind: 'sync'; id: string; edge: 'begin' | 'end'; ms: number }
+  | { kind: 'repeat'; id: string; n: number; ms: number }
   | { kind: 'other'; raw: string };
 
-/** A `begin` or `end` attribute's entries. Events, `repeat(n)`, access keys, wallclock times and
- *  `indefinite` come back as `other`. */
+/** A `begin` or `end` attribute's entries. Events, access keys, wallclock times and `indefinite`
+ *  come back as `other`. */
 export function timeList(raw: string): TimeRef[] {
   return raw.split(';').map((part) => part.trim()).filter(Boolean).map(timeRef);
 }
@@ -35,11 +36,13 @@ function timeRef(s: string): TimeRef {
   const signed = /^([+-])?\s*(.+)$/.exec(s);
   const plain = signed ? clockValue(signed[2]) : null;
   if (plain !== null) return { kind: 'offset', ms: signed![1] === '-' ? -plain : plain };
-  const sync = /^((?:[^.\\]|\\.)+)\.(begin|end)\s*(?:([+-])\s*(.+))?$/.exec(s);
+  const sync = /^((?:[^.\\]|\\.)+)\.(begin|end|repeat\(\s*(\d+)\s*\))\s*(?:([+-])\s*(.+))?$/.exec(s);
   if (sync) {
-    const off = sync[4] === undefined ? 0 : clockValue(sync[4]);
+    const off = sync[5] === undefined ? 0 : clockValue(sync[5]);
     if (off !== null) {
-      return { kind: 'sync', id: sync[1].replace(/\\(.)/g, '$1'), edge: sync[2] as 'begin' | 'end', ms: sync[3] === '-' ? -off : off };
+      const id = sync[1].replace(/\\(.)/g, '$1');
+      const ms = sync[4] === '-' ? -off : off;
+      return sync[3] === undefined ? { kind: 'sync', id, edge: sync[2] as 'begin' | 'end', ms } : { kind: 'repeat', id, n: Number(sync[3]), ms };
     }
   }
   return { kind: 'other', raw: s };

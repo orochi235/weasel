@@ -20,10 +20,11 @@ describe('SMIL clock values', () => {
   });
 
   it('reads begin lists of offsets, syncbases, and what it has no clock for', () => {
-    expect(timeList('1s; -0.5s; a.end+2s; b\\.c.begin; click')).toEqual([
+    expect(timeList('1s; -0.5s; a.end+2s; b\\.c.begin; a.repeat(2)-1s; click; r.click; accessKey(a); indefinite')).toEqual([
       { kind: 'offset', ms: 1000 }, { kind: 'offset', ms: -500 },
       { kind: 'sync', id: 'a', edge: 'end', ms: 2000 }, { kind: 'sync', id: 'b.c', edge: 'begin', ms: 0 },
-      { kind: 'other', raw: 'click' },
+      { kind: 'repeat', id: 'a', n: 2, ms: -1000 },
+      { kind: 'other', raw: 'click' }, { kind: 'other', raw: 'r.click' }, { kind: 'other', raw: 'accessKey(a)' }, { kind: 'other', raw: 'indefinite' },
     ]);
   });
 });
@@ -146,6 +147,28 @@ describe('SMIL as a clip', () => {
       + '<animate href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.end+250ms" fill="freeze"/>',
     );
     expect(keys(tracks[1])).toEqual([[1750, 0], [2750, 1]]);
+  });
+
+  it('times one animation by another\'s repeat, and warns, naming the element and its begin, where nothing places it', () => {
+    const { tracks, warnings } = read(
+      '<rect id="r" width="1" height="1"/>'
+      + '<animate id="a" href="#r" attributeName="x" from="0" to="1" dur="1s" begin="0.5s" repeatCount="3" fill="freeze"/>'
+      + '<animate id="b" href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.repeat(2)+100ms" fill="freeze"/>'
+      + '<animate id="c" href="#r" attributeName="width" from="0" to="1" dur="1s" begin="r.click" fill="freeze"/>'
+      + '<animate id="d" href="#r" attributeName="height" from="0" to="1" dur="1s" begin="c.end" fill="freeze"/>'
+      + '<animate id="e" href="#r" attributeName="opacity" from="0" to="1" dur="1s" begin="0s; accessKey(x)" end="click" fill="freeze"/>',
+    );
+    expect(tracks.map((t) => t.target)).toEqual(['r.x', 'r.y', 'r.opacity']);
+    expect(keys(tracks[1])).toEqual([[2600, 0], [3600, 1]]);
+    expect(keys(tracks[2])).toEqual([[0, 0], [1000, 1]]);
+    expect(about(warnings)).toEqual([
+      '#c begins on "r.click", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never begins there',
+      '#c has no begin the import can place; it is not imported',
+      '#d begins by #c, which has no time the import knows',
+      '#d has no begin the import can place; it is not imported',
+      '#e begins on "accessKey(x)", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never begins there',
+      '#e ends on "click", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never ends there',
+    ]);
   });
 
   it('reads animateTransform values to the type\'s arity under transform.<type>', () => {
