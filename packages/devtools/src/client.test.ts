@@ -320,6 +320,13 @@ describe('the end of a connection', () => {
   });
 });
 
+describe('createInPagePanelTransport', () => {
+  it('fails a yo when there is no hook to connect to', () => {
+    const client = connectDevtools(createInPagePanelTransport(null));
+    expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
+  });
+});
+
 describe('followTrace', () => {
   it('hands back only what was traced since the last read, with coords once asked for', async () => {
     const t = setup();
