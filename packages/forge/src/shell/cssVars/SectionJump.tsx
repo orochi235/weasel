@@ -35,6 +35,26 @@ function sectionsOf(panel: Element): HTMLElement[] {
   return [...panel.querySelectorAll<HTMLElement>('[data-token-category]')];
 }
 
+/** Where a jump left the list and the section it went to. */
+interface Hold {
+  readonly scroller: Element;
+  readonly top: number;
+  readonly target: Element;
+  /** How far the section's top sat below the list's top line. */
+  readonly offset: number;
+}
+
+function offsetOf(target: Element, panel: Element): number {
+  return target.getBoundingClientRect().top - readLine(panel);
+}
+
+/** Whether a hold still stands: its list is the panel's and has not scrolled, and its section has not moved in it,
+ *  as folding a section above it moves it. */
+function holds(hold: Hold, panel: Element | null): boolean {
+  if (!panel?.contains(hold.scroller) || !hold.scroller.contains(hold.target)) return false;
+  return Math.abs(hold.scroller.scrollTop - hold.top) <= 1 && Math.abs(offsetOf(hold.target, panel) - hold.offset) <= 1;
+}
+
 function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
@@ -44,9 +64,9 @@ export function SectionJump() {
   const ref = useRef<HTMLDivElement>(null);
   const [present, setPresent] = useState<readonly TokenCategory[]>([]);
   const [current, setCurrent] = useState<TokenCategory | null>(null);
-  // A picked section stays lit until the list moves from where the jump left it, or the reader scrolls by hand:
-  // near the end of the list it cannot reach the top.
-  const held = useRef<{ readonly scroller: Element; readonly top: number } | null>(null);
+  // A picked section stays lit until the list or the section moves from where the jump left it, the list is replaced,
+  // or the reader scrolls by hand: near the end of the list it cannot reach the top.
+  const held = useRef<Hold | null>(null);
 
   useEffect(() => {
     // The root outlives a remount of the panel.
@@ -56,8 +76,7 @@ export function SectionJump() {
       const sections = panel ? sectionsOf(panel) : [];
       const categories = sections.map((s) => s.dataset.tokenCategory as TokenCategory);
       setPresent((was) => (sameList(was, categories) ? was : categories));
-      const hold = held.current;
-      if (hold && Math.abs(hold.scroller.scrollTop - hold.top) > 1) held.current = null;
+      if (held.current && !holds(held.current, panel)) held.current = null;
       if (!panel || held.current) return;
       const line = readLine(panel) + 1;
       let top = sections[0]?.dataset.tokenCategory as TokenCategory | undefined;
@@ -95,7 +114,7 @@ export function SectionJump() {
     if (!panel || !target || !scroller) return;
     setCurrent(next);
     scroller.scrollTop = scrolledPlaceOf(target, scroller).y;
-    held.current = { scroller, top: scroller.scrollTop };
+    held.current = { scroller, top: scroller.scrollTop, target, offset: offsetOf(target, panel) };
   };
 
   return (

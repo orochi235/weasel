@@ -86,4 +86,23 @@ describe('SectionJump', () => {
     await mutate();
     expect(renders).toBe(settled);
   });
+
+  it('lets go of a picked section once its list is replaced', () => {
+    const { remount, scrollBy } = mount();
+    fireEvent.click(screen.getByRole('radio', { name: 'Color' }));
+    remount();
+    scrollBy(0);
+    expect(lit()).toBe('Motion');
+  });
+
+  it('lets go of a picked section once it moves in the list without the list scrolling, as a fold above it moves it', async () => {
+    const { layout, mutate, scrollBy } = mount({ at: { color: 0, motion: 100 } });
+    scrollBy(0);
+    expect(lit()).toBe('Color');
+    fireEvent.click(screen.getByRole('radio', { name: 'Motion' }));
+    expect(lit()).toBe('Motion');
+    layout.motion = 150;
+    await mutate();
+    expect(lit()).toBe('Color');
+  });
 });
