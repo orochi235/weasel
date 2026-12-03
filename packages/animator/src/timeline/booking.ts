@@ -25,9 +25,16 @@ export function firstAtOrAfter(events: EventTrack['events'], t: number): number 
   return i;
 }
 
+const bits = new Float64Array(1);
+const word = new BigInt64Array(bits.buffer);
 /** The last double before `t`, so a span closed there reads as one open at `t`. */
-const justBefore = (t: number): number =>
-  (Number.isFinite(t) ? t - Math.max(Math.abs(t) * Number.EPSILON, Number.MIN_VALUE) : t);
+const justBefore = (t: number): number => {
+  if (!Number.isFinite(t)) return t;
+  if (t === 0) return -Number.MIN_VALUE;
+  bits[0] = t;
+  word[0] += t > 0 ? -1n : 1n;
+  return bits[0]!;
+};
 
 /** The parent times a nested timeline exists at, `track.window`'s `[in, out)` read as a closed span, as event
  *  firing and booking read theirs; all of them without a window. */

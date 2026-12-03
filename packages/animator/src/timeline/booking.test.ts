@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeTimeline, type MakeTimelineOptions } from './createTimeline.test-harness';
+import { windowSpan } from './booking';
 import { createTimeline } from './createTimeline';
 import type { EventTrack, TimelineEvent, TimelineOptions, Track } from './types';
 
@@ -512,5 +513,16 @@ describe('event booking in a nested timeline of negative duration', () => {
     r.frame(0);
     r.frame(950);
     expect(r.whens()).toEqual([START + 1000]);
+  });
+});
+
+describe('a nested timeline\'s window', () => {
+  it('reads `[in, out)` as closed at the double just below its out point', () => {
+    const track = { kind: 'timeline', window: [0, 200] } as unknown as Parameters<typeof windowSpan>[0];
+    expect(windowSpan(track)[1]).toBe(199.99999999999997);
+    const neg = { kind: 'timeline', window: [-400, -200] } as unknown as Parameters<typeof windowSpan>[0];
+    expect(windowSpan(neg)[1]).toBe(-200.00000000000003);
+    const zero = { kind: 'timeline', window: [-1, 0] } as unknown as Parameters<typeof windowSpan>[0];
+    expect(windowSpan(zero)[1]).toBe(-Number.MIN_VALUE);
   });
 });
