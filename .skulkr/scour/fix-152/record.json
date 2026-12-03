@@ -1,0 +1,82 @@
+{
+ "run": 152,
+ "area": "ui.components.GradientEditor",
+ "commit": "73a00d184df41c453cb75ffdb016bcb78492e152",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T01:41:41.515Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "73a00d184df41c453cb75ffdb016bcb78492e152",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 954ed67976 (guided)",
+     "sha": "954ed67976"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed ccaae89c4b (guided)",
+     "sha": "ccaae89c4b"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 7206347863 (guided)",
+     "sha": "7206347863"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 954ed67976 (guided)",
+     "sha": "954ed67976"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour152-ui.components.GradientEditor-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 0.3300666666666667,
+   "guided": true
+  }
+ ]
+}

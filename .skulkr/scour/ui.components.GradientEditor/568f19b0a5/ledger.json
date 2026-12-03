@@ -105,6 +105,94 @@
    "at": "2026-12-01T18:20:16.133Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.5995264000000002,
+   "minutes": 3.93865,
+   "at": "2026-12-01T22:48:28.127Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.3497725999999999,
+   "minutes": 3.1327166666666666,
+   "at": "2026-12-01T22:51:36.900Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.8045738,
+   "minutes": 2.4035,
+   "at": "2026-12-01T22:54:08.377Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.7488964,
+   "minutes": 2.447166666666667,
+   "at": "2026-12-01T22:56:36.663Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.1467619999999998,
+   "minutes": 3.702633333333333,
+   "at": "2026-12-01T23:00:20.869Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 1.9286123999999998,
+   "minutes": 5.58445,
+   "at": "2026-12-02T23:34:03.399Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.5466872,
+   "minutes": 3.7624166666666667,
+   "at": "2026-12-02T23:37:49.668Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 1.0208955999999998,
+   "minutes": 3.4680666666666666,
+   "at": "2026-12-02T23:41:18.120Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -217,20 +305,36 @@
    "id": "D5",
    "claim": "Focus and selection after an add or remove are lost when the caller applies onChange after the next render",
    "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:22 (useFocusAfterCommit effect)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`committing()` forces one render and the effect settles the request on it, dropping it unless `stops.length` already equals the expected count. A caller whose store applies the commit asynchronously (a microtask, a worker, a debounced scene write) renders the old length first → request dropped. Removing the selected stop then leaves the selection on its old index, which now names a different stop (or falls back to the first), and `onSelectionChange` is never told; a stop added by a track click never gets selected or focused.",
    "size": "function",
    "cause": "settles on the first render after commit rather than on the first render with the expected length",
    "confidence": "likely",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    9,
+    11,
+    12,
+    13,
+    15,
+    16
    ],
    "sources": {
     "claude": [
-     2
+     2,
+     9,
+     11,
+     12,
+     13,
+     15,
+     16
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts",
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ]
   },
   {
    "id": "D6",
@@ -456,7 +560,124 @@
      8
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Two handle drags at once share one edit record, so canceling them leaves the first drag's preview applied",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:57 (useOverlayEdit)",
+   "severity": "medium",
+   "scenario": "on a touch screen, one finger drags a linear gradient's start handle (`begin` records `{from: v0}`, moves send `onInput(a1)`, and an `onInput` consumer now has `value = a1`). A second finger then drags the end handle. `useHandleDrag` lets a second handle start its own drag, so `begin` overwrites `edit.current` with `{from: valueRef.current}`, which is `a1`. Then both drags cancel (Escape cancels every live session, or the browser sends pointercancel to both when it takes over the gesture). The first cancel runs `cancel(close())` against the overwritten record and sends `onInput(a1)`. The second finds `edit.current === null` and sends only `onCancel`, with no restore. The consumer is left showing `a1`, the first handle's moved position, where it should be back at `v0`. A commit by either finger also closes the other finger's record: the second drag's later Escape then restores nothing, and its later commit is compared against `props.value` rather than its own start.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "function",
+   "cause": "one edit slot shared by every point's drag",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     9,
+     10,
+     12,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Removing a stop below the selected one renders one frame with the wrong stop selected, because the selection index is corrected only in an effect after the render",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:37 (useEffect), with GradientStops.tsx:111 (removed)",
+   "severity": "low",
+   "scenario": "stops at indexes 0..3, stop 2 selected (uncontrolled). Remove stop 0 (Delete on its handle, or its context menu). The commit renders with `own` still 2, which in the shorter list names the stop that was index 3; the corrected index (1) is set only from `useFocusAfterCommit`'s `useEffect`, which runs after the browser paints. So for one frame the track highlights, and the stop row (`StopEditor`: position, color, \"Stop N of M\") shows, a different stop than the one the user had selected; a controlled host's handles get `onSelectionChange` a frame late. Expected: the selection lands in the same frame as the shortened list (`useLayoutEffect`, or compute the shift synchronously when the request is armed).",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+   ],
+   "size": "line",
+   "cause": "landing in a passive effect, after paint",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Shift+ArrowDown on a small radial radius handle grows the radius instead of shrinking it",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:110 (renderForKind, radial radius DragPoint onDrag)",
+   "severity": "low",
+   "scenario": "a radial gradient whose radius is 4 overlay px; focus the \"Gradient radius\" handle and press Shift+ArrowDown. `DragPoint` steps the point `COARSE_STEPS` (10) px back along `axis`, to 6 px past the center on the far side; the radius handler takes `distance(toLocal(p), value.center)`, which is 6 px, so the radius grows from 4 to 6. Any radius under 10 px moves to `|r − 10|` rather than to the 1-px floor (r = 5 doesn't move at all; r = 8 goes to 2). It should clamp at the floor, as a plain ArrowDown at the floor does. Pointer drags through the center behave the same way, but there the pointer's position is what the user asked for; a \"decrease\" key that increases is plainly wrong.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+   ],
+   "size": "line",
+   "cause": "the radius is read as an unsigned distance, not as a signed projection on the axis",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A hold (disabled or read-only) that begins mid-drag never closes the overlay's edit, so the preview is never reverted and arrow keys on every point stay dead",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:155 (DragPoint)",
+   "severity": "medium",
+   "scenario": "a `GradientHandles` drag is under way (session.begin ran on the live session, `onInput` previews sent, `edit.current.sent = true`) when the app makes the overlay `disabled` or `readOnly`, for example while it saves. On the next render `session` becomes `NO_SESSION` and `onDrag` becomes the gated no-op. useHandleDrag reads the latest callbacks through `optsRef`, so the release calls the gated `onDrag(…, 'commit')`, which is ignored, or `NO_SESSION.end()`, and Escape calls `NO_SESSION.cancel()`. The live session's `edit.current` is never closed. The consumer is left showing the last preview with no `onChange` and no `onCancel`, and `session.active()` stays true for good, so the guard at `if (session.active()) return;` swallows every later arrow key on every point of the overlay until some future drag begins and closes an edit. What should happen: the edit is canceled, with `onInput(from)` and then `onCancel`.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "function",
+   "cause": "session and gate chosen per render, not fixed at the press",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     13,
+     14
+    ]
+   }
   }
  ],
- "lines": 1198
+ "lines": 1198,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "ff3cb7481f1e4cedef671808532e7f07acb48e6e"
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "ff3cb7481f1e4cedef671808532e7f07acb48e6e",
+   "to": "24267f500e7d76012c05a69c968d752b85e7d809"
+  }
+ ],
+ "reviewAt": "24267f500e7d76012c05a69c968d752b85e7d809"
 }
