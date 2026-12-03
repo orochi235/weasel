@@ -100,7 +100,7 @@ describe('freeform', () => {
     const layout = freeform<P>();
     const at = (id: string, x: number) => ({ id, originPose: child(id, 0, 0).pose, pose: child(id, x, x).pose, sourceContainerId: null });
     const ops = layout.commitDrop(container, [child('a', 5, 5)], dropOf(at('d', 20), at('e', 40)), null);
-    expect(ops.map((op) => [op.args?.id, (op.args as { to: P }).to.x])).toEqual([['d', 20], ['e', 40]]);
+    expect(ops.map((op) => [(op.args as { id: string }).id, (op.args as { to: P }).to.x])).toEqual([['d', 20], ['e', 40]]);
   });
 
   it('uses a snap override in place of its default', () => {
