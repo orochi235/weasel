@@ -29,6 +29,12 @@ function sourceIndex<T, F extends Quantity>(input: readonly Band<T, F>[], next: 
   return (i) => (i < edit ? i : i - delta);
 }
 
+/** `max` as shown: it has no `from` of its own, so it takes the last band's tag, as `min` shows in the first's. */
+export function maxTagged<T, F extends Quantity>(bands: readonly Band<T, F>[], max: number): F | number {
+  const last = bands.at(-1)?.from;
+  return last === undefined ? max : retag(last, max);
+}
+
 /** A band's accessible name: its number, its range as spoken, and whether it is locked. */
 export function bandName<T, F extends Quantity>(
   bands: readonly Band<T, F>[],

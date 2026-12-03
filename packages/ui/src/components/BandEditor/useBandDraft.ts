@@ -102,5 +102,14 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
     inputs.onRangeChange?.(edit.range[0], edit.range[1], edit.bands);
   };
 
-  return { draft, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit };
+  // A caller given the preview (`onInput`, or `onRangeInput` for an edge) owns it and is drawn; otherwise the drag
+  // is. An edge drag keeps the axis it began on either way.
+  const ownsPreview = draft?.range ? !!inputs.onRangeInput : !!onInput;
+  const drawn: { bands: Band<T>[]; axis: [number, number]; range?: [number, number] } = {
+    bands: ownsPreview || !draft ? committed : draft.bands,
+    axis: draft?.axis ?? [min, max],
+    range: draft?.range && (ownsPreview ? [min, max] : draft.range),
+  };
+
+  return { draft, drawn, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit };
 }

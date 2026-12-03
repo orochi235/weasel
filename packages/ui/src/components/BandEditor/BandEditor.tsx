@@ -1,12 +1,12 @@
 import { useId, useRef, type ReactElement, type ReactNode } from 'react';
-import { decimal, normalizeBands, retag, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
+import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
 import { linearScale, type ContinuousScaleFactory } from '@weasel-js/scale';
 import { prefNumberScale } from '../Prefs/prefNumberScale';
 import { drawnAxis } from './scale';
 import { useTrackPointer } from './useTrackPointer';
-import { retagBands, untag } from './retag';
+import { maxTagged, retagBands, untag } from './retag';
 import { RangeEdgeHandle } from './RangeEdgeHandle';
 import { DraftGhost } from './DraftGhost';
 import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
@@ -125,22 +125,17 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
-  const { draft, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
+  const { draft, drawn, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
     committed, min, max, onChange,
     onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
     onCancel: props.onCancel,
     onRangeInput: props.onRangeInput && ((lo, hi, next) => props.onRangeInput?.(lo, hi, retagged(next))),
     onRangeChange: props.onRangeChange && ((lo, hi, next) => props.onRangeChange?.(lo, hi, retagged(next))),
   });
-  // A caller given the preview (`onInput`, or `onRangeInput` for an edge) owns it and is drawn; otherwise the drag
-  // is. An edge drag keeps the axis it began on either way. Every edit reads `committed`.
-  const ownsPreview = draft?.range ? !!props.onRangeInput : !!props.onInput;
-  const drawn = draft && !ownsPreview ? draft : undefined;
-  const bands = drawn?.bands ?? committed;
-  const shown = retagged(bands);
+  // Every edit reads `committed`, whatever is drawn.
+  const shown = retagged(drawn.bands);
   const sc = prefNumberScale(scale ?? 'log', 'BandEditor') ?? linearScale;
-  const range = drawn?.range ?? (draft?.range && [min, max]);
-  const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, draft?.axis?.[0] ?? min, draft?.axis?.[1] ?? max, range);
+  const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, drawn.axis[0], drawn.axis[1], drawn.range);
   const { snapRadiusPx, unitAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v));
 
   const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
@@ -148,9 +143,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt,
   });
 
-  // `max` has no `from` of its own, so it is shown in the last band's tag, as `min` is in the first's.
-  const lastFrom = shown.at(-1)?.from;
-  const maxShown = lastFrom === undefined ? hi : retag(lastFrom, hi);
+  const maxShown = maxTagged(shown, hi);
 
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
@@ -197,7 +190,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       <div className={s.bands}>
         {props.onRangeChange && edgeHandle('min')}
         <BandStrip
-          bands={bands}
+          bands={drawn.bands}
           shown={shown}
           lo={lo}
           hi={hi}
