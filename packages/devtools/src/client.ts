@@ -97,11 +97,12 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     }
   };
 
-  const replaced = (): void => {
-    const message = 'another devtools panel connected to this page in place of this one';
+  // The page will not answer this connection again: it refused it, or serves another panel in its place.
+  const end = (message: string): void => {
     set({ status: 'error', kitVersion: null, roots: [], error: message });
     rejectAll(pending, new Error(message));
   };
+  const replaced = (): void => end('another devtools panel connected to this page in place of this one');
 
   const receive = (m: unknown): void => {
     if (state.status === 'closed' || !isPageMessage(m)) return;
@@ -132,11 +133,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
         pending.delete(m.requestId);
         return;
       case 'error':
-        if (m.requestId === null) {
-          set({ status: 'error', error: m.message });
-          rejectAll(pending, new Error(m.message));
-          return;
-        }
+        if (m.requestId === null) return end(m.message);
         pending.get(m.requestId)?.reject(new Error(m.message));
         pending.delete(m.requestId);
         return;

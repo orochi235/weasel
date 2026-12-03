@@ -267,6 +267,24 @@ describe('two clients over one channel', () => {
   });
 });
 
+describe('the end of a connection', () => {
+  function manual() {
+    let deliver: (m: PageMessage) => void = () => {};
+    const sent: PanelMessage[] = [];
+    const transport: PanelTransport = { send: (m) => { sent.push(m); }, onMessage: (l) => { deliver = l; return () => {}; } };
+    return { transport, sent, deliver: (m: PageMessage) => deliver(m) };
+  }
+  const sessionOf = (sent: PanelMessage[]): string | undefined => (sent[0] as { session?: string }).session;
+  it('forgets the roots and kit version when an error about no request ends it, as a replacement does', () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    const session = sessionOf(t.sent);
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [{ id: 'a', label: 'a', dimension: '2d' }], session });
+    t.deliver({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message: 'gone', session });
+    expect(client.state()).toEqual({ status: 'error', kitVersion: null, roots: [], error: 'gone' });
+  });
+});
+
 describe('followTrace', () => {
   it('hands back only what was traced since the last read, with coords once asked for', async () => {
     const t = setup();
