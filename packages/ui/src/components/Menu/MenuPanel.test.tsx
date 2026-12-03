@@ -38,3 +38,19 @@ it('places a panel again when it widens, so it stays inside the viewport', () =>
   act(() => { resized?.(); });
   expect(parseFloat(menu.style.left) + width).toBeLessThanOrEqual(right);
 });
+
+it('places an open submenu again when its parent panel scrolls, so it stays beside its row', () => {
+  const entries: MenuEntry[] = [
+    { kind: 'submenu', key: 'more', label: 'More', entries: [{ kind: 'item', key: 'a', label: 'A', run: () => {} }] },
+  ];
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'keyboard' }} close={() => {}} />);
+  const root = screen.getByRole('menu');
+  let top = 100;
+  screen.getByRole('menuitem', { name: 'More' }).getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: top, width: 100, height: 20 });
+  act(() => { fireEvent.keyDown(root, { key: 'ArrowRight' }); });
+  const sub = screen.getAllByRole('menu')[1]!;
+  expect(sub.style.top).toBe('100px');
+  top = 60;
+  act(() => { fireEvent.scroll(root); });
+  expect(sub.style.top).toBe('60px');
+});

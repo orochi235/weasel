@@ -42,7 +42,7 @@ export function MenuPanel(props: {
     return true;
   };
 
-  usePlacement(ref, c, level, anchor, parentRow);
+  usePlacement(ref, c, level, anchor, parentRow, idBase);
 
   // The picker goes once the menu moves on; a highlight cleared by the pointer leaving for the picker keeps it.
   const highlightKey = highlight == null ? null : entries[highlight]?.key ?? null;
@@ -130,9 +130,11 @@ export function MenuPanel(props: {
 type PanelAnchor = { client: { x: number; y: number }; under?: MenuRect; side?: MenuSide } | null;
 
 /** Place panel `ref` in the viewport: beside the row it hangs from, under `anchor.under`, or at `anchor.client`;
- *  again whenever the panel resizes, as a row's value widens it. */
+ *  again whenever the panel resizes, as a row's value widens it, and for a submenu whenever a panel it hangs from
+ *  resizes or anything scrolls, either of which can move its row. */
 function usePlacement(
   ref: RefObject<HTMLDivElement | null>, c: MenuController, level: number, anchor: PanelAnchor, parentRow: () => MenuRect | null,
+  idBase: string,
 ): void {
   const rowOf = useLatest(parentRow);
   useLayoutEffect(() => {
@@ -154,6 +156,10 @@ function usePlacement(
       c.setPanel(level, { x: at.x, y: at.y, width: size.width, height: size.height });
     };
     place();
-    return watchResize(el, place);
-  }, [ref, rowOf, c, level, anchor]);
+    const above = Array.from({ length: level }, (_, l) => document.getElementById(`${idBase}-panel-${l}`));
+    const stopResize = watchResize([el, ...above], place);
+    if (level === 0) return stopResize;
+    window.addEventListener('scroll', place, { capture: true, passive: true });
+    return () => { stopResize(); window.removeEventListener('scroll', place, { capture: true }); };
+  }, [ref, rowOf, c, level, anchor, idBase]);
 }
