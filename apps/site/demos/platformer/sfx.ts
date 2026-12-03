@@ -29,9 +29,10 @@ const scuff = (
 
 /** Every one-shot, as the synth voices it is made of. */
 export const SYNTH_SOUNDS = {
-  /** The shelf flattens brown noise below 500 Hz, so the step scuffs rather than booms. */
-  step: [scuff(70, 0.66, 0.02, 0.8, { type: 'lowshelf', frequency: 500, gain: -14 })],
-  land: [sweep(140, 180, 60, 0.3), scuff(140, 0.1, 0.01, 0.9)],
+  /** The shelf flattens brown noise below 300 Hz, so the step scuffs rather than booms. */
+  step: [scuff(70, 1.15, 0.02, 0.8, { type: 'lowshelf', frequency: 300, gain: -18 })],
+  /** The highpass takes the thump's rumble under 150 Hz, which the sweep covers. */
+  land: [sweep(140, 180, 60, 0.3), scuff(140, 0.25, 0.01, 0.9, { type: 'highpass', frequency: 150, Q: 0.5 })],
   jump: [sweep(160, 260, 660, 0.32, 0.25)],
   stomp: [sweep(180, 420, 90, 0.3, 0.4)],
   hurt: [sweep(300, 400, 120, 0.34, 0.5)],
