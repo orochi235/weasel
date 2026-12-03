@@ -121,8 +121,11 @@ function itemEnds<TData, TPose>(
   const id = ctx.ids[i];
   const target = poseFn ? poseFn(ctx.data[i], i) : undefined;
   const seed = seeds.get(id);
-  if (!seed) return { from: ctx.scene.get(id)!.pose, to: target };
-  return { from: seed.from, to: target ?? seed.joined };
+  const here = ctx.scene.get(id)!.pose;
+  if (!seed) return { from: here, to: target };
+  // An older transition still moving the node through this one's delay has moved it off the
+  // seed: start from where it stands, as d3 reads a start value when the item starts.
+  return { from: here, to: target ?? seed.joined };
 }
 
 /** Item `i`'s tweens: its pose, when it has somewhere to go, and every custom tween; `lost`
