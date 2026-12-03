@@ -7,7 +7,7 @@ function makeAdapter() {
   const inserts: Obj[] = [];
   const removes: string[] = [];
   return {
-    getNode: (): Obj | undefined => undefined,
+    getNode: (id: string): Obj | undefined => inserts.find((o) => o.id === id),
     getChildren: (): string[] => [],
     insertNode: (o: Obj) => inserts.push(o),
     removeNode: (id: string) => removes.push(id),
@@ -27,7 +27,9 @@ describe('createInsertOp', () => {
   it('inverts to a remove', () => {
     const obj: Obj = { id: 'a', value: 1 };
     const adapter = makeAdapter();
-    createInsertOp<Obj>({ node: obj }).invert().apply(adapter as any);
+    const op = createInsertOp<Obj>({ node: obj });
+    op.apply(adapter as any);
+    op.invert().apply(adapter as any);
     expect(adapter.removes).toEqual(['a']);
   });
 });

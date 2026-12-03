@@ -96,14 +96,17 @@ function captureCascade<TNode extends { id: string }>(
 }
 
 /** Op: remove `node` and everything the adapter cascades with it; inverts to a
- *  re-insert of the whole set at its captured slots. */
+ *  re-insert of the whole set at its captured slots. A node the adapter no
+ *  longer holds, as when an earlier op's cascade took it, is a no-op. */
 export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TNode>): Op {
   const { label } = args;
   let node = args.node;
   let slot: SiblingSlot = args.slot ?? slotFromIndex(args.index);
   const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded };
   let captured: PlacedNode<TNode>[] = args.cascaded ?? [];
-  return {
+  // An op applied over a node already gone removed nothing, so undo puts back nothing.
+  let removedNothing = args.cascaded?.length === 0;
+  const self: Op = {
     name: 'delete',
     args: argsForSerial,
     label,
@@ -111,6 +114,8 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
       const a = adapter as DeleteAdapter<TNode>;
       captured = captureCascade(a, node.id);
       argsForSerial.cascaded = captured;
+      removedNothing = captured.length === 0;
+      if (removedNothing) return 'noop';
       // Undo puts back what was removed, not the copy the op was built from.
       const live = captured.find((e) => e.node.id === node.id)?.node;
       if (live) {
@@ -127,6 +132,7 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
       a.removeNode(node.id);
     },
     invert() {
+      if (removedNothing) return { label, apply: () => 'noop', invert: () => self };
       // The root's own placement keeps the anchor-bearing slot; the rest have
       // only an ordinal, which is all `getChildren` can observe of them.
       return createInsertOp<TNode>({
@@ -135,6 +141,7 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
       });
     },
   };
+  return self;
 }
 
 registerKitOpFactory<DeleteArgs<{ id: string }>>('delete', (args) => createDeleteOp(args));

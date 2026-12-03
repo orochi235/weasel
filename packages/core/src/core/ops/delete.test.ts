@@ -148,15 +148,24 @@ describe('createDeleteOp', () => {
     expect(flat.getChildren('g')).toEqual(['c1']);
   });
 
-  it('captures nothing for a node the adapter does not hold', () => {
+  it('removes nothing, and undoes to nothing, for a node the adapter does not hold', () => {
     const adapter = makeAdapter();
     const insertNode = vi.spyOn(adapter, 'insertNode');
-    const node = leaf('a', 1);
-    const op = createDeleteOp<Obj>({ node, index: 0 });
-    op.apply(adapter as never);
+    const op = createDeleteOp<Obj>({ node: leaf('a', 1), index: 0 });
+    expect(op.apply(adapter as never)).toBe('noop');
+    expect(adapter.removes).toEqual([]);
     expect((op.args as { cascaded?: unknown }).cascaded).toEqual([]);
     op.invert().apply(adapter as never);
-    expect(insertNode.mock.calls).toEqual([[node, 0]]);
+    expect(insertNode).not.toHaveBeenCalled();
+  });
+
+  it('removes nothing for a node an earlier delete in the batch took with it', () => {
+    const adapter = makeAdapter([leaf('a', 1), leaf('d', 2, 'a')]);
+    const d = adapter.getNode('d')!;
+    createDeleteOp<Obj>({ node: adapter.getNode('a')!, index: 0 }).apply(adapter as never);
+    const later = createDeleteOp<Obj>({ node: d });
+    adapter.removeNode = () => { throw new Error('no node "d"'); };
+    expect(later.apply(adapter as never)).toBe('noop');
   });
 });
 
