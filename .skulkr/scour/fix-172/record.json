@@ -1,0 +1,202 @@
+{
+ "run": 172,
+ "area": "ui.components.Menu",
+ "commit": "56b18d3f69df34f0504107a7d27c7e874bf19798",
+ "on": "main",
+ "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T21:18:50.342Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "56b18d3f69df34f0504107a7d27c7e874bf19798",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx",
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuColorValue.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuRow.tsx",
+      "packages/ui/src/components/Menu/MenuColorValue.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuRow.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/Menu.module.css"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuValue.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useContextMenu.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 4ed326b7a9 (guided)",
+     "sha": "4ed326b7a9"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 78dc960906 (guided)",
+     "sha": "78dc960906"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 3f02a5c1f5 (guided)",
+     "sha": "3f02a5c1f5"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 450fddb244 (guided)",
+     "sha": "450fddb244"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 09eb0842da (guided)",
+     "sha": "09eb0842da"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 873c8561ec (guided)",
+     "sha": "873c8561ec"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 26b7dfc9bf (guided)",
+     "sha": "26b7dfc9bf"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2901744170 (guided)",
+     "sha": "2901744170"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 0ed9a81d90 (guided)",
+     "sha": "0ed9a81d90"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed bdce99bf1a (guided)",
+     "sha": "bdce99bf1a"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 10,
+   "branch": "scour172-ui.components.Menu-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 19.695666666666668,
+   "guided": true
+  }
+ ]
+}

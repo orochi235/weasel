@@ -1,0 +1,421 @@
+{
+ "area": "ui.components.Menu",
+ "commit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+ "files": [
+  "packages/ui/src/components/Menu/AccessLabel.tsx",
+  "packages/ui/src/components/Menu/ContextMenuHost.stories.module.css",
+  "packages/ui/src/components/Menu/ContextMenuHost.stories.tsx",
+  "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+  "packages/ui/src/components/Menu/Menu.module.css",
+  "packages/ui/src/components/Menu/MenuColorValue.tsx",
+  "packages/ui/src/components/Menu/MenuPanel.tsx",
+  "packages/ui/src/components/Menu/MenuRow.tsx",
+  "packages/ui/src/components/Menu/MenuValue.tsx",
+  "packages/ui/src/components/Menu/index.ts",
+  "packages/ui/src/components/Menu/menuParts.ts",
+  "packages/ui/src/components/Menu/menuUnder.ts",
+  "packages/ui/src/components/Menu/useContextMenu.ts",
+  "packages/ui/src/components/Menu/useDismiss.ts",
+  "packages/ui/src/components/Menu/useMenuPortal.tsx",
+  "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9977083999999999,
+   "minutes": 2.112216666666667,
+   "at": "2026-12-03T17:36:48.639Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.223326,
+   "minutes": 2.752366666666667,
+   "at": "2026-12-03T17:39:34.161Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.2500948,
+   "minutes": 3.991366666666667,
+   "at": "2026-12-03T17:43:34.051Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6889921999999999,
+   "minutes": 2.1523333333333334,
+   "at": "2026-12-03T17:45:43.623Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8293823999999999,
+   "minutes": 2.633683333333333,
+   "at": "2026-12-03T17:48:21.934Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7872584,
+   "minutes": 2.57935,
+   "at": "2026-12-03T17:50:56.993Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.111422,
+   "minutes": 3.554066666666667,
+   "at": "2026-12-03T17:54:30.538Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A host redraw of the open menu rebuilds its controller, dropping highlight, open submenu and typeahead, and flushing field drafts mid-edit",
+   "where": "packages/ui/src/components/Menu/ContextMenuHost.tsx:73 (OpenPanels, controller layout effect)",
+   "severity": "medium",
+   "scenario": "a context menu is open and a `MenuDef` with its id is defined or released (a component calling `useMenus` mounts/unmounts, or passes a new array). `menuHost.changed` (packages/routing/src/menus/menuHost.ts:103) sets `store.open = { ...open, entries }` with the same `seq`, so `<OpenPanels key={open.seq}>` stays mounted but its effect depends on `open` and runs again: `drafts.emit()` commits whatever is half-typed in a number/text row (the field keeps showing the draft and commits again later), the old controller is disposed, and a new one starts with `stack = [null]` (or the first row): a keyboard user loses their place, an open submenu closes, typeahead resets. A redraw should carry the controller's state over (or at most reset what no longer exists), not restart the menu.",
+   "fix": [
+    "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "design",
+   "cause": "controller keyed on the `open` object identity rather than `seq`",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A color row's open picker is tracked by row index, so after entries change it reattaches to a different row",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:32 (MenuPanel, `picking` state)",
+   "severity": "low",
+   "scenario": "a picker is open on color row 3; the panel's entries change while it stays mounted (the root panel is keyed `'root'`, and a host redraw as in the finding above keeps it), e.g. a row is inserted above. `picking === 3` now matches whatever row is at index 3: the picker jumps to another color row and edits that property, or vanishes if row 3 is no longer a color row, and comes back if a color row lands at 3 later. It should follow the entry's `key`.",
+   "size": "function",
+   "cause": "state keyed by index instead of entry key",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Menu parts are registered by entry key in one map shared across every panel, so two pickers with the same key unregister each other",
+   "where": "packages/ui/src/components/Menu/MenuColorValue.tsx:31 (MenuColorValue, Popover ref → `register(e.key, el)`)",
+   "severity": "low",
+   "scenario": "`picking` is per panel, so a picker opened in the root panel stays open while the user opens a submenu and opens a picker there. Entry keys are only unique within one level; if both rows share a key (e.g. `fill` in the root and in an \"Arrange\" submenu), the second picker's registration replaces the first in `Panels`' `parts` map, and when either closes its `register(key, null)` deletes the entry for both. A press inside the still-open picker then counts as outside (`isInside` in ContextMenuHost.tsx:107) and dismisses the whole menu. The part key should include the row id (level and index).",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuColorValue.tsx"
+   ],
+   "size": "line",
+   "cause": "part key not scoped to its panel",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An open submenu is never re-placed when its parent panel scrolls or moves",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:140 (usePlacement)",
+   "severity": "low",
+   "scenario": "a root menu long enough to hit `max-height: 100vh` scrolls (wheel inside the panel is \"inside\", so it does not dismiss) while a submenu is open, or the parent panel re-places itself after a row's value widens it. The submenu was placed once from `parentRow()` at mount and re-placed only by `watchResize` on its own element, so it stays where the row used to be, detached from it; the controller's `setPanel` rect for the parent is also stale, so `headingIntoChild`'s diagonal grace aims at the wrong place. It should follow the row it hangs from (re-place on the parent panel's scroll and on the parent's placement).",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuPanel.tsx",
+    "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+   ],
+   "size": "function",
+   "cause": "placement triggered only by own resize",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "With takeFocus false, the focus-already-inside-menu check counts only a panel element, not a field or picker inside it",
+   "where": "packages/ui/src/components/Menu/ContextMenuHost.tsx:115 (Panels, focusable)",
+   "severity": "low",
+   "scenario": "a silently opened menu (`useMenuTrigger().show(..., true)`) where the reader has moved focus into a number/text row's field or a color picker: `document.activeElement.id` is the field's (`…-field`) or the picker's, not `${idBase}-panel-N`, so `focusable` is false and a submenu opened from there never takes focus, contrary to the documented \"takes focus only once focus is already inside the menu\". `useMenuTrigger`'s own `inMenuOf` answers the same question correctly (walking `closest('[role=\"menu\"]')` and `MENU_PART_OF`), so the two places decide \"focus is in the menu\" differently.",
+   "size": "line",
+   "cause": "id-prefix test instead of containment",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A color row's picker stays open after the highlight moves off its row and overlaps a submenu opened beside it",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:33 (MenuPanel, `picking` state); packages/ui/src/components/Menu/MenuColorValue.tsx:31 (Popover `isNonModal`)",
+   "severity": "medium",
+   "scenario": "Press a color row: `activate` sets `picking`, and a non-modal popover opens at `placement=\"end top\"`, which is the panel's right edge. Then hover a submenu row lower down, or press a `keepOpen` item. The submenu opens on the same right edge, and the picker is still open over it. The only ways to close the picker are Escape inside it or closing the whole menu. A non-modal React Aria popover ignores outside presses, pressing the row again just calls `setPicking(i)` with the value it already holds, and nothing clears `picking` when `highlight` moves to another row. Expected: the picker closes once the menu moves on (the highlight changes, a submenu opens, or the row is pressed again).",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "picking state not tied to highlight",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Pointer events inside the portaled color picker bubble to the row's handlers, re-highlighting the row and closing other submenus",
+   "where": "packages/ui/src/components/Menu/MenuRow.tsx:72 (MenuRow `onPointerMove`/`onClick`, `common`)",
+   "severity": "low",
+   "scenario": "React events bubble along the component tree, not the DOM, so pointer events inside the picker popover that `MenuColorValue` portals out of the row still reach the row's `onPointerMove` and `onClick`. With the picker open, hover another row so a submenu opens (see the finding above). Then move the pointer over the picker: each move calls `c.hover(level, i, point)` for the color row, with a point outside the panel. That moves the highlight back to the color row, closes the submenu, and overwrites the controller's `lastPoint`, which its aim-toward-submenu check reads. A click in the picker's field also calls `c.press(level, i)` and `activate(i)`. Expected: interacting with the picker does not drive the menu's hover or press state.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuRow.tsx",
+    "packages/ui/src/components/Menu/MenuColorValue.tsx"
+   ],
+   "size": "line",
+   "cause": "portal events bubble through React tree to row handlers",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A row's pointer release runs the row for any mouse button, though it is documented as primary-button only",
+   "where": "packages/ui/src/components/Menu/MenuRow.tsx:73 (MenuRow, onPointerUp)",
+   "severity": "low",
+   "scenario": "a menu opened with `releaseRuns` true (a bar's menu opened on press). The user presses the middle or right button to open it, drags onto a row and releases. `onPointerUp` calls `onRelease` with no check of `ev.button`, so `MenuPanel` runs `c.press(level, i)`. On an unmodified link row that calls `window.location.assign` and leaves the page, where a middle button means \"new tab\" or nothing. The `onRelease` doc says \"A primary-button release over the row\".",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuRow.tsx"
+   ],
+   "size": "line",
+   "cause": "missing `ev.button === 0` guard",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A submenu opened by hover takes focus away from a field being edited in the parent panel",
+   "where": "packages/ui/src/components/Menu/ContextMenuHost.tsx:138 (Panels, `focus` prop) / MenuPanel.tsx:47",
+   "severity": "low",
+   "scenario": "the user is typing into a number or text row's field in the root panel and moves the pointer across a submenu row. After the open delay, `stack` grows. `focus` moves to the deepest panel and its layout effect calls `.focus()`. The field blurs mid-edit: a text row commits a half-typed value on blur, and typing continues into the submenu as typeahead. Only a submenu the user opened by keyboard, or one opened while focus is on a panel, should take focus.",
+   "size": "function",
+   "cause": "focus target chosen from stack depth alone, ignoring focus inside a field",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+    "packages/ui/src/components/Menu/MenuPanel.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Typeahead drops characters typed with AltGr",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:68 (onKeyDown)",
+   "severity": "low",
+   "scenario": "on Windows, AltGr reports `ctrlKey && altKey`. Many European layouts need it for letters: Polish ą ę ł ś ż, among others. `if (e.ctrlKey || e.metaKey || e.altKey) return;` treats each such keystroke as a command, so typeahead and access letters never reach a label beginning with one of those letters. It should exclude `e.getModifierState('AltGraph')`.",
+   "size": "line",
+   "cause": "AltGr not told apart from Ctrl+Alt",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "In Safari, a context menu opened from the keyboard is treated as a pointer menu",
+   "where": "packages/ui/src/components/Menu/useContextMenu.ts:24 (fromKeyboard)",
+   "severity": "low",
+   "scenario": "WebKit fires `contextmenu` as a plain MouseEvent, with no `pointerType` and no `mozInputSource`. A menu raised by the keyboard there is classed as `'pointer'`, so its first row is not highlighted, and arrow keys start from nothing, unlike in Chromium and Firefox. It could fall back to `detail === 0` or zero `screenX` and `screenY`.",
+   "size": "line",
+   "cause": "browser-specific detection with no WebKit branch",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The panel's CSS max-height of 100vh does not match the innerHeight bounds that placement uses",
+   "where": "packages/ui/src/components/Menu/Menu.module.css:9 (.panel)",
+   "severity": "low",
+   "scenario": "placement clamps to `window.innerHeight`, but on mobile `100vh` is the large viewport (the height with the address bar hidden). A long menu grows taller than the visible area, so its last rows sit off-screen and cannot be scrolled into view within the panel. Inside a magnified containing block, `100vh` in block px is also scaled past the viewport. It should use `100dvh` (or a max-height derived from the placement bounds).",
+   "size": "line",
+   "cause": "vh unit vs innerHeight bounds",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A number row's uncommitted draft survives a commit that lands on the starting value, and is written back when the menu closes",
+   "where": "packages/ui/src/components/Menu/MenuValue.tsx:31 (MenuNumberValue)",
+   "severity": "medium",
+   "scenario": "Value is 10. The user types \"12\" (`onInput(12)`, `typed = 12`), edits back to \"10\", and presses Enter or blurs. `commitTyped` in `NumberField/useUnitTyping.ts:150-151` sees `next === typing.from`, so it calls `onInput(10)` rather than `onChange`, and `typed.current` stays 10. Arrow-stepping inside the field when the value is pinned at `max` does the same thing (`useUnitTyping.ts:93-94`: `onInput(next)` with no `onChange` when nothing changed). The value then changes another way while the menu stays open, for example a step key with the panel focused (controller `step` effect → `numbers.spin`). When the menu closes, the `useMenuDraft` flush calls `c.setNumber(e, 10)` and reverts that change. Even with no later change, it writes the unchanged value a second time. The draft should be dropped whenever the field settles; MenuNumberValue clears it only on `onChange` and `onCancel`.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuValue.tsx"
+   ],
+   "size": "function",
+   "cause": "draft cleared only on onChange/onCancel, but a no-op settle ends in onInput",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The panel's onContextMenu handler catches right-clicks in the color picker through the portal, so the picker can't show the browser's context menu",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:85 (MenuPanel, onContextMenu)",
+   "severity": "low",
+   "scenario": "open a menu with an editable color row, press it so `MenuColorValue` opens its `Popover` with the `ColorField`, and right-click the hex input to paste. The popover sits outside the panel in the DOM, but React bubbles synthetic events along the component tree, so the `contextmenu` reaches the panel's `onContextMenu`, which calls `preventDefault()`. No native menu appears, so right-click paste and copy don't work in the picker's text field. Only the panel's own rows should be suppressed (for example, check `e.currentTarget.contains(e.target)` the way `onKeyDown` already does for Enter).",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "React portal bubbling not filtered by DOM containment",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 1004
+}
