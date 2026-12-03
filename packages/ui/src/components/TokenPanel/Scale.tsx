@@ -293,7 +293,7 @@ function ScaleStep({
   const split = splitUnit(token.value);
   if (!split) return null;
   return (
-    <div className={s.step} title={tipOf(token)} data-overridden={token.overridden ? '' : undefined}>
+    <div className={s.step} role="group" aria-label={token.name} title={tipOf(token)} data-overridden={token.overridden ? '' : undefined}>
       <span className={s.stepLabel}>{label}</span>
       <span className={s.stepEdit}>
         <NumberField

@@ -22,7 +22,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import { effectiveGlobals, GLOBALS_KEY } from '../globals';
 import { StoryGlobalsContext } from '../StoryGlobalsContext';
-import { useTrialFrame } from '../trialFrames';
+import { useTrialFrame, varsReported } from '../trialFrames';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
 import { scalesFor, unsavedScales } from './themeScales';
@@ -88,15 +88,28 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
     setFilter((was) => (name.toLowerCase().includes(was.trim().toLowerCase()) ? was : ''));
     setFolds((prev) => (prev[category] ? { ...prev, [category]: false } : prev));
   }, [setFolds, setTab, setFilter]);
-  useRevealToken(listRef, byTab, show, frame.vars.length > 0);
+  const { showUnused, setShowUnused } = story;
+  const unhide = useCallback(
+    (name: string) => {
+      if (showUnused || !frame.vars.some((v) => v.name === name)) return false;
+      setShowUnused(true);
+      return true;
+    },
+    [showUnused, setShowUnused, frame.vars],
+  );
+  useRevealToken(listRef, byTab, show, varsReported(frame), unhide);
 
   const query = filter.trim().toLowerCase();
-  const shown = tokens
-    .map((token) => {
-      const override = getOwn(overrides, token.name);
-      return override === undefined ? token : { ...token, value: override, overridden: true };
-    })
-    .filter((token) => !query || token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query));
+  const shown = useMemo(
+    () =>
+      tokens
+        .map((token) => {
+          const override = getOwn(overrides, token.name);
+          return override === undefined ? token : { ...token, value: override, overridden: true };
+        })
+        .filter((token) => !query || token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query)),
+    [tokens, overrides, query],
+  );
 
   const scales = useMemo(
     () => (tab === 'theme' ? scalesFor(new Map(shown.map((t) => [t.name, t.value])), overrides, edited) : undefined),

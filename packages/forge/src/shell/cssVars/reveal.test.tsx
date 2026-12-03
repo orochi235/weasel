@@ -84,6 +84,17 @@ describe('revealVar', () => {
     await waitFor(() => expect(vars().getByRole('group', { name: '--wzl-bg' })).toHaveAttribute('data-revealed'));
   });
 
+  it('shows a var the story reports but does not use, turning on its unused vars', async () => {
+    const { frame } = await openTrial();
+    frame.send({ type: 'vars', vars: [{ name: '--idle', value: '4px', overridden: false, used: false }] });
+    await flush();
+    fireEvent.click(await screen.findByRole('button', { name: 'CSS Vars panel' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'CSS Vars' })).toBeInTheDocument());
+    act(() => revealVar('--idle'));
+    await waitFor(() => expect(vars().getByRole('group', { name: '--idle' })).toHaveAttribute('data-revealed'));
+    expect(vars().getByRole('checkbox', { name: 'Show variables the story doesn’t use' })).toBeChecked();
+  });
+
   it('drops a reveal of a token the open panel lists nowhere, so no later mount reopens it', async () => {
     const { frame } = await openTrial();
     frame.send({ type: 'vars', vars: [{ name: '--gap', value: '4px', overridden: false, used: true }] });
@@ -91,6 +102,31 @@ describe('revealVar', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'CSS Vars panel' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'CSS Vars' })).toBeInTheDocument());
     act(() => revealVar('--wzl-listed-nowhere'));
+    const late = vi.fn();
+    subscribeReveal(late)();
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it('drops a reveal of a token listed nowhere once the frame has reported no variables', async () => {
+    const { frame } = await openTrial();
+    frame.send({ type: 'vars', vars: [] });
+    await flush();
+    fireEvent.click(await screen.findByRole('button', { name: 'CSS Vars panel' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'CSS Vars' })).toBeInTheDocument());
+    act(() => revealVar('--empty-report'));
+    const late = vi.fn();
+    subscribeReveal(late)();
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it('marks a step a scale draws as a number, and spends the reveal', async () => {
+    const { frame } = await openTrial();
+    const step = (name: string, value: string) => ({ name, value, overridden: false, used: true });
+    frame.send({ type: 'vars', vars: [step('--gap-0', '0px'), step('--gap-1', '4px'), step('--gap-2', '8px')] });
+    await flush();
+    act(() => revealVar('--gap-1'));
+    await waitFor(() => expect(vars().getByRole('group', { name: '--gap-1' })).toHaveAttribute('data-revealed'));
+    expect(vars().getByRole('textbox', { name: '--gap-1 value' })).toBeInTheDocument();
     const late = vi.fn();
     subscribeReveal(late)();
     expect(late).not.toHaveBeenCalled();

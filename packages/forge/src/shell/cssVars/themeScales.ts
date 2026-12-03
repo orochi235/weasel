@@ -40,10 +40,18 @@ const SCALE_SOURCES: readonly ScaleSource[] = Object.entries(THEME_SOURCES[THEME
   return [{ name, group, steps, tokens, rule }];
 });
 
-/** Each of the tokens of `group`'s scale and the value `next` gives it, or `undefined` when the theme has no such scale. */
+/**
+ * Each of the tokens of `group`'s scale and the value `next` gives it, or `undefined` when the theme has no such scale
+ * or `next` does not fit it.
+ */
 export function scaleValuesFor(group: string, next: TokenScale): [string, string][] | undefined {
   const source = SCALE_SOURCES.find((sc) => sc.group === group);
-  return source && scaleValues(source, next);
+  return source && fits(source, next) ? scaleValues(source, next) : undefined;
+}
+
+/** Whether `edit` can generate `source`'s steps: an edit persisted before the theme's steps changed may not. */
+function fits(source: ScaleSource, edit: TokenScale | undefined): edit is TokenScale {
+  return edit !== undefined && (edit.rule.kind !== 'factors' || edit.rule.factors.length === source.steps.length);
 }
 
 /** Each of a scale's tokens and the value `next` gives it. */
@@ -89,7 +97,7 @@ export function scalesFor(
     const amounts = source.tokens.map((name) => Number.parseFloat(values.get(name) ?? ''));
     if (amounts.some(Number.isNaN)) continue;
     const own = source.tokens.some((name) => getOwn(overrides, name) !== undefined) ? getOwn(edited, source.group) : undefined;
-    setOwn(out, source.group, own ?? standingScale(source, amounts));
+    setOwn(out, source.group, fits(source, own) ? own : standingScale(source, amounts));
   }
   return out;
 }
@@ -110,14 +118,15 @@ export function liveScales(
 /**
  * The edited scales a save writes, each with the steps that still hold what its edit generated. A step edited by hand
  * after its scale is left to be pinned over the scale. A scale with a step reset to the theme's value is not saved,
- * since the step would then show the edit's value where the trial showed the theme's.
+ * since the step would then show the edit's value where the trial showed the theme's; nor is one no step of which
+ * holds what it generated, whose base and seeds would change tokens the trial never showed changed.
  */
 export function unsavedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): UnsavedScale[] {
   return SCALE_SOURCES.flatMap((source): UnsavedScale[] => {
     const edit = getOwn(edited, source.group);
-    if (!edit || !source.tokens.every((name) => getOwn(overrides, name) !== undefined)) return [];
+    if (!fits(source, edit) || !source.tokens.every((name) => getOwn(overrides, name) !== undefined)) return [];
     const { name, group } = source;
     const tokens = scaleValues(source, edit).filter(([token, value]) => getOwn(overrides, token) === value).map(([token]) => token);
-    return [{ name, group, tokens, edit: { base: edit.base, rule: edit.rule } }];
+    return tokens.length === 0 ? [] : [{ name, group, tokens, edit: { base: edit.base, rule: edit.rule } }];
   });
 }
