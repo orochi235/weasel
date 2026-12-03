@@ -2,9 +2,9 @@ import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
 import type { Animator, EasingFn } from '@weasel-js/animator';
 import { transitionCancelKey } from './cancelKey';
 import { createTransitionHandle, type StageSettings } from './transitionHandle';
-import { createTransitionProgress } from './transitionProgress';
+import { createTransitionProgress, type TransitionProgress } from './transitionProgress';
 import { createStageRemoval } from './transitionRemoval';
-import { createItemRuns } from './transitionRuns';
+import { createItemRuns, type ItemRuns } from './transitionRuns';
 import { customTweenJob, holdJob, poseTweenJob, type TweenJob } from './transitionTweens';
 import type { D3Transition } from './types';
 
@@ -196,6 +196,43 @@ function orDrop<T>(i: number, drop: (i: number) => void, fn: () => T): T | null 
   }
 }
 
+/** How one transition runs item `i`: its delay, then its tweens, unless it was dropped or its node lost on the way. */
+function createItemRunner<TData, TPose>(
+  ctx: TransitionCtx<TData, TPose>,
+  settings: StageSettings<TData, TPose>,
+  progress: TransitionProgress,
+  runs: ItemRuns,
+  root: () => Stage,
+  seeds: () => ReadonlyMap<NodeId, Seed<TPose>>,
+): { runItem(i: number): void } {
+  /** The scene can lose a node mid-tween (an undo, any outside `remove`), or
+   *  swap in another under the same id. Stop the item through the whole chain,
+   *  so neither a tween nor a pending `.remove()` touches the id again. */
+  const lost = (i: number): boolean => {
+    if (presentIn(ctx, i)) return false;
+    root().cancelItem(i);
+    return true;
+  };
+  const interrupt = (i: number): void => root().cancelItem(i, true);
+  const finishItem = (i: number): void => progress.finish(i, () => runs.untrack(i));
+  const runItem = (i: number): void => {
+    // Dropped already: interrupted on its node while it waited its turn on a microtask.
+    if (progress.canceled || progress.done(i) || lost(i)) return;
+    const delayMs = orDrop(i, interrupt, () => itemDelay(settings.delay, ctx.data[i], i));
+    if (delayMs === null) return;
+    // Read when the delay ends, as d3 does: where the node stands then, and `start` only then.
+    // With nothing to tween it still starts on its node, interrupting the transition of its name there.
+    const prepare = (): readonly TweenJob[] | null => {
+      if (lost(i)) return null;
+      const jobs = orDrop(i, interrupt, () => itemJobs(ctx, settings, i, itemEnds(ctx, i, settings.pose, seeds()), () => lost(i)));
+      if (jobs) progress.start();
+      return jobs;
+    };
+    runs.launch(i, prepare, delayMs, () => progress.canceled || progress.done(i), () => finishItem(i));
+  };
+  return { runItem };
+}
+
 /** Each transition's creation order, which decides which of two on a node interrupts the other. */
 let nextOrder = 0;
 
@@ -204,7 +241,7 @@ function makeStage<TData, TPose>(
   parent: Stage | null,
   inherited: { duration: number; easing: EasingFn | undefined },
 ): { handle: D3Transition<TData, TPose>; stage: Stage } {
-  const { scene, ids, data, priorPoses, name } = ctx;
+  const { scene, ids, priorPoses, name } = ctx;
   const settings: StageSettings<TData, TPose> = {
     duration: inherited.duration, easing: inherited.easing, delay: null, pose: null, tweens: [], remove: false,
   };
@@ -218,35 +255,8 @@ function makeStage<TData, TPose>(
   const stops = ids.map((_, i) => (): void => stage.cancelItem(i, true));
   const runs = createItemRuns(ctx.animator, keys, stops, nextOrder++);
 
-  const finishItem = (i: number): void => progress.finish(i, () => runs.untrack(i));
-
   const present = (i: number): boolean => presentIn(ctx, i);
-
-  /** The scene can lose a node mid-tween (an undo, any outside `remove`), or
-   *  swap in another under the same id. Stop the item through the whole chain,
-   *  so neither a tween nor a pending `.remove()` touches the id again. */
-  const lost = (i: number): boolean => {
-    if (present(i)) return false;
-    stage.root.cancelItem(i);
-    return true;
-  };
-
-  const interrupt = (i: number): void => stage.root.cancelItem(i, true);
-  const runItem = (i: number): void => {
-    // Dropped already: interrupted on its node while it waited its turn on a microtask.
-    if (progress.canceled || progress.done(i) || lost(i)) return;
-    const delayMs = orDrop(i, interrupt, () => itemDelay(settings.delay, data[i], i));
-    if (delayMs === null) return;
-    // Read when the delay ends, as d3 does: where the node stands then, and `start` only then.
-    // With nothing to tween it still starts on its node, interrupting the transition of its name there.
-    const prepare = (): readonly TweenJob[] | null => {
-      if (lost(i)) return null;
-      const jobs = orDrop(i, interrupt, () => itemJobs(ctx, settings, i, itemEnds(ctx, i, settings.pose, seeds), () => lost(i)));
-      if (jobs) progress.start();
-      return jobs;
-    };
-    runs.launch(i, prepare, delayMs, () => progress.canceled || progress.done(i), () => finishItem(i));
-  };
+  const { runItem } = createItemRunner(ctx, settings, progress, runs, () => stage.root, () => seeds);
 
   const removal = createStageRemoval(scene, ids, {
     cancelItem: (i) => stage.root.cancelItem(i),
