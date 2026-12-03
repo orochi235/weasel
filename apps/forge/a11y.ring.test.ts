@@ -74,9 +74,10 @@ describe('unringed at its cap', () => {
 });
 
 describe('finishing', () => {
-  const animation = (playState: AnimationPlayState, timeline: AnimationTimeline | null = document.timeline) =>
+  const animation = (playState: AnimationPlayState, timeline: AnimationTimeline | null = document.timeline, playbackRate = 1) =>
     ({
       playState,
+      playbackRate,
       timeline,
       effect: { getComputedTiming: () => ({ endTime: 100 }) },
       finished: new Promise(() => {}),
@@ -90,6 +91,10 @@ describe('finishing', () => {
 
   it('does not wait on an animation that is paused, idle or on a timeline other than the document', async () => {
     expect(await settles([animation('paused'), animation('idle'), animation('running', {} as AnimationTimeline)])).toBe(true);
+  });
+
+  it('does not wait on a running one whose playback rate is zero', async () => {
+    expect(await settles([animation('running', document.timeline, 0)])).toBe(true);
   });
 
   it('waits on a running one', async () => {

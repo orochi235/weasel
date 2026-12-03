@@ -8,13 +8,13 @@ export interface Browser {
 }
 
 /**
- * Waits out each of `animations` that will finish on its own: running, finite, and on the document's clock. A paused
- * or idle one, or one driven by scrolling, would never settle the wait.
+ * Waits out each of `animations` that will finish on its own: running at a nonzero rate, finite, and on the document's
+ * clock. A paused, idle or stopped one, or one driven by scrolling, would never settle the wait.
  */
 export const finishing = (animations: readonly Animation[]) =>
   Promise.all(
     animations
-      .filter((a) => a.playState === 'running' && a.timeline === document.timeline)
+      .filter((a) => a.playState === 'running' && a.playbackRate !== 0 && a.timeline === document.timeline)
       .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
       .map((a) => a.finished.catch(() => {})),
   );
