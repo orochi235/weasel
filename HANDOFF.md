@@ -56,10 +56,6 @@ Traps:
     pinned, animator's peer `^1.8.1` (`a380c1bed1`); the alpo link is gone. It carries `solveSpring` (a spring solved
     with no mix) and `landsIn` on a rotation. Root and animator typecheck pass on the fleet on 1.8.1. The branch has
     had no test run since `solveSpring`: the 52 handoff tests passed locally, one file at a time.
-  - **blits-rapier 0.7.12 did not reach npm** although its release run printed `+ @msb235/blits-rapier@0.7.12`; the
-    run was rerun (`gh run view 47012680521 -R orochi235/blits`). Check
-    `curl -s https://registry.npmjs.org/@msb235%2fblits-rapier` for 0.7.12 before anything else; if it is still
-    missing, find why rather than retag (never skip a version).
   - Mike chose (2026-12-02, "ok" to the recommendation) to answer the compositor spring's slow start with blits'
     `solveSpring` rather than reuse a mix or accept the cost. Locally a start fell from about 55 µs to 5 µs (main
     about 5 locally, 22 on teitou); the teitou rerun is still owed. The rotation target was about 8× plain locally
