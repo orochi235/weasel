@@ -77,8 +77,12 @@ function captureCascade<TNode extends { id: string }>(
     walk(rootId);
   }
 
+  // Parent edges come from the tree reads, which every adapter has; a node's
+  // own `parent` field is not required of it.
+  const takenKids = new Set<string>();
+  for (const id of taken.keys()) for (const kid of a.getChildren(id)) if (taken.has(kid)) takenKids.add(kid);
   const detachRoots = [...taken.values()]
-    .filter((n) => { const p = parentOf(n); return p === null || !taken.has(p); })
+    .filter((n) => !takenKids.has(n.id))
     .map((n) => ({ node: n, index: indexIn(a, parentOf(n), n.id) }))
     .sort((l, r) => l.index - r.index);
 
