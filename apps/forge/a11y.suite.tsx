@@ -3,7 +3,7 @@ import '@weasel-js/forge/frame.css';
 import { loadStories, runAxe, runStory } from '@weasel-js/forge/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STORY_MODULES as modules, storyKey, titleOf } from './a11y.files';
-import { JUDGED, KNOWN, UNSWEPT } from './a11y.known';
+import { excused, JUDGED, KNOWN, UNSWEPT } from './a11y.known';
 import { type Browser, finishing, unringed } from './a11y.ring';
 import { shardOf } from './a11y.shards';
 import setup from './forge.frame';
@@ -60,7 +60,7 @@ const judgeFile = (path: string) => {
           expect(host.closest('[data-wzl-mode]')?.getAttribute('data-wzl-mode')).toBe(mode);
           const report = await runAxe(host, { page: false, off });
           for (const v of report.violations) {
-            if (Object.hasOwn(known, v.id)) {
+            if (excused(known, v.id, story.exportName)) {
               seen.add(v.id);
               continue;
             }
@@ -69,7 +69,7 @@ const judgeFile = (path: string) => {
           // Not an axe rule: every stop Tab reaches draws a ring. Checked in one mode, to halve the tabbing.
           if (mode !== 'light') return;
           const bare = await unringed(host, browser);
-          if (bare.length > 0 && Object.hasOwn(known, FOCUS_RING)) seen.add(FOCUS_RING);
+          if (bare.length > 0 && excused(known, FOCUS_RING, story.exportName)) seen.add(FOCUS_RING);
           else for (const el of bare) found.push(`${story.name}: ${FOCUS_RING} ${el}`);
         },
       });

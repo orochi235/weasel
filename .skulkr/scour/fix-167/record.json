@@ -1,0 +1,127 @@
+{
+ "run": 167,
+ "area": "apps.forge",
+ "commit": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 16,
+ "started": "2026-12-03T14:54:41.750Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/forge/a11y.ring.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/forge/a11y.ring.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/forge/a11y.ring.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/forge/a11y.ring.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/forge/a11y.suite.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/forge/e2e/smoke.mjs"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/forge/themes.ts",
+      "apps/forge/forge.shell.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Wait on a playbackRate-zero animation hangs the story (scour): fixed 72fc20b220",
+     "sha": "72fc20b220"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Unfocused styles read once before tabbing go stale for later stops (scour): fixed 518f60bc7a",
+     "sha": "518f60bc7a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] Ring sweep skips animations on pseudo-elements (scour): fixed 518f60bc7a",
+     "sha": "518f60bc7a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `start.focus()` scrolls the stop away between the two pictures (scour): fixed 518f60bc7a",
+     "sha": "518f60bc7a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] An axe exception hides the same violation in every story of its file (scour): fixed 2f0b19d783. A KNOWN entry can now be `{ why, stories }`, which limits it to the named stories. Field's unnamed Slider thumbs are now excused in WithOutput only, and Lab's shared trial name in TwoTrials only. Calibration and SidebarPanes stay file-wide, because I can't confirm from source which of their stories scroll. If a scope is wrong, the browser sweep fails on it rather than hiding it.",
+     "sha": "2f0b19d783"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] The e2e scripts run for real on `--help` or an unknown flag (scour): fixed 973182a4e0",
+     "sha": "973182a4e0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] The density list is declared twice (scour): fixed 2641fd6f67",
+     "sha": "2641fd6f67"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour167-apps.forge-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 224,
+     "total": 224
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.5733115999999998,
+   "minutes": 31.903733333333335
+  }
+ ]
+}

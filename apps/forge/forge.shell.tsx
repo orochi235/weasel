@@ -4,7 +4,7 @@ import { FORGE_LAB, LABS } from '@shared/labs';
 import { DEVTOOLS_GLOBALS } from './devtools';
 import { FONT_GLOBALS, fontTheme, loadWebFonts } from './fonts';
 import { LIBRARIES } from './libraries';
-import { chromeTheme, THEME_GLOBAL } from './themes';
+import { chromeTheme, DENSITY_GLOBAL, THEME_GLOBAL } from './themes';
 
 if (typeof document !== 'undefined') {
   loadWebFonts(document);
@@ -31,16 +31,7 @@ export default defineShellConfig({
         { value: 'dark', label: 'Dark' },
       ],
     },
-    density: {
-      label: 'Density',
-      section: 'Appearance',
-      default: 'comfortable',
-      options: [
-        { value: 'compact', label: 'Compact' },
-        { value: 'comfortable', label: 'Comfortable' },
-        { value: 'roomy', label: 'Roomy' },
-      ],
-    },
+    density: DENSITY_GLOBAL,
     ...FONT_GLOBALS,
     ...DEVTOOLS_GLOBALS,
   },
