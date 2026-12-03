@@ -118,4 +118,17 @@ describe('revealVar', () => {
     subscribeReveal(late)();
     expect(late).not.toHaveBeenCalled();
   });
+
+  it('marks a step a scale draws as a number, and spends the reveal', async () => {
+    const { frame } = await openTrial();
+    const step = (name: string, value: string) => ({ name, value, overridden: false, used: true });
+    frame.send({ type: 'vars', vars: [step('--gap-0', '0px'), step('--gap-1', '4px'), step('--gap-2', '8px')] });
+    await flush();
+    act(() => revealVar('--gap-1'));
+    await waitFor(() => expect(vars().getByRole('group', { name: '--gap-1' })).toHaveAttribute('data-revealed'));
+    expect(vars().getByRole('textbox', { name: '--gap-1 value' })).toBeInTheDocument();
+    const late = vi.fn();
+    subscribeReveal(late)();
+    expect(late).not.toHaveBeenCalled();
+  });
 });

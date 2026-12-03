@@ -32,9 +32,9 @@ const MARK = 'data-revealed';
 
 /**
  * Answers reveals for a CSS vars panel: brings the token into view through `show`, then marks its row — or its
- * swatch or slider thumb, which carry its name the same way — in `list` and scrolls to it. A token neither tab
- * lists is first offered to `unhide`, which returns true when it will list it; otherwise it is dropped once the
- * story's frame has reported its variables, and shown when they arrive if it is among them.
+ * swatch, slider thumb or scale step, which carry its name the same way — in `list` and scrolls to it. A token
+ * neither tab lists is first offered to `unhide`, which returns true when it will list it; otherwise it is dropped
+ * once the story's frame has reported its variables, and shown when they arrive if it is among them.
  */
 export function useRevealToken(
   list: RefObject<HTMLElement | null>,
