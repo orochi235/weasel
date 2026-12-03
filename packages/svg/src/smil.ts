@@ -15,8 +15,13 @@ interface Interval { begin: number; end: number; pass: number }
 
 type Warn = (message: string) => void;
 
-/** Named once, for the track that moves it and every warning about it. */
-const nameOf = (el: Element): string => (el.id ? `#${el.id}` : `<${el.tagName}>`);
+/** Named once, for the track that moves it and every warning about it: its id, or with none, what it moves. */
+function nameOf(el: Element): string {
+  if (el.id) return `#${el.id}`;
+  const what = el.tagName === 'animateTransform' ? `type="${el.getAttribute('type') ?? 'translate'}"` : `attributeName="${el.getAttribute('attributeName') ?? ''}"`;
+  const on = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? (el.parentElement?.id ? `#${el.parentElement.id}` : null);
+  return el.tagName === 'animateMotion' ? `<animateMotion>${on ? ` on ${on}` : ''}` : `<${el.tagName} ${what}>${on ? ` on ${on}` : ''}`;
+}
 
 /** The interval of each animation element, resolved through the others' begins and ends. */
 function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | null {

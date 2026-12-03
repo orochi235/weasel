@@ -196,7 +196,8 @@ describe('SMIL as a clip', () => {
     );
     expect(tracks).toHaveLength(0);
     expect(warnings).toEqual(expect.arrayContaining([
-      expect.stringContaining('"click"'), expect.stringContaining('cannot read'), expect.stringContaining('moves along a path'),
+      expect.stringContaining('"click"'), expect.stringContaining('<animate attributeName="x"> on #r animates from or to a value it cannot read'),
+      '<animateMotion> on #r moves along a path, which the import does not carry yet',
     ]));
   });
 });
