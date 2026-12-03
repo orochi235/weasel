@@ -105,4 +105,13 @@ describe('SectionJump', () => {
     await mutate();
     expect(lit()).toBe('Color');
   });
+
+  it('scrolls back to the start of the lit section when it is picked again', () => {
+    const { list, scrollBy } = mount({ at: { color: 0, motion: 100 } });
+    scrollBy(120);
+    expect(lit()).toBe('Motion');
+    fireEvent.click(screen.getByRole('radio', { name: 'Motion' }));
+    expect(list().scrollTop).toBe(100);
+    expect(lit()).toBe('Motion');
+  });
 });

@@ -119,7 +119,7 @@ export function SectionJump() {
 
   return (
     <div ref={ref} className="fg-css-vars__jump">
-      <SegmentedBar aria-label="Jump to section" variant="flat" size="sm" items={items} value={current} onChange={jump} />
+      <SegmentedBar aria-label="Jump to section" variant="flat" size="sm" items={items} value={current} allowDeselect onChange={(next) => jump(next ?? current)} />
     </div>
   );
 }
