@@ -13,12 +13,12 @@ const slotIn = (b: ContainerBounds, d: { pose: RectPose }): RectPose => ({ x: b.
 const layout = {
   snap: { pickTarget: (targets: unknown[]) => targets[0] ?? null },
   childPoses: () => new Map(),
-  getDropTargets: (c: { bounds: ContainerBounds }, _k: unknown, d: { pose: RectPose }) => {
+  getDropTargets: (c: { bounds: ContainerBounds }, _k: unknown, { members: [d] }: { members: readonly { pose: RectPose }[] }) => {
     const pose = slotIn(c.bounds, d);
     return [{ pose, origin: { x: pose.x, y: pose.y } }];
   },
   reflowPoses: () => new Map(),
-  commitDrop: (_c: unknown, _k: unknown, d: { id: string; originPose: RectPose }, target: { pose: RectPose }) =>
+  commitDrop: (_c: unknown, _k: unknown, { members: [d] }: { members: readonly { id: string; originPose: RectPose }[] }, target: { pose: RectPose }) =>
     [ops.setPose<RectPose>({ id: d.id, from: d.originPose, to: target.pose, label: 'Drop' })],
 } as unknown as LayoutStrategy<unknown>;
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutChild, RectPose } from '@weasel-js/core';
 import { quadtree } from './quadtree';
+import { dropOf } from './testing/drops';
 
 type P = RectPose;
 
@@ -9,7 +10,8 @@ const rect = (id: string, x: number, y: number, size: number): LayoutChild<P> =>
   id,
   pose: { x, y, width: size, height: size },
 });
-const dragOf = (id: string, pose: P) => ({ id, originPose: pose, pose, sourceContainerId: null });
+const member = (id: string, pose: P) => ({ id, originPose: pose, pose, sourceContainerId: null });
+const dragOf = (id: string, pose: P) => dropOf(member(id, pose));
 
 describe('quadtree', () => {
   const layout = quadtree<P>({ maxDepth: 3 });
@@ -47,11 +49,25 @@ describe('quadtree', () => {
   });
 
   it('does not count the dragged child against the cells it could take', () => {
-    const children = [rect('a', 0, 0, 80)];
-    const targets = layout.getDropTargets(container, children, {
-      id: 'a', originPose: children[0]!.pose, pose: children[0]!.pose, sourceContainerId: 'C',
-    });
+    const a = rect('a', 0, 0, 80).pose;
+    const targets = layout.getDropTargets(container, [], dropOf({ id: 'a', originPose: a, pose: a, sourceContainerId: 'C' }));
     expect(targets).toHaveLength(4);
+  });
+
+  it('lands each member of a drop in a cell of its own, and refuses a drop with too few', () => {
+    const children = [rect('big', 0, 0, 80), rect('small', 82.5, 2.5, 15)];
+    // Both probe the lower-left quadrant: the lead takes it, the other the nearest free one.
+    const drop = dropOf(member('z', { x: 5, y: 85, width: 70, height: 70 }), member('y', { x: 10, y: 85, width: 70, height: 70 }));
+    const targets = layout.getDropTargets(container, children, drop);
+    const target = layout.snap.pickTarget(targets, drop.members[0]!.probe)!;
+    const landed = layout.reflowPoses(container, children, drop, target);
+    expect([landed.get('z'), landed.get('y')]).toEqual([
+      { x: 5, y: 85, width: 70, height: 70 },
+      { x: 85, y: 85, width: 70, height: 70 },
+    ]);
+    expect(layout.commitDrop(container, children, drop, target)).toHaveLength(2);
+    const three = dropOf(...['x', 'y', 'z'].map((id) => member(id, { x: 5, y: 85, width: 70, height: 70 })));
+    expect(layout.getDropTargets(container, children, three)).toEqual([]);
   });
 
   it('places an arrival in the free cell nearest where it was put, and refuses one with no room', () => {

@@ -1,9 +1,11 @@
 import type { NodeId } from '@weasel-js/core';
 import { poseDescriptorForNode, toPlane, type PlaneMap, composeWorldPose, sceneViewPoseAdapter } from '@weasel-js/core/engine';
-import type { LayoutDragged } from '@weasel-js/core/engine';
+import type { LayoutDragged, LayoutDrop } from '@weasel-js/core/engine';
+import type { StrategyView } from '@weasel-js/core';
 import { carryPose, invertPlane, planeOf } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import type { MoveSession } from '../session';
+import { draggedInView, viewContainsPoint } from './view';
 
 export interface DraggedChild {
   id: NodeId;
@@ -76,4 +78,25 @@ export function selectionCenter(session: MoveSession, dragged: readonly DraggedC
     maxY = Math.max(maxY, b.y + b.height);
   }
   return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+}
+
+/** `dragged` as one drop into the container `view` and `m` describe: each member in the strategy's space, probed
+ *  at its own center moved by `probeOffset`, so the group keeps its shape and a lone child is probed at the
+ *  pointer. */
+export function dropIn(
+  session: MoveSession,
+  view: StrategyView<unknown>,
+  m: PlaneMap | null,
+  dragged: readonly DraggedChild[],
+  probeOffset: { x: number; y: number },
+): LayoutDrop<unknown> {
+  const { scene, projection: d } = session;
+  return {
+    members: dragged.map((c) => {
+      const dc = carryDragged(session, c, m);
+      const probe = { x: c.center.x + probeOffset.x, y: c.center.y + probeOffset.y };
+      const g = poseDescriptorForNode(d, scene.get(c.id)!);
+      return { ...draggedInView(view, dc.arg), probe: viewContainsPoint(view, g, dc.arg.pose, m ? toPlane(m, probe) : probe) };
+    }),
+  };
 }

@@ -31,6 +31,116 @@
    "minutes": 0.13471666666666668,
    "at": "2026-11-25T21:15:25.598Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9369192,
+   "minutes": 1.5797333333333332,
+   "at": "2026-11-29T01:49:23.486Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6468365999999999,
+   "minutes": 1.8353666666666666,
+   "at": "2026-11-29T01:51:13.789Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.4188948,
+   "minutes": 1.0220666666666667,
+   "at": "2026-11-29T01:52:15.299Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9936820000000001,
+   "minutes": 2.7335,
+   "at": "2026-11-29T01:54:59.611Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.1078376,
+   "minutes": 2.1016,
+   "at": "2026-11-29T01:57:06.156Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.5364136,
+   "minutes": 1.49445,
+   "at": "2026-11-29T01:58:36.327Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.4776072,
+   "minutes": 1.2246833333333333,
+   "at": "2026-11-29T01:59:50.179Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.6760172,
+   "minutes": 1.47495,
+   "at": "2026-11-29T02:01:18.990Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.43143200000000004,
+   "minutes": 1.1409333333333334,
+   "at": "2026-11-29T02:02:27.802Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.6025216,
+   "minutes": 1.64245,
+   "at": "2026-11-29T02:04:06.612Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -41,13 +151,40 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     7,
+     8,
+     9,
+     10,
+     11
     ]
-   }
+   },
+   "scenario": "requests are in flight when the page sends `{ type: 'error', requestId: null }` (e.g. session.ts's refusal of a message whose requestId it cannot read, or a protocol mismatch). The client moves to `status: 'error'` but only `replaced()` and `close()` call `rejectAll`; this path does not. The page will not answer those requests, so their promises never settle, and a `followTrace`/`followHistory` cursor or a `coalesced` `useRootQuery` stays `busy` behind them for good (later reads chain behind `last`, which never resolves). New requests reject at once, so the stuck ones are the only ones that never report. It should `rejectAll(pending, new Error(m.message))` as `replaced()` does.",
+   "cause": "error path skips rejectAll",
+   "fix": [
+    "packages/devtools/src/client.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -63,6 +200,289 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "close() called from the error state keeps the stale error message in the resulting closed state",
+   "where": "packages/devtools/src/client.ts:183 (createDevtoolsClient → close)",
+   "severity": "low",
+   "scenario": "the client is replaced by another panel (`status: 'error'`, `error: 'another devtools panel connected…'`), then the panel unmounts or calls `close()`. The state becomes `{ status: 'closed', error: 'another devtools panel…' }`, because `close` patches status/kitVersion/roots but not `error`. A subscriber that reads `state().error` without checking status reports an error for a connection that closed cleanly. `open()` clears it, so it lasts only until a reconnect. `close` should also set `error: null`.",
+   "fix": [
+    "packages/devtools/src/client.ts"
+   ],
+   "size": "line",
+   "cause": "close patch omits error",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    7,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "stubWebGL overwrites HTMLCanvasElement.prototype.getContext and never restores it, leaking the stub into later tests",
+   "where": "packages/devtools/src/testing/mountCanvas.tsx:16 (stubWebGL)",
+   "severity": "low",
+   "scenario": "a test file calls `stubWebGL()`. The function assigns a `vi.fn` straight onto the prototype rather than using `vi.spyOn`, so `vi.restoreAllMocks()` cannot undo it, and nothing is returned to undo it with. Every later test in that worker sees a canvas whose `getContext('2d')` returns null and whose `webgl2` context is one recorder that all tests share. Each call also stacks a new recorder and replaces the last one. It should use `vi.spyOn(proto, 'getContext')` or return a restore function.",
+   "fix": [
+    "packages/devtools/src/testing/mountCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "direct prototype assignment, no teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    8,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A page message with no `session` is accepted as this client's own, so a session-less panel replacing it goes unnoticed and requests hang",
+   "where": "packages/devtools/src/client.ts:103 (createDevtoolsClient → receive)",
+   "severity": "low",
+   "scenario": "two panels on the window channel; ours is connected with a session tag. Another panel posts a `yo` without `session` (allowed by the protocol: \"A `yo` or `bye` without one is any panel's\"). `serveWindow` closes our page session and opens one for it, whose `sup` is untagged. Our client passes the `m.session !== undefined` test, treats that `sup` as its own (stays `connected`, never calls `replaced()`), and every request it sends afterwards is answered to nobody it hears — requests hang with no error. Replacement is detected only when the newcomer's `sup` carries a different tag.",
+   "fix": [
+    "packages/devtools/src/client.ts"
+   ],
+   "size": "function",
+   "cause": "untagged messages accepted unconditionally after a tagged yo",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "`DevtoolsPanel` given a transport created during render reconnects on every render, looping",
+   "where": "packages/devtools/src/hooks.ts:10 (useDevtoolsClient)",
+   "severity": "low",
+   "scenario": "`<DevtoolsPanel transport={createInPagePanelTransport()} />` (nothing in `DevtoolsPanelProps.transport`'s doc asks for a stable value). Each render makes a new transport → new client (`useMemo([transport])`) → effect closes the old and opens the new → `sup` changes state → re-render → new transport again. The panel never settles and each pass closes the previous page session. Either document that `transport` must be stable or hold the first transport per mount.",
+   "fix": [
+    "packages/devtools/src/DevtoolsPanel.tsx",
+    "packages/devtools/src/hooks.ts"
+   ],
+   "size": "line",
+   "cause": "client identity keyed on an unstable prop",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "`.tabPanel { padding: 0 }` has the same specificity as ui's `Tabs` `.panel` padding, so it wins only because of stylesheet order",
+   "where": "packages/devtools/src/DevtoolsPanel.module.css:72 (.tabPanel)",
+   "severity": "low",
+   "scenario": "`TabPanel` renders `class=\"<ui .panel> <devtools .tabPanel>\"`. ui's `.panel { padding: var(--wzl-space-6) 0 }` (packages/ui/src/components/Tabs/Tabs.module.css:112) and devtools' `.tabPanel { padding: 0 }` are both one class. The override holds only while devtools' sheet comes after ui's. A consumer bundle that loads `@weasel-js/devtools`'s CSS before ui's Tabs chunk (CSS code-split, or ui's sheet first loaded by a lazy route) gets the ui padding back, and each view's panes lose 2 × space-6 of height inside a panel that is supposed to fill its box exactly. This is the tie `docs/traps/css-theme.md` warns about; the panel's other overrides (`.tabs`, `.tabList`) don't collide on any property, so only this one is exposed.",
+   "fix": [
+    "packages/devtools/src/DevtoolsPanel.module.css",
+    "packages/ui/src/components/Tabs/Tabs.module.css"
+   ],
+   "size": "line",
+   "cause": "override at equal specificity, source-order dependent",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "close() does nothing after a yo whose send threw, so the client never reaches the closed state",
+   "where": "packages/devtools/src/client.ts:182 (close)",
+   "severity": "low",
+   "scenario": "`open()` with a transport whose `send` throws → the catch sets `off = null` and status `error`. A caller then calls `close()` (e.g. `useDevtoolsClient`'s effect cleanup on unmount, or a caller following the `DevtoolsClientState` doc, \"until the client is closed and opened again\") → `if (!off) return` exits early, so status stays `error`, and `request` keeps rejecting with the transport's message instead of \"the devtools connection is closed\". Separately, a `close()` after a page error (`requestId: null`) sets `status: 'closed'` but leaves `error` holding the old message, because the patch omits `error: null`. The result is a closed state that still reports an error. A closed client should read `{ status: 'closed', error: null }` whichever way it got there.",
+   "fix": [
+    "packages/devtools/src/client.ts"
+   ],
+   "size": "function",
+   "cause": "close gated on `off` instead of on state; close patch omits `error`",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11
+   ],
+   "sources": {
+    "claude": [
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "useDevtoolsClient gives no server snapshot, so rendering DevtoolsPanel on the server throws",
+   "where": "packages/devtools/src/hooks.ts:15 (useDevtoolsClient)",
+   "severity": "low",
+   "scenario": "a page that server-renders (or prerenders) a component holding `<DevtoolsPanel>` → `useSyncExternalStore(client.subscribe, client.state)` has no third `getServerSnapshot` argument, so React throws \"Missing getServerSnapshot\" during the server render. It should render the initial `closed` state, e.g. by passing `client.state` as the third argument too.",
+   "size": "line",
+   "cause": "missing getServerSnapshot",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "claude": [
+     6,
+     9
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/hooks.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "useRootQuery keeps the previous answer when deps change and pairs it with the new read's error",
+   "where": "packages/devtools/src/hooks.ts:44 (useRootQuery)",
+   "severity": "low",
+   "scenario": "a view passes a node id in `deps`. When that id changes, the effect re-runs, but `data` and `error` are not reset. Until the new read answers, the view shows the old node's detail as if it were the new one's. If the new read rejects, `data` still holds the old node's detail next to the new error. The panel keys views by `rootId`, which covers root changes, but `deps` changes are not covered.",
+   "fix": [
+    "packages/devtools/src/hooks.ts"
+   ],
+   "size": "function",
+   "cause": "no reset of data/error on dependency change",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "claude": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "coalesced stays locked for good if run throws synchronously, so later reads never run",
+   "where": "packages/devtools/src/views/coalesced.ts:15 (coalesced)",
+   "severity": "low",
+   "scenario": "a view's `read` throws before it returns a promise (for example, it builds a request body from data that is not there yet). `busy` was already set to true, `run().then` never runs, and `done` is never called. Every later `ask()` only sets `again`, so the query never reads again, and the throw escapes from inside the effect or the change listener. Expected: treat a sync throw as a rejection (for example `Promise.resolve().then(run)`, or try/catch that calls `done`).",
+   "fix": [
+    "packages/devtools/src/views/coalesced.ts"
+   ],
+   "size": "line",
+   "cause": "sync throw skips the busy reset",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "createInPagePanelTransport(null) leaves its client stuck at 'connecting'",
+   "where": "packages/devtools/src/inPageTransport.ts:20 (createInPagePanelTransport → send)",
+   "severity": "low",
+   "scenario": "`installDevtoolsHook()` returns null (or a caller passes `null`). A `yo` isn't connected to any page, `panel.send` delivers it to nobody, and the client says \"Connecting…\" forever with no error. The send should throw (the client turns a throwing `yo` into `status: 'error'`) or the transport should report that no hook is present.",
+   "size": "line",
+   "cause": "a missing hook is silently ignored on `yo`",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A connection-level error keeps the client's roots, while replaced() clears them, so the two connection-over paths leave different state",
+   "where": "packages/devtools/src/client.ts:132 (receive, case 'error') vs client.ts:96 (replaced)",
+   "severity": "low",
+   "scenario": "after a requestId-null error, `state.roots` still lists the canvases, so `DevtoolsPanel` keeps the picker enabled and every tab mounted, each view showing a rejection message, while the bar shows the error; after a replacement the same \"connection is over\" state shows \"Not connected.\" with no roots. `kitVersion` is likewise kept on one path and nulled on the other. One decision answered two ways.",
+   "fix": [
+    "packages/devtools/src/client.ts"
+   ],
+   "size": "line",
+   "cause": "two terminal-error paths set different state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
   }
- ]
+ ],
+ "lines": 911,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "4e942ad906f17bd924849e04310282b5e00717a9"
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "4e942ad906f17bd924849e04310282b5e00717a9",
+   "to": "4e942ad906f17bd924849e04310282b5e00717a9"
+  }
+ ],
+ "reviewAt": "4e942ad906f17bd924849e04310282b5e00717a9"
 }

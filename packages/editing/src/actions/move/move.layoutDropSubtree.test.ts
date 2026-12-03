@@ -25,7 +25,7 @@ describe('moveAction — layout drop of a container', () => {
       childPoses: () => new Map(),
       getDropTargets: () => [{ pose: slot, origin: { x: slot.x, y: slot.y } }],
       reflowPoses: () => new Map(),
-      commitDrop: (_c: unknown, _k: unknown, dragged: { id: string; originPose: P }, target: { pose: P }) =>
+      commitDrop: (_c: unknown, _k: unknown, { members: [dragged] }: { members: readonly { id: string; originPose: P }[] }, target: { pose: P }) =>
         [ops.setPose<P>({ id: dragged.id, from: dragged.originPose, to: target.pose, label: 'Drop' })],
     } as unknown as LayoutStrategy<unknown>;
 

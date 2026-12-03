@@ -24,7 +24,7 @@ describe('moveAction — a layout container inside the dragged subtree', () => {
       childPoses: () => new Map(),
       getDropTargets,
       reflowPoses: () => new Map(),
-      commitDrop: (_c: unknown, _k: unknown, dragged: { id: string; originPose: P }, target: { pose: P }) =>
+      commitDrop: (_c: unknown, _k: unknown, { members: [dragged] }: { members: readonly { id: string; originPose: P }[] }, target: { pose: P }) =>
         [ops.setPose<P>({ id: dragged.id, from: dragged.originPose, to: target.pose, label: 'Drop' })],
     } as unknown as LayoutStrategy<unknown>;
 

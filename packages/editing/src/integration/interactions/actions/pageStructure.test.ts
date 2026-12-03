@@ -48,7 +48,7 @@ describe('scene actions in a paged scene', () => {
       scene, pc: scene.composition, projection: RECT_POSE_DESCRIPTOR, view: undefined, verdict: () => true,
       layout: { getLayout: (id: string) => scene.get(asNodeId(id))?.layout ?? null }, layoutDropTarget: () => 'innermost',
     };
-    expect(pickContainer(session as never, [], { x: 20, y: 20 })).toBeNull();
+    expect(pickContainer(session as never, [], { x: 20, y: 20 }, { x: 0, y: 0 })).toBeNull();
   });
 
   it('group and ungroup with a page or the run forced into the selection change nothing', () => {

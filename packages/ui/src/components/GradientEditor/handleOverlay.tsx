@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { useHandleDrag } from '@weasel-js/routing/react';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
@@ -23,19 +23,39 @@ export interface OverlayPoint {
  *  write that ends it. */
 export type EditPhase = 'input' | 'commit';
 
-/** What an overlay's points report about an edit's bounds: one starting, one ending without a commit, and one
- *  canceled. */
+/** One point's gesture within an overlay's edit, from {@link EditSession.begin}. */
+export interface PointEdit {
+  readonly group: EditGroup;
+}
+
+/** The edit that gestures overlapping in time share: the value before the first began, whether any of them previewed,
+ *  the gestures still under way, and the value the last one to finish left. */
+interface EditGroup {
+  from: unknown;
+  sent: boolean;
+  members: Set<PointEdit>;
+  left: { value: unknown } | null;
+}
+
+/** What an overlay's points report about their gestures: one starting, one ending without a commit, and one canceled.
+ *  Gestures that overlap, such as two fingers on two points, are one edit, so a cancel by either puts back the value
+ *  from before both. */
 export interface EditSession {
-  begin: () => void;
-  /** A press released without a commit: an edit that previewed anything is put back and canceled. */
-  end: () => void;
-  /** An edit that sent anything to `onInput` sends it the value it began from, then cancels. */
-  cancel: () => void;
+  begin: () => PointEdit;
+  /** A press released without a commit: the last gesture of an edit that previewed anything puts it back and
+   *  cancels, unless another gesture of the edit committed. */
+  end: (edit: PointEdit) => void;
+  /** An edit that sent anything to `onInput` sends it the value it began from, then cancels; every gesture in it
+   *  is over. */
+  cancel: (edit: PointEdit) => void;
+  /** Runs `act`, whose emits belong to `edit`: those of a gesture whose edit was canceled are dropped. */
+  within: (edit: PointEdit, act: () => void) => void;
   /** Whether a drag on any of the overlay's points is under way. */
   active: () => boolean;
 }
 
-const NO_SESSION: EditSession = { begin: () => {}, end: () => {}, cancel: () => {}, active: () => false };
+const NO_EDIT: PointEdit = { group: { from: undefined, sent: false, members: new Set(), left: null } };
+const NO_SESSION: EditSession = { begin: () => NO_EDIT, end: () => {}, cancel: () => {}, within: (_, act) => act(), active: () => false };
 const SessionContext = createContext<EditSession>(NO_SESSION);
 /** The overlay's hold, which every point it draws answers to. */
 const HoldContext = createContext<ControlHold | null>(null);
@@ -53,34 +73,69 @@ export function useOverlayEdit<V>(value: V, cb: EditCallbacks<V>): {
 } {
   const { shown, onInput, onChange, onCancel } = useEditDraft(value, cb);
   const valueRef = useLatest(value);
-  const edit = useRef<{ from: V; sent: boolean } | null>(null);
-  const close = (): { from: V; sent: boolean } | null => {
-    const open = edit.current;
-    edit.current = null;
-    return open;
-  };
-  const cancel = (open: { from: V; sent: boolean } | null): void => {
-    if (open?.sent) onInput(open.from);
+  const open = useRef<EditGroup | null>(null);
+  // The gesture whose emits are being run, set by `within`.
+  const acting = useRef<PointEdit | null>(null);
+  const live = (edit: PointEdit): boolean => edit.group === open.current;
+  const restore = (group: EditGroup): void => {
+    if (group.sent) onInput(group.from as V);
     onCancel();
   };
+  /** Ends `group`, the last of its gestures over: what one of them committed is the edit's result. */
+  const finish = (group: EditGroup, next: { value: unknown } | null): void => {
+    open.current = null;
+    if (next && !deepEqual(next.value, group.from)) onChange(next.value as V);
+    else if (group.sent) restore(group);
+  };
   const emit = (next: V, phase: EditPhase): void => {
+    const edit = acting.current;
+    if (!edit) {
+      if (phase === 'input') onInput(next);
+      else if (!deepEqual(next, valueRef.current)) onChange(next);
+      return;
+    }
+    if (!live(edit)) return;
+    const group = edit.group;
     if (phase === 'input') {
-      if (edit.current) edit.current.sent = true;
+      group.sent = true;
       onInput(next);
       return;
     }
-    const open = close();
-    if (!deepEqual(next, open ? open.from : valueRef.current)) onChange(next);
-    else if (open?.sent) cancel(open);
+    group.members.delete(edit);
+    group.left = { value: next };
+    if (group.members.size > 0) {
+      // Another gesture of the edit is under way: this one's result is a preview until the last one ends.
+      group.sent = true;
+      onInput(next);
+    } else finish(group, group.left);
   };
   const session: EditSession = {
-    begin: () => { edit.current = { from: valueRef.current, sent: false }; },
-    end: () => {
-      const open = close();
-      if (open?.sent) cancel(open);
+    begin: () => {
+      open.current ??= { from: valueRef.current, sent: false, members: new Set(), left: null };
+      const edit: PointEdit = { group: open.current };
+      open.current.members.add(edit);
+      return edit;
     },
-    cancel: () => cancel(close()),
-    active: () => edit.current !== null,
+    end: (edit) => {
+      if (!live(edit)) return;
+      edit.group.members.delete(edit);
+      if (edit.group.members.size === 0) finish(edit.group, edit.group.left);
+    },
+    cancel: (edit) => {
+      if (!live(edit)) return;
+      open.current = null;
+      restore(edit.group);
+    },
+    within: (edit, act) => {
+      const was = acting.current;
+      acting.current = edit;
+      try {
+        act();
+      } finally {
+        acting.current = was;
+      }
+    },
+    active: () => open.current !== null,
   };
   return { shown, emit, session };
 }
@@ -146,26 +201,46 @@ export function DragPoint({
   onDrag: (p: OverlayPoint, phase: EditPhase) => void;
 }): ReactElement {
   const hold = useContext(HoldContext);
-  const live = useContext(SessionContext);
-  // A held point sends no edit, so it has no edit to begin or cancel either.
-  const session = hold?.refuses ? NO_SESSION : live;
+  const session = useContext(SessionContext);
   const onDrag = hold ? hold.gate(onPointDrag) : onPointDrag;
+  // The edit this point's drag opened, kept from its press: a held point opens none, and a hold arriving mid-drag
+  // cancels it.
+  const pressed = useRef<PointEdit | null>(null);
+  const refuses = hold?.refuses ?? false;
+  useEffect(() => {
+    if (!refuses || !pressed.current) return;
+    session.cancel(pressed.current);
+    pressed.current = null;
+  }, [refuses, session]);
+  const step = (p: OverlayPoint, phase: EditPhase): void => {
+    const edit = pressed.current;
+    if (!edit) return;
+    if (phase === 'commit') pressed.current = null;
+    session.within(edit, () => onDrag(p, phase));
+  };
   // Where on the handle the press landed, so the point keeps that offset from the pointer.
   const grab = useRef<OverlayPoint>({ x: 0, y: 0 });
   const held = (p: OverlayPoint): OverlayPoint => ({ x: p.x - grab.current.x, y: p.y - grab.current.y });
   const drag = useHandleDrag<SVGCircleElement>({
     onStart: (p) => {
-      session.begin();
+      // A held point sends no edit, so it has no edit to begin or cancel either.
+      pressed.current = refuses ? null : session.begin();
       grab.current = { x: p.x - at.x, y: p.y - at.y };
     },
     onMove: (p) => {
-      onDrag(held(p), 'input');
+      step(held(p), 'input');
     },
     onEnd: ({ point, moved }) => {
-      if (moved) onDrag(held(point), 'commit');
-      else session.end();
+      if (moved) step(held(point), 'commit');
+      else if (pressed.current) {
+        session.end(pressed.current);
+        pressed.current = null;
+      }
     },
-    onCancel: () => session.cancel(),
+    onCancel: () => {
+      if (pressed.current) session.cancel(pressed.current);
+      pressed.current = null;
+    },
     escape: true,
   });
   const onPointerDown = (e: ReactPointerEvent<SVGCircleElement>): void => {
@@ -179,14 +254,14 @@ export function DragPoint({
     e.preventDefault();
     // A step mid-drag, on this point or another, would commit, and take the drag's start with it, under the
     // pointer's own edit.
-    if (session.active()) return;
+    if (session.active() || refuses) return;
     const along = (move.dx - move.dy) * KEY_STEP;
     const next = axis
       ? { x: at.x + axis.x * along, y: at.y + axis.y * along }
       : { x: at.x + move.dx * KEY_STEP, y: at.y + move.dy * KEY_STEP };
-    session.begin();
-    onDrag(next, 'input');
-    onDrag(next, 'commit');
+    pressed.current = session.begin();
+    step(next, 'input');
+    step(next, 'commit');
   };
   return (
     <circle

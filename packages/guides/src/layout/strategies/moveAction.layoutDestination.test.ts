@@ -52,7 +52,7 @@ describe('moveAction layout reflow', () => {
     const seen: string[] = [];
     const picky = {
       ...tileGrid<P>({ cols: 2, rows: 1 }),
-      acceptsDrop: (container: { id: string }, dragged: { id: string }) => {
+      acceptsDrop: (container: { id: string }, { members: [dragged] }: { members: readonly { id: string }[] }) => {
         seen.push(`${container.id}:${dragged.id}`);
         return false;
       },

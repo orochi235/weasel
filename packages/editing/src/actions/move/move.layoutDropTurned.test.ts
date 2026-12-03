@@ -25,9 +25,9 @@ function rows(seen: { bounds: ContainerBounds[]; children: RectPose[] }) {
       seen.children.push(...children.map((k) => k.pose));
       return [{ pose: slot(c.bounds), origin: { x: c.bounds.x, y: c.bounds.y } }];
     },
-    reflowPoses: (_c: unknown, children: LayoutChild<RectPose>[], d: { id: string }) =>
+    reflowPoses: (_c: unknown, children: LayoutChild<RectPose>[], { members: [d] }: { members: readonly { id: string }[] }) =>
       new Map(children.filter((k) => k.id !== d.id).map((k) => [k.id, down(k.pose)])),
-    commitDrop: (_c: unknown, children: LayoutChild<RectPose>[], d: { id: string; originPose: RectPose }, target: { pose: RectPose }) => [
+    commitDrop: (_c: unknown, children: LayoutChild<RectPose>[], { members: [d] }: { members: readonly { id: string; originPose: RectPose }[] }, target: { pose: RectPose }) => [
       ...children.filter((k) => k.id !== d.id).map((k) =>
         ops.setPose<RectPose>({ id: k.id, from: k.pose, to: down(k.pose), label: 'Shift' })),
       ops.setPose<RectPose>({ id: d.id, from: d.originPose, to: target.pose, label: 'Drop' }),

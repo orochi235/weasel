@@ -116,7 +116,11 @@ function renderForKind(
           label="Gradient radius"
           axis={unit(center, edge)}
           onDrag={(p, phase) => {
-            emit({ ...value, radius: Math.max(floor, distance(toLocal(p), value.center)) }, phase);
+            // The handle sits on the circle's +x side: a point past the center on the other side is a radius under
+            // the floor, not the distance to it.
+            const local = toLocal(p);
+            const radius = local.x > value.center.x ? distance(local, value.center) : 0;
+            emit({ ...value, radius: Math.max(floor, radius) }, phase);
           }}
         />
       </>

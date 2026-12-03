@@ -25,7 +25,7 @@ const bin = {
   childPoses: () => new Map(),
   getDropTargets: () => [{ pose: slot, origin: { x: slot.x, y: slot.y } }],
   reflowPoses: () => new Map(),
-  commitDrop: (_c: unknown, _k: unknown, dragged: { id: string; originPose: RectPose }, target: { pose: RectPose }) =>
+  commitDrop: (_c: unknown, _k: unknown, { members: [dragged] }: { members: readonly { id: string; originPose: RectPose }[] }, target: { pose: RectPose }) =>
     [ops.setPose<RectPose>({ id: dragged.id, from: dragged.originPose, to: target.pose, label: 'Drop' })],
 } as unknown as LayoutStrategy<unknown>;
 

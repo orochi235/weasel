@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dropOf } from './strategies/testing/drops';
 import type { DropTarget } from '@weasel-js/core';
 import { nearestWithin } from './snaps';
 import { gridSlots } from './strategies/arrangements';
@@ -27,14 +28,14 @@ describe('drop-target pickers, shrunk from the property tests', () => {
     // It offered one at (NaN, NaN): the corner plus 0 × Infinity.
     const layout = snapPoint<{ x: number; y: number; width: number; height: number }>({ pattern: 'grid', gridSpacing: Infinity });
     const pose = { x: 0, y: 0, width: 1, height: 1 };
-    expect(layout.getDropTargets({ id: 'C', bounds: { x: 0, y: 0, width: 0.125, height: 0.125 } }, [], { id: 'z', originPose: pose, pose, sourceContainerId: null })).toEqual([]);
+    expect(layout.getDropTargets({ id: 'C', bounds: { x: 0, y: 0, width: 0.125, height: 0.125 } }, [], dropOf({ id: 'z', originPose: pose, pose, sourceContainerId: null }))).toEqual([]);
   });
 
   it('snapPoint offers no grid point past its container where a spacing is too fine to count the cells', () => {
     // At 1e-300 in a box 105 tall, the points nearest the bottom edge rounded to past it.
     const layout = snapPoint<{ x: number; y: number; width: number; height: number }>({ pattern: 'grid', gridSpacing: 1e-300 });
     const pose = { x: 0, y: 0, width: 1, height: 1 };
-    const got = layout.getDropTargets({ id: 'C', bounds: { x: 0, y: -105, width: 0.125, height: 105 } }, [], { id: 'z', originPose: pose, pose, sourceContainerId: null });
+    const got = layout.getDropTargets({ id: 'C', bounds: { x: 0, y: -105, width: 0.125, height: 105 } }, [], dropOf({ id: 'z', originPose: pose, pose, sourceContainerId: null }));
     expect(got.filter((t) => t.origin.y > 0)).toEqual([]);
   });
 });

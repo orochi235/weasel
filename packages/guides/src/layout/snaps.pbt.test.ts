@@ -3,6 +3,7 @@
  * any order, coincident targets, and spacings, counts, and columns at the edges of what a caller can pass.
  */
 import { describe, expect, it } from 'vitest';
+import { dropOf } from './strategies/testing/drops';
 import fc from 'fast-check';
 import type { DropTarget, RectPose } from '@weasel-js/core';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -97,7 +98,7 @@ describe('point and slot arrangements at the edges, property', () => {
     const spacing = fc.oneof(posEighth(50), fc.constantFrom(0, -5, NaN, Infinity, Number.MIN_VALUE, 1e-300, 1e300));
     fc.assert(fc.property(bounds, spacing, point, (b, gridSpacing, at) => {
       const layout = snapPoint<RectPose>({ pattern: 'grid', gridSpacing });
-      const dragged = { id: 'z', originPose: { x: 0, y: 0, width: 1, height: 1 }, pose: { ...at, width: 1, height: 1 }, sourceContainerId: null };
+      const dragged = dropOf({ id: 'z', originPose: { x: 0, y: 0, width: 1, height: 1 }, pose: { ...at, width: 1, height: 1 }, sourceContainerId: null });
       const got = layout.getDropTargets({ id: 'C', bounds: b }, [], dragged);
       expect(got.length).toBeLessThanOrEqual(129 * 129);
       for (const d of got) {

@@ -48,9 +48,9 @@ describe("moveAction's layoutDropTarget param", () => {
       const grid = tileGrid<P>({ cols: 2, rows: 1 });
       const out: Strategy = {
         ...grid,
-        reflowPoses: (container, children, dragged, target) => {
+        reflowPoses: (container, children, drop, target) => {
           reflowedInto.push(container.id);
-          return grid.reflowPoses(container, children, dragged, target);
+          return grid.reflowPoses(container, children, drop, target);
         },
       };
       if (regions[id]) out.dropRegion = regions[id];

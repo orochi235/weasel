@@ -179,7 +179,7 @@ describe('moveAction multi-select layout drop', () => {
     expect(ops.some((o) => o.args?.id === 'd1')).toBe(false);
   });
 
-  it('rejects the container for the whole selection when acceptsDrop refuses one member', () => {
+  it('rejects the container for the whole selection when acceptsDrop refuses the drop', () => {
     const scene = makeScene(
       {
         a: { x: 0, y: 0, width: 50, height: 100 },
@@ -193,9 +193,9 @@ describe('moveAction multi-select layout drop', () => {
     const seen: string[] = [];
     const picky = {
       ...tileGrid<P>({ cols: 2, rows: 1 }),
-      acceptsDrop: (container: { id: string }, dragged: { id: string }) => {
-        seen.push(`${container.id}:${dragged.id}`);
-        return dragged.id !== 'b';
+      acceptsDrop: (container: { id: string }, drop: { members: readonly { id: string }[] }) => {
+        seen.push(`${container.id}:${drop.members.map((m) => m.id).join('+')}`);
+        return drop.members.every((m) => m.id !== 'b');
       },
     };
     const invoker = moveAction.invoker;
@@ -205,7 +205,7 @@ describe('moveAction multi-select layout drop', () => {
     handle.onMove!(makeCtx(scene, ['a', 'b'], drag, { D: picky }) as InvocationCtx);
     handle.onEnd!(makeCtx(scene, ['a', 'b'], drag, { D: picky }) as InvocationCtx, 'commit');
 
-    expect(seen).toEqual(['D:a', 'D:b']);
+    expect(seen).toEqual(['D:a+b']);
     const ops = scene.appliedBatches[0].ops;
     expect(ops.some((o) => o.name === 'reparent')).toBe(false);
     expect(ops.find((o) => o.args?.id === 'a')!.args?.to).toMatchObject({ x: 200, y: 0 });

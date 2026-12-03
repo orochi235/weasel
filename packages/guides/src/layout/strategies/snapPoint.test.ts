@@ -1,16 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { snapPoint } from './snapPoint';
 import { nearestSnap } from '../snaps';
+import { dropOf } from './testing/drops';
 
 type P = { x: number; y: number };
 
 const container = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
-const dragged = (pose: P) => ({
-  id: 'd',
+const member = (id: string, pose: P) => ({
+  id,
   originPose: { x: 0, y: 0 } as P,
   pose,
   sourceContainerId: null as string | null,
 });
+const dragged = (pose: P) => dropOf(member('d', pose));
 
 const applied = (op: { apply: (adapter: never) => void }): Array<{ id: string; pose: P }> => {
   const calls: Array<{ id: string; pose: P }> = [];
@@ -132,6 +134,16 @@ describe('snapPoint', () => {
     const ops = layout.commitDrop(container, [], dragged({ x: 30, y: 30 }), null);
     expect(ops).toHaveLength(1);
     expect(applied(ops[0])).toEqual([{ id: 'd', pose: { x: 30, y: 30 } }]);
+  });
+
+  it('snaps each member of a drop at its own probe, and refuses a drop one of them misses', () => {
+    const layout = snapPoint<P>({ pattern: 'corners', tolerance: 5 });
+    const drop = dropOf(member('d', { x: 2, y: 2 }), member('e', { x: 98, y: 97 }));
+    const targets = layout.getDropTargets(container, [], drop);
+    const target = layout.snap.pickTarget(targets, drop.members[0]!.probe)!;
+    const ops = layout.commitDrop(container, [], drop, target);
+    expect(ops.flatMap(applied)).toEqual([{ id: 'd', pose: { x: 0, y: 0 } }, { id: 'e', pose: { x: 100, y: 100 } }]);
+    expect(layout.getDropTargets(container, [], dropOf(member('d', { x: 2, y: 2 }), member('e', { x: 50, y: 50 })))).toEqual([]);
   });
 
   it('default snap is nearestWithin with the configured tolerance', () => {

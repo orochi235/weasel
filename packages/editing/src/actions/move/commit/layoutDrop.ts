@@ -9,7 +9,7 @@ import { landOps } from './reparent';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** The ops of a drop a layout container accepted: reparents, then each
- *  placement's `commitDrop`, then the source containers' reflow, then the
+ *  container's `commitDrop` for the whole drop, then the source containers' reflow, then the
  *  followers whose page the reparents change (`followerMoves`). `null` when a
  *  pose would land in a singular frame, so the drop refuses whole. */
 export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | null {
@@ -41,23 +41,15 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass): Op[] | nu
   const page = pageIdOf(session.scene, asNodeId(destId));
   const destLayer = dest.layer;
   const landed = new Map<string, string | null>();
-  for (const placement of lp.placements) {
-    if (!session.scene.get(asNodeId(placement.dragged.id))) continue;
-    if (placement.dragged.sourceContainerId !== destId) {
-      landed.set(placement.dragged.id, page);
-      reparentOps.push(...landOps(session, asNodeId(placement.dragged.id), asNodeId(destId), undefined, destLayer));
-    }
-    const ops = lp.layout.commitDrop(
-      lp.container,
-      placement.children,
-      placement.dragged,
-      placement.target,
-    );
-    for (const op of ops) {
-      const stored = rebaseOpToLocal(op);
-      if (stored === null) return null;
-      if (stored !== undefined) dropOps.push(stored);
-    }
+  for (const m of lp.drop.members) {
+    if (!session.scene.get(asNodeId(m.id)) || m.sourceContainerId === destId) continue;
+    landed.set(m.id, page);
+    reparentOps.push(...landOps(session, asNodeId(m.id), asNodeId(destId), undefined, destLayer));
+  }
+  for (const op of lp.layout.commitDrop(lp.container, lp.children, lp.drop, lp.target)) {
+    const stored = rebaseOpToLocal(op);
+    if (stored === null) return null;
+    if (stored !== undefined) dropOps.push(stored);
   }
   const reflowOps: Op[] = [];
   for (const [cid, worldPose] of lp.sourceReflow) {

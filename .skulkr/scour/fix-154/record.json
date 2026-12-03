@@ -1,0 +1,141 @@
+{
+ "run": 154,
+ "area": "devtools",
+ "commit": "73a00d184df41c453cb75ffdb016bcb78492e152",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-12-03T01:45:24.138Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "73a00d184df41c453cb75ffdb016bcb78492e152",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/client.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/DevtoolsPanel.module.css",
+      "packages/ui/src/components/Tabs/Tabs.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/inPageTransport.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/views/coalesced.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] untagged `sup` from a replacing panel taken as the client's own (scour): fixed a9ad4f15af. Once the page has tagged a message with this client's session, untagged traffic belongs to another panel, and an untagged `sup` while connected marks this client as replaced. A page that never tags is still read as before, because adding sessions didn't change the protocol number. On the window channel the page already sends the replaced panel a tagged error. The worse case there was the untagged `sup` arriving after that error and flipping the client back to `connected`; this fix covers that too.",
+     "sha": "a9ad4f15af"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] a page error keeps roots and kit version, a replacement clears them (scour): fixed 51ba061ec8. Both paths now go through one `end(message)`.",
+     "sha": "51ba061ec8"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] `open()` announces `connecting` before sending `yo` (scour): fixed f5d8cfa4c7. The `yo` is sent first, and `connecting` is set only if the transport hasn't already answered; the in-page transport answers synchronously. `receive` now checks the subscription (`off`) instead of the `closed` status.",
+     "sha": "f5d8cfa4c7"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] `close()` does nothing after a `yo` whose send threw, and leaves the error on a closed client (scour): fixed 82d2016c8d.",
+     "sha": "82d2016c8d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `close()` from the error state keeps the stale error message (scour): fixed 82d2016c8d, the same commit as D8.",
+     "sha": "82d2016c8d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] `.tabPanel { padding: 0 }` ties ui's Tabs `.panel` and wins only by stylesheet order (scour): fixed a0aa34e5b7. The rule is now `.panel .tabPanel`, scoped under the devtools root. It has no reproducing test: jsdom can't resolve the cascade, and the browser test passes in either load order.",
+     "sha": "a0aa34e5b7"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] `createInPagePanelTransport(null)` leaves its client stuck at `connecting` (scour): fixed 9c312a50ec. A `yo` with no hook now throws \"no devtools hook on this page\", which puts the client in `error`.",
+     "sha": "9c312a50ec"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] `coalesced` stays locked for good when `run` throws synchronously (scour): fixed 1f7b61393a. A synchronous throw now counts as a rejected run.",
+     "sha": "1f7b61393a"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour154-devtools-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 260,
+     "total": 260
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.267283,
+   "minutes": 15.87675
+  }
+ ],
+ "halted": true
+}

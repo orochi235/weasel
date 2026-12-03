@@ -713,7 +713,9 @@ any other change to its child set, order or size to `fit` when it has one and `c
 otherwise, recording the
 writes in the same undo entry as the change.
 `moveAction` reads the same layout through the `layout` dep: it reflows
-siblings live on drag and calls `commitDrop` on release. The contract is
+siblings live on drag and calls `commitDrop` on release. The drag hooks see a drop whole
+(`LayoutDrop`): every dragged child in one call, its first leading, against the container
+without any of them. The contract is
 in `packages/core/src/layout/types.ts`; the strategies are in `@weasel-js/guides`:
 `freeform` (absolute positioning), `tileGrid` (row/column grid), `snapPoint`
 (named anchor positions), `slots` (a sequence along a row, grid, or ring),

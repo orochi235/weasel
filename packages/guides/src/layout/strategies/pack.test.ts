@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
 import { pack } from './pack';
+import { dropOf } from './testing/drops';
 
 type P = RectPose;
 
@@ -31,15 +32,27 @@ describe('pack', () => {
 
   it('offers a drop at every index and shifts the rest to make room', () => {
     const children = [rect('a', 10, 20, 40, 20), rect('b', 55, 20, 40, 20)];
-    const dragged = {
+    const dragged = dropOf({
       id: 'z', originPose: { x: 500, y: 500, width: 40, height: 20 },
       pose: { x: 12, y: 22, width: 40, height: 20 }, sourceContainerId: null,
-    };
+    });
     const targets = layout.getDropTargets(container, children, dragged);
     expect(targets.map((t) => [t.pose.x, t.pose.y])).toEqual([[10, 20], [55, 20], [10, 45]]);
     const preview = layout.reflowPoses(container, children, dragged, targets[0]!);
     expect(xy(preview, ['a', 'b'])).toEqual([[55, 20], [10, 45]]);
     expect(layout.commitDrop(container, children, dragged, targets[0]!)).toHaveLength(3);
+  });
+
+  it('packs a drop of several in together, in drag order', () => {
+    const children = [rect('a', 10, 20, 40, 20)];
+    const drop = dropOf(
+      { id: 'y', originPose: { x: 500, y: 500, width: 40, height: 20 }, pose: { x: 12, y: 22, width: 40, height: 20 }, sourceContainerId: null },
+      { id: 'z', originPose: { x: 600, y: 500, width: 40, height: 20 }, pose: { x: 57, y: 22, width: 40, height: 20 }, sourceContainerId: null },
+    );
+    const targets = layout.getDropTargets(container, children, drop);
+    expect(targets).toHaveLength(2);
+    const landed = layout.reflowPoses(container, children, drop, targets[0]!);
+    expect(xy(landed, ['y', 'z', 'a'])).toEqual([[10, 20], [55, 20], [10, 45]]);
   });
 
   it('refuses what does not fit, by default', () => {
@@ -48,7 +61,7 @@ describe('pack', () => {
     expect(layout.arrive!(container, [...full, extra], new Set(['c']))).toBeNull();
     const wide = rect('w', 0, 0, 120, 10);
     expect(layout.arrive!(container, [wide], new Set(['w']))).toBeNull();
-    const dragged = { id: 'c', originPose: extra.pose, pose: extra.pose, sourceContainerId: null };
+    const dragged = dropOf({ id: 'c', originPose: extra.pose, pose: extra.pose, sourceContainerId: null });
     expect(layout.getDropTargets(container, full, dragged)).toEqual([]);
   });
 

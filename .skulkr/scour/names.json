@@ -75,6 +75,7 @@
  "core.interactions.gestures_1": "core.interactions.gestures.drags",
  "core.interactions.gestures_2": "core.interactions.gestures.shared",
  "core_1": "core.affordances",
+ "core_2": "core.input",
  "devtools.page_1": "devtools.page.handlers",
  "devtools.page_2": "devtools.page.transport",
  "devtools.views_1": "devtools.views.dispatch",
