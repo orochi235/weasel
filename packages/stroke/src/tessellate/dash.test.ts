@@ -13,6 +13,12 @@ const runLength = (pl: MeasuredPolyline): number => {
 };
 
 describe('splitForDash', () => {
+  it('starts in the gap a phase lands on within float noise of a dash end', () => {
+    const runs = splitForDash(line([0, 0, 1, 0]), [0.1, 0.1], 0.3);
+    expect(runs.every((r) => runLength(r) > 0.05)).toBe(true);
+    expect(runs[0].points[0]).toBeCloseTo(0.1);
+  });
+
   it('dashes a path scaled down with its pattern as it dashes at full size', () => {
     const k = 1e-10;
     const runs = splitForDash(line([0, 0, 4 * k, 0]), [k, k]);

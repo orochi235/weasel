@@ -155,6 +155,12 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
       onPhase = !onPhase;
     }
     dashRemaining = dash[dashIdx] - into;
+    // A dash or gap the phase leaves within noise of its end is over, as the walk below reads one.
+    if (dashRemaining <= tol && dash[dashIdx] > tol) {
+      dashIdx = (dashIdx + 1) % dash.length;
+      dashRemaining = dash[dashIdx];
+      onPhase = !onPhase;
+    }
   }
   let cur: Run | null = onPhase ? runFrom(pointAt(0), has) : null;
 
