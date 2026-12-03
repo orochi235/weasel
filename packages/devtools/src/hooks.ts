@@ -5,7 +5,8 @@ import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { coalesced } from './views/coalesced';
 import { createDevtoolsClient, type DevtoolsClient, type DevtoolsClientState } from './client';
 
-/** A connection over `transport` for as long as the component is mounted: `yo` on mount, `bye` on unmount. */
+/** A connection over `transport` for as long as the component is mounted: `yo` on mount, `bye` on unmount. A new
+ *  `transport` ends the connection and opens another, so pass a stable one. */
 export function useDevtoolsClient(transport: PanelTransport): { client: DevtoolsClient; state: DevtoolsClientState } {
   const client = useMemo(() => createDevtoolsClient(transport), [transport]);
   useEffect(() => {

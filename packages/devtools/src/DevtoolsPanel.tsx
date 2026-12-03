@@ -10,7 +10,8 @@ import s from './DevtoolsPanel.module.css';
 
 /** Props for {@link DevtoolsPanel}. */
 export interface DevtoolsPanelProps {
-  /** The panel's end of a connection to a page's devtools hook. */
+  /** The panel's end of a connection to a page's devtools hook. Keep it stable (`useMemo`, or made outside render): a
+   *  new transport closes the page session and connects again, so one made during render reconnects on every render. */
   transport: PanelTransport;
   /** The tabs to show, in the panel's own order. Default: every tab. With one, the tab bar is left out. A list naming
    *  no tab throws a `RangeError`. */
