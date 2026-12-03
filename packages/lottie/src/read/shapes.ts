@@ -9,7 +9,7 @@ import { sampleTrack, type SampledTrack } from '@weasel-js/animator';
 import type { Affine } from '@weasel-js/geom';
 import type { SvgNode, SvgPathNode } from '@weasel-js/svg';
 import { lerpPathData, shapePath } from '@weasel-js/svg/internal';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
 import { mapProp, readScalar, trackOf, type Prop } from './keys';
@@ -105,7 +105,7 @@ function leafOf(style: Style, reached: readonly Reached[], gid: string, ctm: Aff
     const keyed: Prop<string> = { rest: outline.rest, keys: outline.keys.map((k) => ({ t: k.t, value: k.value, ease: [k.ease] })) };
     tracks.push(trackOf(`${id}.d`, keyed, ctx, what, 'svg-path')!);
   }
-  if (outline.keys || (first && style.widthMoves)) ctx.shapes[id] = { tag: 'path', geometry: outline.keys ? { d: outline.rest } : {}, matrix: ctm };
+  if (outline.keys || (first && style.widthMoves)) setOwn(ctx.shapes, id, { tag: 'path', geometry: outline.keys ? { d: outline.rest } : {}, matrix: ctm });
   const trims = reached[0].trims;
   const sameTrims = reached.every((r) => r.trims.length === trims.length && r.trims.every((t, k) => t === trims[k]));
   if (!sameTrims) ctx.warn(`${what} paints shapes cut by different trims; each is cut as the first is`);
@@ -165,7 +165,7 @@ export function itemsOf(
         reached.set(style, []);
         order.push(style);
       } else {
-        ctx.warn(`${what} ${MODIFIERS[item.ty] ?? `is a "${item.ty}" item`}, which the import does not carry; it is skipped`);
+        ctx.warn(`${what} ${getOwn(MODIFIERS, item.ty) ?? `is a "${item.ty}" item`}, which the import does not carry; it is skipped`);
       }
     }
   }

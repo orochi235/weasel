@@ -7,6 +7,7 @@
 import { multiply, type Affine } from '@weasel-js/geom';
 import type { ClipTrack, ClipValue } from '@weasel-js/animator';
 import type { SvgNode } from '@weasel-js/svg';
+import { setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { axisOf, easesApart, mapProp, readScalar, readVector, trackOf, type Prop } from './keys';
 import type { RawProp, RawTransform } from './json';
@@ -120,7 +121,7 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
     let own = MATRIX[part.type](part.prop.rest);
     if (!invertible(own)) own = MATRIX[part.type](NEUTRAL[part.type]);
     groups.push({ id, transform: own });
-    ctx.transforms[id] = { above: ctm, own };
+    setOwn(ctx.transforms, id, { above: ctm, own });
     ctm = multiply(ctm, own);
     const track = trackOf(`${id}.transform.${part.type}`, part.prop as Prop<ClipValue>, ctx, `${what}'s ${part.type}`);
     if (track) tracks.push(track);

@@ -3,7 +3,7 @@
  * a star or a polygon built vertex for vertex as lottie-web builds it, so a trim starts and runs where
  * lottie-web's does. Every segment is a cubic, so two outlines of one vertex count interpolate.
  */
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { readProp, readScalar, readVector, valueAt, type Ease, type Prop } from './keys';
 import type { ReadCtx } from './context';
 import type { RawProp, RawShape } from './json';
@@ -122,17 +122,16 @@ function builtD(ty: string, v: Record<string, number[]>, reverse: boolean, polyg
 }
 
 /** A rectangle, ellipse or star whose parameters may move: keyed where any of them is. */
-function builtOutline(item: RawShape, ctx: ReadCtx, what: string): Outline {
-  const names = PARAMS[item.ty];
+function builtOutline(item: RawShape, names: Record<string, number[]>, ctx: ReadCtx, what: string): Outline {
   const props: Record<string, Prop<number[]>> = {};
   for (const [name, fallback] of Object.entries(names)) {
-    const raw = item[name] as RawProp;
+    const raw = getOwn(item, name) as RawProp;
     if (name === 'p' || name === 's') {
-      props[name] = readVector(raw, fallback, ctx, `${what}'s ${name}`);
+      setOwn(props, name, readVector(raw, fallback, ctx, `${what}'s ${name}`));
       continue;
     }
     const scalar = readScalar(raw, fallback[0], ctx, `${what}'s ${name}`);
-    props[name] = { rest: [scalar.rest], keys: scalar.keys?.map((k) => ({ ...k, value: [k.value] })) };
+    setOwn(props, name, { rest: [scalar.rest], keys: scalar.keys?.map((k) => ({ ...k, value: [k.value] })) });
   }
   const reverse = item.d === 3;
   const polygon = item.sy === 2;
@@ -168,5 +167,6 @@ function pathOutline(item: RawShape, ctx: ReadCtx, what: string): Outline | null
 /** The outline of shape item `item` (`sh`, `rc`, `el` or `sr`), or null where it has none. */
 export function outlineOf(item: RawShape, ctx: ReadCtx, what: string): Outline | null {
   if (item.ty === 'sh') return pathOutline(item, ctx, what);
-  return builtOutline(item, ctx, what);
+  const names = getOwn(PARAMS, item.ty);
+  return names ? builtOutline(item, names, ctx, what) : null;
 }
