@@ -24,4 +24,20 @@ describe('createScore options', () => {
     expect(seen).toEqual(['wonder']);
     expect(score.state().params.mode).toBe('lydian');
   });
+
+  it('keeps its own copy of a mood, so editing the caller\'s object changes nothing', async () => {
+    const { engine, run } = await engineHarness();
+    const mood = { ...home('urgency') };
+    const score = createScore(engine, { mood });
+    score.start(0);
+    await run(100);
+    mood.urgency = Number.NaN;
+    expect(score.state().mood).toEqual(home('urgency'));
+    const next = { ...home('dread') };
+    score.setMood(next);
+    next.tension = Number.NaN;
+    await run(2000);
+    expect(score.mood()).toEqual(home('dread'));
+    expect(score.state()).toMatchObject({ bar: 1, mood: home('dread') });
+  });
 });

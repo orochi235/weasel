@@ -43,6 +43,9 @@ export interface Score {
   state(): ScoreState;
 }
 
+// A copy, so a caller editing its own object later can't skip `checkScoreMood` or rewrite bars already reported.
+const copyMood = ({ valence, tension, urgency }: ScoreMood): ScoreMood => ({ valence, tension, urgency });
+
 /**
  * Music written continuously from a mood rather than chosen from clips. Each
  * bar is `scoreBar` of the mood's `resolveScoreMood`, booked through a pattern
@@ -56,7 +59,7 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
   const { mood: initial, onBar, ...barOpts } = opts;
   if (barOpts.gain !== undefined) checkGain('score', barOpts.gain);
   checkFinite('score tonic', barOpts.tonic);
-  let target = initial;
+  let target = copyMood(initial);
 
   const stateAt = (bar: number, before: ScoreState | null): ScoreState => {
     const cue = readScoreCue(target);
@@ -107,10 +110,10 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
     },
     stop: () => player.stop(),
     isPlaying: () => player.isPlaying(),
-    mood: () => target,
+    mood: () => copyMood(target),
     setMood(mood) {
       checkScoreMood(mood);
-      target = mood;
+      target = copyMood(mood);
     },
     state: () => current,
   };
