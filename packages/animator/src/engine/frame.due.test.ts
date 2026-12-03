@@ -279,4 +279,18 @@ describe('a frame and the animations it ticks', () => {
     r.start('b', 1000);
     expect(r.tick(16)).toEqual(['a@16', 'b@16']);
   });
+
+  it('counts a read once though two frames stamped before it arrive', () => {
+    const r = rig();
+    r.start('a', 1000);
+    r.tick(0);
+    // As the animator's clock read does while only compositor runs play: it charges up to now.
+    r.clock.elapsed += 50;
+    r.clock.frameT = 50;
+    r.clock.readT = 50;
+    r.tick(20);
+    r.tick(30);
+    r.tick(60);
+    expect(r.clock.elapsed).toBe(60);
+  });
 });
