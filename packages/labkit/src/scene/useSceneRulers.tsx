@@ -17,8 +17,8 @@ export interface SceneRulers<TLayers> {
 
 /**
  * The trial's rulers on a `<SceneCanvas>`, as draw wires its own: the rulers' contribution among `ambient`, the guides
- * drawn over the scene, and the guides among the snap sources while the trial snaps to them. Guide edits are steps
- * of the scene's history, which the trial's Undo steps. Outside a trial, or with no `option`, the props pass through.
+ * drawn over the scene, and the guides among the snap sources while the trial snaps to them. Guide edits are the
+ * trial's guides steps, on the scene's history, which the trial's Undo steps. Outside a trial, or with no `option`, the props pass through.
  */
 export function useSceneRulers<TLayers extends object | undefined>(
   option: RulersOption | undefined,
@@ -30,9 +30,15 @@ export function useSceneRulers<TLayers extends object | undefined>(
   const shownNow = guides?.shownNow;
   const getGuides = guides?.getGuides;
   const subscribe = guides?.subscribe;
+  const commit = guides?.commit;
+  // Through the trial's named guides step, as on a camera: the scene's saved history then leaves guide edits out
+  // rather than cutting everything before a nameless one.
   const entry = useMemo(
-    () => (rulers && shownNow ? trialRulersEntry(rulers, shownNow) : null),
-    [rulers, shownNow],
+    () =>
+      rulers && shownNow && commit
+        ? trialRulersEntry(rulers, shownNow, { applyOps: () => commit })
+        : null,
+    [rulers, shownNow, commit],
   );
   const ambient = useMemo(
     () => (entry ? [...(given.ambient ?? []), entry] : given.ambient),

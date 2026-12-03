@@ -1,6 +1,6 @@
 import { createScene, type Op, type RectPose } from '@weasel-js/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
+import { TRIAL_EDIT_OP, TRIAL_GUIDES_OP } from '../trial/trialEditOp';
 import { editStamp } from '../undo/editStamp';
 import { sceneTrialHistory, stampSceneEdits } from './sceneTrialHistory';
 
@@ -150,5 +150,39 @@ describe('sceneTrialHistory', () => {
     expect(source.canRedo()).toBe(false);
     expect(stamps.size).toBe(0);
     stop();
+  });
+  it('saves no guide or layer-list step, so the saved history restores', () => {
+    const scene = make();
+    scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 1 } });
+    const guides: Op = {
+      name: TRIAL_GUIDES_OP,
+      label: 'guides.change',
+      apply: () => {},
+      invert: () => guides,
+    };
+    sceneTrialHistory(scene).record(guides, 'guides.change');
+    const saved = sceneTrialHistory(scene).serialize?.();
+    const into = make();
+    into.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 1 } });
+    into.history.clear();
+    expect(() => sceneTrialHistory(into).restore?.(saved, () => null)).not.toThrow();
+    expect(into.historyEntries()).toHaveLength(1);
+  });
+  it('restores a saved history naming an op the scene no longer registers, keeping every other entry', () => {
+    const scene = make();
+    scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 1 } });
+    const saved = sceneTrialHistory(scene).serialize?.() as {
+      history: { undoStack: { forwardOps: { name?: string }[] }[] };
+    };
+    const renamed = structuredClone(saved);
+    renamed.history.undoStack.push({
+      ...structuredClone(renamed.history.undoStack[0]),
+      id: 99,
+      forwardOps: [{ name: 'gone:op', args: {} }],
+      baseOps: [{ name: 'gone:op', args: {} }],
+    } as never);
+    const into = make();
+    expect(() => sceneTrialHistory(into).restore?.(renamed, () => null)).not.toThrow();
+    expect(into.historyEntries()).toHaveLength(2);
   });
 });

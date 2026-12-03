@@ -1,5 +1,6 @@
 import type { Op, Scene, SerializedSceneHistory } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
+import { withoutSessionSteps } from '../state/savedUndo';
 import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { restoreStamps, stampEdits, stampOf } from '../undo/historyStamps';
@@ -76,7 +77,7 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
       }
     },
     serialize: (): SavedSceneHistory => ({
-      history: scene.serializeHistory(),
+      history: withoutSessionSteps(scene.serializeHistory()),
       stamps: [...stamps],
     }),
     restore: (data, rebuild) => {
@@ -85,7 +86,8 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
       // The scene rebuilds an entry the trial recorded through a kind registered on it, which hands
       // undo and redo the same args.
       trialEditKindOf(scene).rebuild = rebuild;
-      scene.restoreHistory(saved.history);
+      // Saved by an earlier session, it may name an op this one no longer registers: that entry steps nothing.
+      scene.restoreHistory(saved.history, { recovery: 'best-effort' });
       restoreStamps(stamps, saved.stamps, saved.history);
     },
   };
