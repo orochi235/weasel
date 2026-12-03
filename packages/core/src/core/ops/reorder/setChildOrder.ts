@@ -39,13 +39,20 @@ export function createSetChildOrderOp(args: SetChildOrderArgs): Op {
         before = orders.map((o) => ({ parentId: o.parentId, ids: a.getChildren(o.parentId).slice() }));
         argsForSerial.prevOrders = before;
       }
-      let changed = false;
-      for (const o of orders) {
-        if (sameList(a.getChildren(o.parentId), o.ids)) continue;
-        a.setChildOrder(o.parentId, o.ids.slice());
-        changed = true;
+      const written: ChildOrder[] = [];
+      try {
+        for (const o of orders) {
+          const held = a.getChildren(o.parentId);
+          if (sameList(held, o.ids)) continue;
+          a.setChildOrder(o.parentId, o.ids.slice());
+          written.push({ parentId: o.parentId, ids: held });
+        }
+      } catch (err) {
+        // All or nothing: a refused parent leaves none reordered.
+        for (const w of written.reverse()) a.setChildOrder(w.parentId, w.ids);
+        throw err;
       }
-      return changed;
+      return written.length > 0;
     },
     invert: () => createSetChildOrderOp({ orders: before ?? [], label, prevOrders: orders }),
   };
