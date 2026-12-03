@@ -12,7 +12,8 @@ export function coalesced(run: () => Promise<unknown>): () => void {
       busy = false;
       if (again) { again = false; go(); }
     };
-    run().then(done, done);
+    // A run that throws before it returns a promise counts as one that rejected.
+    new Promise((resolve) => { resolve(run()); }).then(done, done);
   };
   return go;
 }
