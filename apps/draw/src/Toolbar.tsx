@@ -12,8 +12,10 @@ import { useDebugCommands } from './dev/devRoutes';
 import { useFileCommands } from './fileCommands';
 import type { PaperSizeKey } from './paperSizes';
 import { reportPasteOmissions } from './pasteOmissions';
-import { clipboardSnapshotRootIds, selectionToClipboardSvgString } from './svgExport';
-import { buildWeaselClipboardText, useClipboardOps, WEASEL_CLIPBOARD_MIME } from '@weasel-js/editing';
+import {
+  buildWeaselClipboardText, clipboardSnapshotRootIds, embedWeaselMetadataInSvg, useClipboardOps, WEASEL_CLIPBOARD_MIME,
+} from '@weasel-js/editing';
+import { exportDocumentSvg } from '@weasel-js/svg';
 
 export interface ToolbarProps {
   scene: DrawScene;
@@ -43,12 +45,9 @@ export function Toolbar({
   const adapter = useSceneAdapter(scene, { pasteInto });
   // Only its setter is read: a copy re-renders the bar so Paste re-evaluates.
   const [, setClipboardEmpty] = useState(true);
-  // `snapshot.items` are adapter-shaped copies (`sceneAdapter.snapshotSelection`),
-  // not live scene nodes — but their `id`s are the ORIGINAL scene ids at copy
-  // time, and `produceFlavors` runs synchronously inside `clipboard.copy()`,
-  // so walking the live `scene` by those ids here is correct: nothing has
-  // had a chance to mutate the scene in between. Only the serialization
-  // waits, on paint kinds that load on demand; the walk has already run.
+  // `snapshot.items` carry the scene ids at copy time, and `produceFlavors` runs
+  // synchronously inside `clipboard.copy()`; a selection export reads the scene
+  // when called, so a Cut's delete right after reaches none of it.
   const produceFlavors = useCallback((snapshot: ClipboardSnapshot) => {
     const json = buildWeaselClipboardText(snapshot.items, snapshotReplacer);
     const roots = clipboardSnapshotRootIds(
@@ -57,7 +56,7 @@ export function Toolbar({
     // The SVG flavors carry `json` embedded in <metadata> too: Chromium's
     // DOM paste event exposes ONLY text/plain, so this is what preserves
     // full fidelity (labels, typed data) on a draw→draw paste.
-    const svg = selectionToClipboardSvgString(scene, roots, json);
+    const svg = exportDocumentSvg(scene, { roots }).then((text) => embedWeaselMetadataInSvg(text, json));
     return {
       [WEASEL_CLIPBOARD_MIME]: json,
       'image/svg+xml': svg,

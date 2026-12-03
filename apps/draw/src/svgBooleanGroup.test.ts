@@ -6,8 +6,7 @@ import { parseSvg } from '@weasel-js/svg';
 import type { WeaselDrawPose } from './drawDocument';
 import { openSvgText } from './openSvg';
 import { contentRoots } from '@weasel-js/core';
-import { sceneToSvgString } from './svgExport';
-import { SWILL_NAMESPACES } from './svgInterop';
+import { documentSvgOf } from './saveSvg';
 import { drawScene } from './testScenes';
 
 const PAGE = { id: 'page-1', width: 400, height: 400 };
@@ -33,7 +32,7 @@ function makeScene(framed = false) {
 }
 
 const save = (scene: ReturnType<typeof makeScene>) =>
-  sceneToSvgString(scene, { filename: 'b.svg', pages: [{ ...PAGE, x: 0, y: 0, index: 0 }], backgroundColor: '#ffffff' });
+  documentSvgOf(scene, { filename: 'b.svg', backgroundColor: '#ffffff' });
 
 const resultOf = (svg: string) => {
   const groups = (n: { kind: string; children?: unknown[]; boolean?: string }): unknown[] =>
@@ -52,7 +51,7 @@ describe('a boolean group through SVG', () => {
   });
 
   it('writes the result as a visible path, in the group\'s paint, and its children hidden', async () => {
-    const parsed = parseSvg(await save(makeScene()), { namespaces: SWILL_NAMESPACES });
+    const parsed = parseSvg(await save(makeScene()));
     const [page] = parsed.nodes as { children: unknown[] }[];
     const [g] = page!.children as typeof parsed.nodes;
     expect(g!.kind).toBe('group');

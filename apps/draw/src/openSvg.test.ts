@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, pagesOf, type NodeId, layoutPages } from '@weasel-js/core';
+import { asNodeId, createScene, pagesOf, type NodeId } from '@weasel-js/core';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { importSvgFile, importSvgText, openSvgFile, openSvgText, UnreadableSvgError } from './openSvg';
 import { toast } from '@weasel-js/ui/components/Toast';
 import { contentRoots } from '@weasel-js/core';
 import { backgroundOf, setBackground } from './docBackground';
 import { drawScene } from './testScenes';
-import { SWILL_NAMESPACES } from './svgInterop';
-import { sceneToSvgString } from './svgExport';
+import { LEGACY_DRAW_NAMESPACES } from './svgLegacy';
+import { documentSvgOf } from './saveSvg';
 
 function sceneWithOneShape() {
   const legal = { width: 816, height: 1344 };
@@ -22,7 +22,7 @@ function sceneWithOneShape() {
 }
 
 const svg = (body: string, attrs = ''): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wd="${SWILL_NAMESPACES.wd}" viewBox="0 0 100 100" ${attrs}>${body}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wd="${LEGACY_DRAW_NAMESPACES.wd}" viewBox="0 0 100 100" ${attrs}>${body}</svg>`;
 const TWO = '<g><rect x="1" y="1" width="5" height="5" fill="#ff0000"/></g><circle cx="50" cy="50" r="4" fill="#00ff00"/>';
 
 describe('openSvgText', () => {
@@ -117,7 +117,7 @@ describe('a clipped group', () => {
 });
 
 describe('Save then Open: a mark with children', () => {
-  const PAGE = { filename: 'page', pages: layoutPages([{ id: 'page-1', width: 100, height: 100 }]), backgroundColor: '#ffffff' } as const;
+  const PAGE = { filename: 'page', backgroundColor: '#ffffff' } as const;
   const rect = (w: number, h: number) => ({ kind: 'rect' as const, x: 0, y: 0, width: w, height: h });
 
   /** A group holding a red mark that holds two blue ones; `clip` is the red mark's. */
@@ -151,7 +151,7 @@ describe('Save then Open: a mark with children', () => {
   it.each([undefined, 'outline'] as const)('reopens with the same kinds and parents, clip %s', async (clip) => {
     const saved = drawn(clip);
     const reopened = sceneWithOneShape();
-    openSvgText(reopened, await sceneToSvgString(saved, PAGE), 'page.svg');
+    openSvgText(reopened, await documentSvgOf(saved, PAGE), 'page.svg');
     expect(shape(reopened)).toEqual(shape(saved));
     expect(shape(reopened)).toEqual([['group', -1], ['mark', 0], ['mark', 1], ['mark', 1]]);
     const mark = reopened.get(reopened.childrenOf(contentRoots(reopened)[0])[0])!;
@@ -182,7 +182,7 @@ describe('Save then Open: a mark with children', () => {
       return order.map((id) => [scene.get(id)!.data.label, scene.get(id)!.locked === true]);
     };
     const reopened = sceneWithOneShape();
-    openSvgText(reopened, await sceneToSvgString(saved, PAGE), 'page.svg');
+    openSvgText(reopened, await documentSvgOf(saved, PAGE), 'page.svg');
     expect(named(reopened)).toEqual(named(saved));
     expect(named(reopened)).toEqual([['Frame', false], ['Red & <bold>', true], [undefined, false], ['Second', true]]);
   });

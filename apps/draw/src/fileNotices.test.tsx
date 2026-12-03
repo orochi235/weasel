@@ -6,10 +6,10 @@ import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocu
 import { reportSessionSave, reportSvgWarnings } from './fileNotices';
 import { importSvgFile, openSvgFile } from './openSvg';
 import { saveSvgFile } from './saveSvg';
-import * as svgExport from './svgExport';
+import * as svg from '@weasel-js/svg';
 import { renderWithIcons } from './testIcons';
 
-vi.mock('./svgExport', async (actual) => ({ ...(await actual<typeof svgExport>()), sceneToSvgString: vi.fn() }));
+vi.mock('@weasel-js/svg', async (actual) => ({ ...(await actual<typeof svg>()), exportDocumentSvg: vi.fn() }));
 
 afterEach(() => {
   act(() => {
@@ -75,15 +75,15 @@ describe('saving an SVG', () => {
     const download = click();
     let name = '';
     download.mockImplementation(function (this: HTMLAnchorElement) { name = this.download; });
-    vi.mocked(svgExport.sceneToSvgString).mockResolvedValue('<svg/>');
+    vi.mocked(svg.exportDocumentSvg).mockResolvedValue('<svg/>');
     await saveSvgFile(newScene(), doc);
     expect(name).toBe('art.svg');
   });
 
   it('toasts what the export left out', async () => {
     click();
-    vi.mocked(svgExport.sceneToSvgString).mockImplementation(async (_scene, opts) => {
-      opts.onWarn?.('a pattern fill was written as gray');
+    vi.mocked(svg.exportDocumentSvg).mockImplementation(async (_scene, opts) => {
+      opts?.onDiagnostic?.({ kind: 'unsupported', subject: 'svg', message: 'a pattern fill was written as gray' });
       return '<svg/>';
     });
     renderWithIcons(<ToastRegion />);
@@ -94,7 +94,7 @@ describe('saving an SVG', () => {
 
   it('toasts a save that failed, and downloads nothing', async () => {
     const download = click();
-    vi.mocked(svgExport.sceneToSvgString).mockRejectedValue(new Error('out of memory'));
+    vi.mocked(svg.exportDocumentSvg).mockRejectedValue(new Error('out of memory'));
     renderWithIcons(<ToastRegion />);
     await act(() => saveSvgFile(newScene(), doc));
     expect(screen.getByText('The SVG was not saved')).toBeInTheDocument();

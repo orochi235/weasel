@@ -15,8 +15,8 @@ import { exportRegionSvg, parseSvg, type SvgGroupNode } from '@weasel-js/svg';
 import type { DrawScene, WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { backgroundOf } from './docBackground';
 import { openSvgText } from './openSvg';
-import { sceneToSvgString } from './svgExport';
-import { SWILL_NAMESPACES } from './svgInterop';
+import { documentSvgOf } from './saveSvg';
+import { LEGACY_DRAW_NAMESPACES } from './svgLegacy';
 
 const PAGES = [{ id: 'page-1', width: 816, height: 1056 }, { id: 'cover', name: 'Back & "cover"', width: 794, height: 1123 }];
 
@@ -39,7 +39,7 @@ function emptyScene() {
 }
 
 const save = (scene: DrawScene, backgroundColor = '#ffffff') =>
-  sceneToSvgString(scene, { filename: 'a.svg', pages: placedPagesOf(scene), backgroundColor });
+  documentSvgOf(scene, { filename: 'a.svg', backgroundColor });
 
 /** The tree under the page run, as each node's page, kind, and pose, ids aside. */
 const tree = (scene: DrawScene): unknown => {
@@ -66,9 +66,9 @@ describe('saving a drawing of several pages', () => {
   });
 
   it('writes each shape where it is in the world, in a group per page clipped to the page', async () => {
-    const parsed = parseSvg(await save(twoPages()), { namespaces: SWILL_NAMESPACES });
+    const parsed = parseSvg(await save(twoPages()));
     const groups = parsed.nodes as SvgGroupNode[];
-    expect(groups.map((g) => [g.kind, g.meta?.wd?.attrs])).toEqual([
+    expect(groups.map((g) => [g.kind, g.meta?.wzs?.attrs])).toEqual([
       ['group', { role: 'page', 'page-id': 'page-1' }],
       ['group', { role: 'page', 'page-id': 'cover' }],
     ]);
@@ -90,7 +90,7 @@ describe('saving a drawing of several pages', () => {
     const opened = emptyScene();
     openSvgText(opened, svg, 'a.svg');
     expect(tree(opened)).toEqual(tree(scene));
-    const unminted = (text: string) => text.replace(/ wd:leaf-id="[^"]*"/g, '');
+    const unminted = (text: string) => text.replace(/ id="[^"]*"/g, '');
     expect(unminted(await save(opened))).toBe(unminted(svg));
   });
 
@@ -105,20 +105,20 @@ describe('saving a drawing of several pages', () => {
     const opened = emptyScene();
     openSvgText(opened, svg, 'a.svg');
     expect(onPages(opened)).toEqual([['page-1', 10], ['cover', 10]]);
-    const unminted = (text: string) => text.replace(/ wd:leaf-id="[^"]*"/g, '');
+    const unminted = (text: string) => text.replace(/ id="[^"]*"/g, '');
     expect(unminted(await save(opened))).toBe(unminted(svg));
   });
 
   it('writes the first page\'s paper size as wd:paperSize, which a reader from before pages takes', async () => {
     const svg = await save(twoPages());
-    expect(parseSvg(svg, { namespaces: SWILL_NAMESPACES }).documentMeta?.wd?.attrs?.paperSize).toBe('letter');
+    expect(parseSvg(svg, { namespaces: LEGACY_DRAW_NAMESPACES }).documentMeta?.wd?.attrs?.paperSize).toBe('letter');
   });
 });
 
 describe('opening a file from before pages', () => {
   it('opens one page of the paper size it declares, with the file\'s shapes on it', () => {
     const scene = twoPages();
-    openSvgText(scene, `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wd="${SWILL_NAMESPACES.wd}" viewBox="0 0 816 1344" wd:paperSize="legal"><rect x="3" width="5" height="5"/></svg>`, 'old.svg');
+    openSvgText(scene, `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wd="${LEGACY_DRAW_NAMESPACES.wd}" viewBox="0 0 816 1344" wd:paperSize="legal"><rect x="3" width="5" height="5"/></svg>`, 'old.svg');
     expect(pagesOf(scene)?.pages).toEqual([{ id: 'page-1', width: 816, height: 1344 }]);
     expect(onPages(scene)).toEqual([['page-1', 3]]);
   });

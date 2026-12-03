@@ -1,17 +1,15 @@
-import {
-  type AddNodeSpec, type BooleanShapeOp, booleanGroupFields, localizeWorldPoses,
-  addOnPages, pathEffectNode, registeredPathEffects,
-} from '@weasel-js/core';
 import { pickFile } from '@weasel-js/editor';
-import { parseSvg, type ParseResult } from '@weasel-js/svg';
+import {
+  addSvgDrafts, parseSvg, svgDocumentBackground, svgDocumentPages, svgNodesToKitDrafts,
+  type ParseResult, type SvgSceneDraft,
+} from '@weasel-js/svg';
 import { setBackground } from './docBackground';
 import { DEFAULT_BG_COLOR } from './docPersistence';
-import type { DrawScene, WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
+import type { DrawScene } from './drawDocument';
 import { reportSvgUnread, reportSvgWarnings } from './fileNotices';
 import { firstPageSize, onePage, replacePages } from './pages/drawPages';
-import { leafOfObj } from './svgImport';
-import type { Obj } from './svgObj';
-import { parsedToDoc, type SceneDraft, svgNodesToSceneDrafts, SWILL_NAMESPACES } from './svgInterop';
+import { isPaperSize, PAPER_PRESETS } from './paperSizes';
+import { LEGACY_DRAW_NAMESPACES, legacyPaperSize, withLegacyDrawMeta } from './svgLegacy';
 
 type OnWarn = (warning: ParseResult['warnings'][number]) => void;
 
@@ -23,74 +21,25 @@ export interface OpenedSvg {
 /** Thrown by Open and Import for text that is not an SVG document, before the scene is touched. */
 export class UnreadableSvgError extends Error {}
 
-function parseDrafts(text: string, onWarn: OnWarn): { parsed: ParseResult; drafts: SceneDraft[] } {
-  const parsed = parseSvg(text, { namespaces: SWILL_NAMESPACES, keepHidden: true });
-  if (parsed.error !== undefined) throw new UnreadableSvgError(parsed.error);
-  for (const w of parsed.warnings) onWarn(w);
-  let seq = 0;
-  return { parsed, drafts: svgNodesToSceneDrafts(parsed, () => `svg-${++seq}`) };
+/** `text` parsed, a file from before the kit's scene vocabulary read as one written with it. */
+function parseDrafts(scene: DrawScene, text: string, onWarn: OnWarn): { parsed: ParseResult; drafts: SvgSceneDraft[] } {
+  const read = parseSvg(text, { namespaces: LEGACY_DRAW_NAMESPACES, keepHidden: true });
+  if (read.error !== undefined) throw new UnreadableSvgError(read.error);
+  for (const w of read.warnings) onWarn(w);
+  const parsed = withLegacyDrawMeta(read);
+  return { parsed, drafts: svgNodesToKitDrafts(parsed, () => scene.mintId()) };
 }
 
-/** A boolean group read back: the paint it was written in, its path left to the derivation. */
-function booleanOfObj(obj: Obj, op: BooleanShapeOp) {
-  const { pose, data: { path: _path, ...data } } = leafOfObj(obj);
-  return { ...booleanGroupFields<WeaselDrawPose>(), pose, data: { ...data, boolean: op } };
-}
+/** Call inside a batch: `drafts` on the default layer, each root on the page the file saved it on with
+ *  `keepPages`, and otherwise on the page holding it. */
+const addDrafts = (scene: DrawScene, drafts: readonly SvgSceneDraft[], keepPages: boolean): void => {
+  addSvgDrafts(scene, drafts, { layer: 'default', pages: keepPages });
+};
 
-/**
- * Call inside a batch. Every draft's id is minted first, so an effect can name
- * sources that come after it. Each root lands where the file put it in the
- * world (`addOnPages`): with `keepPages`, on the page the file saved it in,
- * and otherwise, or where the file names none, on the page holding it. An effect whose sources the
- * file does not hold, or that the scene's registry cannot derive, opens as
- * the paths it exported as, and as nothing when it exported none; a live one
- * leaves those paths out.
- */
-function addDrafts(scene: DrawScene, drafts: readonly SceneDraft[], keepPages: boolean): void {
-  type Spec = AddNodeSpec<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>;
-  const sceneIdOf = new Map(drafts.map((d) => [d.id, scene.mintId()]));
-  const derivations = registeredPathEffects(scene.registry);
-  const leaves = new Set(drafts.filter((d) => d.kind === 'mark').map((d) => d.id));
-  const live = (d: SceneDraft) => derivations !== null && d.kind === 'effect' && d.dependsOn.every((s) => leaves.has(s));
-  const skipped = new Set<string>();
-  const parents = new Set(drafts.map((d) => d.parentId));
-  const specs: Spec[] = [];
-  for (const draft of drafts) {
-    if (draft.parentId != null && skipped.has(draft.parentId)) {
-      skipped.add(draft.id);
-      continue;
-    }
-    const at = {
-      id: sceneIdOf.get(draft.id)!,
-      ...(draft.parentId != null ? { parent: sceneIdOf.get(draft.parentId)! } : {}),
-      ...(draft.hidden ? { hidden: true } : {}),
-    };
-    if (draft.kind === 'effect' && live(draft)) {
-      skipped.add(draft.id);
-      const sources = draft.dependsOn.map((s) => sceneIdOf.get(s)!);
-      const effect = pathEffectNode(draft.effect, sources, 'default', derivations!);
-      specs.push({ ...effect, ...named(effect.data as WeaselDrawData, draft), ...at } as Spec);
-      continue;
-    }
-    if (draft.kind === 'effect' && !parents.has(draft.id)) continue;
-    const node = draft.kind === 'mark'
-      ? { kind: 'mark' as const, ...(draft.boolean ? booleanOfObj(draft.obj, draft.boolean) : leafOfObj(draft.obj)) }
-      : { kind: 'group' as const, pose: draft.pose, data: draft.data as WeaselDrawData };
-    specs.push({ ...node, ...named(node.data, draft), ...(draft.clip ? { clip: draft.clip } : {}), layer: 'default', ...at });
-  }
-  const pageOf = new Map(keepPages ? drafts.flatMap((d) => (d.page === undefined ? [] : [[sceneIdOf.get(d.id)!, d.page]])) : []);
-  // A file's geometry is world; each pose is stored in its container's frame.
-  addOnPages(scene, localizeWorldPoses(specs, scene.composition), { pageOf: (id) => pageOf.get(id) });
-  // Locked last: nothing can be added under a locked node.
-  for (const d of drafts) {
-    const id = sceneIdOf.get(d.id)!;
-    if (d.locked && scene.get(id) !== undefined) scene.setLocked(id, true);
-  }
-}
-
-/** `data` with the draft's name in it. */
-function named(data: WeaselDrawData, draft: SceneDraft): { data: WeaselDrawData } {
-  return { data: draft.label === undefined ? data : { ...data, label: draft.label } };
+/** The pages a file lists, else one page of the paper size it declares, else none. */
+function pagesOf(parsed: ParseResult) {
+  const paper = legacyPaperSize(parsed);
+  return svgDocumentPages(parsed) ?? (isPaperSize(paper) ? [...onePage(PAPER_PRESETS[paper]).pages] : undefined);
 }
 
 /**
@@ -110,14 +59,14 @@ export function openSvgText(
   onWarn: OnWarn = () => {},
   beforeReplace: () => void = () => {},
 ): OpenedSvg {
-  const { parsed, drafts } = parseDrafts(text, onWarn);
-  const doc = parsedToDoc(parsed);
-  const pages = doc.pages ? { pages: doc.pages } : onePage(firstPageSize(scene));
+  const { parsed, drafts } = parseDrafts(scene, text, onWarn);
+  const listed = pagesOf(parsed);
+  const pages = listed ? { pages: listed } : onePage(firstPageSize(scene));
   beforeReplace();
   scene.batch('Open', () => {
     replacePages(scene, pages);
     addDrafts(scene, drafts, true);
-    setBackground(scene, doc.backgroundColor ?? DEFAULT_BG_COLOR);
+    setBackground(scene, svgDocumentBackground(parsed) ?? DEFAULT_BG_COLOR);
   });
   return { filename: fileName };
 }
@@ -128,7 +77,7 @@ export function openSvgText(
  * document throws `UnreadableSvgError` and adds nothing.
  */
 export function importSvgText(scene: DrawScene, text: string, onWarn: OnWarn = () => {}): void {
-  const { drafts } = parseDrafts(text, onWarn);
+  const { drafts } = parseDrafts(scene, text, onWarn);
   scene.batch('Import SVG', () => addDrafts(scene, drafts, false));
 }
 

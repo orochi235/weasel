@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionsProvider, createScene } from '@weasel-js/core';
+import { ActionsProvider, createScene, pagesOf } from '@weasel-js/core';
 import { pref } from '@weasel-js/prefs';
-import { parseSvg } from '@weasel-js/svg';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
 import { loadDoc, DOC_KEY } from './docPersistence';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { FILE_NEW_MENU, useFileCommands } from './fileCommands';
 import { isPaperSize, PAPER_OPTIONS, PAPER_PRESETS, PAPER_SIZES } from './paperSizes';
-import { parsedToDoc, SWILL_NAMESPACES } from './svgInterop';
+import { openSvgText } from './openSvg';
+import { LEGACY_DRAW_NS } from './svgLegacy';
+import { drawScene } from './testScenes';
 
 const scene = createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
 
@@ -41,7 +42,8 @@ describe('paper sizes', () => {
     localStorage.setItem(DOC_KEY, JSON.stringify({ paperSize: key }));
     expect(loadDoc().paperSize).toBe(key);
     localStorage.removeItem(DOC_KEY);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wd="${SWILL_NAMESPACES.wd}" wd:paperSize="${key}"/>`;
-    expect(parsedToDoc(parseSvg(svg, { namespaces: SWILL_NAMESPACES })).pages).toEqual([{ id: 'page-1', ...PAPER_PRESETS[key] }]);
+    const opened = drawScene([{ id: 'page-1', width: 10, height: 10 }]);
+    openSvgText(opened, `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wd="${LEGACY_DRAW_NS}" wd:paperSize="${key}"/>`, 'a.svg');
+    expect(pagesOf(opened)?.pages).toEqual([{ id: 'page-1', ...PAPER_PRESETS[key] }]);
   });
 });

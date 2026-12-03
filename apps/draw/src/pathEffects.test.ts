@@ -6,8 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
-import { boundsOfPath, pathFromD, type Path } from '@weasel-js/geom';
-import { parseSvg } from '@weasel-js/svg';
+import { pathFromD } from '@weasel-js/geom';
 import { loadTextOutlines } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { solid } from '@weasel-js/paint';
@@ -23,14 +22,15 @@ import {
   type AddNodeSpec,
   type NodeId,
   type SerializedScene,
-  layoutPages,
+  addOnPages,
+  createPageRun,
 } from '@weasel-js/core';
 import { DRAW_REGISTRY, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
 import { nodeSpecsFromSnapshot, reviveSnapshot } from './persistence';
 import { importSvgText, openSvgText } from './openSvg';
 import { contentRoots, stringifySnapshot } from '@weasel-js/core';
-import { decodeEffectAttrs, encodeEffectAttrs } from './svgEffects';
-import { sceneToSvgString, selectionToSvgString } from './svgExport';
+import { exportDocumentSvg } from '@weasel-js/svg';
+import { documentSvgOf } from './saveSvg';
 
 type Spec = AddNodeSpec<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>;
 
@@ -88,10 +88,7 @@ describe('a draw document with a tween', () => {
 
   it('exports what the tween shows, its steps as ordinary paths in their own paint', async () => {
     const warnings: string[] = [];
-    const svg = await sceneToSvgString(withTween(), {
-      filename: 'x.svg', pages: layoutPages([{ id: 'page-1', width: 400, height: 300 }]),
-      backgroundColor: '#ffffff', onWarn: (m) => warnings.push(m),
-    });
+    const svg = await documentSvgOf(withTween(), { filename: 'x.svg', backgroundColor: '#ffffff' }, (m) => warnings.push(m));
     // Two sources and three steps.
     expect(svg.match(/<path\b/g)).toHaveLength(5);
     // The steps' colors run between the sources' red and blue.
@@ -101,32 +98,10 @@ describe('a draw document with a tween', () => {
   });
 });
 
-describe('a tween inside a group that is a frame', () => {
-  it('exports its steps where the canvas draws them, through the frame', async () => {
-    const inFrame = (spec: Spec): Spec => ({ ...spec, parent: asNodeId('g') });
-    const scene = drawScene([
-      { kind: 'group', id: asNodeId('g'), layer: 'default', pose: { x: 200, y: 200, width: 150, height: 150 }, data: {} },
-      inFrame(box('a', 0, '#ff0000')),
-      inFrame({
-        ...pathEffectNode({ kind: 'tween', steps: 3 }, [asNodeId('a'), asNodeId('b')], 'default', PATH_EFFECT_DERIVATIONS),
-        id: asNodeId('tween'),
-      } as Spec),
-      inFrame(box('b', 100, '#0000ff')),
-    ]);
-    const svg = await sceneToSvgString(scene, {
-      filename: 'x.svg', pages: layoutPages([{ id: 'page-1', width: 400, height: 400 }]), backgroundColor: '#ffffff',
-    });
-    const paths = (n: { kind: string; path?: Path; children?: unknown[] }): Path[] =>
-      n.kind === 'path' ? [n.path!] : ((n.children ?? []) as never[]).flatMap(paths);
-    const lefts = parseSvg(svg).nodes.flatMap(paths as never).map((p) => boundsOfPath(p as Path).x);
-    expect(lefts).toHaveLength(5);
-    for (const x of lefts) expect(x).toBeGreaterThanOrEqual(200);
-  });
-});
+const exportOf = (scene: ReturnType<typeof drawScene>) => documentSvgOf(scene, { filename: 'x.svg', backgroundColor: '#ffffff' });
 
-const exportOf = (scene: ReturnType<typeof drawScene>) => sceneToSvgString(scene, {
-  filename: 'x.svg', pages: layoutPages([{ id: 'page-1', width: 400, height: 300 }]), backgroundColor: '#ffffff',
-});
+/** A selection of `scene` as the clipboard writes it. */
+const selectionOf = (scene: ReturnType<typeof drawScene>, roots: string[]) => exportDocumentSvg(scene, { roots });
 
 /** The nodes in `scene` holding a path effect, in render order. */
 const effectsIn = (scene: ReturnType<typeof drawScene>) =>
@@ -138,13 +113,6 @@ function liveSteps(scene: ReturnType<typeof drawScene>) {
 }
 
 describe('a path effect through draw\'s SVG', () => {
-  it('keeps a param JSON cannot write in its group\'s attributes', () => {
-    const effect = { kind: 'zigzag', size: -0, ridges: Infinity } as const;
-    const back = decodeEffectAttrs(encodeEffectAttrs({ id: 'fx', effect, dependsOn: ['a'], parts: [] }));
-    expect(back?.effect).toEqual(effect);
-    expect(Object.is((back?.effect as { size: number }).size, -0)).toBe(true);
-  });
-
   it('reopens live, over the sources it was made from, in its slot on their page', async () => {
     const reopened = drawScene([]);
     openSvgText(reopened, await exportOf(withTween()), 'x.svg');
@@ -184,7 +152,7 @@ describe('a path effect through draw\'s SVG', () => {
 
   it('arrives as plain paths when its sources were not exported with it', async () => {
     const target = drawScene([]);
-    importSvgText(target, await selectionToSvgString(withTween(), ['tween']));
+    importSvgText(target, await selectionOf(withTween(), ['tween']));
     expect(effectsIn(target)).toEqual([]);
     expect(target.childrenOf(contentRoots(target)[0]!)).toHaveLength(3);
   });
@@ -232,14 +200,16 @@ describe('a path effect through draw\'s SVG', () => {
   });
 
   it('reopens an effect between shapes on two pages in the page run', async () => {
-    const svg = await sceneToSvgString(drawScene([
-      box('a', 0, '#ff0000'),
-      { ...pathEffectNode({ kind: 'tween', steps: 3 }, [asNodeId('a'), asNodeId('b')], 'default', PATH_EFFECT_DERIVATIONS), id: asNodeId('tween') } as Spec,
-      box('b', 500, '#0000ff'),
-    ]), {
-      filename: 'x.svg', backgroundColor: '#ffffff',
-      pages: layoutPages([{ id: 'page-1', width: 400, height: 300 }, { id: 'page-2', width: 400, height: 300 }]),
+    const scene = drawScene([]);
+    scene.batch('Load', () => {
+      createPageRun(scene, [{ id: 'page-1', width: 400, height: 300 }, { id: 'page-2', width: 400, height: 300 }]);
+      addOnPages(scene, [
+        box('a', 0, '#ff0000'),
+        { ...pathEffectNode({ kind: 'tween', steps: 3 }, [asNodeId('a'), asNodeId('b')], 'default', PATH_EFFECT_DERIVATIONS), id: asNodeId('tween') } as Spec,
+        box('b', 500, '#0000ff'),
+      ]);
     });
+    const svg = await exportOf(scene);
     const reopened = drawScene([]);
     openSvgText(reopened, svg, 'x.svg');
     const [node] = effectsIn(reopened);
@@ -266,7 +236,7 @@ describe('a path effect through draw\'s SVG', () => {
       expect(contentRoots(reopened)).toHaveLength(3);
 
       const alone = drawScene([]);
-      importSvgText(alone, await selectionToSvgString(scene, ['fx']));
+      importSvgText(alone, await selectionOf(scene, ['fx']));
       expect(contentRoots(alone)).toEqual([]);
     }
   });

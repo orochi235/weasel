@@ -1,19 +1,19 @@
 /**
- * Save SVG waits for `warmSvg` before it serializes, so `downloadSvg` runs
- * after the click has returned — past Chromium's roughly five-second transient
- * user activation, if a paint kind is slow to load. The download must still
- * go through.
+ * Save SVG waits for what the document needs to load before it writes, so the download runs after the
+ * click has returned: past Chromium's roughly five-second transient user activation, if a paint kind is
+ * slow to load. The download must still go through.
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { asPaint, registerPaintKindLoader } from '@weasel-js/paint-kinds';
-import { IDENTITY_POSE_COMPOSITION, layoutPages } from '@weasel-js/core';
-import { downloadSvg } from './svgInterop';
-import { sceneToSvgString } from './svgExport';
+import { asNodeId } from '@weasel-js/core';
+import { downloadBlob } from '@weasel-js/editor';
+import { documentSvgOf } from './saveSvg';
+import { drawScene } from './testScenes';
 
-const PAGE = { filename: 'page', pages: layoutPages([{ id: 'page-1', width: 100, height: 100 }]), backgroundColor: '#ffffff' } as const;
+const DOC = { filename: 'page', backgroundColor: '#ffffff' } as const;
 
-/** A scene with one rect filled by paint kind `id`, whose loader takes `ms`. */
+/** A one-page scene with one rect filled by paint kind `id`, whose loader takes `ms`. */
 function slowPaintScene(id: string, ms: number) {
   disposers.push(registerPaintKindLoader(id, async () => {
     await new Promise((r) => setTimeout(r, ms));
@@ -22,15 +22,13 @@ function slowPaintScene(id: string, ms: number) {
       toSvg: (defId: string) => `<linearGradient id="${defId}" data-kind="${id}"/>`,
     };
   }));
-  const rect = {
-    id: 'a', kind: 'mark', layer: 'default', parent: null,
+  const scene = drawScene([{ id: 'page-1', width: 100, height: 100 }]);
+  scene.add({
+    kind: 'mark', layer: 'default', parent: asNodeId('page-1'),
     pose: { x: 0, y: 0, width: 10, height: 10 },
     data: { path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: asPaint({ kind: id }) } },
-  };
-  return {
-    roots: ['a'], get: (n: string) => (n === 'a' ? rect : undefined), childrenOf: () => [],
-    composition: IDENTITY_POSE_COMPOSITION,
-  } as never;
+  });
+  return scene;
 }
 
 /** How long past the load a download may take to arrive. */
@@ -57,10 +55,11 @@ describe('Save SVG after a paint kind loads', () => {
     const kind = `test-slow-${ms}`;
     const scene = slowPaintScene(kind, ms);
     let activeAtDownload: boolean | null = null;
+    // What `saveSvgFile` does, with the activation read at the moment it downloads.
     const save = saveButton(() => {
-      void sceneToSvgString(scene, PAGE).then((svg) => {
+      void documentSvgOf(scene, DOC).then((svg) => {
         activeAtDownload = navigator.userActivation.isActive;
-        downloadSvg(svg, 'page.svg');
+        downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'page.svg');
       });
     });
     // Far longer than the load: a download that lands late in a busy run is still this test's, not the next one's.

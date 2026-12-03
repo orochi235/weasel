@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, contentRoots, layoutPages, type NodeId } from '@weasel-js/core';
+import { asNodeId, contentRoots, type NodeId } from '@weasel-js/core';
 import { stickyData } from '@weasel-js/text-tools';
 import { openSvgText } from './openSvg';
-import { sceneToSvgString } from './svgExport';
-import { decodeNoteAttrs, encodeNoteAttrs } from './svgNote';
+import { documentSvgOf } from './saveSvg';
 import { drawScene } from './testScenes';
 import type { WeaselDrawData } from './drawDocument';
 
@@ -17,7 +16,7 @@ const note = (look: Parameters<typeof stickyData>[0]) => stickyData(look) as Wea
 async function saveAndOpen(data: WeaselDrawData, pose: typeof POSE & { rotation?: number } = POSE) {
   const scene = drawScene([PAGE]);
   scene.add({ kind: 'mark', layer: 'default', id: asNodeId('note'), parent: asNodeId('page-1'), pose, data });
-  const svg = await sceneToSvgString(scene, { filename: 'notes', pages: layoutPages([PAGE]), backgroundColor: '#ffffff' });
+  const svg = await documentSvgOf(scene, { filename: 'notes', backgroundColor: '#ffffff' });
   const opened = drawScene([PAGE]);
   openSvgText(opened, svg, 'notes.svg');
   const leaves: NodeId[] = [];
@@ -54,13 +53,5 @@ describe('a sticky note through Save and Open', () => {
     expect(leaves).toHaveLength(1);
     expect(leaves[0]!.pose).toMatchObject({ ...POSE, rotation: expect.closeTo(0.2) });
     expect(leaves[0]!.data.background).toBeDefined();
-  });
-});
-
-describe('note attributes', () => {
-  it('decode what they encode, and leave out a malformed one', () => {
-    const fields = { edge: { width: 1, shade: 0.18 }, shadow: { x: 0, y: 2, blur: 6, alpha: 0.18 }, minSize: { width: 48, height: 40 } };
-    expect(decodeNoteAttrs(encodeNoteAttrs(fields))).toEqual(fields);
-    expect(decodeNoteAttrs({ edge: '1', shadow: 'a b c d', 'min-size': '4 5' })).toEqual({ minSize: { width: 4, height: 5 } });
   });
 });
