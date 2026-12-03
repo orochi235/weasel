@@ -580,10 +580,10 @@ What weasel still times for itself, read against blits on 2026-11-25. The direct
 
 ### WeaselDraw app follow-ups (defer)
 
-- **(P3) [maintainer] draw's SVG Save drops the measurements.** A saved file keeps paper size, title, groups,
-  names, locks and line height under the `wd:` namespace (`apps/draw/src/svgInterop.ts`), but no layer list and
-  no layer id on a shape, and `svgExport.ts` leaves out everything on an annotation layer as it leaves out a
-  hidden one. Draw keeps its measurements on the `annotations` layer (`drawDocument.ts`), so a drawing saved and
+- **(P3) [maintainer] draw's SVG Save drops the measurements.** A saved file keeps pages, title, groups,
+  names and locks under the kit's `wzs:` namespace (`packages/svg/src/sceneMeta.ts`), but no layer list and
+  no layer id on a shape, and `exportDocumentSvg` (`packages/svg/src/documentSvg.ts`) leaves out everything on
+  an annotation layer as it leaves out a hidden one. Draw keeps its measurements on the `annotations` layer (`drawDocument.ts`), so a drawing saved and
   opened again has none, though a reload keeps them. Closes when the maintainer rules whether a saved file
   carries its measurements (and so the layer each shape is on), and Save and Open do what was ruled.
 
