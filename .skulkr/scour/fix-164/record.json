@@ -1,0 +1,95 @@
+{
+ "run": 164,
+ "area": "forge.shell.cssVars",
+ "commit": "6e1111e60e93c3ce98cab31a560020210d26fa3f",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T05:11:56.609Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6e1111e60e93c3ce98cab31a560020210d26fa3f",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/SectionJump.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/SectionJump.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/SectionJump.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/SectionJump.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 56d5257048 (guided)",
+     "sha": "56d5257048"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 480d7bc05a (guided)",
+     "sha": "480d7bc05a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 56d5257048 (guided)",
+     "sha": "56d5257048"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 9b45a9d38c (guided)",
+     "sha": "9b45a9d38c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 615b7385f8 (guided)",
+     "sha": "615b7385f8"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour164-forge.shell.cssVars-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 19.744333333333334,
+   "guided": true
+  }
+ ]
+}
