@@ -59,4 +59,18 @@ describe("useRovingTabIndex's drawn check without checkVisibility", () => {
     expect(spy.mock.calls.length).toBeLessThanOrEqual(2);
     spy.mockRestore();
   });
+
+  it('moves the tab stop off an item a class or style hides, with no render', async () => {
+    const view = render(<Bar />);
+    // A hidden button loses its accessible name, so these go by position.
+    const [a, b, c, d] = Array.from(view.container.querySelectorAll('button'));
+    const stops = () => [a, b, c, d].map((el) => el!.tabIndex);
+    expect(stops()).toEqual([0, -1, -1, -1]);
+    a!.className = 'gone';
+    await act(async () => { await Promise.resolve(); });
+    expect(stops()).toEqual([-1, 0, -1, -1]);
+    b!.style.display = 'none';
+    await act(async () => { await Promise.resolve(); });
+    expect(stops()).toEqual([-1, -1, 0, -1]);
+  });
 });
