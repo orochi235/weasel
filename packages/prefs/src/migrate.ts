@@ -113,6 +113,7 @@ export function runPrefsMigrations(
     if (current.has(name)) continue;
     if (value === undefined) cache.delete(name);
     else cache.set(name, stampRecord(value, target));
+    wrote = true;
   }
   if (stored !== target) {
     cache.set(VERSION_RECORD, target);

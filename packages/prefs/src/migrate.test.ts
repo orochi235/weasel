@@ -59,6 +59,12 @@ describe('runPrefsMigrations', () => {
     expect(recordValue(cache.get('view.grid.visible'))).toBe(false);
   });
 
+  it('reports a write of a value a migration leaves at an auto-marked path, with the version already current', () => {
+    const cache = cacheWith([[VERSION_RECORD, 1], ['a', autoRecord(0)]]);
+    expect(runPrefsMigrations(cache, [(records) => { records.set('a', 5); }])).toBe(true);
+    expect(recordValue(cache.get('a'))).toBe(5);
+  });
+
   it('skips migrations already applied', () => {
     const cache = cacheWith([[VERSION_RECORD, 1], ['view.density', 10]]);
     runPrefsMigrations(cache, [renameGrid, doubleDensity]);
