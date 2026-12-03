@@ -75,7 +75,7 @@ export function MenuRow(props: {
     'aria-expanded': e.kind === 'submenu' ? expanded : picks ? props.picking : undefined,
     'aria-controls': e.kind === 'submenu' && expanded ? props.controls : undefined,
     onPointerMove: (ev: PointerEvent) => { if (onRow(ev)) props.onHover(ev); },
-    onPointerUp: (ev: PointerEvent) => { if (!e.disabled && onRow(ev)) props.onRelease(link && leftToBrowser(ev)); },
+    onPointerUp: (ev: PointerEvent) => { if (ev.button === 0 && !e.disabled && onRow(ev)) props.onRelease(link && leftToBrowser(ev)); },
     onClick,
   };
   const content = (
