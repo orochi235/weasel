@@ -3,7 +3,7 @@ import type { UnitTable } from './number';
 import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
 import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Tagged } from './quantity';
 import type { UnitDisplay } from './kinds/measure';
-import { toneOf, type ValueTone } from './tones';
+import { rescaledTones, toneOf, type ValueTone } from './tones';
 import { entryScale, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
 
 /**
@@ -67,9 +67,10 @@ export class QuantityView<Q extends Quantity = Quantity> {
     const source = this.shownUnit ?? system.base;
     const from = unitScale(system, source);
     const to = unitScale(system, target);
-    const base = this.value * from.factor + from.offset;
-    const value = (base - to.offset) / to.factor;
+    const convert = (n: number): number => (n * from.factor + from.offset - to.offset) / to.factor;
+    const value = convert(this.value);
     const shown = (d: Display | undefined): Display | undefined => {
+      if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert) };
       if (d?.kind !== 'unit') return d;
       const accepts = d['accepts'] as UnitTable | undefined;
       // Spoken names belong to the unit they name.

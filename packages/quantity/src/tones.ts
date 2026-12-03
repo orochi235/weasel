@@ -37,6 +37,14 @@ export function withTones<D extends Display>(display: D, tones: Tones): D {
   return { ...display, tones };
 }
 
+/** `tones` for values carried through `map`, an increasing affine map such as a unit conversion: the range its
+ *  stops are placed over moved with them, or the stops themselves when they are values. */
+export function rescaledTones(tones: Tones, map: (n: number) => number): Tones {
+  const { over } = tones;
+  if (over !== undefined) return { ...tones, over: [map(over[0]), map(over[1])] };
+  return { ...tones, stops: tones.stops.map((stop) => ({ ...stop, from: map(stop.from) })) };
+}
+
 const warn = createWarnOnce();
 
 /** The tone `value` takes under `tones`; `undefined` for NaN or an empty ramp. */
