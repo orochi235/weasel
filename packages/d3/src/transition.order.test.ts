@@ -77,3 +77,20 @@ describe('d3Bind transition — which of two transitions on a node runs', () => 
     expect(events).toEqual(['first end', 'second end']);
   });
 });
+
+describe('d3Bind selection.interrupt — a stale selection', () => {
+  it('leaves a transition on a later node under the same id running', async () => {
+    const s = createTransitionRig();
+    const stale = s.bind([{ id: 'a', x: 0 }]);
+    act(() => void s.bind([]));
+    let end!: Promise<void>;
+    act(() => {
+      end = s.bind([{ id: 'a', x: 0 }]).transition().duration(100).ease(linear)
+        .pose(() => ({ x: 300, y: 0, width: 10, height: 10 })).end();
+    });
+    act(() => void stale.interrupt());
+    s.play(200);
+    await end;
+    expect(s.x('a')).toBe(300);
+  });
+});
