@@ -14,7 +14,7 @@ export interface StickyStyle {
   fill?: Fill;
   /** World units from the note's edge to its text, on every side. */
   padding?: number;
-  /** Typography for the note's text. */
+  /** Typography for the note's text, each field over the default's. */
   style?: TextStyle;
   verticalAlign?: TextVerticalAlign;
   /** What happens to text that outgrows the note. */
@@ -64,7 +64,7 @@ export function stickyData(look: StickyLook & { text?: string }): TextNodeData &
     text: look.text ?? '',
     background: optionFill(look.paper, look.background ?? STICKY_DEFAULTS.background),
     padding: look.padding ?? STICKY_DEFAULTS.padding,
-    style: look.style ?? STICKY_DEFAULTS.style,
+    style: { ...STICKY_DEFAULTS.style, ...look.style },
     verticalAlign: look.verticalAlign ?? STICKY_DEFAULTS.verticalAlign,
     overflow: look.overflow ?? STICKY_DEFAULTS.overflow,
     edge: look.edge ?? STICKY_DEFAULTS.edge,

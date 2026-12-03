@@ -33,10 +33,14 @@ describe('stickyData', () => {
       overflow: 'visible', minSize: { width: 30, height: 20 },
       edge: { width: 3, shade: 0.5 }, shadow: { x: 1, y: 1, blur: 0, alpha: 0.5 },
     })).toEqual({
-      text: 'x', background, fill, padding: 4, style: { fontSize: 12 }, verticalAlign: 'top',
+      text: 'x', background, fill, padding: 4, style: { ...STICKY_DEFAULTS.style, fontSize: 12 }, verticalAlign: 'top',
       overflow: 'visible', minSize: { width: 30, height: 20 },
       edge: { width: 3, shade: 0.5 }, shadow: { x: 1, y: 1, blur: 0, alpha: 0.5 },
     });
+  });
+
+  it('keeps the default style fields the tool\'s style leaves out', () => {
+    expect(stickyData({ style: { fontFamily: 'Inter' } }).style).toEqual({ fontSize: 18, align: 'center', wrap: true, fontFamily: 'Inter' });
   });
 
   it('paints a note no paper, or its text no ink, when the tool option is set to none', () => {
