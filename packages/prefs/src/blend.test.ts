@@ -21,6 +21,12 @@ describe('blendPref', () => {
     expect(blendPref(leaf('number', { default: 7 }), [])).toBe(7);
   });
 
+  it('counts a negative or NaN weight as weighing nothing, never throwing', () => {
+    expect(blendPref(leaf('number'), at([4, -1], [8, -1]))).toBe(6);
+    expect(blendPref(leaf('number'), at([4, Number.NaN], [8, 1]))).toBe(8);
+    expect(blendPref(leaf('object'), at(['a', -1], ['b', Number.NaN]))).toBe('a');
+  });
+
   it('weighs numbers, whatever the weights sum to', () => {
     expect(blendPref(leaf('number'), at([4, 0.25], [8, 0.25], [6, 0.5]))).toBe(6);
     expect(blendPref(leaf('number'), at([4, 1], [8, 3]))).toBe(7);
