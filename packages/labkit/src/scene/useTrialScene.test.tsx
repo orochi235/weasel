@@ -43,4 +43,25 @@ describe('useTrialScene', () => {
     expect(result.current.scene.nodes.size).toBe(3);
     expect(result.current.state.scene).toBe(outside);
   });
+
+  it.each(['commit', 'cancel'] as const)(
+    'loads an outside write that lands while a journal is open once the journal closes (%s)',
+    async (close) => {
+      const { result } = renderHook(useHarness);
+      const other = create();
+      other.add({ kind: 'mark', layer: 'main', data: { n: 1 }, pose: POSE });
+      const outside = other.toJSON();
+      const journal = result.current.scene.history.beginJournal({ label: 'drag' });
+      act(() => {
+        journal.applyOps([]);
+      });
+      act(() => result.current.setState({ scene: outside }));
+      expect(result.current.scene.nodes.size).toBe(1);
+      await act(async () => {
+        journal[close]();
+      });
+      expect(result.current.scene.nodes.size).toBe(2);
+      expect(result.current.state.scene).toBe(outside);
+    },
+  );
 });

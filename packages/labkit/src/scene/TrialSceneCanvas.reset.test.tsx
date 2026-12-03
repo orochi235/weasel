@@ -109,6 +109,18 @@ describe('<TrialSceneCanvas> on Reset', () => {
     expect(rec.anchors()).toEqual([1]);
   });
 
+  it('reopens the path it opened on when nothing edited the scene before the Reset', async () => {
+    const rec = recordingHost();
+    await mount(rec.host, { id: BOX, anchors: [1] });
+    act(() => {
+      rec.host.setEditingId(null);
+      rec.setAnchors(new Set());
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(rec.open()).toBe(BOX);
+    expect(rec.anchors()).toEqual([1]);
+  });
+
   // A host that opens a path itself, such as a mode machine, owns it past a Reset.
   it('leaves the open path alone when it opened on none', async () => {
     const rec = recordingHost();

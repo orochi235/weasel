@@ -14,10 +14,12 @@ import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraReg
 import { TrialClockContext, TrialRootContext } from '../clock/contexts';
 import type { Instrument } from '../instrument/types';
 import { TrialIdProvider, type TrialWriters } from '../state/context';
+import type { TrialRecord } from '../state/types';
 import { LoupeDropper } from './LoupeDropper';
 import { type LoupeSwitch, LoupeSwitchContext } from './loupeSwitch';
 import { type TrialActions, TrialScope } from './TrialScope';
 import { type MountedTrialHistory, TrialHistoryProvider } from './trialHistory';
+import { TrialResets } from './trialResets';
 import { TrialOrbitProvider } from './useOrbitView';
 import type { TrialOrbit } from './useTrialOrbit';
 
@@ -67,7 +69,7 @@ export function TrialContexts({
 
 /** Props for `TrialBodyScope`. */
 export interface TrialBodyScopeProps {
-  trialId: string;
+  record: TrialRecord;
   pointer: ReturnType<typeof createPointerStore>;
   actions: TrialActions;
   loupeSwitch: LoupeSwitch;
@@ -76,16 +78,17 @@ export interface TrialBodyScopeProps {
 }
 
 /** What a trial's body alone is rendered inside: its own scope, pointer store and actions, the publishing of the
- *  camera it last used, its loupe switch, and the history its instrument mounts. Chrome here reaches the camera last
+ *  camera it last used, its loupe switch, and the history its instrument mounts, and the count of its Resets. Chrome here reaches the camera last
  *  used. The pointer store is the trial's, shared by every camera. */
 export function TrialBodyScope({
-  trialId,
+  record,
   pointer,
   actions,
   loupeSwitch,
   mounted,
   children,
 }: TrialBodyScopeProps) {
+  const trialId = record.id;
   const cameras = useContext(CameraRegistryContext);
   const publishCamera = useMemo(
     () => (cameras ? (camera: CameraView) => cameras.register(trialId, camera) : null),
@@ -96,7 +99,9 @@ export function TrialBodyScope({
       <CameraPublishContext.Provider value={publishCamera}>
         <LoupeSwitchContext.Provider value={loupeSwitch}>
           <TrialHistoryProvider mounted={mounted}>
-            <LoupeDropper>{children}</LoupeDropper>
+            <TrialResets record={record}>
+              <LoupeDropper>{children}</LoupeDropper>
+            </TrialResets>
           </TrialHistoryProvider>
         </LoupeSwitchContext.Provider>
       </CameraPublishContext.Provider>
