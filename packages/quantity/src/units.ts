@@ -1,6 +1,7 @@
 import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { unitSpellings } from './catalog';
+import { roundWhole, shiftedDecimal } from './places';
 
 /**
  * Units — a tiny customizable unit system.
@@ -130,7 +131,8 @@ export function formatUnit(
   const { factor, offset } = scaleOrThrow('formatUnit', unitSystem, displayUnit);
   const places = opts?.places ?? 2;
   const suffix = opts?.suffix ?? true;
-  const display = (baseValue - offset) / factor;
+  // Rounded as written, a half away from zero, as `Intl` rounds for the `unit` kind: 1.005 is 1.01, not 1.00.
+  const display = shiftedDecimal(roundWhole(shiftedDecimal((baseValue - offset) / factor, places)), -places);
   let s = display.toFixed(places);
   if (Number(s) === 0) s = s.replace(/^-/, '');
   if (!opts?.pad && s.includes('.') && !s.includes('e')) {

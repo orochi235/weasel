@@ -42,12 +42,6 @@ export function parseSignedNumber(text: string): number {
 /** `text` with every {@link MINUS_SIGN} an ASCII hyphen: an exponent's sign as well as the number's. */
 const hyphenated = (text: string): string => text.replaceAll(MINUS_SIGN, '-');
 
-/** `n` to the nearest whole number, a half away from zero, as `Intl` rounds one: `Math.round(-2.5)` is −2. */
-export function roundWhole(n: number): number {
-  const r = Math.sign(n) * Math.round(Math.abs(n));
-  return r === 0 ? 0 : r;
-}
-
 /** One unsigned number in the text `readNumber` sees: digits, with an optional `.` fraction. */
 const TERM_NUMBER = String.raw`\d+(?:\.\d+)?|\.\d+`;
 
@@ -86,13 +80,6 @@ export function parseNumberIn(text: string, units: Readonly<UnitTable> | undefin
 }
 
 /** `n`, or NaN when it is infinite: an infinity reads only from a word for it, never from digits. */
-/** `n` times `10 ** power`, moved through its shortest decimal form so 0.145 at 2 is 14.5 and not 14.499999999999998. */
-export function shiftedDecimal(n: number, power: number): number {
-  if (!Number.isFinite(n)) return n;
-  const [mantissa, exponent = '0'] = String(n).split('e');
-  return Number(`${mantissa}e${Number(exponent) + power}`);
-}
-
 export const finiteOrNaN = (n: number): number => (Number.isFinite(n) ? n : Number.NaN);
 
 /** `parseNumber` once every number in the text is in `en-US` form with no grouping. */

@@ -1,5 +1,6 @@
 import { numberPart, spokenSign, type DisplayKind } from '../kind';
-import { parseNumberIn, roundWhole } from '../number';
+import { parseNumberIn } from '../number';
+import { roundWhole } from '../places';
 
 /**
  * A whole number in Roman numerals, `XII`. Spoken as the plain number, since a

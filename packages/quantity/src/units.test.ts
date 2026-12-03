@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { unit } from './kinds/measure';
 import { tag } from './quantity';
 import { qty } from './view';
 import {
@@ -202,5 +203,14 @@ describe('a unit written in a spelling the catalog knows', () => {
 
   it('still throws for a unit the system carries under no spelling', () => {
     expect(() => unitScale(IMPERIAL_INCHES, 'mm')).toThrow("unknown unit 'mm'");
+  });
+});
+
+describe('formatUnit rounding a decimal half', () => {
+  it('rounds it away from zero as written, as the unit display kind does', () => {
+    expect(formatUnit(1.005, 'mm', METRIC_MM)).toBe('1.01mm');
+    expect(formatUnit(2.675, 'mm', METRIC_MM)).toBe('2.68mm');
+    expect(formatUnit(-1.005, 'mm', METRIC_MM)).toBe('-1.01mm');
+    expect(formatUnit(1.005, 'mm', METRIC_MM)).toBe(qty({ value: 1.005, unit: 'mm' }, unit('mm')).text);
   });
 });

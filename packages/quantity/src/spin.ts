@@ -1,6 +1,5 @@
 import { endlessAllows, endlessAt, endlessTrack, type Endless } from './endless';
-import { roundWhole } from './number';
-import { decimalPlaces } from './places';
+import { decimalPlaces, roundWhole } from './places';
 
 /** The bounds a spin key moves a value within. */
 export interface SpinBounds {
