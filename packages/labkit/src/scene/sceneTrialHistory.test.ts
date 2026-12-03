@@ -168,4 +168,21 @@ describe('sceneTrialHistory', () => {
     expect(() => sceneTrialHistory(into).restore?.(saved, () => null)).not.toThrow();
     expect(into.historyEntries()).toHaveLength(1);
   });
+  it('restores a saved history naming an op the scene no longer registers, keeping every other entry', () => {
+    const scene = make();
+    scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 1 } });
+    const saved = sceneTrialHistory(scene).serialize?.() as {
+      history: { undoStack: { forwardOps: { name?: string }[] }[] };
+    };
+    const renamed = structuredClone(saved);
+    renamed.history.undoStack.push({
+      ...structuredClone(renamed.history.undoStack[0]),
+      id: 99,
+      forwardOps: [{ name: 'gone:op', args: {} }],
+      baseOps: [{ name: 'gone:op', args: {} }],
+    } as never);
+    const into = make();
+    expect(() => sceneTrialHistory(into).restore?.(renamed, () => null)).not.toThrow();
+    expect(into.historyEntries()).toHaveLength(2);
+  });
 });

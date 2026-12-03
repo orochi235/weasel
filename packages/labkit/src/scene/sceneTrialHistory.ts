@@ -86,7 +86,8 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
       // The scene rebuilds an entry the trial recorded through a kind registered on it, which hands
       // undo and redo the same args.
       trialEditKindOf(scene).rebuild = rebuild;
-      scene.restoreHistory(saved.history);
+      // Saved by an earlier session, it may name an op this one no longer registers: that entry steps nothing.
+      scene.restoreHistory(saved.history, { recovery: 'best-effort' });
       restoreStamps(stamps, saved.stamps, saved.history);
     },
   };
