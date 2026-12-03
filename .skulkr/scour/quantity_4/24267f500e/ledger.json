@@ -1,0 +1,358 @@
+{
+ "area": "quantity_4",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/quantity/src/scaleBar.ts",
+  "packages/quantity/src/scope.ts",
+  "packages/quantity/src/spin.ts",
+  "packages/quantity/src/tones.ts",
+  "packages/quantity/src/unitExpr.ts",
+  "packages/quantity/src/units.ts",
+  "packages/quantity/src/view.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1890872,
+   "minutes": 2.9771833333333335,
+   "at": "2026-12-03T05:33:10.505Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.1508992,
+   "minutes": 3.4657666666666667,
+   "at": "2026-12-03T05:36:39.122Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8221292,
+   "minutes": 2.67,
+   "at": "2026-12-03T05:39:25.548Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.0283512,
+   "minutes": 3.744066666666667,
+   "at": "2026-12-03T05:43:11.976Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7974316,
+   "minutes": 2.8206833333333337,
+   "at": "2026-12-03T05:46:03.736Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8204414,
+   "minutes": 2.5199333333333334,
+   "at": "2026-12-03T05:48:35.389Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "snapToStep returns NaN for a positive fine step (1e-21) because the twenty-place cap rounds the scaled step to zero and stepsFrom divides 0/0",
+   "where": "packages/quantity/src/spin.ts:43 (snapToStep)",
+   "severity": "low",
+   "scenario": "snapToStep(1e-21, 1e-21) returns NaN although the input is already an exact step",
+   "size": "line",
+   "cause": "decimal-place cap rounds step to zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "quantity",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Scale bar length computed through an affine toRoot difference collapses to zero pixels when the scope's offset is large (1e16)",
+   "where": "packages/quantity/src/scaleBar.ts:56",
+   "severity": "low",
+   "scenario": "scope scale factor 1 and offset 1e16, pxPerUnit 1, candidate length 10: toRoot(1) and toRoot(0) round to the same value, so ten units report zero pixels",
+   "size": "line",
+   "cause": "affine offset applied to a length difference",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "quantity",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "QuantityView.to treats a value as base units when only its display names the unit, so the conversion comes out wrong",
+   "where": "packages/quantity/src/view.ts:66 (QuantityView.to)",
+   "severity": "medium",
+   "scenario": "`qty(3, unit('ft')).to('mm', sys)` (or a tagged `{ value: 3, display: unit('ft') }`) where `sys` has base `in`. `text` shows `3ft`, since the unit kind writes `d.unit ?? ctx.unit` (kinds/measure.ts:63), but `to` takes `from` from `this.unit ?? system.base`, which reads only the tag. So 3 is converted as 3in → 76.2mm, where the shown `3ft` is 914.4mm. The display's unit, which decides the text, should decide the conversion too.",
+   "size": "function",
+   "cause": "unit source differs between format and convert",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/view.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "QuantityView.to keeps the old unit's spoken names after converting to a new unit",
+   "where": "packages/quantity/src/view.ts:70 (QuantityView.to, `shown`)",
+   "severity": "medium",
+   "scenario": "a quantity with display `unit('in', { spoken: ['inch', 'inches'] })` goes through `.to('mm', sys)`. `shown` sets `unit: 'mm'` and rescales `accepts`, but copies `spoken`. `text` reads `25.4mm` while `spoken` reads \"25.4 inches\", because speakUnit uses `d.spoken` ahead of the catalog. `to` should drop `spoken` when the unit changes, or keep it only if the target unit is the same.",
+   "size": "line",
+   "cause": "unit-relative display field not reset",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Catalog spellings resolve inside unit expressions but throw in unitScale and everywhere else",
+   "where": "packages/quantity/src/unitExpr.ts:194 (resolveValue); packages/quantity/src/units.ts:45 (unitScale)",
+   "severity": "medium",
+   "scenario": "with `IMPERIAL_INCHES`, `resolveUnitExpr(\"5′ 3″\", { unitSystem })` returns 63, because resolveValue widens the table with `withSpellings` (catalog.ts:73–74 gives `′ ' ’` for ft and `″ \" ”` for in). But `resolveUnit({ value: 5, unit: '′' }, IMPERIAL_INCHES)`, `formatUnit(60, '′', …)`, `resolveScoped` and `QuantityView.to` all go through `unitScale` on the bare table and throw \"unknown unit '′'\". So whether a unit name is known depends on which entry point reads it. One lookup should answer this for every caller.",
+   "fix": [
+    "packages/quantity/src/units.ts",
+    "packages/quantity/src/unitExpr.ts",
+    "packages/quantity/src/view.ts"
+   ],
+   "size": "function",
+   "cause": "two unit lookups, only one widened",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "toneAt assigns NaN a tone when the `over` range has zero width",
+   "where": "packages/quantity/src/tones.ts:85 (placeOf)",
+   "severity": "low",
+   "scenario": "`toneAt(rarityTones([5, 5]), NaN)`: `placeOf` returns `NaN < 5 ? -Infinity : Infinity` = Infinity, so bandIndexAt returns the last stop (\"legendary\") instead of `undefined`, against the doc's \"NaN has no tone\". It should return NaN through for NaN.",
+   "size": "line",
+   "cause": "NaN not passed through degenerate branch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "formatScoped throws a TypeError on an empty scope list, where resolveScoped accepts one",
+   "where": "packages/quantity/src/scope.ts:69 (formatScoped)",
+   "severity": "low",
+   "scenario": "`formatScoped(10, 'in', [])` reads `scopes[-1]!.system` and throws \"Cannot read properties of undefined\". Its pair `resolveScoped(v, [])` uses `?.` and resolves the value as-is. scaleBar throws a clear message in the same situation. The two halves of one conversion answer an empty list in two different ways.",
+   "size": "line",
+   "cause": "non-null assertion on possibly empty array",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "QuantityView.to rescales a unit display's accepts but not its tones, so the converted value is colored against stops in the old unit",
+   "where": "packages/quantity/src/view.ts:64 (QuantityView.to, `shown`)",
+   "severity": "medium",
+   "scenario": "take a temperature tagged `degC` whose display is `withTones(unit(), { stops: [{ from: 0, … }, { from: 25, data: { name: 'hot' } }] })`. Call `.to('degF', system)` on 30°C. The value becomes 86, but `shown()` copies `tones` (stops and `over`) unchanged, so `toneAt` places 86 against the °C thresholds. The tone, its spoken name and `data-tone` in the HTML all come out for 86°C rather than 30°C. A value just under a stop in °C, such as 20°C (68°F), takes the \"hot\" tone after conversion. `shown()` maps `accepts` through `from`/`to` but forgets the `tones` field added this week.",
+   "fix": [
+    "packages/quantity/src/view.ts",
+    "packages/quantity/src/tones.ts"
+   ],
+   "size": "function",
+   "cause": "display fields in the source unit are rescaled only for `accepts`",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "scopesOf loops forever when a scope's parent chain is cyclic",
+   "where": "packages/quantity/src/scope.ts:85 (scopesOf)",
+   "severity": "low",
+   "scenario": "a `ScopeTree` whose `parentOf` returns a cycle (a reparent caught mid-update, or a bad document) never terminates and pushes scopes without bound. It has no visited set or depth cap.",
+   "size": "line",
+   "cause": "unguarded parent walk",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "parseUnitExpr cannot tokenize a unit name containing `/` or a digit, though resolveUnit accepts such a name",
+   "where": "packages/quantity/src/unitExpr.ts:26 (TOKEN)",
+   "severity": "low",
+   "scenario": "take a unit system with `km/h`, `m/s` or `m2` as keys. `resolveUnit({ value: 5, unit: 'km/h' }, sys)` resolves, but `resolveUnitExpr('5km/h', { unitSystem: sys })` tokenizes `5`, `km`, `/` and `h`, then throws \"not a complete expression\". `5m2` reads as `5m` followed by a bare `2` and throws the same error. The unit-name class excludes `/` and digits outright and never looks at the system's names, so one table's units resolve on one path and not the other.",
+   "size": "function",
+   "cause": "unit lexing ignores the system's unit names",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "formatUnit rounds halves on the binary floating-point value, so it disagrees with the `unit` display kind on everyday decimals",
+   "where": "packages/quantity/src/units.ts:107 (formatUnit)",
+   "severity": "low",
+   "scenario": "`formatUnit(1.005, 'mm', METRIC_MM)` → `display.toFixed(2)` is `\"1.00\"` → `\"1mm\"` (1.005 is stored as 1.00499…), while `qty({ value: 1.005, unit: 'mm' }, unit('mm')).text` goes through `Intl.NumberFormat` (`numberPart`, `maximumFractionDigits: 2`), which rounds the shortest decimal `1.005` to `1.01`. Likewise 2.675 → `2.67` vs `2.68`. `formatScoped` and `formatAxes` inherit it. The package rounds decimal halves away from zero elsewhere on purpose (`snapToStep`, `spinKey`), so the same value shows two different readings depending on the path that formats it.",
+   "fix": [
+    "packages/quantity/src/units.ts"
+   ],
+   "size": "line",
+   "cause": "toFixed on binary value, second rounding rule",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "quantity",
+ "carried": {
+  "area": "quantity",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1769684,
+    "minutes": 0.21973333333333334,
+    "at": "2026-11-26T05:20:03.529Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 909
+}
