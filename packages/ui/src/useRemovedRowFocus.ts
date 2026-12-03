@@ -42,20 +42,7 @@ export function useRemovedRowFocus<E extends HTMLElement>(
   const held = useRef(new Map<string, E>());
   const drawn = useRef(rows);
 
-  // React lets go of a ref before it takes the element out of the page, so focus can still be read here.
-  const rowRef = (id: string) => (el: E | null) => {
-    if (el) {
-      els.current.set(id, el);
-      return;
-    }
-    const was = els.current.get(id);
-    if (was?.contains(was.ownerDocument.activeElement)) held.current.set(id, was);
-    els.current.delete(id);
-  };
-
-  useLayoutEffect(() => {
-    const before = drawn.current;
-    drawn.current = rows;
+  const settle = (before: readonly FocusRow[]) => {
     const lost = [...held.current];
     held.current.clear();
     if (lost.length === 0) return;
@@ -71,6 +58,27 @@ export function useRemovedRowFocus<E extends HTMLElement>(
     if (!gone) return;
     const heir = heirOf(before, gone.id, (id) => els.current.has(id));
     if (heir != null) focus(heir, els.current);
+  };
+
+  // React lets go of a ref before it takes the element out of the page, so focus can still be read here.
+  const rowRef = (id: string) => (el: E | null) => {
+    if (el) {
+      els.current.set(id, el);
+      return;
+    }
+    const was = els.current.get(id);
+    if (was?.contains(was.ownerDocument.activeElement)) {
+      held.current.set(id, was);
+      // A row's own component can redraw it in a commit this hook's owner sits out; settle once that commit ends.
+      queueMicrotask(() => settle(drawn.current));
+    }
+    els.current.delete(id);
+  };
+
+  useLayoutEffect(() => {
+    const before = drawn.current;
+    drawn.current = rows;
+    settle(before);
   });
 
   return { els, rowRef };
