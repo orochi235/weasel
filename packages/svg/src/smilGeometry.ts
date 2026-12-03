@@ -17,6 +17,8 @@ import type { SvgDraftPose } from './draftPose';
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
   get(id: NodeId): { pose: SvgDraftPose; data: Record<string, unknown> } | undefined;
   setPose(id: NodeId, pose: SvgDraftPose): void;
+  isHidden(id: NodeId): boolean;
+  setHidden(id: NodeId, hidden: boolean): void;
 }
 
 type Value = number | number[] | string;

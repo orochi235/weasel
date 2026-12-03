@@ -3,7 +3,7 @@
  * every leaf under it (`svgNodesToKitDrafts`), so a clip moving one needs each leaf to say which
  * animated elements it is faded by, and by how much everything else fades it.
  */
-import type { Clip } from '@weasel-js/animator';
+import type { Clip, ClipTrack } from '@weasel-js/animator';
 import type { SvgKitLeafData } from './fromKit';
 import type { SvgNode } from './types';
 
@@ -21,12 +21,16 @@ export interface DraftFade extends Fades {
 
 export const NO_FADES: Fades = { by: {}, rest: 1 };
 
-/** The ids whose opacity `clip` moves. */
+/** The ids whose opacity `clip` moves, in its nested timelines too. */
 function fadersOf(clip: Clip | undefined): ReadonlySet<string> {
   const opacity = new Set<string>();
-  for (const t of clip?.tracks ?? []) {
-    if (t.kind === 'sampled' && t.target?.endsWith('.opacity')) opacity.add(t.target.slice(0, -'.opacity'.length));
-  }
+  const visit = (tracks: readonly ClipTrack[]): void => {
+    for (const t of tracks) {
+      if (t.kind === 'timeline') visit(t.timeline.tracks);
+      else if (t.kind === 'sampled' && t.target?.endsWith('.opacity')) opacity.add(t.target.slice(0, -'.opacity'.length));
+    }
+  };
+  visit(clip?.tracks ?? []);
   return opacity;
 }
 

@@ -9,3 +9,4 @@ export {
   createWarnOnce, nodeKindsIn, planClip, strokeLossWarning, strokelessTrimWarning, type ClipFormat, type ClipPlan, type Frame, type PlannedTrack, type Warn,
 } from './animate/plan';
 export { trimEdgesOf } from './animate/trim';
+export { shapePath } from './lowerLeaf';

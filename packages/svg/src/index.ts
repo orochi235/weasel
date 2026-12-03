@@ -41,7 +41,7 @@ export {
 } from './unpack';
 export type { SvgDraftBounds, SvgDraftPose } from './draftPose';
 export { addSvgDrafts, svgDraftSpecs, type AddSvgDraftsOptions, type SvgDraftSpec, type SvgDraftSpecsOptions } from './draftSpecs';
-export { svgClipBinder, type SvgClipScene } from './smilBinder';
+export { svgClipBinder, type SvgClipBinderOptions, type SvgClipScene, type SvgTrimTargets } from './smilBinder';
 export type { DraftFade, Fades } from './draftFades';
 export {
   svgNodesFromKit,

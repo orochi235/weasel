@@ -20,6 +20,8 @@ interface EdgeSlot {
   value: number;
   /** False until an animation commits. */
   painted: boolean;
+  /** Whether a hold is showing a value on it now, as a timeline's sampled track does without committing. */
+  held: boolean;
   released: boolean;
 }
 
@@ -73,7 +75,7 @@ export class TrimOverrideRegistry {
   has(id: string): boolean {
     if (this.map.has(id)) return true;
     const node = this.slots.get(id);
-    return node !== undefined && (node.start?.painted === true || node.end?.painted === true);
+    return node !== undefined && (paints(node.start) || paints(node.end));
   }
 
   /**
@@ -90,7 +92,7 @@ export class TrimOverrideRegistry {
     let node = this.slots.get(id);
     const held = node?.[edge];
     if (held) return held.target;
-    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, released: false };
+    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, held: false, released: false };
     const target = createTarget<number>({
       get: () => state.value,
       set: (value) => {
@@ -101,7 +103,10 @@ export class TrimOverrideRegistry {
         if (target.active) this._version++;
         else this.changed();
       },
-      show: () => { this._version++; },
+      show: () => {
+        state.held = target.active;
+        this._version++;
+      },
     });
     if (!node) {
       node = {};
@@ -159,9 +164,12 @@ export function createTrimOverrideRegistry(): TrimOverrideRegistry {
   return new TrimOverrideRegistry();
 }
 
-/** One edge's painted value: `set`'s plus a moving target's travel, else a painted target's. */
+/** Whether `slot` paints: an animation committed it, or a hold shows a value on it. */
+const paints = (slot: EdgeSlot | undefined): boolean => slot !== undefined && (slot.painted || (slot.held && slot.target.active));
+
+/** One edge's painted value: `set`'s plus a moving target's travel, else a painted or held target's. */
 function edgeOf(set: number | undefined, slot: EdgeSlot | undefined): number | undefined {
-  const painted = slot?.painted === true;
+  const painted = paints(slot);
   if (set === undefined) return painted ? slot!.target.read() : undefined;
   return painted && slot!.target.active ? set + slot!.target.read() - slot!.value : set;
 }
