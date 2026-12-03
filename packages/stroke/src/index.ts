@@ -37,6 +37,7 @@ export type { MarkerCtx, MarkerEntry, MarkerPaint } from './strokeMarkers';
 export { BUILTIN_MARKERS } from './strokeMarkerShapes';
 export { markerInset, markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
 export { strokeAtScale } from './strokeAtScale';
+export { alignedRibbonStroke } from './alignedRibbonStroke';
 export { markerSites } from './markerSites';
 export type { MarkerSite, MarkerSiteInsets, MarkerSiteRequest } from './markerSites';
 export {

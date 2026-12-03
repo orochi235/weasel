@@ -1,16 +1,15 @@
 import {
-  hasMarker, resolveScreenLength, scaleVertexWidth, type CommandPaint, type CommandStroke, type Stroke, type Paint, type VertexWidth,
+  hasMarker, resolveScreenLength, type CommandPaint, type CommandStroke, type Paint,
 } from '@weasel-js/paint';
 import type { Path } from '@weasel-js/geom';
 import type { PathDrawCommand } from '../DrawCommand';
-import { createPart } from '@weasel-js/registry';
 import type { GLMeshHandle } from '../cache/GLMeshCache';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { widthHasInk } from '@weasel-js/stroke';
 import { strokeMesh } from '../cache/strokeMeshCache';
 import { resolveStrokeLengths, type StrokedPathCommand } from '../strokeLengths';
-import { ribbonAligns, type StrokeSpaces } from '@weasel-js/stroke';
+import { alignedRibbonStroke, ribbonAligns, type StrokeSpaces } from '@weasel-js/stroke';
 import { cachedMarkerHeads } from '../cache/markerCommandCache';
 import { withCornersResolved } from './cornersResolved';
 import type { DrawContext } from './drawContext';
@@ -179,7 +178,7 @@ function cutAlignedRibbon(
 ): Mesh | null {
   if (cmd.stroke.vertexColors && cmd.stroke.vertexColors.length > 0) return null;
   if (ctx.batchVariants?.cuts === false) return null;
-  const ribbon = strokeMesh(cmd.path, doubledStroke(cmd.stroke), flattenToleranceOf(ctx), spaces);
+  const ribbon = strokeMesh(cmd.path, alignedRibbonStroke(cmd.stroke), flattenToleranceOf(ctx), spaces);
   return alignedRibbon(ribbon, fillMesh(ctx, cmd.path), align === 'inner');
 }
 
@@ -234,22 +233,6 @@ function drawOwnRibbon(ctx: DrawContext, stroke: StrokedPathCommand['stroke'], m
   drawTriangles(ctx, ctx.pathFill, handle.geometry, handle.indexCount, { stencil });
 }
 
-/** The ribbon cache compares `vertexWidths` by reference, so the doubled copy
- *  has to be the same array on every frame the source array is. */
-const doubledVertexWidths = createPart(
-  (widths: VertexWidth[]): VertexWidth[] => widths.map((w) => scaleVertexWidth(w, 2)),
-);
-
-/** The centered stroke twice as wide that an aligned one is cut from. */
-function doubledStroke(stroke: Stroke): Stroke {
-  return {
-    ...stroke,
-    width: resolveScreenLength(stroke.width ?? 1, 1) * 2,
-    ...(stroke.vertexWidths ? { vertexWidths: doubledVertexWidths(stroke.vertexWidths) } : {}),
-    align: 'center',
-  };
-}
-
 function drawPathStrokeStenciled(
   ctx: DrawContext,
   cmd: StrokedPathCommand,
@@ -257,7 +240,7 @@ function drawPathStrokeStenciled(
   spaces: StrokeSpaces,
 ): void {
   const stroke = cmd.stroke;
-  const widerStroke = doubledStroke(stroke);
+  const widerStroke = alignedRibbonStroke(stroke);
 
   const useVColor = !!(stroke.vertexColors && stroke.vertexColors.length > 0);
 
