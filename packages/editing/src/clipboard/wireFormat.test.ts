@@ -6,6 +6,7 @@ import {
   parseWeaselClipboardText,
   embedWeaselMetadataInSvg,
   extractWeaselClipboardFromSvg,
+  clipboardSnapshotRootIds,
 } from './wireFormat';
 
 describe('weasel clipboard wire format', () => {
@@ -138,5 +139,25 @@ describe('the wire format by default', () => {
     expect(back.pose.coords).toEqual(new Float32Array([0, 0, 10, 5]));
     expect(back.data.max).toBe(Infinity);
     expect(Object.is(back.data.bias, -0)).toBe(true);
+  });
+});
+
+describe('clipboardSnapshotRootIds', () => {
+  it('returns the selected roots when the selection is leaves only', () => {
+    expect(clipboardSnapshotRootIds([{ id: 'a', parent: null }, { id: 'b', parent: null }])).toEqual(['a', 'b']);
+  });
+
+  it('leaves out the descendants a copied container carries beside it', () => {
+    expect(clipboardSnapshotRootIds([{ id: 'g1', parent: null }, { id: 'a', parent: 'g1' }, { id: 'b', parent: 'g1' }])).toEqual(['g1']);
+  });
+
+  it('takes an item whose parent was not copied as a root of its own', () => {
+    expect(clipboardSnapshotRootIds([{ id: 'a', parent: 'not-in-snapshot' }])).toEqual(['a']);
+  });
+
+  it('keeps several copied containers apart', () => {
+    expect(clipboardSnapshotRootIds([
+      { id: 'g1', parent: null }, { id: 'a', parent: 'g1' }, { id: 'g2', parent: null }, { id: 'b', parent: 'g2' },
+    ])).toEqual(['g1', 'g2']);
   });
 });

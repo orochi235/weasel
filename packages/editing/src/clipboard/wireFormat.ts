@@ -117,3 +117,13 @@ export function parseWeaselClipboardText(text: string, reviver?: (key: string, v
     return null;
   }
 }
+
+/**
+ * The selected roots of a copied snapshot's `items`: an item whose `parent` is null, or was not copied with
+ * it. A copied container's snapshot carries its whole subtree beside it, so handing every item's id to an
+ * export as a root would write each descendant twice: under its container, and again on its own.
+ */
+export function clipboardSnapshotRootIds(items: readonly { id: string; parent: string | null }[]): string[] {
+  const copied = new Set(items.map((n) => n.id));
+  return items.filter((n) => n.parent == null || !copied.has(n.parent)).map((n) => n.id);
+}

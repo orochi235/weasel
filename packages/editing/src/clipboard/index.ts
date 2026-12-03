@@ -10,4 +10,5 @@ export {
   parseWeaselClipboardText,
   embedWeaselMetadataInSvg,
   extractWeaselClipboardFromSvg,
+  clipboardSnapshotRootIds,
 } from './wireFormat';

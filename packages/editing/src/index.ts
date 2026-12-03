@@ -146,7 +146,7 @@ export {
 export { useBooleansAdapterDepSource } from './deps/booleans';
 export {
   useClipboard, useClipboardOps, WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, buildWeaselClipboardText,
-  sniffWeaselClipboardText, parseWeaselClipboardText, embedWeaselMetadataInSvg, extractWeaselClipboardFromSvg,
+  sniffWeaselClipboardText, parseWeaselClipboardText, embedWeaselMetadataInSvg, extractWeaselClipboardFromSvg, clipboardSnapshotRootIds,
   type ClipboardFlavors, type PastedItems, type UseClipboardOptions, type UseClipboardOpsOptions,
   type UseClipboardOpsReturn,
 } from './clipboard';
