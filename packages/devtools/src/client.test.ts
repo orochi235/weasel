@@ -267,6 +267,66 @@ describe('two clients over one channel', () => {
   });
 });
 
+describe('the end of a connection', () => {
+  function manual() {
+    let deliver: (m: PageMessage) => void = () => {};
+    const sent: PanelMessage[] = [];
+    const transport: PanelTransport = { send: (m) => { sent.push(m); }, onMessage: (l) => { deliver = l; return () => {}; } };
+    return { transport, sent, deliver: (m: PageMessage) => deliver(m) };
+  }
+  const sessionOf = (sent: PanelMessage[]): string | undefined => (sent[0] as { session?: string }).session;
+  it('forgets the roots and kit version when an error about no request ends it, as a replacement does', () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    const session = sessionOf(t.sent);
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [{ id: 'a', label: 'a', dimension: '2d' }], session });
+    t.deliver({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message: 'gone', session });
+    expect(client.state()).toEqual({ status: 'error', kitVersion: null, roots: [], error: 'gone' });
+  });
+  it('closes with no error, from an error the page sent or a yo whose send threw', async () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    t.deliver({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message: 'gone', session: sessionOf(t.sent) });
+    client.close();
+    expect(client.state()).toEqual({ status: 'closed', kitVersion: null, roots: [], error: null });
+
+    const failing = createDevtoolsClient({ send: () => { throw new Error('port disconnected'); }, onMessage: () => () => {} });
+    failing.open();
+    failing.close();
+    expect(failing.state()).toEqual({ status: 'closed', kitVersion: null, roots: [], error: null });
+    await expect(failing.request('a', { type: 'get-state' })).rejects.toThrow(/closed/);
+  });
+  it('has said yo by the time a subscriber hears it is connecting', () => {
+    const t = manual();
+    const client = createDevtoolsClient(t.transport);
+    const seen: string[] = [];
+    client.subscribe(() => { seen.push(t.sent.map((m) => m.type).join(',')); });
+    client.open();
+    expect(client.state().status).toBe('connecting');
+    expect(seen).toEqual(['yo']);
+  });
+  it('hears an untagged sup after its own tagged one as another panel replacing it', () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: sessionOf(t.sent) });
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
+    expect(client.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
+  });
+  it('takes an untagged sup as its own from a page that does not tag', () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
+    expect(client.state().status).toBe('connected');
+  });
+});
+
+describe('createInPagePanelTransport', () => {
+  it('fails a yo when there is no hook to connect to', () => {
+    const client = connectDevtools(createInPagePanelTransport(null));
+    expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
+  });
+});
+
 describe('followTrace', () => {
   it('hands back only what was traced since the last read, with coords once asked for', async () => {
     const t = setup();

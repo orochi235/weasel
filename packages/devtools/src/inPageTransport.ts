@@ -7,7 +7,7 @@ import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
  * does, so a panel that unmounts and mounts again reconnects. Two clients
  * sharing one transport get one session between them, the later `yo`'s: the
  * earlier client hears the later one's `sup` and reports itself replaced.
- * Installs the hook when the page has none.
+ * Installs the hook when the page has none; with no hook (no `window`), a `yo` throws.
  */
 export function createInPagePanelTransport(hook: WeaselDevtoolsHook | null = installDevtoolsHook()): PanelTransport {
   const { page, panel } = createInPageTransports();
@@ -15,7 +15,8 @@ export function createInPagePanelTransport(hook: WeaselDevtoolsHook | null = ins
   let session: string | undefined;
   return {
     send(message) {
-      if (message.type === 'yo' && hook) {
+      if (message.type === 'yo') {
+        if (!hook) throw new Error('no devtools hook on this page');
         close?.();
         close = hook.connect(page);
         session = message.session;

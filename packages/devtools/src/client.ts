@@ -66,6 +66,16 @@ function rejectAll(pending: Map<number, Pending>, err: Error): void {
   pending.clear();
 }
 
+/** Reject what is pending about a root that went: the page never answers one, and the relay drops one in flight to a
+ *  frame that went. */
+function dropFor(pending: Map<number, Pending>, gone: (rootId: string) => boolean): void {
+  for (const [id, p] of pending) {
+    if (!gone(p.rootId)) continue;
+    pending.delete(id);
+    p.reject(new Error(`the root ${p.rootId} is gone`));
+  }
+}
+
 /** `roots` with `root` in it. A root already listed is re-announced when its label or dimension changes; it keeps its place. */
 function withRoot(roots: DevtoolsClientState['roots'], root: DevtoolsClientState['roots'][number]): DevtoolsClientState['roots'] {
   return roots.some((r) => r.id === root.id) ? roots.map((r) => (r.id === root.id ? root : r)) : [...roots, root];
@@ -80,6 +90,9 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
   let nextId = 1;
   // Names this connection to the page, fresh on each open, so traffic for another panel or an earlier open is ignored.
   let session = '';
+  // Whether the page has tagged anything with `session`. Once it has, its untagged traffic is another panel's;
+  // a page that predates tagging sends nothing tagged, and all of it is this connection's.
+  let tagged = false;
 
   const set = (patch: Partial<DevtoolsClientState>): void => {
     const next = { ...state, ...patch };
@@ -88,24 +101,17 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     listeners.emit();
   };
 
-  // The page never answers a request about a root that went, and the relay drops one in flight to a frame that went.
-  const dropFor = (gone: (rootId: string) => boolean): void => {
-    for (const [id, p] of pending) {
-      if (!gone(p.rootId)) continue;
-      pending.delete(id);
-      p.reject(new Error(`the root ${p.rootId} is gone`));
-    }
-  };
-
-  const replaced = (): void => {
-    const message = 'another devtools panel connected to this page in place of this one';
+  // The page will not answer this connection again: it refused it, or serves another panel in its place.
+  const end = (message: string): void => {
     set({ status: 'error', kitVersion: null, roots: [], error: message });
     rejectAll(pending, new Error(message));
   };
+  const replaced = (): void => end('another devtools panel connected to this page in place of this one');
 
   const receive = (m: unknown): void => {
-    if (state.status === 'closed' || !isPageMessage(m)) return;
-    if (m.session !== undefined && m.session !== session) {
+    if (!off || !isPageMessage(m)) return;
+    if (m.session === session) tagged = true;
+    else if (m.session !== undefined || tagged) {
       // Another panel's traffic on a channel this one shares. Its `sup` after ours means the page serves it instead.
       if (m.type === 'sup' && state.status === 'connected') replaced();
       return;
@@ -113,14 +119,14 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     switch (m.type) {
       case 'sup':
         set({ status: 'connected', kitVersion: m.kitVersion, roots: m.roots, error: null });
-        dropFor((id) => !m.roots.some((r) => r.id === id));
+        dropFor(pending, (id) => !m.roots.some((r) => r.id === id));
         return;
       case 'root-added':
         set({ roots: withRoot(state.roots, m.root) });
         return;
       case 'root-removed':
         set({ roots: state.roots.filter((r) => r.id !== m.rootId) });
-        dropFor((id) => id === m.rootId);
+        dropFor(pending, (id) => id === m.rootId);
         return;
       case 'changed': {
         const areas = Object.keys(m.areas) as DevtoolsArea[];
@@ -132,11 +138,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
         pending.delete(m.requestId);
         return;
       case 'error':
-        if (m.requestId === null) {
-          set({ status: 'error', error: m.message });
-          rejectAll(pending, new Error(m.message));
-          return;
-        }
+        if (m.requestId === null) return end(m.message);
         pending.get(m.requestId)?.reject(new Error(m.message));
         pending.delete(m.requestId);
         return;
@@ -166,9 +168,10 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     },
     open() {
       if (off) return;
+      tagged = false;
       session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       off = transport.onMessage(receive);
-      set({ status: 'connecting', error: null });
+      const before = state;
       try {
         transport.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session });
       } catch (err) {
@@ -176,18 +179,23 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
         off();
         off = null;
         set({ status: 'error', error: (err as Error).message });
+        return;
       }
+      // Announced only once the yo is out, so a request made on hearing it follows the yo. A transport that
+      // delivers at once has already answered it.
+      if (state === before) set({ status: 'connecting', error: null });
     },
     close() {
-      if (!off) return;
-      try {
-        transport.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session });
-      } catch {
-        // The other end is already gone, which is what a bye would have told it.
+      if (off) {
+        try {
+          transport.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session });
+        } catch {
+          // The other end is already gone, which is what a bye would have told it.
+        }
+        off();
+        off = null;
       }
-      off();
-      off = null;
-      set({ status: 'closed', kitVersion: null, roots: [] });
+      set({ status: 'closed', kitVersion: null, roots: [], error: null });
       rejectAll(pending, new Error('the devtools connection is closed'));
     },
   };
