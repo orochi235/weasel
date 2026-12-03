@@ -6,7 +6,7 @@ import { linearScale, type ContinuousScaleFactory } from '@weasel-js/scale';
 import { prefNumberScale } from '../Prefs/prefNumberScale';
 import { drawnAxis } from './scale';
 import { useTrackPointer } from './useTrackPointer';
-import { retagBands, untag } from './retag';
+import { maxTagged, retagBands, untag } from './retag';
 import { RangeEdgeHandle } from './RangeEdgeHandle';
 import { DraftGhost } from './DraftGhost';
 import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
@@ -95,7 +95,7 @@ function keepData<T>(_at: number, from: T): T {
  * | drag a band body | move both its seams, preserving its span |
  * | click the ruler | split the band under the pointer |
  * | `s` | split the selected band at the middle of its drawn span |
- * | `x` / `Delete` | merge the selected band into its left neighbor |
+ * | `x` / `Delete` / `Backspace` | merge the selected band into its left neighbor |
  * | click a band | select it |
  * | `←` `→` on a focused seam | move it by one step; `shift` for ten |
  */
@@ -125,25 +125,25 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
-  const { draft, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
+  const { draft, drawn, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
     committed, min, max, onChange,
     onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
     onCancel: props.onCancel,
     onRangeInput: props.onRangeInput && ((lo, hi, next) => props.onRangeInput?.(lo, hi, retagged(next))),
     onRangeChange: props.onRangeChange && ((lo, hi, next) => props.onRangeChange?.(lo, hi, retagged(next))),
   });
-  // Drawn from the drag while one is under way, so the control moves with the pointer whether or not the consumer
-  // wires `onInput` or previews the range. Every edit reads `committed`.
-  const bands = draft?.bands ?? committed;
-  const shown = retagged(bands);
+  // Every edit reads `committed`, whatever is drawn.
+  const shown = retagged(drawn.bands);
   const sc = prefNumberScale(scale ?? 'log', 'BandEditor') ?? linearScale;
-  const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, draft?.axis?.[0] ?? min, draft?.axis?.[1] ?? max, draft?.range);
+  const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, drawn.axis[0], drawn.axis[1], drawn.range);
   const { snapRadiusPx, unitAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v));
 
-  const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandContextMenu, onRootKeyDown } = createBandCommands({
+  const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
     canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt,
   });
+
+  const maxShown = maxTagged(shown, hi);
 
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
@@ -155,7 +155,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       limits={limits}
       scale={sc}
       display={display}
-      tagged={edge === 'min' ? shown[0]?.from : undefined}
+      tagged={edge === 'min' ? shown[0]?.from : maxShown}
       toUnit={toUnit}
       pointerUnit={pointerUnit}
       drag={drag}
@@ -182,7 +182,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
         ends={
           props.onRangeChange && [
             { edge: 'min', at: lo, label: <QuantityText value={shown[0]?.from ?? lo} display={rulerDisplay(display)} mute /> },
-            { edge: 'max', at: hi, label: <QuantityText value={hi} display={rulerDisplay(display)} mute /> },
+            { edge: 'max', at: hi, label: <QuantityText value={maxShown} display={rulerDisplay(display)} mute /> },
           ]
         }
         onPointerDown={hold.gate(onTrackPointerDown)}
@@ -190,7 +190,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       <div className={s.bands}>
         {props.onRangeChange && edgeHandle('min')}
         <BandStrip
-          bands={bands}
+          bands={drawn.bands}
           shown={shown}
           lo={lo}
           hi={hi}
@@ -205,6 +205,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
           bandLabel={bandLabel}
           onBandPointerDown={onBandPointerDown}
           onBandFocus={onBandFocus}
+          onBandClick={onBandClick}
           onBandContextMenu={onBandContextMenu}
           hold={hold}
           onInput={seamInput}

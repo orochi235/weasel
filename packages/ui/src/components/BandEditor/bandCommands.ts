@@ -6,11 +6,13 @@ import type {
 import { focusedControlOwnsKey, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
 
-/** The band key `e` presses: `x` or Delete merges, `l` locks, `s` splits. Null with a modifier held: `x` is a bare
- *  letter and Cmd/Ctrl+X is cut, which must not be swallowed. Caps Lock reports the letters capitalized with no Shift. */
+/** The band key `e` presses: `x`, Delete or Backspace (the Mac's delete key) merges, `l` locks, `s` splits. Null
+ *  with a modifier held: `x` is a bare letter and Cmd/Ctrl+X is cut, which must not be swallowed. Caps Lock reports
+ *  the letters capitalized with no Shift. */
 function bandKey(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }): 'x' | 'l' | 's' | 'Delete' | null {
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return null;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === 'Backspace') return 'Delete';
   return key === 'x' || key === 'l' || key === 's' || key === 'Delete' ? key : null;
 }
 
@@ -56,16 +58,32 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     splitAt(fromUnit(inputs.unitAt(e.clientX)));
   };
 
-  const onBandPointerDown = (index: number) => (e: ReactPointerEvent<HTMLButtonElement>): void => {
-    if (isPrimaryPress(e) && index !== selectedIndex) onSelectionChange?.(index);
+  // A press focuses its band before the caller's answer renders, so both ask from this render: ask once.
+  let requested = selectedIndex;
+  const select = (index: number): void => {
+    if (index === requested) return;
+    requested = index;
+    onSelectionChange?.(index);
   };
 
-  const onBandFocus = (index: number) => (): void => { if (index !== selectedIndex) onSelectionChange?.(index); };
+  const onBandPointerDown = (index: number) => (e: ReactPointerEvent<HTMLButtonElement>): void => {
+    if (isPrimaryPress(e)) select(index);
+  };
+
+  const onBandFocus = (index: number) => (): void => { select(index); };
+
+  // Activation that came with no press or focus, as assistive technology invokes a button.
+  const onBandClick = (index: number) => (): void => { select(index); };
+
+  const lockAt = (index: number): void => {
+    const next = toggleLock(committed, index);
+    if (next !== committed) onChange(next);
+  };
 
   const onBandContextMenu = (index: number) => (e: ReactMouseEvent<HTMLButtonElement>): void => {
     if (!inputs.canLock) return;
     e.preventDefault();
-    onChange(toggleLock(committed, index));
+    lockAt(index);
   };
 
   const mergeSelected = (e: ReactKeyboardEvent<HTMLDivElement>, selected: number): void => {
@@ -89,10 +107,11 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     if (key === 'l') {
       if (!inputs.canLock) return;
       e.preventDefault();
-      onChange(toggleLock(committed, selectedIndex));
+      lockAt(selectedIndex);
       return;
     }
     if (key === 's') {
+      if (selectedIndex >= committed.length) return;
       // The middle of the band as drawn, so on a log scale the halves look equal.
       const [from, to] = bandBounds(committed, selectedIndex, min, max);
       if (splitAt(fromUnit((toUnit(from) + toUnit(to)) / 2))) e.preventDefault();
@@ -101,5 +120,5 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     mergeSelected(e, selectedIndex);
   };
 
-  return { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandContextMenu, onRootKeyDown };
+  return { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown };
 }

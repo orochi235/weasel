@@ -49,9 +49,11 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
     setDraftState(next);
   };
 
-  // An edge drag, which a second finger's press leaves to the first. One canceled puts its preview back.
+  // An edge drag, which a second finger's press leaves to the first, edge or seam: both write the one draft. One
+  // canceled puts its preview back.
+  const edgeDragging = (): boolean => sessionRef.current?.active === true;
   const drag = (down: ReactPointerEvent<HTMLElement>, onMove: (ev: PointerEvent) => void, onEnd: () => void): void => {
-    if (sessionRef.current?.active) return;
+    if (edgeDragging() || (draftRef.current && !draftRef.current.range)) return;
     sessionRef.current = openPointerSession(down.currentTarget, down, {
       onMove,
       onEnd: () => { sessionRef.current = null; setDraft(null); onEnd(); },
@@ -64,20 +66,32 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
   };
 
   const seamInput = (seams: number[]): void => {
+    if (edgeDragging()) return;
     const next = withSeams(committed, seams);
     const current = draftRef.current;
     if (sameSeams(next, current?.bands ?? committed)) return;
+    // Back where it began: a release here sends neither onChange nor onCancel, so nothing else would drop the draft.
+    if (current && sameSeams(next, current.from ?? committed)) {
+      setDraft(null);
+      onInput?.(next);
+      return;
+    }
     const ghost = current?.ghost ?? seamGhost(committed, next, min, max);
     if (!ghost) return;
     setDraft({ bands: next, ghost, from: current?.from ?? committed });
     onInput?.(next);
   };
   const seamCommit = (seams: number[]): void => {
+    if (edgeDragging()) return;
     const next = seamsMoved(draftRef.current?.from ?? committed, seams);
     setDraft(null);
     if (next) onChange(next);
   };
-  const seamCancel = (): void => { setDraft(null); inputs.onCancel?.(); };
+  const seamCancel = (): void => {
+    if (edgeDragging()) return;
+    setDraft(null);
+    inputs.onCancel?.();
+  };
 
   const rangeInput = (edge: RangeEdge, edit: RangeEdit<T>): void => {
     const axis = draftRef.current?.axis ?? [min, max];
@@ -88,5 +102,14 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
     inputs.onRangeChange?.(edit.range[0], edit.range[1], edit.bands);
   };
 
-  return { draft, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit };
+  // A caller given the preview (`onInput`, or `onRangeInput` for an edge) owns it and is drawn; otherwise the drag
+  // is. An edge drag keeps the axis it began on either way.
+  const ownsPreview = draft?.range ? !!inputs.onRangeInput : !!onInput;
+  const drawn: { bands: Band<T>[]; axis: [number, number]; range?: [number, number] } = {
+    bands: ownsPreview || !draft ? committed : draft.bands,
+    axis: draft?.axis ?? [min, max],
+    range: draft?.range && (ownsPreview ? [min, max] : draft.range),
+  };
+
+  return { draft, drawn, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit };
 }

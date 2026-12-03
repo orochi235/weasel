@@ -33,6 +33,7 @@ export interface BandStripProps<T, F extends Quantity> {
   bandLabel: ((band: Band<T, F>, index: number) => string) | undefined;
   onBandPointerDown: (index: number) => (e: ReactPointerEvent<HTMLButtonElement>) => void;
   onBandFocus: (index: number) => () => void;
+  onBandClick: (index: number) => () => void;
   onBandContextMenu: (index: number) => (e: ReactMouseEvent<HTMLButtonElement>) => void;
   /** The seams' values, live during a drag. */
   onInput: (seams: number[]) => void;
@@ -80,6 +81,7 @@ export function BandStrip<T, F extends Quantity>(props: BandStripProps<T, F>): R
         {...hold.focus}
         onPointerDown={selects ? props.onBandPointerDown(i) : undefined}
         onFocus={selects ? props.onBandFocus(i) : undefined}
+        onClick={selects ? props.onBandClick(i) : undefined}
         onContextMenu={hold.gate(props.onBandContextMenu(i))}
       >
         <span className={s.bandContent}>{props.renderBand?.(shown[i]!, i)}</span>

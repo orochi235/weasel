@@ -124,8 +124,8 @@
 }
 
 /* Accent mixed toward transparent rather than a flat token, so the tint
-   reads over whatever surface the consumer's theme puts behind it. */
-.selected {
+   reads over whatever surface the consumer's theme puts behind it. Doubled to outrank `.band:hover`. */
+.band.selected {
   background: color-mix(in srgb, var(--wzl-accent) 22%, transparent);
   border-color: var(--wzl-accent);
   box-shadow: inset 0 0 0 1px var(--wzl-accent);
@@ -143,8 +143,10 @@
   );
 }
 
-/* Clipped along the track only: the line is one em tall, and `hidden` cuts descenders to it. */
+/* Clipped along the track only: the line is one em tall, and `hidden` cuts descenders to it. A clipped flex item
+   is no scroll container, so its min-width stays its text's until set: without it no ellipsis shows. */
 .bandContent {
+  min-width: 0;
   overflow-x: clip;
   overflow-y: visible;
   text-overflow: ellipsis;
