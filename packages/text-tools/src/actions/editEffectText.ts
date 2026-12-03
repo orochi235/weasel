@@ -8,13 +8,13 @@ import { effectSourceFor, type NodeId } from '@weasel-js/core';
 import type {} from '../actionParamSchema';
 import type {} from '../editor/textEditDep';
 
-/** The text source a click at `world` opens, or null. */
+/** The text source a click at `world` opens, or null: only an effect laying text along the path being edited. */
 function textUnder(deps: ActionDeps | undefined, world: { x: number; y: number } | undefined): string | null {
   const scene = deps?.scene;
   const open = deps?.editAnchors;
   if (!world || !scene || !deps?.textEdit || !open?.editingId) return null;
   const under = deps.nodeAtPoint?.(world);
-  if (!under) return null;
+  if (!under || effectSourceFor(scene, under as NodeId, 'path') !== open.editingId) return null;
   const text = effectSourceFor(scene, under as NodeId, 'items');
   if (text === null || scene.isLocked(text) || open.anchorUnder(world) !== -1) return null;
   return String(text);
