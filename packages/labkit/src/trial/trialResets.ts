@@ -13,7 +13,13 @@ const TrialResetsContext = createContext(0);
 
 /** Counts the Resets of the trial holding `record` while it is mounted, one more each time a record a Reset wrote
  *  arrives, and provides the count {@link useTrialResets} reads to `children`. */
-export function TrialResets({ record, children }: { record: TrialRecord; children: ReactNode }): ReactNode {
+export function TrialResets({
+  record,
+  children,
+}: {
+  record: TrialRecord;
+  children: ReactNode;
+}): ReactNode {
   const seen = useRef({ record, count: 0 });
   if (seen.current.record !== record) {
     seen.current = { record, count: seen.current.count + (resetRecords.has(record) ? 1 : 0) };

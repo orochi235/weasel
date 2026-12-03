@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import type { SceneCanvasApi, View } from '@weasel-js/core';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { CameraView } from '../canvas/CameraInput';
 import { CameraPublishContext } from '../canvas/cameraRegistry';

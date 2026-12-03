@@ -53,7 +53,7 @@ describe('useTrialScene', () => {
       const outside = other.toJSON();
       const journal = result.current.scene.history.beginJournal({ label: 'drag' });
       act(() => {
-        journal.applyOps([]);
+        journal.applyOps([], 'drag');
       });
       act(() => result.current.setState({ scene: outside }));
       expect(result.current.scene.nodes.size).toBe(1);

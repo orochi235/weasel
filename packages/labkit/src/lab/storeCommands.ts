@@ -13,9 +13,9 @@ import {
   reorderTrials as reorderTrialsOp,
   swapTrial as swapTrialOp,
 } from '../trial/trialOps';
+import { markTrialReset } from '../trial/trialResets';
 import type { LabCommands } from './LabContext';
 import { snapshotCommands, useLoadHolds } from './snapshotCommands';
-import { markTrialReset } from '../trial/trialResets';
 import type { TrialLayout } from './Workspace';
 
 /** What a lab's commands read besides its store. */

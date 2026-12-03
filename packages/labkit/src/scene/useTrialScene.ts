@@ -71,7 +71,7 @@ export function useTrialScene<
     if (!reset && (stored === known.current || (stored && written.current.has(stored)))) return;
     known.current = stored;
     arrivals.arrive({ stored, reset: reset || !stored }, () => latest.current.create());
-  }, [scene, stored, resets, latest, arrivals]);
+  }, [stored, resets, latest, arrivals]);
 
   return scene;
 }
@@ -86,14 +86,19 @@ interface Arrival<TData, TLayer extends string, TPose> {
  * Loads states from outside into `scene`. One arriving while a journal is open waits for every journal to close,
  * since loading then would throw, and a commit meanwhile would write the scene it replaces; the latest arrival wins.
  */
-function createSceneArrivals<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>) {
-  let pending: { arrival: Arrival<TData, TLayer, TPose>; create: () => Scene<TData, TLayer, TPose> } | null = null;
+function createSceneArrivals<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+) {
+  let pending: {
+    arrival: Arrival<TData, TLayer, TPose>;
+    create: () => Scene<TData, TLayer, TPose>;
+  } | null = null;
   let unwait: (() => void) | null = null;
   const settle = (): void => {
     unwait?.();
     unwait = null;
     if (!pending) return;
-    const journal = scene.history.activeJournal();
+    const journal = scene.history.activeJournal?.();
     if (journal) {
       unwait = journal.subscribe(() => {
         // It notifies while still closing, before the scene lets it go.
@@ -106,7 +111,10 @@ function createSceneArrivals<TData, TLayer extends string, TPose>(scene: Scene<T
     load(scene, arrival, create);
   };
   return {
-    arrive(arrival: Arrival<TData, TLayer, TPose>, create: () => Scene<TData, TLayer, TPose>): void {
+    arrive(
+      arrival: Arrival<TData, TLayer, TPose>,
+      create: () => Scene<TData, TLayer, TPose>,
+    ): void {
       pending = { arrival, create };
       settle();
     },

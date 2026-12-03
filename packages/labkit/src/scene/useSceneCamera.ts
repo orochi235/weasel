@@ -31,7 +31,11 @@ export function useSceneCamera(
     const get = (): View => api.current?.getView() ?? HOME;
     const limits = () => {
       const o = typeof options.current === 'object' ? options.current : {};
-      return { min: o.min ?? DEFAULT_MIN_ZOOM, max: o.max ?? DEFAULT_MAX_ZOOM, axis: o.axis ?? 'both' };
+      return {
+        min: o.min ?? DEFAULT_MIN_ZOOM,
+        max: o.max ?? DEFAULT_MAX_ZOOM,
+        axis: o.axis ?? 'both',
+      };
     };
     return {
       get,

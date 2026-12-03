@@ -1,6 +1,6 @@
 import type { ToolsApi } from '@weasel-js/core';
-import { getOwn } from '@weasel-js/registry';
 import { useLatest } from '@weasel-js/react';
+import { getOwn } from '@weasel-js/registry';
 import { useEffect, useRef } from 'react';
 import type { RenderContext } from '../instrument/types';
 
@@ -102,11 +102,18 @@ function openingOf(target: ToolsApi, opening: string | undefined): string | null
  * out is the canvas on its way there, unless the request superseded another and the canvas has gone somewhere
  * neither asked for: the canvas may never report the newer one, when the two land together and leave it where it was.
  */
-function caughtUp(requests: Requests, active: string | null, before: string | null | undefined): boolean {
+function caughtUp(
+  requests: Requests,
+  active: string | null,
+  before: string | null | undefined,
+): boolean {
   if (requests.current === null) return true;
   const answered = active === requests.current;
   const elsewhere =
-    requests.passed.size > 0 && active !== null && active !== before && !requests.passed.has(active);
+    requests.passed.size > 0 &&
+    active !== null &&
+    active !== before &&
+    !requests.passed.has(active);
   if (answered || elsewhere) {
     requests.current = null;
     requests.passed.clear();
