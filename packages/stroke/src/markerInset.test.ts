@@ -31,8 +31,9 @@ describe('marker inset resolution', () => {
     expect(markerInset({ key: 'arrow', size: 5 }, 2)).toBeCloseTo(15, 6);
   });
 
-  it('gives an open head no inset', () => {
-    expect(markerInset('arrow-open', 2)).toBe(0);
+  it('runs the line to an open head\'s vertex', () => {
+    // arrow-open's apex sits back by half its outline, the bar's leading edge on the anchor.
+    expect(markerInset('arrow-open', 2)).toBe(1);
     expect(markerInset('bar', 2)).toBe(0);
   });
 
@@ -47,7 +48,7 @@ describe('marker inset resolution', () => {
   });
 
   it('resolves start and end independently', () => {
-    const insets = strokeInsets({ ...BASE, markerStart: 'circle', markerEnd: 'arrow' }, 2);
+    const insets = strokeInsets({ ...BASE, markerStart: 'square', markerEnd: 'arrow' }, 2);
     expect(insets.start).toBeCloseTo(4, 6);
     expect(insets.end).toBeCloseTo(6, 6);
   });

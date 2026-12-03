@@ -18,15 +18,52 @@ describe('built-in marker geometry', () => {
     ]);
   });
 
-  it('puts every terminator\'s leading edge exactly on the anchor', () => {
+  it('puts every terminator\'s leading edge of ink exactly on the anchor', () => {
     for (const entry of BUILTIN_MARKERS.filter((m) => m.id !== 'dot')) {
       const path = entry.path(ctx) as PolygonPath;
       let maxX = -Infinity;
       for (let i = 0; i < path.coords.length; i += 2) maxX = Math.max(maxX, path.coords[i]);
-      // Geometry trails back along -X from the anchor: it reaches the anchor
-      // and never passes it. Note this is not "some vertex sits at (0,0)" --
-      // a square's anchor is the midpoint of its leading edge, not a corner.
-      expect(maxX, `${entry.id} leading edge is not on the anchor`).toBeCloseTo(0, 6);
+      // An outline's round caps and joins reach half its width past every vertex.
+      const reach = maxX + (entry.outline ? entry.outline.width / 2 : 0);
+      expect(reach, `${entry.id} leading edge is not on the anchor`).toBeCloseTo(0, 6);
+    }
+  });
+
+  it('flattens a circle finely enough for its size and the tolerance', () => {
+    // The farthest a chord strays from the circle: its midpoint's distance in from the radius.
+    const sagitta = (id: string, cx: number, r: number, size: number, tolerance?: number) => {
+      const path = byId(id).path({ ...ctx, size, ...(tolerance === undefined ? {} : { tolerance }) }) as PolygonPath;
+      const c = path.coords;
+      let worst = 0;
+      for (let i = 0; i + 3 < c.length; i += 2) {
+        const mx = (c[i] + c[i + 2]) / 2 - cx * size, my = (c[i + 1] + c[i + 3]) / 2;
+        worst = Math.max(worst, r * size - Math.hypot(mx, my));
+      }
+      return worst;
+    };
+    expect(sagitta('dot', 0, 1.2, 100)).toBeLessThanOrEqual(0.5);
+    expect(sagitta('dot', 0, 1.2, 100, 0.05)).toBeLessThanOrEqual(0.05);
+    expect(sagitta('circle', -1, 1, 1000, 0.25)).toBeLessThanOrEqual(0.25);
+  });
+
+  it('puts the line\'s end inside a filled head, so no gap shows where they meet', () => {
+    // The ribbon ends square, half a unit either side of the axis: both corners
+    // must lie inside the head, or a notch of background shows beside them.
+    const inside = (path: PolygonPath, x: number, y: number) => {
+      let wind = false;
+      const c = path.coords, n = c.length / 2;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const [xi, yi, xj, yj] = [c[2 * i], c[2 * i + 1], c[2 * j], c[2 * j + 1]];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) wind = !wind;
+      }
+      return wind;
+    };
+    for (const id of ['arrow', 'arrow-concave', 'diamond', 'circle', 'square']) {
+      const entry = byId(id);
+      const path = entry.path(ctx) as PolygonPath;
+      // Nudged forward, so a corner on the head's own edge counts.
+      const x = -(entry.inset ?? 0) + 1e-3;
+      expect(inside(path, x, 0.499) && inside(path, x, -0.499), `${id} leaves a gap at the line's end`).toBe(true);
     }
   });
 
@@ -36,15 +73,16 @@ describe('built-in marker geometry', () => {
     expect(byId('dot').inset ?? 0).toBe(0);
   });
 
-  it('gives closed heads an inset and open heads none', () => {
-    expect(byId('arrow').inset).toBe(3);
-    expect(byId('arrow-concave').inset).toBe(3);
-    expect(byId('diamond').inset).toBe(4);
-    expect(byId('diamond-hollow').inset).toBe(4);
-    expect(byId('triangle-hollow').inset).toBe(4);
-    expect(byId('circle').inset).toBe(2);
-    expect(byId('square').inset).toBe(2);
-    expect(byId('arrow-open').inset ?? 0).toBe(0);
+  it('stops the line at a hollow head\'s back edge, so it does not show through', () => {
+    for (const id of ['triangle-hollow', 'diamond-hollow']) {
+      const xs = [...(byId(id).path(ctx) as PolygonPath).coords].filter((_, i) => i % 2 === 0);
+      expect(byId(id).inset, id).toBeCloseTo(-Math.min(...xs), 6);
+    }
+  });
+
+  it('runs the line to an open head\'s vertex', () => {
+    // arrow-open's apex sits back by half its outline; the bar takes no inset at all.
+    expect(byId('arrow-open').inset).toBe(0.5);
     expect(byId('bar').inset ?? 0).toBe(0);
   });
 

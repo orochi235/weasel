@@ -103,6 +103,16 @@ function polylineLength(pl: Polyline): number {
 }
 
 /**
+ * The distance under which two of `pl`'s lengths count as one: float noise at
+ * the size of its coordinates, its length, and the phase it is dashed from.
+ */
+function noiseFloor(pl: Polyline, length: number, phase: number): number {
+  let size = Math.max(length, Number.isFinite(phase) ? Math.abs(phase) : 0);
+  for (const v of pl.points) size = Math.max(size, Math.abs(v));
+  return size * 1e-12;
+}
+
+/**
  * Split a polyline into open sub-polylines for the "on" portions of a dash
  * pattern. Each output sub-polyline gets caps from the stroke's `cap` setting.
  * The "off" portions become invisible gaps. Anchor params and per-point
@@ -113,7 +123,8 @@ function polylineLength(pl: Polyline): number {
  * `pl`'s first point sits, so a run cut from a longer line keeps its pattern.
  */
 export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], phase = 0): MeasuredPolyline[] {
-  const dash = dashPattern(pattern, polylineLength(pl));
+  const length = polylineLength(pl);
+  const dash = dashPattern(pattern, length);
   if (dash === 'solid') return [pl];
   if (dash === 'non-finite') return [];
   const out: MeasuredPolyline[] = [];
@@ -130,6 +141,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
     w: W ? W[i] : 0, o: O ? O[i] : 0, l: L ? L[i] : 0,
   });
 
+  const tol = noiseFloor(pl, length, phase);
   let dashIdx = 0;
   let dashRemaining = dash[0];
   let onPhase = true;
@@ -143,8 +155,15 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
       onPhase = !onPhase;
     }
     dashRemaining = dash[dashIdx] - into;
+    // A dash or gap the phase leaves within noise of its end is over, as the walk below reads one.
+    if (dashRemaining <= tol && dash[dashIdx] > tol) {
+      dashIdx = (dashIdx + 1) % dash.length;
+      dashRemaining = dash[dashIdx];
+      onPhase = !onPhase;
+    }
   }
   let cur: Run | null = onPhase ? runFrom(pointAt(0), has) : null;
+  const startsOnDot = onPhase && dash[dashIdx] <= tol;
 
   // The direction of the segment being walked: what a zero-length dash's square cap faces.
   let tangent: readonly [number, number] = [1, 0];
@@ -158,13 +177,15 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
 
   let prevX = pl.points[0], prevY = pl.points[1];
   const segCount = pl.closed ? ptCount : ptCount - 1;
+  // On a closed line, a dash ending on the last segment ends at the seam, where closeOut joins it.
+  const seamSeg = pl.closed ? lastSegmentOver(pl, tol) : -1;
 
   for (let i = 0; i < segCount; i++) {
     const start = pointAt(i);
     const end = pointAt((i + 1) % ptCount);
     const segFullLen = Math.hypot(end.x - prevX, end.y - prevY);
     // A coincident point still carries its width, as a nib's corner does.
-    if (segFullLen <= 1e-9) {
+    if (segFullLen <= tol) {
       if (onPhase && cur) extend(cur, end);
       continue;
     }
@@ -172,13 +193,13 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
     let traveled = 0;
     tangent = [(end.x - prevX) / segFullLen, (end.y - prevY) / segFullLen];
 
-    while (segLen > 1e-9) {
+    while (segLen > tol) {
       if (segLen <= dashRemaining) {
         if (onPhase && cur) extend(cur, end);
         dashRemaining -= segLen;
         prevX = end.x; prevY = end.y;
         segLen = 0;
-        if (dashRemaining <= 1e-9) flushAndAdvance(end);
+        if (dashRemaining <= tol && !(onPhase && i === seamSeg)) flushAndAdvance(end);
       } else {
         traveled += dashRemaining;
         const frac = traveled / segFullLen;
@@ -197,9 +218,9 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
   }
 
   const tail: Run | null = cur;
-  // A zero-length dash due exactly at an open line's end is one point; it caps as one
-  // mid-line does. On a closed line that point is the start, whose dash already drew.
-  if (tail && tail.pts.length === 2 && !pl.closed && dash[dashIdx] <= 1e-9) {
+  // A zero-length dash due exactly at the line's end is one point; it caps as one mid-line
+  // does. On a closed line that point is the start, unless the start's own dot drew it.
+  if (tail && tail.pts.length === 2 && !(pl.closed && startsOnDot) && dash[dashIdx] <= tol) {
     const twice = <T>(xs: T[] | null): T[] | null => (xs ? [...xs, ...xs] : null);
     const dot: Run = {
       pts: twice(tail.pts)!, a: twice(tail.a)!, b: twice(tail.b)!, t: twice(tail.t)!,
@@ -208,8 +229,19 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
     out.push({ ...toPolyline(dot), tangent });
     return out;
   }
-  if (tail && tail.pts.length >= 4) closeOut(pl, tail, out);
+  if (tail && tail.pts.length >= 4) closeOut(pl, tail, out, tol);
   return out;
+}
+
+/** The index of `pl`'s last closed-loop segment longer than `tol`. */
+function lastSegmentOver(pl: Polyline, tol: number): number {
+  const p = pl.points;
+  const n = p.length / 2;
+  for (let i = n - 1; i >= 0; i--) {
+    const j = (i + 1) % n;
+    if (Math.hypot(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1]) > tol) return i;
+  }
+  return -1;
 }
 
 /**
@@ -219,9 +251,9 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
  * ribbons meeting at the seam — the visible artifact whenever the pattern
  * doesn't divide the perimeter.
  */
-function closeOut(pl: Polyline, tail: Run, out: MeasuredPolyline[]): void {
+function closeOut(pl: Polyline, tail: Run, out: MeasuredPolyline[], tol: number): void {
   const tx = tail.pts[tail.pts.length - 2], ty = tail.pts[tail.pts.length - 1];
-  const meets = (x: number, y: number) => Math.hypot(tx - x, ty - y) <= 1e-9;
+  const meets = (x: number, y: number) => Math.hypot(tx - x, ty - y) <= tol;
   if (pl.closed && out.length > 0 && meets(out[0].points[0], out[0].points[1])) {
     out[0] = joinAtSeam(toPolyline(tail), out[0]);
   } else if (pl.closed && out.length === 0 && meets(tail.pts[0], tail.pts[1])) {

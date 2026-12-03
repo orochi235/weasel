@@ -23,6 +23,9 @@ export interface MarkerCtx {
   readonly size: number;
   /** The stroke this marker belongs to, already width-resolved. */
   readonly stroke: Stroke;
+  /** How far a curve may stray from its flattening, in the units of `size`.
+   *  Absent, the kit's default flatten tolerance. */
+  readonly tolerance?: number;
 }
 
 /** `'line'` means the stroke's own paint — SVG 2's `context-stroke`, as the

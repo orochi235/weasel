@@ -155,10 +155,10 @@ describe('marker inset in the cache key', () => {
   });
 
   it('shares one entry between two markers with the same inset', () => {
-    // 'arrow' and 'arrow-concave' both inset 3 — identical ribbons, so the
+    // 'diamond' and 'square' both inset 2 — identical ribbons, so the
     // marker identity must not be part of the key.
-    const a = strokeMesh(path, { ...base, markerEnd: 'arrow' }, undefined);
-    const b = strokeMesh(path, { ...base, markerEnd: 'arrow-concave' }, undefined);
+    const a = strokeMesh(path, { ...base, markerEnd: 'diamond' }, undefined);
+    const b = strokeMesh(path, { ...base, markerEnd: 'square' }, undefined);
     expect(b).toBe(a);
   });
 

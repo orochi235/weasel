@@ -160,4 +160,17 @@ describe('strokeToPath', () => {
   it('answers an empty path for a stroke with no width', () => {
     expect(strokeToPath(SQUARE, { paint: PAINT, width: 0 }).commands.length).toBe(0);
   });
+
+  it('answers an empty path for an infinite width, heads included', () => {
+    const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: Infinity, markerEnd: 'arrow' });
+    expect(out.commands.length).toBe(0);
+  });
+
+  it('reads a null vertexWidths entry on an aligned stroke as the stroke width', () => {
+    const tri = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(50, 80).close().build();
+    const widths = [4, null, 6] as unknown as number[];
+    const holed = strokeToPath(tri, { paint: PAINT, width: 10, align: 'inner', vertexWidths: widths });
+    const filled = strokeToPath(tri, { paint: PAINT, width: 10, align: 'inner', vertexWidths: [4, 10, 6] });
+    expect(area(holed)).toBeCloseTo(area(filled), 3);
+  });
 });

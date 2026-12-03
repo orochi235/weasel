@@ -5,12 +5,13 @@
  * marker trims; unioning its triangles gives the silhouette with every
  * self-overlap resolved, so the outline and the drawn stroke cannot disagree.
  */
-import { scaleVertexWidth, type Stroke } from '@weasel-js/paint';
+import type { Stroke } from '@weasel-js/paint';
 import { invert, transformPath, type Affine, type Path, type PolygonPath } from '@weasel-js/geom';
 import { pathIntersect, pathSubtract, pathUnion, trianglesToPath } from '@weasel-js/geom/booleans';
 import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
-import { ribbonAligns, tessellateStroke } from './tessellate/stroke';
+import { alignedRibbonStroke } from './alignedRibbonStroke';
+import { ribbonAligns, tessellateStroke, widthHasInk } from './tessellate/stroke';
 import { markerHeads } from './markerHeads';
 
 /** Options for {@link strokeToPath}. */
@@ -58,16 +59,14 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   }
   const sized = strokeAtScale(stroke, opts.scale ?? 1);
   const width = sized.width;
-  if (!(width > 0)) return EMPTY;
+  if (!widthHasInk(width)) return EMPTY;
   const tolerance = opts.flattenTolerance;
   const insets = strokeInsets(sized, width);
   const align = stroke.align ?? 'center';
   // A rect's aligned ribbon is built in place. Any other path gets a centered
   // ribbon twice as wide, cut to the side of the path it belongs on.
   const cut = !ribbonAligns(path, sized);
-  const ribbonStroke: Stroke = cut
-    ? { ...sized, width: width * 2, align: 'center', vertexWidths: stroke.vertexWidths?.map((w) => scaleVertexWidth(w, 2)) }
-    : sized;
+  const ribbonStroke = cut ? alignedRibbonStroke(sized) : sized;
   const mesh = tessellateStroke(path, ribbonStroke, {
     flattenTolerance: tolerance, startInset: insets.start, endInset: insets.end,
   });

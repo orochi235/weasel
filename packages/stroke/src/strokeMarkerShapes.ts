@@ -2,16 +2,20 @@
  * The kit's built-in stroke-marker vocabulary.
  *
  * Every terminator is authored with its anchor at the origin and pointing +X,
- * so the line arrives from -X and no geometry sits at positive X. `dot` is the
- * exception: it is centered on its anchor, for `markerMid`. Coordinates are
+ * so the line arrives from -X and no ink sits at positive X: an outlined head
+ * sits back by half its outline width, which its round caps and joins reach
+ * past its vertices. `dot` is the exception: it is centered on its anchor, for
+ * `markerMid`. A filled head's inset puts the line's end inside the head, so
+ * no gap shows where they meet; a hollow one's stops it at the back edge, so
+ * the line does not show through. Coordinates are
  * in units of `MarkerCtx.size`, which defaults to the resolved stroke width —
  * one definition is therefore correct at any line weight.
  *
- * Not to be confused with `domains/paths/markers.ts`, which builds
+ * Not to be confused with `packages/geom/src/paths/markers.ts`, which builds
  * decorative chrome shapes and is unrelated.
  */
 
-import { PATH_M, PATH_L, PATH_Z, type PolygonPath } from '@weasel-js/geom';
+import { DEFAULT_FLATTEN_TOLERANCE, PATH_M, PATH_L, PATH_Z, type PolygonPath } from '@weasel-js/geom';
 import type { MarkerCtx, MarkerEntry } from './strokeMarkers';
 
 /** One path of several subpaths, each a flat `[x, y, …]` list in marker
@@ -42,8 +46,26 @@ function poly(pts: readonly number[], size: number, close = true): PolygonPath {
   return subpaths(size, [pts, close]);
 }
 
-/** A circle of radius `r` centred at `(cx, 0)`, in marker units, as a flat point list. */
-function circlePoints(cx: number, r: number, segments = 32): number[] {
+/** `pts` moved `d` back along -X. */
+const back = (d: number, pts: readonly number[]): number[] => pts.map((v, i) => (i % 2 === 0 ? v - d : v));
+
+/** Subpaths of a head outlined `width` thick, moved back by half that width,
+ *  so the ink its round caps and joins put past a vertex stops at the anchor. */
+function outlined(width: number, size: number, ...parts: ReadonlyArray<readonly [readonly number[], boolean]>): PolygonPath {
+  return subpaths(size, ...parts.map(([pts, close]) => [back(width / 2, pts), close] as const));
+}
+
+/** Enough segments that a circle of radius `r` world units strays from the
+ *  true circle by no more than `tolerance`: never fewer than 32, and a multiple
+ *  of 4, so a vertex sits on each axis, the back point an inset is measured to. */
+function circleSegments(r: number, tolerance = DEFAULT_FLATTEN_TOLERANCE): number {
+  if (!(r > tolerance) || !(tolerance > 0)) return 32;
+  const n = Math.ceil(Math.PI / Math.acos(1 - tolerance / r));
+  return Math.min(4096, Math.max(32, Math.ceil(n / 4) * 4));
+}
+
+/** A circle of radius `r` centered at `(cx, 0)`, in marker units, as a flat point list. */
+function circlePoints(cx: number, r: number, segments: number): number[] {
   const pts: number[] = [];
   for (let i = 0; i < segments; i++) {
     const theta = (i / segments) * Math.PI * 2;
@@ -52,8 +74,8 @@ function circlePoints(cx: number, r: number, segments = 32): number[] {
   return pts;
 }
 
-function circle(cx: number, r: number, size: number): PolygonPath {
-  return poly(circlePoints(cx, r), size);
+function circle(cx: number, r: number, { size, tolerance }: MarkerCtx): PolygonPath {
+  return poly(circlePoints(cx, r, circleSegments(r * size, tolerance)), size);
 }
 
 // Proportions proofed at 12x: bars 2 apart leave a clear gap at outline
@@ -65,7 +87,9 @@ const CROW_FOOT = [[[-4, 0, 0, -2.5], false], [[-4, 0, 0, 2.5], false]] as const
 const ZERO_R = 2;
 /** The hollow circle of a zero-minimum, and the run of line from its front to
  *  the anchor that the ribbon, stopping at its back, no longer draws. */
-const crowZero = (cx: number) => [[circlePoints(cx, ZERO_R), true], [[cx + ZERO_R, 0, 0, 0], false]] as const;
+const crowZero = (cx: number, { size, tolerance }: MarkerCtx) => [
+  [circlePoints(cx, ZERO_R, circleSegments(ZERO_R * size, tolerance)), true], [[cx + ZERO_R, 0, 0, 0], false],
+] as const;
 
 /** Every crow's-foot head: open strokes as thick as the line, nothing filled. */
 const CROW = { reads: [], fill: 'none', outline: { width: 1 } } as const;
@@ -84,7 +108,7 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
   {
     id: 'arrow-open',
     reads: [],
-    inset: 0,
+    inset: 0.5,
     fill: 'none',
     outline: { width: 1 },
     // Open at the back, so the ribbon runs to the vertex and the arms meet it.
@@ -92,42 +116,45 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     // arm, so the V still reads open. Shorter or narrower and the two arms
     // close the gap themselves and it paints as a solid triangle.
     path: ({ size }: MarkerCtx) =>
-      poly([-2.867, -2.007, 0, 0, -2.867, 2.007], size, false),
+      outlined(1, size, [[-2.867, -2.007, 0, 0, -2.867, 2.007], false]),
   },
   {
     id: 'arrow-concave',
     reads: [],
-    inset: 3,
+    // To the notch, so the line runs on under the barbs.
+    inset: 2,
     path: ({ size }: MarkerCtx) => poly([0, 0, -3, -1.5, -2, 0, -3, 1.5], size),
   },
   {
     id: 'triangle-hollow',
     reads: [],
     // Inset to its back edge, so the line does not show through the hollow.
-    inset: 4,
+    inset: 4.25,
     fill: 'none',
     outline: { width: 0.5 },
-    path: ({ size }: MarkerCtx) => poly([0, 0, -4, -2, -4, 2], size),
+    path: ({ size }: MarkerCtx) => outlined(0.5, size, [[0, 0, -4, -2, -4, 2], true]),
   },
   {
     id: 'diamond',
     reads: [],
-    inset: 4,
+    // To its widest point: the line's square end lies inside the head.
+    inset: 2,
     path: ({ size }: MarkerCtx) => poly([0, 0, -2, -1.2, -4, 0, -2, 1.2], size),
   },
   {
     id: 'diamond-hollow',
     reads: [],
-    inset: 4,
+    inset: 4.25,
     fill: 'none',
     outline: { width: 0.5 },
-    path: ({ size }: MarkerCtx) => poly([0, 0, -2, -1.2, -4, 0, -2, 1.2], size),
+    path: ({ size }: MarkerCtx) => outlined(0.5, size, [[0, 0, -2, -1.2, -4, 0, -2, 1.2], true]),
   },
   {
     id: 'circle',
     reads: [],
-    inset: 2,
-    path: ({ size }: MarkerCtx) => circle(-1, 1, size),
+    // To its center: the line's square end lies inside the head.
+    inset: 1,
+    path: (ctx: MarkerCtx) => circle(-1, 1, ctx),
   },
   {
     id: 'square',
@@ -141,13 +168,13 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     inset: 0,
     fill: 'none',
     outline: { width: 1 },
-    path: ({ size }: MarkerCtx) => poly([0, -1.5, 0, 1.5], size, false),
+    path: ({ size }: MarkerCtx) => outlined(1, size, [[0, -1.5, 0, 1.5], false]),
   },
   {
     id: 'dot',
     reads: [],
     inset: 0,
-    path: ({ size }: MarkerCtx) => circle(0, 1.2, size),
+    path: (ctx: MarkerCtx) => circle(0, 1.2, ctx),
   },
   // Nearest the anchor is the maximum (one or many), behind it the minimum.
   {
@@ -156,30 +183,30 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     inset: 0,
     // The run to the anchor repeats the line beneath it, and puts the head's
     // leading edge on the anchor as every marker's is.
-    path: ({ size }: MarkerCtx) => subpaths(size, crowBar(-2), crowBar(-4), [[-4, 0, 0, 0], false]),
+    path: ({ size }: MarkerCtx) => outlined(1, size, crowBar(-2), crowBar(-4), [[-4, 0, 0, 0], false]),
   },
   {
     id: 'crow-many',
     ...CROW,
     inset: 0,
-    path: ({ size }: MarkerCtx) => subpaths(size, ...CROW_FOOT),
+    path: ({ size }: MarkerCtx) => outlined(1, size, ...CROW_FOOT),
   },
   {
     id: 'crow-zero-one',
     ...CROW,
-    inset: 7.5,
-    path: ({ size }: MarkerCtx) => subpaths(size, crowBar(-2), ...crowZero(-5.5)),
+    inset: 8,
+    path: (ctx: MarkerCtx) => outlined(1, ctx.size, crowBar(-2), ...crowZero(-5.5, ctx)),
   },
   {
     id: 'crow-one-many',
     ...CROW,
     inset: 0,
-    path: ({ size }: MarkerCtx) => subpaths(size, ...CROW_FOOT, crowBar(-5.5)),
+    path: ({ size }: MarkerCtx) => outlined(1, size, ...CROW_FOOT, crowBar(-5.5)),
   },
   {
     id: 'crow-zero-many',
     ...CROW,
-    inset: 9.5,
-    path: ({ size }: MarkerCtx) => subpaths(size, ...CROW_FOOT, ...crowZero(-7.5)),
+    inset: 10,
+    path: (ctx: MarkerCtx) => outlined(1, ctx.size, ...CROW_FOOT, ...crowZero(-7.5, ctx)),
   },
 ];
