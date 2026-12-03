@@ -5,6 +5,7 @@
  * decomposed. Both are carried as numbers that interpolate linearly, so a clip's own lerp plays them.
  */
 import { DEG_TO_RAD, multiply, type Affine } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 
 /** A primitive: `t` translate, `s` scale, `r` rotate, `k` skew, `m` a matrix, and its numbers. */
 export type TransformFn = readonly [TransformKind, ...number[]];
@@ -137,6 +138,7 @@ export function recomposed(p: readonly number[]): Affine {
 }
 
 const ARITY: Readonly<Record<string, number>> = { t: 2, s: 2, r: 1, k: 2, m: 6, M: 6 };
+const arityOf = (code: string): number => getOwn(ARITY, code) ?? 0;
 
 /**
  * How `a` and `b` interpolate, as codes: one per function of the matched prefix, then `M` where the
@@ -170,15 +172,15 @@ export function neutralOf(schema: string): number[] {
 }
 
 /** The numbers a schema takes. */
-export const widthOf = (schema: string): number => [...schema].reduce((n, c) => n + ARITY[c], 0);
+export const widthOf = (schema: string): number => [...schema].reduce((n, c) => n + arityOf(c), 0);
 
 /** The matrix `schema`'s numbers stand for, from `at` in `v`. */
 export function decoded(schema: string, v: readonly number[], at = 0): Affine {
   let m = IDENTITY;
   let i = at;
   for (const code of schema) {
-    const args = v.slice(i, i + ARITY[code]);
-    i += ARITY[code];
+    const args = v.slice(i, i + arityOf(code));
+    i += arityOf(code);
     m = multiply(m, code === 'm' || code === 'M' ? recomposed(args) : matrixOfFn([code as TransformKind, ...args]));
   }
   return m;

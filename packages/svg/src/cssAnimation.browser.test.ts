@@ -19,7 +19,7 @@ afterEach(() => { host.innerHTML = ''; });
 function browserAt<T>(svg: string, times: number[], read: (el: SVGGraphicsElement) => T): T[] {
   host.innerHTML = svg;
   const el = host.querySelector<SVGGraphicsElement>('#r')!;
-  getComputedStyle(el).opacity;
+  void getComputedStyle(el).opacity;
   const animations = document.getAnimations().filter((a) => host.contains((a.effect as KeyframeEffect | null)?.target ?? null));
   expect(animations.length).toBeGreaterThan(0);
   return times.map((t) => {
