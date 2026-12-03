@@ -37,6 +37,83 @@
    "minutes": 0.107,
    "at": "2026-11-25T21:12:37.341Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0187488,
+   "minutes": 1.8453499999999998,
+   "at": "2026-12-01T19:07:00.743Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7817898000000001,
+   "minutes": 2.32465,
+   "at": "2026-12-01T19:09:20.912Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6094696,
+   "minutes": 1.6793166666666668,
+   "at": "2026-12-01T19:11:04.761Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6510046,
+   "minutes": 1.9309833333333333,
+   "at": "2026-12-01T19:13:01.137Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6298096,
+   "minutes": 1.6641333333333335,
+   "at": "2026-12-01T19:14:41.432Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8262674000000001,
+   "minutes": 2.2993333333333332,
+   "at": "2026-12-01T19:16:59.994Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.5197577999999999,
+   "minutes": 1.4168166666666666,
+   "at": "2026-12-01T19:18:25.647Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -69,6 +146,196 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "The focus-ring sweep takes its unfocused picture after start.focus() has scrolled the stop out of view, so the before/after comparison is wrong",
+   "where": "apps/forge/a11y.ring.ts:85 (unringed)",
+   "severity": "medium",
+   "scenario": "a story taller than the browser test viewport has a Tab stop below the fold. Tab scrolls it into view and the focused shot is taken. Then `start.focus()`, called without `preventScroll`, scrolls back to the `start` button placed before the host, so the stop moves out of the viewport. `shotOf` then positions its `position: fixed` frame at the stop's new off-viewport rect. The element screenshot of that frame either throws (the element can't be scrolled into view), which fails the story's light-mode test, or captures something other than the stop, which compares unrelated pixels. Focusing `start` (and `el` again) with `{ preventScroll: true }` would keep the stop where the focused picture saw it.",
+   "size": "line",
+   "cause": "focus() without preventScroll moves the page between the two pictures",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/forge/a11y.ring.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The ring sweep doesn't wait for a focus ring drawn on a pseudo-element to settle before capturing",
+   "where": "apps/forge/a11y.ring.ts:82 (unringed)",
+   "severity": "medium",
+   "scenario": "a ring drawn as `:focus-visible::after` (BandEditor's `.seam`, `.edge` and slider thumb do this) changes no computed style that `lookOf` reads, so the stop is judged on pixels alone. `[el, parent, child].flatMap(part => part.getAnimations())` calls `getAnimations()` without `{ subtree: true }`, and that call leaves out the animations of the element's own `::before`/`::after`. A pseudo-element ring that fades in is therefore pictured before it has drawn, and can match the unfocused picture, so the stop is reported as having no ring. `el.getAnimations({ subtree: true })`, or reading the pseudo-elements' styles in `lookOf`, would cover it.",
+   "size": "function",
+   "cause": "getAnimations without subtree skips pseudo-elements",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/forge/a11y.ring.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The Tab walk silently stops after 40 stops, so focus stops past the 40th in a large story are never checked",
+   "where": "apps/forge/a11y.ring.ts:73 (unringed, max = 40)",
+   "severity": "low",
+   "scenario": "a story with more than 40 Tab stops (a Prefs panel, a DataGrid, a full lab chrome). The loop ends at `i === max` without an error, and `unringed` returns only what it found among the first 40. A ringless control at stop 41 or later passes the sweep. Hitting the cap should fail, or at least report, instead of passing quietly.",
+   "fix": [
+    "apps/forge/a11y.ring.ts",
+    "apps/forge/a11y.suite.tsx"
+   ],
+   "size": "function",
+   "cause": "silent iteration cap",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Each hot update of the frame config module registers another vite:preloadError listener without removing the old one",
+   "where": "apps/forge/forge.frame.tsx:15 (module top level)",
+   "severity": "low",
+   "scenario": "in dev, editing `forge.frame.tsx` or anything it imports re-runs the module. The file disposes `applyGlobals` on HMR (line 46), but each run calls `reloadOnStaleChunks()` again, and that function adds a window listener with no way to remove it (`apps/shared/chunkReload.ts:54`). After N edits, N+1 listeners are attached for the rest of the tab's life. `forge.shell.tsx:11` adds one more in the same document. The listeners are harmless only because `reloadOnce` refuses a second reload inside its 30 s window. The listener should be added once per document, or removed on dispose.",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "apps/shared/chunkReload.ts"
+   ],
+   "size": "function",
+   "cause": "listener installed per module evaluation with no teardown",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The valid density list is defined twice (DENSITIES and trialChoice), so the copies can drift apart",
+   "where": "apps/forge/themes.ts:35 (DENSITIES / trialChoice)",
+   "severity": "low",
+   "scenario": "`forge.shell.tsx:34` declares the Density global's options (`compact`, `comfortable`, `roomy`), and `themes.ts` keeps its own `DENSITIES` list to validate against. Add an option to the shell, say `dense`, and the toolbar offers it, but `trialChoice` maps it to `comfortable`, so both the trial's `applyTheme` and LabkitTrial's ThemeProvider ignore it without any error. The same goes for the default: `comfortable` is written in both files. One declaration should feed both.",
+   "fix": [
+    "apps/forge/themes.ts",
+    "apps/forge/forge.shell.tsx"
+   ],
+   "size": "function",
+   "cause": "duplicated option table",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The ring check compares each focus stop against styles captured before any earlier stop was focused, so the baseline is stale for later stops",
+   "where": "apps/forge/a11y.ring.ts:63 (unringed)",
+   "severity": "low",
+   "scenario": "`before` is read once, before tabbing starts. A control whose focus changes state elsewhere (a react-aria tab list that selects on focus, an expanding row) restyles later stops; when Tab reaches one, `was !== lookOf(el)` is true because of that state change, not a focus ring, and the `continue` counts it as ringed without the pixel check. A stop with no ring is missed. Reading the unfocused look just before each Tab (or always falling through to the pixel check when styles differ) would avoid it.",
+   "fix": [
+    "apps/forge/a11y.ring.ts"
+   ],
+   "size": "function",
+   "cause": "stale baseline snapshot",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The e2e scripts treat --help and unknown flags as input and run for real instead of printing usage or erroring",
+   "where": "apps/forge/e2e/smoke.mjs:7 (argument parsing); apps/forge/e2e/csf.mjs:6",
+   "severity": "low",
+   "scenario": "`node apps/forge/e2e/smoke.mjs --help` (or a mistyped `--expect-persist`) drops the flag and launches Chromium against the dev server. That run writes a screenshot and IndexedDB records, and a mistyped `--expect-persisted` runs the wrong set of steps. `csf.mjs --help` takes `--help` as the origin, so every check fails on `goto`. Per the repo's CLI rule, `--help` should print usage and exit 0, and an unknown flag should be an error.",
+   "size": "function",
+   "cause": "no flag validation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1264,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "eaee08fe77c0b5b91d5f9e9847084ad8a6ec7ce3"
+  }
+ ],
+ "reviewAt": "eaee08fe77c0b5b91d5f9e9847084ad8a6ec7ce3"
 }
