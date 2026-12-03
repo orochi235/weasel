@@ -122,7 +122,9 @@ export function checkShaping(patch: { envelope?: Envelope; filter?: VoiceFilter;
   const { filter } = patch;
   if (!filter) return;
   if (filter.type !== undefined) checkFilterType(filter.type);
-  checkFinite('filter frequency', filter.frequency);
+  if (!Number.isFinite(filter.frequency)) {
+    throw new RangeError(`@weasel-js/audio: a filter frequency is a finite number of Hz, not ${filter.frequency}`);
+  }
   checkFinite('filter Q', filter.Q);
   checkFinite('filter gain', filter.gain);
   checkFinite('filter amount', filter.amount);
