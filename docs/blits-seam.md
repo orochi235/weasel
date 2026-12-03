@@ -5,7 +5,7 @@ change belongs in weasel or in blits (`@msb235/blits`, `~/src/blits`). The rule 
 blits is the innermost kernel, and a timing or curve capability is built there first and carried by weasel, never
 reimplemented beside it.
 
-Read against the code on 2026-12-02, on branch `animator-over-blits` with blits' `replaces-velocity` worktree linked.
+Read against the code on 2026-12-03, on branch `animator-over-blits` with blits 1.8.2.
 
 ## What lives where
 
@@ -24,7 +24,7 @@ Read against the code on 2026-12-02, on branch `animator-over-blits` with blits'
 | The frame loop | Nothing: weasel does not use blits' `ticker` or `loop()` | The host decides when frames happen (`useVisibleRaf`) and blits answers what is due on each (ruled 2026-11-30) | `animator/src/useAnimator.ts`, `engine/frame.ts` |
 | Bookkeeping | Nothing | The table of live animations, `cancelKey`/`pauseKey`/`isActive`, events, `live()` | `animator/src/engine/table.ts`, `roster.ts`, `observe` |
 | Committing to targets | Nothing | A target commits its destination as an animation starts and shows destination plus what is left | `animator/src/target.ts`, `engine/offsets.ts` |
-| The compositor | The motion a handed-off spring or coast samples | Samples it into keyframes and plays them through `Element.animate` | `animator/src/engine/handoff/` |
+| The compositor | The motion a handed-off spring or coast samples (`solveSpring`, a coast being a spring with no pull) | Samples it into keyframes and plays them through `Element.animate` | `animator/src/engine/handoff/` |
 | Gesture → motion | `glide`: decay with edges | A flung view's pan inertia, behind `useVisibleRaf` | `core/src/core/viewport/useDecayLoop.ts` |
 | Pose override plies | `mix` with `mul`/`last` channels folds a node's plies | The plies and their order | `core/src/core/scene/posePlies.ts` |
 | Slew limiting | `slewStep` | `slew`, the animator's per-second limit in each direction | `animator/src/slew.ts` |
