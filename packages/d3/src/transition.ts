@@ -196,6 +196,9 @@ function orDrop<T>(i: number, drop: (i: number) => void, fn: () => T): T | null 
   }
 }
 
+/** Each transition's creation order, which decides which of two on a node interrupts the other. */
+let nextOrder = 0;
+
 function makeStage<TData, TPose>(
   ctx: TransitionCtx<TData, TPose>,
   parent: Stage | null,
@@ -211,8 +214,9 @@ function makeStage<TData, TPose>(
   /** The nodes this transition is the first to start on since their join. */
   let seeds = new Map<NodeId, Seed<TPose>>();
   const keys = ids.map((id) => transitionCancelKey(scene, name, id));
-  const stops = ids.map((_, i) => (): void => stage.root.cancelItem(i, true));
-  const runs = createItemRuns(ctx.animator, keys, stops, () => stage.root);
+  // Interrupted on a node: this transition and those chained after it, not a sibling chained off the same one.
+  const stops = ids.map((_, i) => (): void => stage.cancelItem(i, true));
+  const runs = createItemRuns(ctx.animator, keys, stops, nextOrder++);
 
   const finishItem = (i: number): void => progress.finish(i, () => runs.untrack(i));
 

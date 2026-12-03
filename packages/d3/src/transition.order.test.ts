@@ -37,3 +37,43 @@ describe('d3Bind transition — the first after a join, over a node still moving
     expect(s.x('a')).toBeGreaterThan(65);
   });
 });
+
+describe('d3Bind transition — which of two transitions on a node runs', () => {
+  it('of two chained off one transition, the later interrupts the earlier and runs', async () => {
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    const events: string[] = [];
+    let ends!: Promise<void>[];
+    act(() => {
+      const t = s.bind([{ id: 'a', x: 0 }]).transition().duration(100).ease(linear);
+      const a = t.transition().pose(() => ({ x: 300, y: 0, width: 10, height: 10 }))
+        .on('interrupt', () => events.push('a interrupt')).on('end', () => events.push('a end'));
+      const b = t.transition().pose(() => ({ x: 400, y: 0, width: 10, height: 10 }))
+        .on('interrupt', () => events.push('b interrupt')).on('end', () => events.push('b end'));
+      ends = [a.end(), b.end()];
+    });
+    s.play(500);
+    await Promise.all(ends);
+    expect(s.x('a')).toBe(400);
+    expect(events).toEqual(['a interrupt', 'b end']);
+  });
+
+  it('one created earlier, starting first, leaves a later one still waiting out its delay', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    const events: string[] = [];
+    act(() => {
+      const sel = s.bind([{ id: 'a', x: 0 }]);
+      sel.transition().delay(100).duration(100).ease(linear)
+        .pose(() => ({ x: 300, y: 0, width: 10, height: 10 })).on('end', () => events.push('first end')).end();
+      sel.transition().delay(1000).duration(100).ease(linear)
+        .pose(() => ({ x: 400, y: 0, width: 10, height: 10 }))
+        .on('interrupt', () => events.push('second interrupt')).on('end', () => events.push('second end')).end();
+    });
+    s.tick(0);
+    for (let k = 0; k < 30; k++) s.tick(50);
+    expect(s.x('a')).toBe(400);
+    expect(events).toEqual(['first end', 'second end']);
+  });
+});
