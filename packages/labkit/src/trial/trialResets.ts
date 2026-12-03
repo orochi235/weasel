@@ -1,4 +1,4 @@
-import { createContext, createElement, type ReactNode, useContext, useRef } from 'react';
+import { createContext, createElement, type ReactNode, useContext, useState } from 'react';
 import type { TrialRecord } from '../state/types';
 
 // The records a Reset wrote. A Reset can leave the state as it found it, so its record is the only mark it leaves.
@@ -20,11 +20,13 @@ export function TrialResets({
   record: TrialRecord;
   children: ReactNode;
 }): ReactNode {
-  const seen = useRef({ record, count: 0 });
-  if (seen.current.record !== record) {
-    seen.current = { record, count: seen.current.count + (resetRecords.has(record) ? 1 : 0) };
+  const [seen, setSeen] = useState({ record, count: 0 });
+  let current = seen;
+  if (seen.record !== record) {
+    current = { record, count: seen.count + (resetRecords.has(record) ? 1 : 0) };
+    setSeen(current);
   }
-  return createElement(TrialResetsContext.Provider, { value: seen.current.count }, children);
+  return createElement(TrialResetsContext.Provider, { value: current.count }, children);
 }
 
 /** A number that changes each time the trial around the caller is Reset, whether or not its state changed. */
