@@ -100,7 +100,7 @@ export function createLaneMix(
     else each.push((turns.has(i) ? turn : sum()) as Channel<unknown>);
   }
   // A lone rotation skips the vec, which would copy it out and back on every fold.
-  const v = each.length === 1 ? each[0]! : vec(each as never);
+  const v = axes === 4 && blocks.size === 1 ? each[0]! : vec(each as never);
   return mix<unknown, Out>(kit<Out>({ v: v as unknown as Channel<number[]> }));
 }
 
