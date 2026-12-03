@@ -28,8 +28,8 @@ export function MenuPanel(props: {
 }) {
   const { controller: c, level, entries, highlight, idBase, parentRow, anchor, focus } = props;
   const ref = useRef<HTMLDivElement>(null);
-  // The color row whose picker is open.
-  const [picking, setPicking] = useState<number | null>(null);
+  // The key of the color row whose picker is open.
+  const [picking, setPicking] = useState<string | null>(null);
   // What Enter, Space, a click or a release does to a value row: focus its field or open its picker. False for any other row.
   const activate = (i: number): boolean => {
     const at = entries[i];
@@ -38,7 +38,7 @@ export function MenuPanel(props: {
       return true;
     }
     if (at?.kind !== 'color') return false;
-    if (editsColor(at)) setPicking(i);
+    if (editsColor(at)) setPicking(at.key);
     return true;
   };
 
@@ -95,7 +95,7 @@ export function MenuPanel(props: {
           controls={`${idBase}-panel-${level + 1}`}
           onHover={(e) => c.hover(level, i, { x: e.clientX, y: e.clientY })}
           onPress={() => { c.press(level, i); activate(i); }}
-          picking={picking === i}
+          picking={picking === entry.key}
           onPicked={() => setPicking(null)}
           onLeave={props.close}
           onRelease={(modified) => {
