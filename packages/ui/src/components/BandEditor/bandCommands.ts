@@ -58,11 +58,19 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     splitAt(fromUnit(inputs.unitAt(e.clientX)));
   };
 
-  const onBandPointerDown = (index: number) => (e: ReactPointerEvent<HTMLButtonElement>): void => {
-    if (isPrimaryPress(e) && index !== selectedIndex) onSelectionChange?.(index);
+  // A press focuses its band before the caller's answer renders, so both ask from this render: ask once.
+  let requested = selectedIndex;
+  const select = (index: number): void => {
+    if (index === requested) return;
+    requested = index;
+    onSelectionChange?.(index);
   };
 
-  const onBandFocus = (index: number) => (): void => { if (index !== selectedIndex) onSelectionChange?.(index); };
+  const onBandPointerDown = (index: number) => (e: ReactPointerEvent<HTMLButtonElement>): void => {
+    if (isPrimaryPress(e)) select(index);
+  };
+
+  const onBandFocus = (index: number) => (): void => { select(index); };
 
   const lockAt = (index: number): void => {
     const next = toggleLock(committed, index);

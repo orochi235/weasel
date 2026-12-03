@@ -43,3 +43,16 @@ describe('Backspace, the Mac delete key', () => {
     expect(onChange).toHaveBeenCalledWith([{ from: 0, data: 'a' }, { from: 60, data: 'c' }]);
   });
 });
+
+describe('a press on an unselected band', () => {
+  it('asks for the selection once, though the focus that follows reads the same render', () => {
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={0} onSelectionChange={onSelectionChange} onChange={vi.fn()} />,
+    );
+    const band = container.querySelector<HTMLElement>('[data-band-index="2"]')!;
+    fireEvent.pointerDown(band, { button: 0 });
+    fireEvent.focus(band);
+    expect(onSelectionChange.mock.calls).toEqual([[2]]);
+  });
+});
