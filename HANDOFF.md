@@ -4,39 +4,6 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: draw's SVG into the kit, branch `svg-into-kit` (2026-12-02 ~21:30)
-
-Worktree `.worktrees/svg-into-kit`. Mike's brief (2026-12-02), in short: "Move the SVG code in apps/draw that belongs to
-weasel into weasel's packages … and shrink draw to call it … Finish the whole thing, from start to merge." When merged:
-delete the worktree and branch, and report what moved where, the bug verdict, net line counts in draw and kit
-(`git diff --stat main...svg-into-kit -- apps/draw packages/svg packages/editing`), and TODO count before and after
-(116 → 116 at the merge-base; one entry rewritten, none closed). Don't push.
-
-Built and committed (`git log --oneline main..svg-into-kit`): `exportDocumentSvg`, `addSvgDrafts`, the `wzs:` scene
-vocabulary in `@weasel-js/svg`; `clipboardSnapshotRootIds` in `@weasel-js/editing`; draw's Open, Save, and Copy on
-the kit, its `Obj` bridge deleted, `apps/draw/src/svgLegacy.ts` reading old `wd:` files; tests moved; seven
-changesets; README. Local checks passed: each touched test file alone, eslint, `check:size`, `check:proto-index`,
-`check:changesets`.
-
-Left, in order:
-1. Read the fleet typecheck in the scratchpad log `tc-3.log` (job `svg-into-kit-tc3`: `typecheck:packages -- svg
-   editing draw`); a lost log is rerun the same way with `onto do --kind typecheck`. Fix what it finds.
-2. `npm run test:fleet -- HEAD` on the branch, detached to a log named for the branch; fix every failure locally first.
-   An earlier run (before the draw commit) was green but for typecheck errors since fixed and a proto-index site since fixed.
-3. Batch: `batch/2026-12-02` worktree, merge the branch, `npm run test:batch`, fast-forward `main` when green.
-4. Remove the worktree and branch; report to Mike as above.
-
-Decided in conversation, not in the code:
-- Legacy `wd:` reading lives in draw, not the kit: only draw ever wrote `wd:`. Save still writes `wd:paperSize` for
-  readers from before pages.
-- Bug verdict: draw's old Save read the document at call time, so an edit made while a paint kind loaded was left out
-  (`apps/draw/src/saveSvg.revision.test.ts` failed on the old code). Not a torn file.
-- A selection export (`roots`) reads its nodes at the call, not through `captureExport`, so a Cut right after a copy
-  does not empty the clipboard's SVG.
-- Found and fixed on the way, both confirmed against `main`'s code: Export Page wrote a boolean group's operands shown
-  beside its result, and drew a path effect inside a frame group off by the frame.
-- File ids no longer become scene ids on Open; every id is minted, and the file's id only links effect sources.
-
 ## In flight: releases page, icon dropdowns, forge Globals (2026-12-02 ~00:20)
 
 Pushed to `main` through `1d0d306796`; `test:batch` on that commit passed (2026-12-02: 3,691 test files, 416 browser

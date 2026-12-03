@@ -459,3 +459,13 @@ Where it lives now: `docs/concepts.md` ("Animation target", "Clip", "Rig and ski
   `packages/model/prefRecords.ts`). If the `{ $at, value }` shape changes, that copy has to follow.
 - `ui/src/components/Tabs` exists (react-aria `Tabs`, `TabList`, `Tab`, `TabPanel`), and
   `GroupTabs` in `components/Prefs` is the one tab strip every schema surface uses.
+
+# Retained from moving draw's SVG into `@weasel-js/svg` (2026-12-03)
+
+## Decisions made in conversation that the code does not explain
+
+- Reading legacy `wd:` files lives in draw (`apps/draw/src/svgLegacy.ts`), not the kit: only draw ever wrote
+  `wd:`. Save still writes `wd:paperSize` for readers from before pages.
+- A selection export (`roots`) reads its nodes at the call, not through `captureExport`, so a Cut right after a
+  Copy does not empty the clipboard's SVG.
+- Open mints every scene id; a file's own ids only link a path effect to its sources.
