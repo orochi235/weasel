@@ -57,6 +57,13 @@ export function addValues(a: SmilValue, b: SmilValue): SmilValue | null {
   return null;
 }
 
+/** `a` plus `k` times `b`, for an additive or accumulating animation: numbers and lists of one length; a color's
+ *  channels held to 0..1. Null where they do not add. */
+export function addScaled(kind: SmilKind, a: SmilValue, b: SmilValue, k = 1): SmilValue | null {
+  const sum = addValues(a, typeof b === 'number' ? b * k : Array.isArray(b) ? b.map((v) => v * k) : b);
+  return kind === 'color' && Array.isArray(sum) ? sum.map((v) => Math.min(1, Math.max(0, v))) : sum;
+}
+
 /** How far apart two values are, for `calcMode="paced"`: null where they have no distance. */
 export function distance(a: SmilValue, b: SmilValue): number | null {
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(b - a);

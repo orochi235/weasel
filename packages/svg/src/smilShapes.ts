@@ -34,11 +34,26 @@ export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometr
   setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix });
 }
 
-/** Records `el`'s transform if it is animated: the matrix above it, and its own. */
+/** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack. */
 export function noteTransform(el: Element, above: Matrix, own: Matrix): void {
   const watch = watches.get(el.ownerDocument);
   if (!el.id || !watch?.elements.get(el)?.has('transform')) return;
-  setOwn(watch.transforms, el.id, { above, own });
+  const stack = stackOf(el);
+  setOwn(watch.transforms, el.id, stack.length > 0 ? { above, own, stack } : { above, own });
+}
+
+/** `el`'s `<animateTransform>` types in document order, each once at its last, with whether it adds. */
+function stackOf(el: Element): { type: string; sum: boolean }[] {
+  const doc = el.ownerDocument;
+  const byType = new Map<string, boolean>();
+  for (const a of Array.from(doc.getElementsByTagName('animateTransform'))) {
+    const href = a.getAttribute('href') ?? a.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    if ((href?.startsWith('#') ? doc.getElementById(href.slice(1)) : a.parentElement) !== el) continue;
+    const type = a.getAttribute('type') ?? 'translate';
+    byType.delete(type);
+    byType.set(type, a.getAttribute('additive') === 'sum');
+  }
+  return [...byType].map(([type, sum]) => ({ type, sum }));
 }
 
 /** What was recorded in `doc`, which stops watching it. */

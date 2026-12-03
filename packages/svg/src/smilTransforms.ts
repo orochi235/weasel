@@ -55,10 +55,23 @@ function poseMovedBy(rest: SvgDraftPose, by: Affine): SvgDraftPose {
   return { ...rest, x: rest.x + x - cx, y: rest.y + y - cy, transform };
 }
 
+const matrixOf = (type: string, v: number[]): Affine => parseTransform(`${type}(${v.join(' ')})`, quiet);
+
+/** `record`'s transform under `values`: each type in its stack added onto what comes before it or replacing it. */
+function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
+  if (!record.stack) return [...values].reduce<Affine>((m, [type, v]) => multiply(m, matrixOf(type, v)), IDENTITY);
+  let m = record.own;
+  for (const { type, sum } of record.stack) {
+    const v = values.get(type);
+    if (v) m = sum ? multiply(m, matrixOf(type, v)) : matrixOf(type, v);
+  }
+  return m;
+}
+
 /** The change `values` make to `record`'s transform, in the document's coordinates; null for a singular one. */
 function changeOf(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine | null {
   if (values.size === 0) return IDENTITY;
-  const now = [...values].reduce<Affine>((m, [type, v]) => multiply(m, parseTransform(`${type}(${v.join(' ')})`, quiet)), IDENTITY);
+  const now = transformUnder(record, values);
   const ownInverse = invert(record.own);
   const aboveInverse = invert(record.above);
   if (!ownInverse || !aboveInverse) return null;

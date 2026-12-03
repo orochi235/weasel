@@ -192,6 +192,24 @@ describe('svgClipBinder', () => {
     expect(scene.get(idOf('b'))!.pose.x).toBeCloseTo(rest.b + 5, 5);
   });
 
+  it('adds a transform onto the element\'s own, and lets a later replacing one stand alone', () => {
+    const { at, scene, idOf } = play(doc(`
+      <g id="g" transform="translate(5 0)">
+        <rect id="a" width="10" height="10"/>
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="10 0" dur="1s" additive="sum"/>
+      </g>
+      <g id="h" transform="translate(5 0)">
+        <rect id="b" y="20" width="10" height="10"/>
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="10 0" dur="1s" additive="sum"/>
+        <animateTransform attributeName="transform" type="scale" from="1" to="1" dur="1s"/>
+      </g>`));
+    const rest = { a: scene.get(idOf('a'))!.pose.x, b: scene.get(idOf('b'))!.pose.x };
+    at(100);
+    expect((scene.overrides.read(idOf('a'))!.pose as RectPose).x).toBeCloseTo(rest.a + 1, 5);
+    // The scale comes later and does not add, so it replaces both the translate under it and the group's own.
+    expect((scene.overrides.read(idOf('b'))!.pose as RectPose).x).toBeCloseTo(rest.b - 5, 5);
+  });
+
   it('loops an animation on its own period past the end of every other track, leaving its own value before it begins', () => {
     const { at, shown } = play(doc(`
       <rect id="r" width="10" height="10" fill="#000" fill-opacity="0.2">

@@ -8,6 +8,8 @@ const read = (body: string) => {
   const result = parseSvg(svg(body));
   return { ...result, tracks: (result.clip?.tracks ?? []) as ClipSampledTrack[] };
 };
+/** Warnings about the animations, past the walk's own about an animation element it meets outside a shape. */
+const about = (warnings: string[]) => warnings.filter((w) => !w.startsWith('unsupported element'));
 const keys = (t: ClipSampledTrack) => t.keys.map((k) => [k.t, k.value]);
 
 describe('SMIL clock values', () => {
@@ -103,6 +105,38 @@ describe('SMIL as a clip', () => {
     expect(y).toMatchObject({ kind: 'timeline', at: 1000, window: [1000, null], loop: true, timeline: { duration: 3000 } });
     expect(keys((y as ClipTimelineTrack).timeline.tracks[0] as ClipSampledTrack)).toEqual([[0, 0], [3000, 1]]);
     expect(width).toMatchObject({ kind: 'sampled', target: 'r.width' });
+  });
+
+  it('adds an additive animation onto the attribute, and warns where another animation is under it', () => {
+    const { tracks, warnings } = read(
+      '<rect id="r" x="3" opacity="0.5" fill="#800000" width="1" height="1"/>'
+      + '<animate href="#r" attributeName="x" values="0;10" dur="1s" additive="sum" fill="freeze"/>'
+      + '<animate href="#r" attributeName="fill" from="#000000" to="#ff0000" dur="1s" additive="sum" fill="freeze"/>'
+      + '<animate href="#r" attributeName="opacity" to="1" dur="1s" additive="sum" fill="freeze"/>',
+    );
+    expect(keys(tracks[0])).toEqual([[0, 3], [1000, 13]]);
+    expect(keys(tracks[1])).toEqual([[0, [128 / 255, 0, 0, 1]], [1000, [1, 0, 0, 1]]]);
+    // A to animation never adds.
+    expect(keys(tracks[2])).toEqual([[0, 0.5], [1000, 1]]);
+    expect(about(warnings)).toEqual([]);
+    const stacked = read(
+      '<rect id="r" x="3" width="1" height="1"/>'
+      + '<animate href="#r" attributeName="x" values="0;10" dur="1s"/>'
+      + '<animate id="b" href="#r" attributeName="x" values="0;10" dur="1s" additive="sum"/>',
+    );
+    expect(about(stacked.warnings)).toEqual([expect.stringContaining('#b adds to another animation of x under it')]);
+  });
+
+  it('accumulates each repeat onto the end of the one before', () => {
+    const { tracks, warnings } = read(
+      '<rect id="r" x="2" width="1" height="1"/>'
+      + '<animate href="#r" attributeName="x" values="0;10" dur="1s" repeatCount="2.5" accumulate="sum" fill="freeze"/>'
+      + '<animate href="#r" attributeName="y" by="5" dur="1s" repeatCount="2" accumulate="sum" fill="freeze"/>'
+      + '<animate href="#r" attributeName="width" values="1;2" dur="1s" repeatCount="indefinite" accumulate="sum"/>',
+    );
+    expect(keys(tracks[0])).toEqual([[0, 0], [1000, 10], [1000, 10], [2000, 20], [2000, 20], [2500, 25]]);
+    expect(keys(tracks[1])).toEqual([[0, 0], [1000, 5], [1000, 5], [2000, 10]]);
+    expect(about(warnings)).toEqual([expect.stringContaining('accumulates over a repeat that never ends')]);
   });
 
   it('times one animation by another\'s end', () => {

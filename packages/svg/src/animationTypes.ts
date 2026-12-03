@@ -24,4 +24,10 @@ export interface AnimatedTransform {
   above: Affine;
   /** Its own `transform`, as the document wrote it. */
   own: Affine;
+  /**
+   * Its `<animateTransform>` types in document order, each once at its last: an `additive="sum"`
+   * one composes onto what comes before it, the element's own transform first, and any other
+   * replaces it. Without one, the types shown compose with each other and replace `own`.
+   */
+  stack?: { type: string; sum: boolean }[];
 }
