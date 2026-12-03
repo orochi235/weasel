@@ -9,7 +9,7 @@ export interface ItemRuns {
   wait(i: number, ms: number, fn: () => void): void;
   /**
    * After `delayMs`, unless `canceled()` by then, build item `i`'s jobs with `prepare` (null: it
-   * has gone), interrupt other chains on its node and start them, calling `onDone` once every
+   * has gone), interrupt other transitions on its node and start them, calling `onDone` once every
    * one has finished. A job stopped short of its
    * end from outside (`animator.cancelKey`, `cancelAll`, a tick that threw) stops the item
    * through `stops[i]`, as an interrupt, since that job will never finish.
@@ -17,7 +17,7 @@ export interface ItemRuns {
   launch(
     i: number, prepare: () => readonly TweenJob[] | null, delayMs: number, canceled: () => boolean, onDone: () => void,
   ): void;
-  /** Register item `i` as running on its node, under the chain `root()` names. */
+  /** Register item `i` as waiting to run on its node. */
   track(i: number): void;
   untrack(i: number): void;
   /** Cancel item `i`'s delay and tweens, and untrack it. */
@@ -25,14 +25,14 @@ export interface ItemRuns {
 }
 
 /**
- * Item runs for a transition whose item `i` tweens under `keys[i]`, and stops
- * through `stops[i]` when another chain reaches its node.
+ * Item runs for the transition created `order`th, whose item `i` tweens under `keys[i]`, and
+ * stops through `stops[i]` when another transition starting on its node interrupts it.
  */
 export function createItemRuns(
   animator: object,
   keys: readonly string[],
   stops: readonly (() => void)[],
-  root: () => object,
+  order: number,
 ): ItemRuns {
   /** Each item's running tweens; `gone` once the animator has stopped one itself. */
   const handles = new Map<number, Array<{ handle: AnimationHandle | null; gone: boolean }>>();
@@ -49,12 +49,13 @@ export function createItemRuns(
       const spawn = (): void => {
         if (canceled()) return;
         const jobs = prepare();
-        if (!jobs) return;
+        // `prepare` emits `start`, whose listener may have interrupted the item.
+        if (!jobs || canceled()) return;
         let jobsLeft = jobs.length;
         const jobDone = (): void => {
           if (--jobsLeft === 0) onDone();
         };
-        interruptNode(animator, keys[i], root());
+        interruptNode(animator, keys[i], { stop: stops[i], order });
         const list = handles.get(i) ?? [];
         handles.set(i, list);
         for (const job of jobs) {
@@ -62,18 +63,27 @@ export function createItemRuns(
           list.push(run);
           // A finished tween stays on the animator's table until its frame is done, so a chained
           // one starting from this `onDone` under the same key retires it, as a cancel: gone first.
-          run.handle = job(() => {
-            run.gone = true;
-            jobDone();
-          }, () => {
-            if (run.gone) return;
-            // Marked first: the stop below cancels this item's handles, and this one is already off the table.
+          try {
+            run.handle = job(() => {
+              run.gone = true;
+              jobDone();
+            }, () => {
+              if (run.gone) return;
+              // Marked first: the stop below cancels this item's handles, and this one is already off the table.
+              run.gone = true;
+              stops[i]();
+            });
+          } catch (err) {
+            // The animator refuses a value it cannot tween (a custom tween with no interpolate, over
+            // neither a number nor numeric axes): drop the item as an interrupt, or it never ends.
+            console.error(`d3Bind.transition: a tween could not start for item ${i}; dropping it`, err);
             run.gone = true;
             stops[i]();
-          });
+            break;
+          }
           // Stopped while this one started: it may have missed that stop's cancel, and the rest never start.
           if (handles.get(i) !== list) {
-            run.handle.cancel();
+            run.handle?.cancel();
             break;
           }
         }
@@ -81,7 +91,7 @@ export function createItemRuns(
       if (delayMs > 0) runs.wait(i, delayMs, spawn);
       else spawn();
     },
-    track: (i) => trackItem(animator, keys[i], stops[i], root()),
+    track: (i) => trackItem(animator, keys[i], stops[i], order),
     untrack,
     stop(i) {
       pendingDelays.get(i)?.();

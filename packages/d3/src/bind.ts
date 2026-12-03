@@ -132,8 +132,8 @@ function diffJoin<TData>(
   return { keys, enter, update, exit };
 }
 
-/** Ask each mapper once per datum it maps. Throws, having changed nothing, on an entering
- *  datum with no pose or on a mapper that throws. */
+/** Ask each mapper once per datum it maps. Throws, having changed nothing, on a datum with no
+ *  pose (an updating one only where the binding maps poses) or on a mapper that throws. */
 function joinValues<TData, TPose, TPayload>(
   data: readonly TData[],
   diff: JoinDiff,
@@ -149,10 +149,16 @@ function joinValues<TData, TPose, TPayload>(
     const from = enterFrom ? enterFrom(data[i], i) : pose;
     return { pose, from, payload: payloadFn ? payloadFn(data[i], i) : ({} as TPayload) };
   });
-  const update = diff.update.map((i) => ({
-    pose: poseFn ? [poseFn(data[i], i)] as [TPose] : undefined,
-    payload: payloadFn ? [payloadFn(data[i], i)] as [TPayload] : undefined,
-  }));
+  const update = diff.update.map((i) => {
+    const pose = poseFn ? poseFn(data[i], i) : undefined;
+    if (poseFn && pose === undefined) {
+      throw new Error(`d3Bind.join: the pose mapper answered undefined for datum ${i}; update node has no pose`);
+    }
+    return {
+      pose: poseFn ? [pose] as [TPose] : undefined,
+      payload: payloadFn ? [payloadFn(data[i], i)] as [TPayload] : undefined,
+    };
+  });
   return { enter, update };
 }
 

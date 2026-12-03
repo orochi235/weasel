@@ -1,15 +1,21 @@
-/** Per animator and pose-tween namespace, a stop for each node a transition is running or
- *  waiting to run, with the first transition of its chain. A tween started under a cancelKey
- *  cancels the one holding it without running its `onDone`, so a transition reaching a node
- *  stops the other chains there itself, or theirs would never end. */
-const LIVE_ITEMS = new WeakMap<object, Map<string, Map<() => void, object>>>();
+/** One transition's hold on a node: its creation order, and whether its tweens have started there. */
+interface LiveItem {
+  order: number;
+  running: boolean;
+}
 
-/** Hold `stop` as running on the node `ns` names, for the chain whose first transition is `root`. */
-export function trackItem(animator: object, ns: string, stop: () => void, root: object): void {
-  const byNs = LIVE_ITEMS.get(animator) ?? new Map<string, Map<() => void, object>>();
+/** Per animator and pose-tween namespace, a stop for each node a transition is running or
+ *  waiting to run. A tween started under a cancelKey cancels the one holding it without running
+ *  its `onDone`, so a transition reaching a node stops the others there itself, or theirs would
+ *  never end. */
+const LIVE_ITEMS = new WeakMap<object, Map<string, Map<() => void, LiveItem>>>();
+
+/** Hold `stop` as waiting to run on the node `ns` names, for the transition created `order`th. */
+export function trackItem(animator: object, ns: string, stop: () => void, order: number): void {
+  const byNs = LIVE_ITEMS.get(animator) ?? new Map<string, Map<() => void, LiveItem>>();
   LIVE_ITEMS.set(animator, byNs);
   if (!byNs.has(ns)) byNs.set(ns, new Map());
-  byNs.get(ns)!.set(stop, root);
+  byNs.get(ns)!.set(stop, { order, running: false });
 }
 
 export function untrackItem(animator: object, ns: string, stop: () => void): void {
@@ -20,9 +26,19 @@ export function untrackItem(animator: object, ns: string, stop: () => void): voi
   if (live.size === 0) byNs.delete(ns);
 }
 
-/** @internal Interrupt every transition on the node `ns` names, except those of `except`'s chain. */
-export function interruptNode(animator: object, ns: string, except?: object): void {
+/**
+ * @internal Interrupt transitions on the node `ns` names. With no `starter`, every one. With one,
+ * the transition starting there, as d3 does: the one running, and those waiting that were created
+ * before it; one created after it still runs when its turn comes. Marks `starter` running.
+ */
+export function interruptNode(animator: object, ns: string, starter?: { stop: () => void; order: number }): void {
   const live = LIVE_ITEMS.get(animator)?.get(ns);
-  if (!live) return;
-  for (const [stop, root] of [...live]) if (root !== except) stop();
+  if (live) {
+    for (const [stop, item] of [...live]) {
+      if (stop === starter?.stop) continue;
+      if (!starter || item.running || item.order < starter.order) stop();
+    }
+  }
+  const own = starter && live?.get(starter.stop);
+  if (own) own.running = true;
 }

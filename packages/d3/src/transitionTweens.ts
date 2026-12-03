@@ -1,6 +1,5 @@
 import type { NodeId } from '@weasel-js/core';
 import type { Animator, AnimationHandle, EasingFn } from '@weasel-js/animator';
-import { lerp } from '@weasel-js/geom';
 
 /** A `.tween()` registered on a transition. */
 export interface CustomTween<TData> {
@@ -21,7 +20,10 @@ export interface TweenTiming {
  *  short of its end (canceled, from anywhere, or retired for a tick that threw), returning its handle. */
 export type TweenJob = (done: () => void, canceled: () => void) => AnimationHandle;
 
-/** The job tweening a node's pose from `from` to `to`, calling `onTick` with each pose. */
+/** The job tweening a node's pose from `from` to `to`, calling `onTick` with each pose. A pair
+ *  `lerpPose` cannot tween (it throws, as `pathPoseDescriptor` does for two polygons of different
+ *  vertex counts) lands on `to` at the first frame and still lasts the duration, as d3 treats a
+ *  value it cannot interpolate. */
 export function poseTweenJob<TPose>(
   animator: Animator,
   timing: TweenTiming,
@@ -31,13 +33,24 @@ export function poseTweenJob<TPose>(
   lerpPose: (a: TPose, b: TPose, t: number) => TPose,
   onTick: (pose: TPose) => void,
 ): TweenJob {
+  let unpaired = false;
+  const between = (a: TPose, b: TPose, t: number): TPose => {
+    if (unpaired) return b;
+    try {
+      return lerpPose(a, b, t);
+    } catch (err) {
+      console.warn('d3Bind.transition: the pose descriptor cannot tween between these poses; landing on the new one', err);
+      unpaired = true;
+      return b;
+    }
+  };
   return (done, canceled) => animator.tween<TPose>({
     from,
     to,
     ms: timing.duration,
     easing: timing.easing,
     cancelKey,
-    interpolate: (a, b, t) => (t === 1 ? b : t === 0 ? a : lerpPose(a, b, t)),
+    interpolate: (a, b, t) => (t === 1 ? b : t === 0 ? a : between(a, b, t)),
     onTick,
     onDone: done,
     onCancel: canceled,
@@ -60,16 +73,8 @@ export function customTweenJob<TData>(
     ms: timing.duration,
     easing: timing.easing,
     cancelKey,
+    // With none, the animator tweens a number, or a numeric array or record, itself.
     interpolator: ct.interpolate,
-    interpolate: ct.interpolate
-      ? undefined
-      : ((a, b, t) => {
-          // Fallback per-tick interpolator for numeric values when no factory is given.
-          if (typeof a === 'number' && typeof b === 'number') return lerp(a, b, t);
-          throw new Error(
-            `d3Bind.transition.tween("${ct.name}"): non-numeric value without an interpolate factory`,
-          );
-        }),
     onTick,
     onDone: done,
     onCancel: canceled,

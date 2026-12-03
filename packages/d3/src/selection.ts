@@ -61,7 +61,11 @@ export function createSelection<TData, TPose>(
     },
     interrupt(name?: string) {
       if (!animator) return sel;
-      for (const id of ids) interruptNode(animator, transitionCancelKey(scene, name ?? '', id));
+      for (const id of ids) {
+        // A node since removed and replaced under its id is not this selection's.
+        if (scene.incarnation(id) !== incarnations.get(id)) continue;
+        interruptNode(animator, transitionCancelKey(scene, name ?? '', id));
+      }
       return sel;
     },
   };
