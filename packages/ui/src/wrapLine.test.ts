@@ -36,4 +36,15 @@ describe('wrapLine', () => {
     expect(gapAt(rows, 190, 30)).toBe(4);
     expect(gapAt(rows, 50, 30)).toBe(5);
   });
+
+  it('measures the rows once for a whole pass over them, not once per row', () => {
+    const rows = chips([[0, 100, 200, 300], [0, 100, 200, 300], [0, 100]], 'ltr');
+    let reads = 0;
+    for (const el of rows) {
+      const rect = el.getBoundingClientRect;
+      el.getBoundingClientRect = () => { reads++; return rect(); };
+    }
+    gapAt(rows, 120, 30);
+    expect(reads).toBeLessThanOrEqual(2 * rows.length);
+  });
 });
