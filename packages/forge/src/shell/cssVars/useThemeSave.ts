@@ -1,4 +1,4 @@
-import { type AxisDefs, THEME_SOURCES } from '@weasel-js/theme';
+import { type AxisDefs, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
 import { useMemo, useState } from 'react';
 import { deepEqual, getOwn } from '@weasel-js/registry';
@@ -15,6 +15,14 @@ export const TOKEN_PREFIX = '--wzl-';
 const NO_AXES: AxisDefs = {};
 
 const FILE = `themes/${THEME_NAME}.json`;
+
+/**
+ * The definition this page last wrote. A save whose tokens were not regenerated leaves `THEME_SOURCES` behind the
+ * file, so the file holding what this page wrote does not mean someone else changed it.
+ */
+let lastWritten: ThemeDefinition | undefined;
+const isKnown = (definition: ThemeDefinition) =>
+  deepEqual(definition, THEME_SOURCES[THEME_NAME]) || (lastWritten !== undefined && deepEqual(definition, lastWritten));
 
 type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
 
@@ -98,7 +106,7 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
       const api = themeApi ?? httpThemeApi();
       const stored = await api.get(THEME_NAME);
       stage = 'edit';
-      if (!deepEqual(stored.definition, THEME_SOURCES[THEME_NAME])) {
+      if (!isKnown(stored.definition)) {
         setNotice({ outcome: 'error', text: `${FILE} has changed since this page loaded. Reload to edit against it.` });
         return;
       }
@@ -118,6 +126,13 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
         setNotice({ outcome: 'error', text: result.message });
         return;
       }
+      lastWritten = next.definition;
+      if (!result.regenerated && result.problems.length > 0) {
+        // The trial's frame still has the old tokens, so its overrides are all that shows the edits.
+        const why = result.problems.join('; ');
+        setNotice({ outcome: 'error', text: `Saved to ${FILE}, but the tokens were not regenerated: ${why}. The edits stay in the trial.` });
+        return;
+      }
       stage = 'clear';
       // What was saved is the theme's own now, so nothing from before the save has a value to go back to. An edit
       // made while the save was out wrote no part of it, and stays.
@@ -133,11 +148,7 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
         overrides: Object.fromEntries(Object.entries(now.overrides).filter(([name, value]) => saved.get(name) !== value)),
         scales: Object.fromEntries(Object.entries(now.scales).filter(([group, scale]) => unsaved(group, scale))),
       });
-      setNotice(
-        result.regenerated || result.problems.length === 0
-          ? { outcome: 'saved', text: `Saved to ${FILE}.` }
-          : { outcome: 'error', text: `Saved to ${FILE}, but the tokens were not regenerated: ${result.problems.join('; ')}` },
-      );
+      setNotice({ outcome: 'saved', text: `Saved to ${FILE}.` });
     } catch (e) {
       setNotice({ outcome: 'error', text: failure(stage, e) });
     } finally {

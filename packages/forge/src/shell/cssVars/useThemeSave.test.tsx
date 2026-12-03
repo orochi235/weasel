@@ -55,6 +55,23 @@ function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(ove
 }
 
 describe('useThemeSave', () => {
+  it('keeps the edits, and lets a later save through, when the tokens were not regenerated', async () => {
+    let answer = saved({ regenerated: false, problems: ['tsc failed'] });
+    const { api, puts } = store(() => answer);
+    const { result, history, save } = mount(api, { '--wzl-gray-50': '#123456' });
+
+    await save();
+    expect(result.current.notice).toEqual({ outcome: 'error', text: expect.stringContaining('not regenerated: tsc failed') });
+    expect(history.reset).not.toHaveBeenCalled();
+    expect(result.current.pending).toBe(true);
+
+    answer = saved();
+    await save();
+    expect(puts).toHaveLength(2);
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json.' });
+    expect(history.reset).toHaveBeenCalledOnce();
+  });
+
   it('says the dev server did not answer only when the request never reached it', async () => {
     const { api } = store(saved);
     const { result, save } = mount({ ...api, get: () => Promise.reject(new TypeError('Failed to fetch')) }, { '--wzl-gray-50': '#123456' });
