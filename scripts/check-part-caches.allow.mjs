@@ -12,6 +12,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/core/src/canvas/renderWorker/liveClients.ts', 'entries are deleted on release'],
   ['packages/core/src/core/scene/depFrame.ts', 'the entry turns on the matrix and is replaced when its key changes'],
   ['packages/core/src/core/scene/derivedParts.ts', 'set from the parts argument in one function and read in another'],
+  ['packages/core/src/core/scene/layoutWriters.ts', 'set by each scene to a writer over its own internals, and read with a fallback without being made'],
   ['packages/core/src/core/scene/inheritedPaint.ts', 'replaced each time the resolved fill or stroke changes'],
   ['packages/core/src/core/scene/nodeAsShown.ts', ['replaced when the overrides, the stored data or their generation change', 2]],
   ['packages/core/src/core/scene/nodeMemo.ts', 'entries are replaced on drop and read in several functions'],
