@@ -1,17 +1,30 @@
 import { act, renderHook } from '@testing-library/react';
+import type { Op } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { TrialGuidesContext, useTrialGuides } from '../rulers/trialGuides';
+import { TRIAL_GUIDES_OP } from '../trial/trialEditOp';
 import { useSceneRulers } from './useSceneRulers';
 
 function mount(option: boolean | undefined) {
-  const outer = renderHook(() => useTrialGuides(() => true));
+  const recorded: (Op | undefined)[] = [];
+  const outer = renderHook(() =>
+    useTrialGuides((_event, op) => {
+      recorded.push(op);
+      return true;
+    }),
+  );
   const guides = () => outer.result.current;
   const inner = renderHook(() => useSceneRulers(option, { layers: { grid: null } }), {
     wrapper: ({ children }) => (
       <TrialGuidesContext.Provider value={guides()}>{children}</TrialGuidesContext.Provider>
     ),
   });
-  return { guides, scene: () => inner.result.current, rerender: () => inner.rerender() };
+  return {
+    guides,
+    recorded,
+    scene: () => inner.result.current,
+    rerender: () => inner.rerender(),
+  };
 }
 
 describe('useSceneRulers', () => {
@@ -39,5 +52,23 @@ describe('useSceneRulers', () => {
     act(() => guides().toggle('guides'));
     rerender();
     expect(scene().snap?.sources?.map((s) => s.id)).toEqual(['guides']);
+  });
+  it("commits guide edits as the trial's named guides step, which a saved history leaves out", () => {
+    const { scene, recorded } = mount(true);
+    const provide = scene().ambient?.[0]?.deps?.applyOps as
+      | ((below: () => unknown) => (ops: Op[], label: string) => void)
+      | undefined;
+    const applyOps = provide?.(() => undefined);
+    let applied = 0;
+    const op: Op = {
+      label: 'Guide',
+      apply: () => {
+        applied += 1;
+      },
+      invert: () => op,
+    };
+    applyOps?.([op], 'Guide');
+    expect(applied).toBe(1);
+    expect(recorded.map((o) => o?.name)).toEqual([TRIAL_GUIDES_OP]);
   });
 });
