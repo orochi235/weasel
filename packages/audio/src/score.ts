@@ -1,4 +1,5 @@
 import type { AudioEngine } from './createAudioEngine';
+import { checkFinite, checkGain } from './param';
 import { createPatternPlayer } from './patternPlayer';
 import { SCORE_BAR_STEPS, scoreBar, type ScoreBarOptions } from './scoreBar';
 import {
@@ -42,6 +43,9 @@ export interface Score {
   state(): ScoreState;
 }
 
+// A copy, so a caller editing its own object later can't skip `checkScoreMood` or rewrite bars already reported.
+const copyMood = ({ valence, tension, urgency }: ScoreMood): ScoreMood => ({ valence, tension, urgency });
+
 /**
  * Music written continuously from a mood rather than chosen from clips. Each
  * bar is `scoreBar` of the mood's `resolveScoreMood`, booked through a pattern
@@ -53,7 +57,9 @@ export interface Score {
  */
 export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
   const { mood: initial, onBar, ...barOpts } = opts;
-  let target = initial;
+  if (barOpts.gain !== undefined) checkGain('score', barOpts.gain);
+  checkFinite('score tonic', barOpts.tonic);
+  let target = copyMood(initial);
 
   const stateAt = (bar: number, before: ScoreState | null): ScoreState => {
     const cue = readScoreCue(target);
@@ -84,8 +90,8 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
       // From the count, not the step: a stall can skip a bar's first or last steps, or whole bars.
       const bar = Math.floor(count / SCORE_BAR_STEPS);
       if (bar <= reported) return;
-      // `start` wrote bar 0, which a stall may have skipped whole.
-      if (bar !== current.bar) {
+      // `start` wrote bar 0, which a stall may have skipped whole, from the mood then.
+      if (bar !== current.bar || current.mood !== target) {
         current = stateAt(bar, current);
         write(current);
       }
@@ -104,10 +110,10 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
     },
     stop: () => player.stop(),
     isPlaying: () => player.isPlaying(),
-    mood: () => target,
+    mood: () => copyMood(target),
     setMood(mood) {
       checkScoreMood(mood);
-      target = mood;
+      target = copyMood(mood);
     },
     state: () => current,
   };

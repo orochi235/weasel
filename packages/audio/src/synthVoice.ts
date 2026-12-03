@@ -39,10 +39,10 @@ export function noiseSamples(color: NoiseColor, length: number): Float32Array {
       b6 = w * 0.115926;
     }
   } else {
-    // A leaky integrator: -6 dB/octave down to a few Hz, without wandering off.
+    // A leaky integrator: -6 dB/octave down to about 20 Hz, the bottom of hearing, without wandering off.
     let y = 0;
     for (let i = 0; i < length; i += 1) {
-      y = (y + 0.02 * white()) / 1.02;
+      y = 0.997 * y + 0.003 * white();
       out[i] = y;
     }
   }
@@ -85,7 +85,7 @@ export function resolvePartials(wave: Inharmonic): (SynthPartial & { gain: numbe
   if (wave.partials.length === 0) {
     throw new RangeError('@weasel-js/audio: an inharmonic wave needs at least one partial');
   }
-  let total = 0;
+  let largest = 0;
   for (const p of wave.partials) {
     if (!(p.ratio > 0) || !Number.isFinite(p.ratio)) {
       throw new RangeError(`@weasel-js/audio: partial ratio must be a positive number, got ${p.ratio}`);
@@ -94,11 +94,14 @@ export function resolvePartials(wave: Inharmonic): (SynthPartial & { gain: numbe
       throw new RangeError(`@weasel-js/audio: partial decay must be a positive number of ms, got ${p.decay}`);
     }
     checkFinite('partial gain', p.gain);
-    total += Math.abs(p.gain ?? 1);
+    largest = Math.max(largest, Math.abs(p.gain ?? 1));
   }
+  // Scaled by the largest first, so gains near the double range don't sum to Infinity.
+  const scaled = (p: SynthPartial): number => (largest > 0 ? (p.gain ?? 1) / largest : 0);
+  const total = wave.partials.reduce((sum, p) => sum + Math.abs(scaled(p)), 0);
   return wave.partials.map((p) => ({
     ratio: p.ratio,
-    gain: total > 0 ? (p.gain ?? 1) / total : 0,
+    gain: total > 0 ? scaled(p) / total : 0,
     decay: p.decay,
   }));
 }
@@ -119,7 +122,9 @@ export function checkShaping(patch: { envelope?: Envelope; filter?: VoiceFilter;
   const { filter } = patch;
   if (!filter) return;
   if (filter.type !== undefined) checkFilterType(filter.type);
-  checkFinite('filter frequency', filter.frequency);
+  if (!Number.isFinite(filter.frequency)) {
+    throw new RangeError(`@weasel-js/audio: a filter frequency is a finite number of Hz, not ${filter.frequency}`);
+  }
   checkFinite('filter Q', filter.Q);
   checkFinite('filter gain', filter.gain);
   checkFinite('filter amount', filter.amount);

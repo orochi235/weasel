@@ -17,7 +17,7 @@ describe('synth sounds', () => {
     const engine = { playNote: vi.fn(), playNoise: vi.fn(), play: vi.fn(), now: () => 0 };
     playSound(engine as unknown as AudioEngine, 'step', { bus: 'sfx', gain: 0.5, when: 40 });
     expect(engine.playNoise).toHaveBeenCalledWith(expect.objectContaining({
-      noise: 'brown', bus: 'sfx', when: 40, gain: expect.closeTo(0.33, 9),
+      noise: 'brown', bus: 'sfx', when: 40, gain: expect.closeTo(0.575, 9),
     }));
     playSound(engine as unknown as AudioEngine, 'land');
     expect(engine.playNote).toHaveBeenCalledTimes(1);

@@ -1,5 +1,5 @@
 /** Where a score sits on the three axes it is steered by. Values outside a
- *  range are read as its nearest end; a NaN throws a `RangeError`. */
+ *  range are read as its nearest end; a NaN or missing axis throws a `RangeError`. */
 export interface ScoreMood {
   /** -1 dark to 1 bright. */
   valence: number;
@@ -53,10 +53,13 @@ export interface ScoreCueReading {
 
 const clamp = (value: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, value));
 
-/** Throws on a mood with a NaN axis, which no end of its range is nearest to. */
+/** Throws on a mood with an axis that is NaN, missing or not a number, which no end of its range is nearest to. */
 export function checkScoreMood(mood: ScoreMood): void {
   for (const axis of ['valence', 'tension', 'urgency'] as const) {
-    if (Number.isNaN(mood[axis])) throw new RangeError(`@weasel-js/audio: a score mood's ${axis} is a number, not NaN`);
+    const value: unknown = mood[axis];
+    if (typeof value !== 'number' || Number.isNaN(value)) {
+      throw new RangeError(`@weasel-js/audio: a score mood's ${axis} is a number, not ${String(value)}`);
+    }
   }
 }
 

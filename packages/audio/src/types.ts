@@ -166,9 +166,10 @@ export interface NoiseOptions extends NoisePatch, Omit<PlayOptions, 'loop'> {
  *
  * - No `when`: the element starts once it has buffered enough, which is not
  *   sample-accurate and cannot be booked against the audio clock.
+ * - `loop` defaults to the element's own `loop`, as `offset` does to its playhead.
  * - No `detune`, and `setDetune` does nothing. `rate` is the element's
  *   `playbackRate`, which keeps pitch unless the element's `preservesPitch`
- *   is false.
+ *   is false, clamped to 1/16–16, the range every browser's element takes.
  * - The stream counts toward its bus's voice limit and can be stolen like any
  *   voice — give music a bus of its own.
  */
