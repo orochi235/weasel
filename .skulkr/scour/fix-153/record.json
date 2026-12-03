@@ -1,0 +1,130 @@
+{
+ "run": 153,
+ "area": "labkit.scene",
+ "commit": "73a00d184df41c453cb75ffdb016bcb78492e152",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "started": "2026-12-03T01:45:22.404Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "73a00d184df41c453cb75ffdb016bcb78492e152",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/scene/useSceneToolSlot.ts",
+      "packages/labkit/src/instrument/types.ts",
+      "packages/labkit/src/trial/useTrialToolSlot.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/scene/useSceneToolSlot.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/scene/useSceneToolSlot.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/scene/useSceneToolSlot.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/scene/useTrialScene.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/scene/useTrialScene.ts",
+      "packages/labkit/src/scene/sceneResets.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] The rail keeps the scene canvas's tool keys after it unmounts (scour): fixed 2e40fe9ac5",
+     "sha": "2e40fe9ac5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] A slot tool the canvas registers later is never pushed to it (scour): fixed 2e40fe9ac5",
+     "sha": "2e40fe9ac5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] On a canvas that opens with no tool, the first pick is treated as the canvas settling (scour): fixed 2e40fe9ac5. A move from no tool now counts as settling only when it lands on the tool the canvas opens on (`defaultActiveTool`, else Select). `useSceneToolSlot` takes that tool as a new third argument.",
+     "sha": "2e40fe9ac5"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] Two slot changes before the canvas reports can leave the canvas on the stale tool (scour): fixed 2e40fe9ac5",
+     "sha": "2e40fe9ac5"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] A Reset or another tab's write during an open journal throws inside `useTrialScene`'s effect (scour): fixed 6ea49a26ca. The load now waits until no journal is active and runs on a microtask after the journal closes, and edits made meanwhile are not written back. A journal that is suspended rather than active can still make `loadState` throw.",
+     "sha": "6ea49a26ca"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Reset does not reopen the original path edit when `state.scene` was already null (scour): fixed 6ea49a26ca. Reset now marks the record it writes. The trial gives its body a count of Resets, and `useTrialScene` treats each one as a reset whatever the state holds.",
+     "sha": "6ea49a26ca"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] The lab's zoom controls ignore the canvas's own zoom range and axis (scour): fixed 45805d07a9",
+     "sha": "45805d07a9"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour153-labkit.scene-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 483,
+     "total": 483
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 4.297113,
+   "minutes": 28.50035
+  }
+ ],
+ "halted": true
+}
