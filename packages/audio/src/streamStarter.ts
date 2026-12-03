@@ -86,7 +86,7 @@ export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamS
             node = ctx.createMediaElementSource(el);
             mediaSources.set(el, node);
           }
-          el.loop = opts.loop ?? false;
+          if (opts.loop !== undefined) el.loop = opts.loop;
           if (opts.offset !== undefined) el.currentTime = opts.offset / 1000;
           voice.retune = () => { el.playbackRate = voice.rate; };
           voice.retune();

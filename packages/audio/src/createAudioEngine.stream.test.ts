@@ -249,6 +249,18 @@ describe('engine.stream', () => {
     expect(el.playbackRate).toBe(0.5);
   });
 
+  it("leaves an element's own loop alone when the call does not say", async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    el.loop = true;
+    engine.stream(el as never);
+    tick();
+    expect(el.loop).toBe(true);
+    engine.stream(el as never, { loop: false });
+    tick();
+    expect(el.loop).toBe(false);
+  });
+
   it('tears the voice down and warns when the element refuses to play', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { engine, tick } = await harness();

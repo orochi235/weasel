@@ -166,6 +166,7 @@ export interface NoiseOptions extends NoisePatch, Omit<PlayOptions, 'loop'> {
  *
  * - No `when`: the element starts once it has buffered enough, which is not
  *   sample-accurate and cannot be booked against the audio clock.
+ * - `loop` defaults to the element's own `loop`, as `offset` does to its playhead.
  * - No `detune`, and `setDetune` does nothing. `rate` is the element's
  *   `playbackRate`, which keeps pitch unless the element's `preservesPitch`
  *   is false.
