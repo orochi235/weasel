@@ -39,10 +39,10 @@ export function noiseSamples(color: NoiseColor, length: number): Float32Array {
       b6 = w * 0.115926;
     }
   } else {
-    // A leaky integrator: -6 dB/octave down to a few Hz, without wandering off.
+    // A leaky integrator: -6 dB/octave down to about 20 Hz, the bottom of hearing, without wandering off.
     let y = 0;
     for (let i = 0; i < length; i += 1) {
-      y = (y + 0.02 * white()) / 1.02;
+      y = 0.997 * y + 0.003 * white();
       out[i] = y;
     }
   }
