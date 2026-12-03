@@ -30,7 +30,8 @@ export function MenuNumberValue({ entry: e, rowId, controller: c }: {
         aria-label={e.label}
         value={value ?? Number.NaN}
         onChange={(v) => { typed.current = null; c.setNumber(e, v); }}
-        onInput={(v) => { typed.current = v; }}
+        // Typing that settles back on the held value, or a step pinned at a bound, ends here with no onChange.
+        onInput={(v) => { typed.current = v === c.numberValue(e) ? null : v; }}
         onCancel={() => { typed.current = null; }}
         minValue={e.min}
         maxValue={e.max}
