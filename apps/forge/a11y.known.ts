@@ -2,11 +2,22 @@
 const TOKENS = 'theme token below 4.5:1 on its surface (docs/unruled.md)';
 const contrast = { 'color-contrast': TOKENS };
 
+/** Why a known violation stands: a reason, which sets it aside in every story of the file, or one limited to the stories
+ * named, by export name. */
+export type Known = string | { readonly why: string; readonly stories: readonly string[] };
+
+/** Whether `known`, one file's entry in KNOWN, sets aside `rule` in the story exported as `story`. */
+export const excused = (known: Readonly<Record<string, Known>>, rule: string, story: string): boolean => {
+  if (!Object.hasOwn(known, rule)) return false;
+  const why = known[rule]!;
+  return typeof why === 'string' || why.stories.includes(story);
+};
+
 /**
  * Violations the sweep knows of, by story file under `packages/` and rule, each with why it stands. A known
  * violation is set aside; one that no longer happens fails the sweep, so the list only shrinks.
  */
-export const KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+export const KNOWN: Readonly<Record<string, Readonly<Record<string, Known>>>> = {
   'labkit/src/annotations/calibration/Calibration.stories.tsx': {
     'scrollable-region-focusable': 'the story scrolls a frame holding only a picture; a lab frame holds controls',
   },
@@ -14,7 +25,10 @@ export const KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> =
     'scrollable-region-focusable': 'the story fills its sections with prose; a lab section holds controls',
   },
   'labkit/src/lab/Lab.stories.tsx': {
-    'landmark-unique': 'two trials of one instrument share the name "Trial <instrument>"; which name tells them apart is unruled',
+    'landmark-unique': {
+      why: 'two trials of one instrument share the name "Trial <instrument>"; which name tells them apart is unruled',
+      stories: ['TwoTrials'],
+    },
   },
   'labkit/src/controls/AutoControls.stories.tsx': contrast,
   'labkit/src/controls/ControlPanel.stories.tsx': contrast,
@@ -31,7 +45,10 @@ export const KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> =
   'ui/src/components/EffectList/EffectList.stories.tsx': contrast,
   'ui/src/components/Field/Field.stories.tsx': {
     ...contrast,
-    'aria-input-field-name': "WithOutput's two Slider thumbs carry no name of their own; the Field label names the slider, not each thumb",
+    'aria-input-field-name': {
+      why: "WithOutput's two Slider thumbs carry no name of their own; the Field label names the slider, not each thumb",
+      stories: ['WithOutput'],
+    },
   },
   'ui/src/components/Input/Input.stories.tsx': contrast,
   'ui/src/components/Keycaps/Keycap.stories.tsx': contrast,

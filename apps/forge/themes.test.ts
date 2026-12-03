@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTrialTheme, THEME_GLOBAL, THEMES } from './themes';
+import { applyTrialTheme, DENSITY_GLOBAL, THEME_GLOBAL, THEMES } from './themes';
 
 function applied(globals: Record<string, unknown>, mode: 'light' | 'dark' = 'light'): DOMStringMap {
   const root = document.createElement('div');
@@ -32,5 +32,12 @@ describe('the Theme global', () => {
     expect(applied({ theme: 'gone', density: 'vast' })).toMatchObject({ wzlTheme: 'weasel', wzlDensity: 'comfortable' });
     expect(applied({}).wzlTheme).toBe('weasel');
     expect(applied({ theme: 'toString' }).wzlTheme).toBe('weasel');
+  });
+});
+
+describe('the Density global', () => {
+  it('applies every density it offers, and falls back to its own default', () => {
+    for (const { value } of DENSITY_GLOBAL.options) expect(applied({ density: value }).wzlDensity).toBe(value);
+    expect(applied({ density: 'vast' }).wzlDensity).toBe(DENSITY_GLOBAL.default);
   });
 });
