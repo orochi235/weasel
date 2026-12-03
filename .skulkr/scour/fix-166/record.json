@@ -1,0 +1,298 @@
+{
+ "run": 166,
+ "area": "stroke_2",
+ "commit": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "started": "2026-12-03T14:54:01.853Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeMarkerShapes.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeMarkerShapes.ts",
+      "packages/stroke/src/strokeMarkers.ts",
+      "packages/stroke/src/markerHeads.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeMarkerShapes.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/stroke/src/strokeMarkerShapes.ts",
+      "packages/stroke/src/strokeMarkerShapes.test.ts",
+      "packages/renderer/src/cache/strokeMeshCache.test.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/markerInset.ts",
+      "packages/stroke/src/strokeMarkerShapes.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/markerInset.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeMarkerShapes.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeMarkerShapes.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/pathPaint.ts",
+      "packages/renderer/src/cache/strokeMeshCache.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Module header points to a path that doesn't exist (scour): fixed 2d5d356c9b",
+     "sha": "2d5d356c9b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Round marker heads are always 32-gons, whatever their size or the tolerance (scour): fixed 987083df3b",
+     "sha": "987083df3b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] Outlined heads overshoot the anchor by half an outline width (scour): fixed 0a98a40ebb",
+     "sha": "0a98a40ebb"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] arrow-concave stops the line at the barbs and leaves the notch empty (scour): fixed 35aae157dc",
+     "sha": "35aae157dc"
+    },
+    {
+     "id": "D12",
+     "verdict": "question",
+     "line": "[D12] The line's round or square cap shows inside a hollow head (scour): question (how should a marker-bearing end hide the line's cap?) Making the line's end butt at a head is a tessellator change that SVG and PDF export can't express, since a native stroke has one cap for both ends. Insetting further for the cap breaks SVG export, which places the head (`refX`) by the same inset it cuts the line by. Each approach needs a design call across the stroke, svg and pdf packages.",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "question",
+     "line": "[D14] Open heads ignore the line's cap, so a round or square cap pokes past the head (scour): question (same call as D12) This is the same missing cap handling, plus the open heads (`arrow-open` under a square cap, and the crow's feet), so it waits on the D12 decision.",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] The filled diamond's inset of 4 leaves wedge-shaped gaps beside its back point (scour): fixed 35aae157dc",
+     "sha": "35aae157dc"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] The filled circle's inset of 2 leaves slivers beside its back point (scour): fixed 35aae157dc",
+     "sha": "35aae157dc"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] An aligned stroke's outline from `strokeToPath` and the renderer's cut ribbon disagree on marker insets (scour): fixed 5cf015e5a3",
+     "sha": "5cf015e5a3"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour166-stroke_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3301,
+     "total": 3301
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.220228200000001,
+   "minutes": 29.476533333333332
+  },
+  {
+   "n": 2,
+   "on": "3de6d45b567dfad8ea1a9d3df82c600dd8424de3",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/tessellate/dash.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/tessellate/dash.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/tessellate/dash.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/tessellate/dash.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour: a phase within float noise of a dash's end drew a stray cap dot — fixed 276a3bb628",
+     "sha": "276a3bb628"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: the fixed 1e-9 tolerance made a dashed path, scaled down with its pattern, stroke solid — fixed e5d7779920",
+     "sha": "e5d7779920"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: a closed-path dash ending exactly at the start vertex got butt caps instead of a join — fixed acc4c8bab4",
+     "sha": "acc4c8bab4"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: a zero-length dash due at a closed path's end was dropped when the start sat in a gap — fixed c78d31d825",
+     "sha": "c78d31d825"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour166-stroke_2-b2",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3315,
+     "total": 3315
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.1160457999999998,
+   "minutes": 20.825683333333334
+  },
+  {
+   "n": 3,
+   "on": "9e8bd188cd935832c715aba66baa6c8070e191e9",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeToPath.ts",
+      "packages/paint/src/vertexWidth.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] strokeToPath builds marker heads for an infinite width (scour): fixed ee513b85c0",
+     "sha": "ee513b85c0"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] an aligned stroke's marker heads are flattened at a different width than its ribbon (scour): fixed f5f4e8fa41. The fix is in `markerPolylines`, which now flattens at twice the width wherever `ribbonAligns` is false. That also fixes the renderer's marker cache, `strokedBounds` and `pickOutline`, which had the same mismatch.",
+     "sha": "f5f4e8fa41"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] strokeToPath throws on a null `vertexWidths` entry for an aligned stroke (scour): fixed 00edc8a66e. The fix is in `scaleVertexWidth` itself, which now passes a null or undefined entry through unchanged. That also fixes the same crash in core's `strokedBounds`, the renderer's `glyphOutlineMesh` and svg's `metricScale`.",
+     "sha": "00edc8a66e"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour166-stroke_2-b3",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4686,
+     "total": 4686
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 1.1590819999999997,
+   "minutes": 22.13485
+  }
+ ]
+}
