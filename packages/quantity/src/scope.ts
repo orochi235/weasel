@@ -62,7 +62,9 @@ export function formatScoped(
   scopes: readonly UnitScope[],
   opts?: FormatUnitOptions,
 ): string {
-  return formatUnit(fromRoot(rootBase, scopes), displayUnit, scopes[scopes.length - 1]!.system, opts);
+  const inner = scopes[scopes.length - 1];
+  if (inner === undefined) throw new Error('formatScoped: scopes is empty; pass at least the root scope');
+  return formatUnit(fromRoot(rootBase, scopes), displayUnit, inner.system, opts);
 }
 
 /** How {@link scopesOf} reads a tree it knows nothing else about. */

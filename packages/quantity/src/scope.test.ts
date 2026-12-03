@@ -45,6 +45,10 @@ describe('formatScoped', () => {
   it('shows a root measure in a unit of the innermost scope', () => {
     expect(formatScoped(1, 'cm', [SCENE, ASSEMBLY])).toBe('2.54cm');
   });
+
+  it('says so on an empty scope list, rather than reading past its end', () => {
+    expect(() => formatScoped(1, 'cm', [])).toThrow('formatScoped: scopes is empty; pass at least the root scope');
+  });
 });
 
 describe('magnificationOf', () => {
