@@ -5,7 +5,7 @@ import type { SvgNode, SvgPathNode } from './types';
 
 const RED = { kind: 'solid', color: '#ff0000' } as const;
 const STROKE = { paint: { kind: 'solid', color: '#000000' }, width: 2 } as const;
-const ENDS = { ...STROKE, markerStart: 'circle', markerEnd: 'arrow' } as const;
+const ENDS = { ...STROKE, markerStart: 'square', markerEnd: 'arrow' } as const;
 const node = (d: string, extra: Partial<SvgPathNode> = {}): SvgPathNode => ({
   kind: 'path',
   path: { ...(pathFromD(d) as PolygonPath), openFill: 'close' },

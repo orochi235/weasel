@@ -97,7 +97,8 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
   {
     id: 'arrow-concave',
     reads: [],
-    inset: 3,
+    // To the notch, so the line runs on under the barbs.
+    inset: 2,
     path: ({ size }: MarkerCtx) => poly([0, 0, -3, -1.5, -2, 0, -3, 1.5], size),
   },
   {
@@ -112,7 +113,8 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
   {
     id: 'diamond',
     reads: [],
-    inset: 4,
+    // To its widest point: the line's square end lies inside the head.
+    inset: 2,
     path: ({ size }: MarkerCtx) => poly([0, 0, -2, -1.2, -4, 0, -2, 1.2], size),
   },
   {
@@ -126,7 +128,8 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
   {
     id: 'circle',
     reads: [],
-    inset: 2,
+    // To its center: the line's square end lies inside the head.
+    inset: 1,
     path: ({ size }: MarkerCtx) => circle(-1, 1, size),
   },
   {

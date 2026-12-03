@@ -47,7 +47,7 @@ describe('marker inset resolution', () => {
   });
 
   it('resolves start and end independently', () => {
-    const insets = strokeInsets({ ...BASE, markerStart: 'circle', markerEnd: 'arrow' }, 2);
+    const insets = strokeInsets({ ...BASE, markerStart: 'square', markerEnd: 'arrow' }, 2);
     expect(insets.start).toBeCloseTo(4, 6);
     expect(insets.end).toBeCloseTo(6, 6);
   });

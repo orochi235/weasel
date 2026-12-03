@@ -30,6 +30,27 @@ describe('built-in marker geometry', () => {
     }
   });
 
+  it('puts the line\'s end inside a filled head, so no gap shows where they meet', () => {
+    // The ribbon ends square, half a unit either side of the axis: both corners
+    // must lie inside the head, or a notch of background shows beside them.
+    const inside = (path: PolygonPath, x: number, y: number) => {
+      let wind = false;
+      const c = path.coords, n = c.length / 2;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const [xi, yi, xj, yj] = [c[2 * i], c[2 * i + 1], c[2 * j], c[2 * j + 1]];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) wind = !wind;
+      }
+      return wind;
+    };
+    for (const id of ['arrow', 'arrow-concave', 'diamond', 'circle', 'square']) {
+      const entry = byId(id);
+      const path = entry.path(ctx) as PolygonPath;
+      // Nudged forward, so a corner on the head's own edge counts.
+      const x = -(entry.inset ?? 0) + 1e-3;
+      expect(inside(path, x, 0.499) && inside(path, x, -0.499), `${id} leaves a gap at the line's end`).toBe(true);
+    }
+  });
+
   it('centers the dot on its anchor and runs the line to it', () => {
     const xs = [...(byId('dot').path(ctx) as PolygonPath).coords].filter((_, i) => i % 2 === 0);
     expect(Math.max(...xs) + Math.min(...xs)).toBeCloseTo(0, 6);
@@ -38,11 +59,11 @@ describe('built-in marker geometry', () => {
 
   it('gives closed heads an inset and open heads none', () => {
     expect(byId('arrow').inset).toBe(3);
-    expect(byId('arrow-concave').inset).toBe(3);
-    expect(byId('diamond').inset).toBe(4);
+    expect(byId('arrow-concave').inset).toBe(2);
+    expect(byId('diamond').inset).toBe(2);
     expect(byId('diamond-hollow').inset).toBe(4);
     expect(byId('triangle-hollow').inset).toBe(4);
-    expect(byId('circle').inset).toBe(2);
+    expect(byId('circle').inset).toBe(1);
     expect(byId('square').inset).toBe(2);
     expect(byId('arrow-open').inset ?? 0).toBe(0);
     expect(byId('bar').inset ?? 0).toBe(0);

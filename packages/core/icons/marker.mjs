@@ -44,7 +44,7 @@ export const MARKER = {
   'marker-none': line(0),
   'marker-arrow': H.line(3) + solid(H.poly([0, 0, -3, -1.5, -3, 1.5])),
   'marker-arrow-open': H.line(0) + open(H.poly([-2.867, -2.007, 0, 0, -2.867, 2.007], false)),
-  // Its line runs on to the notch, where the ribbon stops at the barbs and leaves the notch empty.
+  // Its line runs on to the notch, under the barbs, as the ribbon does.
   'marker-arrow-concave': H.line(2) + solid(H.poly([0, 0, -3, -1.5, -2, 0, -3, 1.5])),
   'marker-triangle-hollow': H.line(4) + hollow(H.poly([0, 0, -4, -2, -4, 2])),
   'marker-diamond': H.line(4) + solid(H.poly([0, 0, -2, -1.2, -4, 0, -2, 1.2])),
