@@ -6,8 +6,8 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight: releases page, icon dropdowns, forge Globals (2026-12-02 ~00:20)
 
-On `main`, unpushed; `git log --oneline @{u}..HEAD` lists it. Nothing has had a batch run: each piece passed its own
-files, lint, and typecheck on the fleet. All of Mike's requests below are built and committed:
+Pushed to `main` through `1d0d306796`; `test:batch` on that commit passed (2026-12-02: 3,691 test files, 416 browser
+files, and the postbuild). All of Mike's requests below are built and committed:
 
 - Mike, 2026-12-01: "on the sites releases page, we need to do a better job of separating new functionality from bugfixes,
   most of which probably shouldn't be listed at all unless you seek them out, the same way you'd specify --verbose on a
@@ -17,8 +17,8 @@ files, lint, and typecheck on the fleet. All of Mike's requests below are built 
   table where each row is two left-aligned cells?"
 - Mike, 2026-12-02: "in forge, can we divide the global settings into subpanels? one for font-related things"
 
-Left, none of it asked for: the batch run; a rebuild of `ui`'s `dist` (`npm run build -w @weasel-js/ui`), which skulkr's
-dashboard reads, so it still draws the old dropdown. `/forge`'s built page (`forge/index.html`) has not been built.
+Nothing left. `ui-input`, `ui`, and `ui-canvas` `dist` were rebuilt here after the push; skulkr's dashboard reads `ui`'s
+and was not looked at in a browser.
 
 Calls made without a ruling:
 
@@ -43,40 +43,7 @@ Traps:
 - skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), alpo-linked on 53e2f67afe. Its dashboard
   typecheck fails in four files that change did not touch, which nobody has checked against the commit before it.
 
-## In flight (2026-12-02)
-
-- **Animator over blits, branch `animator-over-blits` (this worktree).** Mike, 2026-12-01: "don't stop until it's
-  done". Every arc has landed except the rotation target's cost, whose fix is in blits and unreleased. Read the
-  TODO entry "Rebuild animator as a front end over blits" for the numbers. State (2026-12-02 ~21:40):
-  - blits branch `sphere-crowds` (worktree `~/src/blits/.worktrees/sphere-crowds`, commits `4980fd71` and
-    `ad5acbaf` on blits `main`), not merged, not released: a space motion (rotation, hue) now joins its crowd,
-    and a rotation's stretch start is placed once per stretch through a new internal `Space.placed`. Its gate
-    (lint, typecheck, 4199 tests, build) passed on the fleet at `ad5acbaf`. Values match blits main to 12 places
-    on the rotation bench.
-  - Measured on teitou, interleaved (`--quiet --max-cores 1`), a bundled frame-and-read loop of 1000 springing
-    rotation targets: 6.8× plain on blits main, 3.7× with crowds alone, 2.7× with placed starts. Raw runs and
-    the bundles are in the scratchpad only (`.../efc4d812-.../scratchpad/abrepo`, `abc2-out`); the recorded
-    before/after for the release is the `animator-arcs` bench below.
-  - weasel side, committed: a lone rotation target mixes on `quat()` without a vec, and `turnInto` skips an
-    identity block (changeset `animator-lone-rotation-folds`). Its branch fleet run had 3 angle-axis failures,
-    fixed in `e0a1fc8bf4` and passing locally one file at a time; no fleet run since.
-  - Next, in order: Mike's go to merge `sphere-crowds` and release blits as 1.8.2 (his rule: never a major;
-    "1.8.n+1" was his call for 1.8.1); pin weasel to it (animator peer `^1.8.2`, a changeset saying so);
-    rerun `tests/perf/bench/animator-arcs.bench.ts` before/after on teitou as
-    `tests/perf/recorded/animator-over-blits-2026-12-02/README.md` describes (install and build the branch tree
-    in a job of its own first, or setup breaks `--max-cores 1`); retire the TODO entry if the rotation is within
-    3×; merge through a batch (`npm run test:batch`, a full run since dependencies change); then recheck
-    `docs/blits-seam.md`, delete this section, and remove `.worktrees/bench-main`.
-  - Known approximation: two voices on one rotation compose in the order the target reads them (slot, adjust,
-    moves, beside), which matches cue order except when a `replaces` spring cues its rest before its move.
-  - An esbuild bundle ignores alpo links; bundle with `--alias:@msb235/blits=<checkout>/src/index.ts`.
-  - blits has two older worktrees, `replaces-velocity` and `space-lands-in`, whose work shipped in 1.8.0/1.8.1;
-    not removed here.
-
-- **draw's SVG code moving into `@weasel-js/svg`** runs in its own session (opened 2026-12-02 on Mike's "spawn a new
-  iterm tab/agent to refactor the svg code into weasel"), in `.worktrees/svg-into-kit`. Its brief:
-  `/private/tmp/claude-501/-Users-mike-src-weasel/aea36156-7c0c-45a8-a549-08643e857114/scratchpad/svg-into-kit.md`.
-  Not this session's to merge.
+## In flight (2026-11-30)
 
 - **Fleet runs with alpo links: designed, not built.** Mike asked (2026-12-02) "is there something we could do to alpo
   and/or onto so it facilitated fleet runs with local links?" Pitch, unanswered: onto gains companion repos on a job
@@ -136,6 +103,9 @@ Traps:
 ## Not seen in a browser
 
 Passed its tests and was never looked at by a person. Delete a line when someone has.
+
+- 2026-12-02, jsdom only: several children of a layout container (slots, tile grid, quadtree, snap points, a diagram
+  lane stack) dragged together landing side by side in drag order, from inside the container and from another.
 
 - 2026-11-29, headless only: the rail `PrefsDialog` pinned at 10% down (`--wzl-dialog-top`/`--wzl-dialog-left`), in a
   real app's prefs, and any app dialog that was centered still sitting centered.
