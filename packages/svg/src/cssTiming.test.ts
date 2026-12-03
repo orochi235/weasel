@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveKeyEasing } from '@weasel-js/animator';
-import { animationsOf, cssEasing, reversedEasing } from './cssTiming';
+import { cssEasing, reversedEasing } from './cssTiming';
+import { animationsOf } from './cssAnimationList';
 
 describe('cssEasing', () => {
   it('carries steps() jumping at both ends or neither', () => {
@@ -72,5 +73,18 @@ describe('animationsOf', () => {
       + 'animation-timing-function: bouncy; animation-direction: sideways; animation-fill-mode: always; animation-duration: -1s');
     expect(a).toMatchObject({ iterations: 3, easing: undefined, direction: 'alternate', fill: 'forwards', duration: 1000 });
     expect(animationsFor('animation: spin 1s; animation-iteration-count: -2')[0].iterations).toBe(1);
+  });
+
+  it('lets the later of the shorthand and a longhand win, by the cascade\'s order', () => {
+    expect(animationsFor('animation-duration: 3s; animation: spin 1s')[0].duration).toBe(1000);
+    expect(animationsFor('animation: spin 1s; animation-duration: 3s')[0].duration).toBe(3000);
+    const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"><style>#r { animation-duration: 3s } '
+      + 'rect { animation: spin 1s }</style><rect id="r"/></svg>', 'image/svg+xml');
+    expect(animationsOf(doc.getElementById('r')!)[0].duration).toBe(3000);
+  });
+
+  it('reads animation-composition for each animation, which the shorthand leaves alone', () => {
+    expect(animationsFor('animation-composition: add; animation: a 1s, b 1s').map((a) => a.composition)).toEqual(['add', 'add']);
+    expect(animationsFor('animation: a 1s').map((a) => a.composition)).toEqual(['replace']);
   });
 });

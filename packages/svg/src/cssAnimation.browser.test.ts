@@ -1,0 +1,128 @@
+/**
+ * The CSS animation import against Chromium's own playback: each fixture's animations are paused at
+ * several times through the Web Animations API, and what the browser computes there (the element's
+ * CTM, its opacity) is compared with the imported track sampled at the same time.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
+import { parseSvg } from './index';
+import { cssTransformMatrix } from './cssTransformTrack';
+
+const SVG = (css: string, body: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><style>${css}</style>${body}</svg>`;
+
+const host = document.createElement('div');
+document.body.append(host);
+afterEach(() => { host.innerHTML = ''; });
+
+/** The browser's value of `read` at each of `times`, every animation in the fixture paused there. */
+function browserAt<T>(svg: string, times: number[], read: (el: SVGGraphicsElement) => T): T[] {
+  host.innerHTML = svg;
+  const el = host.querySelector<SVGGraphicsElement>('#r')!;
+  void getComputedStyle(el).opacity;
+  const animations = document.getAnimations().filter((a) => host.contains((a.effect as KeyframeEffect | null)?.target ?? null));
+  expect(animations.length).toBeGreaterThan(0);
+  return times.map((t) => {
+    for (const a of animations) {
+      a.pause();
+      a.currentTime = t;
+    }
+    return read(el);
+  });
+}
+
+/** The imported track on `property` of `#r`, sampled at `t`. */
+function importedAt(svg: string, property: string): { at: (t: number) => unknown; warnings: string[]; target: string } {
+  const parsed = parseSvg(svg);
+  const track = parsed.clip?.tracks.find((t) => (t as ClipSampledTrack).target?.startsWith(`r.${property}`)) as ClipSampledTrack | undefined;
+  expect(track, `no track for ${property}`).toBeDefined();
+  return { at: (t) => sampleTrack({ kind: 'sampled', keys: track!.keys } as never, t), warnings: parsed.warnings, target: track!.target! };
+}
+
+const near = (got: readonly number[], want: readonly number[], what: string) => {
+  got.forEach((x, i) => expect(Math.abs(x - want[i]), `${what}[${i}]: imported ${x}, browser ${want[i]}`).toBeLessThan(0.01 * Math.max(1, Math.abs(want[i]))));
+};
+
+/** Compare `#r`'s transform through `times`, the browser's CTM against the imported matrix. */
+function compareTransform(css: string, body: string, times: number[]): void {
+  const svg = SVG(css, body);
+  const browser = browserAt(svg, times, (el) => {
+    const m = el.getCTM()!;
+    return [m.a, m.b, m.c, m.d, m.e, m.f];
+  });
+  const imported = importedAt(svg, 'transform');
+  expect(imported.warnings).toEqual([]);
+  const type = imported.target.split('.transform.')[1];
+  times.forEach((t, i) => near(cssTransformMatrix(type, imported.at(t) as number[]), browser[i], `t=${t}`));
+}
+
+function compareOpacity(css: string, body: string, times: number[]): void {
+  const svg = SVG(css, body);
+  const browser = browserAt(svg, times, (el) => Number(getComputedStyle(el).opacity));
+  const imported = importedAt(svg, 'opacity');
+  expect(imported.warnings).toEqual([]);
+  times.forEach((t, i) => near([Math.min(1, Math.max(0, imported.at(t) as number))], [browser[i]], `t=${t}`));
+}
+
+const RECT = '<rect id="r" x="10" y="10" width="20" height="10" stroke="#000" stroke-width="4"/>';
+const TIMES = [0, 90, 250, 400, 500, 610, 750, 930, 999, 1000, 1200];
+
+describe('CSS animation import against Chromium', () => {
+  it('moves a transform of several matching functions, eased', () => {
+    compareTransform('@keyframes k { 0% { transform: translate(0, 0) rotate(0deg) scale(1) } '
+      + '40% { transform: translate(20px, 5px) rotate(120deg) scale(1.5, 0.5) } 100% { transform: translate(5px, 30px) rotate(-200deg) scale(2) } } '
+      + '#r { animation: k 1s ease-in-out both }', RECT, TIMES);
+  });
+
+  it('goes through a decomposed matrix between keyframes whose functions differ', () => {
+    compareTransform('@keyframes k { 0% { transform: rotate(0deg) translate(10px, 0) } 30% { transform: rotate(170deg) } '
+      + '70% { transform: scale(-1, 1) translate(5px, 2px) } 100% { transform: skewX(20deg) scale(2, 0.5) rotate(30deg) } } '
+      + '#r { animation: k 1s linear both }', RECT, TIMES);
+  });
+
+  it('runs a mixed list backward on alternate passes', () => {
+    compareTransform('@keyframes k { 0% { transform: rotate(0deg) } 50% { transform: rotate(90deg) } 100% { transform: scale(2) translate(4px, 0) } } '
+      + '#r { animation: k 500ms cubic-bezier(0.3, 0.1, 0.7, 1.4) 2 alternate both }', RECT, TIMES);
+  });
+
+  it('turns and scales about a percentage origin in the fill-box', () => {
+    compareTransform('@keyframes k { to { transform: rotate(90deg) scale(1.5) } } '
+      + '#r { animation: k 1s linear both; transform-box: fill-box; transform-origin: 50% 25% }', RECT, TIMES);
+  });
+
+  it('places a keyword origin in the stroke-box', () => {
+    compareTransform('@keyframes k { to { transform: skewX(30deg) rotate(45deg) } } '
+      + '#r { animation: k 1s linear both; transform-box: stroke-box; transform-origin: right bottom }', RECT, TIMES);
+  });
+
+  it('places an origin in the viewport\'s box by default', () => {
+    compareTransform('@keyframes k { to { transform: rotate(-60deg) translateX(10%) } } '
+      + '#r { animation: k 1s linear both; transform-origin: 25% 10px }', RECT, TIMES);
+  });
+
+  it('starts and ends at the element\'s own transform where the keyframes give none, without a fill', () => {
+    compareTransform('@keyframes k { 50% { transform: translate(10px, 0) rotate(90deg) } } #r { animation: k 1s linear 100ms }',
+      '<rect id="r" x="10" y="10" width="20" height="10" transform="translate(4 3)"/>', TIMES);
+  });
+
+  it('adds a transform onto the element\'s own', () => {
+    compareTransform('@keyframes k { from { transform: rotate(0) } to { transform: rotate(90deg) scale(2) } } '
+      + '#r { animation: k 1s linear both; animation-composition: add }', '<rect id="r" x="10" y="10" width="20" height="10" style="transform: translate(5px, 2px) rotate(10deg)"/>', TIMES);
+  });
+
+  it('accumulates a transform onto the element\'s own', () => {
+    compareTransform('@keyframes k { from { transform: rotate(0) scale(1) } to { transform: rotate(90deg) scale(2) } } '
+      + '#r { animation: k 1s linear both; animation-composition: accumulate }', '<rect id="r" x="10" y="10" width="20" height="10" style="transform: rotate(30deg) scale(1.5)"/>', TIMES);
+  });
+
+  it('adds an opacity onto the element\'s own', () => {
+    compareOpacity('@keyframes f { from { opacity: 0 } to { opacity: 0.5 } } #r { animation: f 1s linear both; animation-composition: add }',
+      '<rect id="r" width="10" height="10" opacity="0.25"/>', TIMES);
+  });
+
+  it('lets the later of the shorthand and a longhand win', () => {
+    const fade = '@keyframes f { from { opacity: 0 } to { opacity: 1 } } ';
+    compareOpacity(`${fade}#r { animation-duration: 4s; animation: f 1s linear both }`, '<rect id="r" width="10" height="10"/>', TIMES);
+    compareOpacity(`${fade}#r { animation: f 1s linear both; animation-duration: 4s }`, '<rect id="r" width="10" height="10"/>', [0, 500, 1000, 2500, 4000]);
+  });
+});

@@ -1,0 +1,34 @@
+/** An element's CSS animations as the cascade leaves their longhands, one record per animation. */
+import { declaredOf } from './cascade';
+import {
+  COMPOSITIONS, cssEasing, cssTime, DIRECTIONS, FILLS, iterationCount, longhandOf, NAMED_EASE, nonNegativeTime, splitList,
+  type CssAnimation, type CssComposition, type CssDirection, type CssFillMode,
+} from './cssTiming';
+
+/** `el`'s animations, in the order its `animation-name` lists them; none for `none`. */
+export function animationsOf(el: Element): CssAnimation[] {
+  const names = declaredOf(el, 'animation-name');
+  if (names === null) return [];
+  const declared = (l: string) => declaredOf(el, `animation-${l}`);
+  return splitList(names).flatMap((name, i): CssAnimation[] => {
+    if (name === 'none') return [];
+    const read = <T>(l: string, parse: (raw: string) => T | null): T | undefined => {
+      const raw = longhandOf(declared(l), i);
+      const v = raw === undefined ? null : parse(raw.trim());
+      return v === null ? undefined : v;
+    };
+    const easingRaw = longhandOf(declared('timing-function'), i);
+    const easing = easingRaw === undefined ? null : cssEasing(easingRaw);
+    const word = <T extends string>(set: ReadonlySet<string>) => (v: string): T | null => (set.has(v.toLowerCase()) ? v.toLowerCase() as T : null);
+    return [{
+      name: name.replace(/^(["'])(.*)\1$/, '$2'),
+      duration: read('duration', nonNegativeTime) ?? 0,
+      delay: read('delay', cssTime) ?? 0,
+      easing: easing !== null ? easing : NAMED_EASE,
+      iterations: read('iteration-count', iterationCount) ?? 1,
+      direction: read('direction', word<CssDirection>(DIRECTIONS)) ?? 'normal',
+      fill: read('fill-mode', word<CssFillMode>(FILLS)) ?? 'none',
+      composition: read('composition', word<CssComposition>(COMPOSITIONS)) ?? 'replace',
+    }];
+  });
+}

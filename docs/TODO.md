@@ -284,14 +284,17 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   event, an access key, a wall clock or `indefinite` have no clock in a clip and stay warned. Closes when each
   of these is carried or ruled out, checked in that test.
 
-- **(P2) [agent] Some imported CSS animation plays differently from a browser** (2026-11-25). `parseSvg` reads
-  `@keyframes` and `animation` into the clip (`packages/svg/src/cssAnimation.ts`, `cssTiming.ts`), `linear()` and
-  every `steps()` jump included. Each of these is warned and not carried: a percentage `transform-origin` or
-  `transform-box`; a transform of more than one function; an animation running forever on a period the others
-  do not share, which is imported as one period where SMIL's loops in a nested timeline (`animations.ts`). Also: when an element
-  sets both the `animation` shorthand and a longhand, the longhand wins whatever their order, and
-  `animation-composition` is ignored. Closes when an SVG animated by CSS alone plays from the import as a browser
-  plays it, checked against browser frames.
+- **(P3) [agent] A CSS animation that composites onto another animation of the same property replaces it**
+  (2026-11-25). `parseSvg` carries `animation-composition: add`/`accumulate` onto an element's own value, but where
+  a later animation in the list adds onto an earlier one on that property, it warns and replaces it
+  (`readCssAnimations`): the result is a sum of two eased tracks, which keys cannot hold, and animator's holds on one
+  target mix by weight only. Needs a hold that sums onto those beneath it (blits' `add` blend mode,
+  `blend-modes.ts`, carried through animator's target holds). Closes when two stacked animations on one property
+  play summed, checked in `cssAnimation.browser.test.ts`.
+
+- **(P3) [agent] A CSS animation running forever on a period the others do not share is imported as one period**
+  (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
+  CSS animation loops in a nested timeline as SMIL's does, checked in `cssAnimation.browser.test.ts`.
 
 - **(P3) [agent] Position tracks move in straight lines between keys** (2026-11-25). Each axis lerps on its own, so
   a curve shapes timing only. Lottie gives position keys spatial in/out tangents apart from the timing ease,

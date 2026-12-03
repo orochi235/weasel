@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { bindClip, type ClipSampledTrack } from '@weasel-js/animator';
+import { bindClip, sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
 import { createScene, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
+import { cssTransformMatrix } from './cssTransformTrack';
 
 const doc = (css: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg"><style>${css}</style>${body}</svg>`;
 const track = (svg: string, target: string) => {
@@ -20,9 +21,9 @@ describe('CSS animation import', () => {
     const { parsed, track: t } = track(
       doc('@keyframes spin { to { transform: rotate(1turn) } } #g { animation: spin 1s linear infinite; transform-origin: 5px 5px }',
       '<g id="g"><rect width="10" height="10"/></g>'),
-      'g.transform.rotate',
+      'g.transform.css:r',
     );
-    expect(t?.keys.map((k) => k.value)).toEqual([[0, 5, 5], [360, 5, 5]]);
+    expect(t?.keys.map((k) => k.value)).toEqual([[5, 5, 0, 1, 0, 0, 1, 0, 0], [5, 5, 360, 1, 0, 0, 1, 0, 0]]);
     expect(parsed.clip?.loop).toBe(true);
     expect(parsed.clip?.duration).toBe(1000);
     expect(parsed.animatedTransforms?.g).toBeDefined();
@@ -102,8 +103,8 @@ describe('CSS animation import', () => {
 
   it('starts a negative delay partway into its pass and loops it from 0', () => {
     const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(360deg) } } #g { animation: spin 1s linear -0.25s infinite }',
-      '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.rotate');
-    expect(t?.keys.map((k) => [k.t, (k.value as number[])[0]])).toEqual([[0, 90], [750, 360], [750, 0], [1000, 90]]);
+      '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.css:r');
+    expect(t?.keys.map((k) => [k.t, (k.value as number[])[2]])).toEqual([[0, 90], [750, 360], [750, 0], [1000, 90]]);
     expect(parsed.clip?.loop).toBe(true);
     expect(parsed.clip?.duration).toBe(1000);
     expect(parsed.warnings).toEqual([]);
@@ -117,8 +118,8 @@ describe('CSS animation import', () => {
 
   it('turns about 0 0, as it warns, where one transform-origin component is unreadable', () => {
     const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(90deg) } } #g { animation: spin 1s linear forwards; transform-origin: 10px center }',
-      '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.rotate');
-    expect(t?.keys.at(-1)?.value).toEqual([90, 0, 0]);
+      '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.css:r');
+    expect(t?.keys.at(-1)?.value).toEqual([0, 0, 90, 1, 0, 0, 1, 0, 0]);
     expect(parsed.warnings.some((w) => w.includes('0 0'))).toBe(true);
   });
 
@@ -140,5 +141,80 @@ describe('CSS animation import', () => {
     const agrees = parseSvg(doc('@keyframes k { to { opacity: 0 } } #r { animation: k 1s infinite }', `${smil}<rect id="r" width="10" height="10"/>`));
     expect(agrees.clip?.loop).toBe(true);
     expect(agrees.clip?.duration).toBe(1000);
+  });
+
+  const valuesOf = (t: ClipSampledTrack | undefined) => t?.keys.map((k) => [k.t, k.value]);
+  const shown = (t: ClipSampledTrack, at: number) => cssTransformMatrix(t.target!.split('.transform.')[1], sampleTrack({ kind: 'sampled', keys: t.keys } as never, at) as number[]);
+  const near = (a: readonly number[], b: readonly number[]) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 9));
+
+  it('moves a transform of several functions function by function where every keyframe lists the same', () => {
+    const { parsed, track: t } = track(doc('@keyframes k { from { transform: translate(0, 0) rotate(0) } to { transform: translate(10px, 4px) rotate(180deg) } } '
+      + '#r { animation: k 1s linear }', '<rect id="r" width="10" height="10"/>'), 'r.transform.css:tr');
+    expect(parsed.warnings).toEqual([]);
+    expect(valuesOf(t)).toEqual([[0, [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0]], [1000, [0, 0, 10, 4, 180, 1, 0, 0, 1, 0, 0]], [1000, [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0]]]);
+    near(shown(t!, 500), [0, 1, -1, 0, 5, 2]);
+  });
+
+  it('goes through a decomposed matrix between keyframes whose functions differ, a pair at a time', () => {
+    const { track: t } = track(doc('@keyframes k { 0% { transform: rotate(0deg) } 50% { transform: rotate(90deg) } 100% { transform: scale(2) } } '
+      + '#r { animation: k 2s linear forwards }', '<rect id="r" width="10" height="10"/>'), 'r.transform.css:r|M');
+    expect(t?.keys.map((k) => k.t)).toEqual([0, 1000, 1000, 2000]);
+    near(shown(t!, 500), [Math.SQRT1_2, Math.SQRT1_2, -Math.SQRT1_2, Math.SQRT1_2, 0, 0]);
+    // Halfway from rotate(90deg) to scale(2): the angle halves and the scale goes halfway.
+    const r = Math.PI / 4;
+    near(shown(t!, 1500), [1.5 * Math.cos(r), 1.5 * Math.sin(r), -1.5 * Math.sin(r), 1.5 * Math.cos(r), 0, 0]);
+  });
+
+  it('turns about a percentage transform-origin in the element\'s fill-box', () => {
+    const { parsed, track: t } = track(doc('@keyframes k { to { transform: rotate(90deg) } } '
+      + '#r { animation: k 1s linear forwards; transform-box: fill-box; transform-origin: 50% 50% }', '<rect id="r" x="10" y="20" width="10" height="10"/>'), 'r.transform.css:r');
+    expect(parsed.warnings).toEqual([]);
+    near(shown(t!, 1000), [0, 1, -1, 0, 15 + 25, 25 - 15]);
+  });
+
+  it('places a keyword origin in the viewport\'s box, and a stroke-box grows by half the stroke', () => {
+    const svg = (box: string) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><style>@keyframes k { to { transform: scale(2) } } '
+      + `#r { animation: k 1s linear forwards; ${box} transform-origin: right bottom }</style><rect id="r" x="10" y="10" width="10" height="10" stroke="#000" stroke-width="4"/></svg>`;
+    const t = (box: string) => parseSvg(svg(box)).clip!.tracks[0] as ClipSampledTrack;
+    near(shown(t(''), 1000), [2, 0, 0, 2, -100, -50]);
+    near(shown(t('transform-box: stroke-box;'), 1000), [2, 0, 0, 2, -22, -22]);
+  });
+
+  it('starts and ends at the element\'s own transform where the keyframes give none', () => {
+    const { track: t } = track(doc('@keyframes k { 50% { transform: translate(10px, 0) rotate(90deg) } } #r { animation: k 2s linear }',
+      '<rect id="r" width="10" height="10" transform="translate(4 0)"/>'), 'r.transform.css:tr');
+    near(shown(t!, 0), [1, 0, 0, 1, 4, 0]);
+    near(shown(t!, 1000), [0, 1, -1, 0, 10, 0]);
+    near(shown(t!, 2000), [1, 0, 0, 1, 4, 0]);
+  });
+
+  it('adds an animation onto the element\'s own value where its composition says to', () => {
+    const { parsed, track: o } = track(doc('@keyframes f { from { opacity: 0 } to { opacity: 0.5 } } #r { animation: f 1s linear forwards; animation-composition: add }',
+      '<rect id="r" width="10" height="10" opacity="0.25"/>'), 'r.opacity');
+    expect(parsed.warnings).toEqual([]);
+    expect(valuesOf(o)).toEqual([[0, 0.25], [1000, 0.75]]);
+    const { track: t } = track(doc('@keyframes k { from { transform: rotate(0) } to { transform: rotate(90deg) } } #r { animation: k 1s linear forwards; animation-composition: add }',
+      '<rect id="r" width="10" height="10" transform="translate(5 0)"/>'), 'r.transform.css:tr');
+    near(shown(t!, 1000), [0, 1, -1, 0, 5, 0]);
+    const { track: a } = track(doc('@keyframes k { from { transform: rotate(0) } to { transform: rotate(90deg) } } #r { animation: k 1s linear forwards; animation-composition: accumulate }',
+      '<rect id="r" width="10" height="10" style="transform: rotate(30deg)"/>'), 'r.transform.css:r');
+    expect((a!.keys.at(-1)!.value as number[])[2]).toBe(120);
+  });
+
+  it('warns where an animation composites onto another on the same property', () => {
+    const parsed = parseSvg(doc('@keyframes a { to { opacity: 0 } } @keyframes b { to { opacity: 1 } } #r { animation: a 1s, b 1s; animation-composition: replace, add }',
+      '<rect id="r" width="10" height="10"/>'));
+    expect(parsed.warnings.some((w) => w.includes('cannot stack'))).toBe(true);
+  });
+
+  it('binds a transform of several functions through svgClipBinder', () => {
+    const parsed = parseSvg(doc('@keyframes k { to { transform: translate(10px, 0) scale(2) } } #r { animation: k 1s forwards }', '<rect id="r" width="10" height="10"/>'));
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    let n = 0;
+    const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+    for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+    const binder = svgClipBinder(scene, parsed, drafts);
+    expect(binder.target?.('r.transform.css:ts')).toBeDefined();
+    expect(() => bindClip(parsed.clip!, binder)).not.toThrow();
   });
 });

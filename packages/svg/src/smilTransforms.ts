@@ -10,6 +10,7 @@ import { createTarget, type Target } from '@weasel-js/animator';
 import type { NodeId, PoseOverride } from '@weasel-js/core';
 import { invert, multiply, rotate, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
 import { parseTransform } from './transform';
+import { cssTransformMatrix, cssTransformRest, isCssTransformType } from './cssTransformTrack';
 import type { AnimatedTransform } from './types';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgClipScene } from './smilGeometry';
@@ -55,7 +56,9 @@ function poseMovedBy(rest: SvgDraftPose, by: Affine): SvgDraftPose {
   return { ...rest, x: rest.x + x - cx, y: rest.y + y - cy, transform };
 }
 
-const matrixOf = (type: string, v: number[]): Affine => parseTransform(`${type}(${v.join(' ')})`, quiet);
+/** The matrix of one type's values: a CSS animation's whole transform, or one SMIL function. */
+const matrixOf = (type: string, v: number[]): Affine =>
+  (isCssTransformType(type) ? cssTransformMatrix(type, v) : parseTransform(`${type}(${v.join(' ')})`, quiet));
 
 /** `record`'s transform under `values`: each type in its stack added onto what comes before it or replacing it. */
 function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
@@ -87,7 +90,8 @@ export interface TransformReach {
 
 /**
  * A maker of transform targets: `target(element, type, record, reach)` is the target of one
- * `<animateTransform>` type of `element` (`translate`, `scale`, `rotate`, `skewX`, `skewY`),
+ * `<animateTransform>` type of `element` (`translate`, `scale`, `rotate`, `skewX`, `skewY`), or a CSS
+ * animation's whole transform (a `css:` type, `cssTransformTrack`),
  * moving the leaves `reach` names. Undefined where none of them is still in the scene.
  */
 export function createTransformTargets(scene: SvgClipScene): (element: string, type: string, record: AnimatedTransform, reach: TransformReach) => Target<number[]> | undefined {
@@ -127,7 +131,9 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     const key = `${element}\u0000${type}`;
     const held = targets.get(key);
     if (held) return held;
-    if (!Object.hasOwn(NEUTRAL, type)) return undefined;
+    const css = isCssTransformType(type);
+    if (!css && !Object.hasOwn(NEUTRAL, type)) return undefined;
+    const neutral = css ? cssTransformRest(type, record.own) : getOwn(NEUTRAL, type)!;
     let e = elements.get(element);
     if (!e) {
       e = { record, depth: reach.depth, committed: new Map(), shown: new Map(), leaves: [] };
@@ -143,7 +149,7 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     const el = e;
     if (el.leaves.length === 0) return undefined;
     const target: Target<number[]> = createTarget<number[]>({
-      get: () => el.committed.get(type) ?? getOwn(NEUTRAL, type)!,
+      get: () => el.committed.get(type) ?? neutral,
       set(value) {
         el.committed.set(type, value);
         scene.untracked(() => {
