@@ -32,3 +32,14 @@ describe('l with a selection past the last band', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('Backspace, the Mac delete key', () => {
+  it('merges the selected band as Delete does', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={1} onChange={onChange} />,
+    );
+    fireEvent.keyDown(container.querySelector('[data-band-index="1"]')!, { key: 'Backspace' });
+    expect(onChange).toHaveBeenCalledWith([{ from: 0, data: 'a' }, { from: 60, data: 'c' }]);
+  });
+});

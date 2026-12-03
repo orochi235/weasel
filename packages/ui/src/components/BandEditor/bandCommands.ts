@@ -6,11 +6,13 @@ import type {
 import { focusedControlOwnsKey, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
 
-/** The band key `e` presses: `x` or Delete merges, `l` locks, `s` splits. Null with a modifier held: `x` is a bare
- *  letter and Cmd/Ctrl+X is cut, which must not be swallowed. Caps Lock reports the letters capitalized with no Shift. */
+/** The band key `e` presses: `x`, Delete or Backspace (the Mac's delete key) merges, `l` locks, `s` splits. Null
+ *  with a modifier held: `x` is a bare letter and Cmd/Ctrl+X is cut, which must not be swallowed. Caps Lock reports
+ *  the letters capitalized with no Shift. */
 function bandKey(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }): 'x' | 'l' | 's' | 'Delete' | null {
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return null;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === 'Backspace') return 'Delete';
   return key === 'x' || key === 'l' || key === 's' || key === 'Delete' ? key : null;
 }
 

@@ -95,7 +95,7 @@ function keepData<T>(_at: number, from: T): T {
  * | drag a band body | move both its seams, preserving its span |
  * | click the ruler | split the band under the pointer |
  * | `s` | split the selected band at the middle of its drawn span |
- * | `x` / `Delete` | merge the selected band into its left neighbor |
+ * | `x` / `Delete` / `Backspace` | merge the selected band into its left neighbor |
  * | click a band | select it |
  * | `←` `→` on a focused seam | move it by one step; `shift` for ten |
  */
