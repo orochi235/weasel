@@ -132,20 +132,44 @@ describe('imported SMIL against Chromium', () => {
     ], [250, 1250, 2250, 2600, 3500]);
   });
 
-  it('begins on another animation\'s end or repeat, and never on an event nobody sends', () => {
+  it('begins on another animation\'s end, and never on an event nobody sends', () => {
     const warnings = compare(doc(`
       <rect id="r" x="0" y="0" width="10" height="10">
         <animate id="a" attributeName="x" from="0" to="10" dur="1s" begin="0.5s" repeatCount="3" fill="freeze"/>
-        <animate attributeName="y" from="0" to="10" dur="1s" begin="a.repeat(2)+100ms" fill="freeze"/>
         <animate attributeName="width" from="10" to="20" dur="1s" begin="a.end" fill="freeze"/>
         <animate attributeName="height" from="10" to="20" dur="1s" begin="click"/>
       </rect>`), [
       { name: 'r.x', base: 0, browser: attr('r', 'x') },
-      { name: 'r.y', base: 0, browser: attr('r', 'y') },
       { name: 'r.width', base: 10, browser: attr('r', 'width') },
       { name: 'r.height', base: 10, browser: attr('r', 'height') },
     ], [300, 2700, 3000, 3900, 4250, 6000]);
     expect(warnings).toEqual(expect.arrayContaining([expect.stringContaining('<animate attributeName="height"> on #r begins on "click"')]));
+  });
+
+  // Chromium begins a repeat-timed animation on the repeat event, which a seek never sends, so this one plays live.
+  it('begins on another animation\'s repeat as it plays', async () => {
+    const svg = doc(`
+      <rect id="r" x="0" y="0" width="10" height="10">
+        <animate id="a" attributeName="x" from="0" to="10" dur="0.5s" begin="0.1s" repeatCount="3" fill="freeze"/>
+        <animate attributeName="y" from="0" to="10" dur="1s" begin="a.repeat(2)+100ms" fill="freeze"/>
+      </rect>`);
+    const parsed = parseSvg(svg);
+    const { binder, read } = recordingBinder({ 'r.y': 0 });
+    const imported = importedPlayback(parsed.clip!, binder);
+    const browser = browserPlayback(svg);
+    cleanups.push(imported.dispose, browser.remove);
+    const root = browser.el('r').ownerSVGElement!;
+    root.setCurrentTime(0);
+    root.unpauseAnimations();
+    await new Promise<void>((done) => {
+      const poll = () => (root.getCurrentTime() >= 1.6 ? done() : void setTimeout(poll, 20));
+      poll();
+    });
+    root.pauseAnimations();
+    const ms = root.getCurrentTime() * 1000;
+    imported.at(ms);
+    expect(read('r.y') as number).toBeCloseTo((browser.el('r') as SVGRectElement).y.animVal.value, 2);
+    expect(read('r.y') as number).toBeGreaterThan(2);
   });
 
   it('composes an additive animateTransform onto the element\'s own transform, and a replacing one alone', () => {
