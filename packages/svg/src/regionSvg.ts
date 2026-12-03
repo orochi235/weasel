@@ -9,7 +9,8 @@ import {
 } from '@weasel-js/export';
 import { regionSvgNodes, type RegionSvgNodesOptions } from './regionSvgNodes';
 import { serializeSvg } from './serialize';
-import type { SerializeOptions, SvgNode } from './types';
+import type { SerializeOptions } from './serializeOptions';
+import type { SvgNode } from './types';
 import { warmSvg } from './warm';
 
 /** Options for {@link exportRegionSvg}. */

@@ -7,8 +7,9 @@ import { escapeAttr, escapeText, holdsNonXmlChar } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
 import { metaAttrList, metaAttrsXml, metaElementsXml } from './metaXml';
+import type { SerializeOptions } from './serializeOptions';
 import type {
-  SerializeOptions, SvgGroupNode, SvgInherits,
+  SvgGroupNode, SvgInherits,
   SvgNode, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
 import { pathAsSvgDraws } from './openSubpathFill';

@@ -13,7 +13,8 @@ import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { backgroundSvgNode, pagesDocumentMeta } from './sceneMetaPages';
 import { serializeSvg } from './serialize';
 import { svgBoundsOf } from './serializeBounds';
-import type { NamespaceMeta, SerializeOptions, SvgNode } from './types';
+import type { SerializeOptions } from './serializeOptions';
+import type { NamespaceMeta, SvgNode } from './types';
 import { warmSvg } from './warm';
 
 /** Options for {@link exportDocumentSvg}. */

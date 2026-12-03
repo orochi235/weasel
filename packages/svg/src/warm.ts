@@ -2,7 +2,8 @@ import {
   isPaintKindKnown, warmFonts, warmPaintKinds, type FontRequest, type RenderDiagnostic, type RenderDiagnosticSink, type RenderNeeds,
 } from '@weasel-js/core';
 import { loadTextOutlines } from '@weasel-js/text';
-import type { SerializeOptions, SvgNode, SvgTextNode } from './types';
+import type { SerializeOptions } from './serializeOptions';
+import type { SvgNode, SvgTextNode } from './types';
 import { PaintServerRegistry } from './paintServers';
 import { registerPaintServers } from './serialize';
 import { scriptSizeFace } from './serializeText';
