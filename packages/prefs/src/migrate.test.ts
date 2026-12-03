@@ -1,5 +1,5 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { autoRecord, recordValue } from './stamp';
+import { autoRecord, recordValue, stampRecord } from './stamp';
 import { describe, expect, it, vi } from 'vitest';
 import { type PrefsMigration, runPrefsMigrations, watchPrefsVersion } from './migrate';
 import { VERSION_RECORD } from '@weasel-js/prefs-schema';
@@ -46,6 +46,17 @@ describe('runPrefsMigrations', () => {
     expect(recordValue(cache.get('view.grid.visible'))).toBe(false);
     expect(recordValue(cache.get('view.density'))).toBe(20);
     expect(cache.get(VERSION_RECORD)).toBe(2);
+  });
+
+  it('keeps a current record over an older one a migration renames onto its path', () => {
+    const cache = cacheWith([
+      [VERSION_RECORD, 1],
+      ['view.gridOn', stampRecord(true, 0)],
+      ['view.grid.visible', stampRecord(false, 1)],
+    ]);
+    runPrefsMigrations(cache, [renameGrid]);
+    expect(cache.has('view.gridOn')).toBe(false);
+    expect(recordValue(cache.get('view.grid.visible'))).toBe(false);
   });
 
   it('skips migrations already applied', () => {

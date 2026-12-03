@@ -61,6 +61,7 @@ export function runPrefsMigrations(
 
   // Where each record now stands, and the records that are behind.
   const at = new Map(held.filter((r) => r.at < target).map((r) => [r.name, r.at]));
+  const current = new Set(held.filter((r) => r.at >= target).map((r) => r.name));
   const records = new Map(held.filter((r) => at.has(r.name)).map((r): [string, unknown] => [r.name, structuredClone(r.value)]));
   const autoAt = new Map([...marked].filter(([, a]) => a < target));
   for (let v = [...at.values(), ...autoAt.values()].reduce((least, a) => Math.min(least, a), target); v < target; v++) {
@@ -88,7 +89,7 @@ export function runPrefsMigrations(
   }
   let wrote = false;
   for (const r of held) {
-    if (at.has(r.name)) {
+    if (!current.has(r.name)) {
       if (!records.has(r.name)) cache.delete(r.name);
       wrote = true;
     } else if (stampAll && !r.stamped) {
@@ -96,7 +97,6 @@ export function runPrefsMigrations(
       wrote = true;
     }
   }
-  const current = new Set(held.filter((r) => !at.has(r.name)).map((r) => r.name));
   for (const [name, was] of marked) {
     if (was < target && !autoAt.has(name)) {
       cache.delete(name);
@@ -109,6 +109,8 @@ export function runPrefsMigrations(
     wrote = true;
   }
   for (const [name, value] of records) {
+    // A record already at this version is newer than anything a migration carried onto its path.
+    if (current.has(name)) continue;
     if (value === undefined) cache.delete(name);
     else cache.set(name, stampRecord(value, target));
   }
