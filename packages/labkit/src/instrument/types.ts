@@ -60,8 +60,11 @@ export interface RenderContext<TS = unknown, TC = unknown> {
     setActiveTool: (id: string) => void;
     /** Reports the keys that activate each of the instrument's tools now, every tool it holds named, a keyless one
      *  with none: the trial's rail then shows these in place of each `TrialTool.shortcut`. `TrialSceneCanvas`
-     *  reports its scene's. */
-    setToolShortcuts: (shortcuts: Readonly<Record<string, readonly ShortcutInput[]>>) => void;
+     *  reports its scene's, and withdraws them with `undefined` as it unmounts, when the rail goes back to
+     *  `TrialTool.shortcut`. */
+    setToolShortcuts: (
+      shortcuts: Readonly<Record<string, readonly ShortcutInput[]>> | undefined,
+    ) => void;
     /** The canvas layers currently shown, in declaration order. labkit skips a
      *  hidden layer's `draw`, so this is the only way to know what was
      *  painted — a legend listing rows the view did not draw needs it. */

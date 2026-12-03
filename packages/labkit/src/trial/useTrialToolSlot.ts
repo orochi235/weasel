@@ -20,7 +20,7 @@ export function useTrialToolSlot(
 ): { trial: TrialSlot; chrome: ToolSlotContext } {
   const [keys, setKeys] = useState<ToolKeys | undefined>(undefined);
   const setToolShortcuts = useCallback(
-    (next: ToolKeys) => setKeys((was) => (deepEqual(was, next) ? was : next)),
+    (next: ToolKeys | undefined) => setKeys((was) => (deepEqual(was, next) ? was : next)),
     [],
   );
   const chrome = useMemo(
