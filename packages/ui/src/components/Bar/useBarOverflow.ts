@@ -51,6 +51,12 @@ export function useBarOverflow(
   const [least, setLeast] = useState<number | undefined>(undefined);
   const signature = compositeKey(keys);
   const keysRef = useLatest(keys);
+  // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- no dep says the element changed; the setter keeps an unchanged one.
+  useLayoutEffect(() => {
+    if (bar.current !== el) setEl(bar.current);
+  });
 
   useLayoutEffect(() => {
     // A length measured across the line is no length along it.
@@ -59,7 +65,6 @@ export function useBarOverflow(
       sizes.current.clear();
       more.current = 0;
     }
-    const el = bar.current;
     if (!on || el === null) return;
     const along = (node: Element): number => {
       const box = node.getBoundingClientRect();
@@ -87,7 +92,7 @@ export function useBarOverflow(
     };
     measure();
     return watchResize([el, ...el.children], measure);
-  }, [on, signature, kept, vertical, keysRef, lead, first]);
+  }, [on, el, signature, kept, vertical, keysRef, lead, first]);
 
   return { bar, kept: on ? Math.min(kept, keys.length) : keys.length, natural: on ? natural : undefined, least: on ? least : undefined };
 }

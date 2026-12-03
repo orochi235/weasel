@@ -8,12 +8,13 @@ afterEach(() => {
 });
 
 /** A bar holding `keys`, of which only `drawn` are on its line to be measured. */
-function Line({ keys, drawn, vertical = false }: { keys: string[]; drawn: string[]; vertical?: boolean }) {
+function Line({ keys, drawn, vertical = false, footer = false }: { keys: string[]; drawn: string[]; vertical?: boolean; footer?: boolean }) {
   const { bar, natural } = useBarOverflow(true, keys, vertical);
+  const Root = footer ? 'footer' : 'div';
   return (
-    <div ref={bar} data-testid="bar" data-natural={natural ?? 'unknown'}>
+    <Root ref={bar} data-testid="bar" data-natural={natural ?? 'unknown'}>
       {drawn.map((key) => <span key={key} {...{ [BAR_ITEM]: key }}>{key}</span>)}
-    </div>
+    </Root>
   );
 }
 
@@ -32,4 +33,13 @@ it('forgets the lengths it measured along one axis when the bar turns to the oth
   expect(screen.getByTestId('bar').dataset.natural).toBe('360');
   rerender(<Line keys={['a', 'b']} drawn={['a']} vertical />);
   expect(screen.getByTestId('bar').dataset.natural).toBe('unknown');
+});
+
+it('measures the element that replaces its root, not the one that left', () => {
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 30, height: 20 } as DOMRect);
+  const { rerender } = render(<Line keys={['a']} drawn={['a']} />);
+  expect(screen.getByTestId('bar').dataset.natural).toBe('30');
+  rect.mockReturnValue({ width: 50, height: 20 } as DOMRect);
+  rerender(<Line keys={['a']} drawn={['a']} footer />);
+  expect(screen.getByTestId('bar').dataset.natural).toBe('50');
 });
