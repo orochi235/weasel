@@ -98,3 +98,9 @@ test('a marked actions button lays out where an unmarked one does', async () => 
   expect(document.querySelector('[data-bar-unit="front"]')).not.toBeNull();
   expect(boxOf()).toEqual(bare);
 });
+
+test("a straight bar's reorder live region takes the bar as its containing block, so it cannot escape a scrolling pane", async () => {
+  render(host(<div className={s.line}>{bar()}</div>));
+  const status = document.querySelector<HTMLElement>('[data-bar-announce]')!;
+  expect(status.offsetParent).toBe(screen.getByRole('toolbar', { name: 'Tools' }));
+});

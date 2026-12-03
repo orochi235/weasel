@@ -1,5 +1,7 @@
 /* A bar's line. It has no frame: the strip it sits on is the host's. */
 .bar {
+  /* Holds the reorder live region, which is absolute, inside the bar. */
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
