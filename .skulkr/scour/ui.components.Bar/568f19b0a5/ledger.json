@@ -55,6 +55,204 @@
    "at": "2026-11-27T00:22:26.482Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.4719046000000002,
+   "minutes": 2.53715,
+   "at": "2026-11-29T15:41:49.710Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6943098,
+   "minutes": 1.98755,
+   "at": "2026-11-29T15:43:49.270Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6624247999999999,
+   "minutes": 1.6359,
+   "at": "2026-11-29T15:45:27.634Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7642388,
+   "minutes": 2.2512666666666665,
+   "at": "2026-11-29T15:47:42.931Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8918278,
+   "minutes": 2.9290666666666665,
+   "at": "2026-11-29T15:50:38.883Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.9715508,
+   "minutes": 3.4430166666666664,
+   "at": "2026-11-29T15:54:05.686Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.2380282,
+   "minutes": 3.79515,
+   "at": "2026-11-29T15:57:53.642Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.7091415999999999,
+   "minutes": 2.1738666666666666,
+   "at": "2026-11-29T16:00:04.425Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.6250324,
+   "minutes": 1.6875333333333333,
+   "at": "2026-11-29T16:01:45.934Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.6213782,
+   "minutes": 1.8067833333333332,
+   "at": "2026-11-29T16:03:34.559Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.6460494,
+   "minutes": 2.0424166666666665,
+   "at": "2026-11-29T16:05:37.358Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.8360626,
+   "minutes": 2.7270833333333333,
+   "at": "2026-11-29T16:08:21.260Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.703595,
+   "minutes": 2.1034333333333333,
+   "at": "2026-11-29T16:10:27.647Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.5400837999999999,
+   "minutes": 1.56085,
+   "at": "2026-11-29T16:12:01.525Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 0.8331572,
+   "minutes": 2.7251166666666666,
+   "at": "2026-11-29T16:14:45.234Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 1.3702306,
+   "minutes": 2.4299833333333334,
+   "at": "2026-11-29T16:17:11.198Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 1.5474920000000003,
+   "minutes": 2.8711666666666664,
+   "at": "2026-12-02T23:44:45.431Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/19-claude.md",
+   "costUsd": 0.8370304000000002,
+   "minutes": 2.8295666666666666,
+   "at": "2026-12-02T23:47:36.665Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -97,7 +295,373 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "A Bar.Item with no `in` prop is still marked as a reorder unit at the top level",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:66 (lineItems, unit)",
+   "severity": "medium",
+   "scenario": "`<Bar onReorder={…}><Bar.Item id=\"zoom\">…</Bar.Item></Bar>`. `unit(key, p.id, p.in)` is called with `p.in === undefined`, and a JS default parameter fires on an explicit `undefined`, so `container` becomes `''`. The `container !== undefined` guard never fails, and the item gets `in: ''`, `data-bar-in=\"\"` and `data-bar-unit`, which makes it Cmd-draggable and Alt+arrow-movable. `BarItemProps.in` says \"Unset, the item does not move\", and `BarProps.onReorder` says only \"each `Bar.Item` with an `in`\" is marked. It should stay unmarked. The existing test (barItems.test.tsx:35) only covers `in=\"\"`.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ],
+   "size": "line",
+   "cause": "default parameter swallows explicit undefined",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "BarMenu reports its least width to a vertical dock, which reads the value as a length down the column",
+   "where": "packages/ui/src/components/Bar/useMenuLeast.ts:17 (useMenuLeast, measure)",
+   "severity": "medium",
+   "scenario": "a group drawn `as: 'menu'` in a bar docked on a left or right edge (ToolbarDock draws those bars vertical). `useMenuLeast` always measures horizontal extents: `right - left` of the button and lead, plus `scrollWidth - clientWidth`. Down a column the lead sits above the button, so the figure is the column's width, not the lead's and button's combined height. `useBarOverflow` measures heights for a vertical bar, so the two answer one question two ways, and the dock can squeeze a vertical menu bar below the height of its lead plus its button.",
+   "fix": [
+    "packages/ui/src/components/Bar/useMenuLeast.ts",
+    "packages/ui/src/components/Bar/BarMenu.tsx"
+   ],
+   "size": "function",
+   "cause": "axis hard-wired to horizontal",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    19
+   ],
+   "sources": {
+    "claude": [
+     2,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A disabled BarMenu still opens its menu on click",
+   "where": "packages/ui/src/components/Bar/BarMenu.tsx:93 (BarMenu, trigger button onPointerDown/onClick)",
+   "severity": "medium",
+   "scenario": "a `PrefsBar`/`Bar` with `disabled` (or a `holdScope` that disables) holding a group drawn `as: 'menu'` → `useDisabled().disabled` is true, but `off` only gates the `defaultOpen` effect; the button carries no `disabled`/`aria-disabled`/`data-disabled`, and `onPointerDown={trigger.press}` / `onClick → trigger.click(e, resolve, side)` run unconditionally (useMenuTrigger has no disabled check), so the menu opens and its rows write through `onChange`. The doc says \"Disabled, it opens nothing\", and BarPopover (the sibling cell) does hold its trigger shut (`isOpen: false`, `isDisabled`). The button also draws undimmed, since `.popTrigger:is([data-disabled], [data-held='disabled'])` never matches.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarMenu.tsx"
+   ],
+   "size": "function",
+   "cause": "hold state read but not applied to the trigger",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    9,
+    10,
+    11,
+    12,
+    13,
+    15,
+    17
+   ],
+   "sources": {
+    "claude": [
+     5,
+     6,
+     9,
+     10,
+     11,
+     12,
+     13,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The Bar-on-an-arc lab treats any overlay on the page that has a placement as the bar's popover, so it can measure the wrong element",
+   "where": "packages/ui/src/components/Bar/lab/useBarMeasure.ts:52 (read)",
+   "severity": "low",
+   "scenario": "a field or More popover is open from the bar while another `[data-weasel-overlay][data-placement]` element is in the document (a tooltip or another popover that opened first). `document.querySelector` returns the first one in document order, so \"popover opened on\" reports that overlay's placement against the open trigger's outward side and can flag a correct placement as bad, or a wrong one as good. It should take the overlay that belongs to the expanded trigger (for example the one `aria-controls` names, or the one labelled by the trigger).",
+   "size": "line",
+   "cause": "global selector instead of the trigger's own overlay",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "When an overflowing bar changes orientation, its folded items keep their lengths measured on the old axis, so the fit count is wrong and can stay wrong",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:66 (useBarOverflow, measure)",
+   "severity": "medium",
+   "scenario": "a `overflow=\"menu\"` bar in a movable ToolbarDock is dragged from the top edge to a side edge, so `vertical` flips while some items sit in the More menu. `measure` remeasures only the items drawn on the line (`:scope > [data-bar-item]`); the folded ones keep the widths `sizes` recorded on the horizontal line, and `fitting`/`lineLength` now compare those widths against the column's height. A wide field (say 180px wide, 22px tall) counts as 180px down the column, so it and everything after it stay in the menu even with room to spare. It is never drawn on the line, so it is never remeasured, and the wrong count persists. `natural` (`--bar-natural`) is computed from the same stale lengths, so the bar also asks its host for the wrong length. Expected: lengths recorded along one axis are dropped when `vertical` changes.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarOverflow.ts"
+   ],
+   "size": "line",
+   "cause": "size cache not keyed by axis",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A duplicate child key logs its warning on every render instead of once",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:63 (lineItems, own)",
+   "severity": "low",
+   "scenario": "a Bar has two children with the same key, and its parent re-renders often (a status bar, or a bar re-rendered on every pointer move or value change). `lineItems` runs during render and calls `console.warn` every time, so the console fills with the same warning (doubled under StrictMode). Expected: warn once per key, or from an effect, as BarAlong does for its `framed`/`wrap` warning.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx",
+    "packages/ui/src/components/Bar/Bar.tsx"
+   ],
+   "size": "function",
+   "cause": "side effect during render",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A reorder's drop marker is drawn on the wrong side of an item turned upright along a curve",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:315 (:is(.cell, .unit)[data-bar-drop='before'|'after'])",
+   "severity": "medium",
+   "scenario": "a curved `Bar` (inside `Along`) with `onReorder`, on a run where some places are `turned` (e.g. a bottom arc, or the far end of a 45°–135° arc, where `placeOnRun` sets `--at-upright: 180deg`). Cmd-drag a unit so it would land before a turned sibling: `markDrop` sets `data-bar-drop=\"before\"` on it, and the rule draws `box-shadow: -2px 0 0` in the item's own frame. `uprightOnRun` rotates that frame a further half turn, so the marker shows on the sibling's run-forward side, the side \"after\" means. The rule's comment (\"each item is turned to the run, so its own inline sides are the run's\") holds only for unturned places; the half turn isn't exposed to CSS (no attribute), so nothing can mirror it. Expected: the marker on the side of the sibling the unit lands on.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.module.css",
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "barItems.tsx"
+   ],
+   "size": "function",
+   "cause": "physical box-shadow side ignores the upright half turn",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A BarPopover disabled while open reopens by itself when re-enabled",
+   "where": "packages/ui/src/components/Bar/BarPopover.tsx:37 (BarPopover)",
+   "severity": "low",
+   "scenario": "the popover is open (uncontrolled `DialogTrigger`, internal state `true`), and something turns its cell off: a change inside the popover that trips an `enableIf`, a remote state change, or a shortcut. `off` passes `isOpen: false`, so React Stately's `useControlledState` shows it closed but never writes its internal state, which stays `true`. When the cell turns back on, `isOpen` is dropped, the trigger goes back to uncontrolled, and it reads the stale `true`: the popover reopens with nobody pressing anything. Expected: it stays shut until pressed again.",
+   "fix": [
+    "isOpen/onOpenChange",
+    "packages/ui/src/components/Bar/BarPopover.tsx"
+   ],
+   "size": "function",
+   "cause": "switching between controlled and uncontrolled open state",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    13,
+    16,
+    19
+   ],
+   "sources": {
+    "claude": [
+     8,
+     9,
+     13,
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The reorder live region is absolutely positioned with no positioned ancestor in the bar, so it escapes the bar and can stretch or scroll the page",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:349 (.status)",
+   "severity": "low",
+   "scenario": "a straight bar with `onReorder` sits inside a scrolling pane. `.bar` has no `position`, so the `position: absolute` status span takes its containing block from the nearest positioned ancestor, often the root. It is laid out at its static position and is not clipped by the pane. When the pane is scrolled so the bar sits below the fold, the span adds to the root's scrollable overflow and the page scrolls. The repo rule on visually hidden absolute elements (the owning control takes `position: relative`) is not met.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.module.css"
+   ],
+   "size": "line",
+   "cause": "visually hidden absolute element with no positioned owner",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    16
+   ],
+   "sources": {
+    "claude": [
+     9,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A top-level child whose React key contains a dot gets only its last key segment as its unit key, so a reorder writes the wrong key and merges distinct children",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:141 (drawBarItem)",
+   "severity": "medium",
+   "scenario": "`<Bar onReorder={…}>{actions.map((a) => <ActionButton key={a.id} …/>)}</Bar>` with ids like `view.fit`, `view.actual`, `file.fit`. `lineItems` gives each `in: ''` and key `view.fit`. `drawBarItem` marks `data-bar-unit={barUnitKey('view.fit')}`, which is `fit`. In `containerUnits` (useBarReorder.ts), `view.fit` and `file.fit` collapse into one unit `fit` (found map keyed by unit key), and a drag or Alt+arrow moves both as one. `onReorder` receives `{'': ['fit', 'actual', …]}`, naming no key the bar drew, so the host can't apply the order. The last-segment rule is right for `Bar.Item` ids, which are documented as dotted paths within `in`. A plain child's or a `Bar.Group`'s React key is not a path, and dotted ids are this codebase's action-id convention.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ],
+   "size": "function",
+   "cause": "path-segment rule applied to non-path keys",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "claude": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "When a menu-overflow bar's root element is replaced, the overflow effect keeps measuring and observing the detached old element",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:59 (useBarOverflow effect deps)",
+   "severity": "low",
+   "scenario": "a `Bar overflow=\"menu\"` whose `framed` changes to or from `'status'` makes `BarLine` swap its root between `<div>` and `<footer>` (`Root = root.status ? 'footer' : 'div'`). The effect's deps (`on, signature, kept, vertical, keysRef, lead, first`) don't change, so `watchResize` stays on the old, detached element and its children. The new root's resizes never call `measure`: `kept`, `--bar-natural` and `least` freeze at their old values. The bar no longer folds cells into More or takes them back as its host resizes, until a key or `kept` happens to change. The effect should key on the element itself.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarOverflow.ts",
+    "packages/ui/src/components/Bar/BarLine.tsx"
+   ],
+   "size": "function",
+   "cause": "effect keyed on a ref object, not the element",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "claude": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Disabling a BarMenu while its menu is open leaves the menu open, where BarPopover closes its popover",
+   "where": "packages/ui/src/components/Bar/BarMenu.tsx:59 (BarMenu)",
+   "severity": "low",
+   "scenario": "the menu is open, then the bar's group goes disabled (an `enableIf` turns false, or `disabled` is set on the Bar). `BarPopover` forces `isOpen: false` when held disabled. `BarMenu` only stops new presses and clicks (`onPointerDown`/`onClick` guarded by `off`) and never closes `trigger`'s open menu. Its rows stay live and keep writing through `onChange` while the bar reads as disabled. The two bar cells answer \"what does disabling do to an open surface\" differently.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarMenu.tsx"
+   ],
+   "size": "line",
+   "cause": "disable guards input only, not open state",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "claude": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A key the overflow bar has never measured puts every item back on the line for a render, closing an open More menu",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:112 (fitting); packages/ui/src/components/Bar/barItems.tsx:100 (tidyDividers)",
+   "severity": "medium",
+   "scenario": "a `overflow=\"menu\"` bar has cells in its More popover and the reader has it open. A control there (or anywhere) changes the bar's children: a `showIf` reveals a leaf, or any child ahead of a group appears or leaves. The new leaf's key has never been measured, and every divider after the change is re-keyed `divider:${i}` by its index in the pending list, so those keys are new too. `fitting` returns `Infinity` while any key is unmeasured, so `kept` becomes all items, `rest` is empty, and `BarLine` unmounts the More cell and its `DialogTrigger`. The layout effect re-measures and folds the cells back before paint, but the popover's open state is gone: the menu the reader was using closes. It should keep the last fit (treat unmeasured keys as long, or keep `kept` as is) instead of drawing everything, and dividers should be keyed by their neighbors rather than their index.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarOverflow.ts",
+    "packages/ui/src/components/Bar/barItems.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "unmeasured key resets the fit to \"all\"; index-based divider keys",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "claude": [
+     19
+    ]
+   }
   }
  ],
- "lines": 2937
+ "lines": 2937,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "6723fa1862610cee250d3cfd15f89b54f33505b3"
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "6723fa1862610cee250d3cfd15f89b54f33505b3",
+   "to": "6723fa1862610cee250d3cfd15f89b54f33505b3"
+  }
+ ],
+ "reviewAt": "6723fa1862610cee250d3cfd15f89b54f33505b3"
 }
