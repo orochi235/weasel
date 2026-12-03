@@ -1,4 +1,5 @@
 import type { AudioEngine } from './createAudioEngine';
+import { checkFinite, checkGain } from './param';
 import { createPatternPlayer } from './patternPlayer';
 import { SCORE_BAR_STEPS, scoreBar, type ScoreBarOptions } from './scoreBar';
 import {
@@ -53,6 +54,8 @@ export interface Score {
  */
 export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
   const { mood: initial, onBar, ...barOpts } = opts;
+  if (barOpts.gain !== undefined) checkGain('score', barOpts.gain);
+  checkFinite('score tonic', barOpts.tonic);
   let target = initial;
 
   const stateAt = (bar: number, before: ScoreState | null): ScoreState => {
