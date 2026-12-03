@@ -1,0 +1,216 @@
+{
+ "run": 171,
+ "area": "audio_3",
+ "commit": "f166bb0bbbf1238bbc52cfa2e86e26e227f72c73",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T16:50:28.701Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f166bb0bbbf1238bbc52cfa2e86e26e227f72c73",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/score.ts",
+      "packages/audio/src/scoreBar.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/score.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/score.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/streamStarter.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/streamStarter.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/streamStarter.ts",
+      "packages/audio/src/voices.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/synthVoice.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/synthVoice.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/synthVoice.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/spatialize.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": true,
+     "files": [
+      "packages/audio/src/spatialize.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/scoreMood.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/soundCache.ts",
+      "packages/audio/src/createAudioEngine.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/tickTimer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 157fd6a502 (guided)",
+     "sha": "157fd6a502"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 6d19826661 (guided)",
+     "sha": "6d19826661"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a5d58a3e78 (guided)",
+     "sha": "a5d58a3e78"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 49027f646b (guided)",
+     "sha": "49027f646b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e5ecdf7294 (guided)",
+     "sha": "e5ecdf7294"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 721aaf33d1 (guided)",
+     "sha": "721aaf33d1"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f87b4ed5ae (guided)",
+     "sha": "f87b4ed5ae"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 4467e4285c (guided)",
+     "sha": "4467e4285c"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 04f2af292d (guided)",
+     "sha": "04f2af292d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1e7ee6413e (guided)",
+     "sha": "1e7ee6413e"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 671ad0068a (guided)",
+     "sha": "671ad0068a"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour171-audio_3-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 21.348183333333335,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-03T17:11:54.186Z"
+}
