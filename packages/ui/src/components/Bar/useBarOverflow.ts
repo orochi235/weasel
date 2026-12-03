@@ -19,7 +19,7 @@ const SLACK = 0.5;
  * How many of a bar's items, from the first, fit along its line beside the
  * button that opens the rest: all of them where the line holds every one.
  * Measured before the first paint, and again when the bar or an item on it
- * changes size. An item off the line keeps the size it last had on it, until it leaves the bar.
+ * changes size. An item off the line keeps the size it last had on it, until it leaves the bar or the bar turns.
  *
  * `natural` is the length the bar takes with every item on its line, frame
  * included: what it asks its host for, so that a host sized to its content
@@ -31,6 +31,9 @@ const SLACK = 0.5;
  * several bars into one line leaves each this much. Undefined until the first
  * item has been measured.
  *
+ * `holdMore` says the bar keeps its More button while it draws every item to measure one it has never seen, so a
+ * menu open from it stays open.
+ *
  * `lead` says whether the bar draws a lead, so that one appearing or leaving measures the line again. `first`
  * is the key of the first item that is a cell, which stands in for the button until it is drawn: a spacer has no
  * length of its own to keep.
@@ -41,24 +44,43 @@ export function useBarOverflow(
   vertical: boolean,
   lead = false,
   first: string | undefined = keys[0],
-): { bar: RefObject<HTMLDivElement | null>; kept: number; natural: number | undefined; least: number | undefined } {
+): { bar: RefObject<HTMLDivElement | null>; kept: number; holdMore: boolean; natural: number | undefined; least: number | undefined } {
   const bar = useRef<HTMLDivElement | null>(null);
   const sizes = useRef(new Map<string, number>());
   const more = useRef(0);
+  const axis = useRef(vertical);
   const [kept, setKept] = useState(Number.POSITIVE_INFINITY);
+  const [holdMore, setHoldMore] = useState(false);
   const [natural, setNatural] = useState<number | undefined>(undefined);
   const [least, setLeast] = useState<number | undefined>(undefined);
   const signature = compositeKey(keys);
   const keysRef = useLatest(keys);
+  // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- no dep says the element changed; the setter keeps an unchanged one.
+  useLayoutEffect(() => {
+    if (bar.current !== el) setEl(bar.current);
+  });
 
   useLayoutEffect(() => {
-    const el = bar.current;
+    // A length measured across the line is no length along it.
+    if (axis.current !== vertical) {
+      axis.current = vertical;
+      sizes.current.clear();
+      more.current = 0;
+    }
     if (!on || el === null) return;
+    // Screen lengths over the bar's untransformed one, so a scaled ancestor leaves items in the frame its room is in.
+    let scale = 1;
     const along = (node: Element): number => {
       const box = node.getBoundingClientRect();
-      return vertical ? box.height : box.width;
+      return (vertical ? box.height : box.width) / scale;
     };
     const measure = (): void => {
+      const own = el.getBoundingClientRect();
+      const layout = vertical ? el.offsetHeight : el.offsetWidth;
+      const shown = vertical ? own.height : own.width;
+      scale = layout > 0 && shown > 0 ? shown / layout : 1;
       const held = new Set(keysRef.current);
       for (const key of sizes.current.keys()) if (!held.has(key)) sizes.current.delete(key);
       for (const child of el.querySelectorAll(`:scope > [${BAR_ITEM}]`)) sizes.current.set(child.getAttribute(BAR_ITEM)!, child.hasAttribute(BAR_SPACER) ? 0 : along(child));
@@ -68,7 +90,9 @@ export function useBarOverflow(
       const lead = el.querySelector(`:scope > [${BAR_LEAD}]`);
       if (lead !== null) room.size -= along(lead) + room.gap;
       const all = keysRef.current;
-      setKept(fitting(all, sizes.current, more.current, room));
+      const fit = fitting(all, sizes.current, more.current, room);
+      setHoldMore(fit === Number.POSITIVE_INFINITY && kept < all.length && all.some((key) => !sizes.current.has(key)));
+      setKept(fit);
       const line = lineLength(all, sizes.current, room.gap);
       const lead0 = lead === null ? 0 : along(lead) + (all.length > 0 ? room.gap : 0);
       const frame = frameOf(el, vertical);
@@ -80,9 +104,9 @@ export function useBarOverflow(
     };
     measure();
     return watchResize([el, ...el.children], measure);
-  }, [on, signature, kept, vertical, keysRef, lead, first]);
+  }, [on, el, signature, kept, vertical, keysRef, lead, first]);
 
-  return { bar, kept: on ? Math.min(kept, keys.length) : keys.length, natural: on ? natural : undefined, least: on ? least : undefined };
+  return { bar, kept: on ? Math.min(kept, keys.length) : keys.length, holdMore: on && holdMore, natural: on ? natural : undefined, least: on ? least : undefined };
 }
 
 /** The length of `keys` laid end to end `gap` apart, or undefined while one has never been measured. */

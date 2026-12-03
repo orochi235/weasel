@@ -50,9 +50,9 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const registry = useActionsRegistry();
   const resolveMenu = useBarMenuResolver();
   const trigger = useMenuTrigger();
-  const { side } = useRun();
+  const { side, orientation } = useRun();
   const handle = useBarLead(null);
-  const lead = useMenuLeast(trigger.button);
+  const lead = useMenuLeast(trigger.button, orientation === 'vertical');
 
   const off = useDisabled().disabled;
   // Read-only rows still show their values, which leaving `onChange` out would drop from the menu.
@@ -63,6 +63,12 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
 
   const resolve = () => resolveMenu(schema, { values, ...(write ? { onChange: write } : {}), ...(over ? { over } : {}) });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
+
+  // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
+  const { open, close } = trigger;
+  useEffect(() => {
+    if (off && open) close();
+  }, [off, open, close]);
 
   // An action registered after this mounts can be what makes the menu non-empty, so a shut default retries on each change.
   useEffect(() => {

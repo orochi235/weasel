@@ -56,8 +56,9 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
   // Each move renders, so a refocus a host's refusal leaves unanswered is dropped then, not on some later render.
   const [, setMoves] = useState(0);
   const refocus = useRef<{ container: string; key: string } | null>(null);
-  // Units stop being marked when `onReorder` goes, so the controls named last time are cleared by reference.
-  const named = useRef(new Set<HTMLElement>());
+  // Units stop being marked when `onReorder` goes, so the controls named last time are cleared by reference, each back
+  // to the shortcuts it named itself.
+  const named = useRef(new Map<HTMLElement, string | null>());
   const enabled = onReorder !== undefined;
 
   // The moved control may have been re-created under its new place, so it is found again by its marks.
@@ -71,16 +72,21 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
       if (found && !found.contains(document.activeElement)) focusableOf(found).focus();
     }
     const keys = enabled ? (vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight') : null;
-    const now = new Set<HTMLElement>();
+    const now = new Map<HTMLElement, string | null>();
     if (keys !== null) {
       for (const unit of el.querySelectorAll<HTMLElement>(`[${BAR_UNIT}]`)) {
         const control = focusableOf(unit);
         if (isEditableTarget(control)) continue;
-        control.setAttribute('aria-keyshortcuts', keys);
-        now.add(control);
+        const own = named.current.has(control) ? named.current.get(control)! : control.getAttribute('aria-keyshortcuts');
+        control.setAttribute('aria-keyshortcuts', own ? `${own} ${keys}` : keys);
+        now.set(control, own);
       }
     }
-    for (const control of named.current) if (!now.has(control)) control.removeAttribute('aria-keyshortcuts');
+    for (const [control, own] of named.current) {
+      if (now.has(control)) continue;
+      if (own === null) control.removeAttribute('aria-keyshortcuts');
+      else control.setAttribute('aria-keyshortcuts', own);
+    }
     named.current = now;
   });
 

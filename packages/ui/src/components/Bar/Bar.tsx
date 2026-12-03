@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
 import type { PrefBarLead, PrefBarOverflow, PrefOrder } from '@weasel-js/prefs';
 import { BarAlong } from './BarAlong';
@@ -95,8 +95,12 @@ export function Bar(own: BarProps) {
   // Off or disabled, the bar's lead dims as a heading's name does; disabled, every cell is disabled too.
   const props = { ...own, off: useDisabled(own).disabled || own.off === true };
   const sm = useControlSize(props.size) === 'sm';
-  const read = lineItems(props.children, props.onReorder !== undefined);
+  const { items: read, repeated } = lineItems(props.children, props.onReorder !== undefined);
   const items = props.divided ? dividedItems(read) : read;
+  const twice = repeated.map((key) => `"${key}"`).join(', ');
+  useEffect(() => {
+    if (twice) console.warn(`weasel: more than one of a Bar's children has the key ${twice}, so each later one is keyed by its place and is not a unit a reorder moves. Give each child of a bar a key of its own.`);
+  }, [twice]);
   const bar = run.shape !== undefined && run.shape.kind !== 'line'
     ? <BarAlong {...props} items={items} sm={sm} shape={run.shape} align={run.align ?? 'center'} />
     : <BarLine {...props} items={items} sm={sm} orientation={props.orientation ?? run.orientation} />;

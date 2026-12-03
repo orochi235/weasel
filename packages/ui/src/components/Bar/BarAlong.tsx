@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
 import type { TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -52,8 +52,17 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const room = { size: run.length + RUN_SLACK - (leadLength ? leadLength + gap : 0), gap };
   const kept = menu ? Math.min(items.length, fitting(items.map((item) => item.key), lengths, lengths.get(BAR_MORE) ?? 0, room)) : items.length;
   const { line, rest } = splitBarItems(items, kept);
+  // Measuring an item it has never seen draws every item; a bar that had folded some keeps its More button meanwhile,
+  // so a menu open from it stays open.
+  const unknown = menu && items.some((item) => !lengths.has(item.key));
+  const [folded, setFolded] = useState(false);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows what the last measured layout folded
+    if (!unknown) setFolded(rest.length > 0);
+  }, [unknown, rest.length]);
+  const more = rest.length > 0 || (unknown && folded);
 
-  const order = [...(leading != null ? [BAR_LEAD] : []), ...line.map((item) => item.key), ...(rest.length > 0 ? [BAR_MORE] : [])];
+  const order = [...(leading != null ? [BAR_LEAD] : []), ...line.map((item) => item.key), ...(more ? [BAR_MORE] : [])];
   const along = useRunRow({ root: rootRef, keyOf: barKeyOf, run, lengths: order.map((key) => lengths.get(key) ?? 0), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined });
   const place = (i: number) => {
     const spot = along.place(i);
@@ -83,7 +92,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     <>
       {leading != null && <span className={`${b.lead} ${s.item}`} {...leading.attrs} style={place(0).style} data-clipped={place(0).clipped}>{leading.content}</span>}
       {line.map((item, i) => drawBarItem(item, false, place(first + i)))}
-      {rest.length > 0 && (
+      {more && (
         <span className={`${b.cell} ${s.item}`} {...{ [BAR_MORE]: '' }} style={place(order.length - 1).style}>
           <BarOverflow label={overflowLabel} side={place(order.length - 1).side}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
         </span>

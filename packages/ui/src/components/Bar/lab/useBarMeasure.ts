@@ -28,6 +28,14 @@ const EMPTY: BarReading = { scrolls: false, offset: 0, placed: [], popover: null
 const nameOf = (el: Element): string =>
   el.querySelector('[aria-label]')?.getAttribute('aria-label') ?? el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
 
+/** The placed overlay `trigger` opened: the one labelled by it, or holding what it controls. */
+function overlayOf(trigger: HTMLElement): HTMLElement | null {
+  const placed = '[data-weasel-overlay][data-placement]';
+  const labelled = trigger.id ? document.querySelector<HTMLElement>(`${placed}[aria-labelledby~="${CSS.escape(trigger.id)}"]`) : null;
+  const controls = trigger.getAttribute('aria-controls');
+  return labelled ?? (controls ? document.getElementById(controls)?.closest<HTMLElement>(placed) ?? null : null);
+}
+
 function read(root: HTMLElement, shape: TrackShape, reading: (p: Point) => number): BarReading {
   const bar = root.querySelector<HTMLElement>('[role="toolbar"]');
   if (!bar) return EMPTY;
@@ -46,7 +54,7 @@ function read(root: HTMLElement, shape: TrackShape, reading: (p: Point) => numbe
   const scrolls = bar.hasAttribute('data-scrolls');
   const offset = scrolls ? offsetOf(els, placed, cssPx(getComputedStyle(bar).columnGap)) : 0;
   const open = bar.querySelector<HTMLElement>('[aria-expanded="true"]');
-  const pop = document.querySelector<HTMLElement>('[data-weasel-overlay][data-placement]');
+  const pop = open ? overlayOf(open) : null;
   const popover = open && pop ? { trigger: nameOf(open.closest('[data-bar-item], [data-bar-more]') ?? open), placement: pop.getAttribute('data-placement')!, side: sideAt(local(open)) } : null;
   return { scrolls, offset, placed, popover };
 }

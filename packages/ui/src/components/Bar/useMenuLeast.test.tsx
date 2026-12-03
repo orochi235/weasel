@@ -26,9 +26,9 @@ afterEach(() => {
   globalThis.ResizeObserver = realRO;
 });
 
-function Menu({ withLead }: { withLead: boolean }) {
+function Menu({ withLead, vertical = false }: { withLead: boolean; vertical?: boolean }) {
   const button = useRef<HTMLButtonElement | null>(null);
-  const lead = useMenuLeast(button);
+  const lead = useMenuLeast(button, vertical);
   return (
     <div>
       {withLead && <span ref={lead} data-testid="lead" />}
@@ -66,5 +66,26 @@ describe('useMenuLeast in a right-to-left row', () => {
       Element.prototype.getBoundingClientRect = rect;
     }
     expect(reported.at(-1)).toBe(80);
+  });
+});
+
+describe('useMenuLeast down a column', () => {
+  it('spans the lead above the button and the button, by height', () => {
+    const rect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      const [top, bottom] = this.tagName === 'BUTTON' ? [30, 58] : [0, 24];
+      return { left: 0, right: 40, top, bottom, width: 40, height: bottom - top, x: 0, y: top, toJSON: () => {} } as DOMRect;
+    };
+    const reported: (number | undefined)[] = [];
+    try {
+      render(
+        <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, onLeast: (n) => { reported.push(n); } }}>
+          <Menu withLead vertical />
+        </DockBarContext.Provider>,
+      );
+    } finally {
+      Element.prototype.getBoundingClientRect = rect;
+    }
+    expect(reported.at(-1)).toBe(58);
   });
 });

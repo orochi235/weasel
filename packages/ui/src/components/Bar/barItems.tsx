@@ -20,6 +20,8 @@ export interface LineItem {
   content?: ReactNode;
   /** The container a reorder moves the item within, `''` at the top level. Set only where the bar marks its units. */
   in?: string;
+  /** The item's key within `in`: a `Bar.Item` id's last segment, any other child's key whole. Set with `in`. */
+  unit?: string;
   attrs?: Record<string, string | undefined>;
 }
 
@@ -47,22 +49,24 @@ function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = []): Sl
  * A bar's children as the items of its line. A `Bar.Group` is one unit with a divider on each side, and an `end` one
  * has a spacer ahead of it; a `Bar.Item` carries its own key, container, and attributes. `mark` gives every keyed
  * unit a container, so a reorder can move it. A keyless child is keyed by its slot, so a conditional child ahead of it
- * leaves it mounted; a key an earlier child already holds falls back to the slot, with a warning.
+ * leaves it mounted; a key an earlier child already holds falls back to the slot, and is listed in `repeated`.
  */
-export function lineItems(children: ReactNode, mark: boolean): LineItem[] {
+export function lineItems(children: ReactNode, mark: boolean): { items: LineItem[]; repeated: string[] } {
   const items: Pending[] = [];
   const taken = new Set<string>();
+  const repeated: string[] = [];
   const own = (key: string | null, path: string): string => {
     if (key === null) return path;
     if (!taken.has(key)) {
       taken.add(key);
       return key;
     }
-    console.warn(`weasel: two of a Bar's children share the key "${key}", so the later one is keyed by its place and is not a unit a reorder moves. Give each child of a bar a key of its own.`);
+    repeated.push(key);
     return path;
   };
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
-  const unit = (key: string, wanted: string | null, container: string | undefined) => (mark && container !== undefined && key === wanted ? { in: container } : {});
+  const unit = (key: string, wanted: string | null, container: string | undefined, path = false) =>
+    (mark && container !== undefined && key === wanted ? { in: container, unit: path ? barUnitKey(key) : key } : {});
   flatChildren(children).forEach(({ child, path }) => {
     if (!isValidElement(child)) {
       items.push({ key: path, content: child });
@@ -73,7 +77,7 @@ export function lineItems(children: ReactNode, mark: boolean): LineItem[] {
     } else if (child.type === BarItem) {
       const p = child.props as { id: string; in?: string; rule?: boolean; attrs?: Record<string, string | undefined>; children?: ReactNode };
       const key = own(p.id, path);
-      items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in) });
+      items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in, true) });
     } else if (child.type === BarGroup) {
       const key = own(child.key, path);
       if ((child.props as { end?: boolean }).end) items.push({ key: `${key}:end`, spacer: true });
@@ -83,16 +87,17 @@ export function lineItems(children: ReactNode, mark: boolean): LineItem[] {
       items.push({ key, content: child, ...unit(key, child.key, '') });
     }
   });
-  return tidyDividers(items);
+  return { items: tidyDividers(items), repeated };
 }
 
-/** `items` keyed, with no divider opening or closing the line, next to a spacer, or next to another. */
+/** `items` keyed, with no divider opening or closing the line, next to a spacer, or next to another. A divider is keyed by
+ *  its neighbors, so a child joining elsewhere leaves its key, and its measured length, as they were. */
 function tidyDividers(items: readonly Pending[]): LineItem[] {
   const gap = (item: { divider?: boolean; spacer?: boolean } | undefined): boolean => item === undefined || item.divider === true || item.spacer === true;
   const shown: LineItem[] = [];
   items.forEach((item, i) => {
     if (item.divider && (gap(shown.at(-1)) || gap(items[i + 1]))) return;
-    shown.push({ ...item, key: item.divider ? `divider:${i}` : item.key! });
+    shown.push({ ...item, key: item.divider ? `divider:${shown.at(-1)!.key}:${items[i + 1]!.key!}` : item.key! });
   });
   while (shown.at(-1)?.divider) shown.pop();
   return shown;
@@ -139,7 +144,7 @@ export function drawBarItem(item: LineItem, across: boolean, place?: BarItemPlac
   }
   if (item.spacer) return <span key={item.key} {...{ [BAR_ITEM]: item.key, [BAR_SPACER]: '' }} className={own(s.spacer)} aria-hidden="true" style={place?.style} />;
   return (
-    <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: barUnitKey(item.key) } : {})} style={place?.style} data-clipped={place?.clipped}>
+    <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: item.unit } : {})} style={place?.style} data-clipped={place?.clipped}>
       {item.rule ? (
         <span className={s.rule} role="separator" aria-orientation={orient} />
       ) : place?.side ? (

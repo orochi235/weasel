@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { lineItems } from './barItems';
+import { cleanup, render } from '@testing-library/react';
+import { lineItems as readLineItems } from './barItems';
 import { BarGroup, BarItem } from './barParts';
+import { Bar } from './Bar';
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
 });
+
+const lineItems = (children: React.ReactNode, mark: boolean) => readLineItems(children, mark).items;
 
 const keys = (children: React.ReactNode, mark = false) => lineItems(children, mark).map((item) => item.key);
 
@@ -23,12 +28,20 @@ describe('lineItems', () => {
     expect(new Set(k).size).toBe(k.length);
   });
 
-  it('keeps a key one child holds, and gives a second child holding it a key of its own, with a warning', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const items = lineItems([[<b key="x" />], [<i key="x" />]], true);
+  it('keeps a key one child holds, and gives a second child holding it a key of its own, naming it repeated', () => {
+    const { items, repeated } = readLineItems([[<b key="x" />], [<i key="x" />]], true);
     expect(items[0]!.key).toBe('x');
     expect(items[1]!.key).not.toBe('x');
     expect(items[1]!.in).toBeUndefined();
+    expect(repeated).toEqual(['x']);
+  });
+
+  it('warns of a repeated key once, not on every render of the bar', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bar = (n: number) => <Bar>{[[<b key="x">{n}</b>], [<i key="x" />]]}</Bar>;
+    const { rerender } = render(bar(0));
+    rerender(bar(1));
+    rerender(bar(2));
     expect(warn).toHaveBeenCalledOnce();
   });
 
@@ -46,5 +59,23 @@ describe('lineItems', () => {
   it('marks a keyed group as a unit of the top level', () => {
     const items = lineItems([<BarGroup key="history"><b /></BarGroup>, <i key="save" />], true);
     expect(items.filter((item) => !item.divider).map((item) => [item.key, item.in])).toEqual([['history', ''], ['save', '']]);
+  });
+
+  it("keeps a plain child's dotted key whole as its unit key, and a Bar.Item's id to its last segment", () => {
+    const { container } = render(
+      <Bar onReorder={() => {}}>
+        <button key="view.fit">a</button>
+        <button key="file.fit">b</button>
+        <BarItem id="tools.zoom" in="tools"><i /></BarItem>
+      </Bar>,
+    );
+    const units = Array.from(container.querySelectorAll('[data-bar-unit]'), (el) => el.getAttribute('data-bar-unit'));
+    expect(units).toEqual(['view.fit', 'file.fit', 'zoom']);
+  });
+
+  it('keys a divider by its neighbors, so a child joining ahead of it leaves its key as it was', () => {
+    const line = [<i key="x" />, <BarGroup key="g"><b /></BarGroup>, <u key="y" />];
+    const dividers = (children: React.ReactNode[]) => keys(children).filter((key) => key.startsWith('divider'));
+    expect(dividers([<s key="new" />, ...line])).toEqual(dividers(line));
   });
 });

@@ -98,6 +98,14 @@ describe('BarMenu', () => {
     expect(trigger.hasAttribute('data-disabled')).toBe(true);
   });
 
+  it('closes its open menu when its bar turns disabled', async () => {
+    const bar = (off: boolean) => <ActionsProvider><Command /><Disabled when={off}><BarMenu label="File" schema={FILE} values={() => undefined} defaultOpen /></Disabled></ActionsProvider>;
+    const { rerender } = await renderSettled(bar(false));
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toBeDefined();
+    act(() => { rerender(bar(true)); });
+    expect(screen.queryByRole('menuitem', { name: 'Open' })).toBeNull();
+  });
+
   it('opens in a read-only bar onto rows that change nothing', async () => {
     const VIEW: PrefGroup = {
       name: 'View', description: '', as: 'menu',

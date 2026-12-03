@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button as RACButton, DialogTrigger } from 'react-aria-components';
 import { Popover, PopoverDialog } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
@@ -34,8 +34,11 @@ export function BarPopover(props: BarPopoverProps) {
   const hold = useRacHold(props);
   const off = hold.access.state === 'disabled';
   const { side } = useRun();
+  // Held open state, so a popover shut by its cell turning off stays shut when the cell turns back on.
+  const [open, setOpen] = useState(false);
+  if (off && open) setOpen(false);
   return hold.wrap(
-    <DialogTrigger {...(off ? { isOpen: false } : {})}>
+    <DialogTrigger isOpen={open && !off} onOpenChange={setOpen}>
       {anchor}
       <RACButton
         isDisabled={hold.rac.isDisabled}
