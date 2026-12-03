@@ -28,7 +28,9 @@ export interface RootQuery<T> {
  * `read`'s answer about `rootId`, asked again whenever a `changed` notice for
  * that root names one of `areas`, `refresh` is called, or a dependency in `deps`
  * changes. One read is out at a time: asking while one is out reads once more
- * after it answers, so a read slower than its asking is still shown.
+ * after it answers, so a read slower than its asking is still shown. A change
+ * of `rootId`, `areas` or `deps` clears the last answer and error until the
+ * new read answers.
  */
 export function useRootQuery<T>(
   client: DevtoolsClient,
@@ -45,6 +47,8 @@ export function useRootQuery<T>(
 
   useEffect(() => {
     let live = true;
+    setData(undefined);
+    setError(null);
     const ask = coalesced(() => (!live ? Promise.resolve() : readRef.current().then(
       (result) => { if (live) { setData(result); setError(null); } },
       (err: Error) => { if (live) setError(err.message); },
