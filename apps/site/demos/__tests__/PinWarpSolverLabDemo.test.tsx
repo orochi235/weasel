@@ -31,9 +31,14 @@ afterEach(() => {
 const text = (id: string) => screen.getByTestId(id).textContent;
 const frame = () => act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
 
-/** Paint until the panel shows `id` passing `ok`, or give up after a second's frames. */
+/** Paint until the panel shows `id` passing `ok`, or give up after a second's frames. A loaded machine can
+ *  reach the first call before the panel has mounted, so an absent readout is waited on like a wrong one. */
 async function until(id: string, ok: (v: string | null) => boolean) {
-  for (let i = 0; i < 60 && !ok(text(id)); i++) await frame();
+  for (let i = 0; i < 60; i++) {
+    const el = screen.queryByTestId(id);
+    if (el && ok(el.textContent)) break;
+    await frame();
+  }
   return text(id);
 }
 
