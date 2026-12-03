@@ -62,10 +62,15 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
 
   const onBandFocus = (index: number) => (): void => { if (index !== selectedIndex) onSelectionChange?.(index); };
 
+  const lockAt = (index: number): void => {
+    const next = toggleLock(committed, index);
+    if (next !== committed) onChange(next);
+  };
+
   const onBandContextMenu = (index: number) => (e: ReactMouseEvent<HTMLButtonElement>): void => {
     if (!inputs.canLock) return;
     e.preventDefault();
-    onChange(toggleLock(committed, index));
+    lockAt(index);
   };
 
   const mergeSelected = (e: ReactKeyboardEvent<HTMLDivElement>, selected: number): void => {
@@ -89,7 +94,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     if (key === 'l') {
       if (!inputs.canLock) return;
       e.preventDefault();
-      onChange(toggleLock(committed, selectedIndex));
+      lockAt(selectedIndex);
       return;
     }
     if (key === 's') {

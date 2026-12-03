@@ -21,3 +21,14 @@ describe('a selection past the last band', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('l with a selection past the last band', () => {
+  it('sends no onChange, since it locks nothing', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={5} onChange={onChange} onRangeChange={vi.fn()} />,
+    );
+    fireEvent.keyDown(container.querySelector('[role="group"]')!, { key: 'l' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
