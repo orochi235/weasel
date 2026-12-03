@@ -11,6 +11,7 @@
  */
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { alpo } from '@msb235/alpo/vite';
 import { resolve } from 'node:path';
 import { stableScopedName } from '../../scripts/vite-css-modules.ts';
 import { componentEntries } from '../../scripts/vite-component-entries.ts';
@@ -28,7 +29,7 @@ const entries: Record<string, string> = {
 };
 
 export default defineConfig({
-  plugins: [react(), weaselIcons.vite({ mode: 'library' })],
+  plugins: [alpo(), react(), weaselIcons.vite({ mode: 'library' })],
   css: { modules: { generateScopedName: stableScopedName } },
   build: {
     lib: {

@@ -1,5 +1,5 @@
 /**
- * The root tsconfig's `paths` and core's, from the same `exports` maps the
+ * The root's `paths` (in `tsconfig.base.json`) and core's, from the same `exports` maps the
  * dev aliases come from, so `tsc` resolves a specifier exactly where vite
  * does and refuses the ones vite refuses.
  */
@@ -59,9 +59,12 @@ export function withPaths(source, paths) {
   return source.slice(0, start) + OPEN + NOTE + lines.join(',\n') + source.slice(end);
 }
 
-/** Rewrite the `paths` of the root tsconfig and of core's. Returns the files that changed, relative to `repoRoot`. */
+/**
+ * Rewrite the root's `paths`, which live in `tsconfig.base.json` so alpo's config can follow them in
+ * `tsconfig.json`'s `extends`, and core's. Returns the files that changed, relative to `repoRoot`.
+ */
 export function writeTsconfigPaths(repoRoot) {
-  const files = { 'tsconfig.json': tsconfigPaths(repoRoot), 'packages/core/tsconfig.json': coreTsconfigPaths(repoRoot) };
+  const files = { 'tsconfig.base.json': tsconfigPaths(repoRoot), 'packages/core/tsconfig.json': coreTsconfigPaths(repoRoot) };
   const changed = [];
   for (const [file, paths] of Object.entries(files)) {
     const before = readFileSync(join(repoRoot, file), 'utf8');

@@ -1,5 +1,9 @@
+import type { Codec } from './codec';
 import type { ActiveAnimation } from './context';
-import { createWakes } from './wakes';
+import { createTimers } from './timers';
+
+/** The codec's clocks, which an animation with voices reads its own from. */
+export type VoiceTime = Pick<Codec, 'clockOf' | 'seat'>;
 
 /** Which animations a frame ticks, and each one's own clock. */
 export interface Schedule {
@@ -17,7 +21,7 @@ export interface Schedule {
   turn(all: Iterable<ActiveAnimation>, flip: () => void): void;
   /** Leaves `a` unticked until its clock has run `ms` more, whether it was waiting already or
    *  ticked every frame. Nothing for an `a` that has left. */
-  defer(a: ActiveAnimation | undefined, ms: number): void;
+  sleep(a: ActiveAnimation | undefined, ms: number): void;
   /** The animations to tick this frame, in the order they registered: those ticked every
    *  frame, and those whose clock has just reached their `due`. */
   ticks(): ActiveAnimation[];
@@ -63,23 +67,68 @@ function createEvery() {
   };
 }
 
+/** Each animation's own clock and rate: read from its voices where the codec keeps its clock,
+ *  else kept here as where it stood (`base`) when the animator's clock read `anchor`. */
+function clocksFor(elapsed: () => number, direction: () => number, voices: VoiceTime | undefined) {
+  const rateOf = (a: ActiveAnimation): number => (a.paused ? 0 : a.timeScale * direction());
+  const clockOf = (a: ActiveAnimation): number => {
+    if (!a.voiced) return a.base + (elapsed() - a.anchor) * rateOf(a);
+    const at = voices!.clockOf(a.id) ?? a.startAt ?? 0;
+    // Rounding may leave its voices a hair short of the time it was woken for.
+    return rateOf(a) > 0 ? Math.max(at, a.floor) : at;
+  };
+  return {
+    rateOf,
+    clockOf,
+    /** Leaves `a`'s clock where it stands as its rate changes: its voices' does so itself. */
+    rebase(a: ActiveAnimation): void {
+      if (a.voiced) {
+        a.floor = -Infinity;
+        return;
+      }
+      a.base = clockOf(a);
+      a.anchor = elapsed();
+    },
+    /** Starts `a`'s clock at its `startAt`. */
+    start(a: ActiveAnimation): void {
+      // Read ahead of `awake` counting it: while the animator sleeps, a read is what charges
+      // the clock the time since the last frame, which a voice cued now must not run through.
+      const now = elapsed();
+      a.voiced = voices?.clockOf(a.id) !== undefined;
+      a.floor = -Infinity;
+      if (a.voiced) voices!.seat(a.id, a.startAt ?? 0);
+      else {
+        a.base = a.startAt ?? 0;
+        a.anchor = now;
+      }
+    },
+    /** `a` was woken for its `due`; rounding may leave its clock a hair short of it. */
+    rouse(a: ActiveAnimation): void {
+      if (a.voiced) a.floor = a.due!;
+      else {
+        a.base = Math.max(clockOf(a), a.due!);
+        a.anchor = elapsed();
+      }
+    },
+  };
+}
+
 /** `elapsed` answers the animator's clock, which only goes forward: its time scale and pauses
- *  are already in it. `direction` is -1 while the animator plays backward. */
-export function createSchedule(elapsed: () => number, direction: () => number = () => 1): Schedule {
+ *  are already in it. `direction` is -1 while the animator plays backward. An animation whose
+ *  clock `voices` keeps reads it there, and its voices' rate is its pace; one with none keeps its
+ *  clock here, against `elapsed`. */
+export function createSchedule(
+  elapsed: () => number, direction: () => number = () => 1, voices?: VoiceTime,
+): Schedule {
   const { every, join, inOrder } = createEvery();
-  /** Waiting for the animator's clock to reach the time their own reaches `due`. */
-  const wakes = createWakes<ActiveAnimation>();
+  /** Each waiting on a blits timer, on the animator's clock, whose mark is its `due`. */
+  const timers = createTimers<ActiveAnimation>(elapsed);
   let seq = 0;
   let awake = 0;
-  /** With a `due` and not yet woken, whether or not a rate above 0 has it in `wakes`. */
+  /** With a `due` and not yet woken, whether or not a rate above 0 has its timer armed. */
   let waiting = 0;
 
-  const rateOf = (a: ActiveAnimation): number => (a.paused ? 0 : a.timeScale * direction());
-  const clockOf = (a: ActiveAnimation): number => a.base + (elapsed() - a.anchor) * rateOf(a);
-  const rebase = (a: ActiveAnimation): void => {
-    a.base = clockOf(a);
-    a.anchor = elapsed();
-  };
+  const { rateOf, clockOf, rebase, start, rouse } = clocksFor(elapsed, direction, voices);
 
   /** Has `a` wait for its `due`. One playing backward is ticked every frame instead: it ends
    *  where its clock gets back to 0, which no `due` ahead of it marks. */
@@ -87,7 +136,7 @@ export function createSchedule(elapsed: () => number, direction: () => number = 
     const rate = rateOf(a);
     if (rate < 0 && a.due! < Infinity) {
       if (every.has(a)) return;
-      wakes.remove(a);
+      timers.disarm(a);
       waiting -= 1;
       join(a);
       a.rewinding = true;
@@ -98,18 +147,17 @@ export function createSchedule(elapsed: () => number, direction: () => number = 
       every.delete(a);
       waiting += 1;
     }
-    if (rate > 0 && a.due! < Infinity) wakes.set(a, a.anchor + (a.due! - a.base) / rate);
-    else wakes.remove(a);
+    // At a rate of 0 or below a timer is due never.
+    if (rate > 0 && a.due! < Infinity) timers.arm(a, a.due! - clockOf(a), rate);
+    else timers.disarm(a);
   };
 
   return {
     clockOf,
     add(a) {
-      a.base = a.startAt ?? 0;
-      a.anchor = elapsed();
+      start(a);
       a.seq = seq++;
-      a.heapAt = -1;
-      a.wakeAt = Infinity;
+      a.timer = undefined;
       a.rewinding = false;
       if (!a.idle) awake += 1;
       if (a.due === undefined) {
@@ -121,9 +169,9 @@ export function createSchedule(elapsed: () => number, direction: () => number = 
     },
     remove(a) {
       if (!a.idle) awake -= 1;
+      timers.drop(a);
       if (every.delete(a)) return;
       waiting -= 1;
-      wakes.remove(a);
     },
     pace(a, paused, timeScale) {
       rebase(a);
@@ -138,7 +186,7 @@ export function createSchedule(elapsed: () => number, direction: () => number = 
       flip();
       for (const a of each) if (!every.has(a) || a.rewinding) wait(a);
     },
-    defer(a, ms) {
+    sleep(a, ms) {
       if (!a) return;
       a.due = clockOf(a) + ms;
       if (every.delete(a)) waiting += 1;
@@ -147,15 +195,13 @@ export function createSchedule(elapsed: () => number, direction: () => number = 
     },
     ticks() {
       const steady = inOrder();
-      const woke = wakes.due(elapsed());
+      const woke = timers.due();
       if (woke.length === 0) return steady;
       waiting -= woke.length;
       const out: ActiveAnimation[] = [];
       let i = 0;
       for (const a of woke) {
-        // Rounding may leave its clock a hair short of the time it was woken for.
-        a.base = Math.max(clockOf(a), a.due!);
-        a.anchor = elapsed();
+        rouse(a);
         join(a);
         while (i < steady.length && steady[i]!.seq < a.seq) out.push(steady[i++]!);
         out.push(a);
@@ -167,7 +213,7 @@ export function createSchedule(elapsed: () => number, direction: () => number = 
     get waiting() { return waiting; },
     clear() {
       every.clear();
-      wakes.clear();
+      timers.clear();
       awake = 0;
       waiting = 0;
     },

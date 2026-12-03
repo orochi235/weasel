@@ -1,0 +1,27 @@
+
+> weasel@0.4.0 perf:bench
+> node tests/perf/bench.mjs --out perf-out/arcs.json --raw perf-out/arcs-raw.json tests/perf/bench/animator-arcs.bench.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.1 [39m[90m/Users/mike/.config/onto/work/weasel-wt1[39m
+
+ [32m✓[39m [30m[45m bench (bench) [49m[39m tests/perf/bench/animator-arcs.bench.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 6381[2mms[22m[39m
+   [33m[2m✓[22m[39m a spring handed to the compositor, started and canceled[33m 1272[2mms[22m[39m
+     [1mname [22m  [1m       hz[22m  [1m   min[22m  [1m   max[22m  [1m  mean[22m  [1m   p75[22m  [1m   p99[22m  [1m  p995[22m  [1m  p999[22m  [1m   rme[22m  [1msamples[22m
+     start  [34m50,635.68[39m  [36m0.0168[39m  [36m1.9225[39m  [36m0.0217[39m  [36m0.0201[39m  [36m0.0308[39m  [36m0.2992[39m  [36m0.4401[39m  [2m±1.20%[22m  [2m  46051[22m
+   [33m[2m✓[22m[39m 100 springing four-axis targets, a frame read[33m 2554[2mms[22m[39m
+     [1mname        [22m  [1m        hz[22m  [1m   min[22m  [1m   max[22m  [1m  mean[22m  [1m   p75[22m  [1m   p99[22m  [1m  p995[22m  [1m  p999[22m  [1m   rme[22m  [1msamples[22m
+     one rotation  [34m104,337.52[39m  [36m0.0090[39m  [36m0.2995[39m  [36m0.0096[39m  [36m0.0099[39m  [36m0.0120[39m  [36m0.0127[39m  [36m0.0239[39m  [2m±0.12%[22m  [2m 103741[22m[1m[32m   fastest[39m[22m
+     plain axes    [34m101,071.68[39m  [36m0.0090[39m  [36m0.2933[39m  [36m0.0100[39m  [36m0.0101[39m  [36m0.0147[39m  [36m0.0171[39m  [36m0.0247[39m  [2m±0.15%[22m  [2m 100102[22m
+   [33m[2m✓[22m[39m 1000 springing four-axis targets, a frame read[33m 2554[2mms[22m[39m
+     [1mname        [22m  [1m       hz[22m  [1m   min[22m  [1m   max[22m  [1m  mean[22m  [1m   p75[22m  [1m   p99[22m  [1m  p995[22m  [1m  p999[22m  [1m   rme[22m  [1msamples[22m
+     plain axes    [34m12,894.52[39m  [36m0.0745[39m  [36m0.4910[39m  [36m0.0777[39m  [36m0.0795[39m  [36m0.0921[39m  [36m0.1019[39m  [36m0.1170[39m  [2m±0.12%[22m  [2m  12864[22m[1m[32m   fastest[39m[22m
+     one rotation  [34m10,716.60[39m  [36m0.0885[39m  [36m0.4243[39m  [36m0.0936[39m  [36m0.0960[39m  [36m0.1170[39m  [36m0.1274[39m  [36m0.1499[39m  [2m±0.14%[22m  [2m  10679[22m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 21:13:39
+[2m   Duration [22m 7.57s[2m (tests 85%, environment 11%, import 3%, setup 1%)[22m
+
+JSON report written to /Users/mike/.config/onto/work/weasel-wt1/tests/perf/results/.vitest-bench-GIMsC6/vitest-bench.json
+perf result: perf-out/arcs.json

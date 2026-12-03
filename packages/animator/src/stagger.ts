@@ -121,6 +121,16 @@ class CompositeHandle implements AnimationHandle {
       if (this.canceled) return;
       p.fire();
     }
+    this.waitFrom(virtualNow);
+  }
+
+  /** Sleeps until the next item waiting is due, its clock at `virtualNow`: a frame between has
+   *  nothing for it to start. With none waiting, the last child to finish ends it. */
+  waitFrom(virtualNow: number): void {
+    if (this.canceled || this.finished) return;
+    let next = Infinity;
+    for (const p of this.pending) next = Math.min(next, p.at);
+    this.supervisor.sleep(next - virtualNow);
   }
 
   cancel(): void {
@@ -248,6 +258,7 @@ function runStagger<TItem>(
     if (ms <= 0) fire();
     else composite.schedule(ms, fire);
   }));
+  composite.waitFrom(0);
   return composite;
 }
 

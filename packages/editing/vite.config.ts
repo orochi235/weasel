@@ -7,6 +7,7 @@
  */
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
+import { alpo } from '@msb235/alpo/vite';
 import { defineConfig } from 'vite';
 import { weaselIcons } from '../icons-plugin/src/index.ts';
 import { assertPackageBuild } from '../../scripts/lib/own-install.mjs';
@@ -17,7 +18,7 @@ assertPackageBuild(import.meta.dirname);
 const external = installedExternal(import.meta.dirname);
 
 export default defineConfig({
-  plugins: [react(), weaselIcons.vite({ mode: 'library' })],
+  plugins: [alpo(), react(), weaselIcons.vite({ mode: 'library' })],
   build: {
     lib: {
       entry: {

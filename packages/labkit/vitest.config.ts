@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { alpo } from '@msb235/alpo/vite';
 import react from '@vitejs/plugin-react';
 import { type AliasOptions, defineConfig } from 'vitest/config';
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
@@ -19,7 +20,7 @@ async function weaselAlias(): Promise<AliasOptions> {
 }
 
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [alpo(), react()],
   resolve: {
     alias: [
       {

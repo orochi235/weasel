@@ -6,6 +6,7 @@
  */
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
+import { alpo } from '@msb235/alpo/vite';
 import { defineConfig } from 'vite';
 import { stableScopedName } from '../../scripts/vite-css-modules.ts';
 import { assertPackageBuild } from '../../scripts/lib/own-install.mjs';
@@ -13,7 +14,7 @@ import { assertPackageBuild } from '../../scripts/lib/own-install.mjs';
 assertPackageBuild(import.meta.dirname);
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [alpo(), react()],
   css: { modules: { generateScopedName: stableScopedName } },
   build: {
     lib: {

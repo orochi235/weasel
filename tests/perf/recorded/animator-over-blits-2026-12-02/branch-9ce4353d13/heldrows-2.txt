@@ -1,0 +1,1 @@
+   1000  held by holdRows, written a frame     0.0327 ms a frame    32.7 ns a row

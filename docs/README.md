@@ -40,6 +40,8 @@ Read in roughly this order:
 - [scene-serialization.md](./scene-serialization.md) — `scene.toJSON()` and
   `loadScene()`: snapshot + restore a scene, the JSON shape, the function
   registry for `clipFromPose`, and loading static `*.scene.json` files.
+- [blits-seam.md](./blits-seam.md) — which parts of animation timing and motion
+  blits answers and which weasel keeps, file by file.
 
 [releasing.md](./releasing.md) is the maintainer runbook — the changeset flow,
 OIDC trusted publishing, and how to publish by hand when CI can't.

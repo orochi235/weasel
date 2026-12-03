@@ -1,6 +1,5 @@
 ---
 '@weasel-js/core': patch
-'@weasel-js/animator': patch
 '@weasel-js/react': patch
 ---
 

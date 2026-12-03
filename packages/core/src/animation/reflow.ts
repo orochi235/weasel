@@ -226,7 +226,9 @@ function makeGlides<TPose>(
  * target whose committed value is the slot the layout wants it shown at, and
  * a new slot is a new animation on that target under the key `reflow:<id>`:
  * a timed glide adds to the ones still running, a spring interrupts them at
- * their velocity, and `animator.cancelKey` reaches one node's. See
+ * their velocity, and `animator.cancelKey` reaches one node's. Another reflow
+ * on the animator gliding a node of the same id shares the key and is left
+ * running. See
  * {@link useAnimatedReflow} for the hook form.
  */
 export function createReflowTransition<TPose>(

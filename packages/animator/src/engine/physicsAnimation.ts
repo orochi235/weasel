@@ -63,7 +63,7 @@ export function startPhysics<T>(
   // Started ahead of `register`, whose `start` listeners may already cancel it.
   const reader = codec.spring({
     id, axes: axes.count, from: axes.to(o.from), to: target && target.axes, velocity: velocity.slice(),
-    stiffness, damping, mass, settle: restThreshold,
+    stiffness, damping, mass, settle: restThreshold, tag: o.cancelKey,
   });
   const landed = (): boolean => codec.landed(id);
 
@@ -81,6 +81,7 @@ export function startPhysics<T>(
     kind,
     cancelKey: o.cancelKey,
     label: o.label,
+    onCancel: () => codec.stop(id),
     tick(nowMs, rate) {
       if (ctx.tripwire()) { codec.stop(id); return true; }
       // Played backward, it ends where it started, as a tween does.

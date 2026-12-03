@@ -330,46 +330,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Timing on blits
 
-What weasel still times for itself, read against blits on 2026-11-25. The direction is in CLAUDE.md
-("animator becomes a front end over blits").
-
-- **(P2) [agent] Rebuild animator as a front end over blits.** Every spring and coast moves on blits'
-  closed forms and comes to rest when blits says its voices have landed (2026-11-27), and a spring with
-  `onTick` reads its value from blits' lane; one on a target still reads its two voices each frame for
-  the value it hands `onTick`, since they share the target's subject. What is left is scheduling,
-  split into arcs that each land alone with animator's suite unchanged. In the order they unblock
-  each other:
-  1. **Voice clocks.** A tween, spring or path ends and paces on its own voice: its `rate` and
-     `elapsed` are the animation's clock, and a tween ends where its voice freezes. Closes when
-     `schedule.ts` keeps `base`/`anchor`/`turn` only for animations with no voice (timelines, loops),
-     and `codec.rate` no longer mirrors a schedule.
-  2. **Delays and staggers as cue times.** `defer`, `due` and `wakes.ts` become a cue's start time
-     or blits' `stagger`. Closes when `wakes.ts` and `Table.defer` are gone.
-  3. **Replace and interrupt as roles.** A `cancelKey` claim becomes a blits role, and an interrupt
-     keeps velocity by handing the role over rather than `velocityUnder` and a re-cue. Where it could
-     lose behavior: `onCancel` timing, and leaving the value where a cancel left it. Closes when
-     `velocityUnder` is gone and `cancelByKey` stops no voice itself.
-  4. **Holds on roles and fades.** `holdStore.ts`'s "committed value takes what's left" weighting.
-     Closes when `holdStore.ts` folds no values itself.
-  5. **Handoff sampled from blits.** `handoff/motion.ts` solves springs in closed form a second time,
-     and bounds their rest with `earliestRest`, to sample keyframes for `Element.animate`. Closes when
-     it samples the voice instead.
-  6. **Rotations on curved channels.** The codec's lanes are linear vecs, so a rotation takes the
-     straight path. Closes when a rotation target's lane uses blits' `angle()` or `quat()`.
-
-  Closes when every arc above has.
-- **(P2) [maintainer] Who owns the frame loop.** `useVisibleRaf` (pauses when hidden, `onResume` rebases)
-  and blits' `ticker`/`loop()` (fades to rest on blur) are two answers to when frames happen. Settle it
-  together with the clock and scheduling seams. Closes when the seam table below records the call.
-- **(P2) [maintainer] Write down the weasel–blits seam.** One dated table of what lives where: motion
-  values, the clock's bounded run, scheduling, the frame loop, gesture → motion. Write it once the clock
-  spike, the springs work and the animator rebuild report. Closes when it's in `docs/`.
-- **(P3) A spring interrupts a key on every target, so two reflows on one animator cross.** Two
-  `createReflowTransition`s sharing an animator glide a node of the same id under one `reflow:<id>`
-  key; a spring retarget in one interrupts the other's glide, which stops short and keeps its override
-  until that reflow is asked again. Stopping and disposing already touch only the reflow's own glides.
-  Needs an interrupt scoped to one target, with its velocity handoff, in animator or blits. Closes
-  when a spring in one reflow leaves the other's same-id glide running.
 - **(P3) [agent] blits' `passAt` counts an infinite pass past the double range.** For an endless run whose
   `elapsed / duration` overflows (a `duration` of `Number.MIN_VALUE`), `passAt` returns `Infinity`. The clock
   package's `placeOf` (`packages/clock/src/place.ts`) guards it by reading the largest double instead. Closes when
