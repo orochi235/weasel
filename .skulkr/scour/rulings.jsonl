@@ -232,3 +232,4 @@
 {"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D3","ruling":"fixed","why":"drawn at its fvar coordinates (ruled 2026-12-02)","in":"weasel ab725ed622","date":"2026-12-03T00:18:57.526Z"}
 {"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D6","ruling":"fixed","why":"guided fix round, one commit per defect","in":"weasel bff6820df0","date":"2026-12-03T00:19:06.864Z"}
 {"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D4","ruling":"fixed","why":"guided fix round, one commit per defect","in":"weasel 1926a0199f","date":"2026-12-03T00:19:09.219Z"}
+{"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D7","ruling":"fixed","why":"guided fix round, one commit per defect","in":"weasel bf97886eeb","date":"2026-12-03T00:19:11.998Z"}
