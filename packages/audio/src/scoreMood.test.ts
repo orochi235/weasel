@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readScoreCue, SCORE_CUES, resolveScoreMood, type ScoreMood } from './scoreMood';
+import { checkScoreMood, readScoreCue, SCORE_CUES, resolveScoreMood, type ScoreMood } from './scoreMood';
 
 const home = (name: string): ScoreMood => SCORE_CUES.find((c) => c.name === name)!.mood;
 
@@ -70,5 +70,13 @@ describe('resolveScoreMood', () => {
     same(p, t, ['tempo', 'density', 'articulation', 'harmonicRhythm', 'attack', 'mode', 'register', 'spread']);
     same(p, u, ['mode', 'register', 'spread', 'harmony', 'layers']);
     expect([v.mode, t.harmony, u.tempo]).not.toEqual([p.mode, p.harmony, p.tempo]);
+  });
+});
+
+describe('checkScoreMood', () => {
+  it('refuses a mood with an axis missing or not a number', () => {
+    expect(() => checkScoreMood({ valence: 0.5, tension: 0.2 } as ScoreMood)).toThrow(RangeError);
+    expect(() => checkScoreMood({ valence: 0.5, tension: 0.2, urgency: '1' } as unknown as ScoreMood)).toThrow(RangeError);
+    expect(() => checkScoreMood({ valence: Number.NEGATIVE_INFINITY, tension: 0.2, urgency: 1 })).not.toThrow();
   });
 });
