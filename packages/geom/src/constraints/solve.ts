@@ -42,7 +42,10 @@ export interface SolveConstraintsOptions {
   skip?: Iterable<number>;
   /** Default 100, and as many again for a group of constraints sharing anchors that has to solve on its own. */
   maxIterations?: number;
-  /** The largest residual the solve stops at. Default 1e-7. */
+  /**
+   * The largest residual the solve stops at. Default 1e-7. `converged` and `unsatisfied` are judged at
+   * no tighter than {@link CONSTRAINT_TOLERANCE}, so a solve stopped short of this can still report converged.
+   */
   tolerance?: number;
 }
 
