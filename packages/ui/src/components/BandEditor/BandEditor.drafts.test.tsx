@@ -76,3 +76,23 @@ describe('a seam drag and an edge drag at once', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a caller that owns the preview', () => {
+  it('sees its own value drawn during a seam drag, not the pointer', () => {
+    const { container } = render(<BandEditor value={BANDS} min={0} max={100} scale="linear" onInput={vi.fn()} onChange={vi.fn()} />);
+    const seam = container.querySelector<HTMLElement>('[role="slider"]')!;
+    fireEvent.pointerDown(seam, { clientX: 80, clientY: 20, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 160, clientY: 20 });
+    expect(seam.style.left).toBe('20%');
+  });
+
+  it('sees its own range drawn during an edge drag, not the pointer', () => {
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()} onRangeInput={vi.fn()} onRangeChange={vi.fn()} />,
+    );
+    const max = container.querySelector<HTMLElement>('[data-range-edge="max"]')!;
+    fireEvent.pointerDown(max, { clientX: 400, clientY: 20, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 20 });
+    expect(max.style.getPropertyValue('--be-at')).toBe('100%');
+  });
+});

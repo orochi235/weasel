@@ -610,7 +610,6 @@ describe('range edges', () => {
     const { container } = setup({ onRangeInput, onRangeChange });
     fireEvent.pointerDown(edges(container).max, { clientX: 400, clientY: 20, button: 0 });
     fireEvent.pointerMove(document, { clientX: 300, clientY: 20 });
-    expect(strip(container).getPropertyValue('--be-to')).toBe('75%');
     fireEvent.pointerMove(document, { clientX: 400, clientY: 20 });
     expect(strip(container).getPropertyValue('--be-to')).toBe('100%');
     expect(onRangeInput.mock.calls.at(-1)!.slice(0, 2)).toEqual([0, 100]);
