@@ -21,3 +21,12 @@ describe('d3Bind transition — refused for a pose descriptor without lerp', () 
     expect(s.x('a')).toBe(100);
   });
 });
+
+describe('d3Bind.join — a pose mapper answering undefined', () => {
+  it('is refused for an updating datum, as for an entering one, having changed nothing', () => {
+    const s = createTransitionRig();
+    s.bind([{ id: 'a', x: 5 }]);
+    expect(() => s.binding([{ id: 'a', x: 9 }]).pose(() => undefined as never).join()).toThrow(/no pose/);
+    expect(s.x('a')).toBe(5);
+  });
+});
