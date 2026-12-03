@@ -15,18 +15,18 @@ npm install @weasel-js/svg
 ## Usage
 
 ```ts
-import { addOnPages } from '@weasel-js/core';
-import { parseSvg, serializeSvg, svgDraftSpecs, svgNodesFromKit, svgNodesToKitDrafts, warmSvg } from '@weasel-js/svg';
+import { addSvgDrafts, exportDocumentSvg, parseSvg, svgNodesToKitDrafts } from '@weasel-js/svg';
 
-// In: a document's nodes added to a scene, each root onto the page it lands on when the scene has pages.
-const drafts = svgNodesToKitDrafts(parseSvg(text), () => scene.mintId());
-addOnPages(scene, svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition }));
+// Out: the whole document, every page, as a file weasel reopens as the scene it was.
+const svg = await exportDocumentSvg(scene, { title: 'Poster' });
 
-// Out: the scene as a document.
-const nodes = svgNodesFromKit(scene);
-await warmSvg(nodes);
-const svg = serializeSvg(nodes);
+// In: its nodes added to a scene, each root onto the page it was saved on.
+const drafts = svgNodesToKitDrafts(parseSvg(svg), () => scene.mintId());
+scene.batch('Open', () => addSvgDrafts(scene, drafts, { layer: 'main', pages: true }));
 ```
+
+The lower layers are public too: `svgNodesFromKit` walks a scene into nodes, `warmSvg` loads what they
+need, and `serializeSvg` writes them.
 
 `svgNodesFromKit` writes what core's built-in painters draw: text, paths, shapes and images. A node a
 painter of your own draws (`registerNodeShape`) is written as the path and group commands that painter
@@ -143,8 +143,10 @@ the document's markers. Containers carry no opacity, so an element or group
 `opacity` is multiplied into the paints of the leaves under it. `nextId` is
 handed the node each id is for, and `options.leaf` maps each leaf's kit data
 into data of your own shape, from the source node's metadata too. `options.mark`
-says which `<g>`s are marks with children, as the export's `mark` decorator
-tagged them.
+says which `<g>`s are marks with children; by default, those marked `wzs:role="mark"`.
+What the scene namespace carries is read into the drafts. `addSvgDrafts(scene, drafts, { layer, pages })`
+adds them: each root on the page it was saved on with `pages`, locks restored, and a path effect live again
+over its sources where the file holds them, else as the paths it shows.
 
 `svgNodesFromKit(scene)` goes the other way: containers become groups, and
 each leaf is written the way its painter draws it, with the pose baked into
@@ -154,6 +156,34 @@ layer), replace a leaf's lowering, or decorate a group or a mark with children
 so the import can tell the two apart. The per-leaf pieces are
 public too: `svgLeafFromKit`, `svgPaintFromKit`, `svgStrokeFromKit`,
 `svgImageFromKit`.
+
+## Saving a whole document
+
+`exportDocumentSvg(scene, opts)` writes a scene's document as an SVG file that `parseSvg`,
+`svgNodesToKitDrafts`, and `addSvgDrafts` reopen as the scene it was. The `viewBox` spans every page; each
+page's content is a group clipped to the page, and the root lists the pages. `background` is painted under
+each page and read back by `svgDocumentBackground` as a color, not a shape. A document without pages spans
+what it draws. With `roots`, it writes those nodes and what is under them, fitted to their ink, with no pages
+or background: a selection, as a clipboard carries it. A selection is read when the call is made, so an
+edit while a paint kind loads (a Cut's delete) reaches none of it; a whole document writes one revision, as
+every export does.
+
+What SVG has no word for rides under the `wzs:` scene namespace (`urn:weasel-js:scene`), which `parseSvg`
+always reads:
+
+| On | `wzs:` attributes |
+| --- | --- |
+| Any node | `label`, `locked="true"`; the node's id is the element's own `id` |
+| A path made by a generator | `generator`, its params as JSON |
+| A path with editable corners | `corners`, `corner-anchors` |
+| A text frame | `edge`, `shadow`, `min-size` |
+| A live path effect's group | `effect`, `depends-on` (its sources' ids); a reader sees the paths it shows |
+| A page's group | `role="page"`, `page-id`; the root holds one `wzs:page` element per page |
+| A mark with children | `role="mark"` on the group it is written as |
+| A page's background | `role="background"` |
+
+`namespaces` and `documentMeta` add an app's own vocabulary beside it. `documentSvgNodes(scene, opts)` is
+the walk alone.
 
 ## Exporting a region
 
