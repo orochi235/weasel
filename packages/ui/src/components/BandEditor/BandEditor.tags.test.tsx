@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render } from '@testing-library/react';
-import { fraction, qty, tag, type Tagged, type Band } from '@weasel-js/quantity';
+import { fraction, presentRange, qty, tag, type Tagged, type Band } from '@weasel-js/quantity';
 import { BandEditor } from './BandEditor';
 
 const F = fraction();
@@ -24,5 +24,13 @@ describe('a tagged band list', () => {
     expect(end('max')).toBe(spoken(1 / 2));
     const labels = [...container.querySelectorAll('[data-range-end]')].map((m) => m.textContent);
     expect(labels[1]).not.toBe('0.500');
+  });
+});
+
+describe('the last band of a tagged list', () => {
+  it('speaks its upper end in its own tag', () => {
+    const { container } = render(<BandEditor<string, Tagged> value={TAGGED} min={1 / 64} max={1 / 2} scale="linear" onChange={vi.fn()} />);
+    const range = presentRange(tag(1 / 8, F), tag(1 / 2, F), undefined, { locale: 'en-US' }).spoken;
+    expect(container.querySelector('[data-band-index="1"]')!.getAttribute('aria-label')).toBe(`Band 2, ${range}`);
   });
 });

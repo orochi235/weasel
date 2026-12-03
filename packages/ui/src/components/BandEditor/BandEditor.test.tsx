@@ -879,7 +879,7 @@ describe('BandEditor quantities', () => {
       <BandEditor<string, Tagged> value={tagged()} min={1 / 64} max={1 / 2} scale="linear" onChange={() => {}} />,
     );
     const names = [...container.querySelectorAll('[data-band-index]')].map((b) => b.getAttribute('aria-label'));
-    expect(names).toEqual(['Band 1, 1 over 64 to 1 over 12', 'Band 2, 1 over 12 to 0.5']);
+    expect(names).toEqual(['Band 1, 1 over 64 to 1 over 12', 'Band 2, 1 over 12 to 1 over 2']);
   });
 
   it("gives a split band its parent's tag", () => {
