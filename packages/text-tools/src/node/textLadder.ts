@@ -1,5 +1,5 @@
 /** `kit:text`'s representations by on-screen size: nothing, gray bars for its lines, then its glyphs. */
-import { DEFAULT_TEXT_STYLE, verticalAlignOffset } from '@weasel-js/text';
+import { DEFAULT_TEXT_STYLE, resolveAlign, verticalAlignOffset } from '@weasel-js/text';
 import { commandFill, type DrawCommand } from '@weasel-js/renderer';
 import { resolveFill, type PaintedFill } from '@weasel-js/paint';
 import { nodeMemo, type InheritedPaint, type Ladder, type RectPose } from '@weasel-js/core';
@@ -65,8 +65,8 @@ export function paintGreekText(node: { data?: unknown }, pose: RectPose, inherit
       if (clip && barTop >= pose.y + pose.height) break;
       if (line.width === 0) continue;
       const width = Math.min(box.width, line.width * k);
-      const x = align === 'center' ? box.x + (box.width - width) / 2
-        : align === 'right' || align === 'end' ? box.x + box.width - width : box.x;
+      const edge = resolveAlign(align, line.direction);
+      const x = edge === 'center' ? box.x + (box.width - width) / 2 : edge === 'right' ? box.x + box.width - width : box.x;
       const y = clip ? Math.max(barTop, pose.y) : barTop;
       const bottom = clip ? Math.min(barBottom, pose.y + pose.height) : barBottom;
       const rect = { x, y, width, height: bottom - y };

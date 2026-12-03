@@ -1,13 +1,14 @@
 /** Where `kit:text`'s greek rung sets its lines: estimated from character counts at each run's size, never laid out. */
-import { DEFAULT_TEXT_STYLE, type StyledRun } from '@weasel-js/text';
+import { DEFAULT_TEXT_STYLE, paragraphDirection, type StyledRun, type TextDirection } from '@weasel-js/text';
 import type { Rect } from '@weasel-js/geom';
 import type { TextNodeData } from './textPainter';
 
 /** A character's width, as a fraction of its font size. */
 export const CHAR_WIDTH = 0.5;
 
-/** A line as the greek rung sets it, before any shrink: its width and the largest font size on it, in world units. */
-export interface GreekLine { width: number; em: number }
+/** A line as the greek rung sets it, before any shrink: its width and the largest font size on it, in world
+ *  units, and the direction its paragraph reads in. */
+export interface GreekLine { width: number; em: number; direction: TextDirection }
 
 /** `d`'s lines, and the scale, at most 1, `fit: 'shrink'` sets them at. */
 export interface GreekSet { lines: GreekLine[]; scale: number }
@@ -21,21 +22,24 @@ const SHRINK_STEPS = 16;
 const worldSize = (size: unknown, base: number): number => (typeof size === 'number' ? size : base);
 
 /** `d`'s source lines as cells, one per character, each at its run's font size. */
-function paragraphsOf(d: Pick<TextNodeData, 'text' | 'style' | 'runs'>): { cells: Cell[]; em: number }[] {
+function paragraphsOf(d: Pick<TextNodeData, 'text' | 'style' | 'runs'>): { cells: Cell[]; em: number; text: string }[] {
   const base = worldSize(d.style?.fontSize, DEFAULT_TEXT_STYLE.fontSize);
   const runs: readonly StyledRun[] = d.runs && d.runs.length > 0 ? d.runs : [{ text: d.text }];
-  const out = [{ cells: [] as Cell[], em: base }];
+  const out = [{ cells: [] as Cell[], em: base, text: '' }];
   for (const run of runs) {
     const em = worldSize(run.fontSize, base);
     for (const ch of run.text) {
-      if (ch === '\n') out.push({ cells: [], em });
-      else out[out.length - 1]!.cells.push({ space: /\s/.test(ch), em });
+      const p = out[out.length - 1]!;
+      if (ch === '\n') out.push({ cells: [], em, text: '' });
+      else { p.cells.push({ space: /\s/.test(ch), em }); p.text += ch; }
     }
   }
   return out;
 }
 
 interface Word { lead: number; width: number; em: number }
+
+interface Paragraph { words: Word[]; em: number; direction: TextDirection }
 
 /** `cells` as words, each with the width of the spaces before it. */
 function wordsOf(cells: readonly Cell[]): Word[] {
@@ -53,23 +57,29 @@ function wordsOf(cells: readonly Cell[]): Word[] {
 }
 
 /** `paragraphs` broken at spaces into lines no wider than `maxWidth`; a word wider than that has a line to itself. */
-function wrappedLines(paragraphs: readonly { words: Word[]; em: number }[], maxWidth: number): GreekLine[] {
+function wrappedLines(paragraphs: readonly Paragraph[], maxWidth: number): GreekLine[] {
   const out: GreekLine[] = [];
   for (const p of paragraphs) {
     let line: GreekLine | null = null;
     for (const w of p.words) {
       if (line && line.width + w.lead + w.width > maxWidth) { out.push(line); line = null; }
       if (line) { line.width += w.lead + w.width; line.em = Math.max(line.em, w.em); }
-      else line = { width: w.width, em: w.em };
+      else line = { width: w.width, em: w.em, direction: p.direction };
     }
-    out.push(line ?? { width: 0, em: p.em });
+    out.push(line ?? { width: 0, em: p.em, direction: p.direction });
   }
   return out;
 }
 
 /** `d`'s lines set in `box`, wrapped at its width when the style wraps, and shrunk to fit it when `d.fit` is `'shrink'`. */
 export function greekSetOf(d: TextNodeData, box: Rect): GreekSet {
-  const paragraphs = paragraphsOf(d).map((p) => ({ words: wordsOf(p.cells), em: p.em }));
+  const align = d.style?.align ?? 'left';
+  const logical = align === 'start' || align === 'end' || align === 'justify';
+  const paragraphs = paragraphsOf(d).map((p): Paragraph => ({
+    words: wordsOf(p.cells),
+    em: p.em,
+    direction: logical ? paragraphDirection(p.text, d.style?.direction) : 'ltr',
+  }));
   const wrap = d.style?.wrap ?? DEFAULT_TEXT_STYLE.wrap;
   const linesAt = (k: number): GreekLine[] => wrappedLines(paragraphs, wrap ? box.width / k : Infinity);
   const full = linesAt(1);

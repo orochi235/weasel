@@ -28,4 +28,11 @@ describe('greek lines', () => {
     expect(last.y + last.height).toBeLessThanOrEqual(20);
     expect(shrunk.length).toBeGreaterThan(1);
   });
+
+  it('sets start and end against the reading direction', () => {
+    const [start] = bars({ text: 'ab', style: { fontSize: 10, align: 'start', direction: 'rtl' } });
+    expect(start!.x + start!.width).toBeCloseTo(100);
+    const [end] = bars({ text: 'ab', style: { fontSize: 10, align: 'end', direction: 'rtl' } });
+    expect(end!.x).toBeCloseTo(0);
+  });
 });
