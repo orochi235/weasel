@@ -1,0 +1,200 @@
+{
+ "run": 173,
+ "area": "ui.part2",
+ "commit": "8231b9015dd9e3cf5291e5580bc34a509eb3e155",
+ "on": "main",
+ "ledgerCommit": "f1bcea61d1df97a931647602296ff175d6c76ec2",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T21:38:42.282Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8231b9015dd9e3cf5291e5580bc34a509eb3e155",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useRowNavigation.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useRowNavigation.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useRowNavigation.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useRemovedRowFocus.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useRemovedRowFocus.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useReorderDragList.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/wrapLine.ts",
+      "packages/ui/src/useReorderDragList.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useScrollSpy.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useScrollSpy.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/rowControls.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/themes/testing/mountThemed.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/useDebouncedText.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useRovingTabIndex.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed fd08272fb5 (guided)",
+     "sha": "fd08272fb5"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed e6a96a3244 (guided)",
+     "sha": "e6a96a3244"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 2222909c6d (guided)",
+     "sha": "2222909c6d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d8ea847dec (guided)",
+     "sha": "d8ea847dec"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 4865062ca6 (guided)",
+     "sha": "4865062ca6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 68bc258337 (guided)",
+     "sha": "68bc258337"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 761222d218 (guided)",
+     "sha": "761222d218"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 9faef24f22 (guided)",
+     "sha": "9faef24f22"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 123c700994 (guided)",
+     "sha": "123c700994"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7180cf28b8 (guided)",
+     "sha": "7180cf28b8"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 0dbdd8d6aa (guided)",
+     "sha": "0dbdd8d6aa"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed c6d7b3b9ba (guided)",
+     "sha": "c6d7b3b9ba"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour173-ui.part2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 26.90095,
+   "guided": true
+  }
+ ]
+}
