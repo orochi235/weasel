@@ -98,6 +98,9 @@ Traps:
 
 Passed its tests and was never looked at by a person. Delete a line when someone has.
 
+- 2026-12-02, jsdom only: several children of a layout container (slots, tile grid, quadtree, snap points, a diagram
+  lane stack) dragged together landing side by side in drag order, from inside the container and from another.
+
 - 2026-11-29, headless only: the rail `PrefsDialog` pinned at 10% down (`--wzl-dialog-top`/`--wzl-dialog-left`), in a
   real app's prefs, and any app dialog that was centered still sitting centered.
 
