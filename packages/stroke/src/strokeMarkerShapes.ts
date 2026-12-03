@@ -11,7 +11,7 @@
  * decorative chrome shapes and is unrelated.
  */
 
-import { PATH_M, PATH_L, PATH_Z, type PolygonPath } from '@weasel-js/geom';
+import { DEFAULT_FLATTEN_TOLERANCE, PATH_M, PATH_L, PATH_Z, type PolygonPath } from '@weasel-js/geom';
 import type { MarkerCtx, MarkerEntry } from './strokeMarkers';
 
 /** One path of several subpaths, each a flat `[x, y, …]` list in marker
@@ -42,8 +42,17 @@ function poly(pts: readonly number[], size: number, close = true): PolygonPath {
   return subpaths(size, [pts, close]);
 }
 
-/** A circle of radius `r` centred at `(cx, 0)`, in marker units, as a flat point list. */
-function circlePoints(cx: number, r: number, segments = 32): number[] {
+/** Enough segments that a circle of radius `r` world units strays from the
+ *  true circle by no more than `tolerance`: never fewer than 32, and a multiple
+ *  of 4, so a vertex sits on each axis, the back point an inset is measured to. */
+function circleSegments(r: number, tolerance = DEFAULT_FLATTEN_TOLERANCE): number {
+  if (!(r > tolerance) || !(tolerance > 0)) return 32;
+  const n = Math.ceil(Math.PI / Math.acos(1 - tolerance / r));
+  return Math.min(4096, Math.max(32, Math.ceil(n / 4) * 4));
+}
+
+/** A circle of radius `r` centered at `(cx, 0)`, in marker units, as a flat point list. */
+function circlePoints(cx: number, r: number, segments: number): number[] {
   const pts: number[] = [];
   for (let i = 0; i < segments; i++) {
     const theta = (i / segments) * Math.PI * 2;
@@ -52,8 +61,8 @@ function circlePoints(cx: number, r: number, segments = 32): number[] {
   return pts;
 }
 
-function circle(cx: number, r: number, size: number): PolygonPath {
-  return poly(circlePoints(cx, r), size);
+function circle(cx: number, r: number, { size, tolerance }: MarkerCtx): PolygonPath {
+  return poly(circlePoints(cx, r, circleSegments(r * size, tolerance)), size);
 }
 
 // Proportions proofed at 12x: bars 2 apart leave a clear gap at outline
@@ -65,7 +74,9 @@ const CROW_FOOT = [[[-4, 0, 0, -2.5], false], [[-4, 0, 0, 2.5], false]] as const
 const ZERO_R = 2;
 /** The hollow circle of a zero-minimum, and the run of line from its front to
  *  the anchor that the ribbon, stopping at its back, no longer draws. */
-const crowZero = (cx: number) => [[circlePoints(cx, ZERO_R), true], [[cx + ZERO_R, 0, 0, 0], false]] as const;
+const crowZero = (cx: number, { size, tolerance }: MarkerCtx) => [
+  [circlePoints(cx, ZERO_R, circleSegments(ZERO_R * size, tolerance)), true], [[cx + ZERO_R, 0, 0, 0], false],
+] as const;
 
 /** Every crow's-foot head: open strokes as thick as the line, nothing filled. */
 const CROW = { reads: [], fill: 'none', outline: { width: 1 } } as const;
@@ -130,7 +141,7 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     reads: [],
     // To its center: the line's square end lies inside the head.
     inset: 1,
-    path: ({ size }: MarkerCtx) => circle(-1, 1, size),
+    path: (ctx: MarkerCtx) => circle(-1, 1, ctx),
   },
   {
     id: 'square',
@@ -150,7 +161,7 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     id: 'dot',
     reads: [],
     inset: 0,
-    path: ({ size }: MarkerCtx) => circle(0, 1.2, size),
+    path: (ctx: MarkerCtx) => circle(0, 1.2, ctx),
   },
   // Nearest the anchor is the maximum (one or many), behind it the minimum.
   {
@@ -171,7 +182,7 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     id: 'crow-zero-one',
     ...CROW,
     inset: 7.5,
-    path: ({ size }: MarkerCtx) => subpaths(size, crowBar(-2), ...crowZero(-5.5)),
+    path: (ctx: MarkerCtx) => subpaths(ctx.size, crowBar(-2), ...crowZero(-5.5, ctx)),
   },
   {
     id: 'crow-one-many',
@@ -183,6 +194,6 @@ export const BUILTIN_MARKERS: readonly MarkerEntry[] = [
     id: 'crow-zero-many',
     ...CROW,
     inset: 9.5,
-    path: ({ size }: MarkerCtx) => subpaths(size, ...CROW_FOOT, ...crowZero(-7.5)),
+    path: (ctx: MarkerCtx) => subpaths(ctx.size, ...CROW_FOOT, ...crowZero(-7.5, ctx)),
   },
 ];

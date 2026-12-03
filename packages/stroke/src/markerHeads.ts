@@ -54,9 +54,11 @@ export interface MarkerPlacement {
   readonly space?: ScreenSpace;
 }
 
-/** A head's geometry at its anchor, pointing along +x, before placement. */
-export function markerShape(entry: MarkerEntry, size: number, stroke: Stroke): PolygonPath {
-  const { origin: _own, ...shape } = entry.path({ size, stroke }) as PolygonPath;
+/** A head's geometry at its anchor, pointing along +x, before placement, its
+ *  curves flattened to `tolerance`. */
+export function markerShape(entry: MarkerEntry, size: number, stroke: Stroke, tolerance?: number): PolygonPath {
+  const ctx = tolerance === undefined ? { size, stroke } : { size, stroke, tolerance };
+  const { origin: _own, ...shape } = entry.path(ctx) as PolygonPath;
   return shape;
 }
 
@@ -94,7 +96,7 @@ export function markerHeads(
 ): MarkerHead[] {
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   return markerPlacements(path, stroke, strokeWidth, flattenTolerance, spaces).map((at) => {
-    const head = placed(markerShape(at.entry, at.size, stroke), at, origin);
+    const head = placed(markerShape(at.entry, at.size, stroke, flattenTolerance), at, origin);
     if (at.space) coordsOutOfMetric(head.coords, at.space.metric);
     const { entry, size, space } = at;
     return space ? { entry, size, path: head, space } : { entry, size, path: head };

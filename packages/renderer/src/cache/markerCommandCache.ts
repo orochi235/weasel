@@ -133,7 +133,7 @@ export function cachedMarkerHeads(
   const out: PlacedHead[] = [];
   for (const { at, transform } of entry.placements) {
     let draws = entry.draws.get(at.role);
-    if (draws === undefined) entry.draws.set(at.role, (draws = shapeDraws(at.entry, shapeOf(entry, at, stroke), at.size, stroke)));
+    if (draws === undefined) entry.draws.set(at.role, (draws = shapeDraws(at.entry, shapeOf(entry, at, stroke, flattenTolerance), at.size, stroke)));
     if (draws.length > 0) out.push({ draws, transform });
   }
   return out;
@@ -152,11 +152,11 @@ function place(
   return out;
 }
 
-function shapeOf(entry: Entry, at: MarkerPlacement, stroke: CommandStroke): PolygonPath {
+function shapeOf(entry: Entry, at: MarkerPlacement, stroke: CommandStroke, tolerance: number | undefined): PolygonPath {
   let shape = entry.shapes.get(at.role);
   if (shape === undefined) {
     shapesBuilt++;
-    entry.shapes.set(at.role, (shape = markerShape(at.entry, at.size, stroke)));
+    entry.shapes.set(at.role, (shape = markerShape(at.entry, at.size, stroke, tolerance)));
   }
   return shape;
 }

@@ -51,6 +51,23 @@ describe('built-in marker geometry', () => {
     }
   });
 
+  it('flattens a circle finely enough for its size and the tolerance', () => {
+    // The farthest a chord strays from the circle: its midpoint's distance in from the radius.
+    const sagitta = (id: string, cx: number, r: number, size: number, tolerance?: number) => {
+      const path = byId(id).path({ ...ctx, size, ...(tolerance === undefined ? {} : { tolerance }) }) as PolygonPath;
+      const c = path.coords;
+      let worst = 0;
+      for (let i = 0; i + 3 < c.length; i += 2) {
+        const mx = (c[i] + c[i + 2]) / 2 - cx * size, my = (c[i + 1] + c[i + 3]) / 2;
+        worst = Math.max(worst, r * size - Math.hypot(mx, my));
+      }
+      return worst;
+    };
+    expect(sagitta('dot', 0, 1.2, 100)).toBeLessThanOrEqual(0.5);
+    expect(sagitta('dot', 0, 1.2, 100, 0.05)).toBeLessThanOrEqual(0.05);
+    expect(sagitta('circle', -1, 1, 1000, 0.25)).toBeLessThanOrEqual(0.25);
+  });
+
   it('centers the dot on its anchor and runs the line to it', () => {
     const xs = [...(byId('dot').path(ctx) as PolygonPath).coords].filter((_, i) => i % 2 === 0);
     expect(Math.max(...xs) + Math.min(...xs)).toBeCloseTo(0, 6);
