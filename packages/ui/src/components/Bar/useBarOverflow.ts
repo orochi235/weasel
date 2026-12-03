@@ -19,7 +19,7 @@ const SLACK = 0.5;
  * How many of a bar's items, from the first, fit along its line beside the
  * button that opens the rest: all of them where the line holds every one.
  * Measured before the first paint, and again when the bar or an item on it
- * changes size. An item off the line keeps the size it last had on it, until it leaves the bar.
+ * changes size. An item off the line keeps the size it last had on it, until it leaves the bar or the bar turns.
  *
  * `natural` is the length the bar takes with every item on its line, frame
  * included: what it asks its host for, so that a host sized to its content
@@ -45,6 +45,7 @@ export function useBarOverflow(
   const bar = useRef<HTMLDivElement | null>(null);
   const sizes = useRef(new Map<string, number>());
   const more = useRef(0);
+  const axis = useRef(vertical);
   const [kept, setKept] = useState(Number.POSITIVE_INFINITY);
   const [natural, setNatural] = useState<number | undefined>(undefined);
   const [least, setLeast] = useState<number | undefined>(undefined);
@@ -52,6 +53,12 @@ export function useBarOverflow(
   const keysRef = useLatest(keys);
 
   useLayoutEffect(() => {
+    // A length measured across the line is no length along it.
+    if (axis.current !== vertical) {
+      axis.current = vertical;
+      sizes.current.clear();
+      more.current = 0;
+    }
     const el = bar.current;
     if (!on || el === null) return;
     const along = (node: Element): number => {
