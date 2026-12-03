@@ -42,6 +42,9 @@ function easing(v: unknown, where: string): void {
 
 const isPair = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number');
 
+/** A window: two times, the second `null` where it never closes. */
+const isWindow = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && typeof v[0] === 'number' && (typeof v[1] === 'number' || v[1] === null);
+
 /** A nested track's rate, loop and remap, which blits plays its clock by. */
 function retiming(track: Raw, where: string): void {
   need(track.rate === undefined || typeof track.rate === 'number', `${where}'s rate`, 'is not a number');
@@ -100,7 +103,7 @@ function timeline(v: unknown, where: string, depth: number): void {
   need(depth <= MAX_DEPTH, where, `nests timelines more than ${MAX_DEPTH} deep`);
   need(isRaw(v), where, 'is not an object');
   const { tracks, duration } = v as Raw;
-  need(duration === undefined || typeof duration === 'number', `${where}'s duration`, 'is not a number');
+  need(duration === undefined || duration === null || typeof duration === 'number', `${where}'s duration`, 'is neither a number nor null');
   need(Array.isArray(tracks), where, 'has no tracks list');
   (tracks as unknown[]).forEach((track, i) => {
     const at = `${where === 'the clip' ? '' : `${where}'s `}track ${i}`;
@@ -111,7 +114,7 @@ function timeline(v: unknown, where: string, depth: number): void {
     else if (t.kind === 'event') events(t, at);
     else if (t.kind === 'timeline') {
       need(typeof t.at === 'number', `${at}'s at`, 'is not a number');
-      need(t.window === undefined || isPair(t.window), `${at}'s window`, 'is not two times');
+      need(t.window === undefined || isWindow(t.window), `${at}'s window`, 'is not two times');
       optionalString(t.shown, `${at}'s shown`);
       retiming(t, at);
       timeline(t.timeline, `${at}'s timeline`, depth + 1);

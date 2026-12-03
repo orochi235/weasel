@@ -32,6 +32,8 @@ describe('checkClip', () => {
     expect(() => checkClip(nested({ window: 'ab' }))).toThrow("bindClip: track 0's window is not two times.");
     expect(() => checkClip(nested({ shown: 7 }))).toThrow("bindClip: track 0's shown is not a string.");
     expect(() => checkClip(nested({ window: [0, 10], shown: 'box' }))).not.toThrow();
+    expect(() => checkClip(nested({ window: [0, null] }))).not.toThrow();
+    expect(() => checkClip(nested({ window: [null, 10] }))).toThrow("bindClip: track 0's window is not two times.");
   });
 
   it('refuses a loop that is not a whole count, as a timeline does, naming it', () => {

@@ -57,8 +57,8 @@ export interface ClipTimelineTrack {
   label?: string;
   at: number;
   timeline: ClipTimeline;
-  /** `TimelineTrack.window`: `[in, out)` in the parent's time. */
-  window?: [number, number];
+  /** `TimelineTrack.window`: `[in, out)` in the parent's time, an out of `null` never closing it, as JSON writes `Infinity`. */
+  window?: [number, number | null];
   /** The binder's name for `TimelineTrack.shown`. */
   shown?: string;
   /** `TimelineTrack.rate`. */
@@ -82,7 +82,8 @@ export type ClipTrack = ClipSampledTrack | ClipEventTrack | ClipTimelineTrack;
 /** A `NestedTimeline` as data. */
 export interface ClipTimeline {
   tracks: ClipTrack[];
-  duration?: number;
+  /** Without one, its tracks' end; `null` for good, as JSON writes `Infinity`. */
+  duration?: number | null;
 }
 
 /** A timeline as data: what `JSON.stringify` can write, `bindClip` can play, and `toClip`
@@ -141,7 +142,7 @@ function bindTrack(track: ClipTrack, binder: ClipBinder): Track {
     if (track.shown !== undefined && !shown) throw new Error(`bindClip: the binder has no target named "${track.shown}".`);
     return defined<TimelineTrack>({
       kind: 'timeline', label: track.label, at: track.at, timeline: bindTimeline(track.timeline, binder),
-      window: track.window && [track.window[0], track.window[1]], shown, shownName: track.shown,
+      window: track.window && [track.window[0], track.window[1] ?? Infinity], shown, shownName: track.shown,
       rate: track.rate, loop: track.loop, remap: track.remap && remapCopy(track.remap),
     });
   }
@@ -195,7 +196,10 @@ function bindAxes(track: ClipSampledTrack, target: Target<unknown> | undefined):
 }
 
 function bindTimeline(timeline: ClipTimeline, binder: ClipBinder): NestedTimeline {
-  return defined<NestedTimeline>({ tracks: timeline.tracks.map((t) => bindTrack(t, binder)), duration: timeline.duration });
+  return defined<NestedTimeline>({
+    tracks: timeline.tracks.map((t) => bindTrack(t, binder)),
+    duration: timeline.duration === null ? Infinity : timeline.duration,
+  });
 }
 
 /**
@@ -238,6 +242,9 @@ function finiteOr(n: number, problem: string): number {
   if (!Number.isFinite(n)) throw new Error(`toClip: ${problem.replace('#', String(n))}, which JSON cannot hold.`);
   return n;
 }
+
+/** `n`, written `null` where it is `Infinity`, as JSON writes it and `bindClip` reads it back; refused where otherwise not finite. */
+const endlessOr = (n: number, problem: string): number | null => (n === Infinity ? null : finiteOr(n, problem));
 
 /** The first number in `value`, at any depth, that JSON would write as `null`. */
 function nonFiniteIn(value: unknown): number | undefined {
@@ -321,7 +328,7 @@ function trackToClip(track: Track, index: number): ClipTrack {
     const { window } = track;
     return defined<ClipTimelineTrack>({
       kind: 'timeline', label: track.label, at: finiteOr(track.at, `${where} is at #`), timeline: timelineToClip(track.timeline, `${where}'s`),
-      window: window && [finiteOr(window[0], `${where}'s window opens at #`), finiteOr(window[1], `${where}'s window closes at #`)],
+      window: window && [finiteOr(window[0], `${where}'s window opens at #`), endlessOr(window[1], `${where}'s window closes at #`)],
       shown: track.shownName,
       ...retimingToClip(track, where),
     });
@@ -342,7 +349,7 @@ function timelineToClip(timeline: { readonly tracks: readonly Track[]; readonly 
   const { duration } = timeline;
   return defined<ClipTimeline>({
     tracks: timeline.tracks.map(trackToClip),
-    duration: duration === undefined ? undefined : finiteOr(duration, `${whose} duration is #`),
+    duration: duration === undefined ? undefined : endlessOr(duration, `${whose} duration is #`),
   });
 }
 

@@ -153,7 +153,7 @@ describe('toClip', () => {
   it('throws on a number JSON would write as null, naming where it is', () => {
     const base: SampledTrack<number> = { kind: 'sampled', label: 'x', keys: [{ t: 0, value: 1 }] };
     const clip = (track: Track, duration?: number) => () => toClip({ tracks: [track], duration });
-    expect(clip(base, Infinity)).toThrow(/toClip: the timeline's duration is Infinity/);
+    expect(clip(base, -Infinity)).toThrow(/toClip: the timeline's duration is -Infinity/);
     expect(clip({ ...base, keys: [{ t: Infinity, value: 1 }] })).toThrow(/track "x" has a key at t = Infinity/);
     expect(clip({ ...base, weight: NaN })).toThrow(/track "x" has a weight of NaN/);
     expect(clip({ ...base, keys: [{ t: 0, value: 1, easing: { bezier: [0, NaN, 1, 1] } }] })).toThrow(/track "x" eases a key by bezier points JSON cannot/);
@@ -166,6 +166,15 @@ describe('toClip', () => {
     const nested = (curve: unknown): Track => ({ kind: 'timeline', label: 'n', at: 0, timeline: { tracks: [] }, remap: { curve } as never });
     expect(() => toClip({ tracks: [nested({ bezier: [0.4, 0, Infinity, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding Infinity/);
     expect(() => toClip({ tracks: [nested({ linear: [0, NaN, 1] })] })).toThrow(/track "n" remaps its clock along a curve holding NaN/);
+  });
+
+  it('writes an endless duration and a window that never closes as null, and reads them back as Infinity', () => {
+    const nested: Track = { kind: 'timeline', label: 'n', at: 0, window: [5, Infinity], timeline: { tracks: [], duration: Infinity } };
+    const clip = JSON.parse(JSON.stringify(toClip({ tracks: [nested], duration: Infinity }))) as Clip;
+    expect(clip).toMatchObject({ duration: null, tracks: [{ window: [5, null], timeline: { duration: null } }] });
+    const live = bindClip(clip, {});
+    expect(live.duration).toBe(Infinity);
+    expect(live.tracks[0]).toMatchObject({ window: [5, Infinity], timeline: { duration: Infinity } });
   });
 
   it('writes an endless loop count as true', () => {
