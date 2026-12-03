@@ -26,6 +26,11 @@ describe('stepped tones', () => {
     expect(toneAt({ stops: [] }, 1)).toBeUndefined();
   });
 
+  it('give NaN no tone over a range of zero width', () => {
+    expect(toneAt(rarityTones([5, 5]), NaN)).toBeUndefined();
+    expect(toneAt(rarityTones([5, 5]), 6)?.name).toBe('legendary');
+  });
+
   it('place stops by value without `over`, and by fraction of it with', () => {
     const hot: Tones = { stops: [{ from: 0, data: { color: 'blue' } }, { from: 30, data: { color: 'red' } }] };
     expect(toneAt(hot, 29)?.color).toBe('blue');

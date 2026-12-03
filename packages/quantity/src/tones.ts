@@ -80,7 +80,7 @@ export function spokenTone(spoken: string, tone: ValueTone | undefined, tones: T
 function placeOf(tones: Tones, value: number): number {
   if (tones.over === undefined) return value;
   const [min, max] = tones.over;
-  if (max === min) return value < min ? -Infinity : Infinity;
+  if (max === min) return Number.isNaN(value) ? NaN : value < min ? -Infinity : Infinity;
   return (value - min) / (max - min);
 }
 
