@@ -176,15 +176,16 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       }
     },
     close() {
-      if (!off) return;
-      try {
-        transport.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session });
-      } catch {
-        // The other end is already gone, which is what a bye would have told it.
+      if (off) {
+        try {
+          transport.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session });
+        } catch {
+          // The other end is already gone, which is what a bye would have told it.
+        }
+        off();
+        off = null;
       }
-      off();
-      off = null;
-      set({ status: 'closed', kitVersion: null, roots: [] });
+      set({ status: 'closed', kitVersion: null, roots: [], error: null });
       rejectAll(pending, new Error('the devtools connection is closed'));
     },
   };

@@ -283,6 +283,19 @@ describe('the end of a connection', () => {
     t.deliver({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message: 'gone', session });
     expect(client.state()).toEqual({ status: 'error', kitVersion: null, roots: [], error: 'gone' });
   });
+  it('closes with no error, from an error the page sent or a yo whose send threw', async () => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    t.deliver({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message: 'gone', session: sessionOf(t.sent) });
+    client.close();
+    expect(client.state()).toEqual({ status: 'closed', kitVersion: null, roots: [], error: null });
+
+    const failing = createDevtoolsClient({ send: () => { throw new Error('port disconnected'); }, onMessage: () => () => {} });
+    failing.open();
+    failing.close();
+    expect(failing.state()).toEqual({ status: 'closed', kitVersion: null, roots: [], error: null });
+    await expect(failing.request('a', { type: 'get-state' })).rejects.toThrow(/closed/);
+  });
 });
 
 describe('followTrace', () => {
