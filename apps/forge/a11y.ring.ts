@@ -51,17 +51,43 @@ async function shotOf(el: Element, browser: Browser): Promise<string> {
   }
 }
 
+/** Every animation that can change how `el` is drawn where a ring would be: its own, its pseudo-elements' and its
+ * descendants', and its parent's. */
+const animationsOf = (el: Element) => [...el.getAnimations({ subtree: true }), ...(el.parentElement?.getAnimations() ?? [])];
+
+/**
+ * Moves focus from the stop `el` to `away` and back, leaving the page where Tab scrolled it, and says whether `el` is
+ * drawn differently focused: by the styles `lookOf` reads, and failing that by its pixels. Each picture is taken once a
+ * ring fading in or out has settled. A modal that keeps focus leaves nothing to compare against and counts as ringed.
+ */
+async function testRing(el: HTMLElement, away: HTMLElement, browser: Browser): Promise<boolean> {
+  const focus = async (to: HTMLElement) => {
+    to.focus({ preventScroll: true });
+    await finishing(animationsOf(el));
+  };
+  await finishing(animationsOf(el));
+  const look = lookOf(el);
+  await focus(away);
+  if (document.activeElement !== away) {
+    await focus(el);
+    return true;
+  }
+  const differs = lookOf(el) !== look;
+  await focus(el);
+  if (differs) return true;
+  const focused = await shotOf(el, browser);
+  await focus(away);
+  const unfocused = await shotOf(el, browser);
+  await focus(el);
+  return focused !== unfocused;
+}
+
 /**
  * Tabs through `host` from just before it, as a keyboard does, and returns each element Tab reached that is drawn
- * the same focused as not: the same styles on it, its parent and its first child, and failing that the same pixels.
- * Throws when Tab is still finding new stops after `max` of them, since the stops past the cap would go unchecked.
+ * the same focused as not (`testRing`). Throws when Tab is still finding new stops after `max` of them, since the
+ * stops past the cap would go unchecked.
  */
 export async function unringed(host: HTMLElement, browser: Browser, max = 40): Promise<string[]> {
-  // An autofocused field is read unfocused too.
-  (document.activeElement as HTMLElement | null)?.blur();
-  const before = new Map<Element, string>();
-  // Any element can be a Tab stop (a scroll container, an iframe, a control with no tabindex), so every one is read.
-  for (const el of host.querySelectorAll('*')) before.set(el, lookOf(el));
   const start = document.createElement('button');
   start.textContent = 'start';
   host.before(start);
@@ -72,7 +98,7 @@ export async function unringed(host: HTMLElement, browser: Browser, max = 40): P
   const out: string[] = [];
   const reached = new Set<Element>();
   try {
-    start.focus();
+    start.focus({ preventScroll: true });
     for (;;) {
       await browser.userEvent.keyboard('{Tab}');
       const el = document.activeElement as HTMLElement | null;
@@ -81,18 +107,7 @@ export async function unringed(host: HTMLElement, browser: Browser, max = 40): P
       reached.add(el);
       // A stop in a portal sits between the host's own; the host's stops after it are still judged.
       if (!host.contains(el)) continue;
-      // A ring that fades in is read once it has.
-      await finishing([el, el.parentElement, el.firstElementChild].flatMap((part) => part?.getAnimations() ?? []));
-      const was = before.get(el);
-      // A stop that was not there to read before is judged by its pixels alone.
-      if (was !== undefined && was !== lookOf(el)) continue;
-      const focused = await shotOf(el, browser);
-      start.focus();
-      // A modal that keeps focus leaves nothing to compare against.
-      const left = document.activeElement === start;
-      const unfocused = left ? await shotOf(el, browser) : '';
-      el.focus();
-      if (left && focused === unfocused) out.push(shown(el));
+      if (!(await testRing(el, start, browser))) out.push(shown(el));
     }
   } finally {
     (document.activeElement as HTMLElement | null)?.blur();
