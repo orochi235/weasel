@@ -1,10 +1,10 @@
-import { type AxisDefs, THEME_SOURCES } from '@weasel-js/theme';
+import { type AxisDefs, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
 import { useMemo, useState } from 'react';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { TokenScale } from '@weasel-js/labkit';
 import type { StoryGlobals } from '../../protocol/messages';
-import type { CssOverrides } from './overrides';
+import { type CssOverrides, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEdit } from './saveScales';
 import { applyTokenEdits, canSave } from './saveTokens';
 import { useTrialSelection } from './useTrialSelection';
@@ -14,7 +14,37 @@ export const THEME_NAME = 'weasel';
 export const TOKEN_PREFIX = '--wzl-';
 const NO_AXES: AxisDefs = {};
 
+const FILE = `themes/${THEME_NAME}.json`;
+
+/**
+ * The definition this page last wrote. A save whose tokens were not regenerated leaves `THEME_SOURCES` behind the
+ * file, so the file holding what this page wrote does not mean someone else changed it.
+ */
+let lastWritten: ThemeDefinition | undefined;
+const isKnown = (definition: ThemeDefinition) =>
+  deepEqual(definition, THEME_SOURCES[THEME_NAME]) || (lastWritten !== undefined && deepEqual(definition, lastWritten));
+
 type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
+
+/** How far a save got: reading the file, applying the edits to it, writing it, or clearing what it wrote. */
+type Stage = 'read' | 'edit' | 'write' | 'clear';
+
+/** What a save that threw at `stage` says. Only a request that never reached the dev server is one it did not answer. */
+function failure(stage: Stage, error: unknown): string {
+  const why = error instanceof Error ? error.message : String(error);
+  switch (stage) {
+    case 'read':
+    case 'write':
+      // fetch rejects with a TypeError when no answer comes; an answer it could not use is any other error.
+      return error instanceof TypeError
+        ? `Saving needs forge's dev server, which did not answer: ${why}`
+        : `forge's dev server could not ${stage} ${FILE}: ${why}`;
+    case 'edit':
+      return `The edits could not be applied to ${FILE}, so nothing was written: ${why}`;
+    case 'clear':
+      return `Saved to ${FILE}, but the trial’s edits could not be cleared: ${why}`;
+  }
+}
 
 /** An edited scale, and the steps of it that still hold what its edit generated. */
 export interface UnsavedScale {
@@ -58,7 +88,7 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
     const generated = new Set(scales.flatMap((scale) => scale.tokens));
     return Object.fromEntries(
       Object.entries(overrides).flatMap(([name, value]) => {
-        if (!name.startsWith(TOKEN_PREFIX) || generated.has(name)) return [];
+        if (!name.startsWith(TOKEN_PREFIX) || generated.has(name) || isUnset(value)) return [];
         const token = name.slice(TOKEN_PREFIX.length);
         return canSave(definition, token, selection) ? [[token, value]] : [];
       }),
@@ -71,12 +101,13 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
   const save = async () => {
     setSaving(true);
     setNotice(null);
+    let stage: Stage = 'read';
     try {
       const api = themeApi ?? httpThemeApi();
       const stored = await api.get(THEME_NAME);
-      const file = `themes/${THEME_NAME}.json`;
-      if (!deepEqual(stored.definition, THEME_SOURCES[THEME_NAME])) {
-        setNotice({ outcome: 'error', text: `${file} has changed since this page loaded. Reload to edit against it.` });
+      stage = 'edit';
+      if (!isKnown(stored.definition)) {
+        setNotice({ outcome: 'error', text: `${FILE} has changed since this page loaded. Reload to edit against it.` });
         return;
       }
       const scaled = applyScaleEdits(stored.definition, Object.fromEntries(scales.map((s) => [s.name, s.edit])), selection);
@@ -85,15 +116,24 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
         setNotice({ outcome: 'error', text: next.message });
         return;
       }
+      stage = 'write';
       const result = await api.put(THEME_NAME, next.definition, stored.hash);
       if (result.status === 'conflict') {
-        setNotice({ outcome: 'error', text: `${file} changed on disk while saving. Nothing was written; reload to edit against it.` });
+        setNotice({ outcome: 'error', text: `${FILE} changed on disk while saving. Nothing was written; reload to edit against it.` });
         return;
       }
       if (result.status === 'invalid') {
         setNotice({ outcome: 'error', text: result.message });
         return;
       }
+      lastWritten = next.definition;
+      if (!result.regenerated && result.problems.length > 0) {
+        // The trial's frame still has the old tokens, so its overrides are all that shows the edits.
+        const why = result.problems.join('; ');
+        setNotice({ outcome: 'error', text: `Saved to ${FILE}, but the tokens were not regenerated: ${why}. The edits stay in the trial.` });
+        return;
+      }
+      stage = 'clear';
       // What was saved is the theme's own now, so nothing from before the save has a value to go back to. An edit
       // made while the save was out wrote no part of it, and stays.
       const saved = new Map(
@@ -108,13 +148,9 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
         overrides: Object.fromEntries(Object.entries(now.overrides).filter(([name, value]) => saved.get(name) !== value)),
         scales: Object.fromEntries(Object.entries(now.scales).filter(([group, scale]) => unsaved(group, scale))),
       });
-      setNotice(
-        result.regenerated || result.problems.length === 0
-          ? { outcome: 'saved', text: `Saved to ${file}.` }
-          : { outcome: 'error', text: `Saved to ${file}, but the tokens were not regenerated: ${result.problems.join('; ')}` },
-      );
+      setNotice({ outcome: 'saved', text: `Saved to ${FILE}.` });
     } catch (e) {
-      setNotice({ outcome: 'error', text: `Saving needs forge's dev server, which did not answer: ${(e as Error).message}` });
+      setNotice({ outcome: 'error', text: failure(stage, e) });
     } finally {
       setSaving(false);
     }

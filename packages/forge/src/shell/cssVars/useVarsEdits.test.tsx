@@ -77,4 +77,33 @@ describe('useVarsEdits', () => {
     expect(edits[0]!.edited).toEqual({});
     expect(edits[0]!.overrides).toEqual({});
   });
+
+  it('reaches the trial’s live view from one that unmounted, as a save that lands after a remount does', async () => {
+    const edits: VarsEdits[] = [];
+    function Probe({ at }: { at: number }) {
+      edits[at] = useVarsEdits(null);
+      return null;
+    }
+    const storage = createMemoryAdapter();
+    const wrap = (children: ReactNode) => (
+      <Persistence storageKey="vars-test" storage={storage}>
+        <TrialIdContext.Provider value="t1">{children}</TrialIdContext.Provider>
+      </Persistence>
+    );
+    const { rerender } = render(wrap(<Probe key="first" at={0} />));
+    await waitFor(() => expect(edits[0]).toBeDefined());
+    act(() => edits[0]!.write('--wzl-a', 'red'));
+    await act(async () => {});
+    const gone = edits[0]!.history;
+    rerender(wrap(null));
+    rerender(wrap(<Probe key="second" at={1} />));
+    await waitFor(() => expect(edits[1]).toBeDefined());
+    act(() => edits[1]!.write('--wzl-b', 'blue'));
+    await act(async () => {});
+
+    const now = gone.current();
+    expect(now.overrides).toEqual({ '--wzl-a': 'red', '--wzl-b': 'blue' });
+    act(() => gone.reset({ ...now, overrides: { '--wzl-b': 'blue' } }));
+    expect(edits[1]!.overrides).toEqual({ '--wzl-b': 'blue' });
+  });
 });

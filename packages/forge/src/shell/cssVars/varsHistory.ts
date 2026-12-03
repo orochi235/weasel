@@ -23,6 +23,9 @@ interface Opened {
 /** The history is kept with the trial, so it is held to a count. */
 const LIMIT = 100;
 
+/** Each trial's mounted views' histories, latest last: a history held past its own view's unmount acts through one. */
+const mountedViews = new Map<string, { readonly current: VarsHistory }[]>();
+
 export interface VarsHistory {
   /** The state as the last edit or step left it, ahead of the render that shows it. */
   current(): VarsState;
@@ -90,7 +93,7 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
   // The key of the tick's first commit, which the rest of the tick's commits take so they merge into it.
   const tick = useRef<string | null>(null);
 
-  return {
+  const own: VarsHistory = {
     current,
     commit(next, key) {
       sameTick.current = tick.current !== null;
@@ -118,5 +121,29 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
       history.clear();
       store(null);
     },
+  };
+  const latestOwn = useLatest(own);
+  const unmounted = useRef(false);
+  useEffect(() => {
+    unmounted.current = false;
+    if (trialId === null) return;
+    mountedViews.set(trialId, [...(mountedViews.get(trialId) ?? []), latestOwn]);
+    return () => {
+      unmounted.current = true;
+      const rest = (mountedViews.get(trialId) ?? []).filter((view) => view !== latestOwn);
+      if (rest.length > 0) mountedViews.set(trialId, rest);
+      else mountedViews.delete(trialId);
+    };
+  }, [trialId, latestOwn]);
+  // A save that lands after its view unmounted acts on the trial's view mounted since, if there is one: this view's
+  // state stopped at its unmount, and resetting to it would undo every edit made after.
+  const acting = () => (unmounted.current && trialId !== null ? mountedViews.get(trialId)?.at(-1)?.current : undefined) ?? own;
+  return {
+    current: () => acting().current(),
+    commit: (next, key) => acting().commit(next, key),
+    step: (to) => acting().step(to),
+    canUndo: own.canUndo,
+    canRedo: own.canRedo,
+    reset: (next) => acting().reset(next),
   };
 }
