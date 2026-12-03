@@ -1,7 +1,5 @@
-import type { Handle, Mix, Motion as BlitsMotion } from '@msb235/blits';
+import { solveSpring } from '@msb235/blits';
 import { clamp as clampTo, lerp } from '@weasel-js/geom';
-import { cueSpring } from '../codecVoice';
-import { createLaneMix, type Out } from '../lanes';
 
 /** A handed-off animation's axes as a pure function of its own clock, which is what lets the
  *  whole run be sampled into keyframes ahead of time. */
@@ -51,22 +49,11 @@ export function tweenMotion(o: {
 const LONGEST_MS = 60_000;
 const STEP_MS = 1000 / 120;
 
-/** Plays `mix` to the first frame time, `STEP_MS` apart past each bound blits gives, at which
- *  `handle` has landed, and answers it. */
-function playToLanding(mix: Mix<unknown, Out>, handle: Handle<unknown>, key: unknown): number {
-  const pose = mix.pose();
-  for (let t = 0; ; t = Math.min(LONGEST_MS, t + Math.max(STEP_MS, handle.landsIn))) {
-    mix.sync(t);
-    mix.probe(key, pose);
-    if (handle.landed || t >= LONGEST_MS) return t;
-  }
-}
-
 /**
- * A spring toward `to`, or with `to` null a coast, from `start` at `velocity`: the voice the
- * animator's own physics cues, alone on a mix of its own, and read off it. It ends where the
- * animator's would, as the voice lands: a spring once within `threshold` of `to` and slower than
- * it, a coast once slower than it.
+ * A spring toward `to`, or with `to` null a coast, from `start` at `velocity`: the motion the
+ * animator's own physics voice runs, solved by blits without a mix. It ends where the animator's
+ * would, as the voice lands, on the first `STEP_MS` past each bound blits gives: a spring once
+ * within `threshold` of `to` and slower than it, a coast once slower than it.
  */
 export function physicsMotion(o: {
   start: readonly number[];
@@ -77,19 +64,20 @@ export function physicsMotion(o: {
   mass: number;
   threshold: number;
 }): Motion {
-  const mix = createLaneMix(o.start.length);
-  const key = {};
-  mix.sync(0);
-  const handle = cueSpring(mix, key, {
-    from: o.start.slice(), to: o.to && o.to.slice(), velocity: o.velocity.slice(),
-    stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold,
+  // As the animator's voice cues it: with no target the spring force is zero, so it coasts.
+  const run = solveSpring({
+    from: o.start, to: o.to ?? o.start, velocity: o.velocity,
+    stiffness: o.to == null ? 0 : o.stiffness, damping: o.damping, mass: o.mass,
+    settle: o.threshold, settleBy: 'length', settleOn: o.to == null ? 'speed' : 'reach',
   });
-  const ms = playToLanding(mix, handle, key);
-  const read = (t: number) => handle.read(key, clamp(t, ms)) as BlitsMotion<number[]>;
+  const x = new Float64Array(run.axes);
+  const v = new Float64Array(run.axes);
+  let ms = 0;
+  while (!run.at(ms, x, v) && ms < LONGEST_MS) ms = Math.min(LONGEST_MS, ms + Math.max(STEP_MS, run.landsIn(ms)));
   return {
     ms,
-    at: (t) => read(t).value.slice(),
-    velocity: (t) => read(t).velocity.slice(),
+    at: (t) => { run.at(clamp(t, ms), x, v); return Array.from(x); },
+    velocity: (t) => { run.at(clamp(t, ms), x, v); return Array.from(v); },
   };
 }
 
