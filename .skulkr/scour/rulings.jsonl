@@ -234,3 +234,4 @@
 {"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D4","ruling":"fixed","why":"guided fix round, one commit per defect","in":"weasel 1926a0199f","date":"2026-12-03T00:19:09.219Z"}
 {"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D7","ruling":"fixed","why":"guided fix round, one commit per defect","in":"weasel bf97886eeb","date":"2026-12-03T00:19:11.998Z"}
 {"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D8","ruling":"fixed","why":"guided fix round, one commit per defect","in":"weasel 9a846f9884","date":"2026-12-03T00:19:14.326Z"}
+{"area":"font.outline_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D10","ruling":"fixed","why":"guided fix round, one commit per defect","in":"weasel d1a0a9b5bc","date":"2026-12-03T00:19:16.950Z"}
