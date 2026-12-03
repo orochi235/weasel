@@ -64,6 +64,12 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const resolve = () => resolveMenu(schema, { values, ...(write ? { onChange: write } : {}), ...(over ? { over } : {}) });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
+  // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
+  const { open, close } = trigger;
+  useEffect(() => {
+    if (off && open) close();
+  }, [off, open, close]);
+
   // An action registered after this mounts can be what makes the menu non-empty, so a shut default retries on each change.
   useEffect(() => {
     if (!pending.current || off) return;
