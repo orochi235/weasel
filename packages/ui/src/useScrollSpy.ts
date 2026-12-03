@@ -130,16 +130,25 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     measure();
     root.addEventListener('scroll', measure, { passive: true });
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure());
-    if (resized) {
-      resized.observe(root);
+    const watched = new Set<Element>();
+    const watch = (): void => {
       for (const id of ids) {
         const el = sectionIn(root, id);
-        if (el) resized.observe(el);
+        if (el && !watched.has(el)) {
+          watched.add(el);
+          resized?.observe(el);
+        }
       }
-    }
+    };
+    resized?.observe(root);
+    watch();
+    // A section can mount after this ran, rendered lazily or once its data loads.
+    const mounted = resized && typeof MutationObserver !== 'undefined' ? new MutationObserver(watch) : null;
+    mounted?.observe(root, { childList: true, subtree: true });
     return () => {
       root.removeEventListener('scroll', measure);
       resized?.disconnect();
+      mounted?.disconnect();
     };
     // `measure` changes with `ids`' content, which is all this reads of them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
