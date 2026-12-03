@@ -39,6 +39,12 @@ describe('snapToStep', () => {
     expect(snapToStep(1 / 3, 0.25)).toBe(0.25);
   });
 
+  it('keeps a step finer than twenty places, which it cannot write to fixed places', () => {
+    expect(snapToStep(1e-21, 1e-21)).toBe(1e-21);
+    expect(snapToStep(3.2e-21, 1e-21)).toBeCloseTo(3e-21, 30);
+    expect(snapToStep(3.2e-21, 1e-21)).toBeGreaterThan(0);
+  });
+
   it('leaves a value alone when there is no step', () => {
     expect(snapToStep(0.123, 0)).toBe(0.123);
   });

@@ -30,7 +30,10 @@ const EXACT_PLACES = 15;
 export function snapToStep(n: number, step: number | undefined, origin = 0): number {
   if (step === undefined || !(step > 0)) return n;
   const places = Math.max(decimalPlaces(step), decimalPlaces(origin));
-  return Number((stepsFrom(origin, n, step, places) * step + origin).toFixed(places));
+  const snapped = stepsFrom(origin, n, step, places) * step + origin;
+  // Twenty places is as far as toFixed writes: a step or origin finer than that would be written as 0.
+  const writable = Number(step.toFixed(places)) === step && Number(origin.toFixed(places)) === origin;
+  return writable ? Number(snapped.toFixed(places)) : snapped;
 }
 
 /** How many whole steps `n` is from `origin`, a half rounded away from it, counted in whole units of the
