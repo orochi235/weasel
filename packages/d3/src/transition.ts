@@ -264,11 +264,15 @@ function makeStage<TData, TPose>(
       if (scheduled || progress.canceled) return;
       // Before anything changes, so a refused transition can be started again and refused again.
       if (!parent && seedsAny(scene, ids, priorPoses, present)) refuseWithoutLerp(ctx.geometry as PoseDescriptor<unknown>);
+      if (parent) {
+        // Can refuse, and schedules its children, this one among them.
+        parent.schedule();
+        if (scheduled || progress.canceled) return;
+      }
       scheduled = true;
       if (settings.remove) armRemoval();
       ids.forEach((_, i) => runs.track(i));
       if (parent) {
-        parent.schedule();
         queueBehind(parent, stage, ids.length, runItem, deferReady);
       } else {
         seeds = seedFromPoses(scene, ids, priorPoses, present);
