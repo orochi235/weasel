@@ -2,6 +2,8 @@
 '@weasel-js/core': patch
 ---
 
-Value ops (`setPose`, `setData`, `setText`, `setPath`, `setLayer`, `setHidden`, `setLocked`, `setDependsOn`, `setLayout`, `setSelection`) invert to what the node or selection held when they applied, read through `getNode` or `getSelection`, rather than a stale stated `from`.
+Undoing a value op such as `setPose` restores what the node held when it applied, not a stale `from`.
+
+The value read through `getNode` (or `getSelection`) when the op applies supersedes the stated `from`.
 
 <!-- entry: fix -->
