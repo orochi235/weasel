@@ -11,7 +11,7 @@ import { pathIntersect, pathSubtract, pathUnion, trianglesToPath } from '@weasel
 import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
-import { ribbonAligns, tessellateStroke } from './tessellate/stroke';
+import { ribbonAligns, tessellateStroke, widthHasInk } from './tessellate/stroke';
 import { markerHeads } from './markerHeads';
 
 /** Options for {@link strokeToPath}. */
@@ -59,7 +59,7 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   }
   const sized = strokeAtScale(stroke, opts.scale ?? 1);
   const width = sized.width;
-  if (!(width > 0)) return EMPTY;
+  if (!widthHasInk(width)) return EMPTY;
   const tolerance = opts.flattenTolerance;
   const insets = strokeInsets(sized, width);
   const align = stroke.align ?? 'center';

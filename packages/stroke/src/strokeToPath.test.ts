@@ -160,4 +160,9 @@ describe('strokeToPath', () => {
   it('answers an empty path for a stroke with no width', () => {
     expect(strokeToPath(SQUARE, { paint: PAINT, width: 0 }).commands.length).toBe(0);
   });
+
+  it('answers an empty path for an infinite width, heads included', () => {
+    const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: Infinity, markerEnd: 'arrow' });
+    expect(out.commands.length).toBe(0);
+  });
 });
