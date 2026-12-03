@@ -17,6 +17,12 @@ describe('kitSettingsCssOptions', () => {
     expect(property!('kitchen.sink', leaf)).toBeNull();
     expect(property!('app.zoom', leaf)).toBeNull();
     expect(attribute!('kit.look.mode')).toBe('data-wzl-kit-look-mode');
-    expect(attribute!('app.mode')).toBe('data-wzl-kit-app-mode');
+    expect(attribute!('app.mode')).toBe('data-wzl-app-app-mode');
+  });
+
+  it('names a selector outside `at` apart from every one inside it', () => {
+    const { attribute } = kitSettingsCssOptions('kit');
+    expect(attribute!('mode')).not.toBe(attribute!('kit.mode'));
+    expect(attribute!('mode')).toBe('data-wzl-app-mode');
   });
 });

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
-import { usePref, usePrefsState } from './react';
+import { usePref, usePrefGroup, usePrefsState } from './react';
 import { openPrefsSync } from './open';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 
@@ -145,5 +145,30 @@ describe('usePrefsState', () => {
     const held = result.current.form;
     rerender();
     expect(result.current.form).toBe(held);
+  });
+});
+
+describe('usePrefGroup', () => {
+  const num = (name: string, def: number) => ({ kind: 'number', name, description: '', default: def }) as const;
+  const BOXED = {
+    name: 'Test',
+    children: {
+      grp: {
+        name: 'Group',
+        children: {
+          box: { kind: 'object', name: 'Box', description: '', default: { w: 1, h: 2 }, children: { w: num('W', 1), h: num('H', 2) } },
+          zoom: num('Zoom', 1),
+        },
+      },
+    },
+  } satisfies PrefGroup;
+
+  it('merges a patch into an object leaf, keeping the fields it leaves out', () => {
+    const store = openPrefsSync(BOXED, { storage: createMemoryAdapter(), prefix: 'p.' });
+    act(() => store.set('grp.box', { w: 3, h: 4 }));
+    const { result } = renderHook(() => usePrefGroup(store, 'grp'));
+    act(() => result.current[1]({ box: { w: 5 }, zoom: 2 }));
+    expect(store.get('grp.box')).toEqual({ w: 5, h: 4 });
+    expect(store.get('grp.zoom')).toBe(2);
   });
 });

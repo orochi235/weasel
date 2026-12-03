@@ -1,5 +1,5 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pref } from '@weasel-js/prefs-schema';
 import { prefsCss, prefsCssAttributes } from './css';
 import { createPrefsStore } from './store';
@@ -43,6 +43,15 @@ describe('prefsCss', () => {
     const css = prefsCss(make([['surface', 'red; } :root { --hijack: 1']]));
     expect(css).not.toContain('hijack');
     expect(blocksOf(css)[':where(:root)']).toContain('--surface: #000000;');
+  });
+
+  it('leaves out a color whose brackets do not balance, which would swallow the rest of the sheet', () => {
+    const schema = pref.group('Prefs', { surface: pref.color('Surface', '#000000'), gap: pref.number('Gap', 4) });
+    const source = { schema, values: () => ({ surface: 'rgb(255, 0, 0', gap: 4 }), scope: () => undefined, get: () => undefined };
+    const root = blocksOf(prefsCss(source))[':where(:root)'];
+    expect(root).toEqual(['--gap: 4;']);
+    const closed = { ...source, values: () => ({ surface: 'color-mix(in oklab, rgb(1 2 3), red)', gap: 4 }) };
+    expect(blocksOf(prefsCss(closed))[':where(:root)']).toContain('--surface: color-mix(in oklab, rgb(1 2 3), red);');
   });
 
   it('sets every leaf with a CSS form on the root, by kind, and leaves out a kind with none', () => {
@@ -179,5 +188,31 @@ describe('prefsCss root block', () => {
     const root = blocksOf(prefsCss(store))[':where(:root)'];
     expect(root).toContain('--mode: dark;');
     expect(root).toContain('--accent: #000000;');
+  });
+});
+
+describe('two paths the default names spell alike', () => {
+  it('writes the first leaf under the name and leaves out the other, warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const schema = pref.group('Prefs', {
+      look: pref.group('Look', { gridGap: pref.number('Gap', 2), grid: pref.group('Grid', { gap: pref.number('Gap', 9) }) }),
+    });
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' }));
+    expect(blocksOf(prefsCss(store))[':where(:root)']).toEqual(['--look-grid-gap: 2;']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"look.grid.gap" and "look.gridGap" are both written as --look-grid-gap'));
+    warn.mockRestore();
+  });
+
+  it('sets the first selector\'s attribute and leaves out the other, warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const schema = pref.group('Prefs', {
+      a: pref.group('A', { bC: pref.enum('One', 'x', ['x', 'y']), b: pref.group('B', { c: pref.enum('Two', 'p', ['p', 'q']) }) }),
+      tint: pref.color('Tint', '#000000', { scopes: [{ selector: 'a.bC' }, { selector: 'a.b.c' }] }),
+    });
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' }));
+    expect(prefsCssAttributes(store)).toEqual({ 'data-a-b-c': 'x' });
+    expect(prefsCss(store)).not.toContain("'q'");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"a.b.c" and "a.bC" are both written as data-a-b-c'));
+    warn.mockRestore();
   });
 });

@@ -45,12 +45,13 @@ const blendColor: PrefBlend = (members, leaf) => {
 export const PREF_BLENDS: Readonly<Record<string, PrefBlend>> = { number: blendNumber, color: blendColor };
 
 /**
- * `members` as a blend takes them: where any weighs infinitely, those alone at
- * equal weight, the limit of an ever-heavier weight; where a product of
- * nested weights underflowed so that none weighs anything, all at equal weight;
- * otherwise each weight scaled to the heaviest, so no blend's total overflows.
+ * `members` as a blend takes them, a negative or NaN weight counted as none: where any weighs infinitely, those
+ * alone at equal weight, the limit of an ever-heavier weight; where none weighs anything (a product of nested
+ * weights underflowed), all at equal weight; otherwise each weight scaled to the heaviest, so no blend's total
+ * overflows.
  */
-function foldWeights(members: readonly PrefWeighted[]): readonly PrefWeighted[] {
+function foldWeights(given: readonly PrefWeighted[]): readonly PrefWeighted[] {
+  const members = given.map((m) => (m.weight > 0 ? m : { value: m.value, weight: 0 }));
   if (members.some((m) => m.weight === Infinity)) return members.filter((m) => m.weight === Infinity).map((m) => ({ value: m.value, weight: 1 }));
   if (members.every((m) => m.weight === 0)) return members.map((m) => ({ value: m.value, weight: 1 }));
   const most = members.reduce((heaviest, m) => Math.max(heaviest, m.weight), 0);
