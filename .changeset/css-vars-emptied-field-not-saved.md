@@ -2,6 +2,8 @@
 '@weasel-js/forge': patch
 ---
 
-A token whose value field is emptied in the CSS Vars panel shows the theme's value in the story and is left out of Save to theme, rather than saving an empty value.
+Save to theme leaves out a CSS Vars token whose value field was emptied, rather than saving an empty value.
+
+The story shows the theme's value for it meanwhile.
 
 <!-- entry: fix -->
