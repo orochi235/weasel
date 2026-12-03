@@ -279,17 +279,22 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   since booking reads an event's parent time as `at + t`. Closes
   when booking places a retimed track's events through `nestedClock.ts` and books them.
 
-- **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25). `svgClipBinder`
-  (`packages/svg/src/smilBinder.ts`) plays opacity, paint, geometry and `<animateTransform>` tracks. Left:
-  `animateMotion` (blits: "Keys on a vector channel travel a curve"), `additive`/`accumulate="sum"`, event-timed
-  begins, and an indefinite repeat on its own period (a nested timeline track's `loop: true` plays one; the
-  importer does not write one yet). Closes when an animated SVG's SMIL
-  plays from the import the way a browser plays it, checked against browser frames.
+- **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25; narrowed 2026-12-03).
+  `packages/svg/src/smilChromium.browser.test.ts` compares the import with Chromium's playback; loops on their
+  own period, `additive`/`accumulate="sum"`, syncbase and `repeat(n)` begins match it. Left, each warned:
+  `animateMotion` (blits: "Keys on a vector channel travel a curve"); an additive animation over another
+  animation of the same attribute, and two replacing ones on one attribute (the later should stand), since
+  animator's holds on one target are alternatives mixed by weight (`engine/holdStore.ts`, one blits `role`) and
+  none adds onto the holds under it; `accumulate` over a repeat that never ends; a begin list's later entries,
+  which restart it; and an `<animateTransform>` that lets go at its end, which holds its last value. Begins on an
+  event, an access key, a wall clock or `indefinite` have no clock in a clip and stay warned. Closes when each
+  of these is carried or ruled out, checked in that test.
 
 - **(P2) [agent] Some imported CSS animation plays differently from a browser** (2026-11-25). `parseSvg` reads
   `@keyframes` and `animation` into the clip (`packages/svg/src/cssAnimation.ts`, `cssTiming.ts`), `linear()` and
   every `steps()` jump included. Each of these is warned and not carried: a percentage `transform-origin` or
-  `transform-box`; a transform of more than one function. Also: when an element
+  `transform-box`; a transform of more than one function; an animation running forever on a period the others
+  do not share, which is imported as one period where SMIL's loops in a nested timeline (`animations.ts`). Also: when an element
   sets both the `animation` shorthand and a longhand, the longhand wins whatever their order, and
   `animation-composition` is ignored. Closes when an SVG animated by CSS alone plays from the import as a browser
   plays it, checked against browser frames.
