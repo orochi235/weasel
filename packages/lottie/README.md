@@ -1,8 +1,8 @@
 # @weasel-js/lottie
 
-Writes a `@weasel-js/animator` clip, with the `@weasel-js/svg` nodes it moves, as a
-[Lottie](https://lottiefiles.github.io/lottie-docs/) animation: the JSON a Lottie player such as
-lottie-web plays.
+Reads a [Lottie](https://lottiefiles.github.io/lottie-docs/) animation into `@weasel-js/svg` nodes
+and a `@weasel-js/animator` clip, and writes a clip, with the nodes it moves, as a Lottie animation:
+the JSON a Lottie player such as lottie-web plays.
 
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic
 scene-graph engine for React. See the
@@ -11,6 +11,43 @@ scene-graph engine for React. See the
 ```sh
 npm install @weasel-js/lottie
 ```
+
+## Reading an animation
+
+`readLottie` gives what `parseSvg` gives for an animated SVG, so the SVG import's drafting and
+binding put it in a scene and play it:
+
+```ts
+import { bindClip } from '@weasel-js/animator';
+import { svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts } from '@weasel-js/svg';
+import { readLottie } from '@weasel-js/lottie';
+
+const imported = readLottie(json, { onWarn: console.warn });
+const drafts = svgNodesToKitDrafts(imported, nextId);
+for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition })) scene.add(spec);
+const binder = svgClipBinder(scene, imported, drafts, { trims: animator.trimOverrides });
+animator.timeline(bindClip(imported.clip, binder));
+```
+
+The clip loops over the animation's frames, each key at `frame / fr * 1000` ms, eased by the
+tangents of the key before it (a hold is an end step). Tracks are named as the SVG import names
+them, each node's id taken from the layer, group or item's name:
+
+| Lottie | Read as |
+|---|---|
+| shape layers, groups, paths, rectangles, ellipses, stars and polygons | groups and path nodes; a moving outline is a `<id>.d` track |
+| fills, strokes, linear and radial gradients, dashes | the paths' paints; `<id>.fill`, `<id>.fill-opacity`, `<id>.stroke`, `<id>.stroke-opacity`, `<id>.stroke-width` |
+| trims | the stroke's trim; `<id>.trim.start`, `<id>.trim.end` |
+| layer and group transforms | a group per moving part; `<id>.transform.translate`, `.rotate`, `.scale`, `.skewX` |
+| layer and group opacity | `<id>.opacity` |
+| solid and null layers, parenting | a filled rectangle; a parent's transform lent to each child |
+| in and out points | a nested timeline track's `window`, hiding the layer through `<id>.display` |
+| precompositions, start time, stretch, time remap | a group of their layers on a nested clock: its `at`, `rate`, or `remap` |
+
+What it cannot carry is said through `onWarn`, once each, and skipped: expressions (their own value
+is read), masks, mattes, effects, image, text and other layer types, modifiers such as repeaters and
+merges, a position's curved path between keys (it moves in a straight line), and a group's opacity
+over overlapping paths, which fades each path on its own.
 
 ## Writing a clip
 
