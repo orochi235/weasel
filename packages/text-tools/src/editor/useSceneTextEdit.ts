@@ -284,6 +284,15 @@ export function useSceneTextEditor<
     },
   });
 
+  // An edit belongs to the scene it opened on: a replacement scene's node of the same id is another node.
+  const { cancelEdit, editingId } = edit;
+  const openedOn = useRef(scene);
+  useEffect(() => {
+    if (openedOn.current === scene) return;
+    openedOn.current = scene;
+    if (editingId !== null) cancelEdit();
+  }, [scene, editingId, cancelEdit]);
+
   const textAt = useCallback(
     (at: Point2) => {
       const view = resolveView(optsRef.current.view) ?? surface()?.canvas.getView();
