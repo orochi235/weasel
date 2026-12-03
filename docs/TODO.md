@@ -737,6 +737,16 @@ only story runner in the repo.
 
 ---
 
+## Text & fonts
+
+- **(P3) [agent] A variable font's named instance kerns and embeds as its default instance.** The default outline
+  parser draws a named instance at its `fvar` coordinates (ruled 2026-12-02, scour defect font.outline.parser D3), its
+  outlines through opentype.js's `gvar`/`CFF2` support and its advances through `HVAR`. Three parts stay at the
+  default instance: GPOS kerning (`gposPairKerning` reads no variation store), advances in a font with no `HVAR`
+  (opentype.js reads no phantom points), and the vertical metrics (`MVAR`). The face offers no `embedding`, so a PDF
+  draws an instance's text as outlines; embedding it needs the font instanced to its coordinates first.
+  `packages/font/src/outline/opentypeParser.ts`.
+
 ## Scale
 
 Arcs toward scenes far larger than a screen (2026-11-19, from comparing pezlie's wall, which pans a
