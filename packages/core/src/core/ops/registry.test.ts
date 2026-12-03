@@ -79,7 +79,7 @@ describe('op-factory registry — per-factory round trip', () => {
     const inverted = op.invert();
     expect(inverted.name).toBe('delete');
     const rebuiltInverted = defaultOpRegistry.rebuild(inverted.name!, inverted.args)!;
-    const a = { ...makeFullAdapter(), getNode: (id: string): Node | undefined => (id === node.id ? node : undefined) };
+    const a = makeFullAdapter();
     rebuiltInverted.apply(a);
     expect(a.removeCalls).toEqual(['r1']);
   });
