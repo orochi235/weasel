@@ -61,7 +61,7 @@ const isSessionStep = (e: SerializedHistoryEntry): boolean =>
   e.forwardOps.length > 0 && e.forwardOps.every((o) => SESSION_OPS.has(o.name));
 
 /** `saved` without the entries that step only what the trial does not save: its layers and its guides. */
-function withoutSessionSteps(saved: SerializedHistory): SerializedHistory {
+export function withoutSessionSteps<T extends SerializedHistory>(saved: T): T {
   const keep = (entries: SerializedHistoryEntry[]) => entries.filter((e) => !isSessionStep(e));
   return {
     ...saved,
