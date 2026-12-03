@@ -87,7 +87,11 @@ export function MenuPanel(props: {
       aria-activedescendant={highlight == null ? undefined : `${idBase}-${level}-${highlight}`}
       onKeyDown={onKeyDown}
       onPointerLeave={() => c.hover(level, null)}
-      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
+      onContextMenu={(e) => {
+        e.stopPropagation();
+        // A picker a row portals out of the panel keeps the browser's menu, for paste into its field.
+        if (e.currentTarget.contains(e.target as Node)) e.preventDefault();
+      }}
     >
       {entries.map((entry, i) => (
         <MenuRow

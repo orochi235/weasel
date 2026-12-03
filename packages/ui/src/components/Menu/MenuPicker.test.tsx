@@ -53,3 +53,10 @@ it('keeps a color row\'s picker open while the pointer leaves the panel for it',
   fireEvent.pointerLeave(screen.getByRole('menu'));
   expect(row('Stroke').getAttribute('aria-expanded')).toBe('true');
 });
+
+it('leaves a right-click in a color row\'s picker to the browser, and blocks one on a row', () => {
+  openPicker([color('fill', 'Fill'), color('stroke', 'Stroke')]);
+  const input = screen.getByLabelText('Stroke', { selector: 'input[type="color"]' });
+  expect(fireEvent.contextMenu(input)).toBe(true);
+  expect(fireEvent.contextMenu(row('Fill'))).toBe(false);
+});
