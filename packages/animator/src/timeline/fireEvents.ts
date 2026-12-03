@@ -1,8 +1,7 @@
-import { lerp } from '@weasel-js/geom';
 import { bookEvent, firstAfter, firstAtOrAfter, windowSpan } from './booking';
 import type { TimelineReport } from './createTimeline';
 import { nestedLength } from './length';
-import { forwardRuns, retimed } from './nestedClock';
+import { forwardRuns, parentOffsetIn, retimed } from './nestedClock';
 import type { EventBooking, TimelineEvent, TimelineTrack, Track } from './types';
 
 
@@ -58,7 +57,7 @@ export function createEventCursor(fire: FireEvents, gone: () => boolean): EventC
 }
 
 /** `booking` is the timeline's booking clock: an event with `book` on a timeline with none warns, once. One inside a
- *  retimed nested timeline, which the booker does not book ahead, is booked as it is crossed. */
+ *  retimed nested timeline inside another, which the booker does not book ahead, is booked as it is crossed. */
 export function createEventFirer(report: TimelineReport | undefined, booking: EventBooking | undefined): FireEvents {
   // Track indexes from the root down to the track being fired, for `report`.
   const path: number[] = [];
@@ -68,7 +67,7 @@ export function createEventFirer(report: TimelineReport | undefined, booking: Ev
     if (!booking) {
       if (!warnedUnbooked) console.warn('timeline: an event has `book` but the timeline has no `booking` clock; it never books.');
       warnedUnbooked = true;
-    } else if (retimedDepth > 0 && lateBy <= (booking.maxLate ?? Infinity)) bookEvent(ev, booking.clock.now());
+    } else if (retimedDepth > 1 && lateBy <= (booking.maxLate ?? Infinity)) bookEvent(ev, booking.clock.now());
   };
   const fire: FireEvents = (tracks, from, to, fromOpen, moved, lateOf = (t) => to - t) => {
     for (let k = 0; k < tracks.length; k += 1) {
@@ -107,10 +106,7 @@ export function createEventFirer(report: TimelineReport | undefined, booking: Ev
     if (from > to) return false;
     if (retimed(track)) {
       for (const run of forwardRuns(track, from - track.at, to - track.at)) {
-        // Through a remap a run's own clock is taken as moving evenly between its ends.
-        const span = run.to - run.from;
-        const parentAt = (t: number): number => track.at
-          + (span > 0 ? lerp(run.parentFrom, run.parentTo, (t - run.from) / span) : run.parentTo);
+        const parentAt = (t: number): number => track.at + parentOffsetIn(run, t);
         retimedDepth += 1;
         try {
           if (fire(track.timeline.tracks, run.from, run.to, run.opens || fromOpen, moved, (t) => lateOf(parentAt(t)))) return true;

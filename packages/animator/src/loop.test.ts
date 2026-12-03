@@ -343,3 +343,27 @@ describe('animator.tweenLoop', () => {
     handle.cancel();
   });
 });
+
+describe('animator.loop with a factory that advances it', () => {
+  it('cancels the pass in flight when a factory advanced the loop before returning', () => {
+    const { animator, advance } = mountAnimator();
+    let later = 0;
+    const handle = animator.loop(
+      (i, next) => {
+        if (i === 0) {
+          const first = animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+          next();
+          return first;
+        }
+        return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => { later += 1; }, onDone: next });
+      },
+      { count: 2 },
+    );
+    advance(16);
+    const seen = later;
+    expect(seen).toBeGreaterThan(0);
+    handle.cancel();
+    advance(16);
+    expect(later).toBe(seen);
+  });
+});

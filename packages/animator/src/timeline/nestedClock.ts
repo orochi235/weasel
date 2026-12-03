@@ -1,4 +1,5 @@
 import { passesOf, remapLength, sourceAt } from '@msb235/blits';
+import { lerp } from '@weasel-js/geom';
 import { lengthOf, nestedLength } from './length';
 import type { NestedTimeline, TimelineTrack, Track } from './types';
 
@@ -131,4 +132,35 @@ export function forwardRuns(track: TimelineTrack, from: number, to: number): For
     }
   }
   return out;
+}
+
+/** Where, in ms past the track's `at` on its parent's clock, `run` crosses `t` of its own clock. Through a remap a
+ *  run's own clock is taken as moving evenly between its ends. */
+export function parentOffsetIn(run: ForwardRun, t: number): number {
+  const span = run.to - run.from;
+  return span > 0 ? lerp(run.parentFrom, run.parentTo, (t - run.from) / span) : run.parentTo;
+}
+
+/** How long one pass of a retimed nested timeline takes on its parent's clock, and how many it plays; 0 for one
+ *  that plays none forward. */
+export function passesIn(track: TimelineTrack): { length: number; count: number } {
+  const rate = track.rate ?? 1;
+  const pass = passLength(track);
+  if (!(rate > 0) || !(pass > 0)) return { length: 0, count: 0 };
+  return { length: pass / rate, count: runLength(track) / pass };
+}
+
+/** Pass `p` of a retimed nested timeline, crossed whole and from its start; none where it runs back or never plays. */
+export function passRun(track: TimelineTrack, p: number): ForwardRun | undefined {
+  const rate = track.rate ?? 1;
+  const pass = passLength(track);
+  const run = runLength(track);
+  const start = p * pass;
+  if (!(rate > 0) || !(pass > 0) || !(start < run) || p < 0) return undefined;
+  const own = ownLength(track);
+  const end = Math.min(pass, run - start);
+  const from = sourceAt(track.remap ?? {}, 0, own, false);
+  const to = sourceAt(track.remap ?? {}, end, own, false);
+  if (!(to > from)) return undefined;
+  return { from, to, opens: true, parentFrom: start / rate, parentTo: (start + end) / rate };
 }

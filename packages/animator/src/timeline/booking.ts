@@ -1,3 +1,4 @@
+import { passPlacements, type PlacedEvent } from './bookingPasses';
 import { createClockEstimate } from './clockEstimate';
 import { nestedLength } from './length';
 import { retimed } from './nestedClock';
@@ -8,7 +9,7 @@ import type { EventBooking, EventBookingHandle, EventTrack, NestedTimeline, Time
 const RETIME_MS = 1;
 
 /** Index of the first event after `t`. Binary search: tracks may be long. */
-export function firstAfter(events: EventTrack['events'], t: number): number {
+export function firstAfter(events: readonly { t: number }[], t: number): number {
   let lo = 0;
   let hi = events.length;
   while (lo < hi) {
@@ -19,15 +20,22 @@ export function firstAfter(events: EventTrack['events'], t: number): number {
 }
 
 /** Index of the first event at or after `t`. */
-export function firstAtOrAfter(events: EventTrack['events'], t: number): number {
+export function firstAtOrAfter(events: readonly { t: number }[], t: number): number {
   let i = firstAfter(events, t);
   while (i > 0 && events[i - 1].t === t) i -= 1;
   return i;
 }
 
+const bits = new Float64Array(1);
+const word = new BigInt64Array(bits.buffer);
 /** The last double before `t`, so a span closed there reads as one open at `t`. */
-const justBefore = (t: number): number =>
-  (Number.isFinite(t) ? t - Math.max(Math.abs(t) * Number.EPSILON, Number.MIN_VALUE) : t);
+const justBefore = (t: number): number => {
+  if (!Number.isFinite(t)) return t;
+  if (t === 0) return -Number.MIN_VALUE;
+  bits[0] = t;
+  word[0] += t > 0 ? -1n : 1n;
+  return bits[0]!;
+};
 
 /** The parent times a nested timeline exists at, `track.window`'s `[in, out)` read as a closed span, as event
  *  firing and booking read theirs; all of them without a window. */
@@ -92,8 +100,7 @@ type Cursors = Map<EventTrack, Map<string, Cursor>>;
 
 /** Names a placement of a track by the root time it starts at, counting the ones a scan already met there: a
  *  placement is the same one from scan to scan while the tree around it is, wherever an edit makes it stop. */
-function placeKey(scanned: Map<string, Cursor> | undefined, at: number): string {
-  const base = `${at}`;
+function placeKey(scanned: Map<string, Cursor> | undefined, base: string): string {
   let key = base;
   for (let n = 1; scanned?.has(key); n += 1) key = `${base}#${n}`;
   return key;
@@ -122,21 +129,39 @@ export function bookEvent(ev: TimelineEvent, when: number): EventBookingHandle |
   }
 }
 
+/** A placement's events where the scan does not read them off the track: a retimed pass's, crossed where it runs. */
+interface Placed { key: string; events: readonly PlacedEvent[] }
+
+type Scan = (track: EventTrack, at: number, begin: number, end: number, placed?: Placed) => void;
+
 /** Calls `scan` for each event track in `tracks` that books ahead, with the root time it is placed at and the root
- *  times its events count between, where it and every parent exist. A retimed nested timeline's events fire as they
- *  are crossed and are not booked ahead. */
+ *  times its events count between, where it and every parent exist. A retimed nested timeline's events are placed
+ *  pass by pass, for the passes it plays in `spans` of root time; one retimed inside another fires as it is crossed. */
 function visitPlacements(
-  tracks: Track[], at: number, begin: number, end: number,
-  scan: (track: EventTrack, at: number, begin: number, end: number) => void,
+  tracks: Track[], at: number, begin: number, end: number, spans: readonly (readonly [number, number])[], scan: Scan,
 ): void {
   for (const track of tracks) {
     if (track.kind === 'event') scan(track, at, begin, end);
-    else if (track.kind === 'timeline' && !retimed(track)) {
+    else if (track.kind === 'timeline') {
       const [lo, hi] = windowSpan(track);
       const from = at + track.at;
-      visitPlacements(track.timeline.tracks, from, Math.max(begin, at + lo), endWithin(Math.min(end, at + hi), from, track.timeline), scan);
+      const b = Math.max(begin, at + lo);
+      if (!retimed(track)) {
+        visitPlacements(track.timeline.tracks, from, b, endWithin(Math.min(end, at + hi), from, track.timeline), spans, scan);
+        continue;
+      }
+      const e = Math.min(end, at + hi);
+      const near = spans.map(([s0, s1]) => [Math.max(s0, b) - from, Math.min(s1, e) - from] as const);
+      for (const p of passPlacements(track, near, windowSpan)) scan(p.track, from, b, e, { key: p.key, events: p.events });
     }
   }
+}
+
+/** Root times a retimed pass is laid out over: from where the last scan stood to the horizon, and on into the next lap. */
+function spansAhead(start: Cursor, lap: number, lastLap: number, horizon: number, duration: number): [number, number][] {
+  const spans: [number, number][] = [[start.lap === lap ? start.r : -Infinity, Math.min(horizon, duration)]];
+  if (horizon > duration && lastLap > lap) spans.push([-Infinity, horizon - duration]);
+  return spans;
 }
 
 export function createBooker(opts: EventBooking, host: BookerHost): Booker {
@@ -176,12 +201,13 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
     rewind();
   };
 
-  const scanTrack = (track: EventTrack, at: number, begin: number, end: number, horizon: number, lastLap: number, now: number, scale: number): void => {
+  const scanTrack = (track: EventTrack, at: number, begin: number, end: number, placed: Placed | undefined, horizon: number, lastLap: number, now: number, scale: number): void => {
     const lap = host.lap();
     const duration = host.duration();
     const playhead = host.playhead();
-    const { events } = track;
-    const place = placeKey(scanned.get(track), at);
+    const events: readonly { t: number }[] = placed ? placed.events : track.events;
+    const eventAt = (j: number): TimelineEvent => (placed ? placed.events[j].event : track.events[j]);
+    const place = placeKey(scanned.get(track), placed ? `${at}/${placed.key}` : `${at}`);
     let c = cursors.get(track)?.get(place) ?? start;
     for (;;) {
       const lapStart = lapsOf(c.lap - lap, duration);
@@ -199,7 +225,7 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
       if (u > horizon) break;
       c = { lap: c.lap, r };
       for (let j = i; j < events.length && events[j].t === events[i].t; j += 1) {
-        const ev = events[j];
+        const ev = eventAt(j);
         const same = (b: Booking): boolean => b.event === ev && b.lap === c.lap && b.r === r && b.track === track && b.place === place;
         if (!ev.book || bookings.some(same) || (playhead - u) / scale > maxLate) continue;
         const when = clock.whenFor(u, playhead, scale, now);
@@ -232,7 +258,9 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
       const lastLap = host.lap() + (duration > 0 ? host.lapsLeft() : 0);
       scanned = new Map();
       const horizon = playhead + lookahead * scale;
-      visitPlacements(host.tracks(), 0, -Infinity, Infinity, (track, at, begin, end) => scanTrack(track, at, begin, end, horizon, lastLap, now, scale));
+      const spans = spansAhead(start, host.lap(), lastLap, horizon, duration);
+      visitPlacements(host.tracks(), 0, -Infinity, Infinity, spans, (track, at, begin, end, placed) =>
+        scanTrack(track, at, begin, end, placed, horizon, lastLap, now, scale));
       cursors = scanned;
       const reached = playheadCursor();
       if (isAfter(reached, start)) start = reached;
