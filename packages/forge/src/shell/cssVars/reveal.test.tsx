@@ -84,6 +84,17 @@ describe('revealVar', () => {
     await waitFor(() => expect(vars().getByRole('group', { name: '--wzl-bg' })).toHaveAttribute('data-revealed'));
   });
 
+  it('shows a var the story reports but does not use, turning on its unused vars', async () => {
+    const { frame } = await openTrial();
+    frame.send({ type: 'vars', vars: [{ name: '--idle', value: '4px', overridden: false, used: false }] });
+    await flush();
+    fireEvent.click(await screen.findByRole('button', { name: 'CSS Vars panel' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'CSS Vars' })).toBeInTheDocument());
+    act(() => revealVar('--idle'));
+    await waitFor(() => expect(vars().getByRole('group', { name: '--idle' })).toHaveAttribute('data-revealed'));
+    expect(vars().getByRole('checkbox', { name: 'Show variables the story doesn’t use' })).toBeChecked();
+  });
+
   it('drops a reveal of a token the open panel lists nowhere, so no later mount reopens it', async () => {
     const { frame } = await openTrial();
     frame.send({ type: 'vars', vars: [{ name: '--gap', value: '4px', overridden: false, used: true }] });

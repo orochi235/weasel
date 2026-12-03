@@ -88,7 +88,16 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
     setFilter((was) => (name.toLowerCase().includes(was.trim().toLowerCase()) ? was : ''));
     setFolds((prev) => (prev[category] ? { ...prev, [category]: false } : prev));
   }, [setFolds, setTab, setFilter]);
-  useRevealToken(listRef, byTab, show, frame.vars.length > 0);
+  const { showUnused, setShowUnused } = story;
+  const unhide = useCallback(
+    (name: string) => {
+      if (showUnused || !frame.vars.some((v) => v.name === name)) return false;
+      setShowUnused(true);
+      return true;
+    },
+    [showUnused, setShowUnused, frame.vars],
+  );
+  useRevealToken(listRef, byTab, show, frame.vars.length > 0, unhide);
 
   const query = filter.trim().toLowerCase();
   const shown = useMemo(
