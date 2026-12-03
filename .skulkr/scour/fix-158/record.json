@@ -1,0 +1,71 @@
+{
+ "run": 158,
+ "area": "devtools",
+ "commit": "600771aff5045668b7754f18f6463c33eb65c3c8",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-03T03:52:14.753Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "600771aff5045668b7754f18f6463c33eb65c3c8",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/DevtoolsPanel.tsx",
+      "packages/devtools/src/hooks.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/hooks.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/devtools/src/hooks.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 0f4a863f9f (guided)",
+     "sha": "0f4a863f9f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 63cde5ef2d (guided)",
+     "sha": "63cde5ef2d"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 74d8017669 (guided)",
+     "sha": "74d8017669"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour158-devtools-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 20.079416666666667,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-03T04:12:30.386Z"
+}
