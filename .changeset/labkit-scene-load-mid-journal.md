@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-A Reset or another tab's write that arrives mid-gesture on a `useTrialScene` scene waits for the gesture to finish, then loads, where it used to throw.
+A Reset or another tab's write arriving mid-gesture on a `useTrialScene` scene loads once the gesture ends, without throwing.
 
 <!-- entry: fix -->

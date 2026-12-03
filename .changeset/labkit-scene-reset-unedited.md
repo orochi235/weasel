@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-Reset reopens the path a `TrialSceneCanvas` opened on even when nothing had edited its scene, and `useTrialScene` reloads its scene on every Reset.
+Reset reopens the path a `TrialSceneCanvas` opened on, and reloads its `useTrialScene` scene, even when nothing had edited it.
 
 <!-- entry: fix -->
