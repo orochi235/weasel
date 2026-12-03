@@ -20,6 +20,8 @@ export interface LineItem {
   content?: ReactNode;
   /** The container a reorder moves the item within, `''` at the top level. Set only where the bar marks its units. */
   in?: string;
+  /** The item's key within `in`: a `Bar.Item` id's last segment, any other child's key whole. Set with `in`. */
+  unit?: string;
   attrs?: Record<string, string | undefined>;
 }
 
@@ -63,7 +65,8 @@ export function lineItems(children: ReactNode, mark: boolean): { items: LineItem
     return path;
   };
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
-  const unit = (key: string, wanted: string | null, container: string | undefined) => (mark && container !== undefined && key === wanted ? { in: container } : {});
+  const unit = (key: string, wanted: string | null, container: string | undefined, path = false) =>
+    (mark && container !== undefined && key === wanted ? { in: container, unit: path ? barUnitKey(key) : key } : {});
   flatChildren(children).forEach(({ child, path }) => {
     if (!isValidElement(child)) {
       items.push({ key: path, content: child });
@@ -74,7 +77,7 @@ export function lineItems(children: ReactNode, mark: boolean): { items: LineItem
     } else if (child.type === BarItem) {
       const p = child.props as { id: string; in?: string; rule?: boolean; attrs?: Record<string, string | undefined>; children?: ReactNode };
       const key = own(p.id, path);
-      items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in) });
+      items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in, true) });
     } else if (child.type === BarGroup) {
       const key = own(child.key, path);
       if ((child.props as { end?: boolean }).end) items.push({ key: `${key}:end`, spacer: true });
@@ -140,7 +143,7 @@ export function drawBarItem(item: LineItem, across: boolean, place?: BarItemPlac
   }
   if (item.spacer) return <span key={item.key} {...{ [BAR_ITEM]: item.key, [BAR_SPACER]: '' }} className={own(s.spacer)} aria-hidden="true" style={place?.style} />;
   return (
-    <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: barUnitKey(item.key) } : {})} style={place?.style} data-clipped={place?.clipped}>
+    <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: item.unit } : {})} style={place?.style} data-clipped={place?.clipped}>
       {item.rule ? (
         <span className={s.rule} role="separator" aria-orientation={orient} />
       ) : place?.side ? (

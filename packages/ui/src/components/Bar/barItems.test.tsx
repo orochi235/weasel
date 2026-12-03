@@ -60,4 +60,16 @@ describe('lineItems', () => {
     const items = lineItems([<BarGroup key="history"><b /></BarGroup>, <i key="save" />], true);
     expect(items.filter((item) => !item.divider).map((item) => [item.key, item.in])).toEqual([['history', ''], ['save', '']]);
   });
+
+  it("keeps a plain child's dotted key whole as its unit key, and a Bar.Item's id to its last segment", () => {
+    const { container } = render(
+      <Bar onReorder={() => {}}>
+        <button key="view.fit">a</button>
+        <button key="file.fit">b</button>
+        <BarItem id="tools.zoom" in="tools"><i /></BarItem>
+      </Bar>,
+    );
+    const units = Array.from(container.querySelectorAll('[data-bar-unit]'), (el) => el.getAttribute('data-bar-unit'));
+    expect(units).toEqual(['view.fit', 'file.fit', 'zoom']);
+  });
 });
