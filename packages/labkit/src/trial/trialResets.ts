@@ -9,7 +9,8 @@ export function markTrialReset(record: TrialRecord): void {
   resetRecords.add(record);
 }
 
-const TrialResetsContext = createContext(0);
+/** How many times the trial around a component has been Reset while mounted; `0` outside a trial. */
+export const TrialResetsContext = createContext(0);
 
 /** Counts the Resets of the trial holding `record` while it is mounted, one more each time a record a Reset wrote
  *  arrives, and provides the count {@link useTrialResets} reads to `children`. */

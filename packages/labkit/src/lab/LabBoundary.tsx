@@ -32,6 +32,7 @@ import { LabLoupeSwitchContext, LoupeSwitchContext } from '../trial/loupeSwitch'
 import { TrialDragContext } from '../trial/TrialDragContext';
 import { TrialConfigChangeContext } from '../trial/trialConfigChange';
 import { TrialHistoryContext } from '../trial/trialHistory';
+import { TrialResetsContext } from '../trial/trialResets';
 import { TrialTitleContext } from '../trial/trialTitle';
 import { CameraMissingContext, OrbitViewContext } from '../trial/useOrbitView';
 import { TrialOrbitContext } from '../trial/useTrialOrbit';
@@ -97,6 +98,7 @@ const ABSENT: readonly Absent[] = [
   absent(TrialConfigChangeContext, null),
   absent(FloatSidebarContext, null),
   absent(FieldChoicesContext, []),
+  absent(TrialResetsContext, 0),
 ];
 
 /** Props for `<LabBoundary>`. */
