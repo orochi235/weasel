@@ -91,12 +91,16 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
   useRevealToken(listRef, byTab, show, frame.vars.length > 0);
 
   const query = filter.trim().toLowerCase();
-  const shown = tokens
-    .map((token) => {
-      const override = getOwn(overrides, token.name);
-      return override === undefined ? token : { ...token, value: override, overridden: true };
-    })
-    .filter((token) => !query || token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query));
+  const shown = useMemo(
+    () =>
+      tokens
+        .map((token) => {
+          const override = getOwn(overrides, token.name);
+          return override === undefined ? token : { ...token, value: override, overridden: true };
+        })
+        .filter((token) => !query || token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query)),
+    [tokens, overrides, query],
+  );
 
   const scales = useMemo(
     () => (tab === 'theme' ? scalesFor(new Map(shown.map((t) => [t.name, t.value])), overrides, edited) : undefined),

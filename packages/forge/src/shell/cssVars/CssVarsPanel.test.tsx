@@ -10,6 +10,12 @@ import type { IndexEntry } from '../../story/types';
 import { connectFrame, flush, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+import { scalesFor } from './themeScales';
+
+vi.mock('./themeScales', async (original) => {
+  const actual = await original<typeof import('./themeScales')>();
+  return { ...actual, scalesFor: vi.fn(actual.scalesFor) };
+});
 
 installResizeObserver();
 
@@ -198,6 +204,17 @@ describe('CssVarsPanel', () => {
     fireEvent.click(font.getByRole('button', { name: 'Reset font' }));
     await flush();
     expect(font.getByRole('textbox', { name: 'font base' })).toHaveValue(String(fontBase));
+  });
+
+  it('reads the scales again only when the tokens, their overrides or the filter change', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await openTrial('A');
+    const before = vi.mocked(scalesFor).mock.calls.length;
+    fireEvent.click(vars().getByRole('button', { name: 'Motion' }));
+    await flush();
+    expect(vars().queryByRole('group', { name: '--wzl-motion-fast' })).toBeNull();
+    expect(vi.mocked(scalesFor).mock.calls.length).toBe(before);
   });
 
   it('files the theme’s tokens into collapsible sections, with the gray ramp as one row of swatches', async () => {
