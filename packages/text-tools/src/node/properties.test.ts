@@ -217,6 +217,12 @@ describe('the text style leaf', () => {
     }
   });
 
+  it('types a retyped run start in the style of the run it replaces', () => {
+    const prev = { pose: {}, data: { text: 'ab', runs: [{ text: 'a' }, { text: 'b', bold: true }] } };
+    const out = TEXT_PROPERTIES.settle!({ pose: {}, data: { ...prev.data, text: 'ac' } }, prev).data as { runs: unknown };
+    expect(out.runs).toEqual([{ text: 'a' }, { text: 'c', bold: true }]);
+  });
+
   it('leaves a write that is not to the text, or a node with no runs, as written', () => {
     const settle = TEXT_PROPERTIES.settle!;
     const plain = { pose: {}, data: { text: 'new' } };
