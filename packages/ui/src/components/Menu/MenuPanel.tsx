@@ -38,11 +38,15 @@ export function MenuPanel(props: {
       return true;
     }
     if (at?.kind !== 'color') return false;
-    if (editsColor(at)) setPicking(at.key);
+    if (editsColor(at)) setPicking((was) => (was === at.key ? null : at.key));
     return true;
   };
 
   usePlacement(ref, c, level, anchor, parentRow);
+
+  // The picker goes once the menu moves on; a highlight cleared by the pointer leaving for the picker keeps it.
+  const highlightKey = highlight == null ? null : entries[highlight]?.key ?? null;
+  if (picking !== null && (props.childOpen || (highlightKey !== null && highlightKey !== picking))) setPicking(null);
 
   useLayoutEffect(() => { if (focus) ref.current?.focus(); }, [focus]);
 

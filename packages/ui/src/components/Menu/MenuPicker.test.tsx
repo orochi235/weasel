@@ -19,3 +19,37 @@ it('keeps a color row\'s picker on its row when a row is inserted above it', () 
   expect(row('Shadow').getAttribute('aria-expanded')).toBe('false');
   expect(row('Stroke').getAttribute('aria-expanded')).toBe('true');
 });
+
+function openPicker(entries: MenuEntry[]) {
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'pointer' }} close={() => {}} />);
+  fireEvent.click(row('Stroke'));
+  expect(row('Stroke').getAttribute('aria-expanded')).toBe('true');
+}
+
+it('closes a color row\'s picker when the highlight moves to another row', () => {
+  openPicker([color('fill', 'Fill'), color('stroke', 'Stroke')]);
+  fireEvent.pointerMove(row('Fill'), { clientX: 5, clientY: 5 });
+  expect(row('Stroke').getAttribute('aria-expanded')).toBe('false');
+});
+
+it('closes a color row\'s picker when its row is pressed again', () => {
+  openPicker([color('fill', 'Fill'), color('stroke', 'Stroke')]);
+  fireEvent.click(row('Stroke'));
+  expect(row('Stroke').getAttribute('aria-expanded')).toBe('false');
+});
+
+it('closes a color row\'s picker when a submenu opens', () => {
+  openPicker([
+    color('stroke', 'Stroke'),
+    { kind: 'submenu', key: 'more', label: 'More', entries: [{ kind: 'item', key: 'a', label: 'A', run: () => {} }] },
+  ]);
+  fireEvent.click(row('More'));
+  expect(screen.getAllByRole('menu')).toHaveLength(2);
+  expect(row('Stroke').getAttribute('aria-expanded')).toBe('false');
+});
+
+it('keeps a color row\'s picker open while the pointer leaves the panel for it', () => {
+  openPicker([color('fill', 'Fill'), color('stroke', 'Stroke')]);
+  fireEvent.pointerLeave(screen.getByRole('menu'));
+  expect(row('Stroke').getAttribute('aria-expanded')).toBe('true');
+});
