@@ -49,3 +49,31 @@ describe('d3Bind transition — a custom tween with no interpolate', () => {
     expect(seen.at(-1)).toEqual([10, 5]);
   });
 });
+
+describe('d3Bind transition — a lerp that cannot pair two poses', () => {
+  const picky = {
+    ...RECT_POSE_DESCRIPTOR,
+    lerp: (a: Pose, b: Pose, t: number): Pose => {
+      if (a.width !== b.width) throw new Error('incompatible shapes');
+      return RECT_POSE_DESCRIPTOR.lerp!(a, b, t) as Pose;
+    },
+  } as unknown as PoseDescriptor<Pose>;
+
+  it('lands the node on its new pose and ends, as d3 does for values it cannot interpolate', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const s = createTransitionRig(picky);
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    const events: string[] = [];
+    let end!: Promise<void>;
+    act(() => {
+      end = s.bind([{ id: 'a', x: 100, w: 20 }]).transition().duration(100).ease(linear)
+        .on('interrupt', () => void events.push('interrupt')).on('end', () => void events.push('end')).end();
+    });
+    s.play(200);
+    await end;
+    expect(s.pose('a')).toMatchObject({ x: 100, width: 20 });
+    expect(events).toEqual(['end']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
