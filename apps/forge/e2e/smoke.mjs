@@ -1,13 +1,19 @@
-// Headless check of the forge dev app: node apps/forge/e2e/smoke.mjs [url] [screenshot] [--profile=<dir>] [--expect-persisted]
-// A second run with the same --profile and --expect-persisted checks that the trial survived a relaunch.
 import { chromium } from '@playwright/test';
 import ports from '../../../scripts/dev-ports.json' with { type: 'json' };
+import { readArgs } from './cli.mjs';
 import { smokeStory } from './stories.mjs';
 
-const args = process.argv.slice(2);
-const [url = `http://[::1]:${ports.forge}/#/${smokeStory}`, shot = 'forge-smoke.png'] = args.filter((a) => !a.startsWith('--'));
-const profile = args.find((a) => a.startsWith('--profile='))?.slice('--profile='.length);
-const persisted = args.includes('--expect-persisted');
+const USAGE = `Headless check of the forge dev app.
+usage: node apps/forge/e2e/smoke.mjs [url] [screenshot] [--profile=<dir>] [--expect-persisted]
+A second run with the same --profile and --expect-persisted checks that the trial survived a relaunch.`;
+
+const { values, positionals } = readArgs(process.argv.slice(2), USAGE, {
+  profile: { type: 'string' },
+  'expect-persisted': { type: 'boolean' },
+});
+const [url = `http://[::1]:${ports.forge}/#/${smokeStory}`, shot = 'forge-smoke.png'] = positionals;
+const { profile } = values;
+const persisted = values['expect-persisted'] === true;
 const viewport = { width: 1280, height: 800 };
 
 const browser = profile ? null : await chromium.launch({ headless: true });
