@@ -11,6 +11,7 @@
 import { getOwn } from '@weasel-js/registry';
 import type { LayoutStrategy } from '../../layout/types';
 import { documentPose } from './effectivePose';
+import { layoutWriterOf } from './layoutWriters';
 import { fnFieldsOfNode } from './nodeFnFields';
 import { statedFields } from './statedFields';
 import { asNodeId, type Node, type Scene } from './types';
@@ -24,6 +25,8 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   /** Every id removing `ids` takes: their subtrees and their dependents. */
   getRemovalClosure(ids: readonly string[]): string[];
   setPose(id: string, pose: TPose): void;
+  /** What an arrange op writes through: `setPose`, reported as a layout write. */
+  setLayoutPose(id: string, pose: TPose): void;
   setParent(id: string, parentId: string | null): void;
   /** One undo step when called bare; inside a batch it joins that batch. */
   setChildOrder(parentId: string | null, ids: string[]): void;
@@ -55,6 +58,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     getChildren,
     getRemovalClosure: (ids) => [...scene.removalClosure(ids.map(asNodeId))],
     setPose: (id, pose) => scene.setPose(asNodeId(id), pose),
+    setLayoutPose: (id, pose) => layoutWriterOf(scene)(id, pose),
     setParent: (id, parentId) => scene.move(asNodeId(id), parentId == null ? null : asNodeId(parentId)),
     setChildOrder: (parentId, ids) => {
       const held = new Set(getChildren(parentId));

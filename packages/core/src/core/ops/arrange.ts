@@ -3,6 +3,8 @@ import { registerKitOpFactory } from './registry';
 
 interface ArrangeAdapter {
   setPose(id: string, pose: unknown): void;
+  /** Write a pose as a layout write. The scene's adapters have it. */
+  setLayoutPose?(id: string, pose: unknown): void;
 }
 
 /** One pose write an {@link createArrangeOp} made. */
@@ -24,14 +26,13 @@ export interface ArrangeArgs {
  * and `compute` asks the container what to do with them after the rest of
  * the edit has landed. Every later apply — redo, or a rebuild from a
  * serialized history — replays the writes it recorded, so the arrangement is
- * decided once. `write` replaces the adapter's `setPose` for this op and its
- * inverses — the scene passes its own, since not every adapter an edit is
- * applied through can write poses.
+ * decided once. It writes through the adapter's `setLayoutPose` where it has
+ * one, else `setPose`; nothing is bound in, so a rebuilt op writes exactly as
+ * the one it was serialized from.
  */
 export function createArrangeOp(
   args: ArrangeArgs,
   compute?: () => ArrangedPose[],
-  write?: (id: string, pose: unknown) => void,
 ): Op {
   const self: ArrangeArgs = { ...(args.placed ? { placed: args.placed } : {}) };
   return {
@@ -46,15 +47,18 @@ export function createArrangeOp(
     },
     apply(adapter) {
       if (self.placed === undefined) self.placed = compute?.() ?? [];
-      const set = write ?? ((id: string, pose: unknown) => (adapter as ArrangeAdapter).setPose(id, pose));
-      for (const p of self.placed) set(p.id, p.to);
+      const a = adapter as ArrangeAdapter;
+      for (const p of self.placed) {
+        if (a.setLayoutPose) a.setLayoutPose(p.id, p.to);
+        else a.setPose(p.id, p.to);
+      }
       return self.placed.length > 0 ? undefined : 'noop';
     },
     invert() {
       const placed = self.placed ?? [];
       return createArrangeOp({
         placed: [...placed].reverse().map((p) => ({ id: p.id, from: p.to, to: p.from })),
-      }, undefined, write);
+      });
     },
   };
 }

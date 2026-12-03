@@ -23,9 +23,6 @@ export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
   /** Whether a bare scene call would record an edit of its own right now:
    *  no batch is open and no history engine is driving. */
   recordsBareEdits(): boolean;
-  /** Write one arranged pose. Bound into the arrange op, since not every
-   *  adapter an edit is applied through can write poses. */
-  writePose(id: string, pose: unknown): void;
 }
 
 export interface ArrivalWindow<TPose> {
@@ -158,7 +155,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
    *  the scene its first. The arrange op that settles nothing elides itself. */
   function withArrivalOps(ops: Op[]): { ops: Op[]; owned: boolean } {
     if (!open(true)) return { ops, owned: false };
-    return { ops: [...ops, createArrangeOp({}, settle, env.writePose)], owned: true };
+    return { ops: [...ops, createArrangeOp({}, settle)], owned: true };
   }
 
   return {

@@ -1,6 +1,7 @@
 import { withKitRegistry } from './kitRegistry';
 import { createArrivalWindow } from './arrivalWindow';
 import { documentReads, sceneMutators } from './sceneMutators';
+import { registerLayoutWriter } from './layoutWriters';
 import { createNotifier, type Notifier } from './notifier';
 import type { SerializedDoc } from './docValues';
 import { sceneChanges } from './sceneChanges';
@@ -153,7 +154,6 @@ function buildScene<TData, TLayer extends string, TPose>(
     layoutPass: (arrived, touched, departed) =>
       runLayoutPass(sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed),
     recordsBareEdits: () => !mode.open(),
-    writePose,
   });
 
   // `recording` is assigned below, before anything mints an id.
@@ -239,6 +239,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     changesSince: touches.changesSince,
   };
   sessions.serve(scene);
+  registerLayoutWriter(scene, writePose);
 
   const initial = installQuantize(scene, options.quantize, initialNodes(registry), initialDoc);
   if (initial) {
