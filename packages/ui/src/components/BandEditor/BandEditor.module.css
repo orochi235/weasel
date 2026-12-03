@@ -143,8 +143,10 @@
   );
 }
 
-/* Clipped along the track only: the line is one em tall, and `hidden` cuts descenders to it. */
+/* Clipped along the track only: the line is one em tall, and `hidden` cuts descenders to it. A clipped flex item
+   is no scroll container, so its min-width stays its text's until set: without it no ellipsis shows. */
 .bandContent {
+  min-width: 0;
   overflow-x: clip;
   overflow-y: visible;
   text-overflow: ellipsis;
