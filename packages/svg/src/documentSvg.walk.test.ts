@@ -1,0 +1,126 @@
+/** What `exportDocumentSvg` walks, and where it writes each node: layers, a selection's roots, and poses. */
+import { describe, expect, it } from 'vitest';
+import {
+  addOnPages, boundsOfPath, createPageRun, createScene, IDENTITY_POSE_COMPOSITION, rectPath,
+  type AddNodeSpec, type DerivePoseFn, type NodeId, type PoseComposition, type RectPose,
+} from '@weasel-js/core';
+import { solidFill } from '@weasel-js/paint';
+import { parseSvg } from './parse';
+import type { SvgNode } from './types';
+import { exportDocumentSvg } from './documentSvg';
+import { id, pagedScene, saved, type DocSpec } from './testing/documentScene';
+
+const PAGES = [{ id: 'p1', width: 600, height: 600 }];
+
+const box = (nodeId: string, x: number, y: number, extra: Partial<DocSpec> = {}, w = 10, h = 10): DocSpec => ({
+  id: id(nodeId), kind: 'mark', layer: 'main', parent: null,
+  pose: { x, y, width: w, height: h }, data: { path: rectPath(0, 0, w, h), fill: solidFill('#ff0000') }, ...extra,
+});
+
+const dom = (svg: string) => new DOMParser().parseFromString(svg, 'image/svg+xml');
+const viewBoxOf = (svg: string) => parseSvg(svg).viewBox!;
+
+/** The paths `svg` draws, through every group. */
+const pathsIn = (svg: string) => {
+  const walk = (n: SvgNode): Extract<SvgNode, { kind: 'path' }>[] =>
+    n.kind === 'path' ? [n] : n.kind === 'group' ? n.children.flatMap(walk) : [];
+  return parseSvg(svg).nodes.flatMap(walk);
+};
+
+describe('exportDocumentSvg on layers', () => {
+  type Layer = 'main' | 'back';
+  function twoLayers() {
+    const scene = createScene<Record<string, unknown>, Layer, RectPose>({ systemLayers: [{ id: 'back' }, { id: 'main' }] });
+    scene.batch('Load', () => addOnPages(scene, [
+      box('a', 0, 0) as AddNodeSpec<Record<string, unknown>, Layer, RectPose>,
+      box('b', 20, 0, { layer: 'back' as never }) as AddNodeSpec<Record<string, unknown>, Layer, RectPose>,
+    ]));
+    scene.setLayerVisible('back', false);
+    return scene;
+  }
+
+  it('leaves out a node on a hidden layer, in a document and in a selection naming it', async () => {
+    const scene = twoLayers();
+    const doc = dom(await exportDocumentSvg(scene));
+    expect(doc.getElementById('a')).not.toBeNull();
+    expect(doc.getElementById('b')).toBeNull();
+    expect(dom(await exportDocumentSvg(scene, { roots: ['a', 'b'] })).getElementById('b')).toBeNull();
+  });
+});
+
+describe('exportDocumentSvg on a selection', () => {
+  const scene = () => pagedScene(PAGES, [
+    { id: id('g'), kind: 'group', layer: 'main', parent: null, pose: { x: 0, y: 0, width: 30, height: 10 }, data: {} },
+    box('a', 0, 0, { parent: id('g') }), box('b', 20, 0, { parent: id('g'), data: { path: rectPath(0, 0, 10, 10), fill: solidFill('#00ff00') } }),
+    box('c', 500, 500),
+  ]);
+
+  it('writes the roots it is given in the order given', async () => {
+    const svg = await saved(scene(), { roots: ['c', 'a'] });
+    expect(parseSvg(svg).nodes.map((n) => n.id)).toEqual(['c', 'a']);
+  });
+
+  it('fits the view to the union of its roots', async () => {
+    expect(viewBoxOf(await saved(scene(), { roots: ['a', 'b'] }))).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+  });
+
+  it('writes a selected group with its id, holding its members and nothing else', async () => {
+    const svg = await saved(scene(), { roots: ['g'] });
+    const [g] = parseSvg(svg).nodes;
+    expect(g).toMatchObject({ kind: 'group', id: 'g' });
+    expect((g as { children: SvgNode[] }).children.map((n) => n.id)).toEqual(['a', 'b']);
+    expect(dom(svg).getElementById('c')).toBeNull();
+    expect(viewBoxOf(svg)).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+  });
+});
+
+describe('exportDocumentSvg on poses', () => {
+  it('writes a node at the pose it derives, not the one it stores', async () => {
+    const follow: DerivePoseFn<RectPose> = () => ({ x: 50, y: 60, width: 10, height: 10 });
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: { derivePose: { follow } } });
+    scene.batch('Load', () => {
+      createPageRun(scene, PAGES);
+      addOnPages(scene, [
+        box('src', 0, 0) as AddNodeSpec<Record<string, unknown>, 'main', RectPose>,
+        { ...box('a', 0, 0), dependsOn: [id('src')], derivePose: follow } as AddNodeSpec<Record<string, unknown>, 'main', RectPose>,
+      ]);
+    });
+    const a = pathsIn(await exportDocumentSvg(scene, { roots: ['a'] }))[0]!;
+    expect(boundsOfPath(a.path)).toMatchObject({ x: 50, y: 60 });
+  });
+
+  // A group turned a quarter about its center (20, 10); its child's box, centered on (5, 5) in the group's
+  // unturned frame, lands centered on (25, -5).
+  function turnedGroup(composition?: PoseComposition<RectPose>) {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], ...(composition ? { composition } : {}),
+    });
+    scene.batch('Load', () => {
+      scene.add({ id: id('g'), kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 40, height: 20, rotation: Math.PI / 2 }, data: {} });
+      scene.add({ ...box('a', 0, 0), parent: id('g') as NodeId } as AddNodeSpec<Record<string, unknown>, 'main', RectPose>);
+    });
+    return scene;
+  }
+
+  it('writes a leaf at its world pose under a composing strategy', async () => {
+    const [a] = pathsIn(await exportDocumentSvg(turnedGroup()));
+    const b = boundsOfPath(a!.path);
+    expect(a!.rotation).toBeCloseTo(Math.PI / 2);
+    expect(b.x + b.width / 2).toBeCloseTo(25);
+    expect(b.y + b.height / 2).toBeCloseTo(-5);
+  });
+
+  it('fits a selection to its world bounds under a composing strategy', async () => {
+    const view = viewBoxOf(await exportDocumentSvg(turnedGroup(), { roots: ['a'] }));
+    expect(view.x).toBeCloseTo(20);
+    expect(view.y).toBeCloseTo(-10);
+    expect(view.width).toBeCloseTo(10);
+    expect(view.height).toBeCloseTo(10);
+  });
+
+  it('writes stored poses as they are under the identity composition', async () => {
+    const [a] = pathsIn(await exportDocumentSvg(turnedGroup(IDENTITY_POSE_COMPOSITION), { roots: ['g'] }));
+    expect(a!.rotation).toBeUndefined();
+    expect(boundsOfPath(a!.path)).toMatchObject({ x: 0, y: 0, width: 10, height: 10 });
+  });
+});
