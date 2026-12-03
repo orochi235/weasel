@@ -31,7 +31,12 @@ const MAX_DEPTH = 1000;
 
 const hasUnit = (t: Token | undefined): boolean => t?.kind === 'value' && t.unit !== undefined;
 
-function tokenize(text: string): Token[] {
+/** `names` that hold a character a unit name otherwise cannot (an operator, a digit, a dot), longest first. */
+function unusualNames(names: readonly string[]): string[] {
+  return names.filter((n) => /[\s\d.+\-−*×/÷()]/.test(n)).sort((a, b) => b.length - a.length);
+}
+
+function tokenize(text: string, names: readonly string[]): Token[] {
   const tokens: Token[] = [];
   let at = 0;
   const end = text.trimEnd().length;
@@ -47,7 +52,15 @@ function tokenize(text: string): Token[] {
     }
     const value = Number(m[1]);
     if (!Number.isFinite(value)) throw new Error(`unitExpr: '${m[1]}' is past the range of a number, in '${text}'`);
-    tokens.push(m[2] === undefined ? { kind: 'value', value } : { kind: 'value', value, unit: m[2] });
+    let unit = m[2];
+    // A name the system carries outranks the default lexing where it reads further: `km/h`, `m2`.
+    const start = at - (unit?.length ?? 0);
+    const named = names.find((n) => n.length > (unit?.length ?? 0) && text.startsWith(n, start));
+    if (named !== undefined) {
+      unit = named;
+      at = start + named.length;
+    }
+    tokens.push(unit === undefined ? { kind: 'value', value } : { kind: 'value', value, unit });
   }
   return tokens;
 }
@@ -57,10 +70,12 @@ function tokenize(text: string): Token[] {
  * parentheses, and adjacent terms read as one compound value (`5ft 3in`),
  * with a leading sign carried across all of them; every term of one carries a
  * unit. Throws on text it cannot read, and on a literal past the range of a
- * number. Unit names are not checked here — resolving does that.
+ * number. Unit names are not checked here — resolving does that — but a
+ * `unitSystem` given lets a term's unit be any name it carries, one holding a
+ * `/` or a digit included: `5km/h`, `3m2`.
  */
-export function parseUnitExpr(text: string): UnitExpr {
-  const tokens = tokenize(text);
+export function parseUnitExpr(text: string, unitSystem?: UnitSystem): UnitExpr {
+  const tokens = tokenize(text, unitSystem ? unusualNames(Object.keys(withSpellings(unitSystem.units))) : []);
   let i = 0;
   const isOp = (op: string): boolean => {
     const t = tokens[i];
@@ -216,7 +231,7 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
  * a result past the range of a number.
  */
 export function resolveUnitExpr(expr: UnitExpr | string, ctx: UnitExprContext = {}): number {
-  const n = resolveNode(typeof expr === 'string' ? parseUnitExpr(expr) : expr, ctx).n;
+  const n = resolveNode(typeof expr === 'string' ? parseUnitExpr(expr, ctx.unitSystem) : expr, ctx).n;
   if (!Number.isFinite(n)) throw new Error('unitExpr: the result is past the range of a number');
   return n;
 }

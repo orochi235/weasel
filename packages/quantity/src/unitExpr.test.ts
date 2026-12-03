@@ -83,3 +83,18 @@ describe('resolveUnitExpr on a long run of terms', () => {
     expect(resolveUnitExpr('1ft 2in*2', inches)).toBe(28);
   });
 });
+
+describe('a unit name the default lexing would split', () => {
+  const SPEED: UnitSystem = { base: 'm/s', units: { 'm/s': 1, 'km/h': 1 / 3.6, m2: 2 } };
+
+  it('reads as one unit when the unit system names it', () => {
+    expect(resolveUnitExpr('5km/h', { unitSystem: SPEED })).toBeCloseTo(5 / 3.6);
+    expect(resolveUnitExpr('2m/s + 36km/h', { unitSystem: SPEED })).toBeCloseTo(12);
+    expect(resolveUnitExpr('5m2', { unitSystem: SPEED })).toBe(10);
+    expect(parseUnitExpr('5km/h', SPEED)).toEqual({ op: 'value', value: 5, unit: 'km/h' });
+  });
+
+  it('still reads a slash as division where no unit is named for it', () => {
+    expect(parseUnitExpr('6ft/2')).toEqual({ op: 'div', left: { op: 'value', value: 6, unit: 'ft' }, right: { op: 'value', value: 2 } });
+  });
+});
