@@ -214,6 +214,44 @@ describe('a container scrolled to its end', () => {
     }
   });
 
+  it('keeps a clicked section that cannot reach the top marked until the reader scrolls', () => {
+    vi.useFakeTimers();
+    try {
+      let root: HTMLDivElement | null = null;
+      function Spy() {
+        const ref = useRef<HTMLDivElement | null>(null);
+        const spy = useScrollSpy({ rootRef: ref, ids: ['one', 'two', 'three'] });
+        return (
+          <div ref={(el) => { ref.current = el; root = el; }}>
+            <section data-spy-section="one" />
+            <section data-spy-section="two" />
+            <section data-spy-section="three" />
+            <button onClick={() => spy.scrollTo('two')}>go</button>
+            <output>{spy.active ?? 'none'}</output>
+          </div>
+        );
+      }
+      render(<Spy />);
+      const el = root!;
+      const [one, two, three] = [...el.querySelectorAll('section')];
+      Object.defineProperties(el, {
+        clientHeight: { value: 400 },
+        scrollHeight: { value: 1000 },
+        scrollTop: { value: 600, writable: true },
+      });
+      one!.getBoundingClientRect = () => new DOMRect(0, -500, 100, 600);
+      two!.getBoundingClientRect = () => new DOMRect(0, 100, 100, 150);
+      three!.getBoundingClientRect = () => new DOMRect(0, 250, 100, 150);
+      act(() => screen.getByText('go').click());
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(screen.getByRole('status').textContent).toBe('two');
+      act(() => { el.dispatchEvent(new Event('scroll')); });
+      expect(screen.getByRole('status').textContent).toBe('three');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('marks the section in view in a container that mounts after the hook', () => {
     function Late({ loaded }: { loaded: boolean }) {
       const ref = useRef<HTMLDivElement | null>(null);

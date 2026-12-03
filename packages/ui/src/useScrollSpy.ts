@@ -67,7 +67,7 @@ export interface ScrollSpy {
   active: string | null;
   /**
    * Scroll `id` to the container's top and hold that answer until the scroll
-   * settles. Without the hold, the scroll the click causes is observed on its
+   * settles; past that while `id` shows at the container's end, until the reader scrolls. Without the hold, the scroll the click causes is observed on its
    * way past every intervening section and the rail flickers through them.
    */
   scrollTo: (id: string) => void;
@@ -94,6 +94,9 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
   const heldRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const releaseRef = useRef<(() => void) | null>(null);
+  // The section a settled programmatic scroll was sent to, kept while it shows at the container's end until the
+  // reader scrolls: it could not reach the top, and the end rule would otherwise mark a later section.
+  const pickedRef = useRef<string | null>(null);
   const key = compositeKey(ids);
 
   // The container the listeners are on, so one mounted after the hook, or replaced, gets them too.
@@ -112,7 +115,10 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
       const el = sectionIn(root, id);
       if (el) offsets.push({ id, top: el.getBoundingClientRect().top - rootTop });
     }
-    setActive(pickActiveSection(offsets, slack, heightAtEnd(root)));
+    const end = heightAtEnd(root);
+    const picked = pickedRef.current;
+    const keep = picked !== null && end !== undefined && offsets.some((o) => o.id === picked && o.top < end);
+    setActive(keep ? picked : pickActiveSection(offsets, slack, end));
     // `ids` is compared by content through `key`: a caller deriving the array
     // each render would otherwise resubscribe on every one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -128,7 +134,11 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
   useEffect(() => {
     if (!root) return;
     measure();
-    root.addEventListener('scroll', measure, { passive: true });
+    const scrolled = (): void => {
+      pickedRef.current = null;
+      measure();
+    };
+    root.addEventListener('scroll', scrolled, { passive: true });
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure());
     const watched = new Set<Element>();
     const watch = (): void => {
@@ -146,7 +156,7 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     const mounted = resized && typeof MutationObserver !== 'undefined' ? new MutationObserver(watch) : null;
     mounted?.observe(root, { childList: true, subtree: true });
     return () => {
-      root.removeEventListener('scroll', measure);
+      root.removeEventListener('scroll', scrolled);
       resized?.disconnect();
       mounted?.disconnect();
     };
@@ -171,6 +181,7 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     const release = (): void => {
       if (releaseRef.current === release) releaseRef.current = null;
       heldRef.current = null;
+      pickedRef.current = id;
       if (timerRef.current !== null) clearTimeout(timerRef.current);
       timerRef.current = null;
       root.removeEventListener('scrollend', release);
