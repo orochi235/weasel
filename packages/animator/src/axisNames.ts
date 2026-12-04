@@ -31,11 +31,12 @@ function reaches(
 }
 
 /**
- * The indexes `wanted` stands for among `count` axes named `names`. A name answers the axis
- * called exactly that, or every axis under it as a path, in axis order. Where `paths` gives each
- * axis's path, a path's steps are those and no others, so a step may hold a dot (`spine.001`);
- * without it, every dot in a name is a step. `what` opens the error for an index out of range, a
- * name nothing answers to, or a name that is both one axis's and the start of another's path.
+ * The indexes `wanted` stands for among `count` axes named `names`, each once, where it is first
+ * named. A name answers the axis called exactly that, or every axis under it as a path, in axis
+ * order. Where `paths` gives each axis's path, a path's steps are those and no others, so a step
+ * may hold a dot (`spine.001`); without it, every dot in a name is a step. `what` opens the error
+ * for an index out of range, a name nothing answers to, or a name that is both one axis's and the
+ * start of another's path.
  */
 export function axisIndexes(
   axes: { readonly count: number; readonly names?: readonly string[]; readonly paths?: readonly (readonly string[])[] },
@@ -69,5 +70,5 @@ export function axisIndexes(
       throw new Error(`${what} names "${w}", and the target's axes are ${some}${names.length > LISTED ? ', …' : ''}`);
     }
   }
-  return out;
+  return [...new Set(out)];
 }

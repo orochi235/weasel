@@ -27,6 +27,13 @@ describe('target.axisIndexes', () => {
     expect(target.axisIndexes(['knee.rotation', 'hip.x'])).toEqual([7, 0]);
   });
 
+  it('answers an axis named twice, by a path and its own name or by a joint listed twice, once', () => {
+    const target = createTarget<SkeletonPose>({ get: () => ({}), set: () => {}, axes: skeletonAxes(skeleton) });
+    expect(target.axisIndexes(['knee', 'knee.rotation'])).toEqual([5, 6, 7, 8, 9]);
+    expect(target.axisIndexes([7, 'knee.rotation'])).toEqual([7]);
+    expect(jointAxes(skeleton, ['knee', 'knee'])).toEqual([5, 6, 7, 8, 9]);
+  });
+
   it('refuses a name no axis has, an index out of range, and a name on axes with none', () => {
     const point = createTarget({ get: () => ({ x: 0, y: 0 }), set: () => {} });
     // @ts-expect-error a point has no field `z`
