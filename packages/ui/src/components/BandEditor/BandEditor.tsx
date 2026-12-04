@@ -126,8 +126,9 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
+  const focus = useBandFocus(committed.length);
   const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
-    committed, min, max, onChange,
+    committed, min, max, onChange, rootRef: focus.rootRef,
     onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
     onCancel: props.onCancel,
     onRangeInput: props.onRangeInput && ((lo, hi, next) => props.onRangeInput?.(lo, hi, retagged(next))),
@@ -139,7 +140,6 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, drawn.axis[0], drawn.axis[1], drawn.range);
   const { snapRadiusPx, valueAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v), fromUnit);
 
-  const focus = useBandFocus(committed.length);
   const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
     canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, dragging,
