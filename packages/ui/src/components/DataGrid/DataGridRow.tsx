@@ -54,7 +54,8 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const side = drag ? dropSide(drag.state.targetIndex, i, props.rowCount) : null;
   const isExpanded = !!detail?.expandable && detail.expanded;
   const content = isExpanded ? detail.render(row) : null;
-  const hasDetail = content != null;
+  // What React draws as nothing, so `cond && <X/>` opens no empty row.
+  const hasDetail = content != null && typeof content !== 'boolean' && content !== '';
   // A row lands after its own detail row, so a drop past the last row is drawn under that.
   const dropAfter = side === 'after' && s.dropAfter;
   const rowCls = [

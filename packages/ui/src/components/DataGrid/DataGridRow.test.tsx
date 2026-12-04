@@ -20,6 +20,19 @@ describe('DataGridRow activation', () => {
   });
 });
 
+describe('DataGridRow detail', () => {
+  it.each([false, '', undefined])('draws no detail row, and links none, when renderDetail returns %j', (none) => {
+    const { container } = render(
+      <DataGrid<Row>
+        rows={ROWS} columns={[{ id: 'name', header: 'Name' }]}
+        renderDetail={(r) => (r.id === 'a' ? none : <span>detail {r.id}</span>)} defaultExpandedIds={['a', 'b']}
+      />,
+    );
+    expect(container.querySelectorAll('tbody tr[data-detail-of]')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Hide details' })[0]).not.toHaveAttribute('aria-controls');
+  });
+});
+
 const ROW_H = 30;
 
 /** Stub each body row's box, `ROW_H` tall, stacked under a header. */
