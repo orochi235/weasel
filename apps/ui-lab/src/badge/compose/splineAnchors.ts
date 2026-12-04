@@ -26,10 +26,32 @@ export function splineMode(params: SplineParams): SplineMode {
 }
 
 /**
- * The active anchors in slot order, with the two ends pinned to s = 0 and s = 1. In quadrant mode the far end
- * takes the first's radius and weight, whatever its own slots hold, since the base draws it so.
+ * `params` with its active slots in order along the curve, as the base sorts them before drawing, so an anchor's
+ * index is its slot; `params` itself when they already are.
  */
-export function readAnchors(params: SplineParams): SplineAnchor[] {
+function inOrder(params: SplineParams): SplineParams {
+  const count = anchorCount(params);
+  const slots = Array.from({ length: count }, (_, i) => ({
+    s: slot(params, 's', i), r: slot(params, 'r', i), w: slot(params, 'w', i),
+  }));
+  const at = (k: number) => clamp(slots[k]!.s, 0, 1);
+  if (slots.every((_, k) => k === 0 || at(k - 1) <= at(k))) return params;
+  const sorted = slots.map((anchor, k) => ({ anchor, key: at(k) })).sort((a, b) => a.key - b.key);
+  const next: SplineParams = { ...params };
+  sorted.forEach(({ anchor }, i) => {
+    next[`s${i}`] = anchor.s;
+    next[`r${i}`] = anchor.r;
+    next[`w${i}`] = anchor.w;
+  });
+  return next;
+}
+
+/**
+ * The active anchors in order along the curve, with the two ends pinned to s = 0 and s = 1. In quadrant mode the far
+ * end takes the first's radius and weight, whatever its own slots hold, since the base draws it so.
+ */
+export function readAnchors(bag: SplineParams): SplineAnchor[] {
+  const params = inOrder(bag);
   const count = anchorCount(params);
   const quadrant = splineMode(params) === 'quadrant';
   return Array.from({ length: count }, (_, i) => {
@@ -42,11 +64,17 @@ export function readAnchors(params: SplineParams): SplineAnchor[] {
   });
 }
 
-/** A new anchor count, with the active anchors spread evenly along the curve. */
-export function withAnchorCount(params: SplineParams, newCount: number): SplineParams {
+/** A new anchor count, with the active anchors spread evenly along the curve and the far end's radius and weight kept. */
+export function withAnchorCount(bag: SplineParams, newCount: number): SplineParams {
+  const params = inOrder(bag);
   const n = clamp(Math.floor(newCount), OCTANT_SPLINE_MIN_ANCHORS, OCTANT_SPLINE_MAX_ANCHORS);
   const next: SplineParams = { ...params, count: n };
   for (let i = 0; i < n; i++) next[`s${i}`] = i / (n - 1);
+  const end = anchorCount(params) - 1;
+  if (end !== n - 1) {
+    next[`r${n - 1}`] = slot(params, 'r', end);
+    next[`w${n - 1}`] = slot(params, 'w', end);
+  }
   return next;
 }
 
@@ -55,7 +83,8 @@ export function withAnchorCount(params: SplineParams, newCount: number): SplineP
  * point under the 4-fold rotation, so an edit to either one's radius or weight
  * is mirrored to the other.
  */
-export function withAnchor(params: SplineParams, idx: number, anchor: SplineAnchor): SplineParams {
+export function withAnchor(bag: SplineParams, idx: number, anchor: SplineAnchor): SplineParams {
+  const params = inOrder(bag);
   const next: SplineParams = { ...params, [`s${idx}`]: anchor.s, [`r${idx}`]: anchor.r, [`w${idx}`]: anchor.w };
   if (splineMode(params) !== 'quadrant') return next;
   const last = anchorCount(params) - 1;
@@ -70,9 +99,10 @@ export function withAnchor(params: SplineParams, idx: number, anchor: SplineAnch
 }
 
 /** Interior anchor `idx` removed; `params` itself when it is an end or the curve is at its minimum. */
-export function withoutAnchor(params: SplineParams, idx: number): SplineParams {
-  const count = anchorCount(params);
-  if (count <= OCTANT_SPLINE_MIN_ANCHORS || idx === 0 || idx === count - 1) return params;
+export function withoutAnchor(bag: SplineParams, idx: number): SplineParams {
+  const count = anchorCount(bag);
+  if (count <= OCTANT_SPLINE_MIN_ANCHORS || idx === 0 || idx === count - 1) return bag;
+  const params = inOrder(bag);
   const next: SplineParams = { ...params };
   for (let i = idx; i < count - 1; i++) {
     next[`s${i}`] = slot(params, 's', i + 1);
@@ -84,16 +114,17 @@ export function withoutAnchor(params: SplineParams, idx: number): SplineParams {
 }
 
 /** An anchor inserted at `s` with radius `r`; `params` itself when the curve is full or has no room there. */
-export function withInsertedAnchor(params: SplineParams, s: number, r: number): SplineParams {
-  const count = anchorCount(params);
-  if (count >= OCTANT_SPLINE_MAX_ANCHORS) return params;
+export function withInsertedAnchor(bag: SplineParams, s: number, r: number): SplineParams {
+  const count = anchorCount(bag);
+  if (count >= OCTANT_SPLINE_MAX_ANCHORS) return bag;
+  const params = inOrder(bag);
   const anchors = readAnchors(params);
   let at = 1;
   while (at < count && anchors[at].s < s) at++;
   if (at >= count) at = count - 1;
   const before = anchors[at - 1].s;
   const after = anchors[at].s;
-  if (after - before < 2 * INSERT_GAP) return params;
+  if (after - before < 2 * INSERT_GAP) return bag;
   const next: SplineParams = { ...params };
   for (let i = count; i > at; i--) {
     next[`s${i}`] = slot(params, 's', i - 1);
