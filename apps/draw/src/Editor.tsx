@@ -16,7 +16,8 @@ import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { type CSSProperties, type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActiveSwatches } from './ActiveSwatches';
 import {
-  DEFAULT_PAPER, EditorShell, paperSize, PublishEditorTools, useMachineFontOutlines, usePageFit, usePages,
+  DEFAULT_PAPER, EditorShell, paperSize, PublishEditorTools, useHoldContentUnderChrome, useMachineFontOutlines, usePageFit,
+  usePages,
 } from '@weasel-js/editor';
 import { DRAW_PREFERENCES_COMMAND } from './appCommands/actions';
 import { ANNOTATION_LAYER, type DrawScene } from './drawDocument';
@@ -40,7 +41,6 @@ import { Toolbar } from './Toolbar';
 import { useDocumentState } from './useDocumentState';
 import { useLastTool } from './useLastTool';
 import { useRightSidebarWidth } from './useRightSidebarWidth';
-import { useHoldContentUnderChrome } from './useHoldContentUnderChrome';
 import { useTextEditSession } from './useTextEditSession';
 import { Workspace } from './Workspace';
 import { SELECT_TOOLS, SHAPE_TOOLS } from '@weasel-js/editing';
