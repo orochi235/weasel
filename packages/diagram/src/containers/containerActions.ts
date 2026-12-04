@@ -15,6 +15,7 @@ import {
   scenePoseAdapter,
   type PoseComposition,
   type Action,
+  type CanDropIntoDep,
   type SurfaceContribution,
   type InvocationCtx,
   type NodeId,
@@ -235,9 +236,9 @@ export function createAddLaneAction(opts: LaneActionOptions): Action {
 
 /** The selected containers, pools, and lanes, that a release would change, less a lane whose pool is among them:
  *  the pool's release takes its lanes. */
-function selectedContainers(opts: LaneActionOptions): string[] {
+function selectedContainers(opts: LaneActionOptions, canDropInto: CanDropIntoDep | undefined): string[] {
   const { scene } = opts;
-  const ids = (opts.selected?.() ?? []).filter((id) => canReleaseMembers(scene, id));
+  const ids = (opts.selected?.() ?? []).filter((id) => canReleaseMembers(scene, id, canDropInto));
   const picked = new Set(ids);
   return ids.filter((id) => {
     const node = scene.get(id as NodeId)!;
@@ -246,7 +247,8 @@ function selectedContainers(opts: LaneActionOptions): string[] {
 }
 
 /** The `diagram.releaseMembers` command: removes each selected container and
- *  keeps what it holds, in one history entry. */
+ *  keeps what it holds, in one history entry. A container whose members the
+ *  `canDropInto` dep refuses where they would land is not released. */
 export function createReleaseMembersAction(opts: LaneActionOptions): Action {
   return {
     id: RELEASE_MEMBERS_ACTION_ID,
@@ -255,16 +257,17 @@ export function createReleaseMembersAction(opts: LaneActionOptions): Action {
     requires: ['scene'],
     invoker: {
       timing: 'immediate',
-      run() {
-        const ids = selectedContainers(opts);
+      run(deps) {
+        const { canDropInto } = deps;
+        const ids = selectedContainers(opts, canDropInto);
         if (ids.length === 0) return;
-        const commit = opts.commitRelease ?? ((id: string) => releaseMembers(opts.scene, id));
+        const commit = opts.commitRelease ?? ((id: string) => releaseMembers(opts.scene, id, canDropInto));
         opts.scene.batch('Release members', () => {
-          for (const id of ids) if (canReleaseMembers(opts.scene, id)) commit(id);
+          for (const id of ids) if (canReleaseMembers(opts.scene, id, canDropInto)) commit(id);
         });
       },
     },
-    enabled: () => (selectedContainers(opts).length > 0 ? true : ActionDisabledReason.NotApplicable),
+    enabled: (deps) => (selectedContainers(opts, deps.canDropInto).length > 0 ? true : ActionDisabledReason.NotApplicable),
   };
 }
 

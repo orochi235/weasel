@@ -5,8 +5,10 @@
  */
 import {
   RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, localizeWorldPoses, reachesLocked, scenePoseFrame, type NodeId, type Op, type RectPose,
-  type AnyScene,
+  type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
+import { diagramEdgeOf } from '../edgeTrait';
+import { diagramLabelOf } from '../labelTrait';
 import type { IconSpec } from '@weasel-js/icons';
 import type { NodeStyle } from '../dataTypes';
 import { diagramThemeOf } from '../theme/resolve';
@@ -196,10 +198,22 @@ function releasedFrom(scene: AnyScene, id: NodeId): NodeId {
   return lane && around !== undefined && diagramContainerOf(around)?.role === 'pool' ? around.id : id;
 }
 
+/** Whether `canDropInto` lets `members` land in `parent`. Edges and labels are drawn from what they are attached to
+ *  and never asked about; the top level takes anything. */
+function landsIn(scene: AnyScene, parent: NodeId | null, members: readonly NodeId[], canDropInto: CanDropIntoDep | undefined): boolean {
+  if (canDropInto === undefined || parent === null) return true;
+  const moving = members.filter((m) => {
+    const node = scene.get(m)!;
+    return diagramEdgeOf(node) === null && diagramLabelOf(node) === null;
+  });
+  return moving.length === 0 || canDropInto(parent as string, moving) === true;
+}
+
 /** What releasing container `id` writes: each member, moved to `parent` at `index` on, stored at its `locals`.
- *  Null when there is nothing to release: `id` is no container, the release would write a locked node, or a
- *  member would land in a singular frame and could not keep its place. */
-function releasePlan(scene: AnyScene, id: string) {
+ *  Null when there is nothing to release: `id` is no container, the release would write a locked node, a
+ *  member would land in a singular frame and could not keep its place, or `canDropInto` refuses the members
+ *  where they would land. */
+function releasePlan(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep) {
   const node = scene.get(id as NodeId);
   const trait = node === undefined ? null : diagramContainerOf(node);
   if (node === undefined || trait === null || reachesLocked(scene as never, [node.id])) return null;
@@ -214,6 +228,7 @@ function releasePlan(scene: AnyScene, id: string) {
     if (restackLocked(scene, beside, lanes.slice(0, at), lanes.slice(at + 1))) return null;
   }
   const parent = scene.get(beside)!.parent;
+  if (!landsIn(scene, parent, members, canDropInto)) return null;
   // A lane's members go just past the pool, which stays and would draw over them; a container's take its place.
   const index = (parent === null ? scene.roots : scene.childrenOf(parent)).indexOf(beside) + (beside === node.id ? 0 : 1);
   // Read where each draws before the first move: it is stored in a frame that is about to go.
@@ -224,8 +239,8 @@ function releasePlan(scene: AnyScene, id: string) {
 }
 
 /** Whether {@link releaseMembers} would change anything for `id`. */
-export function canReleaseMembers(scene: AnyScene, id: string): boolean {
-  return releasePlan(scene, id) !== null;
+export function canReleaseMembers(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep): boolean {
+  return releasePlan(scene, id, canDropInto) !== null;
 }
 
 /**
@@ -233,10 +248,11 @@ export function canReleaseMembers(scene: AnyScene, id: string): boolean {
  * parent, as one history entry. A pool's members are its lanes' members and
  * anything else it holds, and a lane's go past its pool. Connectors on what is removed go with it.
  * Nothing changes when that parent's frame is singular, where the members
- * could not keep their places, or when the release would write a locked node.
+ * could not keep their places, when the release would write a locked node, or
+ * when `canDropInto` (the scene's `canDropInto` dep) refuses the members that parent.
  */
-export function releaseMembers(scene: AnyScene, id: string): void {
-  const plan = releasePlan(scene, id);
+export function releaseMembers(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep): void {
+  const plan = releasePlan(scene, id, canDropInto);
   if (plan === null) return;
   const { members, parent, index, locals } = plan;
   scene.batch('Release members', () => {
