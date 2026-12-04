@@ -90,11 +90,12 @@ export function diagramDropParentAt(
   const walk = (ids: readonly string[], frame: Rect | null): void => {
     for (const id of ids) {
       const node = scene.get(id as never);
-      if (node === undefined || scene.isHidden?.(id as never) === true) continue;
+      if (node === undefined) continue;
       const pose = node.pose as Rect;
       const world = frame === null || compose === undefined ? pose : compose(frame as never, pose as never) as Rect;
       const trait = diagramContainerOf(node);
-      // A region's members may be drawn past its body, so a point outside it is still looked for in them.
+      // A region's members may be drawn past its body, so a point outside it is still looked for in them. A hidden
+      // region takes nothing (`childVerdict`), but what it holds may be on a layer still drawn.
       if (trait !== null) {
         const p = worldToLocal(targetTransformOf(world), point.x, point.y);
         const holds = p !== null && rectContainsPointHalfOpen(bodyBox(world, trait.header), p.x, p.y);
