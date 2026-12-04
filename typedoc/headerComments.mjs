@@ -14,6 +14,8 @@ const FILE_TAG = /@packageDocumentation\b|@module\b/;
  * @param {string} text
  */
 export function headerOnExportList(fileName, text) {
+  // Only a file opening on a doc comment can answer true; skipping the parse otherwise keeps the whole-tree scan fast.
+  if (!text.trimStart().startsWith('/**')) return false;
   const file = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, false);
   const first = file.statements[0];
   if (!first || !ts.isExportDeclaration(first) || !first.exportClause || !ts.isNamedExports(first.exportClause)) {
