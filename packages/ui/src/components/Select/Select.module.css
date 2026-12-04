@@ -150,7 +150,8 @@
   composes: optionBody from './listbox.module.css';
 }
 
-.value .optionBody {
+.value .optionBody,
+.sizer .optionBody {
   display: contents;
 }
 
@@ -196,7 +197,8 @@
   opacity: 1;
 }
 
-.value .check {
+.value .check,
+.sizer .check {
   display: none;
 }
 

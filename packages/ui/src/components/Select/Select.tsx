@@ -28,6 +28,7 @@ import { useFieldSizeClass } from '../Field/fieldSize';
 import type { ListOption } from '../listOption';
 import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
+import { CollectionRows } from './collectionRows';
 import { InTrigger, renderOption, SelectSection } from './selectItem';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
@@ -198,7 +199,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           onPointerDown={onPress}
         >
           <TriggerValue placeholder={placeholder} />
-          {width === 'fit' && <FitSizer className={s.sizer} placeholder={placeholder ?? <OwnHint />} options={options} section={SelectSection}>{children}</FitSizer>}
+          {width === 'fit' && <FitSizer className={s.sizer} placeholder={placeholder ?? <OwnHint />} options={options} rows={options === undefined ? <CollectionRows /> : undefined}>{children}</FitSizer>}
           {indicator === 'chevron' && <Caret className={s.chevron} />}
         </RACButton>
       </TriggerTooltip>
