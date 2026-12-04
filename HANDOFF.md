@@ -4,9 +4,9 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Draw migration: done, unpushed (2026-12-04)
+## Draw migration: done and pushed (2026-12-04)
 
-All four phases are on `main`, unpushed: phase 3 green on `c12680a865`, phase 4 on `fb71f0104e`. What stayed in draw,
+All four phases are on `origin/main`: phase 3 green on `c12680a865`, phase 4 on `fb71f0104e`. What stayed in draw,
 and why, is in `docs/retained.md`. Raise with Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed
 color actions (`color.swapFocus`, `color.toggleNone`); 3b renamed `record.*` ids to `replay.record`/`replay.play`;
 `@weasel-js/replay` needs seeding on npm (my naming call); unmounting `useModeMachine` now leaves the machine in its
