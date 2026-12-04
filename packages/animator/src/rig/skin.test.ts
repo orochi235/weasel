@@ -63,6 +63,13 @@ describe('skinPath', () => {
     close(out[2], [0.25 * 150 + 0.75 * 100, 0.75 * 50]);
   });
 
+  it('measures a result carried far from the origin from an origin of its own', () => {
+    const out = skinPath(line, { shoulder: [1, 1, 1] }, motions({ shoulder: { x: 10_000_000.25 } }));
+    expect(out.origin).toBeDefined();
+    const world = worldCoords(out);
+    expect(world[0]).toBe(10_000_050.25);
+  });
+
   it('normalizes the weights on a point', () => {
     const out = points(skinPath(line, { shoulder: [0, 0, 1], elbow: [0, 0, 3] }, motions(QUARTER)));
     close(out[2], [0.25 * 150 + 0.75 * 100, 0.75 * 50]);
