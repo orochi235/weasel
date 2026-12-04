@@ -1,0 +1,180 @@
+{
+ "run": 191,
+ "area": "animator_1",
+ "commit": "b8869a313c14e34e13fdfe237d6ef8172e9aad1f",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T14:57:39.444Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b8869a313c14e34e13fdfe237d6ef8172e9aad1f",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/createHostedAnimator.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/createHostedAnimator.ts",
+      "packages/animator/src/engine/core.ts",
+      "packages/animator/src/useAnimator.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/createHostedAnimator.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/colorCycle.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/colorCycle.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/loop.ts",
+      "packages/animator/src/engine/animatorApi.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/loop.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/axisNames.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/colorHelpers.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/elementTarget.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/rig/resolveSkeleton.ts",
+      "packages/animator/src/rig/skin.ts",
+      "packages/animator/src/rig/solveIk.ts",
+      "packages/animator/src/rig/skeletonEdits.ts",
+      "packages/animator/src/rig/autoSkin.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 8138b6fc45 (guided)",
+     "sha": "8138b6fc45"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8d8edee56d (guided)",
+     "sha": "8d8edee56d"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 8d8edee56d (guided)",
+     "sha": "8d8edee56d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e00e444368 (guided)",
+     "sha": "e00e444368"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e00e444368 (guided)",
+     "sha": "e00e444368"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f3e770d920 (guided)",
+     "sha": "f3e770d920"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 73ac02ebd4 (guided)",
+     "sha": "73ac02ebd4"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 04bee87ce8 (guided)",
+     "sha": "04bee87ce8"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5f25115180 (guided)",
+     "sha": "5f25115180"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 7,
+   "branch": "scour191-animator_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 17.015083333333333,
+   "guided": true
+  }
+ ]
+}
