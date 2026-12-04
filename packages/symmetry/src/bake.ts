@@ -135,22 +135,23 @@ function descendantGroups(scene: Scene<unknown, string, unknown>, id: NodeId): N
  * unit scope and a mark's own children come with it; its pose goes through
  * {@link carryPose}, which carries what the node clips to as well, since a
  * clip is drawn in its node's pose. A node whose pose derives from its
- * children keeps that derivation and is placed by them.
+ * children keeps that derivation and is placed by them, or at its carried pose when it has none.
  */
 function copySubtree(scene: Scene<unknown, string, unknown>, id: NodeId, m: Affine, parent: NodeId, skipped: NodeId[]): void {
   const node = scene.get(id);
   if (!node) return;
   const derived = node.dependsOn === 'children' && node.derivePose !== undefined;
   const world = worldPoseOf(scene, id, 'document');
-  const pose = derived || !isBox(world) ? node.pose : localPoseUnder(scene, carryPose(world as BoxPose, m), parent);
-  if (!derived && (!isBox(world) || pose === null)) {
+  // A derived pose is placed by what it derives from, and falls back to the carried one when that gives none.
+  const carried = isBox(world) ? localPoseUnder(scene, carryPose(world, m), parent) : null;
+  if (!derived && carried === null) {
     skipped.push(id);
     return;
   }
   const sub = scene.add({
     kind: node.kind,
     layer: node.layer,
-    pose,
+    pose: carried ?? node.pose,
     data: node.data,
     parent,
     ...statedFields(node),

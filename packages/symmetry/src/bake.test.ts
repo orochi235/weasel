@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, unionOfChildren, type RectPose } from '@weasel-js/core';
 import { rectPath } from '@weasel-js/geom';
 import { bakeSymmetry, carryPose } from './bake';
 import { createSymmetry } from './controller';
@@ -53,5 +53,21 @@ describe('carryPose', () => {
     const out = carryPose({ x: 0, y: 0, width: 10, height: 10 }, [Math.cos(Math.PI / 2), 1, -1, Math.cos(Math.PI / 2), 0, 0]);
     expect(out.rotation).toBe(Math.PI / 2);
     expect(out.transform).toBeUndefined();
+  });
+});
+
+describe('bakeSymmetry, copying a subtree', () => {
+  const ids = (scene: ReturnType<typeof setup>['scene'], baked: string) => scene.childrenOf(baked as never);
+
+  it('lands an empty derived group\'s copy at its carried place', () => {
+    const { scene, group } = setup();
+    scene.add({
+      kind: 'group', layer: 'main', parent: group, id: asNodeId('empty'), pose: { x: 40, y: 0, width: 10, height: 10 },
+      data: {}, dependsOn: 'children', derivePose: unionOfChildren,
+    });
+    const baked = bakeSymmetry(scene as never, group)!.group;
+    const copy = scene.get(ids(scene, baked).at(-1)!)!;
+    expect(copy.derivePose).toBe(unionOfChildren);
+    expect(copy.pose).toMatchObject({ x: -50, y: 0 });
   });
 });
