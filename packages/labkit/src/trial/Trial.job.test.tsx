@@ -38,8 +38,9 @@ describe('a trial whose instrument declares a job', () => {
   it('shows progress in the trial chrome', async () => {
     const fast = makeInstrument('fast', 3, 1);
     renderWithIcons(<Lab instruments={[fast]} />);
-    const bar = await waitFor(() => screen.getByRole('progressbar', { name: /job progress/i }));
     await waitFor(() => {
+      // Queried each pass: the bar can remount mid-run, and a held node stops updating.
+      const bar = screen.getByRole('progressbar', { name: /job progress/i });
       // A job that reported a total drives a determinate bar, so the count and
       // the accessible value have to agree.
       expect(bar).toHaveAttribute('aria-valuemax', '3');
