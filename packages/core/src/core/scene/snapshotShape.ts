@@ -38,7 +38,8 @@ export function assertSnapshotShape(json: unknown): void {
   if (!SUPPORTED_VERSIONS.includes(version)) refuse(`unsupported version ${String(version)}; versions 1, 2 and 3 are supported`);
   if (!Array.isArray(systemLayers)) refuse('`systemLayers` is not an array');
   (systemLayers as unknown[]).forEach((layer, i) => {
-    if (!isPlainObject(layer) || typeof layer.id !== 'string') refuse(`layer ${i} has no string \`id\``);
+    const fault = layerShapeFault(layer);
+    if (fault) refuse(isPlainObject(layer) && typeof layer.id === 'string' ? `layer "${layer.id}" ${fault}` : `layer ${i} ${fault}`);
   });
   if (!Array.isArray(nodes)) refuse('`nodes` is not an array');
   if (doc !== undefined && !isPlainObject(doc)) refuse('`doc` is not an object');
@@ -51,6 +52,32 @@ export function assertSnapshotShape(json: unknown): void {
 }
 
 const NODE_KINDS: readonly string[] = ['mark', 'group'];
+
+const LAYER_KINDS: readonly unknown[] = [undefined, 'system', 'user'];
+
+/** What is wrong with `layer` as a saved layer (`SerializedLayer`), as a phrase after its name, or `null`. */
+function layerShapeFault(layer: unknown): string | null {
+  if (!isPlainObject(layer) || typeof layer.id !== 'string') return 'has no string `id`';
+  if (!LAYER_KINDS.includes(layer.kind)) return `has kind ${JSON.stringify(layer.kind)}; expected system or user`;
+  if (layer.name !== undefined && typeof layer.name !== 'string') return 'has a `name` that is not a string';
+  for (const flag of ['visible', 'locked', 'annotation'] as const) {
+    if (layer[flag] !== undefined && typeof layer[flag] !== 'boolean') return `has a \`${flag}\` that is not a boolean`;
+  }
+  const parallax = layer.parallax === undefined ? null : parallaxFault(layer.parallax);
+  return parallax === null ? null : `has a \`parallax\` that ${parallax}`;
+}
+
+const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
+const isXY = (v: unknown): boolean => isPlainObject(v) && isFiniteNumber(v.x) && isFiniteNumber(v.y);
+
+/** What is wrong with `p` as `ParallaxOptions`, or `null`. */
+function parallaxFault(p: unknown): string | null {
+  if (!isPlainObject(p)) return 'is not an object';
+  if (!isFiniteNumber(p.pan) && !isXY(p.pan)) return 'has a `pan` that is neither a number nor an `{ x, y }`';
+  if (p.zoom !== undefined && !isFiniteNumber(p.zoom) && !isXY(p.zoom)) return 'has a `zoom` that is neither a number nor an `{ x, y }`';
+  if (p.anchor !== undefined && !isXY(p.anchor)) return 'has an `anchor` that is not an `{ x, y }`';
+  return null;
+}
 
 /** What is wrong with `n` as a saved node, as a phrase after its name, or `null` when every reader of one can read it.
  *  `kinds` are the kinds it may have; `null` takes any. A clipboard item is a saved node too. */
