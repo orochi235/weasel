@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { createHistory } from '@weasel-js/history';
-import { DEFAULT_MODES } from '@weasel-js/modes';
+import { DEFAULT_MODES } from './presets/default';
 import { describe, expect, it } from 'vitest';
 import { createModeMachine } from './machine';
 import { useModeId } from './useModeId';

@@ -73,9 +73,12 @@ const createLabScene = () =>
     ],
   });
 
+// Each edit is its own undo step, as the lab's Undo button steps them.
+const NO_MODE_JOURNAL = (): boolean => false;
+
 function BrushTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const { modes, pathEdit } = usePathEditMode({ id: SEEDED_PATH_ID });
+  const { modes, pathEdit } = usePathEditMode(scene, { id: SEEDED_PATH_ID, journalSoftModes: NO_MODE_JOURNAL });
   const sand = useSandTool();
   const tools = useMemo(() => ({ sand }), [sand]);
   const brush = useLatest(ctx.config);

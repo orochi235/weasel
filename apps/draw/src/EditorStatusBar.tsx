@@ -8,9 +8,9 @@ import { buildLabel, buildTitle } from '@shared/buildInfo';
 import type { ActivePaint } from './newShapePaint';
 import { useColorModeControl } from './colorMode';
 import type { DrawScene } from './drawDocument';
-import type { ModeMachine } from './modality';
+import type { ModeMachine } from '@weasel-js/modes';
 import { ModeStatusIndicator } from './modality/chrome/ModeStatusIndicator';
-import { useModeId } from './modality/useModeId';
+import { useModeId } from '@weasel-js/modes/react';
 import { useColorContext } from './tools/colorContext';
 
 export function EditorStatusBar({

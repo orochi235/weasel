@@ -42,9 +42,12 @@ const createLabScene = () =>
     initial: (Object.keys(PATHS) as PathId[]).map(tugNode),
   });
 
+// Each edit is its own undo step, as the lab's Undo button steps them.
+const NO_MODE_JOURNAL = (): boolean => false;
+
 function TugTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const { modes, pathEdit } = usePathEditMode({ id: SEEDED_PATH_ID });
+  const { modes, pathEdit } = usePathEditMode(scene, { id: SEEDED_PATH_ID, journalSoftModes: NO_MODE_JOURNAL });
   const tug = useTugTool();
   const tools = useMemo(() => ({ tug }), [tug]);
   const live = useLatest(ctx.config);

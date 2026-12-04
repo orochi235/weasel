@@ -222,8 +222,8 @@ export type { EligibilityState } from './contributions/eligibility';
 export { assembleEntries, scopeBindings } from './contributions/assemble';
 export type { AssemblyInputs } from './contributions/assemble';
 export { mergeContributions } from './contributions/merge';
-export { createModeShortcutsContribution, modeShortcutSpec } from './contributions/modeShortcuts';
-export type { ModeShortcutHandlers } from './contributions/modeShortcuts';
+export { createModeMachineShortcuts, createModeShortcutsContribution, modeShortcutSpec } from './contributions/modeShortcuts';
+export type { ModeMachineShortcutsOptions, ModeShortcutHandlers } from './contributions/modeShortcuts';
 export { captureGesture, captureKey, createKeymapStack, describeKeymap, KEYMAP_HOLD, createKeymapContribution, keymapLeaderBindingId, keymapLeaderId, keymapActionShortcuts, keymapShortcuts } from './keymaps';
 export type { CaptureGestureOptions, CaptureKeyOptions, CaptureKind, CapturedSpec, DescribeKeymapOptions, KeymapDef, KeymapDescription, KeymapRow, KeymapStack, KeymapUnbound, KeymapVerdict, OpenKeymap } from './keymaps';
 

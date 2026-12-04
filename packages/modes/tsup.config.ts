@@ -3,6 +3,6 @@ import { packagePreset } from '../../scripts/tsup-preset';
 
 export default defineConfig(
   packagePreset({
-    entry: { index: 'src/index.ts', 'presets/default': 'src/presets/default.ts' },
+    entry: { index: 'src/index.ts', 'presets/default': 'src/presets/default.ts', react: 'src/react.ts' },
   }),
 );

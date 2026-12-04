@@ -3,7 +3,7 @@
  * dim for WeaselDraw. Wires them together and exposes the pieces that
  * the app plumbs into <SceneCanvas>.
  */
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import {
   asNodeId,
   hasEditablePath,
@@ -11,22 +11,19 @@ import {
   type RenderLayer,
   type Scene,
 } from '@weasel-js/core';
-import type { PathEditStore } from '@weasel-js/path-tools';
+import { createMachinePathEditHost, type PathEditStore } from '@weasel-js/path-tools';
 import type { History } from '@weasel-js/history';
 import {
   createModeDecorations,
   createScopingDim,
   DEFAULT_MODES,
   type ModeDecorations,
+  type ModeMachine,
   type ScopingDim,
 } from '@weasel-js/modes';
-import {
-  createModeMachine,
-  type ModeMachine,
-} from './index';
+import { useModeMachine } from '@weasel-js/modes/react';
 import { drawPrefs } from '../prefs';
 import { modeScope } from './modeScope';
-import { modePathEdit } from './pathEditHost';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -44,37 +41,16 @@ export interface UseModalityReturn {
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
+const journalSoftModes = (): boolean => drawPrefs().get('modes.undo') === 'mode';
+
 /**
- * Bootstrap the mode machine.
- *
- * The machine opens its journals on `scene.history`, and the scene reads the
- * open one through `scene.setActiveJournalAccessor`: edits land in it, and
- * undo and redo step it.
+ * Bootstrap the mode machine on `scene`, its soft modes journaled as draw's
+ * `modes.undo` pref says.
  */
 export function useModality(
   scene: Scene<unknown, string, unknown>,
 ): UseModalityReturn {
-  const history = scene.history;
-
-  const machine = useMemo<ModeMachine>(
-    () => createModeMachine({
-      modes: DEFAULT_MODES,
-      history,
-      journalSoftModes: () => drawPrefs().get('modes.undo') === 'mode',
-    }),
-    [history],
-  );
-
-  // Wire the active-journal accessor on the scene. Unmounting leaves the open
-  // mode as leaving it would, keeping its edits: its journal would otherwise stay
-  // the scene's innermost and take every later edit.
-  useEffect(() => {
-    scene.setActiveJournalAccessor(() => machine.getActiveJournal());
-    return () => {
-      machine.leaveMode();
-      scene.setActiveJournalAccessor(null);
-    };
-  }, [scene, machine]);
+  const machine = useModeMachine(scene, { modes: DEFAULT_MODES, journalSoftModes });
 
   const decorations = useMemo(
     () => createModeDecorations({ registry: machine.registry }),
@@ -87,7 +63,6 @@ export function useModality(
         registry: machine.registry,
         getTargetIds: modeScope(machine, scene),
       }),
-    // machine.registry is stable; machine is stable (memoized from history).
     [machine, scene],
   );
 
@@ -95,9 +70,9 @@ export function useModality(
   const decorationLayer = useMemo(() => createModeDecorationLayer(decorations), [decorations]);
 
   const pathEdit = useMemo(
-    () => modePathEdit(machine, (id) => hasEditablePath(scene.get(asNodeId(id)))),
+    () => createMachinePathEditHost(machine, { editable: (id) => hasEditablePath(scene.get(asNodeId(id))) }),
     [machine, scene],
   );
 
-  return { machine, decorations, scopingDim, decorationLayer, history, pathEdit };
+  return { machine, decorations, scopingDim, decorationLayer, history: scene.history, pathEdit };
 }

@@ -119,6 +119,7 @@
       "@weasel-js/minimap": ["./packages/minimap/src/index.ts"],
       "@weasel-js/modes": ["./packages/modes/src/index.ts"],
       "@weasel-js/modes/presets/default": ["./packages/modes/src/presets/default.ts"],
+      "@weasel-js/modes/react": ["./packages/modes/src/react.ts"],
       "@weasel-js/p-touch": ["./packages/p-touch/src/index.ts"],
       "@weasel-js/paint": ["./packages/paint/src/index.ts"],
       "@weasel-js/paint-kinds": ["./packages/paint-kinds/src/index.ts"],

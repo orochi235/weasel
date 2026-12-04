@@ -25,8 +25,8 @@ import type { RecordingSession } from './recording/session';
 import { DRAW_TUNE } from './constraintKeys';
 import { DRAW_FEATURES } from './drawFeatures';
 import { FILE_ACTIONS } from './fileCommands';
-import { createModeMachine } from './modality/machine';
-import { modePathEdit } from './modality/pathEditHost';
+import { createModeMachine } from '@weasel-js/modes';
+import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import { modalityShortcuts } from './modality/shortcuts';
 import { PATHFINDER_KEYMAP, KIT_TOOLS, useEyedropperTool, useOpacityScrubTool } from '@weasel-js/editing';
 
@@ -84,7 +84,7 @@ function Draw({ planted = [] }: { planted?: readonly Contribution[] }) {
     createMeasurementsContribution(scene as never, measurements),
     ...planted,
   ], [hud, machine, scene, measurements, planted]);
-  const pathEdit = useMemo(() => modePathEdit(machine, () => true), [machine]);
+  const pathEdit = useMemo(() => createMachinePathEditHost(machine), [machine]);
   return (
     <SceneCanvas features={[...DRAW_FEATURES, createSpacingHintsPreset()]} scene={scene as never} layers={{}}
       width={64} height={64} ambient={ambient} modes={machine.registry} pathEdit={pathEdit}

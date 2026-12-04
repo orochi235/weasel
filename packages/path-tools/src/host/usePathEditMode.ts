@@ -1,35 +1,50 @@
-import { createModeRegistry, DEFAULT_MODES, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
+import { DEFAULT_MODES, type ModeDefinition, type ModeMachine, type ModeRegistry } from '@weasel-js/modes';
+import { useModeMachine, type ModeMachineHost } from '@weasel-js/modes/react';
 import { useLatest } from '@weasel-js/react';
-import { useState } from 'react';
-import { createPathEditHost, type PathEditHostOptions, type PathEditStore } from './createPathEditHost';
+import { useMemo, useState } from 'react';
+import { createMachinePathEditHost, type MachinePathEditHostOptions } from './createMachinePathEditHost';
+import type { PathEditStore } from './createPathEditHost';
 
-/** Options for {@link usePathEditMode}: the host's, read as the component mounts, apart from
- *  `editable`, read as of the last render. */
-export interface UsePathEditModeOptions extends Omit<PathEditHostOptions, 'modes' | 'target'> {
-  /** The modes the registry holds. Default `@weasel-js/modes`' `DEFAULT_MODES`. */
+/** Options for {@link usePathEditMode}. `editable` and `journalSoftModes` are read as of the last
+ *  render; the rest as the component mounts. */
+export interface UsePathEditModeOptions extends MachinePathEditHostOptions {
+  /** The path open at the start, in the path-edit mode. Default none, in normal mode. */
+  id?: string | null;
+  /** The modes the machine holds. Default `@weasel-js/modes`' `DEFAULT_MODES`. */
   definitions?: readonly ModeDefinition[];
+  /** Whether a soft mode keeps its edits in a journal of its own until it closes, as
+   *  `createModeMachine`'s option. Default true. */
+  journalSoftModes?: () => boolean;
 }
 
-/** What `<SceneCanvas>` takes for path edit as a mode: `modes` and `pathEdit`. */
+/** What `<SceneCanvas>` takes for path edit as a mode, `modes` and `pathEdit`, and the machine
+ *  under them. */
 export interface PathEditMode {
+  machine: ModeMachine;
   modes: ModeRegistry;
   pathEdit: PathEditStore;
 }
 
 /**
- * A mode registry and a path-edit host driving it, made once for the component's life. It starts
- * in the path-edit mode on `id` when given one, and in `exitMode` otherwise.
+ * A mode machine on `scene`'s history (`useModeMachine`), and a path-edit host driving its
+ * path-edit mode, so a path's edits undo as the mode says. It opens in the path-edit mode on `id`
+ * when given one.
  */
-export function usePathEditMode(opts: UsePathEditModeOptions = {}): PathEditMode {
-  const editable = useLatest(opts.editable);
-  const [made] = useState((): PathEditMode => {
-    const { definitions = DEFAULT_MODES, mode = 'path-edit', exitMode = 'normal' } = opts;
-    const modes = createModeRegistry({ modes: definitions, initial: opts.id ? mode : exitMode });
-    const pathEdit = createPathEditHost({
-      ...opts, modes,
-      editable: (id) => editable.current?.(id) ?? true,
-    });
-    return { modes, pathEdit };
+export function usePathEditMode(scene: ModeMachineHost, opts: UsePathEditModeOptions = {}): PathEditMode {
+  const latest = useLatest(opts);
+  const [mount] = useState(() => opts);
+  const { mode = 'path-edit', id, anchors, definitions = DEFAULT_MODES } = mount;
+  const machine = useModeMachine(scene, {
+    modes: definitions,
+    ...(id ? { initial: mode, initialTargetId: id } : {}),
+    journalSoftModes: () => latest.current.journalSoftModes?.() ?? true,
   });
-  return made;
+  return useMemo(() => {
+    const pathEdit = createMachinePathEditHost(machine, {
+      mode,
+      ...(anchors ? { anchors } : {}),
+      editable: (path) => latest.current.editable?.(path) ?? true,
+    });
+    return { machine, modes: machine.registry, pathEdit };
+  }, [machine, mode, anchors, latest]);
 }

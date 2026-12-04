@@ -1,4 +1,4 @@
-import { modeLabel, shortcutOn, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
+import { modeLabel, shortcutOn, type ModeDefinition, type ModeMachine, type ModeRegistry } from '@weasel-js/modes';
 import { isApplePlatform, key, type KeySpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
@@ -87,6 +87,42 @@ export function createModeShortcutsContribution(
     }
   }
   return { id: 'modes.shortcuts', eligibility: { always: true }, actions };
+}
+
+/** Options for {@link createModeMachineShortcuts}. */
+export interface ModeMachineShortcutsOptions {
+  /**
+   * What mode `id`, entered by its key, acts on: a node id, `null` for no target, or `undefined`
+   * when it cannot be entered now, so its key falls through. Without it no entry key is bound.
+   */
+  target?: (id: string) => string | null | undefined;
+}
+
+/**
+ * A mode machine's keys as a contribution, by {@link createModeShortcutsContribution}: every
+ * leave-a-mode key, and, given `target`, each entry key the modes declare. An entry key works from
+ * normal mode only, since the machine holds one mode at a time.
+ */
+export function createModeMachineShortcuts(
+  machine: ModeMachine,
+  opts: ModeMachineShortcutsOptions = {},
+): Contribution<never> {
+  const { target } = opts;
+  const targetOf = (id: string): string | null | undefined =>
+    target && machine.registry.current().id === 'normal' ? target(id) : undefined;
+  return createModeShortcutsContribution(machine.registry, {
+    ...(target ? {
+      canEnter: (id: string) => targetOf(id) !== undefined,
+      enter: (id: string) => {
+        const targetId = targetOf(id);
+        if (targetId !== undefined) machine.enterMode(id, { targetId });
+      },
+    } : {}),
+    exit: () => machine.exitMode(),
+    discard: () => machine.discardMode(),
+    commit: () => machine.commitMode(),
+    cancel: () => machine.cancelMode(),
+  });
 }
 
 function shortcutAction(

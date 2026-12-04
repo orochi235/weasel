@@ -7,11 +7,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { ActionsProvider, DepRegistryProvider, SceneCanvas, asNodeId, createScene, hasEditablePath, pathFromD, rectPath, useActionsRegistry, useDepRegistry, type Path, type PolygonPath } from '@weasel-js/core';
-import * as pathTools from '@weasel-js/path-tools/presets';
+import * as pathTools from '../presets';
 import { useMemo } from 'react';
-import { DEFAULT_MODES } from '@weasel-js/modes';
-import { createModeMachine } from './machine';
-import { modePathEdit } from './pathEditHost';
+import { DEFAULT_MODES, createModeMachine } from '@weasel-js/modes';
+import { createMachinePathEditHost } from './createMachinePathEditHost';
 import * as presets from '@weasel-js/editing/presets';
 
 beforeAll(() => {
@@ -52,7 +51,7 @@ function setup(pathOfA: Path = pathFromD('M 0 0 L 10 0 L 10 10') as PolygonPath)
     const deps = useDepRegistry();
     grabbed.trigger = (id) => { actions?.trigger(id); };
     grabbed.editAnchors = () => (deps.get as (k: string) => EditAnchors)('editAnchors');
-    const pathEdit = useMemo(() => modePathEdit(machine, (id) => hasEditablePath(scene.get(asNodeId(id)))), []);
+    const pathEdit = useMemo(() => createMachinePathEditHost(machine, { editable: (id) => hasEditablePath(scene.get(asNodeId(id))) }), []);
     return (
       <SceneCanvas features={[presets.draw, pathTools.paths]} scene={scene} layers={{}} width={64} height={64}
         modes={machine.registry} pathEdit={pathEdit} />
@@ -113,19 +112,19 @@ describe('path editing owned by the mode machine', () => {
   });
 });
 
-describe('modePathEdit', () => {
+describe('createMachinePathEditHost', () => {
   const machine = () => createModeMachine({ modes: DEFAULT_MODES, history: fakeHistory() as never });
 
   it('names no path while the mode is on a node with no anchors to edit', () => {
     const m = machine();
-    const host = modePathEdit(m, (id) => id !== 'rect');
+    const host = createMachinePathEditHost(m, { editable: (id) => id !== 'rect' });
     m.enterMode('path-edit', { targetId: 'rect' });
     expect(host.editingId()).toBeNull();
   });
 
   it('names no path in another mode, and closing one there leaves that mode alone', () => {
     const m = machine();
-    const host = modePathEdit(m, () => true);
+    const host = createMachinePathEditHost(m);
     m.enterMode('text-edit', { targetId: 't' });
     expect(host.editingId()).toBeNull();
     host.setEditingId(null);
@@ -135,7 +134,7 @@ describe('modePathEdit', () => {
   it('opening the path already open changes nothing', () => {
     const history = fakeHistory();
     const m = createModeMachine({ modes: DEFAULT_MODES, history: history as never });
-    const host = modePathEdit(m, () => true);
+    const host = createMachinePathEditHost(m);
     host.setEditingId('a');
     host.setEditingId('a');
     expect(history.beginJournal).toHaveBeenCalledTimes(1);
@@ -143,7 +142,7 @@ describe('modePathEdit', () => {
   });
 
   it('owns the anchor selection, and says when it changes, for the corner controls to read', () => {
-    const host = modePathEdit(machine(), () => true);
+    const host = createMachinePathEditHost(machine());
     const heard = vi.fn();
     host.subscribe(heard);
     host.setSelectedAnchors(new Set([2]));
@@ -153,7 +152,7 @@ describe('modePathEdit', () => {
 
   it('says when the mode opens or closes a path', () => {
     const m = machine();
-    const host = modePathEdit(m, () => true);
+    const host = createMachinePathEditHost(m);
     const heard = vi.fn();
     host.subscribe(heard);
     host.setEditingId('a');

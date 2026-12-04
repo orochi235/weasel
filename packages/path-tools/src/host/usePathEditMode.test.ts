@@ -1,20 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { createHistory, type Journal } from '@weasel-js/history';
 import { usePathEditMode } from './usePathEditMode';
+
+function scene() {
+  return { history: createHistory({}), setActiveJournalAccessor: (_fn: (() => Journal | null) | null) => {} };
+}
 
 describe('usePathEditMode', () => {
   it('starts in path edit on the path it is given, and keeps one setup across renders', () => {
-    const { result, rerender } = renderHook(() => usePathEditMode({ id: 'a' }));
+    const s = scene();
+    const { result, rerender } = renderHook(() => usePathEditMode(s, { id: 'a' }));
     const first = result.current;
     expect(first.modes.current().id).toBe('path-edit');
+    expect(first.machine.getActiveTargetId()).toBe('a');
     expect(first.pathEdit.editingId()).toBe('a');
     rerender();
     expect(result.current.modes).toBe(first.modes);
     expect(result.current.pathEdit).toBe(first.pathEdit);
   });
 
-  it('starts in the exit mode with no path, and closing the open one goes back there', () => {
-    const { result } = renderHook(() => usePathEditMode());
+  it('starts in normal mode with no path, and closing the open one goes back there', () => {
+    const s = scene();
+    const { result } = renderHook(() => usePathEditMode(s));
     expect(result.current.modes.current().id).toBe('normal');
     act(() => result.current.pathEdit.setEditingId('a'));
     expect(result.current.modes.current().id).toBe('path-edit');
@@ -22,9 +30,18 @@ describe('usePathEditMode', () => {
     expect(result.current.modes.current().id).toBe('normal');
   });
 
+  it('journals the path-edit session on the scene history, landing as one entry when it closes', () => {
+    const s = scene();
+    const { result } = renderHook(() => usePathEditMode(s, { id: 'a' }));
+    expect(result.current.machine.getActiveJournal()).not.toBeNull();
+    act(() => result.current.pathEdit.setEditingId(null));
+    expect(result.current.machine.getActiveJournal()).toBeNull();
+  });
+
   it('reads the latest `editable`', () => {
+    const s = scene();
     const { result, rerender } = renderHook(
-      ({ allowed }: { allowed: boolean }) => usePathEditMode({ id: 'a', editable: allowed ? () => true : () => false }),
+      ({ allowed }: { allowed: boolean }) => usePathEditMode(s, { id: 'a', editable: allowed ? () => true : () => false }),
       { initialProps: { allowed: false } },
     );
     expect(result.current.pathEdit.editingId()).toBeNull();

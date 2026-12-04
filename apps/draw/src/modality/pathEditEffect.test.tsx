@@ -13,9 +13,9 @@ import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-
 import { loadTextOutlines, type TextOutlineSource } from '@weasel-js/text';
 import { SceneCanvas, asNodeId, createScene, hasEditablePath, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathFromD, useDepSource, withPathEffectsRegistry } from '@weasel-js/core';
 import type { DrawScene } from '../drawDocument';
-import { createModeMachine, type ModeMachine } from './machine';
+import { createModeMachine, type ModeMachine } from '@weasel-js/modes';
 import { modeScope } from './modeScope';
-import { modePathEdit } from './pathEditHost';
+import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import { useCanvasModes } from './useCanvasModes';
 import * as textTools from '@weasel-js/text-tools/presets';
 import { useSelection } from '@weasel-js/editing';
@@ -54,7 +54,7 @@ function Harness({ machine, scene, startEdit, into }: {
   machine: ModeMachine; scene: DrawScene; startEdit: (id: string) => void; into: (alphaFor: (id: string) => number) => void;
 }): ReactElement {
   const selection = useSelection({ mode: 'multiple', scene, initial: [asNodeId('fx')] });
-  const [pathEdit] = useState(() => modePathEdit(machine, (id) => hasEditablePath(scene.get(asNodeId(id)))));
+  const [pathEdit] = useState(() => createMachinePathEditHost(machine, { editable: (id) => hasEditablePath(scene.get(asNodeId(id))) }));
   const [dim] = useState(() => createScopingDim({ registry: machine.registry, getTargetIds: modeScope(machine, scene) }));
   into(dim.alphaFor);
   const modes = useCanvasModes(machine, scene, selection, pathEdit);

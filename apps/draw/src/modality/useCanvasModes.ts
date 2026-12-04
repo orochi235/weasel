@@ -10,8 +10,8 @@ import {
 } from '@weasel-js/core';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { DrawScene } from '../drawDocument';
-import { canEnterModeOn, enterModeOn } from './enterModeOn';
-import type { ModeMachine } from './machine';
+import { canEnterModeOn, enterModeOn } from '@weasel-js/modes';
+import type { ModeMachine } from '@weasel-js/modes';
 import { modalityShortcuts } from './shortcuts';
 
 /** What `<SceneCanvas>` takes to enter and leave the machine's modes. */

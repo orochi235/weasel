@@ -1,6 +1,6 @@
 # @weasel-js/modes
 
-App-level modality primitives: capability tags, mode definitions, mode registry, and decoration layer.
+App-level modality primitives: capability tags, mode definitions, mode registry, mode machine with undo, and decoration layer.
 
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic
 scene-graph engine for React. See the
@@ -32,6 +32,22 @@ modes.subscribe(() => console.log(modes.current().label));
 `DEFAULT_MODES` is normal, path edit, free transform, text edit and crop. A mode of your own is a
 `ModeDefinition`: `kind` (`'soft'`, where each edit undoes on its own, or `'strict'`, which commits or
 cancels as one step), the capability tags it `allows`, and whether it dims what is out of scope.
+
+A mode machine runs a registry with undo: each mode's edits commit, cancel or are discarded as one
+step on the scene's history. In React, `useModeMachine` wires one to a scene; `createModeMachineShortcuts`
+(`@weasel-js/routing`, re-exported by core) binds its keys.
+
+```tsx
+import { useModeMachine } from '@weasel-js/modes/react';
+
+const machine = useModeMachine(scene, { modes: DEFAULT_MODES });
+const keys = useMemo(() => createModeMachineShortcuts(machine), [machine]);
+
+<SceneCanvas scene={scene} modes={machine.registry} ambient={[keys]} />;
+
+machine.enterMode('crop', {});
+machine.commitMode();
+```
 
 ## License
 

@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { asNodeId, createScene } from '@weasel-js/core';
 import { DEFAULT_MODES } from '@weasel-js/modes';
 import type { DrawScene } from '../drawDocument';
-import { createModeMachine } from './machine';
+import { createModeMachine } from '@weasel-js/modes';
 import { useModeTargetLabel } from './useCanvasModes';
 
 function setup() {

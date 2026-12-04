@@ -17,7 +17,7 @@ import { ModeBreadcrumb } from './modality/chrome/ModeBreadcrumb';
 import { canvasAlphaFor, useDrawEnteredGroup, useEnteredGroupLabel } from './modality/enteredGroup';
 import { useCanvasModes, useModeTargetLabel } from './modality/useCanvasModes';
 import type { UseModalityReturn } from './modality/useModality';
-import { useModeId } from './modality/useModeId';
+import { useModeId } from '@weasel-js/modes/react';
 import { OpacityHud } from './opacityScrub/OpacityHud';
 import { type DocPages, PageStrip, usePaperLayer } from '@weasel-js/editor';
 import { reportPasteOmissions } from './pasteOmissions';

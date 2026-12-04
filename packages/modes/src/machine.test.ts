@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createModeMachine } from './machine';
-import { DEFAULT_MODES } from '@weasel-js/modes';
+import { DEFAULT_MODES } from './presets/default';
 import { createHistory, type Op } from '@weasel-js/history';
 
 /** A history over one counter, and an edit that bumps it — sent to the open journal when there is

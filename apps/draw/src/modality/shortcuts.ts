@@ -1,5 +1,5 @@
-import { createModeShortcutsContribution, type Contribution } from '@weasel-js/core';
-import type { ModeMachine } from './machine';
+import { createModeMachineShortcuts, type Contribution } from '@weasel-js/core';
+import type { ModeMachine } from '@weasel-js/modes';
 
 /** What entering a mode from the keyboard needs from the app. */
 export interface ModeEntry {
@@ -23,25 +23,7 @@ function entryTarget(id: string, entry: ModeEntry): string | null | undefined {
   return undefined;
 }
 
-/**
- * The machine's mode keys as canvas bindings: every leave-a-mode key, and,
- * given `entry`, each entry key the modes declare. An entry key works from
- * normal mode only: the machine holds one mode at a time.
- */
+/** The machine's mode keys as canvas bindings, each entry key taking its target from `entry`. */
 export function modalityShortcuts(machine: ModeMachine, entry?: ModeEntry): Contribution {
-  const target = (id: string): string | null | undefined =>
-    entry && machine.registry.current().id === 'normal' ? entryTarget(id, entry) : undefined;
-  return createModeShortcutsContribution(machine.registry, {
-    ...(entry ? {
-      canEnter: (id: string) => target(id) !== undefined,
-      enter: (id: string) => {
-        const targetId = target(id);
-        if (targetId !== undefined) machine.enterMode(id, { targetId });
-      },
-    } : {}),
-    exit: () => machine.exitMode(),
-    discard: () => machine.discardMode(),
-    commit: () => machine.commitMode(),
-    cancel: () => machine.cancelMode(),
-  });
+  return createModeMachineShortcuts(machine, entry ? { target: (id) => entryTarget(id, entry) } : {});
 }

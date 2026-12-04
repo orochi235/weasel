@@ -8,12 +8,11 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { ActionsProvider, DepRegistryProvider, SceneCanvas, asNodeId, createScene, pathFromD, useDepRegistry, type DepRegistry, type PolygonPath } from '@weasel-js/core';
 import { useSliceTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import { reportRouteConflicts } from '@weasel-js/core/routing';
 import { useMemo } from 'react';
-import { DEFAULT_MODES, activeModeOf } from '@weasel-js/modes';
+import { DEFAULT_MODES } from '@weasel-js/modes';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { createModeMachine } from './machine';
-import { modePathEdit } from './pathEditHost';
+import { createModeMachine } from '@weasel-js/modes';
+import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import { modalityShortcuts } from './shortcuts';
 import * as presets from '@weasel-js/editing/presets';
 
@@ -123,7 +122,7 @@ describe('entering path-edit from the keyboard', () => {
       pathToEdit,
       selection: () => scene.getSelection(),
     }), [machine, pathToEdit, scene]);
-    const pathEdit = useMemo(() => modePathEdit(machine, () => true), [machine]);
+    const pathEdit = useMemo(() => createMachinePathEditHost(machine), [machine]);
     return (
       <SceneCanvas features={[presets.draw, pathTools.paths]} scene={scene} layers={{}} width={64} height={64}
         ambient={[keys]} modes={machine.registry} pathEdit={pathEdit}
@@ -223,13 +222,5 @@ describe('entering path-edit from the keyboard', () => {
     t.key('†', MOD_ALT_T);
     expect(t.machine.registry.current().id).toBe('text-edit');
     expect(t.editingId() || null).toBeNull();
-  });
-});
-
-describe('modalityShortcuts and the route-conflict check', () => {
-  it('reports nothing for Enter, which enters path edit and commits two other modes', () => {
-    const machine = createModeMachine({ modes: DEFAULT_MODES, history: fakeHistory() as never });
-    const { actions } = modalityShortcuts(machine, { pathToEdit: () => null, selection: () => [] });
-    expect(reportRouteConflicts({ registry: [], actions, modes: DEFAULT_MODES.map(activeModeOf) }, () => {})).toEqual([]);
   });
 });
