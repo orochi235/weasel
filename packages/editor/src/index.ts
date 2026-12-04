@@ -2,6 +2,7 @@ export { downloadBlob, pickFile } from '@weasel-js/storage';
 export {
   FILE_KEYS, useNewCommand, useOpenCommand, useSaveCommand, type FileCommandOptions, type FileRun,
 } from './fileCommands';
+export { downloadExport, type DownloadExportOptions, type ExportedFile } from './downloadExport';
 export { describeFileWarnings, reportFileWarnings, type FileDeed } from './fileWarnings';
 export { describePasteOmissions, reportPasteOmissions } from './pasteOmissions';
 export { usePaperLayer, type PageSize } from './paperLayer';

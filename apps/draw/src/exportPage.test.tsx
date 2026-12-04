@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addOnPages, asNodeId, documentOf, placedPagesOf } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 import { exportRegionsOf, registerExportFormat, type ExportFormat } from '@weasel-js/export';
-import { downloadBlob } from '@weasel-js/editor';
+import { downloadBlob } from '@weasel-js/storage';
 import { defaultToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import { exportPagesFile, exportSelectionFile } from './exportPage';
 import { renderWithIcons } from './testIcons';
 import { drawScene } from './testScenes';
 
-vi.mock('@weasel-js/editor', async (actual) => ({ ...(await actual<typeof import('@weasel-js/editor')>()), downloadBlob: vi.fn() }));
+vi.mock('@weasel-js/storage', async (actual) => ({ ...(await actual<typeof import('@weasel-js/storage')>()), downloadBlob: vi.fn() }));
 
 const drops: (() => void)[] = [];
 afterEach(() => {

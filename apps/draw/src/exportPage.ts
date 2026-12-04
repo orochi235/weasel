@@ -1,11 +1,10 @@
 import { pageName, type PlacedPage } from '@weasel-js/core';
 import { exportPages, exportRegions, selectionRegion, selectionRegionsSource, type ExportFormat, type ExportOptions } from '@weasel-js/export';
-import { downloadBlob, reportFileWarnings } from '@weasel-js/editor';
+import { downloadExport } from '@weasel-js/editor';
 import { registerPdfExport } from '@weasel-js/pdf/export';
 import { registerSvgExport } from '@weasel-js/svg';
 import { DEFAULT_FILENAME } from './docPersistence';
 import type { DrawScene } from './drawDocument';
-import { reportExportFailure } from './fileNotices';
 import type { SavedDoc } from './saveSvg';
 
 /** Output pixels per world unit in an exported PNG: 192 to the inch. */
@@ -30,18 +29,11 @@ const reads = (format: ExportFormat, key: string): boolean => !format.options ||
 async function writeExport(
   format: ExportFormat, name: string, doc: SavedDoc, write: (opts: ExportOptions & Record<string, unknown>) => Promise<Blob>,
 ): Promise<void> {
-  const warnings: string[] = [];
-  try {
-    const own = Object.entries({ scale: PNG_SCALE, title: name }).filter(([key]) => reads(format, key));
-    const blob = await write({
-      background: doc.backgroundColor, onDiagnostic: (d) => warnings.push(d.message), ...Object.fromEntries(own),
-    });
-    downloadBlob(blob, `${name}.${format.extension}`);
-  } catch (err) {
-    reportExportFailure(format.extension.toUpperCase(), err);
-    return;
-  }
-  reportFileWarnings('Exported', warnings, 'export-warnings');
+  const own = Object.entries({ scale: PNG_SCALE, title: name }).filter(([key]) => reads(format, key));
+  await downloadExport(async (warn) => ({
+    blob: await write({ background: doc.backgroundColor, onDiagnostic: (d) => warn(d.message), ...Object.fromEntries(own) }),
+    name: `${name}.${format.extension}`,
+  }), { failure: `The ${format.extension.toUpperCase()} was not exported` });
 }
 
 /**

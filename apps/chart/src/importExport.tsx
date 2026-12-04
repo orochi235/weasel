@@ -4,7 +4,7 @@ import {
   DIAGRAM_FORMATS, documentFromScene, documentSpecs, formatFitsKinds, readDocument, scenePageKinds, writtenPage, type DiagramFormat,
 } from '@weasel-js/diagram-formats';
 import type { PrefGroup } from '@weasel-js/prefs';
-import { downloadBlob, pickFile, reportFileWarnings, menuRun } from '@weasel-js/editor';
+import { downloadExport, pickFile, reportFileWarnings, menuRun } from '@weasel-js/editor';
 import type { ReactElement } from 'react';
 import type { ChartScene } from './chartDocument';
 import { replaceChartWithDocument } from './chartPersistence';
@@ -59,15 +59,11 @@ async function pickAndImport(scene: ChartScene, onReplaced: () => void): Promise
 
 function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: ChartPages; format: DiagramFormat }): null {
   useCommand(getOwn(FORMAT_EXPORT_ACTIONS, format.id)!, `As ${format.name}…`, () => {
-    let exported;
-    try {
-      exported = exportChart(scene, format, pages);
-    } catch (err) {
-      reportFailure('Could not export the chart')(err);
-      return;
-    }
-    downloadBlob(exported.blob, exported.name);
-    reportFileWarnings('Exported', exported.warnings, 'chart-export-warnings');
+    void downloadExport((warn) => {
+      const { blob, name, warnings } = exportChart(scene, format, pages);
+      warnings.forEach(warn);
+      return { blob, name };
+    }, { warningsId: 'chart-export-warnings', failure: 'Could not export the chart' });
   }, { enabled: () => can(formatFitsKinds(format, scenePageKinds(scene, format.onePage ? { page: pages.shown?.id } : {}))) });
   return null;
 }

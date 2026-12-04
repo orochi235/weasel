@@ -6,6 +6,7 @@ import type { ExportScene } from '@weasel-js/export';
 import { App } from './App';
 import { chartPrefs } from './prefs';
 import { withIcons } from './testIcons';
+import { defaultToastQueue } from '@weasel-js/ui/components/Toast';
 
 const saved = vi.hoisted(() => [] as { blob: Blob; name: string }[]);
 type Heard = { onDiagnostic?: (d: { kind: string; subject: string; message: string }) => void };
@@ -13,7 +14,6 @@ const png = vi.hoisted(() => vi.fn(async (_scene: unknown, _page: unknown, opts:
   new Blob([`png@${opts.scale}`], { type: 'image/png' })));
 const pdf = vi.hoisted(() => vi.fn(async (_scene: unknown, _pages: readonly unknown[], _opts?: Heard) =>
   new Blob(['%PDF'], { type: 'application/pdf' })));
-const warned = vi.hoisted(() => vi.fn());
 
 /** What a page export was handed as its page or pages, read from the scene it was handed. */
 const readPages = (call: readonly unknown[]): unknown => {
@@ -24,10 +24,9 @@ const noPages = vi.hoisted(() => ({ on: false }));
 const between = vi.hoisted(() => ({ on: false }));
 const svgWarns = vi.hoisted(() => ({ on: false }));
 
-vi.mock('@weasel-js/editor', async (actual) => ({
-  ...(await actual<typeof import('@weasel-js/editor')>()),
+vi.mock('@weasel-js/storage', async (actual) => ({
+  ...(await actual<typeof import('@weasel-js/storage')>()),
   downloadBlob: (blob: Blob, name: string) => { saved.push({ blob, name }); },
-  reportFileWarnings: warned,
 }));
 // jsdom has no WebGL2 to draw a PNG with; the SVG export runs for real, and can be made to warn.
 vi.mock('@weasel-js/diagram-formats', async (actual) => {
@@ -68,7 +67,7 @@ afterEach(() => {
   saved.length = 0;
   png.mockClear();
   pdf.mockClear();
-  warned.mockClear();
+  act(() => { defaultToastQueue.clear(); });
   noPages.on = false;
   between.on = false;
   svgWarns.on = false;
@@ -117,14 +116,16 @@ describe('File › Export', () => {
       return new Blob(['%PDF']);
     });
     exportAs('Pages as PDF');
-    await waitFor(() => expect(warned).toHaveBeenCalledWith('Exported', ['glyph U+1F600'], 'chart-export-pdf'));
+    expect(await screen.findByText('Exported with 1 warning')).toBeTruthy();
+    expect(screen.getByText('glyph U+1F600')).toBeTruthy();
   });
 
   it('reports what the SVG could not carry, as the PDF does', async () => {
     svgWarns.on = true;
     exportAs('Page as SVG');
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(warned).toHaveBeenCalledWith('Exported', ['a font this export uses failed to load'], 'chart-export-svg');
+    expect(await screen.findByText('Exported with 1 warning')).toBeTruthy();
+    expect(screen.getByText('a font this export uses failed to load')).toBeTruthy();
   });
 
   it('reports what the PNG could not carry, as the SVG and the PDF do', async () => {
@@ -134,7 +135,8 @@ describe('File › Export', () => {
     });
     exportAs('Page as PNG (1×)');
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(warned).toHaveBeenCalledWith('Exported', ['a font this export uses failed to load'], 'chart-export-png');
+    expect(await screen.findByText('Exported with 1 warning')).toBeTruthy();
+    expect(screen.getByText('a font this export uses failed to load')).toBeTruthy();
   });
 
   it('draws the page last shown while the view is between pages', async () => {

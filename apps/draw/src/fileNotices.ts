@@ -19,14 +19,6 @@ export function reportSaveFailure(err: unknown): void {
   });
 }
 
-/** Tells the user an export produced no file. */
-export function reportExportFailure(format: string, err: unknown): void {
-  toast.danger(`The ${format} was not exported`, {
-    id: 'export-failed',
-    description: err instanceof Error ? err.message : String(err),
-  });
-}
-
 /**
  * Report each save of the drawing to the browser's store. The first failure
  * of a run raises a toast that stays up; the next save that lands takes it

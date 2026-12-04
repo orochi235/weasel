@@ -15,8 +15,8 @@ const IMPORTED = { timeout: 4_000 };
 const io = vi.hoisted(() => ({ saved: [] as { blob: Blob; name: string }[], picked: null as File | null }));
 const extra = vi.hoisted(() => ({ warnings: [] as string[] }));
 
-vi.mock('@weasel-js/editor', async (actual) => ({
-  ...(await actual<typeof import('@weasel-js/editor')>()),
+vi.mock('@weasel-js/storage', async (actual) => ({
+  ...(await actual<typeof import('@weasel-js/storage')>()),
   downloadBlob: (blob: Blob, name: string) => { io.saved.push({ blob, name }); },
   pickFile: async () => io.picked,
 }));
