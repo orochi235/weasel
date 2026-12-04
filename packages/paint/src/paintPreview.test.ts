@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { paintPreviewCss, sampledCssStops } from './paintPreview';
+import { sampleGradientStops } from './gradient';
+import { solid } from './paintDefaults';
+import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 import type { Paint } from './paint';
 
 const STOPS = [
@@ -114,5 +116,28 @@ describe('sampledCssStops', () => {
 
   it('places one stop at a break the ramp is smooth through, and none for a break at an end', () => {
     expect(sampledCssStops(() => 'gray', 2, pos, [0, 0.25, 0.5, 1])).toBe('gray 0, gray 0.25, gray 0.5, gray 1');
+  });
+});
+
+describe('paintChipColor', () => {
+  it('gives a solid paint its own color', () => {
+    expect(paintChipColor(solid('#123456'))).toBe('#123456');
+  });
+
+  it('samples a gradient in its own blend space, as the canvas draws it', () => {
+    const stops = [{ offset: 0, color: '#0000ff' }, { offset: 1, color: '#ffff00' }];
+    const ramp = (interpolate?: 'oklch') => ({
+      kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops, ...(interpolate ? { interpolate } : {}),
+    });
+    expect(paintChipColor(ramp('oklch'))).toBe(sampleGradientStops(stops, 0.5, 'oklch'));
+    expect(paintChipColor(ramp('oklch'))).not.toBe(paintChipColor(ramp()));
+  });
+
+  it('fades the chip by the paint\'s opacity', () => {
+    expect(paintChipColor({ ...solid('#123456'), opacity: 0.5 })).toBe('color-mix(in srgb, #123456 50%, transparent)');
+  });
+
+  it('has no color for an image', () => {
+    expect(paintChipColor({ kind: 'image', src: 'a.png' } as Paint)).toBeUndefined();
   });
 });

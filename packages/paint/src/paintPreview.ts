@@ -8,9 +8,10 @@
 // stops themselves, and the browser only interpolates the short hops between.
 
 import { rgbaToHex, tryParseColor } from './color';
-import { sampleResolvedStops, type ResolvedGradientStop } from './gradient';
+import { isGradientPaint, sampleGradientStops, sampleResolvedStops, type ResolvedGradientStop } from './gradient';
 import type { Paint } from './paint';
 import { solidColorOf } from './paintValue';
+import { isTilePaint } from './patternPaint';
 
 const RAD_TO_DEG = 180 / Math.PI;
 const paintAlpha = (paint: Paint): number => paint.opacity ?? 1;
@@ -152,4 +153,17 @@ export function paintPreviewCss(paint: Paint | null | undefined): string | undef
     return stops && `conic-gradient(from ${from}deg ${centerAt(paint)}, ${stops})`;
   }
   return undefined;
+}
+
+/** One representative color for a `Paint`, for a chip too small to draw the real paint: a gradient shows its
+ *  midpoint in its own blend space, which reads closer to the whole ramp than either end does, and a tile
+ *  pattern shows the color it draws with. Each is faded by the paint's `opacity`, as the renderer fades it.
+ *  A paint with no single color to report (an image, a texture, a registered kind) answers `undefined`. */
+export function paintChipColor(paint: Paint): string | undefined {
+  const color = isGradientPaint(paint)
+    ? sampleGradientStops(paint.stops, 0.5, paint.interpolate ?? 'rgb')
+    : paint.kind === undefined || paint.kind === 'solid' || isTilePaint(paint)
+      ? paint.color
+      : undefined;
+  return color === undefined ? undefined : faded(color, paintAlpha(paint));
 }
