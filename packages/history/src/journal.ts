@@ -32,13 +32,21 @@ export function _openInsideInternal(j: Journal): Journal | null {
   return PARTS.get(j)?.inner.activeJournal?.() ?? null;
 }
 
+/** Whether `j`, or a journal it was opened inside, was opened on `history`. */
+function hangsFrom(j: Journal, history: History): boolean {
+  for (let at: Journal | undefined = j; at !== undefined; at = ENCLOSING.get(at)) {
+    if (PARTS.get(at)?.owner === history) return true;
+  }
+  return false;
+}
+
 /** Resume `j` through the history it was opened on when that is not `by`, and say whether it did.
  *  Not part of the public API. */
 export function _resumedByOwnerInternal(j: Journal, by: History): boolean {
   const owner = PARTS.get(j)?.owner;
   if (owner === undefined || owner === by) return false;
   const enclosing = ENCLOSING.get(j);
-  if (enclosing === undefined) throw new Error('This journal was opened on another history — resume it through that one');
+  if (enclosing === undefined || !hangsFrom(enclosing, by)) throw new Error('This journal was opened on another history — resume it through that one');
   if (!enclosing.isActive()) throw new Error('The journal this one was opened inside is not active');
   owner.resumeJournal(j);
   return true;

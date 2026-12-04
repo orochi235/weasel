@@ -71,4 +71,17 @@ describe('history.resumeJournal', () => {
     a.resumeJournal(j);
     expect(a.activeJournal?.()).toBe(j);
   });
+
+  it('throws for a nested journal resumed through a history its enclosing journal was not opened on', () => {
+    const a = createHistory({ values: [] as number[] });
+    const b = createHistory({ values: [] as number[] });
+    const outer = a.beginJournal({ label: 'outer' });
+    const inner = outer.beginJournal({ label: 'inner' });
+    inner.suspend();
+
+    expect(() => b.resumeJournal(inner)).toThrow(/another history/);
+    expect(inner.isActive()).toBe(false);
+    a.resumeJournal(inner);
+    expect(inner.isActive()).toBe(true);
+  });
 });
