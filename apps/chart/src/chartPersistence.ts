@@ -71,8 +71,10 @@ export const CHART_SESSION = { sceneKey: CHART_SCENE_KEY, historyKey: CHART_HIST
 /** Replaces everything in the chart, nodes, pages and document values, with `file`, as one undo entry. */
 export function replaceChart(scene: ChartScene, file: ChartFile, label: string): void {
   scene.batch(label, () => {
-    scene.unlocked(() => scene.removeMany([...scene.roots]));
-    for (const spec of file.specs) scene.add(spec);
+    scene.unlocked(() => {
+      scene.removeMany([...scene.roots]);
+      for (const spec of file.specs) scene.add(spec);
+    });
     replaceDoc(scene, file.doc);
   });
 }
