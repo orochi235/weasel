@@ -2,6 +2,6 @@
 '@weasel-js/replay': patch
 ---
 
-A recording session plays nothing when a recording was started while its file picker was open, so replayed input never lands in a live recording.
+A recording session plays nothing if a recording started while its file picker was open.
 
 <!-- entry: fix -->
