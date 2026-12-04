@@ -182,7 +182,8 @@ export function createJournalInternal(
   parent: History,
   adapter: unknown,
   opts: BeginJournalOptions,
-  onClose?: (suspended: boolean) => void,
+  /** Hears the journal become active again, suspend, or close. */
+  onState?: (state: 'active' | 'suspended' | 'closed') => void,
   inherited: Pick<CreateHistoryOptions, 'coalesceWindowMs' | 'now' | 'debug' | 'selection'> = {},
 ): Journal {
   const inner = createHistory(adapter, {
@@ -208,7 +209,7 @@ export function createJournalInternal(
   const { adopt, openChildren, latestFirst, edits } = createChildren(() => inner.undoDepth(), inner.observe);
 
   const closed = createEmitter();
-  const close = () => { state = 'closed'; RESUMERS.delete(journal); closed.emit(); onClose?.(false); };
+  const close = () => { state = 'closed'; RESUMERS.delete(journal); closed.emit(); onState?.('closed'); };
   const journal: Journal = {
     targetId,
     forkedAtEntryId,
@@ -281,7 +282,7 @@ export function createJournalInternal(
       if (openChildren().some((c) => c.isActive())) throw new Error('A journal inside this one is still active — commit, cancel, or suspend it first');
       inner.seal();
       state = 'suspended';
-      onClose?.(true);
+      onState?.('suspended');
       bump();
     },
     isActive(): boolean {
@@ -293,6 +294,7 @@ export function createJournalInternal(
   RESUMERS.set(journal, () => {
     if (state !== 'suspended') throw new Error('Journal is not suspended');
     state = 'active';
+    onState?.('active');
     bump();
   });
 

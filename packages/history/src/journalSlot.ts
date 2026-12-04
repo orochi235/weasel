@@ -21,9 +21,11 @@ export function createJournalSlot(adapter: unknown, inherited: InheritedOptions,
     },
     begin(history: History, opts: BeginJournalOptions): Journal {
       refuseWhileActive(active);
-      const j = createJournalInternal(history, adapter, opts, (suspended) => {
-        active = null;
-        if (suspended) seal();
+      // A journal resumed without going through this slot, as `Journal.cancel` resumes one, still holds it.
+      const j = createJournalInternal(history, adapter, opts, (state) => {
+        if (state === 'active') active = j;
+        else if (active === j) active = null;
+        if (state === 'suspended') seal();
       }, inherited);
       active = j;
       return j;
@@ -34,7 +36,6 @@ export function createJournalSlot(adapter: unknown, inherited: InheritedOptions,
       if (_resumedByOwnerInternal(journal, history)) return;
       refuseWhileActive(active, journal);
       _resumeJournalInternal(journal);
-      active = journal;
     },
   };
 }
