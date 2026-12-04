@@ -75,7 +75,8 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     name: 'button-gloss',
     type: 'number',
     value: '1',
-    description: 'Opacity of the specular sheen over a Button’s upper half. 0 for a flat face.',
+    description:
+      'Scales the specular sheen over a Button’s upper half, whose opacity is this times the theme’s --wzl-gloss, so under a theme whose --wzl-gloss is 0, as the built-in one’s is, no value shows a sheen. 0 for a flat face.',
   },
   {
     name: 'button-text-shadow',

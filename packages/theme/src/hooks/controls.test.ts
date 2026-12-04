@@ -20,3 +20,10 @@ describe('the tree-indent hook', () => {
     expect(hook('tree-indent').value).toBe(gutter);
   });
 });
+
+describe('the button-gloss hook', () => {
+  it('names the theme gloss the sheen\'s opacity is multiplied by', () => {
+    expect(stylesheet('Button/Button.module.css')).toContain('opacity: calc(var(--wzl-button-gloss, 1) * var(--wzl-gloss))');
+    expect(hook('button-gloss').description).toContain('times the theme’s --wzl-gloss');
+  });
+});
