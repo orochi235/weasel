@@ -8,16 +8,32 @@ import { variantKey } from './variantKey';
 import type { FontStyle } from './fontStyle';
 import { isCanvasFont, isExplicitCanvasFont, autoEnrollCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
-import { hasFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
+import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
 import { chainPick, farPick, type ChainPick } from './familyFace';
 import { atlasResult, sharedExactResult } from './atlasResult';
 import type { ResolveResult } from './resolveResult';
 import {
-  atlasPending, firstRegisteredFamily, fontRegistry, isFontPending, isRegisteredFamily, variantKeysOf, wakeVariant,
+  atlasPending, familyFailure, firstRegisteredFamily, fontRegistry, isFontPending, isRegisteredFamily, variantKeysOf,
+  wakeVariant,
 } from './registerFont';
 import {
   warnMissingFamilyOnce, warnSelfUnusableDefaultOnce, warnUnregisteredDefaultOnce, warnUnusableDefaultOnce,
+  type FamilyGap,
 } from './registerFontWarnings';
+
+/**
+ * Why `family` serves nothing for this variant, for a warning to name the
+ * real fix: a failed load is fixed at its URLs, not by registering again.
+ */
+function familyGapFor(family: string, weight: number, style: FontStyle): FamilyGap {
+  const outline = outlineStatus(family, weight, style);
+  if (outline === 'failed') return { kind: 'failed', what: 'outline' };
+  const error = familyFailure(family);
+  if (error !== undefined && !fontRegistry.has(family)) return { kind: 'failed', what: 'atlas', error };
+  const known = isRegisteredFamily(family) || isCanvasFont(family) || outline !== null
+    || listFontOutlines().some((face) => face.family === family);
+  return known ? { kind: 'uncovered' } : { kind: 'unregistered' };
+}
 
 function missResolveResult(
   family: string, weight: number, style: FontStyle, keys: ReadonlySet<string>, suppressWarn: boolean,
@@ -102,22 +118,15 @@ function missResolveResult(
       }
       // Substitution was supposed to happen and produced nothing: text is
       // invisible, so say which of the two families to fix.
-      if (!suppressWarn) {
-        warnUnusableDefaultOnce(
-          family, weight, style, fallback, isRegisteredFamily(fallback) || isCanvasFont(fallback) || fallbackOutlines,
-        );
-      }
+      if (!suppressWarn) warnUnusableDefaultOnce(family, weight, style, fallback, familyGapFor(fallback, weight, style));
     } else if (fallback === family && !suppressWarn) {
       // The family that can't serve this variant *is* the effective default.
       // Nothing renders and, without this branch, nothing is logged either.
-      if (fontRegistry.has(family)) {
-        warnSelfUnusableDefaultOnce(family, weight, style);
-      } else {
-        // Unregistered, yet still the effective default: it can only have been
-        // named explicitly, because the implicit one is the first *registered*
-        // family.
-        warnUnregisteredDefaultOnce(family, weight, style);
-      }
+      const gap = familyGapFor(family, weight, style);
+      // Unknown to every tier, yet still the effective default: it can only have
+      // been named explicitly, because the implicit one is the first *registered* family.
+      if (gap.kind === 'unregistered') warnUnregisteredDefaultOnce(family, weight, style);
+      else warnSelfUnusableDefaultOnce(family, weight, style, gap);
     }
   }
 
