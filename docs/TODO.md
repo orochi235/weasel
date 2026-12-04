@@ -43,6 +43,13 @@ Owner tags, after the priority (2026-10-26):
   warning before the merge applies. Any fixed wait is a guess; warning only at unmount or on a dev-only timer
   are the other shapes. Scour defect core.canvas.SceneCanvas.part2_1 D4.
 
+- **(P3) [maintainer] Routing reads `e.target` where a control inside an open shadow root needs the composed path.**
+  Spot fix round 18 gave gestures `focusedElementOf` / `pressedElementOf` (`packages/gestures/src/ui/eventElement.ts`)
+  for scour defects gestures_4 D1 and gestures_3 D2; these reads in `packages/routing/src/interactions/dispatcher/`
+  have the same blind spot, a shadow host standing in for the control: `channels/keyboard.ts` `inMenu`,
+  `channels/keyboard.ts` and `channels/paste.ts` `inModalOver`, and `dispatchCore.ts` `pressedNestedIn`. Found by the
+  round's fixer, not reproduced. Closes when each reads through those helpers, with a shadow-root test apiece.
+
 
 - **(P3) [maintainer] External-content ingestion — the drag ghost seen in a real OS drag.** While a drag
   hovers, the dispatcher calls the drop action's `preview`, and `ingest` draws a placeholder box per claimable
