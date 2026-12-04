@@ -27,6 +27,12 @@ const setTweenSpine = TWEEN_ENDS + `<path d="M${px(5)} ${px(12)}C11 ${px(12)} 9 
 const releaseTweenSpine = TWEEN_ENDS + `<path d="M6.25 13.75L${px(10)} 6.875" stroke-width="1" stroke-dasharray="1.3 1.3"/>`;
 
 export const COMMANDS = {
+  releaseCompound: `
+    <g stroke-linecap="butt" stroke-linejoin="miter">
+      <rect x="2" y="5" width="6" height="10" fill="currentColor" stroke="none"/>
+      <rect x="12" y="5" width="6" height="10"/>
+      <line x1="10" y1="3" x2="10" y2="17" stroke-dasharray="1.5 1.5"/>
+    </g>`,
   resamplePath,
   releaseSpiro,
   setTweenSpine,

@@ -111,7 +111,6 @@ export function Workspace(props: WorkspaceProps): ReactElement {
   const modes = useCanvasModes(machine, scene, selection, modality.pathEdit);
   const ambient = useEditorAmbient({
     scene,
-    selection,
     modes: modes.ambient,
     grid: grid.commands,
     rulers: rulers.commands,

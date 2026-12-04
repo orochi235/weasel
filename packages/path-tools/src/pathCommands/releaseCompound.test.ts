@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { createHistory } from '@weasel-js/history';
+import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import { asNodeId, createScene, defaultCommitAdapter, pathFromD, type NodeId, type Op } from '@weasel-js/core';
+import { releaseCompoundAction } from './releaseCompound';
+
+type Data = { path?: unknown; label?: string; stroke?: unknown; constraints?: unknown; warp?: unknown };
+type Pose = { x: number; y: number; width: number; height: number };
+
+const box = (x: number): Pose => ({ x, y: 0, width: 10, height: 10 });
+const square = (x: number) => pathFromD(`M${x} 0 H${x + 10} V10 H${x} Z`);
+
+/** A group holding [below, compound, above], with one more shape over the group, committing through a history. */
+function setup(compoundData: Partial<Data> = {}) {
+  const scene = createScene<Data, 'default', Pose>({ systemLayers: [{ id: 'default' }] });
+  const leaf = { kind: 'mark' as const, layer: 'default' as const };
+  const g = scene.add({ kind: 'group', layer: 'default', pose: { x: 0, y: 0, width: 100, height: 10 }, data: {} });
+  scene.add({ ...leaf, id: asNodeId('below'), parent: g, pose: box(0), data: { path: square(0) } });
+  scene.add({
+    ...leaf, id: asNodeId('compound'), parent: g, pose: { x: 20, y: 0, width: 30, height: 10 },
+    data: { path: pathFromD('M20 0 H30 V10 H20 Z M40 0 H50 V10 H40 Z'), label: 'two squares', ...compoundData },
+  });
+  scene.add({ ...leaf, id: asNodeId('above'), parent: g, pose: box(60), data: { path: square(60) } });
+  scene.add({ ...leaf, id: asNodeId('top'), pose: box(80), data: { path: square(80) } });
+  let held: NodeId[] = [];
+  const operands = { get: () => held, set: (next: readonly NodeId[]) => { held = [...next]; } };
+  const history = createHistory(defaultCommitAdapter(scene as never, {
+    getSelection: () => held, setSelection: (next) => operands.set(next),
+  }));
+  const applyOps = (ops: Op[], label: string) => history.applyOps(ops, label);
+  const deps = { scene, operands, applyOps } as unknown as ActionDeps;
+  const release = (...ids: string[]) => {
+    held = ids.map(asNodeId);
+    (releaseCompoundAction.invoker as ImmediateInvoker).run(deps);
+    return held;
+  };
+  const enabled = (...ids: string[]) => {
+    held = ids.map(asNodeId);
+    return releaseCompoundAction.enabled!(deps);
+  };
+  return { scene, g, history, release, enabled };
+}
+
+describe('releaseCompoundAction', () => {
+  it('leaves the pieces in the group, where the compound path was in the stack, and selects them', () => {
+    const { scene, g, release } = setup();
+    const out = release('compound');
+    expect(out).toHaveLength(2);
+    expect(scene.childrenOf(g)).toEqual([asNodeId('below'), ...out, asNodeId('above')]);
+    expect(scene.roots).toEqual([g, asNodeId('top')]);
+    expect(out.map((id) => scene.get(id)!.pose)).toEqual([box(20), box(40)]);
+    expect(scene.get(out[0])!.data.label).toBe('two squares');
+  });
+
+  it("drops from each piece what named the compound path's anchors or how it was drawn", () => {
+    const { scene, release } = setup({ constraints: [{ kind: 'fixed', anchors: [5] }], warp: { kind: 'held' } });
+    for (const piece of release('compound')) {
+      expect(scene.get(piece)!.data).not.toHaveProperty('constraints');
+      expect(scene.get(piece)!.data).not.toHaveProperty('warp');
+    }
+  });
+
+  it('gives each piece the per-anchor stroke widths and colors of its own anchors', () => {
+    const vertexColors = Array.from({ length: 32 }, (_, i) => i / 32);
+    const { scene, release } = setup({ stroke: { width: 1, vertexWidths: [1, 2, 3, 4, 5, 6, 7, 8], vertexColors } });
+    const [a, b] = release('compound').map((piece) => scene.get(piece)!.data.stroke as {
+      vertexWidths: number[]; vertexColors: number[];
+    });
+    expect(a.vertexWidths).toEqual([1, 2, 3, 4]);
+    expect(b.vertexWidths).toEqual([5, 6, 7, 8]);
+    expect(a.vertexColors).toEqual(vertexColors.slice(0, 16));
+    expect(b.vertexColors).toEqual(vertexColors.slice(16));
+  });
+
+  it('carries per-anchor data by position where two subpaths share a point', () => {
+    const { scene, history, release } = setup();
+    const id = asNodeId('compound');
+    const node = scene.get(id)!;
+    scene.update(id, {
+      data: { ...node.data, path: pathFromD('M20 0 H30 V10 H20 Z M30 0 H40 V10 H30 Z'), stroke: { width: 1, vertexWidths: [1, 2, 3, 4, 5, 6, 7, 8] } },
+    });
+    const [a, b] = release('compound').map((piece) => (scene.get(piece)!.data.stroke as { vertexWidths: number[] }).vertexWidths);
+    expect(a).toEqual([1, 2, 3, 4]);
+    expect(b).toEqual([5, 6, 7, 8]);
+  });
+
+  it('keeps a path with one subpath as it is', () => {
+    const { scene, g, release } = setup();
+    expect(release('below', 'compound')).toEqual([asNodeId('below'), expect.any(String), expect.any(String)]);
+    expect(scene.childrenOf(g)).toHaveLength(4);
+  });
+
+  it('undoes as one step, selection included', () => {
+    const { scene, g, history, release } = setup();
+    const out = release('compound');
+    expect(out).toHaveLength(2);
+    history.undo();
+    expect(scene.childrenOf(g)).toEqual(['below', 'compound', 'above'].map(asNodeId));
+  });
+
+  it('is enabled only when a selected path holds more than one subpath', () => {
+    const { enabled } = setup();
+    expect(enabled('compound')).toBe(true);
+    expect(enabled('below', 'compound')).toBe(true);
+    expect(enabled('below', 'top')).not.toBe(true);
+    expect(enabled()).not.toBe(true);
+  });
+});

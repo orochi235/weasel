@@ -80,6 +80,7 @@ Tag: `path-command`
 | Bridge anchors | `bridgeAnchors` | The same, from two selected end anchors | Alt+J in path edit | main | path-tools |
 | Average anchors | `averageAnchors` | Moves selected anchors to their mean, or lines them up on one axis | Mod+Alt+Shift+J | main | path-tools |
 | Cut at crossings | `snipAtCrossings` | Splits paths where they cross | — | main | path-tools |
+| Release compound path | `releaseCompound` | Splits a path into one path per subpath | Shift+\| | main | path-tools |
 | Simplify | `simplifyPath` | Removes anchors the curve does not need | — | main | path-tools |
 | Offset path | `offsetPath` | Grows or shrinks the outline by a distance | — | main | path-tools |
 | Segment type | `convertSegments` | Turns selected segments straight or curved, or flips them | Shift+C in path edit | main | path-tools |

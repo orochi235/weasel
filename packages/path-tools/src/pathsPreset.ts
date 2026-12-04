@@ -21,6 +21,7 @@ import { outlineStrokeAction } from './outlines/outlineStrokeAction';
 import { OutlinesDeps } from './outlines/sceneOutlinesAdapter';
 import { joinPathsAction, snipAtCrossingsAction } from './pathCommands/cutJoin';
 import { offsetPathAction, simplifyPathAction } from './pathCommands/simplifyOffset';
+import { releaseCompoundAction } from './pathCommands/releaseCompound';
 
 /**
  * The path-edit keys that share a key with a node-level action: anchor nudging
@@ -55,11 +56,11 @@ export const pathEditPreset: FeaturePreset = {
   ],
 };
 
-/** Simplify, offset, snip at crossings, and join paths. */
+/** Simplify, offset, snip at crossings, join paths, and release compound paths. */
 export const pathCommandsPreset: FeaturePreset = {
   id: 'pathCommands',
   label: 'Path commands',
-  actions: [simplifyPathAction, offsetPathAction, snipAtCrossingsAction, joinPathsAction],
+  actions: [simplifyPathAction, offsetPathAction, snipAtCrossingsAction, joinPathsAction, releaseCompoundAction],
 };
 
 /** Path-edit entry, anchor editing, the path commands, and outlines. */

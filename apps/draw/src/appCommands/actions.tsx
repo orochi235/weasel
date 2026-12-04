@@ -33,9 +33,6 @@ export interface AppCommands {
   /** Whether toolbar, palette, or panel `id` is hidden. */
   chromeHidden(id: string): boolean;
   toggleChrome(id: string): void;
-  /** Whether any selected path has more than one subpath. */
-  canReleaseCompound: boolean;
-  releaseCompound(): void;
   openPalette(): void;
 }
 
@@ -120,23 +117,6 @@ export const chromeActions: AppAction[] = CHROME_ITEMS.map(({ id, label }) => ({
   invoker: { timing: 'immediate', run: (deps) => read(deps)?.toggleChrome(id) },
 }));
 
-export const releaseCompoundAction: AppAction = {
-  id: 'path.releaseCompound',
-  label: 'Release compound path',
-  icon: icon('releaseCompound'),
-  group: 'compound',
-  defaultBinding: [{ spec: { kind: 'key', key: '|', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'path.releaseCompound.key' } }],
-  requires: ['appCommands'],
-  enabled: (deps) => read(deps)?.canReleaseCompound === true || ActionDisabledReason.NotApplicable,
-  invoker: {
-    timing: 'immediate',
-    run: (deps) => {
-      const commands = read(deps);
-      if (commands?.canReleaseCompound) commands.releaseCompound();
-    },
-  },
-};
-
 /** How `<EditorShell>` registers Preferences for draw: a button in the command row's App run. */
 export const DRAW_PREFERENCES_COMMAND = {
   label: 'Preferences',
@@ -162,6 +142,5 @@ export const appActions: Action[] = [
   toggleBoundToContentAction,
   toggleSymmetryAction,
   ...chromeActions,
-  releaseCompoundAction,
   commandsAction,
 ];

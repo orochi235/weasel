@@ -35,7 +35,7 @@ const noop = () => {};
 const IDLE_COMMANDS: AppCommands = {
   gridVisible: false, toggleGrid: noop, snapToGrid: false, toggleSnap: noop, snapping: true, toggleSnapping: noop, rulersVisible: false, toggleRulers: noop, boundToContent: true, toggleBoundToContent: noop,
   symmetryOn: false, toggleSymmetry: noop,
-  canReleaseCompound: false, releaseCompound: noop, openPalette: noop,
+  openPalette: noop,
   chromeHidden: () => false, toggleChrome: noop,
 };
 const AMBIENT = [appCommandsContribution(() => IDLE_COMMANDS)];

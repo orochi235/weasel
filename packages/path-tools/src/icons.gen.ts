@@ -23,6 +23,7 @@ export type PathToolsIconName =
   | 'reach'
   | 'girth'
   | 'spiro'
+  | 'releaseCompound'
   | 'resamplePath'
   | 'releaseSpiro'
   | 'setTweenSpine'
@@ -82,6 +83,7 @@ export const ICON_GROUPS: readonly { label: string; names: readonly PathToolsIco
   {
     "label": "Commands",
     "names": [
+      "releaseCompound",
       "resamplePath",
       "releaseSpiro",
       "setTweenSpine",
@@ -153,6 +155,7 @@ declare module '@weasel-js/icons' {
     'path-tools:reach': true;
     'path-tools:girth': true;
     'path-tools:spiro': true;
+    'path-tools:releaseCompound': true;
     'path-tools:resamplePath': true;
     'path-tools:releaseSpiro': true;
     'path-tools:setTweenSpine': true;

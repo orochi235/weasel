@@ -55,7 +55,6 @@ export const COMMAND_ASSETS: readonly SurfaceAsset[] = [
   commandRun('view', 'View', 'view'),
   ...PATH_COMMAND_ASSETS,
   commandRun('text', 'Text', 'text'),
-  commandRun('compound', 'Compound path', 'compound'),
   commandRun('record', 'Record', 'record'),
   { id: 'app', label: 'App', schema: APP, surfaces: ALL, defaultSurface: 'bar', row: 'command' },
 ];

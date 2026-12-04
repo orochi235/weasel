@@ -41,6 +41,7 @@ export { deleteSelectedMark, editTargetOf, markUnder } from './pathEdit/pathEdit
 
 // ─── Path commands and outlines ────────────────────────────────────────────
 export { createJoinPathsAction, planJoin, type JoinPlan } from './pathCommands/cutJoin';
+export { releaseCompoundAction } from './pathCommands/releaseCompound';
 export { DEFAULT_SIMPLIFY_TOLERANCE, OFFSET_PATH_PARAMS, SIMPLIFY_PATH_PARAMS } from './pathCommands/simplifyOffset';
 export { createLivePathEditAction, type LivePathEditSpec } from './pathCommands/livePathEdit';
 export {

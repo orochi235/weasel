@@ -16,7 +16,7 @@ import { useStandardActions, useSelection } from '@weasel-js/editing';
 // `<SceneCanvas>` does in the app. Only a selection is published for the kit's:
 // enough to light up the selection-gated buttons; undo, paste and ungroup read
 // deps a story has no document for, and stay off.
-function Actions({ selected, compound, children }: { selected: number; compound: boolean; children: ReactNode }) {
+function Actions({ selected, children }: { selected: number; children: ReactNode }) {
   const selection = useSelection({
     mode: 'multiple',
     initial: Array.from({ length: selected }, (_, i) => asNodeId(`n${i}`)),
@@ -38,8 +38,6 @@ function Actions({ selected, compound, children }: { selected: number; compound:
     toggleBoundToContent: noop,
     symmetryOn,
     toggleSymmetry: () => setSymmetry((v) => !v),
-    canReleaseCompound: compound,
-    releaseCompound: noop,
     openPalette: noop,
     chromeHidden: () => false,
     toggleChrome: noop,
@@ -66,10 +64,10 @@ const storyScene = createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>(
 
 const baseArgs: CommandBarProps = {};
 
-const withActions = (selected: number, compound = false) => (Story: ComponentType) => (
+const withActions = (selected: number) => (Story: ComponentType) => (
   <ActionsProvider>
     <DepRegistryProvider>
-      <Actions selected={selected} compound={compound}>
+      <Actions selected={selected}>
         <Story />
       </Actions>
     </DepRegistryProvider>
@@ -100,5 +98,5 @@ export const EmptyDocument: Story = {
 
 export const WithSelection: Story = {
   args: baseArgs,
-  decorators: [withActions(3, true)],
+  decorators: [withActions(3)],
 };

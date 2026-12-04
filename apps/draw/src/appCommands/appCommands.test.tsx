@@ -1,6 +1,6 @@
 /**
- * The command bar's own buttons (grid, snap, release compound path, the
- * command palette) are registered actions: the key a button's tooltip names is
+ * The command bar's own buttons (grid, snap, symmetry, the command
+ * palette) are registered actions: the key a button's tooltip names is
  * the binding that fires it.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -32,8 +32,6 @@ function setup(over: Partial<AppCommands> = {}) {
     toggleBoundToContent: vi.fn(),
     symmetryOn: false,
     toggleSymmetry: vi.fn(),
-    canReleaseCompound: true,
-    releaseCompound: vi.fn(),
     openPalette: vi.fn(),
     chromeHidden: () => false,
     toggleChrome: vi.fn(),
@@ -46,7 +44,6 @@ function setup(over: Partial<AppCommands> = {}) {
     <DepRegistryProvider>
       <ActionsProvider>
         <ActionBar group="view" />
-        <ActionBar group="compound" />
         <ActionBar group="app" />
         <SceneCanvas features={[presets.draw]} scene={scene} layers={{}} width={64} height={64}
           ambient={[appCommandsContribution(() => commands)]} />
@@ -77,16 +74,6 @@ describe('draw app commands', () => {
     expect(t.commands.toggleSnap).not.toHaveBeenCalled();
   });
 
-  it('Shift+| releases a compound path, and does nothing when there is none', () => {
-    const t = setup();
-    t.key({ key: '|', code: 'Backslash', shiftKey: true });
-    expect(t.commands.releaseCompound).toHaveBeenCalledOnce();
-    cleanup();
-    const none = setup({ canReleaseCompound: false });
-    none.key({ key: '|', code: 'Backslash', shiftKey: true });
-    expect(none.commands.releaseCompound).not.toHaveBeenCalled();
-  });
-
   it('mod+K opens the command palette', () => {
     const t = setup();
     t.key({ key: 'k', code: 'KeyK', ctrlKey: true });
@@ -110,12 +97,6 @@ describe('draw app commands', () => {
     expect(symmetry.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(symmetry);
     expect(t.commands.toggleSymmetry).toHaveBeenCalledOnce();
-  });
-
-  it('disables Release compound path when no selected path is compound', () => {
-    setup({ canReleaseCompound: false });
-    const release = screen.getByRole('button', { name: 'Release compound path' }) as HTMLButtonElement;
-    expect(release.disabled || release.getAttribute('aria-disabled') === 'true').toBe(true);
   });
 
   it('offers the command palette as a button', () => {
