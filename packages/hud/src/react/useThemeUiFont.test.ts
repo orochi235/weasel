@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { uiFontFamily } from './LoupeProvider';
+import { uiFontFamily } from './useThemeUiFont';
 
 describe('uiFontFamily', () => {
   it('takes the first family of a list, unquoted', () => {
