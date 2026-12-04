@@ -1,0 +1,258 @@
+{
+ "run": 179,
+ "area": "ui.components.BandEditor",
+ "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T04:26:55.457Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.module.css"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandStrip.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandStrip.tsx",
+      "packages/ui/src/components/BandEditor/BandEditor.tsx",
+      "packages/ui/src/components/BandEditor/BandEditor.hold.test.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandStrip.tsx",
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/useTrackPointer.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.tsx",
+      "packages/ui/src/components/BandEditor/BandEditor.stories.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/bands.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/useBandDraft.ts",
+      "packages/ui/src/components/BandEditor/BandEditor.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.tsx",
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/bandCommands.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.stories.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx",
+      "packages/ui/src/components/BandEditor/useBandDraft.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/scale.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/BandEditor/BandEditor.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f4f491eeed (guided)",
+     "sha": "f4f491eeed"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed d7ef7b4332 (guided)",
+     "sha": "d7ef7b4332"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 419cf84050 (guided)",
+     "sha": "419cf84050"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed d4f5cea748 (guided)",
+     "sha": "d4f5cea748"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed ec4ef95b53 (guided)",
+     "sha": "ec4ef95b53"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 1a351e6c31 (guided)",
+     "sha": "1a351e6c31"
+    },
+    {
+     "id": "D23",
+     "verdict": "not fixed",
+     "line": "[D23] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed c1ebcb09b1 (guided)",
+     "sha": "c1ebcb09b1"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 3bd3e3353c (guided)",
+     "sha": "3bd3e3353c"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed c40945944f (guided)",
+     "sha": "c40945944f"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 8f779bb1e0 (guided)",
+     "sha": "8f779bb1e0"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 18e8c8453f (guided)",
+     "sha": "18e8c8453f"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 71117111cb (guided)",
+     "sha": "71117111cb"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed ed453d99d5 (guided)",
+     "sha": "ed453d99d5"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 2f8b48c4a8 (guided)",
+     "sha": "2f8b48c4a8"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed ea354fe0d0 (guided)",
+     "sha": "ea354fe0d0"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour179-ui.components.BandEditor-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 35.62748333333333,
+   "guided": true
+  }
+ ]
+}

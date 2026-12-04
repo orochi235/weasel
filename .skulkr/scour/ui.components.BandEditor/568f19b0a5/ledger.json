@@ -85,6 +85,160 @@
    "at": "2026-12-03T04:34:15.976Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 2.4893756000000002,
+   "minutes": 7.522583333333333,
+   "at": "2026-12-03T21:27:52.820Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 2.1387219999999996,
+   "minutes": 5.997183333333333,
+   "at": "2026-12-03T21:33:53.622Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.0818410000000003,
+   "minutes": 3.771916666666667,
+   "at": "2026-12-03T21:37:40.796Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.634463,
+   "minutes": 6.0817000000000005,
+   "at": "2026-12-03T21:43:47.378Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.598061,
+   "minutes": 5.8144833333333334,
+   "at": "2026-12-03T21:49:38.829Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.3483015999999999,
+   "minutes": 5.1282000000000005,
+   "at": "2026-12-03T21:54:49.577Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.4692854,
+   "minutes": 5.66825,
+   "at": "2026-12-03T22:00:30.484Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 1.3099819999999998,
+   "minutes": 4.6269,
+   "at": "2026-12-03T22:05:08.494Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 2.0528818,
+   "minutes": 7.644983333333333,
+   "at": "2026-12-03T22:12:47.582Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 1.008515,
+   "minutes": 3.5336333333333334,
+   "at": "2026-12-03T22:16:23.229Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 1.7571683999999999,
+   "minutes": 6.462599999999999,
+   "at": "2026-12-03T22:22:54.134Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 1.6231968,
+   "minutes": 6.111383333333333,
+   "at": "2026-12-03T22:29:04.202Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/19-claude.md",
+   "costUsd": 1.4615700000000003,
+   "minutes": 4.306966666666667,
+   "at": "2026-12-03T22:33:25.405Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/20-claude.md",
+   "costUsd": 1.7160772000000002,
+   "minutes": 6.49115,
+   "at": "2026-12-03T22:39:55.302Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -159,7 +313,8 @@
     3,
     4,
     5,
-    6
+    6,
+    16
    ],
    "sources": {
     "claude": [
@@ -167,7 +322,8 @@
      3,
      4,
      5,
-     6
+     6,
+     16
     ]
    }
   },
@@ -384,21 +540,504 @@
    "id": "D13",
    "claim": "A second pointer can start an edge drag during a seam drag (or the reverse), and both write over one shared draft",
    "where": "packages/ui/src/components/BandEditor/useBandDraft.ts:52 (drag), :70 (seamInput)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`drag` refuses a second press only while an edge session is active, and the Slider's own `busy` check covers only its own drags. With one finger on a seam and another on a range end, `rangeInput` replaces the seam draft, dropping its `from`. `seamInput` then builds `withSeams(committed, seams)` from Slider thumbs whose values came from the rescaled edge draft, so it mixes committed bands with rescaled seams. The seam commit is then measured against the wrong base.",
    "size": "function",
    "cause": "seam and edge drags don't exclude each other",
    "confidence": "likely",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    11
    ],
    "sources": {
     "claude": [
-     5
+     5,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/BandEditor/useBandDraft.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A read-only or disabled BandEditor still shows drag cursors, and disabled dims only the strip",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.module.css:100 (.band), :41 (.ruler), .seam/.edge rules",
+   "severity": "medium",
+   "scenario": "`<BandEditor readOnly … />` or `disabled`. The root gets `data-held`, but this stylesheet has no `[data-held]` rule. Bands still show `cursor: grab` (and `grabbing` on :active), the ruler `crosshair`, and range edges `ew-resize`, though the gates refuse every drag, split and lock. Disabled, only the inner `Slider`'s root dims (its own `.root[data-held='disabled'] { opacity: .5 }`), so the bands fade while the label, the ruler with its tick and end labels, and the range-edge handles stay at full strength, and none of them shows `not-allowed`. Slider, CurveEditor and Timeline each reset cursors and dim the whole root under `data-held`; BandEditor should do the same.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.module.css"
+   ],
+   "size": "function",
+   "cause": "no `[data-held]` rules in the editor's stylesheet",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    19
+   ],
+   "sources": {
+    "claude": [
+     7,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A seam can be dragged or stepped with Home/End onto its neighbor, leaving a zero-width band nothing can click or split",
+   "where": "packages/ui/src/components/BandEditor/BandStrip.tsx:57 (neighbors bounds)",
+   "severity": "medium",
+   "scenario": "Four bands. Focus seam 2 and press Home, or drag it left past seam 1. `neighbors` returns the neighboring seam's value as an inclusive bound (`resolveBounds` passes the tuple through), so seam 2 lands exactly on seam 1 and band 1 becomes `[x, x]`. Its button is now 0px wide, so it can't be clicked or right-click-locked. `splitBands` needs `from < at < to`, so the ruler and `s` can't split it. The two seams' 11px hit areas stack, and the one on top (the right one, later in the DOM) can't move left because the other seam bounds it. The range ends follow the opposite rule: they stop one `KEY_STEP` short of collapsing (ruled in unruled.md, 2026-11-20, \"so Home and End have somewhere to go short of collapsing\"). So the same question, how close a boundary may come to its neighbor, gets one answer for edges and another for seams.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandStrip.tsx"
+   ],
+   "size": "function",
+   "cause": "inclusive neighbor bounds with no minimum gap",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    14
+   ],
+   "sources": {
+    "claude": [
+     7,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Band buttons carry aria-readonly, which the button role does not support",
+   "where": "packages/ui/src/components/BandEditor/BandStrip.tsx:81 (renderRegion, hold.focus)",
+   "severity": "low",
+   "scenario": "`<BandEditor readOnly />`. `useControlHold(props)` defaults to `readonlyRole: true`, so `hold.focus` includes `aria-readonly: true`, and that is spread onto every band `<button>`. ARIA doesn't allow `aria-readonly` on a button: axe reports `aria-allowed-attr`, and screen readers ignore it or announce it inconsistently. It belongs on the `role=\"slider\"` edges, where it is valid, but not on the bands.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandStrip.tsx",
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/BandEditor.hold.test.tsx"
+   ],
+   "size": "function",
+   "cause": "one focus-attr bag shared across roles",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    15,
+    19
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8,
+     15,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A touch long-press on a band toggles its lock through the context-menu handler",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:83 (onBandContextMenu)",
+   "severity": "low",
+   "scenario": "With `onRangeChange` set, on Android Chrome (or any browser that fires `contextmenu` on a long touch), a user holds a finger on a band for about half a second before dragging its body, or just to select it. `contextmenu` fires, `onBandContextMenu` calls `preventDefault` and `lockAt`, and the band's lock flips without the user asking. The handler never checks `pointerType`, and `touch-action: none` on the root does not stop long-press `contextmenu`.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandStrip.tsx",
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "function",
+   "cause": "contextmenu treated as a right-click whatever the input",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    18
+   ],
+   "sources": {
+    "claude": [
+     7,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A Mac Ctrl+click, which is a secondary click, on the ruler splits a band",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:55 (onTrackPointerDown)",
+   "severity": "low",
+   "scenario": "On macOS, Ctrl+click on the ruler is a right-click. `pointerdown` arrives with `button: 0` and `ctrlKey: true`; `isPrimaryPress` reads only `button`, so `splitAt` runs and the band underneath is split, and then the native context menu opens over it. The same press on a band selects it before its `contextmenu` locks it.",
+   "size": "line",
+   "cause": "ctrlKey not excluded from a primary press on Apple platforms",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A ruler-click split ignores the tick snapping that seam and edge drags apply",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:58 (onTrackPointerDown)",
+   "severity": "low",
+   "scenario": "`snap` defaults to true, ticks at 1/12 and so on. Clicking right on the 1/12 notch of the ruler, which is itself the tick strip, splits at the raw pointer value (say 0.0829…), because `splitAt(fromUnit(unitAt(clientX)))` uses the clamped, unsnapped `unitAt`. Dragging a seam to the same spot snaps to 1/12 (Slider `stops` with `stopSnapPx`), and so does an edge drag (`pointerUnit` → `attract`). So pointer → value has a snapped path and an unsnapped one, and a split never lands on the tick the user clicked unless they drag the new seam afterward.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/useTrackPointer.ts"
+   ],
+   "size": "function",
+   "cause": "split reads `unitAt`, not the snapped pointer position",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A ruler split left of the focused band shifts the selection index but focus stays on the old DOM slot, so focus and selection end up on different bands",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:46 (createBandCommands → splitAt, via onTrackPointerDown :55)",
+   "severity": "medium",
+   "scenario": "four bands. Click band 2: it gets focus and the selection. Then click the ruler over band 0. `onTrackPointerDown` calls `preventDefault()`, so focus stays on the band button. `splitAt` inserts a band at index 1 and calls `onSelectionChange(3)`, so the selection follows the band that was band 2. But Slider keys its regions by index (`region-${i}`, SliderRegion.tsx:46). The focused `<button>` at index 2 now draws the band that used to be band 1, and it keeps focus. The focus ring and the screen reader's focus are on one band, the selected highlight is on another, and `x` merges a band that isn't focused. A split should move focus to the selected band's new slot when a band to its right held focus, the way `mergeSelected` hands focus over.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "function",
+   "cause": "index-keyed band elements keep focus while indices shift",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    13,
+    18,
+    20
+   ],
+   "sources": {
+    "claude": [
+     8,
+     10,
+     13,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Docs and story say a band-body drag keeps the band's span, but on the default log scale it keeps the ratio instead",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:95 (BandEditor docblock); BandEditor.stories.tsx:101 (DragABandBody)",
+   "severity": "low",
+   "scenario": "default `scale: 'log'`, bands `[1/64, 1/24, 1/12, 1/4]`. Drag band 1 to the right. Slider's region drag moves both thumbs by the same track fraction (useRegionDrag.ts:31–37, measured with `valueToFraction`). So `to/from` stays fixed while `to − from` grows. The table says \"preserving its span\", and the story says \"the span is preserved\". RangeEdgeHandle's own doc draws exactly this distinction (\"on a log scale a locked band keeps its ratio, on a linear one its span\"). A consumer who relies on the documented domain span gets a different value.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/BandEditor.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "doc describes linear behavior only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A key edit (l, s, x/Delete) made while a seam, band or edge drag is in progress is overwritten when that drag commits its stale draft",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:107 (onRootKeyDown)",
+   "severity": "medium",
+   "scenario": "press a seam (or band body) and drag it; with the pointer still down, press `l` on the selected band. `lockAt` commits a locked copy of `committed` through `onChange` and the caller stores it. On release, `seamCommit` rebuilds the bands from `draftRef.current.from`, the bands captured when the drag began (unlocked), and sends those through `onChange`, so the lock is lost. With `s` or `x` the split/merge is likewise undone at release, and in the meantime the Slider's thumb count changes under the running thumb drag, so `seamInput` calls `withSeams(committed, seams)` with one seam too few and the last band's `from` becomes `undefined`. An edge drag does the same: its `fit` closes over the press-time `committed`, so `onRangeChange` at release overwrites the lock/split. With `onInput` given, the key edit also commits the mid-drag preview as a separate `onChange`, so one drag sends two commits. Key commands should be refused while a draft or edge session is running (or the drag canceled first).",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bandCommands.ts",
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/useBandDraft.ts"
+   ],
+   "size": "function",
+   "cause": "one-shot commands not gated on a drag in progress",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12,
+    14,
+    20
+   ],
+   "sources": {
+    "claude": [
+     9,
+     11,
+     12,
+     14,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "bands.ts is an empty leftover module",
+   "where": "packages/ui/src/components/BandEditor/bands.ts:1",
+   "severity": "low",
+   "scenario": "Commit 6c931432ae moved the band model into `@weasel-js/quantity` and deleted all 184 lines, but left the file in place at 0 bytes. Nothing imports it (no match for `BandEditor/bands` or `./bands` under packages/ui). Under the root tsconfig's `isolatedModules: true`, a file with no import or export is a global script. Depending on the compiler, that can raise TS1208. Either way, it reads as if the band model still lives here.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bands.ts"
+   ],
+   "size": "line",
+   "cause": "file emptied instead of deleted in a move",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "claude": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Dragging a seam back to its start point mid-drag clears the dragging state, so pointer events turn back on under the drag that is still in progress",
+   "where": "packages/ui/src/components/BandEditor/useBandDraft.ts:76 (seamInput), packages/ui/src/components/BandEditor/BandEditor.tsx:146 (data-dragging)",
+   "severity": "low",
+   "scenario": "Drag a seam away and back to where it began without letting go. `seamInput` drops the draft (`setDraft(null)`), so `data-dragging` leaves the root while the drag is still running. `.root[data-dragging] * { pointer-events: none }` stops applying, and the bands under the pointer pick up their hover fill and `grab` cursor. Those are the per-frame flashes the stylesheet rule was written to prevent. The root's `ew-resize` / `grabbing` cursor goes as well. Moving on again puts the attribute back, so the cursor and hover fill flicker as the pointer crosses the start point. What should happen: the root should stay marked as dragging until the gesture ends, even when no draft is drawn.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/useBandDraft.ts",
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "\"dragging\" derived from the draft rather than the gesture",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Without a controlled selectedIndex, clicking a band selects nothing and the x / s / l keys do nothing",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:110 (onRootKeyDown)",
+   "severity": "low",
+   "scenario": "a consumer renders `<BandEditor value onChange onSelectionChange={log} />` without `selectedIndex` (it is optional). Clicking a band publishes the index, but no band is ever drawn selected (`BandStrip` compares against the `undefined` prop) and `onRootKeyDown` returns at `selectedIndex === undefined`, so the gesture table's \"click a band | select it\", \"`s` split the selected band\" and \"`x` / Delete merge\" silently do nothing. Should: keep an internal selection when the prop is `undefined` (controlled when given), or the docs and prop type should say selection must be controlled for those keys to work.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "function",
+   "cause": "selection is controlled-only with an optional prop",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "claude": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "splitBand's default keepData shares the payload object between both halves instead of duplicating it as its doc says",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:73 (keepData)",
+   "severity": "low",
+   "scenario": "the prop doc says \"Default duplicates `from`\", but `keepData` returns the same `data` reference, so after a split two bands hold one payload object. A consumer that edits a band's payload in place, or keys anything by payload identity (a `WeakMap`, a React key from `data`, `indexOf(data)`), changes or finds both bands when it meant one. Either the default should copy the payload, or the doc should say the two bands share one payload.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ],
+   "size": "line",
+   "cause": "doc/behavior mismatch on payload identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A keyboard merge inside a shadow root drops focus to the document instead of moving it to the absorbing band",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:97 (mergeSelected)",
+   "severity": "low",
+   "scenario": "the editor is rendered inside an open shadow root (a web-component host). Focus a band, press `x`: `root.ownerDocument.activeElement` is the shadow *host*, not the focused band, so `merged?.contains(...)` is false. The code takes the `else` branch (`onSelectionChange(selected - 1)`) and never calls `absorbing.focus()`; React then removes the focused button and keyboard focus falls to `<body>`, so the next `x` / arrow does nothing. Reading the event's own target (`e.target`, which is the focused band within the root's tree), or `root.getRootNode().activeElement`, gives the band in both cases.",
+   "size": "line",
+   "cause": "document.activeElement read across a shadow boundary",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "RescaleTheRange story (and Wrapper) reseeds min/max from controls but not the bands, so raising min past a seam draws an inverted band",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.stories.tsx:152 (RangeWrapper)",
+   "severity": "low",
+   "scenario": "in RescaleTheRange, set the `min` control to 0.1 (above the seams at 1/24 and 1/12). `useSeeded(min)` resets `from` to 0.1, but `value` keeps its `useState(initial)` bands, so band 0 runs 0.1 → 1/24 and band 1 runs 1/24 → 1/12: negative-width bands, seams drawn clamped at the left end, and an edge drag measured from unclamped edges. The other stories (`Wrapper`) have the same gap when `min`/`max` controls move. The reference example should either refit the bands to the new range or reseed `value` with it.",
+   "size": "function",
+   "cause": "story seeds range but not bands from controls",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A range end's key step calls onRangeChange without first sending onRangeInput, unlike a seam's key step, which sends onInput",
+   "where": "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx:103 (onKeyDown)",
+   "severity": "low",
+   "scenario": "a caller follows live values with `onRangeInput` alone (the protocol's \"follows live values\" case, `docs/conventions.md` \"Edit callbacks\"). Arrow on a focused seam: the Slider's `onThumbKeyDown` sends `onInput` then `onChange`, so the caller's `onInput` sees the step. Arrow on a focused range end: `onKeyDown` calls `props.onChange(edit)` → `rangeCommit` → `onRangeChange` only, so that caller never sees the end move. The two parts of one editor answer \"does a key step preview?\" differently; the edge should send `onInput(edit)` (→ `rangeInput` → `onRangeInput`) before committing, as the seam does.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx",
+    "packages/ui/src/components/BandEditor/useBandDraft.ts"
+   ],
+   "size": "function",
+   "cause": "key path skips the input callback; it must also not leave a draft behind (rangeInput sets one, so a key step needs to clear it)",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "claude": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "label={null} or label={false} renders an empty label element and names the group from it",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:155-158 (BandEditor)",
+   "severity": "low",
+   "scenario": "a caller passes `label={null}`, the ordinary React way to say \"no label\" (`label?: ReactNode` admits it). `label !== undefined` is true, so an empty `<div class=label>` renders, taking one flex `gap` above the ruler, and the root gets `aria-labelledby` pointing at it, so the group's accessible name is empty instead of absent. Should treat `null`/`false` like `undefined` (`label != null && label !== false`, or the kit's ReactNode-presence helper).",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ],
+   "size": "line",
+   "cause": "presence tested with `!== undefined`",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "claude": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "With an empty value, the min edge handle reports aria-valuemin and aria-valuemax both equal to max while aria-valuenow is min",
+   "where": "packages/ui/src/components/BandEditor/scale.ts:13 (unitEdges); packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx:57,112",
+   "severity": "low",
+   "scenario": "`value=[]`, which unruled.md treats as a list not yet loaded, with `onRangeChange`. `unitEdges([])` returns `[1]` instead of `[0, 1]` (its doc promises \"from 0 to 1\"). `edgeReach` then sees zero bands, treats them all as locked, and returns `[1, 1]` for the min edge. The handle announces a valuemin/valuemax of `max` with a valuenow of `min`, which is outside its own range. Home and End jump to `max` and do nothing. Expected: edges `[0, 1]` for an empty list, so the min end reports a reach that contains where it stands.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/scale.ts"
+   ],
+   "size": "line",
+   "cause": "empty band list yields a single edge",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "claude": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The EditATonesRamp story shows controls that have no effect on it",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.stories.tsx:209 (EditATonesRamp)",
+   "severity": "low",
+   "scenario": "The story inherits meta `args`, so forge offers controls for `min`, `max`, `scale`, `snap`, `ticks` and `display`. Its `render` passes only `args.label` to `TonesWrapper`, which hard-codes `min={0} max={1} scale=\"linear\" display={percent()}` and passes no ticks. Changing any of those controls does nothing. Expected: the story forwards the args it shows, or disables those controls in its `argTypes`.",
+   "size": "function",
+   "cause": "render drops story args",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "claude": [
+     20
     ]
    }
   }
  ],
- "lines": 1479
+ "lines": 1479,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "a48d13a9e4df73f0123f7bd930c16d56cbe9f6b3"
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "a48d13a9e4df73f0123f7bd930c16d56cbe9f6b3",
+   "to": "ea653eabae8807efc8ab5b39da3fc153e54e8a27",
+   "changed": true
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "ea653eabae8807efc8ab5b39da3fc153e54e8a27",
+   "to": "ea653eabae8807efc8ab5b39da3fc153e54e8a27",
+   "changed": false
+  }
+ ],
+ "reviewAt": "ea653eabae8807efc8ab5b39da3fc153e54e8a27"
 }
