@@ -53,6 +53,8 @@ function Chip(props: {
   const { slot, paint, targeted, held } = props;
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  // Held, an open editor shuts, and drops what it was still to report.
+  if (open && held.refuses) setOpen(false);
   const { anchor, provide, ready } = useOverlayPortal(props.portalContainer);
   const none = paint === null;
   const preview = paintPreviewCss(paint);
@@ -97,8 +99,8 @@ function Chip(props: {
           onOpenChange={setOpen}
           value={paint}
           aria-label={SLOT_LABEL[slot]}
-          onInput={(next) => props.onInput?.(slot, next)}
-          onChange={(next) => props.onChange(slot, next)}
+          onInput={(next) => { if (!held.refuses) props.onInput?.(slot, next); }}
+          onChange={(next) => (held.refuses ? undefined : props.onChange(slot, next))}
         />,
       )}
     </span>
