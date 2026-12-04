@@ -14,6 +14,9 @@ export interface CreateModeMachineOptions {
    *  is open and which lands on `history` as one entry when it closes. Read on entry. Without
    *  one, each edit is an entry on `history`. Defaults to true. */
   journalSoftModes?: () => boolean;
+  /** Open detached: modes are entered and left, but no edit is recorded until `attach`. Making a
+   *  detached machine touches no history, so it can be made during a render. Defaults to false. */
+  detached?: boolean;
 }
 
 export interface EnterModeArgs {
@@ -36,6 +39,11 @@ export interface ModeMachine {
   discardMode(): void;    // soft modes: take back the session's edits
   /** Leave whatever mode is open, keeping its work: a soft mode exits, a strict one commits. */
   leaveMode(): void;
+  /** Record the open mode's edits from now, as entering it would, and every later mode's. */
+  attach(): void;
+  /** Stop recording, keeping the mode and its target: the open mode's journal lands on `history`
+   *  as one entry, and edits go straight to `history` until `attach`. */
+  detach(): void;
 }
 
 export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
@@ -49,6 +57,21 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   let activeJournal: Journal | null = null;
   let activeTargetId: string | null = null;
   let session: HistorySession | null = null;
+  let attached = !opts.detached;
+
+  /** Start recording the open mode `def`'s edits on `tid`. */
+  function record(def: ModeDefinition, tid: string | null): void {
+    if (def.kind === 'soft' && opts.journalSoftModes?.() === false) session = beginHistorySession(history);
+    else activeJournal = history.beginJournal({ targetId: tid ?? undefined, label: def.id });
+  }
+
+  /** Stop recording, the open journal's edits landing on `history` as one entry. */
+  function settle(): void {
+    activeJournal?.commit(modeLabel(registry.current()));
+    session?.stop();
+    activeJournal = null;
+    session = null;
+  }
 
   function enterMode(id: string, args: EnterModeArgs): void {
     if (id === 'normal') return;
@@ -59,11 +82,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     }
     const def = registry.byId(id);
     const tid = args.targetId ?? null;
-    if (def.kind === 'soft' && opts.journalSoftModes?.() === false) {
-      session = beginHistorySession(history);
-    } else {
-      activeJournal = history.beginJournal({ targetId: tid ?? undefined, label: def.id });
-    }
+    if (attached) record(def, tid);
     active = true;
     activeTargetId = tid;
     registry.setMode(id);
@@ -80,7 +99,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
 
   /** Close the mode, its journal's edits landing on `history` as one entry. */
   function close(): void {
-    activeJournal?.commit(modeLabel(registry.current()));
+    settle();
     reset();
   }
 
@@ -100,8 +119,8 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
       if (active && registry.current().kind === 'strict') close();
     },
     cancelMode() {
-      if (!activeJournal || registry.current().kind !== 'strict') return;
-      activeJournal.cancel();
+      if (!active || registry.current().kind !== 'strict') return;
+      activeJournal?.cancel();
       reset();
     },
     leaveMode() {
@@ -112,6 +131,16 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
       if (activeJournal) activeJournal.cancel();
       else session?.discard();
       reset();
+    },
+    attach() {
+      if (attached) return;
+      attached = true;
+      if (active) record(registry.current(), activeTargetId);
+    },
+    detach() {
+      if (!attached) return;
+      attached = false;
+      settle();
     },
   };
 }
