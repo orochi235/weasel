@@ -7,6 +7,7 @@ import { textOf } from './textOf';
 import type { Entry, HistoryLogger } from './serialized';
 import type { HistorySelection, HistoryStep } from './historyTypes';
 import { stepOf, type Settle } from './entryOps';
+import { rollBack } from './rollback';
 
 /** The entries a walk moved, in the order moved, and what it applied for each. */
 export interface Walked {
@@ -109,7 +110,7 @@ export function createWalk(env: WalkEnv) {
       walkTo(n, into);
     } catch (err) {
       try {
-        walkTo(start, into);
+        rollBack(() => walkTo(start, into));
       } catch (back) {
         env.logger.warn(`goto: returning to depth ${start} threw: ${textOf(back)}`);
       }
