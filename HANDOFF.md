@@ -4,26 +4,16 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: draw migration, last phase (2026-12-04 ~01:30)
+## Draw migration: done, unpushed (2026-12-04)
 
-Mike, 2026-12-03: "write up a whole DRAW-MIGRATE.md and put it all in there", then "let's keep going on draw migration";
-2026-12-04: "resume the draw migration ... get as much done overnight as you can". Phases 1-3 are on `main`, unpushed
-(phase 3's `test:batch` green on `c12680a865`, 2026-12-04; its worktrees and branches are deleted).
-
-**Phase 4 is built on `draw-migrate-4`** (`.worktrees/draw-migrate-4`, on top of `c12680a865`): paste-omission toast
-and `useHoldContentUnderChrome` to editor, `paintChipColor` to paint, `CSS_LENGTH_UNITS` in quantity (svg and draw read
-it), editor's `downloadExport` under draw's and chart's exports, `useSymmetrySession` in a new
-`@weasel-js/symmetry/react`. Its last commit deletes `DRAW-MIGRATE.md` and puts what stayed in draw, and why, in
-`docs/retained.md`. Next: its preflight (`npm run test:fleet -- HEAD` in that worktree), fix whatever fails, then
-`npm run test:batch` on it, fast-forward `main`, delete the worktree and branch, and delete this section.
-
-Raise with Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed color actions (`color.swapFocus`,
-`color.toggleNone`); 3b renamed `record.*` ids to `replay.record`/`replay.play`; `@weasel-js/replay` needs seeding on
-npm (my naming call); unmounting `useModeMachine` now leaves the machine in its mode (StrictMode fix, `bfaa5aa918`).
+All four phases are on `main`, unpushed: phase 3 green on `c12680a865`, phase 4 on `fb71f0104e`. What stayed in draw,
+and why, is in `docs/retained.md`. Raise with Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed
+color actions (`color.swapFocus`, `color.toggleNone`); 3b renamed `record.*` ids to `replay.record`/`replay.play`;
+`@weasel-js/replay` needs seeding on npm (my naming call); unmounting `useModeMachine` now leaves the machine in its
+mode (StrictMode fix, `bfaa5aa918`). Delete this section once he has.
 
 **Load rules Mike restated 2026-12-04, hard:** no test, typecheck or build runs on this machine; at most two agents at
-once, asking before more than one; `npm install` always takes `--ignore-scripts`. He: "nothing you do should bring the
-machine i'm using to its knees."
+once, asking before more than one; `npm install` always takes `--ignore-scripts`.
 
 ## Open from the animation import (2026-12-03)
 
