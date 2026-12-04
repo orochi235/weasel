@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { plotRootOf, plotSpecs, type PlotSceneData, type PlotSpec } from '../plotScene';
 import type { XyChartData } from '../xychart/types';
 import { createPlotDragAction } from './dragAction';
-import { plotHandles, plotHandleScratchOf, plotOrigin } from './handleLayer';
+import { createPlotHandleAffordance, plotHandles, plotHandleScratchOf, plotOrigin } from './handleLayer';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 const DATA: XyChartData = {
@@ -63,5 +63,38 @@ describe('plotHandles', () => {
     const marks = new Set([...plotHandles(scene as never)].map((h) => h.markId));
     expect(marks.has('p/bar:0:1')).toBe(false);
     expect(marks.has('p/bar:0:0')).toBe(false);
+  });
+});
+
+describe('the handle layer\'s regions', () => {
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
+  function counted(values = [4, 6]) {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const data: XyChartData = { ...DATA, x: { kind: 'band', categories: values.map((_, i) => `c${i}`) }, series: [{ kind: 'bar', values }] };
+    for (const spec of plotSpecs(data, { id: 'p', box: { x: 20, y: 30, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+    let builds = 0;
+    // Each world-pose build reads the scene's composition once.
+    const watched = new Proxy(scene, { get: (t, k) => { if (k === 'composition') builds++; return Reflect.get(t, k, t); } });
+    return { scene: watched, builds: () => builds };
+  }
+
+  it('reads the world poses once per pass, however many handles', () => {
+    const few = counted([4, 6]);
+    const many = counted([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect([...plotHandles(few.scene as never)]).toHaveLength(2);
+    expect([...plotHandles(many.scene as never)]).toHaveLength(8);
+    expect(many.builds()).toBe(few.builds());
+  });
+
+  it('hands a press only the regions under it', () => {
+    const { scene } = counted();
+    const affordance = createPlotHandleAffordance(scene as never);
+    const handles = [...plotHandles(scene as never)];
+    const handle = handles.find((h) => h.markId === 'p/bar:0:1')!;
+    const at = affordance.regionsAt!({} as never, handle.at.x, handle.at.y + 2, view as never);
+    expect(at.map((r) => r.id)).toEqual(['p/bar:0:1']);
+    expect(affordance.regionsAt!({} as never, -500, -500, view as never)).toEqual([]);
+    expect(affordance.regions({} as never).length).toBe(handles.length);
   });
 });
