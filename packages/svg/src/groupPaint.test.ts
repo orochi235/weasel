@@ -122,7 +122,8 @@ describe('exporting a container’s paint', () => {
       m: { kind: 'mark', data: { path, stroke: INHERIT }, pose: box },
     };
     const kids: Record<string, string[]> = { a: ['b'], b: ['l', 'c'], c: ['m'] };
-    const out = serializeSvg(svgNodesFromKit({ roots: ['a'], childrenOf: (id) => kids[id] ?? [], get: (id) => nodes[id] }));
+    const tree: SvgKitTree = { roots: ['a'], childrenOf: (id) => kids[id] ?? [], get: (id) => nodes[id] };
+    const out = serializeSvg(svgNodesFromKit(tree));
     const paths = out.match(/<path [^>]*>/g)!;
     expect(paths).toHaveLength(2);
     for (const p of paths) expect(p).toContain('stroke="none"');
