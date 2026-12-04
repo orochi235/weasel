@@ -2,7 +2,21 @@ import { ActionDisabledReason, useCommand, type MenuDef } from '@weasel-js/core'
 import { pref } from '@weasel-js/prefs';
 import { menuRun, type MenuRuns } from './menuBar';
 import type { DocPages } from './usePages';
-import './actionParamSchema';
+import type {} from '@weasel-js/routing';
+
+/**
+ * The params the page commands read under their default ids (`PAGE_COMMANDS`), merged into routing's
+ * `ActionParamSchema` so a binding or a trigger naming them is typed. An app registering them under a prefix of its
+ * own declares its ids the same way.
+ */
+declare module '@weasel-js/routing' {
+  interface ActionParamSchema {
+    /** The page's id; the shown page when absent. */
+    'page.delete': { page?: string };
+    /** The page's id; the shown page when absent. */
+    'page.setup': { page?: string };
+  }
+}
 
 /** The ids the page commands register under, and the page tab's context menu's. */
 export interface PageCommandIds {

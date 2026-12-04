@@ -1,6 +1,3 @@
-// Brings the page commands' `ActionParamSchema` entries into the published types.
-import type {} from './actionParamSchema';
-
 export { downloadBlob, pickFile } from '@weasel-js/storage';
 export {
   FILE_KEYS, useNewCommand, useOpenCommand, useSaveCommand, type FileCommandOptions, type FileRun,
