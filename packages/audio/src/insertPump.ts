@@ -45,12 +45,17 @@ export function createInsertPump(
         continue;
       }
       busy = true;
-      cancel = afterRamp(ctx, timers, ctx.currentTime + ms / 1000, () => {
+      let ended = false;
+      const stopRamp = afterRamp(ctx, timers, ctx.currentTime + ms / 1000, () => {
+        ended = true;
         cancel = null;
         busy = false;
         finish();
         pump();
       });
+      // A ramp too short to wait for, or on a closed context, ended inside `afterRamp`, and the
+      // `pump` it ran may have stored the next step's cancel.
+      if (!ended) cancel = stopRamp;
     }
   };
 
