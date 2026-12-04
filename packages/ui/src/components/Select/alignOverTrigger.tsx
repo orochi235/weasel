@@ -9,7 +9,7 @@ import s from './Select.module.css';
 export type Nudge = { offset: number; crossOffset: number };
 
 /** Where, when and with what pointer the trigger was pressed, held only until that pointer lifts. */
-export type Press = { x: number; y: number; at: number; pointerType: string };
+export type Press = { x: number; y: number; at: number; pointerId: number; pointerType: string };
 
 export const NO_NUDGE: Nudge = { offset: 0, crossOffset: 0 };
 
@@ -188,6 +188,8 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
     // React Aria opens a select on a touch's release, so that release is spent before the list exists.
     if (!doc || !press || press.pointerType === 'touch') return;
     const onUp = (e: PointerEvent) => {
+      // Another pointer's release, with this one still down, is not the click's.
+      if (e.pointerId !== press.pointerId) return;
       doc.removeEventListener('pointerup', onUp, true);
       if (performance.now() - press.at > limits.current.holdMs) return;
       if (pastDragThreshold({ clientX: press.x, clientY: press.y }, e, limits.current.dragPx)) return;
@@ -206,11 +208,12 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
 export function useTriggerPress(): [RefObject<Press | null>, (e: ReactPointerEvent) => void] {
   const pressRef = useRef<Press | null>(null);
   const onPress = useCallback((e: ReactPointerEvent) => {
-    const press = { x: e.clientX, y: e.clientY, at: performance.now(), pointerType: e.pointerType };
+    const press = { x: e.clientX, y: e.clientY, at: performance.now(), pointerId: e.pointerId, pointerType: e.pointerType };
     pressRef.current = press;
     const view = e.currentTarget.ownerDocument.defaultView;
     // On the window, so it hears the lift after every listener on the document has.
-    const lifted = () => {
+    const lifted = (up: PointerEvent) => {
+      if (up.pointerId !== press.pointerId) return;
       view?.removeEventListener('pointerup', lifted);
       view?.removeEventListener('pointercancel', lifted);
       if (pressRef.current === press) pressRef.current = null;
