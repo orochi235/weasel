@@ -178,9 +178,12 @@ export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIk
     const b = Math.hypot(tx - mx, ty - my);
     const dx = target.x - rx;
     const dy = target.y - ry;
+    // An elbow on the +inner side of the root→target line makes a clockwise bend, so the
+    // pose's own bend picks the opposite side; a straight pose falls back to the elbow's side.
+    const poseBend = cross(mx - rx, my - ry, tx - mx, ty - my);
     const bendSide = options.pole
       ? cross(dx, dy, options.pole.x - rx, options.pole.y - ry)
-      : cross(dx, dy, mx - rx, my - ry);
+      : Math.abs(poseBend) > 1e-9 * a * b ? -poseBend : cross(dx, dy, mx - rx, my - ry);
     const side = bendSide < 0 ? -1 : 1;
     const inner = Math.acos(Math.max(-1, Math.min(1, (a * a + toTarget * toTarget - b * b) / (2 * a * toTarget))));
     const heading = Math.atan2(dy, dx);

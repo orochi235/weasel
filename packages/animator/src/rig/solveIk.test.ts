@@ -99,6 +99,14 @@ describe('solveIk', () => {
     expect(mat3.transformPoint(resolveSkeleton(ARM, out.pose).get('elbow')!, 0, 0)[1]).toBeLessThan(-1);
   });
 
+  it('keeps the input bend when the target jumps to the far side of the elbow', () => {
+    const target = { x: 0, y: -12 };
+    const bentLeft: SkeletonPose = { elbow: { rotation: Math.PI / 2 } };
+    const out = solveIk(ARM, bentLeft, { joints: ['shoulder', 'elbow'], tip: TIP, target });
+    expect(out.reached).toBe(true);
+    expect(out.pose.elbow.rotation!).toBeGreaterThan(0);
+  });
+
   it('holds every joint inside its limits', () => {
     const limits = { shoulder: { min: -0.2, max: 0.2 }, elbow: { min: 0, max: 0.5 } };
     const out = solveIk(ARM, {}, { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 0, y: 15 }, limits });
