@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
 import type { Band } from '@weasel-js/quantity';
 import { BandEditor } from './BandEditor';
 
@@ -74,5 +75,32 @@ describe('a band button activated with no press or focus first', () => {
     );
     fireEvent.click(container.querySelector('[data-band-index="2"]')!);
     expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+});
+
+/** Four bands, both value and selection kept by the caller. */
+function SplitEditor({ onChange }: { onChange: (next: Band<string>[]) => void }) {
+  const [value, setValue] = useState<Band<string>[]>([...BANDS, { from: 80, data: 'd' }]);
+  const [selected, setSelected] = useState<number>(0);
+  return (
+    <BandEditor
+      value={value} min={0} max={100} scale="linear" selectedIndex={selected} onSelectionChange={setSelected}
+      onChange={(next) => { onChange(next); setValue(next); }}
+    />
+  );
+}
+
+describe('a ruler split left of the focused band', () => {
+  it('moves focus with the selection to the band\'s new slot', () => {
+    const onChange = vi.fn();
+    const { container } = render(<SplitEditor onChange={onChange} />);
+    const slot = (i: number) => container.querySelector<HTMLElement>(`[data-band-index="${i}"]`)!;
+    act(() => { slot(2).focus(); });
+    expect(slot(2).getAttribute('aria-pressed')).toBe('true');
+    // Inside band 0, which runs 0…20 on the 400px track.
+    fireEvent.pointerDown(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0 });
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(slot(3).getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(slot(3));
   });
 });
