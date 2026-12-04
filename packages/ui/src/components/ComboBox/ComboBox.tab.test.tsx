@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ComboBox } from './ComboBox';
+
+const OPTIONS = [
+  { value: 'r' as const, label: 'Red' },
+  { value: 'g' as const, label: 'Green' },
+  { value: 'b' as const, label: 'Blue' },
+];
+
+type Color = 'r' | 'g' | 'b';
+
+/** `selectedKey` and `inputValue` both controlled, with Red selected. */
+function Controlled({ onCommit }: { onCommit: (c: unknown) => void }) {
+  const [text, setText] = useState('Red');
+  const [key, setKey] = useState<Color | null>('r');
+  return (
+    <>
+      <ComboBox label="Color" options={OPTIONS} selectedKey={key} inputValue={text} onInputChange={setText}
+        onSelectionChange={(k) => { setKey(k); setText(OPTIONS.find((o) => o.value === k)?.label ?? ''); }}
+        onCommit={onCommit} />
+      <button type="button">next</button>
+    </>
+  );
+}
+
+describe('Tab in a ComboBox', () => {
+  it('commits nothing when no option is highlighted and a controlled selection\'s text goes back', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<Controlled onCommit={onCommit} />);
+    await user.click(screen.getByRole('combobox'));
+    await user.clear(screen.getByRole('combobox'));
+    await user.keyboard('re');
+    expect(await screen.findByRole('listbox')).toBeTruthy();
+    await user.tab();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('Red');
+  });
+
+  it('commits the highlighted option', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<Controlled onCommit={onCommit} />);
+    await user.click(screen.getByRole('combobox'));
+    await user.clear(screen.getByRole('combobox'));
+    await user.keyboard('bl{ArrowDown}');
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith({ source: 'option', key: 'b' });
+  });
+});

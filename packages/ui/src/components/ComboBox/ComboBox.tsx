@@ -208,8 +208,9 @@ function ComboBoxFrame({
   inputRef?: Ref<HTMLInputElement>;
   placeholder?: string;
   loading?: boolean;
-  /** Set while React Aria puts the selection back on a blur, an Escape, or an Enter with no option highlighted: with
-   *  both `selectedKey` and `inputValue` controlled it reports that as a selection, which nobody picked. */
+  /** Set while React Aria puts the selection back on a blur, an Escape, or an Enter or Tab with no option
+   *  highlighted: with both `selectedKey` and `inputValue` controlled it reports that as a selection, which nobody
+   *  picked. */
   revertingRef: RefObject<boolean>;
   /** The selected option an Enter chose again. React Aria reports that only when both `selectedKey` and `inputValue`
    *  are controlled, and clears this when it does; still set after its handler, the commit is ours to make. */
@@ -229,8 +230,12 @@ function ComboBoxFrame({
       revertingRef.current = true;
       return;
     }
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' && e.key !== 'Tab') return;
     const focused = state?.isOpen ? state.selectionManager.focusedKey : null;
+    if (e.key === 'Tab') {
+      if (focused == null) revertingRef.current = true;
+      return;
+    }
     // React Aria's commit would clear the selection and close the list on a held option.
     if (focused != null && isHeldKey(state!.collection, focused)) {
       e.preventDefault();
