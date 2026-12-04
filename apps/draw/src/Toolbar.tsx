@@ -11,10 +11,10 @@ import type { DrawScene } from './drawDocument';
 import { useDebugCommands } from './dev/devRoutes';
 import { useFileCommands } from './fileCommands';
 import type { PaperSizeKey } from './paperSizes';
-import { reportPasteOmissions } from './pasteOmissions';
 import {
   buildWeaselClipboardText, clipboardSnapshotRootIds, embedWeaselMetadataInSvg, useClipboardOps, WEASEL_CLIPBOARD_MIME,
 } from '@weasel-js/editing';
+import { reportPasteOmissions } from '@weasel-js/editor';
 import { exportDocumentSvg } from '@weasel-js/svg';
 
 export interface ToolbarProps {

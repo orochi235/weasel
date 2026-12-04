@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import { describePasteOmissions, reportPasteOmissions } from './pasteOmissions';
-import { renderWithIcons } from './testIcons';
+import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 afterEach(() => act(() => defaultToastQueue.clear()));
 
