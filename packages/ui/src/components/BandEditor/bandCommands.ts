@@ -19,7 +19,13 @@ function bandKey(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: b
   return key === 'x' || key === 'l' || key === 's' || key === 'Delete' ? key : null;
 }
 
-const bandSlot = (root: HTMLElement | null, index: number): HTMLElement | null =>
+/** A `contextmenu` a long touch or pen press fired, which Chrome sends as a pointer event; a right-click is a mouse's. */
+function isLongPress(e: MouseEvent): boolean {
+  const pointerType = (e as Partial<PointerEvent>).pointerType;
+  return pointerType === 'touch' || pointerType === 'pen';
+}
+
+const bandSlot =(root: HTMLElement | null, index: number): HTMLElement | null =>
   root?.querySelector<HTMLElement>(`[data-band-index="${index}"]`) ?? null;
 
 /** Where a band editor's focus is, by band, and focus handed to a band once the render that draws it commits. */
@@ -120,7 +126,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onBandContextMenu = (index: number) => (e: ReactMouseEvent<HTMLButtonElement>): void => {
-    if (!inputs.canLock || inputs.dragging()) return;
+    if (!inputs.canLock || inputs.dragging() || isLongPress(e.nativeEvent)) return;
     e.preventDefault();
     lockAt(index);
   };
