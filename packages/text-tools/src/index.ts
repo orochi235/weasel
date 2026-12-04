@@ -33,6 +33,7 @@ export { textNodeFactory } from './node/insert';
 
 // ─── Editing ───────────────────────────────────────────────────────────────
 export { useSceneTextEdit, type DefaultTextData, type UseSceneTextEditOptions, type UseSceneTextEditReturn } from './editor/useSceneTextEdit';
+export type { DropEmpty } from './editor/dropEmpty';
 export { textEditJoin } from './editor/sceneTextDrafts';
 export { drawOneWithoutEditedText, withoutText, type EditingDrawOne } from './editor/editingDrawOne';
 export { createTextLayer, type CreateTextLayerOptions } from './editor/textLayer';

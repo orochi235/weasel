@@ -2,6 +2,7 @@ import { ActionDisabledReason, useCommand, type MenuDef } from '@weasel-js/core'
 import { pref } from '@weasel-js/prefs';
 import { menuRun, type MenuRuns } from './menuBar';
 import type { DocPages } from './usePages';
+import './actionParamSchema';
 
 /** The ids the page commands register under, and the page tab's context menu's. */
 export interface PageCommandIds {
