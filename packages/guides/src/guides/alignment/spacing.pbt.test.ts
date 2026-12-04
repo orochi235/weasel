@@ -52,7 +52,8 @@ function shared(a: Bounds, b: Bounds, axis: Axis): [number, number] | null {
 }
 
 /** The documented gaps, from scratch: each box to every nearest box to its right that shares
- *  some of its cross range, kept where no third box stands in the strip between them. */
+ *  some of its cross range, kept where no third box stands in the strip between them, each
+ *  gap once however many identical boxes give it. */
 function oracle(targets: readonly Bounds[], axis: Axis): SpacingGap[] {
   const c = cross(axis);
   const out: SpacingGap[] = [];
@@ -60,12 +61,13 @@ function oracle(targets: readonly Bounds[], axis: Axis): SpacingGap[] {
     const right = targets.filter((t) => t !== a && lo(t, axis) >= hi(a, axis) + EPS && shared(a, t, c));
     if (right.length === 0) continue;
     const nearest = Math.min(...right.map((t) => lo(t, axis)));
-    for (const b of right.filter((t) => lo(t, axis) === nearest)) {
+    for (const b of right.filter((t) => lo(t, axis) <= nearest + EPS)) {
       const span = shared(a, b, c)!;
       const blocked = targets.some((t) => t !== a && t !== b
         && lo(t, axis) < nearest - EPS && hi(t, axis) > hi(a, axis) + EPS
         && lo(t, c) < span[1] - EPS && hi(t, c) > span[0] + EPS);
-      if (!blocked) out.push({ axis, min: hi(a, axis), max: nearest, at: (span[0] + span[1]) / 2 });
+      const gap = { axis, min: hi(a, axis), max: lo(b, axis), at: (span[0] + span[1]) / 2 };
+      if (!blocked && !out.some((g) => key(g) === key(gap))) out.push(gap);
     }
   }
   return out;

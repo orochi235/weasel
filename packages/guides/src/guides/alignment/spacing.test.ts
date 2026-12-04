@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchSpacing, measureGaps } from './spacing';
+import { equalGaps, matchSpacing, measureGaps } from './spacing';
 import type { Bounds } from '@weasel-js/core';
 
 const tol = (n: number) => ({ x: n, y: n });
@@ -161,5 +161,34 @@ describe('matchSpacing reference gaps where the box lands', () => {
     expect(m.dy).toBe(6);
     expect(m.dx).toBe(0);
     expect(m.gapsX).toEqual([]);
+  });
+});
+
+describe('neighbors tied within rounding', () => {
+  const a = bx(0, 100, 0, 100);
+  const b = bx(130, 50, 0, 40);
+  const c = bx(130.00000000000003, 50, 60, 40);
+
+  it('measures the gap to each', () => {
+    expect(c.x).not.toBe(130);
+    expect(measureGaps([a, b, c], 'x').map((g) => g.at)).toEqual([20, 80]);
+  });
+
+  it('counts the box\'s own gap to each', () => {
+    expect(equalGaps(a, 'x', 30, [b, c], []).map((g) => g.at)).toEqual([20, 80]);
+  });
+});
+
+describe('identical targets stacked in place', () => {
+  const a = bx(0, 100);
+  const b = bx(130, 50);
+  const copy = { ...b };
+
+  it('measure one gap, not one per copy', () => {
+    expect(measureGaps([a, b, copy], 'x')).toHaveLength(1);
+  });
+
+  it('give the box one own gap, which spaces nothing equally', () => {
+    expect(equalGaps(a, 'x', 30, [b, copy], [])).toEqual([]);
   });
 });

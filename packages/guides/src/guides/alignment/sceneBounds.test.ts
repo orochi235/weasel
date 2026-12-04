@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, type NodeId } from '@weasel-js/core';
-import { siblingBounds, worldBoundsOf, worldUnionOf } from './sceneBounds';
+import { siblingBounds, siblingIds, worldBoundsOf, worldUnionOf } from './sceneBounds';
 
 type Pose = { x: number; y: number; width: number; height: number; rotation?: number };
 const box = (x: number, y: number, width = 10, height = 10): Pose => ({ x, y, width, height });
@@ -59,5 +59,37 @@ describe('planeOf', () => {
     const planeOf = (id: NodeId) => (id === b ? plane : null);
     expect(siblingBounds(scene, [a], { planeOf })).toEqual([box(12.5, 0, 5, 5), box(100, 100, 50, 50)]);
     expect(worldBoundsOf(scene, [a, b], { planeOf })).toEqual([box(0, 0), box(12.5, 0, 5, 5)]);
+  });
+});
+
+describe('drawn boxes', () => {
+  const stroke = { paint: { kind: 'solid', color: '#f00' }, width: 10 };
+  function stroked() {
+    const scene = createScene<object, 'main', Pose>({ systemLayers: [{ id: 'main', visible: true, locked: false }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 100, 100), data: { shape: 'rect', stroke } });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: box(200, 0, 100, 100), data: { shape: 'rect', stroke } });
+    return { scene, a, b };
+  }
+
+  it('measures a sibling with its stroke, as the snap sources do', () => {
+    const { scene, a } = stroked();
+    expect(siblingBounds(scene, [a])).toEqual([box(195, -5, 110, 110)]);
+    expect(siblingBounds(scene, [a], { includeStroke: false })).toEqual([box(200, 0, 100, 100)]);
+  });
+
+  it('reads each node through its descriptor\'s forNode specialization', () => {
+    const { scene, a, b } = fixture();
+    const base = { getBounds: (p: Pose) => p, remapBounds: (p: Pose) => p, fromBounds: (r: Pose) => ({ ...r }) };
+    const doubled = { ...base, getBounds: (p: Pose) => ({ ...p, width: p.width * 2 }) };
+    const poseDescriptor = { ...base, forNode: (n: { id: string }) => (n.id === b ? doubled : base) };
+    expect(worldBoundsOf(scene, [a, b], { poseDescriptor: poseDescriptor as never }))
+      .toEqual([box(0, 0), box(30, 0, 20, 10)]);
+  });
+});
+
+describe('siblingIds with a group and its child selected', () => {
+  it('leaves out the nodes that move with the group', () => {
+    const { scene, a, b, g, inner } = fixture();
+    expect(siblingIds(scene, [g, inner]).sort()).toEqual([a, b].sort());
   });
 });

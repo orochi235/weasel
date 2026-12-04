@@ -16,19 +16,33 @@ export interface GuideStore {
  * live outside the scene, so the op writes to the store it closes over and
  * leaves the commit adapter alone; with no registry name it is not kept in a
  * serialized history. Over a guide with the same id, it replaces that guide,
- * and its inverse puts it back; over an equal one it is a no-op.
+ * and its inverse puts it back; over an equal one it is a no-op. Taken
+ * before apply, its inverse puts back the guide the store holds then.
  */
 export function createAddGuideOp(store: GuideStore, guide: Guide, index?: number): Op {
+  return addGuideOp(store, guide, index);
+}
+
+/** `createAddGuideOp`, whose inverse before apply is `undoes` when given: the
+ *  op this add undoes, so an inverse inverted again is that op. */
+function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op): Op {
+  let applied = false;
   let held: Guide | undefined;
+  const heldNow = (): Guide | undefined => store.getGuides().find((g) => g.id === guide.id);
   return {
     label: 'Add Guide',
     apply: () => {
-      held = store.getGuides().find((g) => g.id === guide.id);
+      held = heldNow();
+      applied = true;
       if (held !== undefined && sameGuide(held, guide)) return 'noop';
       store.addGuide(guide, index);
       return undefined;
     },
-    invert: () => (held ? createReplaceGuideOp(store, guide, held) : createRemoveGuideOp(store, guide)),
+    invert: () => {
+      if (!applied && undoes) return undoes;
+      const prior = applied ? held : heldNow();
+      return prior ? createReplaceGuideOp(store, guide, prior) : createRemoveGuideOp(store, guide);
+    },
   };
 }
 
@@ -71,7 +85,7 @@ export function createRemoveGuideOp(store: GuideStore, guide: Guide): Op {
       store.removeGuide(guide.id);
       return undefined;
     },
-    invert: () => (!applied ? createAddGuideOp(store, guide) : held ? createAddGuideOp(store, held, at) : { label: op.label, apply: () => 'noop', invert: () => op }),
+    invert: () => (!applied ? addGuideOp(store, guide, undefined, op) : held ? addGuideOp(store, held, at, op) : { label: op.label, apply: () => 'noop', invert: () => op }),
   };
   return op;
 }

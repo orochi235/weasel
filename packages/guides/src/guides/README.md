@@ -37,7 +37,7 @@ this module is the geometry they read.
 | `derive.ts` | `deriveAlignmentGuides` — candidate lines from sibling AABBs plus an optional page box. Each box contributes up to 3 guides per axis (two edges + center); overlapping offsets collapse to one candidate, first writer wins for a stable id. |
 | `match.ts` | `stretchSpan` — a matched guide's `span` stretched to reach the snapped box. |
 | `spacing.ts` | `measureGaps` / `matchSpacing` — equal spacing: where a box's gap to a neighbor in its row or column equals a gap already between two other boxes, or where it sits centered between its two neighbors. Returns the equal gaps as `SpacingGap`s to draw. `spacingSnapSource` is built from the same offers. |
-| `sceneBounds.ts` | `worldBoundsOf` / `worldUnionOf` / `siblingBounds` — world visual boxes read off a scene: `siblingBounds` is the boxes equal spacing measures while some ids move. |
+| `sceneBounds.ts` | `worldBoundsOf` / `worldUnionOf` / `siblingBounds` — world drawn boxes, stroke included, read off a scene: `siblingBounds` is the boxes equal spacing measures while some ids move. |
 
 Because both halves produce `Guide`s, `createGuidesLayer` draws user-placed and
 derived guides through the same path — the user can't tell which is which, and

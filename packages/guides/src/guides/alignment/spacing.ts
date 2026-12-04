@@ -39,7 +39,7 @@ function hitsStrip(g: SpacingGap, b: Bounds, span: [number, number]): boolean {
  * The visible gaps between neighboring boxes along `axis`: for `'x'`, each box
  * and the nearest box to its right that shares some of its vertical range
  * (every one tied for nearest), as long as no third box stands in the strip
- * between them. These are the gaps an
+ * between them, each gap once. These are the gaps an
  * equal-spacing snap can reproduce. A box with a coordinate that is not
  * finite has no gaps.
  */
@@ -57,22 +57,35 @@ export function measureGapSpans(targets: readonly Bounds[], axis: Axis): Measure
   const finite = targets.filter(isFiniteBox);
   const out: MeasuredGap[] = [];
   for (const a of finite) {
+    const ahead = finite.filter((c) => c !== a && lo(c, axis) >= hi(a, axis) + EPS && overlap(a, c, cross(axis)) !== null);
     // Every box tied for nearest, so the gaps found never depend on the order the boxes come in.
-    let nearest: Bounds[] = [];
-    for (const c of finite) {
-      if (c === a || lo(c, axis) < hi(a, axis) + EPS) continue;
-      if (overlap(a, c, cross(axis)) === null) continue;
-      if (nearest.length === 0 || lo(c, axis) < lo(nearest[0]!, axis)) nearest = [c];
-      else if (lo(c, axis) === lo(nearest[0]!, axis)) nearest.push(c);
-    }
-    for (const next of nearest) {
+    const near = minOf(ahead, (c) => lo(c, axis));
+    for (const next of ahead.filter((c) => lo(c, axis) <= near + EPS)) {
       const gap = gapBetween(a, next, axis)!;
       const span = overlap(a, next, cross(axis))!;
       if (finite.some((t) => t !== a && t !== next && hitsStrip(gap, t, span))) continue;
       out.push({ gap, span });
     }
   }
-  return out.sort((p, q) => p.gap.min - q.gap.min || p.gap.at - q.gap.at);
+  return distinctGaps(out.sort((p, q) => p.gap.min - q.gap.min || p.gap.at - q.gap.at), (m) => m.gap);
+}
+
+const sameGap = (g: SpacingGap, h: SpacingGap): boolean =>
+  Math.abs(g.min - h.min) <= EPS && Math.abs(g.max - h.max) <= EPS && Math.abs(g.at - h.at) <= EPS;
+
+/** `sorted`, ordered by gap `min`, less each gap a kept one already marks: identical boxes stacked in place give
+ *  one gap, not one per copy. */
+function distinctGaps<T>(sorted: readonly T[], gapOf: (item: T) => SpacingGap): T[] {
+  const kept: T[] = [];
+  for (const item of sorted) {
+    const g = gapOf(item);
+    let dup = false;
+    for (let i = kept.length - 1; i >= 0 && gapOf(kept[i]!).min >= g.min - EPS; i--) {
+      if (sameGap(gapOf(kept[i]!), g)) { dup = true; break; }
+    }
+    if (!dup) kept.push(item);
+  }
+  return kept;
 }
 
 /** A placement on one axis: the move that gives an equal gap of `size`. */
@@ -183,8 +196,8 @@ function ownGaps(b: Bounds, axis: Axis, targets: readonly Bounds[]): SpacingGap[
   const L = maxOf(before, (t) => hi(t, axis));
   const R = minOf(after, (t) => lo(t, axis));
   const pairs: [Bounds, Bounds][] = [
-    ...before.filter((t) => hi(t, axis) === L).map((t): [Bounds, Bounds] => [t, b]),
-    ...after.filter((t) => lo(t, axis) === R).map((t): [Bounds, Bounds] => [b, t]),
+    ...before.filter((t) => hi(t, axis) >= L - EPS).map((t): [Bounds, Bounds] => [t, b]),
+    ...after.filter((t) => lo(t, axis) <= R + EPS).map((t): [Bounds, Bounds] => [b, t]),
   ];
   const out: SpacingGap[] = [];
   for (const [p, q] of pairs) {
@@ -192,7 +205,7 @@ function ownGaps(b: Bounds, axis: Axis, targets: readonly Bounds[]): SpacingGap[
     const span = overlap(p, q, c)!;
     if (!targets.some((t) => t !== p && t !== q && hitsStrip(gap, t, span))) out.push(gap);
   }
-  return out.sort((g, h) => g.min - h.min || g.at - h.at);
+  return distinctGaps(out.sort((g, h) => g.min - h.min || g.at - h.at), (g) => g);
 }
 
 /** The measured gaps a box at `bounds` can reproduce: all but those it

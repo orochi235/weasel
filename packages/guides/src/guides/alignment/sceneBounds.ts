@@ -1,14 +1,16 @@
 import {
   AUTO_POSE_DESCRIPTOR,
   type Bounds,
+  drawnAabbOf,
+  drawnBoundsScene,
   type NodeId,
   nodeGates,
   type PlaneMap,
   type PoseDescriptor,
   rectFromPlane,
   scenePoseFrame,
+  type Scale2,
   unionAabb,
-  visualBoundsViaDescriptor,
   type AnyScene,
 } from '@weasel-js/core';
 
@@ -23,21 +25,32 @@ export interface SceneBoundsOptions {
    *  camera's world, where `deriveAlignmentGuides` puts its lines. Omit it, or
    *  answer null, for a node already there. */
   planeOf?: (id: NodeId) => PlaneMap | null | undefined;
+  /** `false` measures the pose box alone. Default `true`: the box with its
+   *  stroke, as the snap sources measure their targets. */
+  includeStroke?: boolean;
+  /** View scale a screen-pixel stroke width is resolved at. Default 1. */
+  scale?: number | Scale2;
 }
 
-/** The world box each id is drawn in, rotation included, skipping ids the
- *  scene no longer holds. Read through the scene's composition. */
+/** The world box each id is drawn in, stroke and rotation included, skipping
+ *  ids the scene no longer holds. Read through the scene's composition. */
 export function worldBoundsOf(
   scene: AnyScene,
   ids: Iterable<NodeId>,
   opts: SceneBoundsOptions = {},
 ): Bounds[] {
-  const d = opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR;
   const frame = scenePoseFrame(scene);
+  const drawn = drawnBoundsScene(scene);
+  const read = {
+    descriptor: opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR,
+    worldPoseOf: (id: NodeId) => frame.world(id),
+    includeStroke: opts.includeStroke ?? true,
+    ...(opts.scale !== undefined ? { scale: opts.scale } : {}),
+  };
   const out: Bounds[] = [];
   for (const id of ids) {
     if (scene.get(id) === undefined) continue;
-    const box = visualBoundsViaDescriptor(frame.world(id), d);
+    const box = drawnAabbOf(drawn, id, frame.world(id), read);
     const plane = opts.planeOf?.(id);
     out.push(plane ? rectFromPlane(plane, box) : box);
   }
@@ -54,10 +67,10 @@ export function worldUnionOf(
   return boxes.length === 0 ? null : unionAabb(boxes);
 }
 
-/** Every node sharing a parent with one of `ids`, outside the set, and not
- *  hidden (`nodeGates`). */
+/** Every node sharing a parent with one of `ids`, outside the set and the
+ *  subtrees it moves, and not hidden (`nodeGates`). */
 export function siblingIds(scene: AnyScene, ids: readonly NodeId[]): NodeId[] {
-  const moving = new Set(ids);
+  const moving = withDescendants(scene, ids);
   const gates = nodeGates(scene);
   const parents = new Set<NodeId | null>();
   for (const id of ids) {
@@ -73,6 +86,18 @@ export function siblingIds(scene: AnyScene, ids: readonly NodeId[]): NodeId[] {
     }
   }
   return siblings;
+}
+
+function withDescendants(scene: AnyScene, ids: readonly NodeId[]): Set<NodeId> {
+  const out = new Set<NodeId>();
+  const stack = [...ids];
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (out.has(id)) continue;
+    out.add(id);
+    if (scene.get(id) !== undefined) stack.push(...scene.childrenOf(id));
+  }
+  return out;
 }
 
 /**
