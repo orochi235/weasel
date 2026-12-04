@@ -35,14 +35,11 @@ export function AlignOverTrigger({
   pressRef,
   applied,
   onMeasure,
-  content,
 }: {
   triggerRef: RefObject<HTMLButtonElement | null>;
   pressRef: RefObject<Press | null>;
   applied: Nudge;
   onMeasure: (next: Nudge) => void;
-  /** What the list is drawn from: a new one restarts the passes, since the rows it lays out may have moved. */
-  content?: unknown;
 }) {
   // React Aria positions the popover but hands out no ref to it, so the
   // element is reached from inside: this marker's own parent.
@@ -53,14 +50,17 @@ export function AlignOverTrigger({
   const passes = useRef(0);
   // Settled, the list is the user's to scroll: it is no longer brought back to its selected row.
   const settled = useRef(false);
-  const measured = useRef(content);
+  // The rows' text as last measured: a change restarts the passes, since the rows may have moved. Read from the
+  // list itself, as a children list or inline `options` is a new object on every render of its parent.
+  const measured = useRef<string | null>(null);
   const { direction } = useLocale();
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     const popover = markerRef.current?.closest<HTMLElement>('[data-weasel-overlay]');
     if (!trigger || !popover) return;
-    if (measured.current !== content) {
-      measured.current = content;
+    const rows = popover.textContent;
+    if (measured.current !== rows) {
+      measured.current = rows;
       passes.current = 0;
       settled.current = false;
     }
