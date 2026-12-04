@@ -1,0 +1,341 @@
+{
+ "area": "ui.components.part2_3",
+ "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "files": [
+  "packages/ui/src/components/DataGrid/index.ts",
+  "packages/ui/src/components/DataGrid/rowSort.ts",
+  "packages/ui/src/components/DetailList/DetailList.module.css",
+  "packages/ui/src/components/DetailList/DetailList.stories.module.css",
+  "packages/ui/src/components/DetailList/DetailList.stories.tsx",
+  "packages/ui/src/components/DetailList/DetailList.tsx",
+  "packages/ui/src/components/DetailList/index.ts",
+  "packages/ui/src/components/Dialog/ContainedModal.tsx",
+  "packages/ui/src/components/Dialog/Dialog.module.css",
+  "packages/ui/src/components/Dialog/Dialog.stories.tsx",
+  "packages/ui/src/components/Dialog/Dialog.tsx",
+  "packages/ui/src/components/Dialog/index.ts",
+  "packages/ui/src/components/Disabled/Disabled.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.8264710000000002,
+   "minutes": 2.6869833333333335,
+   "at": "2026-12-04T04:39:25.222Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0026724,
+   "minutes": 2.745716666666667,
+   "at": "2026-12-04T04:42:22.467Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9024104000000002,
+   "minutes": 2.4957666666666665,
+   "at": "2026-12-04T04:44:58.348Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7591788000000002,
+   "minutes": 2.62455,
+   "at": "2026-12-04T04:47:37.923Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6852812,
+   "minutes": 2.629966666666667,
+   "at": "2026-12-04T04:50:21.769Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.5704594000000001,
+   "minutes": 2.353483333333333,
+   "at": "2026-12-04T04:52:53.377Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6302478,
+   "minutes": 6.651833333333333,
+   "at": "2026-12-04T04:59:35.707Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A contained Dialog focuses its first button on open, where the portaled Dialog focuses the dialog itself",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:133 (ContainedModal)",
+   "severity": "medium",
+   "scenario": "open a `<Dialog onOpenChange>` inside a contained portal root. `<FocusScope contain restoreFocus autoFocus>` focuses the first tabbable element in a layout effect, which is the built-in Close button (or the first footer button), before `useDialog`'s effect checks whether focus is already inside. The same Dialog outside a contained root goes through React Aria's `ModalOverlay`/`Overlay`, whose FocusScope has no `autoFocus`, so `useDialog` focuses the dialog element instead. The open dialog therefore starts on a different element depending on where it is portaled. In the contained case an Enter or Space keypress that immediately follows closes it through the focused Close button, and a screen reader announces the button instead of the dialog. The fix is to drop `autoFocus` and let `RACDialog` place focus, as the portaled path does.",
+   "fix": [
+    "packages/ui/src/components/Dialog/ContainedModal.tsx"
+   ],
+   "size": "line",
+   "cause": "extra autoFocus on the contained FocusScope",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A contained Dialog drops `isEntering`/`isExiting` without warning: the CSS pins its opacity at 1",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:24 (.overlay[data-contained])",
+   "severity": "low",
+   "scenario": "`<Dialog isEntering>` in a contained root. ContainedModal sets `data-entering` on the overlay. `.overlay[data-entering]` (opacity 0) and `.overlay[data-contained]` (opacity 1) have equal specificity, and the contained rule comes later, so the scrim never starts at 0 and never fades in or out. The portaled path does fade, through `[data-rac]:not([data-entering])`. Dialog.tsx:96 warns about the props a contained overlay cannot honor (`CONTAINED_UNHELD_OVERLAY_PROPS`), but `isEntering`/`isExiting` are passed through as if they were honored, so they are silently dropped on this path. The fix is either to scope the contained `opacity: 1` to `:not([data-entering]):not([data-exiting])`, or to add both props to the warning list.",
+   "fix": [
+    "packages/ui/src/components/Dialog/Dialog.module.css",
+    "packages/ui/src/overlays/portalHost.tsx",
+    "packages/ui/src/components/Dialog/Dialog.tsx"
+   ],
+   "size": "function",
+   "cause": "selector order at equal specificity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "`columns=\"auto\"` collapses the list to zero width inside any shrink-to-fit parent",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:15 (.frame)",
+   "severity": "low",
+   "scenario": "`<DetailList columns=\"auto\">` inside a box sized by its content: a popover or tooltip, an `inline-block`, a flex item with `flex: none`, or an `auto` grid track. `container-type: inline-size` makes the frame's inline size ignore its content, so the frame shrinks to 0 width, the `@container (min-width: 20rem)` query never matches, and the rows are squeezed or overflow. With `columns={1}` (no frame) the same list sizes itself to its content. The component's docs present `auto` as a drop-in choice and never mention that its parent must have a definite width.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx"
+   ],
+   "size": "function",
+   "cause": "size containment on a content-sized wrapper",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A contained modal traps focus for the whole document but inerts only its root, so controls outside the root can be clicked but can never keep focus",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:134 (ContainedModal)",
+   "severity": "medium",
+   "scenario": "a `Dialog` opens in a contained portal (an `OverlayPortalProvider contained` around one panel). `inertOutside` makes inert only what `root` holds, which leaves the rest of the page live on purpose. But `<FocusScope contain>` has no scope: React Aria's containment listens for focus on the document and moves focus back into the modal whenever it lands anywhere outside the scope. So a text field elsewhere on the page takes the click and then loses focus straight away, and typing into it is impossible while the modal is open. Buttons outside still fire their clicks. Pointer input and keyboard focus end up disagreeing about where the modal's reach ends. Containment should stop at `root`: drop `contain` and keep Tab cycling inside the modal with a key handler, or bring focus back only when it leaves for somewhere inside `root`.",
+   "size": "function",
+   "cause": "focus containment scoped to the document, not to the root",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "DetailRow treats a false or empty-string child as a value, so a conditional value renders a blank row instead of the placeholder",
+   "where": "packages/ui/src/components/DetailList/DetailList.tsx:96 (DetailRow)",
+   "severity": "low",
+   "scenario": "`<DetailRow label=\"Cursor\">{hasCursor && formatCursor(c)}</DetailRow>` with `hasCursor` false. The child is `false`, so `children == null` is false: `data-empty` is not set and React renders nothing. The row shows an empty value cell where it should show the en-dash placeholder, and the muted empty color never applies. The same happens for `''` from `{label ?? ''}`, and for `[]` from mapping an empty list (`{deps.map(...)}`, the pattern the stories use for the \"requires\" row). The `cond && x` idiom is the everyday way to write \"a value that comes and goes\", which is the case the prop docs say the placeholder exists for.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx"
+   ],
+   "size": "line",
+   "cause": "emptiness tested as `== null` rather than \"renders nothing\" (null, undefined, boolean, '', empty array)",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Text cells holding decimals or negative numbers sort in the wrong order under the text collator",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:16 (compareCells)",
+   "severity": "medium",
+   "scenario": "a column whose accessor returns formatted strings such as `\"1.5\"`, `\"1.25\"`, `\"$1.50\"`, `\"-5\"` and `\"-10\"` is sorted ascending. `Intl.Collator({ numeric: true })` reads each digit run as a separate whole number, so after the equal `1.` prefix it compares 5 with 25 and puts `\"1.5\"` before `\"1.25\"`. It ignores the minus sign, so it puts `\"-5\"` before `\"-10\"`. Both orders are wrong for the values the strings stand for. Display-formatted numbers (prices, percentages, signed deltas) are an everyday input for a grid column.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ],
+   "size": "function",
+   "cause": "the numeric collation reads digit runs, not numbers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An empty-string cell sorts first, while a null cell always sorts last",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:13 (unplaced)",
+   "severity": "low",
+   "scenario": "rows where a missing value is `''`, as with CSV or form-sourced data, beside rows where it is `null`. `unplaced` counts only nullish and NaN values as missing, so `''` reaches the collator and sorts ahead of all text in ascending order and behind it in descending. A `null` goes last in both directions. The grid gives two answers to \"where does a missing value go\", depending on how the row stores it.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ],
+   "size": "line",
+   "cause": "`unplaced` doesn't treat an empty string as missing",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A graded row with no value still draws its grade dot, leaving color as the only signal",
+   "where": "packages/ui/src/components/DetailList/DetailList.tsx:103 (DetailRow)",
+   "severity": "low",
+   "scenario": "`<DetailRow label=\"Lock\" grade=\"danger\">{value}</DetailRow>` while `value` is `null`, which the docs invite (\"a list whose values come and go\"). The row shows a red dot beside the placeholder en dash. The `grade` doc says color is never the only signal and the value must say the same thing, but there is no value. So the dot claims a state that only color expresses, and assistive technology gets no hint of it (the dot is aria-hidden). The dot should be drawn only when there is a value.",
+   "size": "line",
+   "cause": "the dot is gated on `grade` alone, not on `!empty`",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A dismissable contained Dialog closes on a press anywhere outside its root, and that press still reaches the live page underneath",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:112 (ContainedModal, useOverlay)",
+   "severity": "low",
+   "scenario": "Dialog under `<OverlayPortalProvider contained>` with `dismissable`. The user clicks a control in the page outside the container (the workshop's sidebar, a toolbar). Nothing covers it, since the scrim covers only the root, so the click both activates that control and, through useOverlay's interact-outside, closes the dialog. With React Aria's modal the underlay takes that press. The container is meant to stand in for the viewport, so a press outside it should leave the dialog alone (or be judged by `shouldCloseOnInteractOutside` defaulting to \"inside root only\").",
+   "fix": [
+    "packages/ui/src/components/Dialog/ContainedModal.tsx"
+   ],
+   "size": "line",
+   "cause": "interact-outside not scoped to `root`",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "`--wzl-dialog-left` is applied as `inset-inline-start`, so on a right-to-left page it offsets the box from the right edge",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:34 (.overlay > .modal)",
+   "severity": "low",
+   "scenario": "a consumer sets `--wzl-dialog-left: 120px` (named and documented in the commit as the left edge) in a `dir=\"rtl\"` document → the modal sits 120px from the right edge instead. Either the property should be `left` or the variable should be named for the inline start.",
+   "size": "line",
+   "cause": "physical name, logical property",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part2",
+ "lines": 1085,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "to": "3962fda25ec8b4b4c89d9d06712d4ff674d79e1c",
+   "changed": true
+  }
+ ],
+ "reviewAt": "3962fda25ec8b4b4c89d9d06712d4ff674d79e1c"
+}

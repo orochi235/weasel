@@ -1,0 +1,152 @@
+{
+ "run": 197,
+ "area": "ui.components.part2_3",
+ "commit": "29bed98034e78ebec254f16fc061d8ed178c737f",
+ "on": "main",
+ "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "size": 16,
+ "started": "2026-12-04T19:43:14.246Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "29bed98034e78ebec254f16fc061d8ed178c737f",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DetailList/DetailList.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/ContainedModal.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/ContainedModal.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/ContainedModal.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/rowSort.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/rowSort.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Dialog/Dialog.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] `columns=\"auto\"` collapses to zero width in a content-sized parent (scour): fixed 4f476ca419",
+     "sha": "4f476ca419"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] DetailRow treats a `false`, `''`, or empty-list child as a value (scour): fixed fdc745a8b7",
+     "sha": "fdc745a8b7"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] A graded row with no value still draws its dot, so color is the only signal (scour): fixed 71834d3287. The dot keeps its space but is hidden while the row is empty. An existing test requires that the row not shift when a value arrives, so the dot is hidden rather than removed.",
+     "sha": "71834d3287"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] A dismissable contained Dialog closes on a press outside its root (scour): fixed 3ccb6a1c41",
+     "sha": "3ccb6a1c41"
+    },
+    {
+     "id": "D1",
+     "verdict": "not a defect",
+     "line": "[D1] A contained Dialog focuses its first button on open (scour): not a defect. Both `useDialog` and `FocusScope`'s `autoFocus` run as passive effects, and the child's runs first, so the dialog takes focus before `autoFocus` checks and finds focus already inside. A guard test added in d6028fec0a passes both before and after the change.",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] A contained modal traps focus for the whole document, not just its root (scour): fixed d6028fec0a. `contain` is gone. Tab and Shift+Tab now cycle through the modal's own controls, and the inert scrim keeps focus out of the rest of the root.",
+     "sha": "d6028fec0a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] An empty-string cell sorts first while a null sorts last (scour): fixed 136728123f",
+     "sha": "136728123f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Text cells holding decimals or negative numbers sort wrong under the text collator (scour): fixed cfaf1c6410. Two cells that each hold one formatted number, with the same prefix and suffix around it, now compare by that number's value. Any other pair still goes through the collator.",
+     "sha": "cfaf1c6410"
+    },
+    {
+     "id": "D10",
+     "verdict": "not a defect",
+     "line": "[D10] `--wzl-dialog-left` is applied as `inset-inline-start` (scour): not a defect. The token's own description in `packages/theme/src/generated/manifest.ts` defines it as the modal's \"inline-start edge\", and the CSS does exactly that. Only the name says \"left\".",
+     "sha": null
+    }
+   ],
+   "commits": 8,
+   "branch": "scour197-ui.components.part2_3-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 925,
+     "total": 925
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.8395602,
+   "minutes": 37.84191666666667
+  }
+ ]
+}
