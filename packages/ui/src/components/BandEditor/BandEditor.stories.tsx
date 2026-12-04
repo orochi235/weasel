@@ -231,5 +231,14 @@ function TonesWrapper({ label }: { label?: ReactNode }) {
 
 export const EditATonesRamp: Story = {
   args: { label: 'A rarity ramp from `rarityTones()`: drag a seam and the sample scores below change tone.' },
+  // The ramp is a fixed 0…1 percent scale, so the controls that would move it are not offered.
+  argTypes: {
+    min: { table: { disable: true } },
+    max: { table: { disable: true } },
+    scale: { table: { disable: true } },
+    snap: { table: { disable: true } },
+    ticks: { table: { disable: true } },
+    display: { table: { disable: true } },
+  },
   render: (args) => <TonesWrapper label={args.label} />,
 };
