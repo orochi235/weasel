@@ -9,7 +9,7 @@ import {
 import { heldItemProps, useHeldAriaRef } from '../heldItem';
 import type { ListOption } from '../listOption';
 import type { OptionKey } from '../../optionKey';
-import { optionCells } from './optionLabels';
+import { optionCells, textValueOf } from './optionLabels';
 import listbox from './listbox.module.css';
 import s from './Select.module.css';
 
@@ -70,20 +70,6 @@ export type SelectItemProps = Omit<RACListBoxItemProps, 'className' | 'children'
   disabledReason?: string;
   className?: string;
 };
-
-/**
- * Every row renders a check mark beside its label, so from React Aria's
- * side the children are never plain text and it can't derive the string
- * type-to-select and screen readers need — it warns once per row. A string
- * label already *is* that string, so derive it rather than making every
- * call site restate it; anything richer has to say what it reads as.
- */
-function textValueOf(children: ReactNode, explicit: string | undefined): string | undefined {
-  if (explicit !== undefined) return explicit;
-  return typeof children === 'string' || typeof children === 'number'
-    ? String(children)
-    : undefined;
-}
 
 /**
  * One row in a {@link Select}'s list, with a leading check mark when

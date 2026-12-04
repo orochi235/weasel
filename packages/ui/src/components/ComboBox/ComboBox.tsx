@@ -17,7 +17,7 @@ import { Popover } from '../Popover';
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import { Caret } from '../Caret';
-import { FitSizer, optionCells } from '../Select/optionLabels';
+import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ListOption } from '../listOption';
@@ -304,7 +304,7 @@ export function ComboBoxItem({ className, disabled, icon, description, disabledR
       {...rest}
       ref={row}
       {...heldItemProps(disabled)}
-      textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
+      textValue={textValueOf(children, textValue)}
       className={[listbox.option, className].filter(Boolean).join(' ')}
     >
       {note ? (

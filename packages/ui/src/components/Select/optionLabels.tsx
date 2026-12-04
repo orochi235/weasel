@@ -35,6 +35,16 @@ function optionTexts(options: ReadonlyArray<LabeledOption | OptionGroup> | undef
   return eachOption(options, children, (o) => o.textValue ?? o.label);
 }
 
+/**
+ * The text React Aria reads a row as, for filtering, type-to-select, screen readers and a combo box's input. A row's
+ * rendered children are never plain text, so React Aria can't derive it; a string or number label already is that
+ * text, so derive it rather than making every call site restate it. Anything richer has to say what it reads as.
+ */
+export function textValueOf(children: ReactNode, explicit: string | undefined): string | undefined {
+  if (explicit !== undefined) return explicit;
+  return typeof children === 'string' || typeof children === 'number' ? String(children) : undefined;
+}
+
 /** A label led by its icon, as a row draws it. */
 export function withIcon(icon: ReactNode, label: ReactNode): ReactNode {
   if (icon === undefined || icon === null) return label;
