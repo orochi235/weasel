@@ -11,13 +11,11 @@ type OptionGroup = { options: ReadonlyArray<LabeledOption> };
 
 /**
  * The labels a `width='fit'` control measures itself against, icons included.
- * In the children form the label sits one element deep, inside an item, or two
- * inside an element of type `section`; a fragment is read through.
+ * In the children form the label sits one element deep, inside an item; a fragment is read through.
  */
 export function optionLabels(
   options: ReadonlyArray<LabeledOption | OptionGroup> | undefined,
   children: ReactNode,
-  section?: unknown,
 ): ReactNode[] {
   if (options !== undefined)
     return options.flatMap((o) =>
@@ -25,8 +23,8 @@ export function optionLabels(
     );
   return Children.toArray(children).flatMap((c) => {
     if (!isValidElement<{ children?: ReactNode; icon?: ReactNode }>(c)) return [c];
-    return c.type === Fragment || (section !== undefined && c.type === section)
-      ? optionLabels(undefined, c.props.children, section)
+    return c.type === Fragment
+      ? optionLabels(undefined, c.props.children)
       : [withIcon(c.props.icon, c.props.children)];
   });
 }
@@ -47,18 +45,20 @@ export function optionCells(icon: ReactNode, label: ReactNode): ReactNode {
   return withIcon(icon, <span className={listbox.optionText}>{label}</span>);
 }
 
-/** The labels a `width='fit'` control sizes itself against, hidden in a `className` box its stylesheet places. */
-export function FitSizer({ className, placeholder, options, children, section }: {
+/** The labels a `width='fit'` control sizes itself against, hidden in a `className` box its stylesheet places:
+ *  every hint it can show in place of a value, then its options. `rows`, given, are drawn in place of the labels
+ *  read from `options` or `children`, each already in a box. */
+export function FitSizer({ className, hints = [], options, children, rows }: {
   className: string;
-  placeholder?: ReactNode;
+  hints?: readonly ReactNode[];
   options: ReadonlyArray<LabeledOption | OptionGroup> | undefined;
   children: ReactNode;
-  section?: unknown;
+  rows?: ReactNode;
 }) {
   return (
     <span className={className} aria-hidden="true">
-      {placeholder !== undefined && <span>{placeholder}</span>}
-      {optionLabels(options, children, section).map((l, i) => (
+      {hints.map((h, i) => <span key={`hint-${i}`}>{h}</span>)}
+      {rows ?? optionLabels(options, children).map((l, i) => (
         <span key={i}>{l}</span>
       ))}
     </span>

@@ -16,7 +16,7 @@ import { AlignOverTrigger, BELOW, NO_NUDGE, useTriggerPress } from './alignOverT
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import { useRacField } from '../Field/racField';
-import { shows } from '../Field/fieldSemantics';
+import { shows, useFieldSemantics } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
 import listbox from './listbox.module.css';
 import s from './Select.module.css';
@@ -28,6 +28,7 @@ import { useFieldSizeClass } from '../Field/fieldSize';
 import type { ListOption } from '../listOption';
 import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
+import { CollectionRows } from './collectionRows';
 import { InTrigger, renderOption, SelectSection } from './selectItem';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
@@ -61,7 +62,8 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
   open?: boolean;
   placeholder?: string;
   /** The select stands for several values that differ: nothing is selected,
-   *  and the trigger reads `Mixed` in place of `placeholder`. */
+   *  and the trigger reads `Mixed` in place of `placeholder`. Given at all, even `false`, a `width='fit'` select
+   *  keeps room for `Mixed`. */
   mixed?: boolean;
   /**
    * Either pass `options` for a quick render, or `children` for full control.
@@ -111,7 +113,7 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
  * union for `value` (e.g. `'r' | 'g' | 'b'`) get a typed `onSelectionChange`.
  *
  * `shortcut` puts a kit tooltip on the trigger reading `Name (⌘K)`, named by
- * `aria-label` or a string `label`, as `Button` does; `tooltip` replaces that
+ * `aria-label` or a string `label`, or a string label of the enclosing `Field`, as `Button` does; `tooltip` replaces that
  * text. Held disabled for a reason, or read-only, its trigger stays focusable and shows the reason, and its list
  * does not open.
  *
@@ -167,6 +169,9 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   const { probe, pick } = useHeldPick(SelectStateContext, triggerRef);
   const [nudge, setNudge] = useState(NO_NUDGE);
   const sized = useFieldSizeClass(size, className);
+  // Named by nothing of its own, the select is named by its field, and so is its tooltip.
+  const ownName = shows(label) || !!rest['aria-label'] || !!rest['aria-labelledby'];
+  const fieldLabel = useFieldSemantics()?.label;
   const { id: triggerId, ...field } = useRacField({ id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': racHeld['aria-describedby'], invalid, required, labeled: shows(label) });
 
   return hold.wrap(
@@ -188,7 +193,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {anchor}{probe}
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <TriggerTooltip
-        content={tooltipContent({ tooltip, shortcut, ariaLabel: rest['aria-label'], label })}
+        content={tooltipContent({ tooltip, shortcut, ariaLabel: rest['aria-label'], label: ownName ? label : fieldLabel })}
         disabled={!hold.access.reachable || hold.access.reason !== undefined}
       >
         <RACButton
@@ -198,7 +203,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           onPointerDown={onPress}
         >
           <TriggerValue placeholder={placeholder} />
-          {width === 'fit' && <FitSizer className={s.sizer} placeholder={placeholder ?? <OwnHint />} options={options} section={SelectSection}>{children}</FitSizer>}
+          {width === 'fit' && <FitSizer className={s.sizer} hints={fitHints(placeholderProp, mixed)} options={options} rows={options === undefined ? <CollectionRows /> : undefined}>{children}</FitSizer>}
           {indicator === 'chevron' && <Caret className={s.chevron} />}
         </RACButton>
       </TriggerTooltip>
@@ -225,7 +230,6 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
               pressRef={pressRef}
               applied={nudge}
               onMeasure={setNudge}
-              content={options ?? children}
             />
           )}
           <SelectList options={options}>{children}</SelectList>
@@ -244,6 +248,13 @@ function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
       }
     </SelectValue>
   );
+}
+
+/** Every hint a trigger can show in place of a value: its placeholder or React Aria's, and `Mixed` for a select
+ *  told whether it is mixed, so a `width='fit'` one keeps its width as that changes. */
+function fitHints(placeholder: string | undefined, mixed: boolean | undefined): ReactNode[] {
+  const own = placeholder ?? <OwnHint />;
+  return mixed === undefined ? [own] : [own, MIXED_HINT];
 }
 
 /** React Aria's own localized placeholder, drawn whatever is selected, for a `width='fit'` sizer given none. */
@@ -271,7 +282,6 @@ function selectClass({ orientation, width, variant, indicator, className }: Pick
       variant === 'bare' && s.bare,
       indicator === 'underline' && s.underlined,
       indicator === 'none' && s.plain,
-      orientation === 'row' && s.row,
       className,
     ]
       .filter(Boolean)
@@ -287,11 +297,11 @@ function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps
       {options !== undefined
         ? options.map((entry, i) =>
             isGroup(entry) ? (
-              <SelectSection key={`section-${i}`} title={entry.title}>
-                {entry.options.map(renderOption)}
+              <SelectSection key={`section:${i}`} title={entry.title}>
+                {entry.options.map((o) => renderOption(o))}
               </SelectSection>
             ) : (
-              renderOption(entry)
+              renderOption(entry, 'option:')
             ),
           )
         : children}

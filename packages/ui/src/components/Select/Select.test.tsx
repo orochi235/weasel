@@ -284,8 +284,7 @@ describe('Select', () => {
    *  what is assertable on this side of the boundary is that the opening
    *  release was suppressed, and the browser is what proves the rest. */
   describe('the click that opens it', () => {
-    const press = (el: Element, init: object) =>
-      fireEvent(el, new MouseEvent('pointerdown', { bubbles: true, ...init }));
+    const press = (el: Element, init: object) => fireEvent.pointerDown(el, init);
 
     it('swallows the release that ends it', () => {
       render(<Select label="Color" options={OPTIONS} defaultSelectedKey="g" />);

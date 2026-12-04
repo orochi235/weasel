@@ -172,8 +172,8 @@ export function PropertyRow(props: PropertyRowProps) {
   ) : null;
   const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
   const field = useMemo(
-    () => ({ id: group ? undefined : htmlFor, labelId, describedBy: invalid ? errorId : undefined, invalid }),
-    [group, htmlFor, labelId, errorId, invalid],
+    () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy: invalid ? errorId : undefined, invalid }),
+    [group, htmlFor, labelId, label, errorId, invalid],
   );
   // The readout in the head is the row's too: a slider's names itself after the label as its track does.
   const control = <InsideRow scope={scope}><ReasonTold reason={why}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>;
