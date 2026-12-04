@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { CONTROL_SELECTOR } from '@weasel-js/gestures';
 import { dropSide } from '@weasel-js/ui-input';
 import type { ReorderDragHandlers } from '../../useReorderDragList';
 import { Disclosure } from '../Disclosure';
@@ -8,14 +9,8 @@ import type { DataGridColumn } from './DataGrid';
 import { valueOf } from './rowSort';
 import s from './DataGrid.module.css';
 
-const WIDGET_ROLES = [
-  'button', 'checkbox', 'combobox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio',
-  'scrollbar', 'searchbox', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem',
-];
-const INTERACTIVE = [
-  'a[href]', 'button', 'input', 'select', 'textarea', 'label', 'summary', '[contenteditable="true"]', '[tabindex]',
-  ...WIDGET_ROLES.map((r) => `[role="${r}"]`),
-].join(', ');
+// A label clicks its control, and the row's docs promise anything focusable its own clicks.
+const INTERACTIVE = `${CONTROL_SELECTOR}, label, [tabindex]`;
 
 /** Did this event start on a control inside the row rather than on the row itself? */
 function fromControl(e: MouseEvent | KeyboardEvent): boolean {
