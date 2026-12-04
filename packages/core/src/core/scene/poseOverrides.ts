@@ -1,4 +1,5 @@
 import { createEmitter } from '@weasel-js/registry';
+import { markPoseEdited } from './composeFrame';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import { shownCopyOf } from './nodeAsShown';
 import { createPoseHold } from './poseHold';
@@ -45,6 +46,8 @@ export function createSceneOverrides<TPose, TData = unknown>(
   const reads = new Map<NodeId, { out: Entry; at: number; carried?: CarriedPath }>();
 
   function invalidate(id: NodeId): void {
+    // An entry's pose may have been changed in place, and world poses fold it by reference.
+    for (const entry of plies.get(id) ?? []) markPoseEdited(entry.pose);
     const node = getNode(id);
     if (node) {
       dropPoseKeyedMemoSlots(node);
