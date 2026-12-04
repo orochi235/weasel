@@ -153,6 +153,20 @@ describe('useLabHistory with a store', () => {
     expect(result.current.state.n).toBe(0);
   });
 
+  it('opens with no history, rather than failing, on a saved step with no ops or no args', () => {
+    const store = memoryStore<S>();
+    const step = (id: number, ops: unknown) => ({ id, label: 'n', forwardOps: ops, baseOps: ops, timestamp: id });
+    for (const bad of [step(1, undefined), step(1, [{ name: 'theme-editor:swap' }])]) {
+      store.held = {
+        state: { n: 1 },
+        history: { version: 1, undoStack: [bad], redoStack: [], nextEntryId: 2, droppedEntries: 0 } as unknown as SerializedHistory,
+      };
+      const { result, unmount } = renderHook(() => useLabHistory<S>({ n: 0 }, store));
+      expect(result.current.canUndo).toBe(false);
+      unmount();
+    }
+  });
+
   it('cuts the oldest steps from a history too big to save', () => {
     const entry = (id: number) => ({ id, label: 'n', forwardOps: [], baseOps: [], timestamp: id });
     const big: SerializedHistory = {

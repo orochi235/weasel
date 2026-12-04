@@ -70,14 +70,15 @@ export function useLabHistory<T>(initial: T, store?: LabHistoryStore<T>): LabHis
     // One saved past the state this opens on (a draft the caller would not keep) steps back to it, leaving the later
     // steps to redo. One that never passed through it would step from values that are not on screen, and is dropped.
     const saved = kept.current?.load();
-    const back = saved ? stepsBackTo(saved, holder.current.value, read) : null;
-    if (saved && back !== null) {
-      // A strict restore that cannot rebuild a step leaves the history empty, as no save would.
-      try {
+    // A save it cannot read (a malformed step) or a strict restore that cannot rebuild a step leaves the history
+    // empty, as no save would.
+    try {
+      const back = saved ? stepsBackTo(saved, holder.current.value, read) : null;
+      if (saved && back !== null) {
         created.restore(saved.history);
         for (let n = 0; n < back; n += 1) created.undo();
-      } catch {}
-    }
+      }
+    } catch {}
     return created;
   }, []);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
