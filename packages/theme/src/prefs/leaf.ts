@@ -8,14 +8,25 @@ import type { TokenRow } from './tokens.ts';
 const NUMERIC_TYPES: ReadonlySet<string> = new Set(['dimension', 'number', 'duration', 'fontWeight']);
 const DEFAULT_UNIT: ReadonlyMap<string, string> = new Map([['dimension', 'px'], ['duration', 'ms']]);
 
+/** Forms paint gamut-maps or clamps into sRGB as it parses them, so their hex may be a different color. */
+const MAPPED_FORM = /^\s*(?:okl(?:ab|ch)|color)\(/i;
+
+/**
+ * `css` as the hex a color leaf holds, or `undefined` where that hex would be
+ * another color: an unparsable value, a form mapped into sRGB, or channels
+ * finer than 8 bits. Alpha may round to its nearest byte, as `rgba(…, 0.18)` does.
+ */
 function hexOf(css: string): string | undefined {
-  const rgba = tryParseColor(css);
-  return rgba ? rgbaToHex(rgba) : undefined;
+  const rgba = MAPPED_FORM.test(css) ? null : tryParseColor(css);
+  if (!rgba) return undefined;
+  const hex = rgbaToHex(rgba);
+  const back = tryParseColor(hex)!;
+  return [0, 1, 2].every((i) => Math.abs(back[i]! - rgba[i]!) < 1e-9) ? hex : undefined;
 }
 
 /**
  * The leaf that edits `row`, less its default: a `color` where every value it
- * resolves to is a color this kit can parse, a `number` in the unit they share
+ * resolves to is a color its hex holds, a `number` in the unit they share
  * where every one is a number, and otherwise a `string` holding the CSS text,
  * which is what a `var()`, a `calc()`, a font stack, or a shadow is edited as.
  */
