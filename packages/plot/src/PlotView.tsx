@@ -54,7 +54,7 @@ function Inner({ data, onChange, width, height, theme, measure, background, clas
   const ambient = useMemo(() => [editing], [editing]);
   const textEditor = usePlotTextEdit(scene as never, (edit) => replacePlotData(scene, edit.rootId, edit.data, {
     label: edit.label, ...(measure ? { measure } : {}),
-  }));
+  }), measure);
 
   const features = useMemo(() => [...FEATURES, createTextPreset({ editor: textEditor })], [textEditor]);
 

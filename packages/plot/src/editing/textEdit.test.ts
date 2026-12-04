@@ -46,4 +46,14 @@ describe('editing a chart\'s text in place', () => {
     expect(edits).toEqual([]);
     expect(scene.historyEntries()).toEqual([]);
   });
+
+  it('reads what the mark showed at the chart\'s own measure', () => {
+    const { scene, type, edits } = setup();
+    let measured = 0;
+    const counting = (text: string) => { measured++; return measure(text); };
+    type('Sales');
+    foldPlotText(scene as never, 'p/title', (edit) => edits.push(edit), counting);
+    expect(measured).toBeGreaterThan(0);
+    expect(edits).toEqual([]);
+  });
 });
