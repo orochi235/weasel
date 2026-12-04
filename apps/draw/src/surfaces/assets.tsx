@@ -1,7 +1,8 @@
 import { EDITOR_ACTIONS } from '@weasel-js/editor';
+import { loupeControlsSchema } from '@weasel-js/hud/react';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { FILE_ACTIONS } from '../fileCommands';
-import { LOUPE_SCHEMA, useLoupeBinding } from '../LoupeProvider';
+import { useLoupeBinding } from '../LoupeProvider';
 import { PANEL_ASSETS } from './panelAssets';
 import { PATH_COMMAND_ASSETS } from './pathCommandAssets';
 import type { SurfaceAsset, SurfaceKind } from './types';
@@ -70,6 +71,6 @@ export const SURFACE_ASSETS: readonly SurfaceAsset[] = [
   { id: 'path', label: 'Path', schema: PATH, surfaces: ALL, defaultSurface: 'bar' },
   // A menu, since a bar would show one glyph for every kind of constraint.
   { id: 'constraints', label: 'Constraints', schema: CONSTRAINTS, surfaces: ALL, defaultSurface: 'menu' },
-  { id: 'loupe', label: 'Loupe', schema: LOUPE_SCHEMA, useBinding: useLoupeBinding, surfaces: ALL, defaultSurface: 'bar' },
+  { id: 'loupe', label: 'Loupe', schema: loupeControlsSchema, useBinding: useLoupeBinding, surfaces: ALL, defaultSurface: 'bar' },
   ...PANEL_ASSETS,
 ];

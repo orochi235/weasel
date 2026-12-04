@@ -1,11 +1,12 @@
 /**
  * The loupe's bindable interactions, as `Action` descriptors the gesture
  * dispatcher routes: aim at the pointer, pressed or not, and learn when it
- * leaves; hold a key to peek; walk the magnification with the wheel; and,
- * while the eyedropper is on, pick the color under a click. Every painter's
+ * leaves; hold a key to peek; walk the magnification with the wheel; show
+ * or hide the lens and copy the color under it; and, while the eyedropper
+ * is on, pick the color under a click. Every painter's
  * lens aims through these, so they agree on when it follows.
  */
-import { ANY_MODS, defineAction, type Action, heldKeySpec } from '@weasel-js/routing';
+import { ANY_MODS, BETWEEN_GESTURES, defineAction, type Action, heldKeySpec } from '@weasel-js/routing';
 import type {} from './actionParamSchema';
 
 /** Canonical id of the hold-to-peek action. */
@@ -18,6 +19,10 @@ export const LOUPE_AIM_ID = 'loupe.aim';
 export const LOUPE_LEAVE_ID = 'loupe.leave';
 /** Canonical id of the eyedropper's click. */
 export const LOUPE_PICK_ID = 'loupe.pick';
+/** Canonical id of the action that shows or hides the loupe. */
+export const LOUPE_TOGGLE_ID = 'loupe.toggle';
+/** Canonical id of the action that copies the color under the loupe. */
+export const LOUPE_COPY_ID = 'loupe.copy';
 
 /** How fast the wheel walks the magnification. Gentler than the pan-zoom
  *  wheel: the lens' whole range is one order of magnitude. */
@@ -60,6 +65,63 @@ export interface LoupePickInput {
   /** Pick the color at the click's client point, or wherever the host last saw the pointer when the click carries
    *  none. */
   pick: (client: { x: number; y: number } | null) => void;
+}
+
+/** What `loupe.toggle` shows and hides, read as {@link LoupeAimInput} is. */
+export interface LoupeToggleInput {
+  /** Whether the lens is up. */
+  shown: () => boolean;
+  /** Raise or drop the lens. */
+  setShown: (shown: boolean) => void;
+}
+
+/** What `loupe.copy` reads and writes, read as {@link LoupeAimInput} is. */
+export interface LoupeCopyInput {
+  /** The hex under the aim point, or `null` while the lens reads none; `loupe.copy` declines then. */
+  color: () => string | null;
+  /** Write `hex` to the clipboard, answering whether it took. */
+  write: (hex: string) => boolean | Promise<boolean>;
+  /** The clipboard refused `hex`: tell the user, and show it so it can be copied by hand. */
+  refused?: (hex: string) => void;
+}
+
+/**
+ * `loupe.toggle`, which shows or hides the lens, bound to `key` between gestures: F2 unless given, and no key for
+ * `null`. Chrome drawn from the action registry reads `active` when the action registers, so a host registers a
+ * fresh one each time the lens shows or hides.
+ */
+export function createLoupeToggleAction(input: LoupeToggleInput, key: string | null = 'F2'): Action {
+  return {
+    id: LOUPE_TOGGLE_ID,
+    label: 'Loupe',
+    group: 'loupe',
+    ...(key === null ? {} : {
+      defaultBinding: [{ spec: { kind: 'key', key, phase: BETWEEN_GESTURES }, opts: { id: `${LOUPE_TOGGLE_ID}.key` } }],
+    }),
+    active: () => input.shown(),
+    invoker: { timing: 'immediate', run: () => input.setShown(!input.shown()) },
+  };
+}
+
+/**
+ * `loupe.copy`, which writes the color under the lens to the clipboard. Enabled while the lens reads a color; as with
+ * {@link createLoupeToggleAction}, a host registers a fresh one when that changes.
+ */
+export function createLoupeCopyAction(input: LoupeCopyInput): Action {
+  return {
+    id: LOUPE_COPY_ID,
+    label: 'Copy loupe color',
+    group: 'loupe',
+    enabled: () => (input.color() === null ? 'not-applicable' : true),
+    invoker: {
+      timing: 'immediate',
+      run() {
+        const hex = input.color();
+        if (hex === null) return;
+        void Promise.resolve(input.write(hex)).then((took) => { if (!took) input.refused?.(hex); });
+      },
+    },
+  };
 }
 
 /**
