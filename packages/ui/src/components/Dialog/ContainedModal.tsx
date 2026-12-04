@@ -12,7 +12,7 @@ export interface ContainedModalProps {
   onOpenChange?: (open: boolean) => void;
   dismissable?: boolean;
   keyboardDismissDisabled?: boolean;
-  /** Whether a press on `element` outside the modal may close it. */
+  /** Whether a press on `element` outside the modal may close it. Only a press inside `root` ever does. */
   shouldCloseOnInteractOutside?: (element: Element) => boolean;
   overlayClassName: string;
   modalClassName: string;
@@ -112,7 +112,7 @@ export function ContainedModal(props: ContainedModalProps) {
   const { overlayProps, underlayProps } = useOverlay(
     {
       isOpen: state.isOpen, onClose: state.close, isDismissable: dismissable, isKeyboardDismissDisabled: keyboardDismissDisabled,
-      shouldCloseOnInteractOutside: props.shouldCloseOnInteractOutside,
+      shouldCloseOnInteractOutside: (el) => root.contains(el) && (props.shouldCloseOnInteractOutside?.(el) ?? true),
     },
     modal,
   );

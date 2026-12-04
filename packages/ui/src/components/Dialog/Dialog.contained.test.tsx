@@ -68,6 +68,13 @@ describe('Dialog in a contained portal', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('leaves a press outside its root alone, even where shouldCloseOnInteractOutside allows one', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(<Page open keep={() => true} onOpenChange={onOpenChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'chrome' }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('closes from its own close button', () => {
     const onOpenChange = vi.fn();
     renderWithIcons(<Page open onOpenChange={onOpenChange} />);
