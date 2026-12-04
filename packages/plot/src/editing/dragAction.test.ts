@@ -106,6 +106,26 @@ describe('plot.editValue', () => {
     expect(new Set(roots)).toEqual(new Set(['p']));
   });
 
+  it('places handles and reads drags through a rotated root\'s turn', () => {
+    const { scene } = setup();
+    // A quarter turn about the root's center (220, 180): the plot's up runs along world +x.
+    scene.setPose('p' as NodeId, { x: 20, y: 30, width: 400, height: 300, rotation: Math.PI / 2 });
+    const bar = scene.get('p/bar:0:1' as NodeId)!.pose;
+    const unit = bar.height / 6;
+    const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'p/bar:0:1')!;
+    const [px, py] = [20 + bar.x + bar.width / 2, 30 + bar.y];
+    expect(handle.at.x).toBeCloseTo(220 - (py - 180));
+    expect(handle.at.y).toBeCloseTo(180 + (px - 220));
+    const ctx = (world: { x: number; y: number }) => ({
+      world, deps: { scene }, drag: { start: handle.at, affordance: { payload: handle } },
+    }) as unknown as InvocationCtx;
+    const drag = (createPlotDragAction({ measure }).invoker as { start(ctx: InvocationCtx): OngoingHandle }).start(ctx(handle.at));
+    const at = { x: handle.at.x + 3 * unit, y: handle.at.y };
+    drag.onMove!(ctx(at));
+    drag.onEnd!(ctx(at), 'commit');
+    expect((plotRootOf(scene.get('p' as NodeId))!.data as XyChartData).series[0]!.values).toEqual([4, 9]);
+  });
+
   it('hands a contribution\'s frame on to its handle layer', () => {
     const { scene } = setup();
     const fromPlot = (p: { x: number; y: number }) => ({ x: p.x + 700, y: p.y + 700 });
