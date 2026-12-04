@@ -9,11 +9,11 @@ export const CHART_PAD = 12;
 const GAP = 8;
 
 /** `title` centered across the top of a box `width` wide, keyed `title`, and where the rest of the chart starts below
- *  it: {@link CHART_PAD} down when there is no title. */
+ *  it: {@link CHART_PAD} down when there is no title, or one of only whitespace. */
 export function chartTitle(
   title: string | undefined, width: number, theme: PlotTheme, measure: PlotMeasure,
 ): { marks: PlotMark[]; top: number } {
-  if (!title) return { marks: [], top: CHART_PAD };
+  if (!title?.trim()) return { marks: [], top: CHART_PAD };
   const mark = textMark({
     key: 'title', text: title, x: width / 2, y: CHART_PAD, baseline: 'top', font: theme.font, color: theme.text, measure, bold: true,
     datum: { edit: 'title' },
