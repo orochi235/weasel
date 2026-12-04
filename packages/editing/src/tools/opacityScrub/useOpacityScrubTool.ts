@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { asNodeId, defaultCommitAdapter, defineTool, resolveFill, resolveStroke } from '@weasel-js/core';
-import type { Fill, NodeId, Op, Scene, Stroke, Tool } from '@weasel-js/core';
+import type { Fill, Op, Scene, Stroke, Tool } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { ActionDisabledReason, defineAction, type HotkeyTrigger } from '@weasel-js/routing';
 import { brightestAlphaOf, scrubbedPaints, type PaintSnapshot } from './scrubbedPaints';

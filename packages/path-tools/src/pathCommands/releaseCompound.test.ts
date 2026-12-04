@@ -73,7 +73,7 @@ describe('releaseCompoundAction', () => {
   });
 
   it('carries per-anchor data by position where two subpaths share a point', () => {
-    const { scene, history, release } = setup();
+    const { scene, release } = setup();
     const id = asNodeId('compound');
     const node = scene.get(id)!;
     scene.update(id, {

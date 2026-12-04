@@ -8,7 +8,7 @@
 // Side-effect import: augments DepSchema with `appCommands`.
 import './depSchemaAugmentation';
 
-import { ActionDisabledReason, BETWEEN_GESTURES, type Action, type ActionDeps } from '@weasel-js/core';
+import type { Action, ActionDeps } from '@weasel-js/core';
 import { SNAPPING_KEY, type EditorCommandOptions } from '@weasel-js/editor';
 import { icon } from '../icons.gen';
 import { CHROME_ITEMS, chromeActionId } from '../surfaces/chrome';
