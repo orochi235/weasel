@@ -21,8 +21,9 @@ export interface Supervisor {
   rate(): number;
   /** Whether it was started at its end, to play backward. */
   readonly atEnd: boolean;
-  /** Runs `start`, which starts the composite's children: at their ends, given `end`. */
-  starting<T>(end: boolean, start: () => T): T;
+  /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
+   *  `ahead` ms into themselves. */
+  starting<T>(end: boolean, start: () => T, ahead?: number): T;
   setOnCancel(cb: () => void): void;
   /** `cb` hears every pause, resume, and time scale set on the entry, by its
    *  handle or by `cancelKey`, so the composite can pass it to its children. */
@@ -54,8 +55,8 @@ export interface SupervisorHost {
   nextId(): number;
   /** Whether an animation starting now starts at its end. */
   atEnd(): boolean;
-  /** Runs `start`, starting what it starts at its end where `end` says. */
-  starting<T>(end: boolean, start: () => T): T;
+  /** Runs `start`, starting what it starts at its end where `end` says, else `ahead` ms in. */
+  starting<T>(end: boolean, start: () => T, ahead?: number): T;
   register(seed: AnimationSeed): AnimationHandle;
   /** Takes an entry off the table as finished. */
   finish(id: number): void;

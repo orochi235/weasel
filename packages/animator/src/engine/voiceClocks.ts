@@ -1,4 +1,4 @@
-import type { Voice } from './codecVoice';
+import { queuedStart, type Voice } from './codecVoice';
 
 /**
  * An animation's clock, kept by its voices. One of them leads: the clock runs on its voice clock,
@@ -27,6 +27,8 @@ export interface VoiceClocks {
   seat(id: number, at: number): void;
   /** Sets the rate clock `id`'s voices play at, and any that joins it after; answers them. */
   rate(id: number, rate: number): readonly Voice[];
+  /** The voices keeping clock `id`'s time. */
+  voices(id: number): readonly Voice[];
   /** Clock `id` now, in ms; undefined where no voice has kept it, or it was released. */
   read(id: number): number | undefined;
   release(id: number): void;
@@ -35,7 +37,7 @@ export interface VoiceClocks {
 /** Where voice `v`'s own clock stands: a tween waiting to be cued reads where it will start, and
  *  one played back past its start, which blits has taken out of its mix, reads its start. */
 function elapsedOf(v: Voice): number {
-  if (v.queued) return v.queued.atEnd ? v.queued.ms : 0;
+  if (v.queued) return queuedStart(v.queued);
   const e = v.handle.elapsed;
   return Number.isFinite(e) ? e : 0;
 }
@@ -83,6 +85,7 @@ export function createVoiceClocks(): VoiceClocks {
       c.rate = rate;
       return c.voices;
     },
+    voices: (id) => clocks.get(id)?.voices ?? [],
     read(id) {
       const c = clocks.get(id);
       return c && readOf(c);

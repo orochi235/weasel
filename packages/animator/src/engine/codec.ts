@@ -1,5 +1,5 @@
 import {
-  cueQueued, cueSpring, endVoice, joinPath, joinSpring, joinTween, motionOf, ownOf, springMotion, type Voice,
+  cueQueued, cueSpring, endVoice, joinPath, joinSpring, joinTween, motionOf, ownOf, queuedStart, springMotion, type Voice,
 } from './codecVoice';
 import { createLanes, type LaneColumns, type LanePlace, type Reader, type Slot } from './lanes';
 import { createParks } from './parks';
@@ -16,6 +16,8 @@ export interface TweenStart {
   on?: unknown;
   /** Starts it at its end, to play backward. */
   atEnd?: boolean;
+  /** Where in itself it starts, in ms, in place of its start or, `atEnd`, its end. */
+  seek?: number;
   /** The clock it keeps time for, and plays at the rate of: an animation's, where several voices
    *  make one up. Default: its own, `id`. */
   clock?: number;
@@ -93,6 +95,8 @@ export interface Codec {
   clockOf(id: number): number | undefined;
   /** Sets clock `id` to read `at` from here: where the animation it times starts. */
   seat(id: number, at: number): void;
+  /** Moves every voice keeping clock `id`'s time `ms` further into itself, as though cued `ms` ago. */
+  ahead(id: number, ms: number): void;
   /** Forgets clock `id`, whose animation has left. */
   release(id: number): void;
   /** Whether `id`, played backward, has got back to its start: its subject shows its first
@@ -244,6 +248,12 @@ export function createCodec(
     },
     clockOf: (id) => clocks.read(id),
     seat: (id, at) => clocks.seat(id, at),
+    ahead(id, ms) {
+      for (const v of clocks.voices(id)) {
+        if (v.queued) v.queued = { ...v.queued, seek: queuedStart(v.queued) + ms };
+        else v.handle.seek(v.handle.elapsed + ms);
+      }
+    },
     release: (id) => clocks.release(id),
     rewound: (id) => { const v = voices.get(id); return v !== undefined && rewinds.has(v); },
     stop,

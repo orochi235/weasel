@@ -62,6 +62,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   const subscribers = createEmitter();
   let nextId = 1;
   let atEnd = false;
+  let ahead = 0;
   const pacing = createPacing(clock, host.wall ?? defaultWall, host.now, () => !frame.framing() && !table.awake && handoffs.any());
   const { seedClock, frameOnto } = frameOrigin(clock, host, pacing.seeded);
 
@@ -81,6 +82,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     hub,
     elapsed: () => pacing.host.elapsed(),
     direction: () => (clock.timeScale * clock.drive < 0 ? -1 : 1),
+    ahead: () => ahead,
     seedClock,
     showNow: (target) => targets.showNow(target),
     resting: () => targets.resting,
@@ -105,10 +107,12 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     targets,
     nextId: () => nextId++,
     atEnd: () => atEnd,
-    starting: (end, start) => {
-      const was = atEnd;
+    starting: (end, start, late = 0) => {
+      const wasEnd = atEnd;
+      const wasAhead = ahead;
       atEnd = end;
-      try { return start(); } finally { atEnd = was; }
+      ahead = end ? 0 : late;
+      try { return start(); } finally { atEnd = wasEnd; ahead = wasAhead; }
     },
     seedClock,
     ...createClaims(table, codec),

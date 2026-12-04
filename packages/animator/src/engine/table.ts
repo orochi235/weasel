@@ -10,12 +10,14 @@ import type { Schedule } from './schedule';
 
 /** What {@link createTable} needs of the animator around it. */
 export interface TableHost {
-  codec: Pick<Codec, 'stop' | 'rate' | 'clockOf' | 'seat' | 'release'>;
+  codec: Pick<Codec, 'stop' | 'rate' | 'clockOf' | 'seat' | 'ahead' | 'release'>;
   hub: AnimatorEventHub;
   /** The animator's clock: the virtual ms its frames have advanced it by. */
   elapsed(): number;
   /** -1 while the animator plays backward, else 1. */
   direction(): number;
+  /** How far into itself an animation starting now starts, in virtual ms: one that came due between frames. */
+  ahead(): number;
   /** Starts the frame clock where it stands idle, so a new animation is charged the wait for
    *  its first frame. */
   seedClock(): void;
@@ -227,6 +229,11 @@ export function createTable(host: TableHost): Table {
     // the whole of their first frame. Idle, that frame is the wait since the first of the
     // animations it finds was registered.
     host.seedClock();
+    const late = host.ahead();
+    if (late > 0) {
+      anim.startAt = (anim.startAt ?? 0) + late;
+      codec.ahead(anim.id, late);
+    }
     roster.add(anim);
     if (host.direction() < 0) rerate(anim);
     if (anim.target) host.showNow(anim.target);

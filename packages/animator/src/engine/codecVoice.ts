@@ -85,6 +85,9 @@ export function endVoice(lanes: Pick<Lanes, 'leave'>, v: Voice): void {
   lanes.leave(v.slot);
 }
 
+/** Where in itself a queued tween starts: its `seek`, else its start or, `atEnd`, its end. */
+export const queuedStart = (q: TweenStart): number => q.seek ?? (q.atEnd ? q.ms : 0);
+
 /** Cues the tween `v` waits to start, its `ease` throwing to `fault` rather than out of the frame. */
 export function cueQueued(v: Voice, fault: (id: number, error: unknown) => void): void {
   const q = v.queued;
@@ -96,7 +99,7 @@ export function cueQueued(v: Voice, fault: (id: number, error: unknown) => void)
     try { return ease(u); } catch (error) { fault(id, error); return u; }
   };
   const patch = tweenPatch<unknown, Out, number[]>('v', { from: q.from.slice(), to: q.from.slice(), ms: q.ms, ease: guarded });
-  v.handle = v.slot.lane.mix.cue({ patch, subjects: [key], seek: q.atEnd ? q.ms : 0, ...tagged(q.tag) });
+  v.handle = v.slot.lane.mix.cue({ patch, subjects: [key], seek: queuedStart(q), ...tagged(q.tag) });
   v.handle.to(key, q.to.slice(), 0);
   if (v.queuedRate !== undefined) v.handle.rate = v.queuedRate;
 }

@@ -74,8 +74,9 @@ export interface AnimationContext {
   /** Whether an animation starting now starts at its end, to play backward: a loop run back
    *  is starting the pass before. One with no end starts at its start all the same. */
   atEnd(): boolean;
-  /** Runs `start`, with `atEnd` answering `end` for whatever it starts. */
-  starting<T>(end: boolean, start: () => T): T;
+  /** Runs `start`, with `atEnd` answering `end` for whatever it starts, and what it starts
+   *  forward starting `ahead` ms into itself, as though started that long ago. */
+  starting<T>(end: boolean, start: () => T, ahead?: number): T;
   /** Seeds the codec's clock where `register` seeds a call's, so both charge the same wait. */
   seedClock(): void;
   register(seed: AnimationSeed): AnimationHandle;

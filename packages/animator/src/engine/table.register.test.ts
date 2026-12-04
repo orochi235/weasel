@@ -6,10 +6,11 @@ describe('a registration whose interrupt throws', () => {
   it('stops the voice the new animation cued and throws to the caller', () => {
     const stopped: number[] = [];
     const table = createTable({
-      codec: { stop(id) { stopped.push(id); }, rate() {}, clockOf: () => undefined, seat() {}, release() {} },
+      codec: { stop(id) { stopped.push(id); }, rate() {}, clockOf: () => undefined, seat() {}, ahead() {}, release() {} },
       hub: new AnimatorEventHub(),
       elapsed: () => 0,
       direction: () => 1,
+      ahead: () => 0,
       seedClock() {},
       showNow() {},
       resting: () => false,

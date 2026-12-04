@@ -77,6 +77,20 @@ describe('animator.stagger', () => {
     expect(finals.c).toBeCloseTo(30, 0);
   });
 
+  it('starts an item that came due between frames as far in as it is late', () => {
+    const { animator, advance } = mountAnimator();
+    const last: Record<string, number> = {};
+    animator.stagger(['a', 'b', 'c'], 10).tween({
+      from: 0, to: 100, ms: 100, easing: (t) => t,
+      onTick: (v, item) => { last[item] = v; },
+    });
+    // Frames at 16, 32 and 48: b comes due at 10 and c at 20, each started at the frame after.
+    advance(48);
+    expect(last.a).toBeCloseTo(48, 3);
+    expect(last.b).toBeCloseTo(38, 3);
+    expect(last.c).toBeCloseTo(28, 3);
+  });
+
   it('refuses a delay that is not finite before starting any item, rather than never finishing', () => {
     const { animator } = mountAnimator();
     const started: number[] = [];
