@@ -163,7 +163,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
       >
-        {width === 'fit' && <FitSizer className={s.sizer} placeholder={placeholder} options={options}>{children}</FitSizer>}
+        {width === 'fit' && <FitSizer className={s.sizer} hints={placeholder === undefined ? [] : [placeholder]} options={options}>{children}</FitSizer>}
       </ComboBoxFrame>
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(

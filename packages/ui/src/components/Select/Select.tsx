@@ -62,7 +62,8 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
   open?: boolean;
   placeholder?: string;
   /** The select stands for several values that differ: nothing is selected,
-   *  and the trigger reads `Mixed` in place of `placeholder`. */
+   *  and the trigger reads `Mixed` in place of `placeholder`. Given at all, even `false`, a `width='fit'` select
+   *  keeps room for `Mixed`. */
   mixed?: boolean;
   /**
    * Either pass `options` for a quick render, or `children` for full control.
@@ -199,7 +200,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           onPointerDown={onPress}
         >
           <TriggerValue placeholder={placeholder} />
-          {width === 'fit' && <FitSizer className={s.sizer} placeholder={placeholder ?? <OwnHint />} options={options} rows={options === undefined ? <CollectionRows /> : undefined}>{children}</FitSizer>}
+          {width === 'fit' && <FitSizer className={s.sizer} hints={fitHints(placeholderProp, mixed)} options={options} rows={options === undefined ? <CollectionRows /> : undefined}>{children}</FitSizer>}
           {indicator === 'chevron' && <Caret className={s.chevron} />}
         </RACButton>
       </TriggerTooltip>
@@ -244,6 +245,13 @@ function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
       }
     </SelectValue>
   );
+}
+
+/** Every hint a trigger can show in place of a value: its placeholder or React Aria's, and `Mixed` for a select
+ *  told whether it is mixed, so a `width='fit'` one keeps its width as that changes. */
+function fitHints(placeholder: string | undefined, mixed: boolean | undefined): ReactNode[] {
+  const own = placeholder ?? <OwnHint />;
+  return mixed === undefined ? [own] : [own, MIXED_HINT];
 }
 
 /** React Aria's own localized placeholder, drawn whatever is selected, for a `width='fit'` sizer given none. */

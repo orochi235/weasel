@@ -45,18 +45,19 @@ export function optionCells(icon: ReactNode, label: ReactNode): ReactNode {
   return withIcon(icon, <span className={listbox.optionText}>{label}</span>);
 }
 
-/** The labels a `width='fit'` control sizes itself against, hidden in a `className` box its stylesheet places.
- *  `rows`, given, are drawn in place of the labels read from `options` or `children`, each already in a box. */
-export function FitSizer({ className, placeholder, options, children, rows }: {
+/** The labels a `width='fit'` control sizes itself against, hidden in a `className` box its stylesheet places:
+ *  every hint it can show in place of a value, then its options. `rows`, given, are drawn in place of the labels
+ *  read from `options` or `children`, each already in a box. */
+export function FitSizer({ className, hints = [], options, children, rows }: {
   className: string;
-  placeholder?: ReactNode;
+  hints?: readonly ReactNode[];
   options: ReadonlyArray<LabeledOption | OptionGroup> | undefined;
   children: ReactNode;
   rows?: ReactNode;
 }) {
   return (
     <span className={className} aria-hidden="true">
-      {placeholder !== undefined && <span>{placeholder}</span>}
+      {hints.map((h, i) => <span key={`hint-${i}`}>{h}</span>)}
       {rows ?? optionLabels(options, children).map((l, i) => (
         <span key={i}>{l}</span>
       ))}
