@@ -1,6 +1,7 @@
 /* A value in effect but not chosen here, drawn in the secondary accent rather than dimmed, which
- * reads as disabled. The one definition: compose it, or mix it into Less. Every accent name is
- * restated because each resolves where it is declared, so remapping the base alone moves none. */
+ * reads as disabled. The one definition: compose it, or mix it into Less. Every accent name, and
+ * every token derived from one, is restated because each resolves where it is declared, so
+ * remapping the base alone moves none. */
 .inherited {
   --wzl-accent: var(--wzl-secondary);
   --wzl-accent-base: var(--wzl-secondary-base);
@@ -8,5 +9,8 @@
   --wzl-accent-soft: var(--wzl-secondary-soft);
   --wzl-accent-hover: var(--wzl-secondary-strong);
   --wzl-accent-fg: var(--wzl-secondary-fg);
+  --wzl-focus-ring: var(--wzl-accent-strong);
+  --wzl-glass-tint: var(--wzl-accent);
+  --wzl-curve-color: var(--wzl-accent-strong);
   color: var(--wzl-secondary-fg);
 }
