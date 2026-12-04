@@ -14,7 +14,7 @@ import { DRAW_NODE_PROPERTIES } from './drawPresets';
 import { GESTURE_CATALOG_KEYS, type DeclaredRoute, type ToolSurface, type ToolEntry, type ActionEntry, type CallbackRef, type CallbackSource } from './registryEntries';
 import s from './RegistryInspector.module.css';
 import { KIT_TOOL_IDS } from '@weasel-js/editing';
-import { slottedTools, toolSetSignature } from './toolkit/useToolReflection';
+import { slottedTools, toolSetSignature } from '@weasel-js/devtools';
 import { getOwn, hasOwnKey } from '@weasel-js/registry';
 import { useLatest } from '@weasel-js/react';
 import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';

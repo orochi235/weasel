@@ -9,4 +9,6 @@ const reflection = useToolReflection({ actions, bindingOverrides });
 <SceneCanvas onToolsCreated={reflection.onToolsCreated} … />
 ```
 
+`slottedTools(api)` lists every tool a `ToolsApi` mounts with its slot, and `toolSetSignature(api)` serializes what the set declares, for a page that watches the tool set without the hook.
+
 <!-- entry: new api -->

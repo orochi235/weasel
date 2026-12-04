@@ -26,7 +26,7 @@ export { RegistryBrowser } from './views/RegistryBrowser';
 export type { RegistryBrowserEntry, RegistryBrowserPick, RegistryBrowserProps, RegistryCategory } from './views/RegistryBrowser';
 export { GestureRoute, gestureRouteSegments } from './views/GestureRoute';
 export type { GestureRouteProps, RouteSegment } from './views/GestureRoute';
-export { useToolReflection } from './toolkit/useToolReflection';
+export { slottedTools, toolSetSignature, useToolReflection } from './toolkit/useToolReflection';
 export type { ToolReflection, ToolReflectionScope, ToolSlot, ToolSlots } from './toolkit/useToolReflection';
 export { ToolTable } from './toolkit/ToolTable';
 export type { ToolTableProps } from './toolkit/ToolTable';
