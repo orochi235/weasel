@@ -31,6 +31,17 @@ describe('a drag released where it started', () => {
     expect(container.querySelector('[role="slider"]')!.getAttribute('aria-valuenow')).toBe('30');
   });
 
+  it('stays marked dragging while back at its start, until it is released', () => {
+    const { container } = render(<BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()} />);
+    const root = container.querySelector<HTMLElement>('[role="group"]')!;
+    fireEvent.pointerDown(container.querySelector('[role="slider"]')!, { clientX: 80, clientY: 20, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 160, clientY: 20 });
+    fireEvent.pointerMove(document, { clientX: 80, clientY: 20 });
+    expect(root.getAttribute('data-dragging')).toBe('seam');
+    fireEvent.pointerUp(document, { clientX: 80, clientY: 20 });
+    expect(root.hasAttribute('data-dragging')).toBe(false);
+  });
+
   it('drops a band body drag\'s draft too', () => {
     const { container } = render(<BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()} />);
     drag(container.querySelector('[data-band-index="1"]')!, 120, [140, 120]);

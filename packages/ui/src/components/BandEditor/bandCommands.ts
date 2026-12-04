@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { focusedControlOwnsKey, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
+import { focusedControlOwnsKey, isContextPress, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
 
 /** The band key `e` presses: `x`, Delete or Backspace (the Mac's delete key) merges, `l` locks, `s` splits. Null
@@ -18,6 +18,18 @@ function bandKey(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: b
   if (key === 'Backspace') return 'Delete';
   return key === 'x' || key === 'l' || key === 's' || key === 'Delete' ? key : null;
 }
+
+/** A `contextmenu` a long touch or pen press fired, which Chrome sends as a pointer event; a right-click is a mouse's. */
+function isLongPress(e: MouseEvent): boolean {
+  const pointerType = (e as Partial<PointerEvent>).pointerType;
+  return pointerType === 'touch' || pointerType === 'pen';
+}
+
+/** A primary press that does not open the context menu, as Ctrl with the primary button does on an Apple platform. */
+const isPlainPress = (e: ReactPointerEvent): boolean => isPrimaryPress(e) && !isContextPress(e);
+
+/** The focused element in `root`'s own tree: inside a shadow root the document reports only its host. */
+const activeIn = (root: HTMLElement): Element | null => (root.getRootNode() as Document | ShadowRoot).activeElement;
 
 const bandSlot = (root: HTMLElement | null, index: number): HTMLElement | null =>
   root?.querySelector<HTMLElement>(`[data-band-index="${index}"]`) ?? null;
@@ -43,7 +55,7 @@ export function useBandFocus(bandCount: number): BandFocus {
   });
   const focused = (): number | null => {
     const root = rootRef.current;
-    const slot = root?.ownerDocument.activeElement?.closest('[data-band-index]');
+    const slot = root && activeIn(root)?.closest('[data-band-index]');
     return slot && root?.contains(slot) ? Number(slot.getAttribute('data-band-index')) : null;
   };
   return { rootRef, focused, handOff: (index, count) => { pending.current = { index, count }; } };
@@ -63,8 +75,8 @@ export interface BandCommandInputs<T> {
   /** Track position as drawn, `[0, 1]`, and back. */
   toUnit: (value: number) => number;
   fromUnit: (unit: number) => number;
-  /** The pointer's track position, clamped to `[0, 1]`. */
-  unitAt: (clientX: number) => number;
+  /** The value under the pointer, snapped as a seam drag snaps and held to the track. */
+  valueAt: (clientX: number, altKey: boolean) => number;
   focus: BandFocus;
   /** A drag is under way: it commits from the bands it began on, so no one-shot edit runs until it ends. */
   dragging: () => boolean;
@@ -92,9 +104,9 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!isPrimaryPress(e) || inputs.dragging()) return;
+    if (!isPlainPress(e) || inputs.dragging()) return;
     e.preventDefault();
-    splitAt(fromUnit(inputs.unitAt(e.clientX)));
+    splitAt(inputs.valueAt(e.clientX, e.altKey));
   };
 
   // A press focuses its band before the caller's answer renders, so both ask from this render: ask once.
@@ -106,7 +118,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onBandPointerDown = (index: number) => (e: ReactPointerEvent<HTMLButtonElement>): void => {
-    if (isPrimaryPress(e)) select(index);
+    if (isPlainPress(e)) select(index);
   };
 
   const onBandFocus = (index: number) => (): void => { select(index); };
@@ -120,7 +132,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onBandContextMenu = (index: number) => (e: ReactMouseEvent<HTMLButtonElement>): void => {
-    if (!inputs.canLock || inputs.dragging()) return;
+    if (!inputs.canLock || inputs.dragging() || isLongPress(e.nativeEvent)) return;
     e.preventDefault();
     lockAt(index);
   };
@@ -134,7 +146,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const absorbing = root.querySelector<HTMLElement>(`[data-band-index="${selected - 1}"]`);
     onChange(next);
     // Focusing a band selects it, so a merged band that held focus hands over both at once.
-    if (absorbing && merged?.contains(root.ownerDocument.activeElement)) absorbing.focus();
+    if (absorbing && merged?.contains(activeIn(root))) absorbing.focus();
     else onSelectionChange?.(selected - 1);
   };
 

@@ -15,7 +15,8 @@ export function unitEdges<T>(
   max: number,
 ): number[] {
   const unit = unitScale(scale, min, max);
-  const edges = bands.map((b, i) => (i === 0 ? 0 : clamp01(unit.position(b.from))));
+  // The first edge is `min` whatever the first band says, and there with no bands at all.
+  const edges = [0, ...bands.slice(1).map((b) => clamp01(unit.position(b.from)))];
   edges.push(1);
   return edges;
 }

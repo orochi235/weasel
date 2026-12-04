@@ -20,6 +20,16 @@ describe('an empty value', () => {
     expect(container.querySelectorAll('[data-band-index]')).toHaveLength(0);
     expect(container.querySelectorAll('[data-range-edge]')).toHaveLength(2);
   });
+
+  it('gives each range end a reach that holds where it stands', () => {
+    const { container } = render(
+      <BandEditor<string> value={[]} min={0} max={100} scale="linear" onChange={vi.fn()} onRangeChange={vi.fn()} />,
+    );
+    const aria = (edge: string) => ['aria-valuemin', 'aria-valuenow', 'aria-valuemax']
+      .map((a) => container.querySelector(`[data-range-edge="${edge}"]`)!.getAttribute(a));
+    expect(aria('min')).toEqual(['0', '0', '0']);
+    expect(aria('max')).toEqual(['100', '100', '100']);
+  });
 });
 
 describe('a caller previewing an edge drag', () => {
@@ -74,6 +84,19 @@ describe('a range end on the keyboard', () => {
     fireEvent.keyDown(max, { key: 'Home' });
     fireEvent.keyDown(min, { key: 'End' });
     expect(onRangeChange.mock.calls.map(([lo, hi]) => [lo, hi])).toEqual([[0, 1], [99, 100]]);
+  });
+});
+
+describe('a range end key step', () => {
+  it('previews through onRangeInput before it commits, as a seam step sends onInput, and leaves no drag drawn', () => {
+    const calls: string[] = [];
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()}
+        onRangeInput={(_lo, hi) => calls.push(`input ${hi}`)} onRangeChange={(_lo, hi) => calls.push(`change ${hi}`)} />,
+    );
+    fireEvent.keyDown(container.querySelector('[data-range-edge="max"]')!, { key: 'PageUp' });
+    expect(calls.map((c) => c.replace(/\d+(\.\d+)?$/, (n) => String(Math.round(Number(n)))))).toEqual(['input 110', 'change 110']);
+    expect(container.querySelector('[role="group"]')!.hasAttribute('data-dragging')).toBe(false);
   });
 });
 
@@ -157,5 +180,17 @@ describe('a rescale', () => {
     expect(rescaled(value, 'max', 400, 380).slice(1, 3).map((b) => b.from)).toEqual([1 / 6, 1 / 3]);
     const flipped = [{ from: 1 / 64, data: 'a' }, { from: 1 / 6, data: 'b', locked: true }, { from: 1 / 3, data: 'c', locked: true }];
     expect(rescaled(flipped, 'min', 0, 20).slice(1, 3).map((b) => b.from)).toEqual([1 / 6, 1 / 3]);
+  });
+});
+
+describe('a label of null or false', () => {
+  it('draws no label and names the group from none, as an absent label does', () => {
+    for (const label of [null, false]) {
+      const { container, unmount } = render(<BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()} label={label} />);
+      const root = container.querySelector('[role="group"]')!;
+      expect(root.hasAttribute('aria-labelledby')).toBe(false);
+      expect(root.children[0]!.hasAttribute('data-band-ruler')).toBe(true);
+      unmount();
+    }
   });
 });

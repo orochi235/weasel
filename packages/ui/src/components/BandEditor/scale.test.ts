@@ -11,6 +11,10 @@ describe('unitEdges', () => {
     const bands = [{ from: 7, data: 'a' }, { from: 20, data: 'b' }, { from: 60, data: 'c' }];
     expect(unitEdges(bands, linearScale, 0, 100)).toEqual([0, 0.2, 0.6, 1]);
   });
+
+  it('runs an empty list from 0 to 1 too', () => {
+    expect(unitEdges([], linearScale, 0, 100)).toEqual([0, 1]);
+  });
 });
 
 describe('a log axis', () => {
