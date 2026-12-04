@@ -1,3 +1,4 @@
+import { setOwn } from '@weasel-js/registry';
 import { textOf, type Part } from './kind';
 import type { UnitTable } from './number';
 import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
@@ -67,7 +68,9 @@ export class QuantityView<Q extends Quantity = Quantity> {
     const source = this.shownUnit ?? system.base;
     const from = unitScale(system, source);
     const to = unitScale(system, target);
-    const convert = (n: number): number => (n * from.factor + from.offset - to.offset) / to.factor;
+    // The offsets cancel before they meet `n`, so a same-unit conversion is exact rather than a trip past a large offset.
+    const offset = (from.offset - to.offset) / to.factor;
+    const convert = (n: number): number => (n * from.factor) / to.factor + offset;
     const value = convert(this.value);
     const shown = (d: Display | undefined): Display | undefined => {
       if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert) };
@@ -78,7 +81,7 @@ export class QuantityView<Q extends Quantity = Quantity> {
       return {
         ...(source === target ? d : rest),
         ...(d['unit'] === undefined ? {} : { unit: target }),
-        ...(accepts === undefined ? {} : { accepts: rescaled(accepts, from, to) }),
+        ...(accepts === undefined ? {} : { accepts: rescaled(accepts, from, to, Object.hasOwn(accepts, source) ? target : undefined) }),
       };
     };
     const own = typeof this.raw === 'number' ? undefined : this.raw.display;
@@ -92,15 +95,18 @@ export class QuantityView<Q extends Quantity = Quantity> {
   }
 }
 
-/** `accepts`, whose entries convert into a unit at `from`, converting into the one at `to` instead. */
-function rescaled(accepts: UnitTable, from: Required<UnitScale>, to: Required<UnitScale>): UnitTable {
-  return Object.fromEntries(Object.entries(accepts).map(([name, entry]) => {
+/** `accepts`, whose entries convert into a unit at `from`, converting into the one at `to` instead; with
+ *  `target`, the unit at `to`, accepted too, so text written in it reads back as the source's did. */
+function rescaled(accepts: UnitTable, from: Required<UnitScale>, to: Required<UnitScale>, target?: Unit): UnitTable {
+  const out: UnitTable = Object.fromEntries(Object.entries(accepts).map(([name, entry]) => {
     const { factor, offset } = entryScale(entry);
     return [name, {
       factor: (factor * from.factor) / to.factor,
       offset: (offset * from.factor + from.offset - to.offset) / to.factor,
     }];
   }));
+  if (target !== undefined && !Object.hasOwn(out, target)) setOwn(out, target, 1);
+  return out;
 }
 
 /** Wraps `q` for display: `qty(band.from, fraction()).text`. `fallback` is the
