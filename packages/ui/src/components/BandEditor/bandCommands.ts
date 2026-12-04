@@ -66,6 +66,8 @@ export interface BandCommandInputs<T> {
   /** The pointer's track position, clamped to `[0, 1]`. */
   unitAt: (clientX: number) => number;
   focus: BandFocus;
+  /** A drag is under way: it commits from the bands it began on, so no one-shot edit runs until it ends. */
+  dragging: () => boolean;
 }
 
 /**
@@ -90,7 +92,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!isPrimaryPress(e)) return;
+    if (!isPrimaryPress(e) || inputs.dragging()) return;
     e.preventDefault();
     splitAt(fromUnit(inputs.unitAt(e.clientX)));
   };
@@ -118,7 +120,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onBandContextMenu = (index: number) => (e: ReactMouseEvent<HTMLButtonElement>): void => {
-    if (!inputs.canLock) return;
+    if (!inputs.canLock || inputs.dragging()) return;
     e.preventDefault();
     lockAt(index);
   };
@@ -140,7 +142,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const key = bandKey(e);
     if (key === null) return;
     if (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent)) return;
-    if (selectedIndex === null || selectedIndex === undefined) return;
+    if (selectedIndex === null || selectedIndex === undefined || inputs.dragging()) return;
     if (key === 'l') {
       if (!inputs.canLock) return;
       e.preventDefault();

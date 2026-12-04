@@ -125,7 +125,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
-  const { draft, drawn, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
+  const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
     committed, min, max, onChange,
     onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
     onCancel: props.onCancel,
@@ -141,7 +141,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const focus = useBandFocus(committed.length);
   const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
-    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt, focus,
+    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt, focus, dragging,
   });
 
   const maxShown = maxTagged(shown, hi);

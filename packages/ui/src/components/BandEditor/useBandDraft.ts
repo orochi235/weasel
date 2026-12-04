@@ -52,6 +52,8 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
   // An edge drag, which a second finger's press leaves to the first, edge or seam: both write the one draft. One
   // canceled puts its preview back.
   const edgeDragging = (): boolean => sessionRef.current?.active === true;
+  // Any drag under way, which commits from the bands it began on and so would undo an edit made meanwhile.
+  const dragging = (): boolean => edgeDragging() || draftRef.current !== null;
   const drag = (down: ReactPointerEvent<HTMLElement>, onMove: (ev: PointerEvent) => void, onEnd: () => void): void => {
     if (edgeDragging() || (draftRef.current && !draftRef.current.range)) return;
     sessionRef.current = openPointerSession(down.currentTarget, down, {
@@ -111,5 +113,5 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
     range: draft?.range && (ownsPreview ? [min, max] : draft.range),
   };
 
-  return { draft, drawn, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit };
+  return { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit };
 }
