@@ -12,8 +12,35 @@ working through it all".
 
 The plan is `DRAW-MIGRATE.md` at the repo root: every item, where it goes, what stays in draw, and how the work
 runs. Phases 1 and 2 merged to `main` through `batch/2026-12-03-draw-migrate` (`test:batch` green on `f3db47d0bb`,
-2026-12-04), unpushed. Phase 3 is in flight: one worktree per item, `.worktrees/draw-migrate-3<letter>`, merged
-through one batch. Mike, 2026-12-03 ~22:58: "let's keep going on draw migration".
+2026-12-04), unpushed. Mike, 2026-12-03 ~22:58: "let's keep going on draw migration".
+
+**Phase 3 (all of 3a-3g) is built and merged into `batch/2026-12-04-draw-migrate-3`** (worktree
+`.worktrees/batch-2026-12-04-draw-migrate-3`), one branch per item (`draw-migrate-3a`, `-3b`, `-3c`, `-3d`, `-3e`,
+`-3fg`, each in `.worktrees/`). Its preflight (`npm run test:fleet -- HEAD`) failed; fix every failure, rerun the
+preflight, then `npm run test:batch`, fast-forward `main`, delete the seven worktrees and branches, and retire phase 3
+from `DRAW-MIGRATE.md`. Failures, with what I found:
+
+- **Tug and Sand lab demos** (`apps/site/demos/__tests__/TugLabDemo.test.tsx`, `SandLabDemo.test.tsx`, 8 tests): the
+  labs' path edits change nothing (lengths 2 vs 3, `241 < 241`). Caused by 3a moving `usePathEditMode` onto the mode
+  machine. The 3a agent was sent these to fix on `draw-migrate-3a`; check that branch for a new commit and merge it,
+  or fix it yourself if none.
+- **`kitBindingPhases.test.tsx`** (editing): `color.reset.key` and three more of 3e's color action keys have no phase.
+- **`releaseIcons.test.ts`** (site): the new `@weasel-js/replay` package has no release-chip badge and isn't listed as
+  awaiting a sketch.
+- **gate `check:listener-sets`**: `packages/replay/src/recorder.ts:243` hand-rolls a listener set; use `createEmitter`.
+- **gate `audit:jsdoc`**: undocumented exports, 6 in devtools (3c) and 1 in editing (3e) at least; read the full table.
+- **gate `check:needs`**: the README package table's marks are stale after the merge (new replay row, hud/modes/editor
+  dependencies). It needs an install, so run `npm run check:needs -- --write` on the fleet with `--out README.md`.
+- **trait-schema watch list**: fixed already (`f4e517c38e`).
+
+Phase 3's API changes a reviewer might dispute are in each branch's commits and changesets; the ones to raise with
+Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed color actions (`color.swapFocus`,
+`color.toggleNone`); 3b renamed `record.*` ids to `replay.record`/`replay.play`; `@weasel-js/replay` needs seeding on
+npm (my naming call, from the plan's placeholder).
+
+**Load rules Mike restated 2026-12-04, hard:** no test, typecheck or build runs on this machine, not even one file;
+at most two agents at once, asking before more than one; `npm install` always takes `--ignore-scripts` (root `prepare`
+builds every workspace). He: "nothing you do should bring the machine i'm using to its knees."
 
 - **Phase order is my call, not Mike's ruling:** duplicates first, then the scrub and Release Compound Path, then
   the rest. He has not reordered it.
