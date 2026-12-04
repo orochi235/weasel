@@ -133,7 +133,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
   const focus = useBandFocus(committed.length);
-  const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
+  const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit, rangeStep } = useBandDraft<T>({
     committed, min, max, onChange, rootRef: focus.rootRef,
     onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
     onCancel: props.onCancel,
@@ -170,6 +170,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       hold={hold}
       onInput={(edit) => rangeInput(edge, edit)}
       onChange={rangeCommit}
+      onStep={rangeStep}
     />
   );
 

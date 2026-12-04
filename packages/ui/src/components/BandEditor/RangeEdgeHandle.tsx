@@ -38,6 +38,8 @@ export interface RangeEdgeHandleProps<T> {
   drag: (down: ReactPointerEvent<HTMLElement>, onMove: (ev: PointerEvent) => void, onEnd: () => void) => void;
   onInput: (edit: RangeEdit<T>) => void;
   onChange: (edit: RangeEdit<T>) => void;
+  /** A key step: its preview and its commit at once, with no drag drawn. */
+  onStep: (edit: RangeEdit<T>) => void;
   /** The editor's hold: held, the end neither drags nor steps. */
   hold: ControlHold;
 }
@@ -104,7 +106,7 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
     if (!Number.isFinite(to)) return;
     e.preventDefault();
     const edit = fit(to);
-    if (edit && edit.bands !== committed) props.onChange(edit);
+    if (edit && edit.bands !== committed) props.onStep(edit);
   };
 
   return (

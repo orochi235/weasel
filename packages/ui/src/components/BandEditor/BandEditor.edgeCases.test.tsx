@@ -77,6 +77,19 @@ describe('a range end on the keyboard', () => {
   });
 });
 
+describe('a range end key step', () => {
+  it('previews through onRangeInput before it commits, as a seam step sends onInput, and leaves no drag drawn', () => {
+    const calls: string[] = [];
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()}
+        onRangeInput={(_lo, hi) => calls.push(`input ${hi}`)} onRangeChange={(_lo, hi) => calls.push(`change ${hi}`)} />,
+    );
+    fireEvent.keyDown(container.querySelector('[data-range-edge="max"]')!, { key: 'PageUp' });
+    expect(calls.map((c) => c.replace(/\d+(\.\d+)?$/, (n) => String(Math.round(Number(n)))))).toEqual(['input 110', 'change 110']);
+    expect(container.querySelector('[role="group"]')!.hasAttribute('data-dragging')).toBe(false);
+  });
+});
+
 describe('an edge drag near a tick', () => {
   it('snaps to a tick past the current range, at its own place on the track', () => {
     const onRangeChange = vi.fn();
