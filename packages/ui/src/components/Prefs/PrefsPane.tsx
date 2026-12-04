@@ -67,7 +67,7 @@ export function PrefsPane(props: PrefsPaneProps) {
         )}
       </div>
       <Fragment key={pageKey}>
-        {paneRuns(head.entries).flatMap((run) =>
+        {paneRuns(head.entries).flatMap<ReactNode>((run) =>
           run.rows
             ? [<div key={run.key} className={s.rows}>{paneChildren(ctx, run.entries, path, 0)}</div>]
             : paneChildren(ctx, run.entries, path, 0))}
