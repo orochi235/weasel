@@ -175,6 +175,18 @@ describe('pools in a scene', () => {
     expect(parentOf(scene, 't')).toBe(null);
   });
 
+  it('start long enough to hold more lanes than fit where they are drawn', () => {
+    const scene = makeScene();
+    const built = containerBuild({ ...stencil('pool-rows'), lanes: ['A', 'B', 'C', 'D', 'E'] }, { x: 0, y: 0, width: 480, height: 100 }, {
+      layer: 'main', newId: (() => { let n = 0; return () => `p${n++}`; })(),
+    });
+    const stored = built.ops.map((op) => (op as unknown as { args: { node: { id: string; pose: RectPose } } }).args.node);
+    expect(stored.find((n) => n.id === built.id)!.pose.height).toBe(200);
+    commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+    expect(pose(scene, built.id).height).toBe(200);
+    expect(lanePoses(scene, built.id).at(-1)).toMatchObject({ y: 160, height: 40 });
+  });
+
   it('hold their lanes when resized smaller than the lanes can shrink to', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });

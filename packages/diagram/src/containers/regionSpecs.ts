@@ -92,10 +92,21 @@ export function regionSpecs<TLayer extends string>(
 export const laneBodyStyle = (bodies: readonly NodeStyle[], i: number): NodeStyle | undefined =>
   bodies.length > 0 ? bodies[i % bodies.length] : undefined;
 
-/** The lane specs a new pool at `at` starts with: one per title in `titles`, default `Lane 1` and `Lane 2`. */
+/** A new pool's lane titles: `titles`, default `Lane 1` and `Lane 2`. */
+export const firstLaneTitles = (titles?: readonly string[]): readonly string[] =>
+  titles ?? Array.from({ length: NEW_POOL_LANES }, (_, i) => `Lane ${i + 1}`);
+
+/** A new pool drawn at `at`, grown along its stack where `count` lanes of the least size would not fit. */
+export function poolHolding(at: RectPose, axis: 'x' | 'y', count: number): RectPose {
+  const least = count * MIN_LANE_SIZE;
+  if (axis === 'y') return at.height >= least ? at : { ...at, height: least };
+  return at.width >= least ? at : { ...at, width: least };
+}
+
+/** The lane specs a new pool at `at` starts with: one per title in `titles`, default {@link firstLaneTitles}. */
 export function firstLanes<TLayer extends string>(
   poolId: string, axis: 'x' | 'y', at: RectPose, opts: ContainerBuildOptions<TLayer>,
-  titles: readonly string[] = Array.from({ length: NEW_POOL_LANES }, (_, i) => `Lane ${i + 1}`),
+  titles: readonly string[] = firstLaneTitles(),
 ): RegionSpec<TLayer>[] {
   const { header } = containerShape('pool', axis);
   const size = Math.max(MIN_LANE_SIZE, (axis === 'y' ? at.height : at.width) / Math.max(1, titles.length));

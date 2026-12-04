@@ -13,7 +13,7 @@ import { diagramThemeOf } from '../theme/resolve';
 import { themeWrites, type ThemedScene } from '../theme/themeWrites';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { laneMiddle, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
-import { firstLanes, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
+import { firstLaneTitles, firstLanes, poolHolding, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
 import { bodyBox, diagramContainerOf, regionHeaderOf, titleIdOf, type DiagramContainer } from './trait';
 import { EPS, type Rect } from '@weasel-js/geom';
 import * as ops from '@weasel-js/core/ops';
@@ -58,14 +58,15 @@ export function containerBuild<TLayer extends string>(
 ): { id: string; ops: Op[] } {
   const id = opts.newId();
   const axis = stencil.axis ?? 'y';
-  const at = placedBounds(stencil, bounds);
+  const lanes = firstLaneTitles(stencil.lanes);
+  const at = stencil.role === 'pool' ? poolHolding(placedBounds(stencil, bounds), axis, lanes.length) : placedBounds(stencil, bounds);
   const title = stencil.title ?? (stencil.role === 'pool' ? 'Pool' : stencil.label);
   const style = stencil.role === 'pool' && opts.laneStyles ? opts.laneStyles.header : opts.style;
   const specs = [
     ...regionSpecs(stencil.role, axis, at, title, {
       id, layer: opts.layer, parent: opts.parent ?? null, ...(style ? { style } : {}),
     }),
-    ...(stencil.role === 'pool' ? firstLanes(id, axis, at, opts, stencil.lanes) : []),
+    ...(stencil.role === 'pool' ? firstLanes(id, axis, at, opts, lanes) : []),
   ];
   const label = `Insert ${stencil.label}`;
   // Built in one frame; each lane and title is stored in its container's.
