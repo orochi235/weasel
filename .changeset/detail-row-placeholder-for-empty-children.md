@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-`DetailRow` shows its placeholder for a value that renders nothing, such as `{cond && value}` while `cond` is false, `''`, or an empty mapped list, not only for `null` or `undefined`.
+`DetailRow` shows its placeholder for any value that renders nothing, such as `{cond && value}` with `cond` false, `''`, or an empty list.
 
 <!-- entry: rank=0 fix -->

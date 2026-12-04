@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A dismissable `Dialog` in a contained portal closes on a press inside its container only, so a click on the page outside the container no longer both reaches that control and closes the dialog.
+A dismissable `Dialog` in a contained portal closes only on a press inside its container. A click on the page outside it reaches that control alone.
 
 <!-- entry: rank=0 fix -->
