@@ -20,6 +20,16 @@ describe('an empty value', () => {
     expect(container.querySelectorAll('[data-band-index]')).toHaveLength(0);
     expect(container.querySelectorAll('[data-range-edge]')).toHaveLength(2);
   });
+
+  it('gives each range end a reach that holds where it stands', () => {
+    const { container } = render(
+      <BandEditor<string> value={[]} min={0} max={100} scale="linear" onChange={vi.fn()} onRangeChange={vi.fn()} />,
+    );
+    const aria = (edge: string) => ['aria-valuemin', 'aria-valuenow', 'aria-valuemax']
+      .map((a) => container.querySelector(`[data-range-edge="${edge}"]`)!.getAttribute(a));
+    expect(aria('min')).toEqual(['0', '0', '0']);
+    expect(aria('max')).toEqual(['100', '100', '100']);
+  });
 });
 
 describe('a caller previewing an edge drag', () => {
