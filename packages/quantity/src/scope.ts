@@ -36,6 +36,15 @@ export function toRoot(base: number, scopes: readonly UnitScope[]): number {
   return n;
 }
 
+/** What one innermost base unit of length is worth in the outermost scope's base units: every scope's factor,
+ *  multiplied. A length or a size has no offset, which {@link toRoot} adds for a position; and taking
+ *  `toRoot(1) - toRoot(0)` loses it to rounding beside a large offset. `scopes` runs outermost first. */
+export function lengthInRoot(scopes: readonly UnitScope[]): number {
+  let n = 1;
+  for (const scope of scopes) n *= entryScale(scope.scale ?? 1).factor;
+  return n;
+}
+
 /** The inverse of {@link toRoot}: an outermost-scope measure in the innermost scope's base units. */
 export function fromRoot(rootBase: number, scopes: readonly UnitScope[]): number {
   let n = rootBase;

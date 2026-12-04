@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatScoped, fromRoot, magnificationOf, resolveScoped, scopesOf, toRoot, type UnitScope } from './scope';
+import { formatScoped, fromRoot, lengthInRoot, magnificationOf, resolveScoped, scopesOf, toRoot, type UnitScope } from './scope';
 import { IMPERIAL_INCHES, METRIC_MM } from './units';
 
 const SCENE: UnitScope = { system: IMPERIAL_INCHES };
@@ -7,6 +7,15 @@ const SCENE: UnitScope = { system: IMPERIAL_INCHES };
 const ASSEMBLY: UnitScope = { system: METRIC_MM, scale: 1 / 25.4 };
 /** A detail inside it whose millimeters are worth a tenth of the assembly's. */
 const DETAIL: UnitScope = { system: METRIC_MM, scale: 0.1 };
+
+describe('lengthInRoot', () => {
+  it('multiplies every scope\'s factor and adds no offset, as a size needs', () => {
+    expect(lengthInRoot([SCENE, ASSEMBLY, DETAIL])).toBeCloseTo(0.1 / 25.4);
+    const shifted: UnitScope = { system: METRIC_MM, scale: { factor: 2, offset: 100 } };
+    expect(lengthInRoot([SCENE, shifted]) * 5).toBe(10);
+    expect(toRoot(5, [SCENE, shifted])).toBe(110);
+  });
+});
 
 describe('resolveScoped', () => {
   it('reads a value in the innermost scope and returns root base units', () => {
