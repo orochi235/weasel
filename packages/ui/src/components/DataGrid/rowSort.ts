@@ -9,17 +9,38 @@ type CellValue = string | number | null | undefined;
 export const valueOf = <Row,>(col: DataGridColumn<Row>): ((row: Row) => CellValue) =>
   col.accessor ?? ((row: Row) => getOwn(row as unknown as Record<string, unknown>, col.id) as CellValue);
 
-/** Nullish or NaN: a value sorting cannot place, which goes last either way. */
-const unplaced = (v: CellValue): v is null | undefined => v == null || Number.isNaN(v);
+/** Nullish, NaN or an empty string: a missing value, which sorting cannot place and puts last either way. */
+const unplaced = (v: CellValue): v is null | undefined | '' => v == null || v === '' || Number.isNaN(v);
 
 const text = new Intl.Collator(undefined, { numeric: true });
 
-/** Numbers by value before text, and text as the reader's locale orders it, reading a digit run as its number. */
+/** Sign, a prefix, digits (grouped by commas or not), a fraction, and a suffix: one number in its formatting. */
+const FORMATTED = /^([-\u2212]?)(\D*?)([-\u2212]?)(\d{1,3}(?:,\d{3})+|\d*)(\.\d+)?(\D*)$/;
+
+/** The number `s` writes, with the text around it, or null when `s` is not one number. */
+function formattedNumber(s: string): { value: number; affix: string } | null {
+  const m = FORMATTED.exec(s.trim());
+  if (!m || (m[1] && m[3])) return null;
+  const [, lead, prefix, sign, whole, fraction = '', suffix] = m;
+  if (!whole && !fraction) return null;
+  const magnitude = Number(`${whole!.replaceAll(',', '')}${fraction}`);
+  return { value: lead || sign ? -magnitude : magnitude, affix: `${prefix}\u0000${suffix}` };
+}
+
+/** Two strings each holding one number in the same formatting compare by value; any others as the collator does. */
+function compareText(a: string, b: string): number {
+  const x = formattedNumber(a);
+  const y = formattedNumber(b);
+  if (x && y && x.affix === y.affix && x.value !== y.value) return x.value < y.value ? -1 : 1;
+  return text.compare(a, b);
+}
+
+/** Numbers by value before text, and text as the reader's locale orders it, reading a number written in it as its value. */
 function compareCells(a: string | number, b: string | number): number {
   if (typeof a === 'number' && typeof b === 'number') return a < b ? -1 : a > b ? 1 : 0;
   if (typeof a === 'number') return -1;
   if (typeof b === 'number') return 1;
-  return text.compare(a, b);
+  return compareText(a, b);
 }
 
 /** `rows` in `sort`'s order, a copy either way; input order with no sort or no such column. */

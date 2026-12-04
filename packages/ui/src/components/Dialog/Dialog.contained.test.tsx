@@ -68,6 +68,33 @@ describe('Dialog in a contained portal', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('leaves a press outside its root alone, even where shouldCloseOnInteractOutside allows one', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(<Page open keep={() => true} onOpenChange={onOpenChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'chrome' }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('opens with focus on the dialog itself, as the portaled dialog does', () => {
+    renderWithIcons(<Page open />);
+    expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Prefs' }));
+  });
+
+  it('lets focus go to the page outside its root, and keeps Tab cycling inside the dialog', async () => {
+    renderWithIcons(<Page open onOpenChange={() => {}} />);
+    const inside = screen.getByRole('button', { name: 'inside' });
+    const close = screen.getByRole('button', { name: 'Close dialog' });
+    act(() => inside.focus());
+    await userEvent.tab();
+    expect(document.activeElement).toBe(close);
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(inside);
+    const chrome = screen.getByRole('button', { name: 'chrome' });
+    act(() => chrome.focus());
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(document.activeElement).toBe(chrome);
+  });
+
   it('closes from its own close button', () => {
     const onOpenChange = vi.fn();
     renderWithIcons(<Page open onOpenChange={onOpenChange} />);

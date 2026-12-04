@@ -11,19 +11,15 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.frame { container-type: inline-size; }
-
-@container (min-width: 20rem) {
-  .list[data-columns='auto']:not([data-layout='block']) {
-    grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(0, 1fr));
-  }
-
-  .list[data-columns='auto']:not([data-layout='block'])[data-values='figures'] {
-    grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(min-content, 1fr));
-  }
-
-  .list[data-columns='auto']:not([data-layout='block']) > .row { grid-column: span 2; }
+.list[data-columns='auto'][data-two-up]:not([data-layout='block']) {
+  grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(0, 1fr));
 }
+
+.list[data-columns='auto'][data-two-up]:not([data-layout='block'])[data-values='figures'] {
+  grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(min-content, 1fr));
+}
+
+.list[data-columns='auto'][data-two-up]:not([data-layout='block']) > .row { grid-column: span 2; }
 
 .row {
   display: grid;
@@ -89,6 +85,9 @@
 }
 
 .row[data-grade] .dot { background: var(--wzl-grade); }
+
+/* Holds its space, but with no value to say the same thing the dot would be color alone. */
+.value[data-empty] > .dot { visibility: hidden; }
 
 .title {
   margin: 0 0 var(--wzl-space-3);
