@@ -72,8 +72,8 @@ export interface BandCommandInputs<T> {
   /** Track position as drawn, `[0, 1]`, and back. */
   toUnit: (value: number) => number;
   fromUnit: (unit: number) => number;
-  /** The pointer's track position, clamped to `[0, 1]`. */
-  unitAt: (clientX: number) => number;
+  /** The value under the pointer, snapped as a seam drag snaps and held to the track. */
+  valueAt: (clientX: number, altKey: boolean) => number;
   focus: BandFocus;
   /** A drag is under way: it commits from the bands it began on, so no one-shot edit runs until it ends. */
   dragging: () => boolean;
@@ -103,7 +103,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!isPlainPress(e) || inputs.dragging()) return;
     e.preventDefault();
-    splitAt(fromUnit(inputs.unitAt(e.clientX)));
+    splitAt(inputs.valueAt(e.clientX, e.altKey));
   };
 
   // A press focuses its band before the caller's answer renders, so both ask from this render: ask once.

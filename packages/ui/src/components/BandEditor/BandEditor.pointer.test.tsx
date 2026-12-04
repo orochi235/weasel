@@ -48,3 +48,18 @@ describe('a long touch on a band', () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 });
+
+describe('a ruler click near a tick', () => {
+  it('splits on the tick, as a seam dragged there lands on it, unless alt is held', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" ticks={[{ at: 40 }]} onChange={onChange} />,
+    );
+    const ruler = container.querySelector('[data-band-ruler]')!;
+    // 162px of the 400px track is 40.5, two pixels off the tick at 40.
+    fireEvent.pointerDown(ruler, { clientX: 162, clientY: 5, button: 0 });
+    expect(onChange.mock.calls[0]![0].map((b: Band<string>) => b.from)).toEqual([0, 20, 40, 60]);
+    fireEvent.pointerDown(ruler, { clientX: 162, clientY: 5, button: 0, altKey: true });
+    expect(onChange.mock.calls[1]![0].map((b: Band<string>) => b.from)).toEqual([0, 20, 40.5, 60]);
+  });
+});

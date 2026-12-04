@@ -137,12 +137,12 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const shown = retagged(drawn.bands);
   const sc = prefNumberScale(scale ?? 'log', 'BandEditor') ?? linearScale;
   const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, drawn.axis[0], drawn.axis[1], drawn.range);
-  const { snapRadiusPx, unitAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v));
+  const { snapRadiusPx, valueAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v), fromUnit);
 
   const focus = useBandFocus(committed.length);
   const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
-    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt, focus, dragging,
+    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, dragging,
   });
 
   const maxShown = maxTagged(shown, hi);

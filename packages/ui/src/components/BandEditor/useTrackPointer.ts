@@ -6,23 +6,38 @@ import { alongTrack } from '../../alongTrack';
 import type { BandTick } from './BandRuler';
 
 /**
- * Where a pointer sits along a band editor's track, in track units: clamped to the track for a split, or unclamped
- * and pulled onto a tick within the snap radius for an edge drag, `alt` defeating the pull. `position` places a tick
- * on the track unclamped, so one past either end is a target where it lies.
+ * Where a pointer sits along a band editor's track, pulled onto a tick within the snap radius, `alt` defeating the
+ * pull: as a value clamped to the track for a split, or in track units unclamped for an edge drag. `position` places
+ * a value on the track unclamped, so a tick past either end is a target where it lies; `fromUnit` is its clamped
+ * inverse.
  */
 export function useTrackPointer(
-  trackRef: RefObject<HTMLDivElement | null>, snap: boolean, ticks: BandTick[] | undefined, position: (value: number) => number,
+  trackRef: RefObject<HTMLDivElement | null>,
+  snap: boolean,
+  ticks: BandTick[] | undefined,
+  position: (value: number) => number,
+  fromUnit: (unit: number) => number,
 ) {
   const snapRadiusPx = useSnapRadiusPx();
   const rawUnitAt = (clientX: number): number => alongTrack(trackRef.current, clientX)?.f ?? 0;
-  const snapped = (unit: number, altKey: boolean): number => {
-    if (!snap || altKey || !ticks || ticks.length === 0) return unit;
+  /** The snap radius as a fraction of the track, or null where nothing snaps. */
+  const tolerance = (altKey: boolean): number | null => {
+    if (!snap || altKey || !ticks || ticks.length === 0) return null;
     const width = trackRef.current?.getBoundingClientRect().width ?? 0;
-    return width === 0 ? unit : attract(unit, ticks.map((tick) => position(tick.at)).filter(Number.isFinite), snapRadiusPx / width);
+    return width === 0 ? null : snapRadiusPx / width;
   };
   return {
     snapRadiusPx,
-    unitAt: (clientX: number): number => clamp01(rawUnitAt(clientX)),
-    pointerUnit: (clientX: number, altKey: boolean): number => snapped(rawUnitAt(clientX), altKey),
+    // A tick's own value, not its round trip through track units, as a seam dragged onto it takes.
+    valueAt: (clientX: number, altKey: boolean): number => {
+      const v = fromUnit(clamp01(rawUnitAt(clientX)));
+      const t = tolerance(altKey);
+      return t === null ? v : attract(v, ticks!.map((tick) => tick.at), t, position);
+    },
+    pointerUnit: (clientX: number, altKey: boolean): number => {
+      const unit = rawUnitAt(clientX);
+      const t = tolerance(altKey);
+      return t === null ? unit : attract(unit, ticks!.map((tick) => position(tick.at)).filter(Number.isFinite), t);
+    },
   };
 }
