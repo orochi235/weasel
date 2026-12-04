@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { polygonContainsPath, polygonIntersectsPath } from './pathHitTest';
 import { PATH_L, PATH_M, PATH_Z } from './commands';
 import type { Path } from './path';
+import { polygonContainsPath, polygonIntersectsPath, strokeHitTest } from './pathHitTest';
+import { pathFromD } from './paths/pathFromD';
 
 const SQUARE = [
   { x: 0, y: 0 },
@@ -92,5 +93,23 @@ describe('polygonIntersectsPath unfilled, on an open subpath', () => {
 
   it('still counts it when the open subpath is filled', () => {
     expect(polygonIntersectsPath(MOUTH, c)).toBe(true);
+  });
+});
+
+describe('a lone moveTo', () => {
+  // A stray trailing `M`, as imported SVG often has: it draws nothing.
+  const stray = pathFromD('M0 0 L10 0 L10 10 Z M500 500');
+  const AROUND_STRAY = [{ x: 490, y: 490 }, { x: 510, y: 490 }, { x: 510, y: 510 }, { x: 490, y: 510 }];
+  const AROUND_TRIANGLE = [{ x: -1, y: -1 }, { x: 11, y: -1 }, { x: 11, y: 11 }, { x: -1, y: 11 }];
+
+  it('is not a hit for a lasso around it, as it is not for a stroke test', () => {
+    expect(strokeHitTest(stray, 500, 500, 1)).toBe(false);
+    expect(polygonIntersectsPath(AROUND_STRAY, stray)).toBe(false);
+    expect(polygonIntersectsPath(AROUND_STRAY, stray, { filled: false })).toBe(false);
+  });
+
+  it('does not keep a lasso around the drawn part from containing the path', () => {
+    expect(polygonContainsPath(AROUND_TRIANGLE, stray)).toBe(true);
+    expect(polygonContainsPath(AROUND_TRIANGLE, pathFromD('M500 500 M0 0 L10 0 L10 10 Z'))).toBe(true);
   });
 });
