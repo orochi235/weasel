@@ -59,6 +59,67 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg']);
   });
 
+  it('counts a style attribute above every selector, and an important rule above it', () => {
+    document.head.innerHTML = `<style>
+      #t.btn { color: var(--wzl-danger); background-color: var(--wzl-accent) !important; }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t" style="color: var(--wzl-fg); background-color: var(--wzl-border)">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent', 'fg']);
+  });
+
+  it('follows a custom property a style attribute sets, on the element or an ancestor', () => {
+    document.head.innerHTML = `<style>
+      .thumb { width: var(--rp-thumb-size); height: var(--rp-track-height); }
+      .slider { --rp-track-height: var(--wzl-danger); }
+    </style>`;
+    document.body.innerHTML =
+      '<div class="pane"><div class="slider" style="--rp-thumb-size: var(--wzl-slider-thumb-size); --rp-track-height: var(--wzl-slider-track-h)"><span class="thumb" id="t">x</span></div></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['slider-thumb-size', 'slider-track-h']);
+  });
+
+  it('never lets a container query displace a declaration known to apply, nor counts @starting-style', () => {
+    document.head.innerHTML = `<style>
+      @container (min-width: 40rem) { .btn { color: var(--wzl-fg-strong); border-color: var(--wzl-border); } }
+      .btn { color: var(--wzl-fg); }
+      @starting-style { .btn { background-color: var(--wzl-accent); } }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['border', 'fg']);
+  });
+
+  it('counts an @scope rule only inside its scope root', () => {
+    document.head.innerHTML = `<style>
+      @scope (.card) { .btn { color: var(--wzl-fg-card); } }
+      @scope (.pane) { .btn { background-color: var(--wzl-accent); } }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent']);
+  });
+
+  it("counts the target's pseudo-elements, each in its own cascade inheriting from the target", () => {
+    document.head.innerHTML = `<style>
+      .switch { --thumb: var(--wzl-accent); color: var(--wzl-fg); }
+      .switch::before { background-color: var(--thumb); color: var(--wzl-fg-muted); }
+      .switch:after { border-color: var(--wzl-border); }
+      .pane::before { color: var(--wzl-danger); }
+      .other::before { color: var(--wzl-danger); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><label class="switch" id="t">x</label></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent', 'fg-muted', 'border']);
+  });
+
+  it("reads an imported sheet's rules", () => {
+    document.head.innerHTML = `<style>
+      @import url("parts.css");
+      .btn { background-color: var(--wzl-accent); }
+    </style>`;
+    // The test DOM loads no imported file, so the imported sheet is filled in by hand.
+    const imported = (document.styleSheets[0]!.cssRules[0] as CSSImportRule).styleSheet!;
+    imported.insertRule('.btn { color: var(--wzl-fg); }');
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent']);
+  });
+
   it('lets a later declaration of equal specificity, or an important one, win', () => {
     document.head.innerHTML = `<style>
       .btn { color: var(--wzl-fg) !important; border-color: var(--wzl-border); }

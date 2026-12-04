@@ -50,15 +50,15 @@ export function ownTokenNames(def: ThemeDefinition, merged: ThemeDefinition): st
 export const pinApplies = (result: DeriveResult, name: string): boolean =>
   getOwn(result.provenance, name)?.pinned === true || getOwn(result.provenance, name)?.layer === 'pins';
 
-/** The page a jump to `token` opens: Pins for a pin of the definition's own, since that page lists only those; otherwise the layer
- *  that produced it, where an inherited pin shows beside what it overrides. */
+/** The page a jump to `token` opens: Pins for a pin of the definition's own, and for an inherited pin over no generated token,
+ *  as that page lists them; otherwise the layer that produced it, where an inherited pin shows beside what it overrides. */
 export function jumpLayerFor(def: ThemeDefinition, result: DeriveResult, token: string): LayerId {
   if (pinApplies(result, token) && Object.hasOwn(def.pins ?? {}, token)) return 'pins';
   return getOwn(result.provenance, token)?.layer ?? 'pins';
 }
 
 /** The tokens `layer`'s page lists, in definition order: every seed with a value at `selection`, as `seeds.<name>`;
- *  each pin of the definition's own that applies; and for the rest, each token of the whole chain that `layer`
+ *  each pin of the definition's own that applies, then each inherited pin that is a token by itself; and for the rest, each token of the whole chain that `layer`
  *  produced, since a page lists what the theme inherits beside what it owns. */
 export function layerNames(layer: LayerId, def: ThemeDefinition, result: DeriveResult, selection: AxisChoice, merged: ThemeDefinition): string[] {
   if (layer === 'seeds') {
@@ -67,7 +67,14 @@ export function layerNames(layer: LayerId, def: ThemeDefinition, result: DeriveR
       return typeof leaf === 'string' || typeof leaf === 'number' ? [`seeds.${name}`] : [];
     });
   }
-  if (layer === 'pins') return Object.keys(def.pins ?? {}).filter((n) => pinApplies(result, n));
+  if (layer === 'pins') {
+    const own = Object.keys(def.pins ?? {}).filter((n) => pinApplies(result, n));
+    // An inherited pin over a generated token shows on the page that generates it; one over nothing has only this page.
+    const inherited = Object.keys(merged.pins ?? {}).filter(
+      (n) => !Object.hasOwn(def.pins ?? {}, n) && getOwn(result.tokens, n) && getOwn(result.provenance, n)?.layer === 'pins',
+    );
+    return [...own, ...inherited];
+  }
   return ownTokenNames(merged, merged).filter((n) => getOwn(result.tokens, n) && getOwn(result.provenance, n)?.layer === layer);
 }
 

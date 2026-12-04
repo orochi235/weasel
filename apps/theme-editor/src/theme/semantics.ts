@@ -61,8 +61,8 @@ export interface SemanticCell {
   readonly mode: string | undefined;
   readonly hex: string;
   readonly step: string | undefined;
-  /** What the rule alone produced. */
-  readonly produced: string;
+  /** What the rule alone produced; undefined under a pin with no rule beneath it. */
+  readonly produced: string | undefined;
   readonly pin: string | undefined;
   readonly checks: readonly ContrastCheck[];
 }
@@ -106,7 +106,7 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
           mode: v.mode,
           hex,
           step: stepOf(name, v.result),
-          produced: text(p.pinned ? p.generated?.value : token.value),
+          produced: p.pinned && p.generated === undefined ? undefined : text(p.pinned ? p.generated!.value : token.value),
           pin: p.pinned ? text(token.value) : undefined,
           checks,
         }];
