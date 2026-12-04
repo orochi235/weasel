@@ -212,7 +212,7 @@ function ComboBoxFrame({
    *  highlighted: with both `selectedKey` and `inputValue` controlled it reports that as a selection, which nobody
    *  picked. */
   revertingRef: RefObject<boolean>;
-  /** The selected option an Enter chose again. React Aria reports that only when both `selectedKey` and `inputValue`
+  /** The selected option an Enter or Tab chose again. React Aria reports that only when both `selectedKey` and `inputValue`
    *  are controlled, and clears this when it does; still set after its handler, the commit is ours to make. */
   repickRef: RefObject<Key | null>;
   onCommitOption?: (key: Key) => void;
@@ -230,15 +230,12 @@ function ComboBoxFrame({
       revertingRef.current = true;
       return;
     }
+    // React Aria commits on Tab as it does on Enter.
     if (e.key !== 'Enter' && e.key !== 'Tab') return;
     const focused = state?.isOpen ? state.selectionManager.focusedKey : null;
-    if (e.key === 'Tab') {
-      if (focused == null) revertingRef.current = true;
-      return;
-    }
-    // React Aria's commit would clear the selection and close the list on a held option.
+    // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
     if (focused != null && isHeldKey(state!.collection, focused)) {
-      e.preventDefault();
+      if (e.key === 'Enter') e.preventDefault();
       e.stopPropagation();
       return;
     }
@@ -247,6 +244,7 @@ function ComboBoxFrame({
       return;
     }
     revertingRef.current = true;
+    if (e.key !== 'Enter') return;
     const text = e.currentTarget.value;
     if (text !== '') onCommitText?.(text);
   };

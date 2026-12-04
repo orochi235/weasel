@@ -51,4 +51,15 @@ describe('Tab in a ComboBox', () => {
     expect(onCommit).toHaveBeenCalledTimes(1);
     expect(onCommit).toHaveBeenCalledWith({ source: 'option', key: 'b' });
   });
+
+  it('commits the already-selected option again, as Enter does', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<><ComboBox label="Color" options={OPTIONS} defaultSelectedKey="g" onCommit={onCommit} /><button type="button">next</button></>);
+    await user.click(screen.getByRole('button', { name: /Show options/ }));
+    await screen.findByRole('option', { name: 'Green' });
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith({ source: 'option', key: 'g' });
+  });
 });

@@ -36,4 +36,23 @@ describe('a ComboBox with a disabled option', () => {
     expect(onSelectionChange).not.toHaveBeenCalled();
     expect(screen.getByRole('listbox')).toBeTruthy();
   });
+
+  it('selects nothing on Tab there, and lets focus move on', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const onSelectionChange = vi.fn();
+    render(
+      <>
+        <ComboBox label="Color" options={OPTIONS} onCommit={onCommit} onSelectionChange={onSelectionChange} />
+        <button type="button">next</button>
+      </>,
+    );
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await screen.findByRole('option', { name: 'Green' });
+    await user.tab();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'next' })).toHaveFocus();
+  });
 });
