@@ -156,8 +156,7 @@ function lengthOf(
   if (scale != null) return n * scale;
   const ems = emsPer(unit);
   if (ems != null) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
-  const vp = viewportUnitPx(unit, mediaOf(el.ownerDocument));
-  if (vp != null) return n * vp;
+  if (isViewportUnit(unit)) return n * viewportUnitPx(unit, mediaOf(el.ownerDocument))!;
   if (unit !== '%') {
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;
