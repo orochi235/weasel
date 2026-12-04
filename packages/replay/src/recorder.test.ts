@@ -348,4 +348,11 @@ describe('createInputRecorder', () => {
     expect(lines).toMatchObject({ deltaY: 3, deltaMode: 1 });
     expect('deltaMode' in pixels).toBe(false);
   });
+  it('starts the clock once the baseline is taken, so a slow snapshot shifts no event', () => {
+    let t = 1000;
+    const rec = createInputRecorder({ canvas: () => canvas, clock: () => t });
+    rec.start({ snapshotScene: () => { t += 300; return { version: 2, scene: {}, view: null }; } });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(rec.stop().events[0].t).toBe(0);
+  });
 });

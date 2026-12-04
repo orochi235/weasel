@@ -320,7 +320,6 @@ export function createInputRecorder<TView = unknown>(opts: {
     },
     start(startOpts) {
       if (unlisten) return;
-      startTime = clock();
       events = [];
       profile = startOpts?.profile ?? 'gesture-only';
       moves.reset(profile, startOpts?.throttleMs ?? 16);
@@ -328,6 +327,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       viewport = viewportNow();
       scene = startOpts?.snapshotScene?.() ?? null;
       const surface = opts.surface?.() ?? document;
+      startTime = clock();
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
