@@ -67,14 +67,16 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
   for (let el: Element | null = target; el && el !== root; el = el.parentElement) chain.push(el);
   const winners = chain.map(() => new Map<string, Winner>());
   let order = 0;
-  // A media or supports rule the page does not meet adds nothing; one this environment cannot test counts.
+  // A media or supports rule, or a sheet imported for a media query, the page does not meet adds nothing; one this
+  // environment cannot test counts.
   const view = target.ownerDocument.defaultView;
+  const mediaMet = (media: MediaList): boolean => !media.mediaText || (view?.matchMedia?.(media.mediaText).matches ?? true);
   const applies = (rule: CSSRule): boolean => {
-    if (rule instanceof CSSMediaRule) return view?.matchMedia?.(rule.media.mediaText).matches ?? true;
+    if (rule instanceof CSSMediaRule) return mediaMet(rule.media);
     if (typeof CSSSupportsRule !== 'undefined' && rule instanceof CSSSupportsRule) return view?.CSS?.supports?.(rule.conditionText) ?? true;
     return true;
   };
-  const visit = (rules: CSSRuleList) => {
+  function visit(rules: CSSRuleList): void {
     for (const rule of Array.from(rules)) {
       if (rule instanceof CSSStyleRule) {
         const declarations = declarationsOf(rule.style.cssText);
@@ -90,18 +92,21 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
       }
       const nested = (rule as Partial<CSSGroupingRule>).cssRules;
       if (nested && applies(rule)) visit(nested);
+      // An imported sheet's rules hang off its own sheet, not the rule's cssRules.
+      if (typeof CSSImportRule !== 'undefined' && rule instanceof CSSImportRule && rule.styleSheet && mediaMet(rule.media)) visitSheet(rule.styleSheet);
     }
-  };
-  for (const sheet of sheets) {
+  }
+  function visitSheet(sheet: CSSStyleSheet): void {
     let rules: CSSRuleList;
     try {
       rules = sheet.cssRules;
     } catch {
       // A cross-origin sheet refuses to be read.
-      continue;
+      return;
     }
     visit(rules);
   }
+  for (const sheet of sheets) visitSheet(sheet);
   // The style attribute outranks every selector; only an important stylesheet declaration beats one not important itself.
   chain.forEach((el, i) => {
     for (const { prop, value, important } of declarationsOf(el.getAttribute('style') ?? '')) {

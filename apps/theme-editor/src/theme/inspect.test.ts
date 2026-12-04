@@ -77,6 +77,18 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['slider-thumb-size', 'slider-track-h']);
   });
 
+  it("reads an imported sheet's rules", () => {
+    document.head.innerHTML = `<style>
+      @import url("parts.css");
+      .btn { background-color: var(--wzl-accent); }
+    </style>`;
+    // The test DOM loads no imported file, so the imported sheet is filled in by hand.
+    const imported = (document.styleSheets[0]!.cssRules[0] as CSSImportRule).styleSheet!;
+    imported.insertRule('.btn { color: var(--wzl-fg); }');
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent']);
+  });
+
   it('lets a later declaration of equal specificity, or an important one, win', () => {
     document.head.innerHTML = `<style>
       .btn { color: var(--wzl-fg) !important; border-color: var(--wzl-border); }
