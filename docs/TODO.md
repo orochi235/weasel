@@ -278,6 +278,8 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   so items a stagger finds due together all start then. Carrying each item's overshoot needs a start offset through
   `starting`, `register`, and each voice's clock. Scour animator_2 D8, filed 2026-12-03.
 - **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25; narrowed 2026-12-03).
+  **Red on `main` since 0e874465d6** (2026-12-04): "begins on another animation's repeat as it plays" fails in CI and
+  every gate, which lands over it.
   `packages/svg/src/smilChromium.browser.test.ts` compares the import with Chromium's playback; loops on their
   own period, `additive`/`accumulate="sum"`, syncbase and `repeat(n)` begins match it. Left, each warned:
   `animateMotion` (blits: "Keys on a vector channel travel a curve"); an additive animation over another
