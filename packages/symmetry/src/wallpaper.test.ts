@@ -95,6 +95,12 @@ describe('wallpaper', () => {
     expect(symmetryTransforms(square({ spacing: 0 }), C)).toEqual([]);
   });
 
+  it('draws a small lattice as it draws the same lattice scaled up', () => {
+    const k = 1e-7;
+    const small = square({ spacing: 100 * k, rowSpacing: 100 * k, extent: { x: -150 * k, y: -150 * k, width: 300 * k, height: 300 * k } });
+    expect(latticePoints(small).map((p) => [p.i, p.j])).toEqual(latticePoints(square()).map((p) => [p.i, p.j]));
+  });
+
   it(`stops at ${MAX_WALLPAPER_COPIES} copies, keeping the ones nearest the center`, () => {
     const ms = symmetryTransforms(square({ cell: 'radial', count: 4, spacing: 2, rowSpacing: 2 }), C);
     expect(ms.length).toBeLessThanOrEqual(MAX_WALLPAPER_COPIES);

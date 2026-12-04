@@ -52,7 +52,9 @@ export function latticePoints(spec: SymmetrySpec, limit = MAX_WALLPAPER_COPIES +
   const y = Math.min(e.y, e.y + e.height);
   const width = Math.abs(e.width);
   const height = Math.abs(e.height);
-  if (!(Math.abs(cross) * Math.abs(spec.spacing) * Math.abs(spec.rowSpacing) > 1e-9) || !(width >= 0) || !(height >= 0)) return [];
+  // Collapsed when its axes are parallel or a spacing is zero, measured apart so a lattice's scale does not decide it.
+  const collapsed = !(Math.abs(cross) > 1e-9) || !(Math.abs(spec.spacing) > 0) || !(Math.abs(spec.rowSpacing) > 0);
+  if (collapsed || !(width >= 0) || !(height >= 0)) return [];
   // The extent's corners in lattice coordinates bound the indices worth trying.
   const corners = [[x, y], [x + width, y], [x, y + height], [x + width, y + height]]
     .map(([px, py]) => [(px * vy - py * vx) / cross / spec.spacing, (ux * py - uy * px) / cross / spec.rowSpacing]);
