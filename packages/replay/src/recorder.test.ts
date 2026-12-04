@@ -339,4 +339,73 @@ describe('createInputRecorder', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
     expect(rec.stop().events.map((e) => e.key)).toEqual(['a']);
   });
+  it("records a wheel's deltaMode when it counts lines or pages", () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start();
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 3, deltaMode: 1 }));
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 40 }));
+    const [lines, pixels] = rec.stop().events;
+    expect(lines).toMatchObject({ deltaY: 3, deltaMode: 1 });
+    expect('deltaMode' in pixels).toBe(false);
+  });
+  it('starts the clock once the baseline is taken, so a slow snapshot shifts no event', () => {
+    let t = 1000;
+    const rec = createInputRecorder({ canvas: () => canvas, clock: () => t });
+    rec.start({ snapshotScene: () => { t += 300; return { version: 2, scene: {}, view: null }; } });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(rec.stop().events[0].t).toBe(0);
+  });
+  it("returns an empty recording from an idle stop, with none of the last one's baseline", () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ profile: 'full', snapshotScene: () => ({ version: 2, scene: { nodes: [1] }, view: null }) });
+    expect(rec.stop().scene).not.toBeNull();
+    const idle = rec.stop();
+    expect(idle).toMatchObject({ scene: null, events: [] });
+    expect('profile' in idle).toBe(false);
+  });
+  it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
+    const button = document.createElement('button');
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    const item = document.createElement('div');
+    menu.appendChild(item);
+    document.body.append(button, menu);
+    const rec = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+    rec.start();
+    for (const key of ['Enter', ' ', 'v']) {
+      button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }));
+      button.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key }));
+    }
+    item.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }));
+    expect(rec.stop().events.map((e) => `${e.type}:${e.key}`)).toEqual(['keydown:v', 'keyup:v']);
+  });
+  it('records a button pressed or released mid-drag on the move that reports it, inside the throttle', () => {
+    let t = 0;
+    const rec = createInputRecorder({ canvas: () => canvas, clock: () => t });
+    rec.start();
+    const move = (button: number, buttons: number): void => {
+      t += 1;
+      canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, button, buttons }));
+    };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, buttons: 1 }));
+    move(-1, 1);
+    move(2, 3);
+    move(-1, 3);
+    move(2, 1);
+    const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
+    expect(moves.map((e) => [e.button, e.buttons])).toEqual([[undefined, undefined], [2, 3], [2, 1]]);
+  });
+  it("records a pen's pressure, tilt and twist on its presses and moves, and no mouse's", () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ throttleMs: 0 });
+    const pen = { bubbles: true, pointerType: 'pen', pointerId: 2, pressure: 0.75, tiltX: 30, tiltY: -10, twist: 45 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...pen, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { ...pen, buttons: 1, pressure: 0.25 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { ...pen, pressure: 0 }));
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', pressure: 0.5 }));
+    const [down, move, , mouse] = rec.stop().events;
+    expect(down).toMatchObject({ pressure: 0.75, tiltX: 30, tiltY: -10, twist: 45 });
+    expect(move).toMatchObject({ pressure: 0.25, tiltX: 30, tiltY: -10, twist: 45 });
+    expect('pressure' in mouse).toBe(false);
+  });
 });

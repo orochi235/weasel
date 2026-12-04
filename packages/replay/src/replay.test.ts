@@ -210,4 +210,51 @@ describe('replayRecording', () => {
     // document fires via bubbling.
     expect(seen[0]).toBe('canvas');
   });
+  it("replays a wheel in the deltaMode it was recorded in", async () => {
+    const modes: number[] = [];
+    canvas.addEventListener('wheel', (e) => modes.push((e as WheelEvent).deltaMode));
+    await replayRecording(baseRecording([
+      { type: 'wheel', t: 0, deltaY: 3, deltaMode: 1, target: 'canvas' },
+      { type: 'wheel', t: 0, deltaY: 40, target: 'canvas' },
+    ]), { canvas, mode: 'flush' });
+    expect(modes).toEqual([1, 0]);
+  });
+  it("replays a move's own button state over its press's", async () => {
+    const moves: Array<[number, number]> = [];
+    canvas.addEventListener('pointermove', (e) => moves.push([(e as PointerEvent).button, (e as PointerEvent).buttons]));
+    await replayRecording(baseRecording([
+      { type: 'pointerdown', t: 0, clientX: 0, clientY: 0, button: 0, buttons: 1, pointerId: 1, target: 'canvas' },
+      { type: 'pointermove', t: 1, clientX: 2, clientY: 2, button: 2, buttons: 3, target: 'canvas' },
+      { type: 'pointermove', t: 2, clientX: 4, clientY: 4, target: 'canvas' },
+    ]), { canvas, mode: 'flush' });
+    expect(moves).toEqual([[2, 3], [0, 1]]);
+  });
+  it("replays a pen's pressure, tilt and twist", async () => {
+    const seen: Array<[number, number, number, number]> = [];
+    const note = (e: Event): void => {
+      const pe = e as PointerEvent;
+      seen.push([pe.pressure, pe.tiltX, pe.tiltY, pe.twist]);
+    };
+    canvas.addEventListener('pointerdown', note);
+    canvas.addEventListener('pointermove', note);
+    await replayRecording(baseRecording([
+      { type: 'pointerdown', t: 0, clientX: 0, clientY: 0, buttons: 1, pointerType: 'pen', pointerId: 2, pressure: 0.75, tiltX: 30, tiltY: -10, twist: 45, target: 'canvas' },
+      { type: 'pointermove', t: 1, clientX: 2, clientY: 2, pressure: 0.25, tiltX: 20, tiltY: 5, twist: 90, target: 'canvas' },
+    ]), { canvas, mode: 'flush' });
+    expect(seen).toEqual([[0.75, 30, -10, 45], [0.25, 20, 5, 90]]);
+  });
+  it('cancels the presses and releases the keys it still holds when stopped', async () => {
+    const seen: string[] = [];
+    for (const type of ['pointerdown', 'pointercancel', 'keydown', 'keyup']) {
+      canvas.addEventListener(type, (e) => seen.push(`${type}:${(e as PointerEvent).pointerId ?? (e as KeyboardEvent).key}`));
+    }
+    const controller = new AbortController();
+    await replayRecording(baseRecording([
+      { type: 'pointerdown', t: 0, clientX: 0, clientY: 0, buttons: 1, pointerId: 3, target: 'canvas' },
+      { type: 'keydown', t: 0, key: 'Shift', code: 'ShiftLeft', target: 'canvas' },
+      { type: 'pointermove', t: 0, clientX: 2, clientY: 2, target: 'canvas' },
+      { type: 'pointerup', t: 0, clientX: 2, clientY: 2, pointerId: 3, target: 'canvas' },
+    ]), { canvas, mode: 'flush', signal: controller.signal, onEvent: (e) => { if (e.type === 'pointermove') controller.abort(); } });
+    expect(seen).toEqual(['pointerdown:3', 'keydown:Shift', 'pointercancel:3', 'keyup:Shift']);
+  });
 });

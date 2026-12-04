@@ -3,7 +3,7 @@
  *  before any app handler can stopPropagation. Listeners are only attached between `start()`
  *  and `stop()`. It records input events, not scene edits.
  */
-import { isEditableTarget } from '@weasel-js/gestures';
+import { focusedControlOwnsKey, isEditableTarget } from '@weasel-js/gestures';
 
 /** Self-contained baseline captured at `start()` time so replay can restore
  *  the scene and the camera before firing the first recorded event. `TView` is
@@ -50,6 +50,8 @@ export interface RecordedEvent {
   repeat?: boolean;
   deltaX?: number;
   deltaY?: number;
+  /** A wheel's `WheelEvent.deltaMode` (1 lines, 2 pages); omitted for pixels. */
+  deltaMode?: number;
   /** Modifier bitmask: `MOD_ALT | MOD_CTRL | MOD_META | MOD_SHIFT`. Omitted when no
    *  modifiers were held. */
   m?: number;
@@ -64,6 +66,11 @@ export interface RecordedEvent {
   shiftKey?: boolean;
   pointerType?: string;
   pointerId?: number;
+  /** A pen's `pressure`, `tiltX`, `tiltY` and `twist`, on its presses and moves; omitted for other pointers. */
+  pressure?: number;
+  tiltX?: number;
+  tiltY?: number;
+  twist?: number;
   /** EventTargets aren't serializable, so the target is classified: the canvas element, the
    *  document, or "other" (replay falls back to the canvas). */
   target: 'canvas' | 'document' | 'other';
@@ -129,6 +136,13 @@ const KEY_TYPES = ['keydown', 'keyup'] as const;
 
 type Target = RecordedEvent['target'];
 
+/** Whether `e` belongs to what it was typed on rather than to the page, by the rules the gesture
+ *  dispatcher uses to ignore it: a text field, a menu, or a control the key activates. */
+function ownedByFocus(e: KeyboardEvent): boolean {
+  if (isEditableTarget(e.target) || focusedControlOwnsKey(e)) return true;
+  return e.target instanceof Element && e.target.closest('[role="menu"]') !== null;
+}
+
 /** `e`'s modifiers as the `m` bitmask; an empty object when none is held, so the spread
  *  omits the field entirely (no `:0` in the JSON). */
 function modifiersOf(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): { m?: number } {
@@ -138,6 +152,12 @@ function modifiersOf(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; s
     (e.metaKey ? MOD_META : 0) |
     (e.shiftKey ? MOD_SHIFT : 0);
   return m === 0 ? {} : { m };
+}
+
+/** A pen's stylus state, which a pressure-sensitive stroke reads; nothing for other pointers. */
+function penOf(pe: PointerEvent): Pick<RecordedEvent, 'pressure' | 'tiltX' | 'tiltY' | 'twist'> {
+  if (pe.pointerType !== 'pen') return {};
+  return { pressure: pe.pressure, tiltX: pe.tiltX, tiltY: pe.tiltY, twist: pe.twist };
 }
 
 /** A press, release or cancel, with everything a replay needs to rebuild it. */
@@ -152,20 +172,24 @@ function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: number,
     ...modifiersOf(pe),
     pointerType: pe.pointerType,
     pointerId: pe.pointerId,
+    ...penOf(pe),
     target,
   };
 }
 
-/** A move. `button`/`buttons`/`pointerType` don't change from the matching pointerdown, so a
- *  move omits them and replay takes them from the press. `pointerId` names that press unless
+/** A move. `pointerType` doesn't change from the matching pointerdown, and `button`/`buttons`
+ *  only when another button is pressed or released mid-drag, so a move carries them only then
+ *  (`chord`) and replay otherwise takes them from the press. `pointerId` names that press unless
  *  it is `latest`, the latest one held, which replay assumes when it is absent. */
-function moveRecordOf(pe: PointerEvent, t: number, target: Target, latest: number | undefined): RecordedEvent {
+function moveRecordOf(pe: PointerEvent, t: number, target: Target, latest: number | undefined, chord: boolean): RecordedEvent {
   return {
     type: 'pointermove',
     t,
     clientX: pe.clientX,
     clientY: pe.clientY,
+    ...(chord ? { button: pe.button, buttons: pe.buttons } : {}),
     ...modifiersOf(pe),
+    ...penOf(pe),
     ...(latest !== undefined && latest !== pe.pointerId ? { pointerId: pe.pointerId } : {}),
     target,
   };
@@ -179,6 +203,7 @@ function wheelRecordOf(we: WheelEvent, t: number, target: Target): RecordedEvent
     clientY: we.clientY,
     deltaX: we.deltaX,
     deltaY: we.deltaY,
+    ...(we.deltaMode ? { deltaMode: we.deltaMode } : {}),
     ...modifiersOf(we),
     target,
   };
@@ -198,8 +223,9 @@ function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: number, ta
 
 /** Which pointer moves a recording keeps, by profile, held presses and the throttle. */
 class MoveSampler {
-  /** Pointer IDs with an active pointerdown that hasn't seen its matching up/cancel yet. */
-  readonly held = new Set<number>();
+  /** Pointers with an active pointerdown that hasn't seen its matching up/cancel yet, each with
+   *  the `buttons` of its press and of its latest kept move. */
+  readonly held = new Map<number, { press: number; last: number }>();
   /** `t` of each pointer's most recently kept move. A pointer with none, as after its press,
    *  has its next move let through unconditionally. */
   private readonly lastMoveT = new Map<number, number>();
@@ -222,11 +248,26 @@ class MoveSampler {
     return true;
   }
 
+  /** Whether a held pointer's move at `t` pressed or released a button, which is kept in every
+   *  profile and past the throttle, like a press; it restarts that pointer's throttle. */
+  changesButtons(pointerId: number, t: number, buttons: number): boolean {
+    const hold = this.held.get(pointerId);
+    if (!hold || hold.last === buttons) return false;
+    hold.last = buttons;
+    this.lastMoveT.set(pointerId, t);
+    return true;
+  }
+
+  /** Whether a held pointer's `buttons` differ from its press's. */
+  differsFromPress(pointerId: number, buttons: number): boolean {
+    return (this.held.get(pointerId)?.press ?? 0) !== buttons;
+  }
+
   /** Track a press or release. The first move of every new gesture is let through, since
    *  threshold-crossing info is the most replay-relevant move. */
-  track(type: RecordedEvent['type'], pointerId: number): void {
+  track(type: RecordedEvent['type'], pointerId: number, buttons: number): void {
     if (type === 'pointerdown') {
-      this.held.add(pointerId);
+      this.held.set(pointerId, { press: buttons, last: buttons });
       this.lastMoveT.delete(pointerId);
     }
     if (type === 'pointerup' || type === 'pointercancel') this.held.delete(pointerId);
@@ -234,7 +275,7 @@ class MoveSampler {
 
   /** The latest pointer still held. */
   latest(): number | undefined {
-    return [...this.held].at(-1);
+    return [...this.held.keys()].at(-1);
   }
 }
 
@@ -293,10 +334,13 @@ export function createInputRecorder<TView = unknown>(opts: {
     const pe = e as PointerEvent;
     if (type === 'pointermove') {
       const t = now();
-      if (moves.keeps(pe.pointerId, t)) events.push(moveRecordOf(pe, t, classifyTarget(pe.target), moves.latest()));
+      const changed = moves.changesButtons(pe.pointerId, t, pe.buttons);
+      if (!changed && !moves.keeps(pe.pointerId, t)) return;
+      const chord = changed || moves.differsFromPress(pe.pointerId, pe.buttons);
+      events.push(moveRecordOf(pe, t, classifyTarget(pe.target), moves.latest(), chord));
       return;
     }
-    moves.track(type, pe.pointerId);
+    moves.track(type, pe.pointerId, pe.buttons);
     events.push(pressRecordOf(type, pe, now(), classifyTarget(pe.target)));
   };
   const handleWheel = (e: Event): void => {
@@ -304,12 +348,10 @@ export function createInputRecorder<TView = unknown>(opts: {
   };
   const handleKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
     const ke = e as KeyboardEvent;
-    if (opts.skipKey?.(ke) || isEditableTarget(ke.target)) return;
+    if (opts.skipKey?.(ke) || ownedByFocus(ke)) return;
     events.push(keyRecordOf(type, ke, now(), classifyTarget(ke.target)));
   };
 
-  const recording = (recorded: RecordedEvent[]): Recording<TView> =>
-    ({ version: 1, startedAt: startedAt || new Date().toISOString(), profile, viewport, scene, events: recorded });
 
   return {
     isRecording() {
@@ -317,7 +359,6 @@ export function createInputRecorder<TView = unknown>(opts: {
     },
     start(startOpts) {
       if (unlisten) return;
-      startTime = clock();
       events = [];
       profile = startOpts?.profile ?? 'gesture-only';
       moves.reset(profile, startOpts?.throttleMs ?? 16);
@@ -325,6 +366,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       viewport = viewportNow();
       scene = startOpts?.snapshotScene?.() ?? null;
       const surface = opts.surface?.() ?? document;
+      startTime = clock();
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
@@ -332,11 +374,14 @@ export function createInputRecorder<TView = unknown>(opts: {
       ]);
     },
     stop() {
-      if (!unlisten) return recording([]);
+      if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
       unlisten();
       unlisten = null;
       moves.held.clear();
-      return recording(events.slice());
+      const out: Recording<TView> = { version: 1, startedAt, profile, viewport, scene, events };
+      scene = null;
+      events = [];
+      return out;
     },
   };
 }

@@ -182,4 +182,26 @@ describe('recording session options', () => {
     await session.toggle();
     expect(saved[0]).toMatch(/^recording-.+\.json(\.gz)?$/);
   });
+  it('plays nothing when a recording started while the file picker was open', async () => {
+    const recorded = setup();
+    await recorded.session.toggle();
+    recorded.press();
+    await recorded.session.toggle();
+
+    let choose!: (blob: Blob) => void;
+    const t = setup({ pick: () => new Promise<Blob>((resolve) => { choose = resolve; }) });
+    const restore = vi.mocked(t.host.restore);
+    const playing = t.session.play('flush');
+    await t.session.toggle();
+    choose(recorded.saved[0].blob);
+    await playing;
+    expect(restore).not.toHaveBeenCalled();
+    expect(t.session.recording).toBe(true);
+  });
+  it('reports a baseline it cannot take, and is not recording', async () => {
+    const t = setup({ snapshot: () => { throw new Error('unserializable node'); } });
+    await t.session.toggle();
+    expect(t.session.recording).toBe(false);
+    expect(t.host.failed).toHaveBeenCalledWith('unserializable node', 'record');
+  });
 });
