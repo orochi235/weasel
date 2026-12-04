@@ -14,10 +14,18 @@ Worktree `.claude/worktrees/drop-rotated-pose-descriptor`. Mike's requests, 2026
 - "also can `initial` in selection optionally support just strings and coerce them to nodeId's? i want these examples
   to look much cleaner" → "it can support a union of string and nodeId"
 
-All three are committed on the branch (`git log --oneline main..drop-rotated-pose-descriptor`), each with a
+Then: "is there a way we can make grid settings more directly passable into snap? … you should just be able to connect
+them directly" (answer: `createGridPreset` already does; five demos and labkit's example lab moved onto it or onto one
+shared options object), and "can we import pick, move, and transform by name instead of having to qualify them with
+presets?" (they already export by name; 92 demos switched, five kept the namespace where a name is a local binding).
+
+All of these are committed on the branch (`git log --oneline main..drop-rotated-pose-descriptor`), each with a
 changeset. Nothing was typechecked or tested locally (load rules). `npm run test:fleet -- HEAD` was started from the
-worktree at ~13:00, logging to the job scratch file `fleet-drop-rotated.log`; if that log is gone, run it again. Next:
-read its verdict, fix each failure, then put the branch in the next batch. Expect typecheck fallout from the
+worktree at ~13:00 on `3a913abd41` (before the grid and named-import commits), logging to the job scratch file
+`fleet-drop-rotated.log`. Mid-run it had two failures: `smilChromium.browser.test.ts` (red on `main` already,
+`da71016057`) and labkit's `Trial.job.test.tsx` (not obviously this branch's; rerun it alone). Next: read that run's
+verdict, run `npm run test:fleet -- HEAD --since 3a913abd41` for the later commits, fix each failure, then put the
+branch in the next batch. Expect typecheck fallout from the
 `selection` union (`SelectionApi | SelectionOptions`) and from `initial` widening, if anything.
 
 Calls made without a ruling:
