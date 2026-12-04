@@ -281,6 +281,14 @@ export function deriveStyle(parent: StyleContext, el: Element): StyleContext {
   return next ?? parent;
 }
 
+/** Whether a paint value is `currentColor`, alone or as a paint server's fallback: one each element resolves against its own `color`. */
+export function namesCurrentColor(raw: string | null | undefined): boolean {
+  if (raw == null) return false;
+  const s = raw.trim();
+  const url = parseUrlRef(s);
+  return (url ? url.rest : s).toLowerCase() === 'currentcolor';
+}
+
 /**
  * Resolve a paint value that may be the `currentColor` keyword against the
  * cascade's `color`. Non-currentColor values pass through; null passes through.
@@ -291,7 +299,7 @@ export function resolveCurrentColor(raw: string | null, style: StyleContext): st
   const s = raw.trim();
   const url = parseUrlRef(s);
   const keyword = url ? url.rest : s;
-  if (keyword.toLowerCase() !== 'currentcolor') return raw;
+  if (!namesCurrentColor(raw)) return raw;
   const color = readProperty('color', style['color']);
   const resolved = color == null || color.toLowerCase() === 'currentcolor' ? '#000000' : color;
   return url ? `${s.slice(0, s.length - keyword.length)}${resolved}` : resolved;

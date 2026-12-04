@@ -248,7 +248,7 @@ function parseElement(
   }
   if (tag === 'use') {
     // A paint the `<use>` sets belongs to no group, as a nested `<svg>`'s does.
-    const inner = viewportPaintFrom(el, from);
+    const inner = viewportPaintFrom(el, from, deriveStyle(style, el));
     const drawn = nested(onWarn, () => parseUse(el, ctm, style, (t, m, s) => readChild(t, m, s, inner, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn));
     if (!drawn) return null;
     const opacity = ownValue(el, 'opacity');
@@ -279,7 +279,7 @@ function parseElement(
       onWarn('nested <svg> viewBox is not modeled; its children are not rescaled');
     }
     const own = multiply(ctm, parseTransform(el.getAttribute('transform'), onWarn));
-    const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from), gradients, clips, onWarn, uriToPrefix, keepHidden);
+    const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradients, clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
     return opacity == null ? children : { kind: 'group', children, opacity };
   }
@@ -295,7 +295,7 @@ function parseLeaf(
     if (textNode && !Array.isArray(textNode) && textNode.kind === 'text') {
       const meta = collectElementMeta(el, uriToPrefix);
       if (meta) textNode.meta = meta;
-      Object.assign(textNode, inheritsFrom(el, from));
+      Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el)));
     }
     return textNode;
   }
@@ -365,7 +365,7 @@ function parseLeaf(
   if (stroke) node.stroke = stroke;
   if (opacity != null) node.opacity = opacity;
   if (rotation != null) node.rotation = rotation;
-  Object.assign(node, inheritsFrom(el, from));
+  Object.assign(node, inheritsFrom(el, from, leafStyle));
   // Lines are stroke-only by SVG convention; force fill=none if neither the
   // line nor an ancestor group specifies a fill.
   if (tag === 'line' && (leafStyle['fill'] ?? null) == null) {

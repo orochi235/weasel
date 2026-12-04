@@ -34,6 +34,16 @@ describe('importing a group’s paint', () => {
       .toMatch(/<rect[^>]*fill-opacity="0.5"|<path[^>]*fill-opacity="0.5"/);
   });
 
+  it('resolves a group’s currentColor at a child that sets its own color', () => {
+    const [, leaf, inner, grand] = drafts(
+      `<g fill="currentColor" stroke="currentColor" color="red"><rect width="10" height="10" color="blue"/>`
+      + `<g color="lime">${RECT}</g></g>`,
+    );
+    expect(leaf.data).toMatchObject({ fill: { paint: { color: '#0000ff' } }, stroke: { paint: { color: '#0000ff' } } });
+    expect(inner.data.fill).toMatchObject({ paint: { color: '#00ff00' } });
+    expect(grand.data).toMatchObject({ fill: INHERIT });
+  });
+
   it('keeps a child’s own fill', () => {
     const [, leaf] = drafts(`<g fill="#ff0000"><rect width="10" height="10" fill="#0000ff"/></g>`);
     expect(leaf.data).toMatchObject({ fill: { paint: { color: '#0000ff' } } });
