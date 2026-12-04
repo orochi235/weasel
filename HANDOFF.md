@@ -20,10 +20,10 @@ runs. Phases 1 and 2 merged to `main` through `batch/2026-12-03-draw-migrate` (`
 preflight, then `npm run test:batch`, fast-forward `main`, delete the seven worktrees and branches, and retire phase 3
 from `DRAW-MIGRATE.md`. Failures, with what I found:
 
-- **Tug and Sand lab demos** (`apps/site/demos/__tests__/TugLabDemo.test.tsx`, `SandLabDemo.test.tsx`, 8 tests): the
-  labs' path edits change nothing (lengths 2 vs 3, `241 < 241`). Caused by 3a moving `usePathEditMode` onto the mode
-  machine. The 3a agent was sent these to fix on `draw-migrate-3a`; check that branch for a new commit and merge it,
-  or fix it yourself if none.
+- **Tug and Sand lab demos:** fixed on `draw-migrate-3a` (`bfaa5aa918`, merged into the batch): `useModeMachine`
+  flipped modes under StrictMode's double mount. Mode machines now open detached and `attach()`/`detach()` their
+  journal. Behavior change for Mike: unmounting `useModeMachine` keeps the machine in its mode rather than returning
+  to normal (one assertion in draw's `useModality.unmount.test.tsx` was removed for it).
 - **`kitBindingPhases.test.tsx`** (editing): `color.reset.key` and three more of 3e's color action keys have no phase.
 - **`releaseIcons.test.ts`** (site): the new `@weasel-js/replay` package has no release-chip badge and isn't listed as
   awaiting a sketch.
