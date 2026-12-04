@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
+import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 // The overlay portals into the nearest themed ancestor, found from an anchor
@@ -60,6 +61,27 @@ test('a dialog overlay starts its entry transparent, so it fades in', () => {
   try {
     renderWithIcons(<Dialog open isEntering title="Compose">Body</Dialog>, { container: root });
     const overlay = document.querySelector<HTMLElement>('[data-weasel-overlay][data-entering]')!;
+    expect(getComputedStyle(overlay).opacity).toBe('0');
+  } finally {
+    cleanup();
+    root.remove();
+  }
+});
+
+test.each([
+  ['entry', 'isEntering'],
+  ['exit', 'isExiting'],
+] as const)('a contained dialog overlay is transparent through its %s, so it fades', (_, prop) => {
+  const root = themedRoot();
+  try {
+    renderWithIcons(
+      <OverlayPortalProvider container={root} contained>
+        <Dialog open {...{ [prop]: true }} title="Compose">Body</Dialog>
+      </OverlayPortalProvider>,
+      { container: root },
+    );
+    const overlay = root.querySelector<HTMLElement>('[data-weasel-overlay][data-contained]');
+    if (!overlay) throw new Error('no contained overlay');
     expect(getComputedStyle(overlay).opacity).toBe('0');
   } finally {
     cleanup();
