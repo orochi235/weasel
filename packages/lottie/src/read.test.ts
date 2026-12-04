@@ -125,6 +125,23 @@ describe('readLottie', () => {
     expect(paint.color).not.toBe('#ff3333');
   });
 
+  it('shows a fade\'s last value after a seek past its last key', () => {
+    const o = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 10, s: [100] }] };
+    const played = playLottie(anim([shapeLayer({ ks: { a: still([0, 0]), p: still([0, 0]), s: still([100, 100]), r: still(0), o } })]));
+    try {
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      const opacity = () => (nodeAsShown(played.scene.overrides, played.scene.get(id)!).data as { fill: { paint: { opacity?: number } } }).fill.paint.opacity ?? 1;
+      played.at(200);
+      expect(opacity()).toBeCloseTo(0.6, 3);
+      played.at(500);
+      expect(opacity()).toBeCloseTo(1, 3);
+      played.at(800);
+      expect(opacity()).toBeCloseTo(1, 3);
+    } finally {
+      played.dispose();
+    }
+  });
+
   it('warns once each for an expression, an unsupported layer, a mask and a modifier, and still reads the rest', () => {
     const warned: string[] = [];
     const read = readLottie(anim([

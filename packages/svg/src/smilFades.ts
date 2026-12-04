@@ -67,7 +67,8 @@ export function createFadeTargets(
   const committed = new Map(statics);
   const shown = new Map<string, number>();
   const targets = new Map<string, Target<number>>();
-  const factor = (key: string): number => shown.get(key) ?? committed.get(key) ?? 1;
+  const shownFactor = (key: string): number => shown.get(key) ?? committed.get(key) ?? 1;
+  const committedFactor = (key: string): number => committed.get(key) ?? 1;
 
   /** The keys that fade `leaf`, each with whether it reaches fill, stroke, or both. */
   const keysOf = (leaf: FadedLeaf): [string, 'both' | 'fill' | 'stroke'][] => [
@@ -90,7 +91,8 @@ export function createFadeTargets(
   };
   const lenses = new Map(leaves.map((l) => [l, lensOf(l)]));
 
-  const strengthOf = (leaf: FadedLeaf): [number, number] => {
+  /** `leaf`'s fill and stroke strength with each factor read by `factor`: committed data never takes a shown one. */
+  const strengthOf = (leaf: FadedLeaf, factor: (key: string) => number): [number, number] => {
     let fill = leaf.fade.rest;
     let stroke = leaf.fade.rest;
     for (const [key, reach] of keysOf(leaf)) {
@@ -112,7 +114,7 @@ export function createFadeTargets(
         committed.set(key, value);
         for (const leaf of reached) {
           const n = scene.get(leaf.node as NodeId);
-          if (n) scene.untracked(() => scene.update(leaf.node as NodeId, { data: lenses.get(leaf)!.with(n.data, strengthOf(leaf)) }));
+          if (n) scene.untracked(() => scene.update(leaf.node as NodeId, { data: lenses.get(leaf)!.with(n.data, strengthOf(leaf, committedFactor)) }));
         }
       },
       show(value) {
@@ -120,7 +122,7 @@ export function createFadeTargets(
         else shown.delete(key);
         for (const leaf of reached) {
           const live = keysOf(leaf).some(([k]) => shown.has(k));
-          if (live) showDataField(scene, leaf.node, lenses.get(leaf)!, strengthOf(leaf));
+          if (live) showDataField(scene, leaf.node, lenses.get(leaf)!, strengthOf(leaf, shownFactor));
           else restDataField(scene, leaf.node, 'svg:fade');
         }
       },
