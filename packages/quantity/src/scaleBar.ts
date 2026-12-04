@@ -3,6 +3,7 @@ import { magnificationOf, type UnitScope } from './scope';
 import { entryScale, resolveUnit, type Unit, type UnitValue } from './units';
 import { decimal } from './kinds/plain';
 import { present } from './present';
+import { decimalPlaces } from './places';
 
 /** Options for {@link scaleBar}. */
 export interface ScaleBarOptions {
@@ -20,8 +21,9 @@ export interface ScaleBarOptions {
   locale?: string;
 }
 
-/** Up to three places, no grouping: `0.125in`, `50000px`. */
-const LENGTH = decimal({ maxPlaces: 3, grouping: false });
+/** Up to three places, no grouping: `0.125in`, `50000px`; a length the caller gives, as many as it is written with: `0.0625in`. */
+const labelDisplay = (count: number, given: boolean) =>
+  decimal({ maxPlaces: given ? Math.max(3, decimalPlaces(Number(count.toPrecision(12)))) : 3, grouping: false });
 
 /** A scale bar's length and label. */
 export interface ScaleBar {
@@ -64,10 +66,12 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
     ? longestFitting(opts.lengths.map((v) => resolveUnit(v, system)), fit)
     : longestNice(units.map((u) => u.factor), fit);
   const fills = [...units].reverse().filter((u) => length / u.factor >= 1 - 1e-9);
-  const whole = fills.find((u) => Math.abs(length / u.factor - Math.round(length / u.factor)) < 1e-9);
+  // Relative, as the length was written to twelve significant digits: 500cm of 72/25.4 pt misses by 1.5e-9.
+  const whole = fills.find((u) => Math.abs(length / u.factor - Math.round(length / u.factor)) < 1e-9 * Math.max(1, length / u.factor));
   const chosen = whole ?? fills[0] ?? units[0];
   const unit = chosen?.unit ?? system.base;
-  const label = `${present(length / (chosen?.factor ?? 1), LENGTH, { locale: opts.locale }).text}${unit}`;
+  const count = length / (chosen?.factor ?? 1);
+  const label = `${present(count, labelDisplay(count, opts.lengths !== undefined), { locale: opts.locale }).text}${unit}`;
   return { length, px: length * pxPerBase, label, unit, magnification };
 }
 
