@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from 'react';
+import { useContext, type ContextType, type ReactNode } from 'react';
 import { SelectStateContext, TextContext } from 'react-aria-components';
 import { InTrigger } from './selectItem';
 
@@ -8,6 +8,15 @@ const RESTING = {
   selectionMode: 'single', selectionBehavior: 'toggle',
 };
 
+type Rows = NonNullable<ContextType<typeof SelectStateContext>>['collection'];
+type RowNode = NonNullable<ReturnType<Rows['getItem']>>;
+
+/** The items among `nodes`, a section's in its place, in the list's order. */
+function itemsIn(collection: Rows, nodes: Iterable<RowNode>): RowNode[] {
+  return [...nodes].flatMap((n) =>
+    n.type === 'section' ? itemsIn(collection, collection.getChildren?.(n.key) ?? []) : n.type === 'item' ? [n] : []);
+}
+
 /**
  * Every row of the select's list drawn as its trigger draws the value, each a box of its own, for a `width='fit'`
  * sizer. Read from React Aria's built collection, so a row a consumer's own component wraps is measured too.
@@ -16,11 +25,9 @@ export function CollectionRows() {
   const state = useContext(SelectStateContext);
   if (!state) return null;
   const rows: ReactNode[] = [];
-  for (const key of state.collection.getKeys()) {
-    const node = state.collection.getItem(key);
-    if (node?.type !== 'item') continue;
+  for (const node of itemsIn(state.collection, state.collection)) {
     const drawn: unknown = node.props?.children;
-    rows.push(<span key={String(key)}>{(typeof drawn === 'function' ? drawn(RESTING) : drawn) as ReactNode}</span>);
+    rows.push(<span key={String(node.key)}>{(typeof drawn === 'function' ? drawn(RESTING) : drawn) as ReactNode}</span>);
   }
   return (
     <InTrigger.Provider value>

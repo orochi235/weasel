@@ -23,9 +23,8 @@ describe("a width='fit' Select's sizer", () => {
         <Group names={['Optima']} />
       </Select>,
     );
-    const [hint, ...rows] = [...sizerOf(container).children].map((c) => c.textContent);
-    expect(hint).toBe('Pick');
-    expect(rows.sort()).toEqual(['Arial', 'Helvetica Neue', 'Optima']);
+    const rows = [...sizerOf(container).children].map((c) => c.textContent);
+    expect(rows).toEqual(['Pick', 'Arial', 'Helvetica Neue', 'Optima']);
     expect(sizerOf(container).querySelector('[role=option], [role=group]')).toBeNull();
   });
 });
