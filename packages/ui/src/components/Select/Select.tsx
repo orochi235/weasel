@@ -287,11 +287,11 @@ function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps
       {options !== undefined
         ? options.map((entry, i) =>
             isGroup(entry) ? (
-              <SelectSection key={`section-${i}`} title={entry.title}>
-                {entry.options.map(renderOption)}
+              <SelectSection key={`section:${i}`} title={entry.title}>
+                {entry.options.map((o) => renderOption(o))}
               </SelectSection>
             ) : (
-              renderOption(entry)
+              renderOption(entry, 'option:')
             ),
           )
         : children}
