@@ -39,7 +39,7 @@ function hitsStrip(g: SpacingGap, b: Bounds, span: [number, number]): boolean {
  * The visible gaps between neighboring boxes along `axis`: for `'x'`, each box
  * and the nearest box to its right that shares some of its vertical range
  * (every one tied for nearest), as long as no third box stands in the strip
- * between them. These are the gaps an
+ * between them, each gap once. These are the gaps an
  * equal-spacing snap can reproduce. A box with a coordinate that is not
  * finite has no gaps.
  */
@@ -67,7 +67,25 @@ export function measureGapSpans(targets: readonly Bounds[], axis: Axis): Measure
       out.push({ gap, span });
     }
   }
-  return out.sort((p, q) => p.gap.min - q.gap.min || p.gap.at - q.gap.at);
+  return distinctGaps(out.sort((p, q) => p.gap.min - q.gap.min || p.gap.at - q.gap.at), (m) => m.gap);
+}
+
+const sameGap = (g: SpacingGap, h: SpacingGap): boolean =>
+  Math.abs(g.min - h.min) <= EPS && Math.abs(g.max - h.max) <= EPS && Math.abs(g.at - h.at) <= EPS;
+
+/** `sorted`, ordered by gap `min`, less each gap a kept one already marks: identical boxes stacked in place give
+ *  one gap, not one per copy. */
+function distinctGaps<T>(sorted: readonly T[], gapOf: (item: T) => SpacingGap): T[] {
+  const kept: T[] = [];
+  for (const item of sorted) {
+    const g = gapOf(item);
+    let dup = false;
+    for (let i = kept.length - 1; i >= 0 && gapOf(kept[i]!).min >= g.min - EPS; i--) {
+      if (sameGap(gapOf(kept[i]!), g)) { dup = true; break; }
+    }
+    if (!dup) kept.push(item);
+  }
+  return kept;
 }
 
 /** A placement on one axis: the move that gives an equal gap of `size`. */
@@ -187,7 +205,7 @@ function ownGaps(b: Bounds, axis: Axis, targets: readonly Bounds[]): SpacingGap[
     const span = overlap(p, q, c)!;
     if (!targets.some((t) => t !== p && t !== q && hitsStrip(gap, t, span))) out.push(gap);
   }
-  return out.sort((g, h) => g.min - h.min || g.at - h.at);
+  return distinctGaps(out.sort((g, h) => g.min - h.min || g.at - h.at), (g) => g);
 }
 
 /** The measured gaps a box at `bounds` can reproduce: all but those it

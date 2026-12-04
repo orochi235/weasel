@@ -178,3 +178,17 @@ describe('neighbors tied within rounding', () => {
     expect(equalGaps(a, 'x', 30, [b, c], []).map((g) => g.at)).toEqual([20, 80]);
   });
 });
+
+describe('identical targets stacked in place', () => {
+  const a = bx(0, 100);
+  const b = bx(130, 50);
+  const copy = { ...b };
+
+  it('measure one gap, not one per copy', () => {
+    expect(measureGaps([a, b, copy], 'x')).toHaveLength(1);
+  });
+
+  it('give the box one own gap, which spaces nothing equally', () => {
+    expect(equalGaps(a, 'x', 30, [b, copy], [])).toEqual([]);
+  });
+});
