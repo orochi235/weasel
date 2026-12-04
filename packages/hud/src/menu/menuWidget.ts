@@ -1,4 +1,4 @@
-import { createMenuController, withLinks, type MenuController, type MenuRect } from '@weasel-js/menu';
+import { createMenuController, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { faceGeneration } from '@weasel-js/font';
 import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
 import { createEmitter, createPart } from '@weasel-js/registry';
@@ -91,6 +91,23 @@ function fieldLeft(layout: MenuPanelLayout, i: number): number | undefined {
 
 let builtIn: ResolvedTheme | null = null;
 
+/** A widget drawing one open menu, which a redraw of that menu hands its new entries. */
+export interface MenuWidget extends Widget {
+  /** Draw `entries` in place of the menu's, keeping its highlight, open submenus, and what is being typed, each on
+   *  the row with the same `key` (`MenuController.setEntries`). */
+  setEntries(entries: readonly MenuEntry[]): void;
+}
+
+/** The row keyed `key` anywhere in `entries`. */
+function entryWithKey(entries: readonly MenuEntry[], key: string): MenuEntry | undefined {
+  for (const e of entries) {
+    if (e.key === key) return e;
+    const found = e.kind === 'submenu' ? entryWithKey(e.entries, key) : undefined;
+    if (found) return found;
+  }
+  return undefined;
+}
+
 /** A key pressed while the menu is open: the text row being typed into takes it first, then the menu. */
 function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>, evt: HudKeyEvent): boolean {
   if (evt.type !== 'keydown') return false;
@@ -106,6 +123,23 @@ function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>,
   return true;
 }
 
+/** Choose row `index` of `level`, pressed at panel-local `x` on `panel`: press it, and when it is a text row, type into
+ *  it with the caret where `x` falls. `measureRun` gives the width of a run of the row's text. */
+function pressRow(
+  c: Pick<MenuController, 'entriesAt' | 'press'>, typing: ReturnType<typeof createTextEditor>, level: number,
+  index: number, x: number, panel: PlacedPanel, m: MenuPanelMetrics, measureRun: (text: string) => number,
+): void {
+  const e = c.entriesAt(level)[index];
+  typing.leave(e);
+  c.press(level, index);
+  typing.start(e);
+  const left = fieldLeft(panel.layout, index);
+  typing.place(e, (draft) => caretAt(
+    draft, panel.rect.width, m, x, measureRun,
+    left === undefined ? undefined : { left, caret: typing.current()?.caret ?? Array.from(draft).length },
+  ));
+}
+
 /** End `typing`'s edit, keeping what was typed, once its row is on no open level, as the DOM menu's field does when
  *  its panel unmounts. */
 function leaveHidden(c: Pick<MenuController, 'stack' | 'entriesAt'>, typing: ReturnType<typeof createTextEditor>): void {
@@ -119,18 +153,19 @@ const metricsIn = createPart((tokens: ResolvedTheme): MenuPanelMetrics =>
 
 /** A widget that draws `open` as one panel per open level, driven by a menu controller it owns. Its panels are
  *  sized by `measureMenuPanel` in the hud's theme, as the DOM menu's stylesheet sizes it. */
-export function createMenuWidget(opts: MenuWidgetOptions): Widget {
+export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const measure = opts.measure ?? textWidth;
   const locale = opts.locale ?? globalThis.navigator?.language;
   const edits = createEmitter();
   const rev = createRevision(() => { opts.onChange(); edits.emit(); });
-  const pickers = withColorPickers(
-    withLinks(opts.open.entries, (href) => window.location.assign(href)), opts.palette ?? DEFAULT_MENU_PALETTE, () => c,
+  const pick = (entries: readonly MenuEntry[]) => withColorPickers(
+    withLinks(entries, (href) => window.location.assign(href)), opts.palette ?? DEFAULT_MENU_PALETTE, () => c,
   );
+  let pickers = pick(opts.open.entries);
   const c = createMenuController({
     entries: pickers.entries, highlightFirst: opts.open.source === 'keyboard', onClose: opts.close,
   });
-  const texts = pickerTexts(pickers, () => c);
+  const texts = pickerTexts({ unheld: (e) => pickers.unheld(e) }, () => c);
   const place = createPlacer({
     anchor: opts.toCanvas(opts.open.client),
     ...(opts.open.under ? { under: underOnCanvas(opts.open.under, opts.toCanvas) } : {}),
@@ -181,22 +216,20 @@ export function createMenuWidget(opts: MenuWidgetOptions): Widget {
     const index = rowAt(entries, m, evt.y - panels[level]!.y);
     if (!choose) c.hover(level, index, { x: evt.x, y: evt.y });
     else if (index !== null) {
-      typing.leave(entries[index]);
-      c.press(level, index);
-      typing.start(entries[index]);
-      const e = entries[index];
-      const { width: w } = panels[level]!, x = evt.x - panels[level]!.x;
-      const left = fieldLeft(placed[level]!.layout, index);
-      typing.place(e, (draft) => caretAt(
-        draft, w, m, x, (s) => measure(s, m.font.size, family ?? ''),
-        left === undefined ? undefined : { left, caret: typing.current()?.caret ?? Array.from(draft).length },
-      ));
+      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, (s) => measure(s, m.font.size, family ?? ''));
     }
   };
 
   const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };
 
   return {
+    setEntries(entries) {
+      if (disposed) return;
+      pickers = pick(entries);
+      // The row being typed into keeps its draft on the redrawn row of the same key; it commits only as the menu closes.
+      typing.follow((e) => entryWithKey(pickers.entries, e.key));
+      c.setEntries(pickers.entries);
+    },
     id: `weasel-menu-${opts.open.seq}`,
     get bounds() { return union(panels); },
     hidden: false,

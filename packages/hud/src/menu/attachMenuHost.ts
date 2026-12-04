@@ -1,8 +1,8 @@
 import type { MenuHost } from '@weasel-js/core';
-import { attachMenuDismiss } from '@weasel-js/menu';
+import { attachMenuDismiss, type MenuEntry } from '@weasel-js/menu';
 import type { Hud } from '../hud';
 import type { Widget } from '../widget';
-import { createMenuWidget, type MenuWidgetOptions } from './menuWidget';
+import { createMenuWidget, type MenuWidget, type MenuWidgetOptions } from './menuWidget';
 
 /** What {@link attachMenuHost} needs beyond the hud and host. `toCanvas` and `canvasSize` default to the hud's
  *  (`Hud.toCanvas`, `Hud.canvasSize`): the canvas `attachHud` bound it to. */
@@ -16,7 +16,10 @@ export type AttachMenuHostOptions =
  *  gives focus back to the widget that held it when the menu opened, and so does the detach this returns. */
 export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHostOptions = {}): () => void {
   const opts = { ...options, toCanvas: options.toCanvas ?? hud.toCanvas, canvasSize: options.canvasSize ?? hud.canvasSize };
-  let widget: Widget | null = null;
+  let widget: MenuWidget | null = null;
+  // The menu the widget draws, so a redraw of it (same `seq`) hands over entries rather than rebuilding.
+  let seq = -1;
+  let entries: readonly MenuEntry[] = [];
   let returnTo: { widget: Widget | null; visible: boolean } = { widget: null, visible: false };
 
   // Cleared before removal: removing the focused widget blurs it, and that
@@ -37,6 +40,10 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
 
   const sync = () => {
     const open = host.current();
+    if (open && widget && open.seq === seq) {
+      if (open.entries !== entries) { entries = open.entries; widget.setEntries(open.entries); }
+      return;
+    }
     if (!widget) returnTo = { widget: hud.focused, visible: hud.focusVisible };
     const held = widget !== null && hud.focused === widget;
     drop();
@@ -46,10 +53,12 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
     }
     const w = createMenuWidget({
       ...opts, open,
-      close: () => { if (host.current() === open) host.close(); },
+      close: () => { if (host.current()?.seq === open.seq) host.close(); },
       onChange: () => hud.requestRedraw(),
     });
     widget = w;
+    seq = open.seq;
+    entries = open.entries;
     hud.add(w);
     // A menu that cannot take focus could never be dismissed, so it does not open.
     if (!hud.focus(w)) { drop(); host.close(); }

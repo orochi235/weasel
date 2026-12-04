@@ -327,3 +327,33 @@ describe('createMenuWidget kill buffer on a Mac', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('createMenuWidget setEntries', () => {
+  const rows = (set: (v: string) => void): MenuEntry[] => [
+    { kind: 'text', key: 'name', label: 'Name', value: 'abc', set },
+    { kind: 'item', key: 'cut', label: 'Cut', run },
+  ];
+  const activeKey = (w: ReturnType<typeof widget>['w']) =>
+    w.accessibleTree!.read().children?.find((n) => n.active)?.key;
+
+  it('keeps the highlight on the redrawn row of the same key', () => {
+    const { w } = widget({ ...open, source: 'keyboard', entries: rows(() => {}) });
+    w.onKey!(keydown('ArrowDown'));
+    expect(activeKey(w)).toBe('cut');
+    w.setEntries(rows(() => {}));
+    expect(activeKey(w)).toBe('cut');
+  });
+
+  it('keeps a draft across a redraw and writes it once, through the redrawn row', () => {
+    const before = vi.fn(), after = vi.fn();
+    const { w } = widget({ ...open, source: 'keyboard', entries: rows(before) });
+    w.onKey!(keydown('Enter'));
+    w.onKey!(keydown('x'));
+    w.setEntries(rows(after));
+    expect(before).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
+    w.onKey!(keydown('Enter'));
+    expect(after).toHaveBeenCalledExactlyOnceWith('abcx');
+    expect(before).not.toHaveBeenCalled();
+  });
+});

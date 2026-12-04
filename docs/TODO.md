@@ -509,11 +509,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
 
-- **(P2) [agent] A HUD menu redraw rebuilds its controller, dropping the highlight, open submenus, and drafts.**
-  `packages/hud/src/menu/attachMenuHost.ts` `sync()` drops and rebuilds the menu widget (its controller and text
-  editor with it) on every host change, a redraw with the same `seq` included. Scour ui.components.Menu D1 fixed the
-  DOM host (`ContextMenuHost.tsx`) with `MenuController.setEntries` (2026-12-03); the HUD wants the same: one widget
-  per `seq`, a redraw handing it the new entries, drafts committed only on close.
 - **(P2) [agent] A Prefs pane remounts the rows after a condition that merges two runs, losing their state.**
   `packages/ui/src/components/Prefs/PrefsPane.tsx` (`paneRuns`) splits a pane's leaves into runs between groups, each
   run its own element. Hiding the group between two runs (leaves a, group g, leaves b and c; hide g) merges them, so b

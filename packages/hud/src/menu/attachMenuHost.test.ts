@@ -329,6 +329,23 @@ describe('attachMenuHost with a hud drawing in another font', () => {
     unhud();
   });
 
+  it('keeps the widget and its focus when the open menu redraws, and still closes it', () => {
+    host.open({ menu: 'row', client: { x: 10, y: 10 } });
+    const w = hud.widgets()[0]!;
+    const { seq } = host.current()!;
+    const release = host.define({ id: 'row', menu: pref.group('', { again: pref.action('cut') }) });
+    expect(host.current()).toMatchObject({ seq });
+    expect(hud.widgets()).toEqual([w]);
+    expect(hud.focused).toBe(w);
+    expect(w.disposed).toBe(false);
+    w.onKey!({
+      type: 'keydown', key: 'Escape', code: 'Escape', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+      repeat: false, native: null,
+    });
+    expect(host.current()).toBeNull();
+    release();
+  });
+
   it("places the menu in the hud's host space when given no toCanvas", () => {
     host.open({ menu: 'row', client: { x: 10, y: 10 } });
     const { x, y } = hud.widgets()[0]!.bounds;
