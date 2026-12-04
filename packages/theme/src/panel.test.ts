@@ -40,4 +40,12 @@ describe('resolveStanceSlots', () => {
     expect(resolveStanceSlots(tokens, base, { stance: 'aside', nested: true }).tint).toBe('#444444');
     expect(resolveStanceSlots({}, base, { stance: 'aside', stanced: { surface: '#555555' } }).tint).toBe('#555555');
   });
+
+  it("gives a stance with no accent of its own the resolved tint, as STANCE_SLOTS documents and the generated CSS does", () => {
+    const withAccent = { ...base, accent: '#00ff00' };
+    expect(resolveStanceSlots({ '--wzl-stance-debug-tint': '#ee0000' }, withAccent, { stance: 'debug' }).accent).toBe('#ee0000');
+    expect(resolveStanceSlots({}, withAccent, { stance: 'debug' }).accent).toBe('#111111');
+    expect(resolveStanceSlots({}, withAccent, { stance: 'debug', stanced: { accent: '#0000ff' } }).accent).toBe('#0000ff');
+    expect(resolveStanceSlots({ '--wzl-stance-debug-accent': '#123456' }, withAccent, { stance: 'debug' }).accent).toBe('#123456');
+  });
 });

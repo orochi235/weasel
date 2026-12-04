@@ -63,8 +63,9 @@ export interface StanceLookup<S extends string> {
  * `base` holds final values, one per slot the surface draws.
  *
  * The tint is the caller's: a surface that names one mixes it into
- * `surface` at `tint-mix`; one that names none takes the `tint` slot, which
- * falls back to `surface` so mixing it changes nothing.
+ * `surface` at `tint-mix`, and its controls take that tint as their accent;
+ * one that names none takes the `tint` slot, which falls back to `surface` so
+ * mixing it changes nothing, and the `accent` slot, which falls back to the tint.
  */
 export function resolveStanceSlots<S extends string>(
   tokens: Readonly<Record<string, string>>,
@@ -76,9 +77,12 @@ export function resolveStanceSlots<S extends string>(
   const read = (slot: S, fallback: string): string =>
     (nested ? tokens[`--wzl-stance-${stance}-nested-${slot}`] : undefined) ?? tokens[`--wzl-stance-${stance}-${slot}`] ?? fallback;
   const slots = Object.keys(base) as S[];
-  for (const slot of slots) if (slot !== 'tint') out[slot] = read(slot, stanced?.[slot] ?? base[slot]);
+  for (const slot of slots) if (slot !== 'tint' && slot !== 'accent') out[slot] = read(slot, stanced?.[slot] ?? base[slot]);
   // A stance's own tint falls back to the stance's surface, never to the surface's base tint.
   const tint = slots.find((slot) => slot === 'tint');
   if (tint) out[tint] = read(tint, (out as Record<string, string>).surface ?? base[tint]);
+  // And its accent to that tint, never to the surface's base accent.
+  const accent = slots.find((slot) => slot === 'accent');
+  if (accent) out[accent] = read(accent, stanced?.[accent] ?? (tint ? out[tint] : base[accent]));
   return out;
 }
