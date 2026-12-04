@@ -6,7 +6,7 @@ import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
 import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from './errors';
 import type { GraphView } from './validate';
-import { createWrapper, releaseWrapper, type NodeWrapper } from './wrapper';
+import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
 
 export interface EditsDeps {
   ctx: BaseAudioContext;
@@ -51,6 +51,13 @@ function viewOf(nodes: ReadonlyMap<string, NodeWrapper>, leaving: ReadonlySet<No
   };
 }
 
+/** Take out of `leaving` every wrapper no edge touches. */
+function takeUntouched(leaving: Set<NodeWrapper>, edges: readonly Edge[]): NodeWrapper[] {
+  const free = [...leaving].filter((w) => !edges.some((e) => touches(e, w)));
+  for (const w of free) leaving.delete(w);
+  return free;
+}
+
 /** The graph's nodes and edges: every structural edit, and the bookkeeping that
  *  lets a removed node finish fading out after its id is free again. */
 export function createEdits(deps: EditsDeps) {
@@ -75,12 +82,11 @@ export function createEdits(deps: EditsDeps) {
   /** Wire what is no longer blocked, release what nothing touches, then wake `settled`. */
   const sweep = (): void => {
     for (const e of edges) if (e.state === 'deferred' && !blocked(edges, e)) wire(e);
-    for (const w of [...leaving]) {
-      if (edges.some((e) => touches(e, w))) continue;
-      leaving.delete(w);
-      releaseWrapper(w, ctx.currentTime);
+    try {
+      runEach(takeUntouched(leaving, edges), (w) => releaseWrapper(w, ctx.currentTime));
+    } finally {
+      deps.onSettle();
     }
-    deps.onSettle();
   };
 
   /** Fade an open edge out; a deferred one was never wired and just goes. */
@@ -169,7 +175,7 @@ export function createEdits(deps: EditsDeps) {
       const all = [...nodes.values(), ...leaving];
       nodes.clear();
       leaving.clear();
-      for (const w of all) releaseWrapper(w, ctx.currentTime);
+      runEach(all, (w) => releaseWrapper(w, ctx.currentTime));
     },
   };
 }

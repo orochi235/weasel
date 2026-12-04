@@ -43,7 +43,7 @@ export interface AudioGraph {
   disconnect(from: string, to: GraphTarget): void; // no-op when not connected
   set(id: string, param: string, value: number, rampMs?: number): void; // throws on unknown id/param
   /** Applies in order; each patch calls the method of the same name.
-   *  A structural error anywhere in the list throws before anything changes.
+   *  A structural error anywhere in the list, or a `set` value or ramp a param refuses, throws before anything changes.
    *  A param write or a source's start that throws is skipped; the rest apply, then the first error is rethrown. */
   apply(patches: readonly GraphPatch[]): void;
   /** Throws the structural error `apply` would throw for `patches`, and changes nothing: an `apply` that throws after a

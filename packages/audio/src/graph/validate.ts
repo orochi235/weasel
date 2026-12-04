@@ -1,4 +1,5 @@
 import { hasOwnKey } from '@weasel-js/registry';
+import { checkParam } from '../param';
 import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from './errors';
 import { reaches } from './edges';
 import type { GraphNodeDef, GraphPatch, GraphTarget } from './types';
@@ -83,6 +84,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
         break;
       case 'set':
         if (!hasOwnKey(live(p.id).params, p.param)) throw noParam(p.id, p.param);
+        checkParam(p.value, p.rampMs);
         break;
     }
   }

@@ -6,7 +6,7 @@ import { graphError } from './errors';
 import { createTransport } from './transport';
 import type { AudioGraph, AudioGraphOptions, GraphNodeDef, GraphPatch } from './types';
 import { validatePatches } from './validate';
-import { startWrapper, tapWrapper } from './wrapper';
+import { runEach, startWrapper, tapWrapper } from './wrapper';
 
 export type { NodeWrapper } from './wrapper';
 
@@ -117,10 +117,7 @@ export function createAudioGraph(
     if (torn) return;
     disposed = true;
     torn = true;
-    transport.dispose();
-    edits.dispose();
-    output.disconnect();
-    onSettle();
+    runEach([transport.dispose, edits.dispose, () => output.disconnect(), onSettle], (step) => step());
   };
   teardowns.set(graph, teardown);
   return graph;

@@ -52,8 +52,11 @@ export function replaceDef(
     f.close(ms, () => {
       open -= 1;
       if (open > 0 || !w.outgoing.has(old)) return;
-      releaseOutgoing(w, old, ctx.currentTime);
-      hooks.onSettle();
+      try {
+        releaseOutgoing(w, old, ctx.currentTime);
+      } finally {
+        hooks.onSettle();
+      }
     });
   }
   if (playing) startWrapper(w, ctx.currentTime);
