@@ -12,6 +12,7 @@ import {
   type Tone,
   type Tones,
 } from '@weasel-js/quantity';
+import { linearScale, logScale, type ContinuousScaleFactory } from '@weasel-js/scale';
 import { BandEditor } from '@weasel-js/ui/components/BandEditor';
 import type { Band, BandEditorProps } from '@weasel-js/ui/components/BandEditor';
 import s from './BandEditor.stories.module.css';
@@ -72,18 +73,43 @@ function useSeeded<V>(arg: V): [V, (next: V) => void] {
   return [state, setState];
 }
 
+type Edited = { min: number; max: number; bands: Band<Slice>[] };
+
+/** `bands` moved from `was`'s range to `now`'s, each seam keeping its place along the track. */
+function refit(bands: Band<Slice>[], was: [number, number], now: [number, number], scale: Props['scale']): Band<Slice>[] {
+  const factory: ContinuousScaleFactory = typeof scale === 'function' ? scale : scale === 'linear' ? linearScale : logScale;
+  const from = factory({ domain: was, range: [0, 1] });
+  const to = factory({ domain: now, range: [0, 1] });
+  return bands.map((band, i) => ({ ...band, from: i === 0 ? now[0] : to.invert(from.position(band.from)) }));
+}
+
+/** The range and bands a story edits, seeded by the `min` and `max` controls; moving one refits the bands to it. */
+function useEdited(initial: Band<Slice>[], min: number, max: number, scale: Props['scale']): [Edited, (next: Edited) => void] {
+  const [seed, setSeed] = useState({ min, max });
+  const [edited, setEdited] = useState<Edited>({ min, max, bands: initial });
+  if (Object.is(seed.min, min) && Object.is(seed.max, max)) return [edited, setEdited];
+  const lo = Object.is(seed.min, min) ? edited.min : min;
+  const hi = Object.is(seed.max, max) ? edited.max : max;
+  const next = { min: lo, max: hi, bands: refit(edited.bands, [edited.min, edited.max], [lo, hi], scale) };
+  setSeed({ min, max });
+  setEdited(next);
+  return [next, setEdited];
+}
+
 type WrapperProps = Omit<Props, 'value' | 'onChange'> & { initial: Band<Slice>[] };
 
-function Wrapper({ initial, selectedIndex, ...rest }: WrapperProps) {
-  const [value, setValue] = useState<Band<Slice>[]>(initial);
+function Wrapper({ initial, selectedIndex, min, max, ...rest }: WrapperProps) {
+  const [edited, setEdited] = useEdited(initial, min, max, rest.scale);
   const [selected, setSelected] = useSeeded(selectedIndex ?? null);
   return (
     <BandEditor<Slice>
       renderBand={(band) => band.data.name}
       bandLabel={(band) => band.data.name}
       {...rest}
-      value={value}
-      onChange={setValue}
+      min={edited.min}
+      max={edited.max}
+      value={edited.bands}
+      onChange={(bands) => setEdited({ ...edited, bands })}
       selectedIndex={selected}
       onSelectionChange={setSelected}
     />
@@ -141,24 +167,18 @@ export const SplitMintsAPayload: Story = {
 };
 
 function RangeWrapper({ initial, selectedIndex, min, max, ...rest }: WrapperProps) {
-  const [value, setValue] = useState<Band<Slice>[]>(initial);
-  const [from, setFrom] = useSeeded(min);
-  const [to, setTo] = useSeeded(max);
+  const [edited, setEdited] = useEdited(initial, min, max, rest.scale);
   const [selected, setSelected] = useSeeded(selectedIndex ?? null);
   return (
     <BandEditor<Slice>
       renderBand={(band) => band.data.name}
       bandLabel={(band) => band.data.name}
       {...rest}
-      value={value}
-      min={from}
-      max={to}
-      onChange={setValue}
-      onRangeChange={(min, max, bands) => {
-        setFrom(min);
-        setTo(max);
-        setValue(bands);
-      }}
+      value={edited.bands}
+      min={edited.min}
+      max={edited.max}
+      onChange={(bands) => setEdited({ ...edited, bands })}
+      onRangeChange={(min, max, bands) => setEdited({ min, max, bands })}
       selectedIndex={selected}
       onSelectionChange={setSelected}
     />
