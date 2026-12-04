@@ -33,7 +33,7 @@ export interface SolveIkOptions {
   /** Two-joint chains only: the middle joint bends toward this point, in
    *  skeleton space. Without it the chain keeps the bend the input pose has. */
   pole?: IkPoint;
-  /** Most CCD sweeps to run. Default 32. */
+  /** Most CCD sweeps to run, finite. Default 32. */
   iterations?: number;
   /** Tip-to-target distance that counts as reached, in skeleton units.
    *  Default 0.01. */
@@ -81,14 +81,18 @@ function checkPoints({ target, tip, pole }: SolveIkOptions): void {
  * pose stores. A two-joint chain is solved analytically first: of the two bends
  * that reach the target it takes the one on `pole`'s side, or the input pose's
  * side, and falls back to the other bend and then to CCD when limits refuse it.
- * A target beyond the chain's reach straightens the chain toward it. Throws on a `target`,
- * `tip` or `pole` that is not finite.
+ * A target beyond the chain's reach straightens the chain toward it. Throws a `RangeError` on a
+ * `target`, `tip` or `pole` that is not finite, and on `iterations` or `tolerance` that is NaN or negative.
  */
 export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOptions): IkResult {
   const { tip, target, limits } = options;
   checkPoints(options);
   const maxIterations = options.iterations ?? 32;
   const tolerance = options.tolerance ?? 0.01;
+  if (!(Number.isFinite(maxIterations) && maxIterations >= 0)) {
+    throw new RangeError(`solveIk: iterations is a finite count of at least 0, not ${maxIterations}`);
+  }
+  if (!(tolerance >= 0)) throw new RangeError(`solveIk: tolerance is a distance of at least 0, not ${tolerance}`);
 
   const byName = new Map<string, Joint>();
   for (const joint of skeleton.joints) byName.set(joint.name, joint);

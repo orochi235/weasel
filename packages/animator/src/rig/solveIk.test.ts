@@ -172,6 +172,14 @@ describe('solveIk', () => {
     );
   });
 
+  it('throws on a tolerance or iteration count that is NaN or negative', () => {
+    const base = { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 12, y: 8 } };
+    expect(() => solveIk(ARM, {}, { ...base, tolerance: NaN })).toThrow(RangeError);
+    expect(() => solveIk(ARM, {}, { ...base, tolerance: -1 })).toThrow(RangeError);
+    expect(() => solveIk(ARM, {}, { ...base, iterations: NaN })).toThrow(RangeError);
+    expect(() => solveIk(ARM, {}, { ...base, iterations: Infinity })).toThrow(RangeError);
+  });
+
   it('throws when a chain joint is not the parent of the next', () => {
     expect(() => solveIk(ARM, {}, { joints: ['shoulder', 'wrist'], tip: TIP, target: { x: 0, y: 0 } }))
       .toThrow(/parent/);
