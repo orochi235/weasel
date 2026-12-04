@@ -79,6 +79,15 @@ describe('clampMinSize', () => {
     expect(r).toBeUndefined();
   });
 
+  it('while the drag holds the aspect: grows both axes together', () => {
+    const wide = ctx();
+    wide.origin.set('a', { x: 0, y: 0, width: 100, height: 50 });
+    const r = clampMinSize<P>({ minWidth: 40, minHeight: 0 }).onMove!(
+      wide, { pose: { x: 0, y: 0, width: 20, height: 10 }, anchor: { x: 'min', y: 'min' }, aspect: true },
+    );
+    expect(r).toEqual({ pose: { x: 0, y: 0, width: 40, height: 20 } });
+  });
+
   it('a box stored flipped: holds its size and keeps the flip', () => {
     const flipped = ctx();
     flipped.origin.set('a', { x: 10, y: 0, width: -10, height: 10 });

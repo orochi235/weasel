@@ -30,10 +30,11 @@ function constrain(
   gctx: GestureContext<Bounds>,
   anchor: ResizeAnchor,
   proposed: Bounds,
+  aspect: boolean,
 ): Bounds {
   let bounds = proposed;
   for (const b of constraints) {
-    const r = b.onMove?.(gctx, { pose: bounds, anchor });
+    const r = b.onMove?.(gctx, { pose: bounds, anchor, aspect });
     if (!r) continue;
     if (r.pose !== undefined) {
       bounds = { x: r.pose.x, y: r.pose.y, width: r.pose.width, height: r.pose.height };
@@ -188,7 +189,7 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
   const moved = computeProposedBounds(box.bounds, box.anchor, at.x - session.startWorld.x, at.y - session.startWorld.y, frame);
   const drawn = outsetBox(moved, box.extents);
   const shaped = mods.constrain ? edgeAspect(drawn, drawnStart, box.anchor) : drawn;
-  const constrained = insetBox(constrain(session.constraints, gctx, box.anchor, shaped), box.extents);
+  const constrained = insetBox(constrain(session.constraints, gctx, box.anchor, shaped, mods.constrain), box.extents);
 
   const { previews, proposed, lone } = posesInBox(session, constrained, { aspect: mods.constrain });
   const key = gctx.draggedIds[0]!;
