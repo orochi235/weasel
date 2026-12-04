@@ -90,7 +90,10 @@ export function AlignOverTrigger({
     const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
     const centered = !tabled && align === 'center';
     const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
-    popover.dataset.align = centered ? 'center' : toRight !== rtlText ? 'end' : 'start';
+    // Read against the popover's own direction, which its rows' `start` and `end` resolve in: it portals out of the
+    // trigger's subtree, so it can differ.
+    const rtlList = getComputedStyle(popover).direction === 'rtl';
+    popover.dataset.align = centered ? 'center' : toRight !== rtlList ? 'end' : 'start';
 
     // Stated against each element's own box rather than measured as a gap to
     // close: React Aria repositions after this effect, so what is on screen

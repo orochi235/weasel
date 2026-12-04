@@ -100,6 +100,20 @@ describe('AlignOverTrigger', () => {
     // React Aria rests the list's right edge on the trigger's, at 150; the label's right edge, 54 into the list,
     // belongs under the value's at 145, so the list's left goes to 91, one right of where it rests.
     expect(onMeasure).toHaveBeenCalledWith({ offset: -28, crossOffset: 1 });
+    // The value sits on the right, and this left-to-right list sets its rows there from its end.
+    expect(document.querySelector<HTMLElement>('[data-testid=popover]')!.dataset.align).toBe('end');
+  });
+
+  it("sets a right-to-left list's rows from its start under a right-to-left trigger", () => {
+    const before = () => {
+      lay(document.body, 1, 90);
+      document.querySelector<HTMLElement>('[data-testid=popover]')!.style.direction = 'rtl';
+    };
+    render(
+      <I18nProvider locale="ar">
+        <Harness selected rtl onMeasure={vi.fn()} before={before} />
+      </I18nProvider>,
+    );
     expect(document.querySelector<HTMLElement>('[data-testid=popover]')!.dataset.align).toBe('start');
   });
 
