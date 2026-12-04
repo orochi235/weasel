@@ -219,11 +219,16 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   checkBusNames(busNames);
   checkVoiceLimit(opts.voiceLimit ?? 32);
   checkSteal(opts.steal);
+  if (opts.synthVoices !== undefined && opts.synthVoices !== 'nodes' && opts.synthVoices !== 'worklet') {
+    throw new RangeError(`@weasel-js/audio: synthVoices is 'nodes' or 'worklet', not ${String(opts.synthVoices)}`);
+  }
   const ctx = opts.context ?? new AudioContext();
   // A context the engine made is a context the engine closes; a consumer's is
   // theirs to keep.
   const ownsContext = opts.context === undefined;
   const sounds = createSoundCache(ctx, opts.fetchFn);
+  // Handles `free` let go of, so a play of one is not blamed on another engine.
+  const freed = new WeakSet<SoundHandle>();
   const { requireSlots, active } = busSlots(busNames, opts);
   const { now, tickTimer, timers, scheduler } = engineClock(ctx, opts);
   const graph = createBusGraph(ctx, busNames, { ...timers, fadeMs: opts.insertFadeMs });
