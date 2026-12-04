@@ -48,3 +48,20 @@ describe('createAudioGraph a def whose hook throws', () => {
     await expect(graph.settled()).resolves.toBeUndefined();
   });
 });
+
+describe('createAudioGraph a source whose stop throws', () => {
+  it('stop stops every other source, then settles', async () => {
+    const { ctx, graph, settle } = harness();
+    const a = testNode(ctx, [], true);
+    const b = testNode(ctx, [], true);
+    graph.add('a', a.def);
+    graph.add('b', b.def);
+    graph.start();
+    settle();
+    throwing(a, 'stop');
+    graph.stop();
+    expect(() => settle()).toThrow('stop boom');
+    expect(b.stop).toHaveBeenCalledTimes(1);
+    await expect(graph.settled()).resolves.toBeUndefined();
+  });
+});

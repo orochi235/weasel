@@ -1,6 +1,6 @@
 import { afterRamp, atAudioTime, type Timers } from '../audioTime';
 import { writeParam } from '../param';
-import { startAll, stopWrapper, type NodeWrapper } from './wrapper';
+import { runEach, startAll, stopWrapper, type NodeWrapper } from './wrapper';
 
 export interface TransportDeps {
   ctx: BaseAudioContext;
@@ -34,8 +34,11 @@ export function createTransport(deps: TransportDeps) {
     const c = wait(ctx, timers, ctx.currentTime + ms / 1000, () => {
       pending = false;
       cancel = null;
-      then();
-      deps.onSettle();
+      try {
+        then();
+      } finally {
+        deps.onSettle();
+      }
     });
     if (pending) cancel = c;
   };
@@ -54,7 +57,7 @@ export function createTransport(deps: TransportDeps) {
       if (!playing) return;
       playing = false;
       fadeOutput(0, () => {
-        for (const w of deps.all()) stopWrapper(w, ctx.currentTime);
+        runEach(deps.all(), (w) => stopWrapper(w, ctx.currentTime));
       });
     },
     /** Playing, or an output fade is still in flight: the output may not be silent. */

@@ -98,13 +98,10 @@ export function startAll(ws: readonly NodeWrapper[], when: number): void {
 
 /** Stops the def and any a `replace` is still fading out. */
 export function stopWrapper(w: NodeWrapper, when: number): void {
-  for (const o of w.outgoing) {
-    if (o.running) o.def.stop?.(when);
-    o.running = false;
-  }
-  if (!w.running) return;
-  w.running = false;
-  w.def.stop?.(when);
+  const running: { readonly def: GraphNodeDef; running: boolean }[] = [...w.outgoing].filter((o) => o.running);
+  if (w.running) running.push(w);
+  for (const r of running) r.running = false;
+  runEach(running, (r) => r.def.stop?.(when));
 }
 
 /** Stop, cut and dispose a def leaving; cutting its faders cancels their closes. */
