@@ -107,7 +107,9 @@ export function createReverbEffect(ctx: BaseAudioContext, opts: ReverbEffectOpti
 
 /** Options for `createDelayEffect`. */
 export interface DelayEffectOptions {
-  /** ms. Default 250, or `maxTime` where that is shorter. */
+  /** ms. Default 250, or `maxTime` where that is shorter. The line feeds itself, and Web Audio holds a
+   *  delay in a cycle to one render quantum at least (128 frames, 2.7 ms at 48 kHz), so a shorter time
+   *  repeats at that floor. */
   time?: number;
   /** How much of each repeat feeds the next, -1..1 exclusive. Default 0.35. */
   feedback?: number;
@@ -121,6 +123,7 @@ export interface DelayEffectOptions {
 /** A feedback delay insert, with its `DelayNode` exposed. Ramps are ms. */
 export interface DelayEffect extends InsertEffect, WetDryMix {
   readonly delay: DelayNode;
+  /** The repeat time, ms, held to one render quantum at least as `time` is. */
   setTime(ms: number, rampMs?: number): void;
   feedback(): number;
   setFeedback(value: number, rampMs?: number): void;
