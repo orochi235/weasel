@@ -51,6 +51,8 @@ export function AlignOverTrigger({
   // to confirm. A cap is what keeps a list whose own placement changes its
   // measurement from renegotiating forever.
   const passes = useRef(0);
+  // Settled, the list is the user's to scroll: it is no longer brought back to its selected row.
+  const settled = useRef(false);
   const measured = useRef(content);
   const { direction } = useLocale();
   useLayoutEffect(() => {
@@ -60,6 +62,7 @@ export function AlignOverTrigger({
     if (measured.current !== content) {
       measured.current = content;
       passes.current = 0;
+      settled.current = false;
     }
     const value = trigger.querySelector(`.${s.value}`);
     // Nothing chosen yet, so there is no row that belongs over the trigger —
@@ -72,7 +75,10 @@ export function AlignOverTrigger({
         onMeasure(BELOW);
       return;
     }
-    if (passes.current > 3) return;
+    if (passes.current > 3) {
+      settled.current = true;
+      return;
+    }
 
     // The trigger's own text alignment decides which edge the two labels are
     // matched on, and the list follows it so the selected row reads as the
@@ -92,15 +98,18 @@ export function AlignOverTrigger({
     // a position that has already moved — the shift compounds every pass.
     // `bottom start` puts the list's top at the trigger's bottom and their
     // start edges together, the start read from the locale as React Aria reads it.
+    // Measured in client px, applied in the px of the box the list is drawn in,
+    // which a `transform: scale()` or `zoom` above it makes differ.
+    const { scaleX, scaleY } = blockFrame(popover);
+    // React Aria scrolls the selected row into view a frame after this, which would carry it off the trigger;
+    // scrolled here first, the row is measured where it will be shown and React Aria finds nothing to do.
+    if (!settled.current) revealRow(label, scaleY);
     const box = popover.getBoundingClientRect();
     const seat = trigger.getBoundingClientRect();
     const row = label.getBoundingClientRect();
     const shown = value.getBoundingClientRect();
     const rowSpan = tabled ? leadRect(label) : row;
     const shownSpan = tabled ? leadRect(value) : shown;
-    // Measured in client px, applied in the px of the box the list is drawn in,
-    // which a `transform: scale()` or `zoom` above it makes differ.
-    const { scaleX, scaleY } = blockFrame(popover);
     // React Aria holds the list inside the viewport across the trigger but not
     // along it, and `offset` moves it along: the selected row sits on the
     // trigger only as far as the rest of the list still fits on screen. A list
@@ -117,8 +126,10 @@ export function AlignOverTrigger({
         : toRight ? shownSpan.right - (rowSpan.right - box.left) : shownSpan.left - (rowSpan.left - box.left))
         - (direction === 'rtl' ? seat.right - box.width : seat.left)) / scaleX,
     };
-    if (Math.abs(next.offset - applied.offset) < 0.5 && Math.abs(next.crossOffset - applied.crossOffset) < 0.5)
+    if (Math.abs(next.offset - applied.offset) < 0.5 && Math.abs(next.crossOffset - applied.crossOffset) < 0.5) {
+      settled.current = true;
       return;
+    }
     passes.current += 1;
     onMeasure(next);
   });
@@ -126,6 +137,21 @@ export function AlignOverTrigger({
   useKeepOpeningRelease(triggerRef, pressRef);
 
   return <span ref={markerRef} hidden />;
+}
+
+/** Scrolls the list holding `label` the least that shows all of its row, as React Aria's `scrollIntoView` does. */
+function revealRow(label: Element, scaleY: number): void {
+  const row = label.closest('[role=option]') ?? label;
+  const list = label.closest<HTMLElement>('[role=listbox]');
+  if (!list) return;
+  const port = list.getBoundingClientRect();
+  const top = port.top + list.clientTop * scaleY;
+  const bottom = top + list.clientHeight * scaleY;
+  const r = row.getBoundingClientRect();
+  if (r.top >= top && r.bottom <= bottom) return;
+  const start = r.top - top;
+  const end = r.bottom - bottom;
+  list.scrollTop += (Math.abs(start) <= Math.abs(end) ? start : end) / scaleY;
 }
 
 /** Where the first cell of `el` is drawn: its icon, or its label where it has none. */
