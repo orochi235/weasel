@@ -95,6 +95,11 @@ class CompositeHandle implements AnimationHandle {
     if (this.running <= 0 && this.supervisor.rate() < 0) this.finish();
   }
 
+  /** Whether it has been canceled or has finished: it starts nothing more. */
+  ended(): boolean {
+    return this.canceled || this.finished;
+  }
+
   addChild(h: AnimationHandle): void {
     if (this.canceled) {
       h.cancel();
@@ -242,6 +247,7 @@ function runStagger<TItem>(
   supervisor.starting(atEnd, () => items.forEach((item, i) => {
     const ms = delays[i]!;
     const fire = (): void => {
+      if (composite.ended()) return;
       let child: AnimationHandle;
       try {
         child = factory(item, i);

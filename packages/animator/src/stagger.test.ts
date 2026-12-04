@@ -303,4 +303,15 @@ describe('a stagger handle once it has ended', () => {
     paused.cancel();
     expect(paused.isPaused()).toBe(false);
   });
+
+  it('starts no more items once an item it started cancels it', () => {
+    const { animator } = mountAnimator();
+    const started: number[] = [];
+    animator.stagger([0, 1, 2], 0, (i) => {
+      started.push(i);
+      return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {}, cancelKey: 'k' });
+    }, { cancelKey: 'k' });
+    expect(started).toEqual([0]);
+    expect(animator.isActive()).toBe(false);
+  });
 });
