@@ -33,3 +33,14 @@ describe('guide ops that change nothing', () => {
     expect(history.canUndo()).toBe(true);
   });
 });
+
+describe('an add op inverted before it is applied', () => {
+  it('puts back the guide the store holds rather than removing it', () => {
+    const { store, history } = setup();
+    const held = { id: 'g1', axis: 'x' as const, offset: 10 };
+    act(() => { store.addGuide(held); });
+    const add = createAddGuideOp(store, { ...held, offset: 20 });
+    act(() => { history.apply(add.invert()); });
+    expect(store.getGuides()).toEqual([held]);
+  });
+});
