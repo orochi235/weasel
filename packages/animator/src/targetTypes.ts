@@ -154,7 +154,8 @@ export interface TargetDecayOptions<T> extends OnTarget<T> {
   /** As {@link TargetTweenOptions.from}. */
   from?: T;
   velocity: T;
-  /** Per-second velocity multiplier in (0, 1). Default 0.95. */
+  /** Per-second velocity multiplier in (0, 1). Default 0.95. Unlike the `onTick` form, 1 throws:
+   *  a coast on a target has to stop. */
   friction?: number;
   /** Speed below which it stops. Default 0.5. */
   threshold?: number;
