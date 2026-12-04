@@ -98,7 +98,7 @@ export const DragASeam: Story = {
 export const DragABandBody: Story = {
   args: {
     label:
-      'Drag an interior band body — both its seams move and the span is preserved. The first and last bands are pinned to min and max.',
+      'Drag an interior band body — both its seams move and its drawn width holds: its span on a linear scale, its ratio on a log one. The first and last bands are pinned to min and max.',
   },
   render: (args) => <Wrapper {...args} initial={FOUR} />,
 };
