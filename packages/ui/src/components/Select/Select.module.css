@@ -9,7 +9,11 @@
      they draw the bare look too, for a surface that wants it from context
      rather than from `variant`: a transparent fill, no padding, the chevron
      hidden, the value underlined and an outline for focus. */
-  padding: var(--wzl-select-pad, 0 var(--wzl-space-3) 0 var(--wzl-space-5));
+  padding: var(--wzl-select-pad, 0 var(--_select-pad-right) 0 var(--_select-pad-left));
+  /* The value's side gets the wider inset, the caret's the narrower; flipped below for right-to-left. The hook is a
+     physical `padding` shorthand, so the sides are swapped here rather than written as `padding-inline`. */
+  --_select-pad-left: var(--wzl-space-5);
+  --_select-pad-right: var(--wzl-space-3);
   --_frame-h: var(--wzl-select-h);
   --_frame-bg: var(--wzl-select-bg);
   --_frame-border: var(--wzl-select-border);
@@ -20,6 +24,11 @@
   --_frame-focus-shadow: var(--wzl-select-focus-shadow);
   --_frame-focus-outline: var(--wzl-select-focus-outline);
   cursor: pointer;
+}
+
+.trigger:dir(rtl) {
+  --_select-pad-left: var(--wzl-space-3);
+  --_select-pad-right: var(--wzl-space-5);
 }
 
 .trigger[data-focus-visible] {

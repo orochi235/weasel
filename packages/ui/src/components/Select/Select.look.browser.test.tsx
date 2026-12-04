@@ -55,3 +55,16 @@ test("a bare select's focus ring follows the `--wzl-select-focus-*` hooks", asyn
   expect(getComputedStyle(trigger).outlineStyle).toBe('dotted');
   expect(getComputedStyle(trigger).boxShadow).toBe('none');
 });
+
+test("a right-to-left trigger keeps the value's wider inset on the value's side", () => {
+  const { container } = render(
+    <>
+      <div><Select aria-label="Ltr" options={OPTIONS} defaultSelectedKey="a" /></div>
+      <div dir="rtl"><Select aria-label="Rtl" options={OPTIONS} defaultSelectedKey="a" /></div>
+    </>,
+  );
+  const [ltr, rtl] = [...container.querySelectorAll<HTMLElement>(`.${s.trigger}`)].map((t) => getComputedStyle(t));
+  expect(parseFloat(ltr.paddingLeft)).toBeGreaterThan(parseFloat(ltr.paddingRight));
+  expect(rtl.paddingRight).toBe(ltr.paddingLeft);
+  expect(rtl.paddingLeft).toBe(ltr.paddingRight);
+});
