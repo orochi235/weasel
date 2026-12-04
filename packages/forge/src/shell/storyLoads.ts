@@ -18,6 +18,12 @@ const toError = (error: unknown): Error => (error instanceof Error ? error : new
 
 type Imports = Map<string, Promise<Record<string, unknown>>>;
 
+/** A file's stories, each loaded and prepared or failed on its own, by entry id. */
+interface FileOutcome {
+  loaded: Map<string, Loaded>;
+  faults: Map<string, Error>;
+}
+
 /** A file's stories, loaded and prepared once from one import of it, for every entry that asks while it holds. */
 interface FileLoad {
   module: Promise<Record<string, unknown>>;
@@ -25,7 +31,7 @@ interface FileLoad {
   ids: string;
   setup: FrameSetup;
   load: StoryLoadSource['load'];
-  result: Promise<Map<string, Loaded>>;
+  result: Promise<FileOutcome>;
 }
 
 /**
@@ -98,13 +104,17 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const request = useCallback(
     (entry: IndexEntry): void => {
       const { setup: current, load: loadModule } = liveRef.current;
-      const settle = (ids: string[], result: Map<string, Loaded>) => {
+      const settle = (result: ReadonlyMap<string, Loaded>, failed: ReadonlyMap<string, Error> = new Map()) => {
         setLoaded((prev) => {
           const next = new Map(prev);
           for (const [id, value] of result) next.set(id, value);
+          for (const id of failed.keys()) next.delete(id);
           return next;
         });
-        setFaults((prev) => (ids.some((id) => prev.has(id)) ? pruned(prev, new Set([...prev.keys()].filter((id) => !ids.includes(id)))) : prev));
+        setFaults((prev) => {
+          const cleared = [...result.keys()].some((id) => prev.has(id)) ? pruned(prev, new Set([...prev.keys()].filter((id) => !result.has(id)))) : prev;
+          return failed.size ? new Map([...cleared, ...failed]) : cleared;
+        });
       };
       const fail = (ids: string[], error: unknown) => {
         const fault = toError(error);
@@ -115,7 +125,7 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
         const { index: entries, libraries } = liveRef.current;
         const source = { index: entries, importOf: reads.importOf, load: loadModule, parameters: current.parameters, prepare: current.prepare, libraries };
         void loadIndexBundle(entry.id, source)
-          .then((bundle) => { if (reads.latest()) settle([entry.id], new Map<string, Loaded>([[entry.id, { kind: 'index', bundle }]])); })
+          .then((bundle) => { if (reads.latest()) settle(new Map<string, Loaded>([[entry.id, { kind: 'index', bundle }]])); })
           .catch((error: unknown) => { if (reads.latest()) fail([entry.id], error); });
         return;
       }
@@ -125,14 +135,18 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       const key = ids.join('\n');
       let shared = fileLoads.current.get(entry.file);
       if (!shared || shared.module !== module || shared.ids !== key || shared.setup !== current || shared.load !== loadModule) {
-        const result = module.then(async (mod) => {
+        const result = module.then(async (mod): Promise<FileOutcome> => {
           const stories = loadModule(mod, entry.title, current.parameters, entry.metaId);
-          const out = new Map<string, Loaded>();
+          const out: FileOutcome = { loaded: new Map(), faults: new Map() };
           for (const sibling of siblings) {
             const story = stories.find((s) => s.exportName === sibling.exportName);
             if (!story) continue;
-            await current.prepare?.(story);
-            out.set(sibling.id, { kind: 'story', story });
+            try {
+              await current.prepare?.(story);
+              out.loaded.set(sibling.id, { kind: 'story', story });
+            } catch (error) {
+              out.faults.set(sibling.id, toError(error));
+            }
           }
           return out;
         });
@@ -140,9 +154,10 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
         fileLoads.current.set(entry.file, shared);
       }
       void shared.result
-        .then((result) => {
-          if (!result.has(entry.id)) throw new Error(`${entry.file} has no story export "${entry.exportName}"`);
-          if (reads.latest()) settle(ids, result);
+        .then(({ loaded: result, faults: failed }) => {
+          if (!reads.latest()) return;
+          if (result.has(entry.id) || failed.has(entry.id)) settle(result, failed);
+          else settle(result, new Map([...failed, [entry.id, new Error(`${entry.file} has no story export "${entry.exportName}"`)]]));
         })
         .catch((error: unknown) => { if (reads.latest()) fail(ids, error); });
     },

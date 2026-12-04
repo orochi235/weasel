@@ -71,8 +71,11 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
     setShown(next);
   }, []);
   const { addGuide, removeGuide, getGuides, subscribe } = useGuides();
-  const [offers, setOffers] = useState<readonly RulersTarget[]>([]);
-  const target = useRef<RulersTarget | null>(null);
+  // Changed where an offer is made or withdrawn, never in a state updater React runs later: a withdrawal and a
+  // re-offer within one commit (StrictMode's remount) must leave the newest live offer as the target.
+  const offers = useRef<readonly RulersTarget[]>([]);
+  const [offered, setOffered] = useState(false);
+  const target = useCallback((): RulersTarget | null => offers.current.at(-1) ?? null, []);
   const snapshotRef = useLatest(snapshot);
 
   const store = useMemo<GuideStore>(
@@ -88,14 +91,11 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
   );
 
   const offer = useCallback((t: RulersTarget) => {
-    setOffers((prev) => [...prev, t]);
-    target.current = t;
+    offers.current = [...offers.current, t];
+    setOffered(true);
     return () => {
-      setOffers((prev) => {
-        const next = prev.filter((o) => o !== t);
-        target.current = next.at(-1) ?? null;
-        return next;
-      });
+      offers.current = offers.current.filter((o) => o !== t);
+      setOffered(offers.current.length > 0);
     };
   }, []);
 
@@ -104,7 +104,7 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
   const stable = useMemo(() => {
     const snapDep = createPointSnapDep(
       [guideSnapSource({ getGuides })],
-      () => target.current?.rulers.get().view ?? null,
+      () => target()?.rulers.get().view ?? null,
     );
     const shownNow = (): TrialGuidesShown => live.current;
     return {
@@ -119,7 +119,7 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
         snapshotRef.current('guides.change', step);
       },
       snap: (p: Point): Point => {
-        const t = target.current;
+        const t = target();
         if (!t || !live.current.snap || !live.current.guides || getGuides().length === 0) return p;
         const local = { x: p.x, y: p.y * t.yDir };
         const session = snapDep.begin({ gesture: 'point', press: local });
@@ -128,9 +128,8 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
         return { x: out.x, y: out.y * t.yDir };
       },
     };
-  }, [getGuides, write, snapshotRef]);
+  }, [getGuides, write, snapshotRef, target]);
 
-  const offered = offers.length > 0;
   return useMemo<TrialGuides>(
     () => ({ ...stable, shown, store, getGuides, subscribe, offered, offer }),
     [stable, shown, store, getGuides, subscribe, offered, offer],

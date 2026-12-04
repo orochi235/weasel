@@ -1,8 +1,8 @@
 /**
  * Stateful property test of the session store: runs of saves into a store that refuses some keys' writes and some
  * keys' removals, and reads through `readStored`, against a model of what the store holds. A save whose document
- * fails leaves the document and the dependents it held where removing or rewriting them is allowed; one whose
- * dependent fails leaves the document and none of its dependents; and a read answers the stored value or the
+ * fails, or that cannot remove an old dependent, leaves the document and the dependents it held where removing or
+ * rewriting them is allowed; one whose dependent fails leaves the document and none of its dependents; and a read answers the stored value or the
  * fallback, never a throw. Also the file-warning toast text.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -36,13 +36,16 @@ function refusing(store: Map<string, unknown>, s: Save): SyncStorageAdapter {
   };
 }
 
+/** Whether `s` meets an old dependent it cannot remove, so `writeSlots` refuses it before writing the document. */
+const stuckOn = (before: Map<string, unknown>, s: Save) => s.dependents.some(([k]) => before.has(k) && s.fullRemove.includes(k));
+
 /** What the store holds after `s`, by the order `writeSlots` writes in. */
 function model(before: Map<string, unknown>, s: Save): Map<string, unknown> {
   const after = new Map(before);
   const [doc, docValue] = s.primary;
   const lands = (k: string) => !s.fullSet.includes(k);
   const removable = (k: string) => !s.fullRemove.includes(k);
-  if (!lands(doc)) {
+  if (!lands(doc) || stuckOn(before, s)) {
     for (const [k] of s.dependents) if (before.has(k) && removable(k) && !lands(k)) after.delete(k);
     return after;
   }
@@ -69,7 +72,7 @@ describe('writeSession', () => {
         const ok = await writeSession(s.primary, s.dependents, records);
         await records.close();
         const docFailed = s.fullSet.includes(s.primary[0]);
-        expect(ok).toBe(!docFailed);
+        expect(ok).toBe(!docFailed && !stuckOn(want, s));
         seen.count(docFailed ? 'document failed'
           : s.dependents.some(([k]) => s.fullSet.includes(k)) ? 'dependent failed'
             : s.dependents.length > 0 ? 'all saved' : 'document alone');

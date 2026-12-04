@@ -1,7 +1,7 @@
 import { variantKey } from './variantKey';
 import { chainPick, farPick } from './familyFace';
 import { normalizeVariant, type FontStyle } from './fontStyle';
-import { isExplicitCanvasFont } from './dynamic/dynamicAtlas';
+import { isExplicitCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
 import { hasFontOutlines, loadFontOutlines } from './outline/outlineRegistry';
 import {
@@ -58,20 +58,26 @@ export function warmFonts(fonts?: readonly (string | FontRequest)[]): Promise<vo
 /** The loads `(family, weight, style)` resolves through, started — the same
  *  tiers, in the same order, as `resolveFontVariantInternal`. */
 function variantLoads(family: string, weight: number, style: FontStyle): Promise<unknown>[] {
-  const out: Promise<unknown>[] = [];
-  const outlines = hasFontOutlines(family, weight, style);
-  if (outlines) out.push(loadFontOutlines(family, { weight, style }));
+  const outline = hasFontOutlines(family, weight, style) ? loadFontOutlines(family, { weight, style }) : undefined;
+  const out: Promise<unknown>[] = outline ? [outline] : [];
   if (fontRegistry.get(family)?.has(variantKey(weight, style))) return out;
-  const keys = variantKeysOf(family);
-  const near = chainPick(keys, weight, style);
+  const near = chainPick(variantKeysOf(family), weight, style);
   if (near) return [...out, ...pickedLoad(family, near.key)];
-  if (outlines || isExplicitCanvasFont(family)) return out;
-  const far = farPick(keys, weight, style);
-  if (far) return [...out, ...pickedLoad(family, far.key)];
-  if (atlasPending(family)) return [...out, ...familyLoads(family)];
-  if (getFontFallbackPolicy() !== 'substitute') return out;
+  // The canvas tier serves only where there is a canvas to rasterize into.
+  if (isExplicitCanvasFont(family) && tryDynamicFace(family, weight, style)) return out;
+  // A failed outline face hands the variant on to the tiers past it.
+  if (outline) return [outline.then((status) => (status === 'ready' ? [] : Promise.all(farLoads(family, weight, style))))];
+  return farLoads(family, weight, style);
+}
+
+/** The loads past the outline tier: the family's own nearest atlas face, then the substitute family's. */
+function farLoads(family: string, weight: number, style: FontStyle): Promise<unknown>[] {
+  const far = farPick(variantKeysOf(family), weight, style);
+  if (far) return pickedLoad(family, far.key);
+  if (atlasPending(family)) return familyLoads(family);
+  if (getFontFallbackPolicy() !== 'substitute') return [];
   const fallback = getDefaultFontFamily() ?? firstRegisteredFamily();
-  return fallback !== null && fallback !== family ? [...out, ...variantLoads(fallback, weight, style)] : out;
+  return fallback !== null && fallback !== family ? variantLoads(fallback, weight, style) : [];
 }
 
 /** The load of the variant the chain picked, started if it was only declared. */

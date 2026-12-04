@@ -12,7 +12,7 @@ import {
   type RenderLayer,
   type AnyScene,
 } from '@weasel-js/core';
-import { boundsOfCoords } from '@weasel-js/geom';
+import { boundsOfCoords, boxFrameOf, invert, transformPoint, type Affine } from '@weasel-js/geom';
 import type { PlotBox, PlotPoint } from '../marks/types';
 import { plotMarkOf, plotRootOf, plotRootsIn } from '../plotScene';
 import { handlesOf, plotEditorOf, type PlotHandle } from './editors';
@@ -47,7 +47,7 @@ export function plotOrigin(scene: AnyScene, rootId: string): PlotPoint {
 
 /** Where a plot's own coordinates stand in the world a press arrives in, each way. A host whose plot lies elsewhere (a 3D
  *  host with a chart on a plane) casts its pointer onto that plane in `toPlot` and projects back in `fromPlot`. Either
- *  left out is today's translation by the root's corner. */
+ *  left out maps through the root's world box frame: its corner, rotation and transform. */
 export interface PlotFrame {
   /** From the world to the plot `rootId`'s coordinates. */
   toPlot?: (world: PlotPoint, rootId: string) => PlotPoint;
@@ -55,17 +55,18 @@ export interface PlotFrame {
   fromPlot?: (plot: PlotPoint, rootId: string) => PlotPoint;
 }
 
-/** `frame` with each hook it leaves out filled with the translation by the root's corner in `scene`. */
+function through(m: Affine | null, p: PlotPoint): PlotPoint {
+  if (m === null) return { x: NaN, y: NaN };
+  const [x, y] = transformPoint(m, p.x, p.y);
+  return { x, y };
+}
+
+/** `frame` with each hook it leaves out filled with the root's world box frame in `scene`, which carries its marks. */
 export function createPlotFrame(scene: AnyScene, frame: PlotFrame = {}): Required<PlotFrame> {
+  const boxFrame = (rootId: string) => boxFrameOf(worldPoses(scene, 'document')(rootId as never));
   return {
-    toPlot: frame.toPlot ?? ((w, rootId) => {
-      const o = plotOrigin(scene, rootId);
-      return { x: w.x - o.x, y: w.y - o.y };
-    }),
-    fromPlot: frame.fromPlot ?? ((p, rootId) => {
-      const o = plotOrigin(scene, rootId);
-      return { x: o.x + p.x, y: o.y + p.y };
-    }),
+    toPlot: frame.toPlot ?? ((w, rootId) => { const m = boxFrame(rootId); return through(m && invert(m), w); }),
+    fromPlot: frame.fromPlot ?? ((p, rootId) => through(boxFrame(rootId), p)),
   };
 }
 

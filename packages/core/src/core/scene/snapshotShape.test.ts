@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { assertSnapshotShape, SnapshotShapeError } from './snapshotShape';
+
+const withLayer = (layer: unknown) => ({ version: 3, systemLayers: [layer], nodes: [] });
+
+describe('assertSnapshotShape on layers', () => {
+  it('refuses a layer field of the wrong type', () => {
+    const refused: [unknown, RegExp][] = [
+      [{ id: 'a', kind: 'user', name: 5 }, /layer "a" has a `name` that is not a string/],
+      [{ id: 'a', visible: 'no' }, /layer "a" has a `visible` that is not a boolean/],
+      [{ id: 'a', locked: 1 }, /`locked` that is not a boolean/],
+      [{ id: 'a', annotation: 'yes' }, /`annotation` that is not a boolean/],
+      [{ id: 'a', kind: 'custom' }, /layer "a" has kind "custom"/],
+      [{ id: 'a', parallax: 0.5 }, /`parallax` that is not an object/],
+      [{ id: 'a', parallax: { pan: '1' } }, /`parallax` that has a `pan`/],
+      [{ id: 'a', parallax: { pan: 1, anchor: { x: 0 } } }, /`parallax` that has an `anchor`/],
+      [{ name: 'a' }, /layer 0 has no string `id`/],
+    ];
+    for (const [layer, message] of refused) {
+      expect(() => assertSnapshotShape(withLayer(layer))).toThrow(SnapshotShapeError);
+      expect(() => assertSnapshotShape(withLayer(layer))).toThrow(message);
+    }
+  });
+
+  it('accepts every layer toJSON writes', () => {
+    const accepted = [
+      { id: 'a' },
+      { id: 'a', kind: 'system', visible: false, locked: true, annotation: true },
+      { id: 'a', kind: 'user', name: 'Sketch' },
+      { id: 'a', parallax: { pan: 0.5, zoom: { x: 1, y: 0.5 }, anchor: { x: 0, y: 0 } } },
+    ];
+    for (const layer of accepted) expect(() => assertSnapshotShape(withLayer(layer))).not.toThrow();
+  });
+});

@@ -25,47 +25,62 @@ export function warnMissingFamilyOnce(
 }
 
 /**
+ * Why a fallback family serves nothing: no tier ever heard of it, a load of it
+ * failed, or what was registered for it does not cover the variant.
+ */
+export type FamilyGap =
+  | { kind: 'unregistered' }
+  | { kind: 'failed'; what: 'atlas' | 'outline'; error?: unknown }
+  | { kind: 'uncovered' };
+
+/** The gap, said of `family` as the fallback for `weight`/`style`, and how to close it. */
+function gapText(family: string, weight: number, style: FontStyle, gap: FamilyGap): { gap: string; fix: string } {
+  const bake = `Bake that variant with registerFont("${family}", { weight: ${weight}, style: '${style}' }, …)`;
+  if (gap.kind === 'uncovered') return { gap: `has no variant that can serve ${weight}/${style}`, fix: bake };
+  if (gap.kind === 'unregistered') return { gap: 'is not registered either', fix: bake };
+  const why = gap.error === undefined ? '' : ` (${gap.error instanceof Error ? gap.error.message : String(gap.error)})`;
+  const call = gap.what === 'atlas' ? 'registerFont' : 'registerFontOutlines';
+  return {
+    gap: `is registered, but its ${gap.what} failed to load${why}`,
+    fix: `Check the URLs or bytes given to ${call}("${family}", …)`,
+  };
+}
+
+/**
  * The substitute policy engaged and still came up empty: nothing renders, and
  * the fix is almost always in the fallback family rather than the requested one.
  */
 export function warnUnusableDefaultOnce(
-  family: string, weight: number, style: FontStyle, fallback: string, fallbackServed: boolean,
+  family: string, weight: number, style: FontStyle, fallback: string, gap: FamilyGap,
 ): void {
   if (!claimFallbackWarning(`unusable-default|${family}|${weight}|${style}`)) return;
   const origin = getDefaultFontFamily() === fallback
     ? 'set via setDefaultFontFamily'
     : 'the first registered family, since setDefaultFontFamily was never called';
-  // A fallback the `'canvas'` policy auto-enrolled has nothing serving it
-  // under this policy, so it counts as not registered.
-  const gap = fallbackServed
-    ? `has no variant that can serve ${weight}/${style}`
-    : 'is not registered either';
+  const text = gapText(fallback, weight, style, gap);
   console.warn(
     `weasel: font family "${family}" (${weight}/${style}) is not available, and ` +
-    `the fallback family "${fallback}" (${origin}) ${gap} — this text will not ` +
-    `render at all. Bake that variant with registerFont("${fallback}", ` +
-    `{ weight: ${weight}, style: '${style}' }, …), or point ` +
-    `setDefaultFontFamily() at a family that covers it.`,
+    `the fallback family "${fallback}" (${origin}) ${text.gap} — this text will not ` +
+    `render at all. ${text.fix}, or point setDefaultFontFamily() at a family that covers it.`,
   );
 }
 
 /**
- * The requested family is registered and is also the effective default, so
- * there is nowhere left to fall back to.
+ * The requested family is known to some tier and is also the effective
+ * default, so there is nowhere left to fall back to.
  */
 export function warnSelfUnusableDefaultOnce(
-  family: string, weight: number, style: FontStyle,
+  family: string, weight: number, style: FontStyle, gap: Exclude<FamilyGap, { kind: 'unregistered' }>,
 ): void {
   if (!claimFallbackWarning(`self-unusable-default|${family}|${weight}|${style}`)) return;
   const origin = getDefaultFontFamily() === family
     ? 'set via setDefaultFontFamily'
     : 'the first registered family, since setDefaultFontFamily was never called';
+  const text = gapText(family, weight, style, gap);
   console.warn(
-    `weasel: font family "${family}" (${weight}/${style}) has no variant that can ` +
-    `serve this request, and "${family}" is also the fallback family (${origin}) — ` +
-    `there is nothing left to fall back to, so this text will not render at all. ` +
-    `Bake that variant with registerFont("${family}", { weight: ${weight}, ` +
-    `style: '${style}' }, …), or point setDefaultFontFamily() at a different family.`,
+    `weasel: font family "${family}" (${weight}/${style}) ${text.gap}, and "${family}" is also ` +
+    `the fallback family (${origin}) — there is nothing left to fall back to, so this text will ` +
+    `not render at all. ${text.fix}, or point setDefaultFontFamily() at a different family.`,
   );
 }
 
