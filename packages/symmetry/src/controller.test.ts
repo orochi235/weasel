@@ -326,7 +326,7 @@ describe('the guide\'s angle knob', () => {
     return layer! as RenderLayer<unknown>;
   };
   const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-  const DIMS = { width: 400, height: 400 };
+  const DIMS = { width: 400, height: 400, dpr: 1 };
 
   it('sits past the farthest of the group\'s contents along the axis, clear of every shape', () => {
     const { scene, sym, group } = setup();

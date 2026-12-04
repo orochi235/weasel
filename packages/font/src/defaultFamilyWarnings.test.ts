@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
 import { registerFont, _resetFontRegistryForTests } from './registerFont';
 import { resolveFontVariant } from './resolveFontVariant';
 import { setDefaultFontFamily, _resetFallbackForTests } from './fallback';
@@ -11,7 +11,7 @@ async function registerFailedFont(family: string): Promise<void> {
   await registerFont(family, { weight: 400 }, `/fonts/${family}.json`, `/fonts/${family}.png`).catch(() => {});
 }
 
-let warn: ReturnType<typeof vi.spyOn>;
+let warn: MockInstance<typeof console.warn>;
 const warned = (): string => warn.mock.calls.map((c) => c[0] as string).join('\n');
 
 beforeEach(() => {
