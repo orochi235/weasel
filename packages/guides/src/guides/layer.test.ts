@@ -125,3 +125,21 @@ describe('createGuidesLayer', () => {
     expect(layer.label).toBe('User guides');
   });
 });
+
+describe('createGuidesLayer subscriptions', () => {
+  it('repaints when the gaps change as well as the guides', () => {
+    const listeners = { guides: new Set<() => void>(), gaps: new Set<() => void>() };
+    const on = (set: Set<() => void>) => (l: () => void) => { set.add(l); return () => { set.delete(l); }; };
+    const layer = createGuidesLayer({
+      getGuides: () => [], subscribe: on(listeners.guides),
+      getGaps: () => [], subscribeGaps: on(listeners.gaps),
+    });
+    let repaints = 0;
+    const off = layer.subscribe!(() => { repaints++; });
+    for (const l of listeners.gaps) l();
+    for (const l of listeners.guides) l();
+    expect(repaints).toBe(2);
+    off();
+    expect(listeners.gaps.size + listeners.guides.size).toBe(0);
+  });
+});

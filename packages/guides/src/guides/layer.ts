@@ -23,6 +23,9 @@ export interface GuidesLayerOptions {
   /** Stable getter for the equal-spacing gaps to draw, such as
    *  `matchSpacing`'s. */
   getGaps?: () => readonly SpacingGap[];
+  /** Where the layer hears that `getGaps` changed, so gaps cleared with no
+   *  other change (a drag canceled before it moved) stop drawing. */
+  subscribeGaps?: (listener: () => void) => () => void;
   /** `'span'` (default) draws a guide that carries a `span` as a segment over
    *  it; `'full'` draws every guide across the whole canvas. */
   extent?: 'span' | 'full';
@@ -49,6 +52,19 @@ export interface GuidesLayerOptions {
 }
 
 const DEFAULT_COLOR = '#3aa0ff';
+
+/** The layer's `subscribe`: one hearing both the guides and the gaps. */
+function subscriptionOf(opts: GuidesLayerOptions): { subscribe?: (listener: () => void) => () => void } {
+  const sources = [opts.subscribe, opts.subscribeGaps].filter((s) => s !== undefined);
+  if (sources.length === 0) return {};
+  if (sources.length === 1) return { subscribe: sources[0]! };
+  return {
+    subscribe: (listener) => {
+      const offs = sources.map((s) => s(listener));
+      return () => { for (const off of offs) off(); };
+    },
+  };
+}
 /** Build a `RenderLayer` that draws guide lines and spacing gaps in screen
  *  space, projected from world coordinates via the active view. */
 export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown> {
@@ -69,7 +85,7 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
     id: opts.id ?? 'guides',
     label: opts.label ?? 'Guides',
     space: 'screen',
-    ...(opts.subscribe ? { subscribe: opts.subscribe } : {}),
+    ...subscriptionOf(opts),
     draw: (_data, view, dims) => {
       const guides = opts.getGuides();
       const gaps = opts.getGaps?.() ?? [];
