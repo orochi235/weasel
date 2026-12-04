@@ -98,6 +98,11 @@ export function RailLayout(props: PrefsFormProps & {
   const page = dropDrawnPath(drop, open);
   const whole = drawn === null ? null : paneGroup(drawn, page, schema.name);
   const group = useMemo(() => (whole === null ? null : ownOf(whole)), [whole]);
+  const before = props.ctx.unconditioned;
+  const schemaGroup = useMemo(() => {
+    const at = before === undefined ? null : paneGroup(before, page, schema.name);
+    return at === null ? undefined : ownOf(at);
+  }, [before, page, schema.name]);
 
   return (
     <div className={[s.railLayout, className].filter(Boolean).join(' ')} data-across={props.rowsAcross === 2 ? 2 : undefined} {...formAttrs(drop, props.drop != null)}
@@ -121,7 +126,7 @@ export function RailLayout(props: PrefsFormProps & {
         </div>
       ) : (
         // Keyed by the form's own open page: `page` moves while that page is dragged, which must not remount it.
-        <PrefsPane ctx={ctx} group={group} path={page} pageKey={open} scrollRef={scrollRef} />
+        <PrefsPane ctx={ctx} group={group} path={page} pageKey={open} schemaGroup={schemaGroup} scrollRef={scrollRef} />
       )}
     </div>
   );

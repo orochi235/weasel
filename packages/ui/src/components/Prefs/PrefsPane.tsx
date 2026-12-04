@@ -30,6 +30,9 @@ export interface PrefsPaneProps {
    *  shows on another whose row has the same key. Default `path`; an owner whose `path` moves while the page
    *  stays the same one, as under a drag, names the page itself. */
   pageKey?: string;
+  /** `group` as its schema has it before the form's conditions hide anything. The pane cuts its rows where this
+   *  does, so a row keeps its element while a condition hides a group beside it. Default `group`. */
+  schemaGroup?: PrefGroup;
   className?: string;
 }
 
@@ -47,7 +50,7 @@ const join = (path: string, key: string): string => (path === '' ? key : `${path
  * alternative to.
  */
 export function PrefsPane(props: PrefsPaneProps) {
-  const { ctx, group, path, scrollRef, pageKey = path, className } = props;
+  const { ctx, group, path, scrollRef, pageKey = path, schemaGroup, className } = props;
   const head = groupHeading(ctx, group, path);
   // Whatever hides it, a page is drawn apart from what it sits in, so it carries the mark itself.
   const marked = ctx.hidden?.has(path) === true;
@@ -67,7 +70,7 @@ export function PrefsPane(props: PrefsPaneProps) {
         )}
       </div>
       <Fragment key={pageKey}>
-        {paneRuns(head.entries).flatMap<ReactNode>((run) =>
+        {paneRuns(head.entries, schemaGroup).flatMap<ReactNode>((run) =>
           run.rows
             ? [<div key={run.key} className={s.rows}>{paneChildren(ctx, run.entries, path, 0)}</div>]
             : paneChildren(ctx, run.entries, path, 0))}
@@ -76,17 +79,33 @@ export function PrefsPane(props: PrefsPaneProps) {
   );
 }
 
+const drawsAsRow = (child: PrefLeaf | PrefGroup): boolean => isPrefLeaf(child) || child.as === 'fragment';
+
 /** A page's children in schema order, cut where rows give way to a group that draws a block of its own or back.
- *  A fragment's rows are rows among the leaves'. A run of rows is keyed by the block before it, so its rows keep
- *  their identity while a condition shows or hides its first leaf or a group elsewhere on the page. */
-function paneRuns(entries: readonly Entry[]): Array<{ rows: boolean; key: string; entries: Entry[] }> {
-  const runs: Array<{ rows: boolean; key: string; entries: Entry[] }> = [];
+ *  A fragment's rows are rows among the leaves'. A run of rows is cut and keyed by the block before it in `schema`,
+ *  the page before its conditions, so its rows keep their element while a condition shows or hides a leaf or a
+ *  group anywhere on the page. A row `schema` lacks, as one a drop brings, goes by the block drawn before it. */
+function paneRuns(entries: readonly Entry[], schema?: PrefGroup): Array<{ rows: boolean; key: string; entries: Entry[] }> {
+  const blockBefore = new Map<string, string>();
   let before = '';
+  for (const [key, child] of Object.entries(schema?.children ?? {})) {
+    if (drawsAsRow(child)) blockBefore.set(key, before);
+    else before = key;
+  }
+  const runs: Array<{ rows: boolean; key: string; after: string; entries: Entry[] }> = [];
+  const keys = new Set<string>();
+  before = '';
   for (const entry of entries) {
-    const rows = isPrefLeaf(entry[1]) || entry[1].as === 'fragment';
+    const rows = drawsAsRow(entry[1]);
+    const after = rows ? blockBefore.get(entry[0]) ?? before : '';
     const last = runs.at(-1);
-    if (last?.rows === rows) last.entries.push(entry);
-    else runs.push({ rows, key: `rows after ${before}`, entries: [entry] });
+    if (last?.rows === rows && last.after === after) last.entries.push(entry);
+    else {
+      let key = `rows after ${after}`;
+      for (let n = 2; keys.has(key); n++) key = `rows after ${after} (${n})`;
+      keys.add(key);
+      runs.push({ rows, key, after, entries: [entry] });
+    }
     if (!rows) before = entry[0];
   }
   return runs;

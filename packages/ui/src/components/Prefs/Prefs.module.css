@@ -305,6 +305,11 @@
   margin-top: var(--wzl-space-4);
 }
 
+/* Two runs of rows side by side, where a condition hid the group between them, space as one run. */
+.pane > .rows + .rows {
+  margin-top: var(--wzl-space-3);
+}
+
 .paneHead {
   display: flex;
   flex-direction: column;

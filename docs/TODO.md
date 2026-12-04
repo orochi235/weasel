@@ -509,13 +509,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
 
-- **(P2) [agent] A Prefs pane remounts the rows after a condition that merges two runs, losing their state.**
-  `packages/ui/src/components/Prefs/PrefsPane.tsx` (`paneRuns`) splits a pane's leaves into runs between groups, each
-  run its own element. Hiding the group between two runs (leaves a, group g, leaves b and c; hide g) merges them, so b
-  and c move into a's element and remount, dropping focus and local state. Scour ui.components.Prefs.part1 D7 keyed
-  each run by the group before it (2026-12-03), which fixes a run whose first leaf or a group elsewhere hides, but not
-  this. A full fix keys rows by the schema before conditions apply, which means handing the pane that schema (a new
-  `WalkCtx` field).
 - **(P3) [agent] The HUD's list widget draws no cuts.** `ItemList` splits its rows into groups with cuts (bars a
   drag or a key moves, model in `packages/ui-logic/src/cuts.ts`); `packages/hud/src/widgets/list/` lays its rows
   out through `measureRowList` and has no bar between them. Left for later when the DOM control was built

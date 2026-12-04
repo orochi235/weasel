@@ -5,6 +5,7 @@ import {
   prefValueAt,
   type PrefAlias,
   type PrefAliasTargets,
+  type PrefGroup,
   type PrefLeaf,
   type PrefsSource,
   prefDrawsSeveral,
@@ -55,6 +56,9 @@ export interface WalkCtx {
   fields?: readonly PrefFieldChoice[];
   /** The schema the form's aliases point into, as its conditions leave it: what an alias row is drawn from. */
   targets?: PrefAliasTargets;
+  /** The schema as the form's conditions found it, before they hid anything: where a rail page cuts its rows into
+   *  runs, so a row keeps its element while a condition hides a group beside it. */
+  unconditioned?: PrefGroup;
   /** Paths of the rows whose labels are drawn as changed. */
   changed?: ReadonlySet<string>;
   /** What is wrong with a row's value, by its path. */
