@@ -115,7 +115,8 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     label,
     className,
   } = props;
-  const hold = useControlHold(props);
+  // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
+  const hold = useControlHold(props, { readonlyRole: false });
   const snap = props.snap ?? true;
   const splitBand = props.splitBand ?? keepData;
 

@@ -112,6 +112,7 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
       role="slider"
       tabIndex={props.hold.tabIndex(0)}
       {...props.hold.focus}
+      aria-readonly={props.hold.access.state === 'readOnly' ? true : undefined}
       className={[s.seam, s.edge].join(' ')}
       style={{ '--be-at': pct(props.toUnit(at)) } as CSSProperties}
       aria-label={edge === 'min' ? 'Range start' : 'Range end'}
