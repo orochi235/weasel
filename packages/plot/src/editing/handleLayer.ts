@@ -92,7 +92,7 @@ export function* plotHandles(scene: AnyScene, frame: PlotFrame = {}): Iterable<P
     for (const id of scene.childrenOf(rootId)) {
       const node = scene.get(id);
       const mark = plotMarkOf(node);
-      if (node === undefined || mark === null) continue;
+      if (node === undefined || mark === null || scene.isHidden(id) || scene.isLocked(id)) continue;
       for (const handle of handlesOf(editor.handle(trait.data, { trait: mark, pose: node.pose as RectPose }))) {
         const { box, part } = handle;
         yield {

@@ -53,3 +53,15 @@ describe('a plot in a scrolled container', () => {
     expect((plotRootOf(scene.get('p' as NodeId))!.data as XyChartData).series[0]!.values).toEqual([4, 9]);
   });
 });
+
+describe('plotHandles', () => {
+  it('gives a hidden or locked mark no handle, though its root shows', () => {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    for (const spec of plotSpecs(DATA, { id: 'p', box: { x: 20, y: 30, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+    scene.setHidden('p/bar:0:1' as NodeId, true);
+    scene.setLocked('p/bar:0:0' as NodeId, true);
+    const marks = new Set([...plotHandles(scene as never)].map((h) => h.markId));
+    expect(marks.has('p/bar:0:1')).toBe(false);
+    expect(marks.has('p/bar:0:0')).toBe(false);
+  });
+});
