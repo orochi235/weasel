@@ -65,3 +65,20 @@ describe('createAudioGraph a source whose stop throws', () => {
     await expect(graph.settled()).resolves.toBeUndefined();
   });
 });
+
+describe('createAudioGraph a replaced def whose stop throws', () => {
+  it('still cuts its faders and disposes it', async () => {
+    const { ctx, graph, settle } = harness();
+    const a = testNode(ctx, [], true);
+    graph.add('n', a.def);
+    graph.connect('n', { output: true });
+    graph.start();
+    settle();
+    throwing(a, 'stop');
+    graph.replace('n', testNode(ctx, [], true).def);
+    expect(() => settle()).toThrow('stop boom');
+    expect(a.dispose).toHaveBeenCalledTimes(1);
+    expect(a.output.connectedTo).toHaveLength(0);
+    await expect(graph.settled()).resolves.toBeUndefined();
+  });
+});

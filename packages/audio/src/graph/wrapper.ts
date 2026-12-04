@@ -107,20 +107,27 @@ export function stopWrapper(w: NodeWrapper, when: number): void {
 /** Stop, cut and dispose a def leaving; cutting its faders cancels their closes. */
 export function releaseOutgoing(w: NodeWrapper, o: Outgoing, when: number): void {
   w.outgoing.delete(o);
-  if (o.running) o.def.stop?.(when);
+  const running = o.running;
   o.running = false;
-  for (const f of o.faders) f.cut();
-  o.def.dispose?.();
+  runEach([
+    () => { if (running) o.def.stop?.(when); },
+    () => { for (const f of o.faders) f.cut(); },
+    () => o.def.dispose?.(),
+  ], (step) => step());
 }
 
 /** Tear down a wrapper whose edges are already cut. Its faders go before
  *  `def.dispose`, which may blanket-disconnect the nodes they are wired from. */
 export function releaseWrapper(w: NodeWrapper, when: number): void {
-  for (const o of [...w.outgoing]) releaseOutgoing(w, o, when);
-  stopWrapper(w, when);
-  for (const f of w.inFaders.values()) f.cut();
-  w.outFader.cut();
-  for (const t of w.taps) t.dispose();
-  w.taps.clear();
-  w.def.dispose?.();
+  runEach([
+    () => runEach([...w.outgoing], (o) => releaseOutgoing(w, o, when)),
+    () => stopWrapper(w, when),
+    () => {
+      for (const f of w.inFaders.values()) f.cut();
+      w.outFader.cut();
+      for (const t of w.taps) t.dispose();
+      w.taps.clear();
+    },
+    () => w.def.dispose?.(),
+  ], (step) => step());
 }
