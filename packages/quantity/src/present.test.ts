@@ -108,6 +108,18 @@ describe('quantity shape', () => {
     const tagged = qty(tag(12, unit(undefined, { accepts }), 'mm')).to('cm', METRIC_MM);
     expect(tagged.parse('3cm')).toBe(3);
   });
+
+  it('reads back its own text once converted to a unit its accepts did not name', () => {
+    const view = qty(tag(25, unit('mm', { accepts: { mm: 1, in: 25.4 } }), 'mm')).to('cm', METRIC_MM);
+    expect(view.text).toBe('2.5cm');
+    expect(view.parse(view.text)).toBe(2.5);
+    expect(view.parse('1in')).toBeCloseTo(2.54);
+  });
+
+  it('converts to its own unit exactly, past an offset', () => {
+    const temperature = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
+    expect(qty(tag(0.1, unit(), 'degC')).to('degC', temperature).value).toBe(0.1);
+  });
 });
 
 /** [display, value, text, spoken] */
