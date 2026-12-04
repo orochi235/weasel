@@ -57,6 +57,16 @@ describe('envelope', () => {
     expect(envelopePoints(held)).toEqual([{ at: 0, value: envelopeLevel(held, 0) }]);
   });
 
+  it('refuses a value no clamp puts in range', () => {
+    expect(() => resolveEnvelope({ sustain: Number.NaN })).toThrow(RangeError);
+    expect(() => resolveEnvelope({ attack: Number.POSITIVE_INFINITY })).toThrow(RangeError);
+  });
+
+  it('refuses a gate before the note starts rather than scheduling backward', () => {
+    expect(() => envelopePoints(resolveEnvelope({ attack: 5 }), -1)).toThrow(RangeError);
+    expect(() => envelopePoints(ENV, Number.NaN)).toThrow(RangeError);
+  });
+
   it('starts at full level with no attack', () => {
     const e = resolveEnvelope({ attack: 0, decay: 0, sustain: 1, release: 10 });
     expect(envelopePoints(e, 50)).toEqual([

@@ -366,6 +366,23 @@ describe('createAudioEngine', () => {
     warn.mockRestore();
   });
 
+  it('warns of a freed sound as freed, and still warns of a foreign handle after it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx, engine, tick } = engineHarness();
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    engine.free(sound);
+    engine.play(sound);
+    engine.play({ id: 'snd_elsewhere' });
+    tick();
+    expect(ctx._sources).toHaveLength(0);
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([
+      expect.stringMatching(/after free\(\)/),
+      expect.stringMatching(/snd_elsewhere.*never loaded/),
+    ]);
+    warn.mockRestore();
+  });
+
   it('stops everything on stopAll', async () => {
     const { engine, tick } = engineHarness();
     await engine.unlock();
