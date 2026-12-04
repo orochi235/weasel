@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { createResizeAction } from './action';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
+import { lastTransform, recordTransform, type NodeId } from '@weasel-js/core';
 
 type Pose = { x: number; y: number; width: number; height: number };
 
@@ -49,6 +49,20 @@ describe('createResizeAction({ commit })', () => {
     expect(s.scene.get(s.a)!.pose).toEqual({ x: 0, y: 0, width: 100, height: 100 });
     expect(s.scene.historyEntries()).toHaveLength(entries);
     expect(s.onRunEnd).toHaveBeenCalledWith(true);
+  });
+
+  it('reports a commit that throws to the lifecycle as not committed', () => {
+    const s = setup();
+    const commit = vi.fn(() => { throw new Error('host refused'); });
+    expect(() => drag(createResizeAction({ commit }), s, 'commit')).toThrow('host refused');
+    expect(s.onRunEnd).toHaveBeenCalledWith(false);
+  });
+
+  it('forgets the last transform, so Transform Again does not repeat an earlier one', () => {
+    const s = setup();
+    recordTransform(s.scene, { kind: 'translate', dx: 20, dy: 10 }, [s.a]);
+    drag(createResizeAction({ commit: vi.fn() }), s, 'commit');
+    expect(lastTransform(s.scene)).toBeUndefined();
   });
 
   it('is not called on cancel', () => {

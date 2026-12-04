@@ -1,5 +1,5 @@
 import { poseLinearOf } from '@weasel-js/geom';
-import { operandMethods, unionAabb, unionBounds, fixedCornerOf, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
+import { operandMethods, unionAabb, fixedCornerOf, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, shapeSources } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
@@ -99,18 +99,16 @@ export function captureStarts(
 }
 
 /** How far the ink of everything in a box reaches past it: a lone target's
- *  own extents, or the union of the members as drawn past their union. */
+ *  own extents, or the members as drawn past the box. */
 function boxExtents(
-  starts: Pick<ResizeStarts, 'leafBounds' | 'leafExtents' | 'inkedBounds'>,
+  starts: Pick<ResizeStarts, 'leafExtents' | 'inkedBounds'>,
   bounds: Bounds,
-  isGroupPath: boolean,
+  lone: boolean,
 ): InkExtents {
-  const { leafBounds, leafExtents } = starts;
-  if (leafBounds.length === 1) return leafExtents[0]!;
+  const { leafExtents } = starts;
+  if (lone) return leafExtents[0]!;
   if (leafExtents.every(isNoInkExtents)) return NO_INK_EXTENTS;
-  const inked = isGroupPath
-    ? unionBounds(leafBounds.map((b, i) => outsetBox(b, leafExtents[i]!)))
-    : unionAabb(starts.inkedBounds);
+  const inked = unionAabb(starts.inkedBounds);
   return inked ? inkExtentsBetween(bounds, inked) : NO_INK_EXTENTS;
 }
 
@@ -125,15 +123,12 @@ export function captureBox(
   geometryOf: (id: NodeId) => PoseDescriptor<unknown>,
 ): { box: ResizeBox; ruleOrigin: Bounds } {
   const { leafBounds, drawnBounds } = starts;
-  // A multi-selection's handles sit on the union of what is drawn, so that
-  // is the box its drag resizes.
-  const bounds = leafBounds.length === 1
-    ? leafBounds[0]
-    : isGroupPath ? unionBounds(leafBounds)! : unionAabb(drawnBounds)!;
-
   // Rotation captured only for the single-write-id path; group-resize
   // takes the AABB-frame (unrotated) path even if leaves have rotation.
   const lone = !isGroupPath && writeIds.length === 1;
+  // A shared box's handles sit on the union of what is drawn — a multi-selection's, and a group's,
+  // whose pose is `unionOfChildren` — so that is the box its drag resizes.
+  const bounds = lone ? leafBounds[0]! : unionAabb(drawnBounds)!;
   const originPose = lone ? starts.startWorlds.get(writeIds[0]) : (bounds as unknown);
   // A lone target is read as its own shape; a shared box is a plain rect.
   const originGeometry = lone ? geometryOf(writeIds[0]) : geometry;
@@ -142,7 +137,7 @@ export function captureBox(
 
   const fixedLocal = fixedCornerOf(bounds, anchor);
   const fixedWorld = localToWorld(boxFrame({ rotation, transform }, bounds), fixedLocal.x, fixedLocal.y);
-  const extents = boxExtents(starts, bounds, isGroupPath);
+  const extents = boxExtents(starts, bounds, lone);
   return {
     box: { bounds, anchor, rotation, transform, fixedWorld, extents },
     ruleOrigin: outsetBox(boundsForRules(originGeometry, originPose), extents),

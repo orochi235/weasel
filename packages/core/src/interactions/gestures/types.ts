@@ -210,6 +210,9 @@ export type { ResizeAnchor };
 export interface ResizeProposed<TPose extends Bounds> {
   pose: TPose;
   anchor: ResizeAnchor;
+  /** Whether the drag holds the box to its starting aspect (`snap.constrain`, Shift), so a
+   *  constraint that reshapes the box keeps the aspect too. */
+  aspect?: boolean;
 }
 
 /** Per-frame result a `BoundsConstraint.onMove` can return to override the proposed pose. */

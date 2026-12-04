@@ -68,8 +68,12 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
               // A release past the last move gets a frame of its own, so the box lands where it let go.
               if (reason === 'commit' && endCtx.drag && (endCtx.world.x !== pointer.x || endCtx.world.y !== pointer.y)) sample(endCtx);
               if (reason === 'commit' && commit !== undefined) {
-                committed = frame.previews.size > 0;
-                if (committed) commit(new Map(frame.previews), ctx.deps);
+                if (frame.previews.size > 0) {
+                  commit(new Map(frame.previews), ctx.deps);
+                  committed = true;
+                  // The host stored the geometry, so the scene has no box a repeat could scale again.
+                  forgetTransform(session.scene);
+                }
               } else if (reason === 'commit') {
                 const landed = commitResize(session, frame);
                 committed = landed !== 'none';

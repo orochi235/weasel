@@ -9,6 +9,7 @@ import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-s
 import type { InvocationCtx, ResizeAnchor } from '@weasel-js/routing';
 import { resizeAction } from './action';
 import { resizeSelectionOps } from './replay';
+import { clampMinSize } from './behaviors/clampMinSize';
 
 const A = asNodeId('a');
 const B = asNodeId('b');
@@ -137,6 +138,22 @@ describe('resize — a node\'s minimum size', () => {
     const scene = makeScene({ minSize: { width: 150 }, pose: { x: 0, y: 0, width: 200, height: 100 } });
     drag(scene, [A], { x: 'free', y: 'min' }, { x: 100, y: 100 }, { x: 100, y: 40 }, undefined, true);
     expectSamePose(scene.get(A)!.pose as RectPose, { x: 25, y: 0, width: 150, height: 75 });
+  });
+
+  it('grows a free axis a constraint left under its minimum while Shift holds the aspect', () => {
+    const scene = makeScene({ minSize: { width: 0, height: 60 } });
+    const squash = { onMove: (_: unknown, { pose }: { pose: RectPose }) => ({ pose: { ...pose, y: 35, height: 30 } }) };
+    const policy = { constraints: [squash], expandIds: (ids: string[]) => ids };
+    drag(scene, [A], { x: 'min', y: 'free' }, { x: 100, y: 50 }, { x: 80, y: 50 }, policy, true);
+    expectSamePose(scene.get(A)!.pose as RectPose, { x: 0, y: 10, width: 80, height: 80 });
+  });
+
+  it('keeps the aspect Shift holds through a clampMinSize policy constraint', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: A, kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 100, height: 50 } });
+    const policy = { constraints: [clampMinSize({ minWidth: 40, minHeight: 0 })], expandIds: (ids: string[]) => ids };
+    drag(scene as unknown as Scene<unknown, string, unknown>, [A], BOTTOM_RIGHT, { x: 100, y: 50 }, { x: 20, y: 10 }, policy, true);
+    expectSamePose(scene.get(A)!.pose as RectPose, { x: 0, y: 0, width: 40, height: 20 });
   });
 
   it('keeps the aspect Shift holds on a corner, with both axes at least the minimum', () => {
