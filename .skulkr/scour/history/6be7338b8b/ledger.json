@@ -71,6 +71,50 @@
    "minutes": 3.9937833333333335,
    "at": "2026-11-26T12:18:23.868Z",
    "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.7588138000000002,
+   "minutes": 6.200066666666666,
+   "at": "2026-12-03T04:40:54.681Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.090165,
+   "minutes": 4.996133333333333,
+   "at": "2026-12-03T04:45:55.909Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.2631616,
+   "minutes": 6.3351,
+   "at": "2026-12-03T04:52:16.490Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.9043987999999998,
+   "minutes": 6.74345,
+   "at": "2026-12-03T04:59:02.247Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -88,14 +132,16 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    6
    ],
    "sources": {
     "codex": [
      1
     ],
     "claude": [
-     2
+     2,
+     6
     ]
    },
    "size": "line"
@@ -114,11 +160,15 @@
    "confidence": "likely",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    8,
+    9
    ],
    "sources": {
     "claude": [
-     2
+     2,
+     8,
+     9
     ]
    }
   },
@@ -138,12 +188,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    5
+    5,
+    7
    ],
    "sources": {
     "claude": [
      2,
-     5
+     5,
+     7
     ]
    }
   },
@@ -212,6 +264,94 @@
    "sources": {
     "claude": [
      4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "onSkip fires for unwinding replays and a goto's walk back, which are not a step past the op",
+   "where": "packages/history/src/restore.ts:111 (placeholderOp)",
+   "severity": "low",
+   "scenario": "a best-effort restore leaves a placeholder in entry E. When a later op in the same undo throws, `applyAllOrNothing` unwinds by calling `applyUnwinding`, which runs the placeholder's inverse (the placeholder itself). The same happens when `goto` throws partway and `walkOrReturn` walks back over E. Each run calls `skip()` → `onSkip`, so a caller counting or surfacing skips sees E's op reported two or three times for one user action, including for a step that, per `goto`'s contract, left the history where it started. `RestoreOptions.onSkip` says it is \"called each time an undo, redo or goto steps past a restored op it cannot apply\". Rollback replays should not count, or the docs should say they do.",
+   "fix": [
+    "packages/history/src/restore.ts",
+    "packages/history/src/entryOps.ts"
+   ],
+   "size": "function",
+   "cause": "the placeholder reports on every apply, with no way to tell a rollback apply from a step",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A suspended child resumed by Journal.cancel bypasses its owner's journal slot, so a throw mid-cancel leaves it active while the slot thinks no journal is open",
+   "where": "packages/history/src/journal.ts:243 (cancel)",
+   "severity": "low",
+   "scenario": "an outer journal J has a suspended child C (so the slot on J's inner history has `active = null`). `J.cancel()` calls `RESUMERS.get(C)!()` directly, which sets C to active without going through `journalSlot.resume`, so the slot's `active` stays null. If `C.cancel()` then throws (an inverse op in C's `inner.goto(0)` throws, after the walk back), C stays active, but J's inner `refuse()` passes and `activeJournal()` returns null. J's inner history then takes `applyOps`/`undo` underneath a live child, which is exactly the state the slot exists to prevent. Resuming through the owner (`PARTS.get(C).owner.resumeJournal(C)`) would keep the slot in step.",
+   "size": "line",
+   "cause": "resume done outside the slot that tracks the active journal",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "resumeJournal called on an unrelated history resumes a nested journal instead of refusing it",
+   "where": "packages/history/src/journal.ts:38 (_resumedByOwnerInternal)",
+   "severity": "low",
+   "scenario": "journal J is open on history H1, and C is opened inside J and suspended. `H2.resumeJournal(C)`, where H2 is any other history: `owner` (J's inner history) is not H2, `ENCLOSING.get(C)` is J and J is active, so `owner.resumeJournal(C)` resumes C. A journal opened directly on H1 and resumed through H2 throws \"opened on another history\"; the nested one should be refused the same way. The check never asks whether `by` is the history the enclosing journal hangs from.",
+   "size": "line",
+   "cause": "owner chain not checked against `by`",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/history/src/journal.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "restore can lower nextEntryId, so entry ids already handed out get reused",
+   "where": "packages/history/src/history.ts:174 (restore → recorder.resumeIdsAt)",
+   "severity": "low",
+   "scenario": "a live history has issued ids up to 30 (`nextEntryId()` 31). It restores an older snapshot whose `nextEntryId` is 12. The next push takes id 12 again, then 13, and so on. `nextEntryId` is documented as a \"stable monotonic counter\" that callers use to tag fork points, and `HistoryEntry.id` as a stable monotonic id. A consumer keying data on entry ids, which `clear`/`restore` never report through `onEvict`, attaches stale data to the new entry 12. A suspended journal's `forkedAtEntryId` staleness check can also match a counter that went backward. Taking `max(current, snapshot's)` keeps ids unique and monotonic.",
+   "fix": [
+    "packages/history/src/recording.ts"
+   ],
+   "size": "line",
+   "cause": "resumeIdsAt overwrites the counter instead of only raising it",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
     ]
    }
   }
