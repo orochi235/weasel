@@ -85,7 +85,7 @@ through its own session previews only there, and its committed edit reaches ever
 // after: a canvas of its own over a session of its own
 const session = useEditingSession(scene);
 <SceneCanvas scene={scene} />
-<SceneCanvas scene={session} selectionOptions={{ mode: 'multiple' }} />
+<SceneCanvas scene={session} selection={{ mode: 'multiple' }} />
 ```
 
 `CanvasView`'s `deps` no longer takes a `selection` either.

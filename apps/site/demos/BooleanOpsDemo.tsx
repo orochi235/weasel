@@ -51,7 +51,7 @@ function Panel({ paths }: { paths: PanelItem[] }) {
         <SceneCanvas
           className="ckd-canvas"
           scene={scene}
-          selectionOptions={{ mode: 'multiple' }}
+          selection={{ mode: 'multiple' }}
           layers={{ selectionOverlay: { outline: { follow: 'shape' } } }}
         />
       </DemoStage>

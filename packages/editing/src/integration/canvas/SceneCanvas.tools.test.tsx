@@ -76,7 +76,7 @@ describe('SceneCanvas defaultTools selector', () => {
           scene={scene}
           width={200} height={200}
           layers={{}}
-          selectionOptions={{ initial: [asNodeId('a')] }}
+          selection={{ initial: [asNodeId('a')] }}
           selectTool={{
             handleHitRadius: 8,
             resize: { behaviors: [{ onStart: (ctx: { draggedIds: string[] }) => resizeStart(ctx.draggedIds[0]) }] },
@@ -124,7 +124,7 @@ describe('SceneCanvas defaultTools selector', () => {
           scene={scene}
           width={200} height={200}
           layers={{}}
-          selectionOptions={{ initial: [asNodeId('a')] }}
+          selection={{ initial: [asNodeId('a')] }}
           defaultTools={['select']}
           selectTool={{
             handleHitRadius: 8,

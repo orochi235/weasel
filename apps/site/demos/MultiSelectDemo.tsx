@@ -23,7 +23,7 @@ export function MultiSelectDemo() {
         features={[presets.pick, presets.move, presets.transform]}
         className="ckd-canvas"
         scene={scene}
-        selectionOptions={{ mode: 'multiple' }}
+        selection={{ mode: 'multiple' }}
       />
     </DemoStage>
   );

@@ -152,7 +152,7 @@ export function ModesDemo() {
             className="ckd-canvas"
             backgroundFill={{ color: '#ffffff' }}
             scene={scene}
-            selectionOptions={{ mode: 'multiple' }}
+            selection={{ mode: 'multiple' }}
             features={[presets.pick, presets.move, presets.transform, presets.shapeToolsOffered]}
             defaultTools={['select', 'hand', 'rect', 'ellipse']}
             modes={registry}

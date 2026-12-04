@@ -47,7 +47,7 @@ export function KeymapDemo() {
         features={[presets.pick, presets.move, presets.transform, presets.arrange]}
         ambient={ARRANGE}
         claimKeys
-        selectionOptions={{ mode: 'multiple', initial: RECTS.map((r) => asNodeId(r.id)) }}
+        selection={{ mode: 'multiple', initial: RECTS.map((r) => asNodeId(r.id)) }}
       >
         <KeymapHint className={s.hint} />
       </SceneCanvas>

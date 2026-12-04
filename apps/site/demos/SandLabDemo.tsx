@@ -99,7 +99,7 @@ function BrushTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       pathEdit={pathEdit}
       tools={tools}
       tune={tune}
-      selectionOptions={selectionOptions}
+      selection={selectionOptions}
     />
   );
 }

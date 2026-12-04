@@ -86,7 +86,7 @@ function SpiroTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         trial={ctx.trial}
         tune={tune}
         defaultPathEdit={OPENING}
-        selectionOptions={selectionOptions}
+        selection={selectionOptions}
       />
       <FloatingPanel anchor="top-right">
         <ActionBar group="spiro" />

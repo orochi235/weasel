@@ -1,5 +1,5 @@
 /**
- * The selection contract core keeps and an editing layer fills: the options `<SceneCanvas selectionOptions>`
+ * The selection contract core keeps and an editing layer fills: the options `<SceneCanvas selection>`
  * takes, and the factory a preset hands the canvas to build its own selection over the scene's store.
  */
 import type { SelectionStore as Store } from '@weasel-js/select';
@@ -38,3 +38,8 @@ export interface SelectionOptions {
  * re-renders on the store's changes itself.
  */
 export type SelectionFactory = (store: SelectionStore, options: () => SelectionOptions) => SelectionApi;
+
+/** Whether a canvas's `selection` prop is an api to write through rather than options to build one with. */
+export function isSelectionApi(value: SelectionApi | SelectionOptions | undefined): value is SelectionApi {
+  return typeof (value as Partial<SelectionApi> | undefined)?.get === 'function';
+}

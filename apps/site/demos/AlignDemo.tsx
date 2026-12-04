@@ -49,7 +49,7 @@ export function AlignDemo() {
         features={[presets.pick, presets.move, presets.transform, presets.arrange]}
         tune={TUNE}
         claimKeys
-        selectionOptions={{ mode: 'multiple', initial: RECTS.map((r) => asNodeId(r.id)) }}
+        selection={{ mode: 'multiple', initial: RECTS.map((r) => asNodeId(r.id)) }}
       />
     </DemoStage>
   );

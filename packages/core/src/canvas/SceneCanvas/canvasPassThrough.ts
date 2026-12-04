@@ -11,7 +11,7 @@ const OWN_PROPS = [
   'contentVersion',
   'scene', 'composition', 'geometry', 'poseDescriptor', 'selectTool', 'insertNodeFactories',
   'ingestion', 'reflowTransition', 'poseTransition', 'geometryProjection', 'routing',
-  'selection', 'selectionOptions', 'selectable', 'tools', 'features', 'enableKeybindings',
+  'selection', 'selectable', 'tools', 'features', 'enableKeybindings',
   'claimKeys', 'enableGestureDispatcher', 'onToolsCreated', 'defaultTools', 'toolOptions', 'toolOptionValues',
   'defaultActiveTool', 'ambient', 'versionCheck', 'longPress', 'viewport', 'layers', 'actions',
   'tune', 'bindingOverrides', 'describeKind', 'animator', 'views', 'children', 'debug', 'alphaFor', 'layerVisibility',

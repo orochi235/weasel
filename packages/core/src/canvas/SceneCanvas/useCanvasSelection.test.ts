@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
 import type { NodeId, RectPose } from 'core/scene/types';
+import { isSelectionApi } from 'core/selection/selectionContract';
+import { viewerSelection } from 'core/selection/viewerSelection';
 import { useCanvasSelection } from './useCanvasSelection';
 
 const sceneWithMark = () => {
@@ -15,10 +17,17 @@ describe('useCanvasSelection', () => {
     const a = sceneWithMark();
     const b = sceneWithMark();
     const { rerender } = renderHook(({ scene, initial }: { scene: typeof a.scene; initial: readonly NodeId[] }) =>
-      useCanvasSelection({ scene, props: { selectionOptions: { initial } }, selectable: true, kindOf: undefined }),
+      useCanvasSelection({ scene, props: { selection: { initial } }, selectable: true, kindOf: undefined }),
     { initialProps: { scene: a.scene, initial: [a.id] } });
     expect(a.scene.getSelection()).toEqual([a.id]);
     rerender({ scene: b.scene, initial: [b.id] });
     expect(b.scene.getSelection()).toEqual([b.id]);
+  });
+
+  it('reads `selection` as an api when it has methods, and as options otherwise', () => {
+    const { scene } = sceneWithMark();
+    expect(isSelectionApi(viewerSelection(scene))).toBe(true);
+    expect(isSelectionApi({ mode: 'multiple', order: () => [] })).toBe(false);
+    expect(isSelectionApi(undefined)).toBe(false);
   });
 });

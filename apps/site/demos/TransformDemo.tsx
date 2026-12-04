@@ -20,7 +20,7 @@ export function TransformDemo() {
         scene={sceneJson}
         features={[presets.pick, presets.move, presets.transform]}
         snap={SNAP}
-        selectionOptions={{ mode: 'multiple', initial: [asNodeId('b')] }}
+        selection={{ mode: 'multiple', initial: [asNodeId('b')] }}
         layers={{
           grid: { layer: GRID },
           selectionOverlay: { rotationHandle: true },

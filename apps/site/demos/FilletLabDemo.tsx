@@ -76,7 +76,7 @@ function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         scene={scene}
         trial={ctx.trial}
         pathEdit={host}
-        selectionOptions={selectionOptions}
+        selection={selectionOptions}
         tune={TUNE}
       />
       <FilletPanel scene={scene} selection={host} />

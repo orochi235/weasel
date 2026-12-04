@@ -158,7 +158,7 @@ describe('click policy is the selection’s mode', () => {
         <SceneCanvas<D, L, P>
           features={[pickPreset]} scene={scene} width={200} height={200}
           {...(own === 'internal-multi'
-            ? { selectionOptions: { mode: 'multiple' } }
+            ? { selection: { mode: 'multiple' } }
             : { selection })}
         />
       );
@@ -180,7 +180,7 @@ describe('click policy is the selection’s mode', () => {
     expect(shiftClickB('single')).toEqual([B]);
   });
 
-  it('the canvas’s own selection follows selectionOptions.mode', () => {
+  it('the canvas’s own selection follows selection.mode', () => {
     expect(shiftClickB('internal-multi')).toEqual([A, B]);
   });
 

@@ -64,7 +64,7 @@ function BridgeTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         scene={scene}
         trial={ctx.trial}
         tune={tune}
-        selectionOptions={selectionOptions}
+        selection={selectionOptions}
       />
     </PathLabStage>
   );

@@ -25,7 +25,7 @@ function SessionCanvas({ session, children }: { session: DocScene; children?: Re
     <div className={styles.column}>
       <DemoStage width={W} height={H}>
         <SceneCanvas features={[presets.view, presets.pick, presets.move]} className="ckd-canvas" scene={session}
-          selectionOptions={{ mode: 'multiple' }}>
+          selection={{ mode: 'multiple' }}>
           {children}
         </SceneCanvas>
       </DemoStage>

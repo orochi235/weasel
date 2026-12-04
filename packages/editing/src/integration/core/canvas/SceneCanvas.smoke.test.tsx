@@ -116,7 +116,7 @@ describe('useSelectTool smoke', () => {
         layers={{}}
         width={400}
         height={400}
-        selectionOptions={{ initial: [id] }}
+        selection={{ initial: [id] }}
         actions={{ move: FORCE_ENABLED }}
       />,
     );
@@ -290,7 +290,7 @@ describe('clone smoke (alt-drag via select tool)', () => {
         width={400}
         height={400}
         features={[drawPreset]} defaultTools={KIT_TOOL_IDS}
-        selectionOptions={{ initial: [id] }}
+        selection={{ initial: [id] }}
         actions={{
           // clone requires 'selection' + 'scene' deps — both wired in SceneCanvas.
           // Force-enable so the dispatcher doesn't gate on the static placeholder.
@@ -740,7 +740,7 @@ describe('SceneCanvas — routing prop', () => {
         width={400}
         height={400}
         {...(routing ? { routing } : {})}
-        selectionOptions={{ initial: [id] }}
+        selection={{ initial: [id] }}
         onDoubleClick={(hit) => onKind(hit?.kind)}
       />
     );
@@ -868,7 +868,7 @@ describe('keydown fan-out: polygon ArrowUp vs nudge', () => {
         height={400}
         features={[drawPreset]}
         defaultTools={['select', 'polygon']}
-        selectionOptions={{ initial: [id] }}
+        selection={{ initial: [id] }}
       />,
     );
     void container;

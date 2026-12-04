@@ -156,7 +156,7 @@ export function CompoundPathsDemo() {
             className="ckd-canvas"
             scene={scene}
             backgroundFill={{ color: '#87ceeb' }}
-            selectionOptions={{ mode: 'multiple' }}
+            selection={{ mode: 'multiple' }}
             layers={{
               selectionOverlay: { outline: { follow: 'shape' } },
               signature: {

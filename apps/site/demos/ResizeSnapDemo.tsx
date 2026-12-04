@@ -33,7 +33,7 @@ export function ResizeSnapDemo() {
         features={[presets.select, presets.resize]}
         className="ckd-canvas"
         scene={scene}
-        selectionOptions={SELECTED}
+        selection={SELECTED}
         snap={SNAP}
         layers={{
           grid: { layer: GRID },
