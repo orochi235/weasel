@@ -13,6 +13,7 @@
   --_frame-h: var(--wzl-select-h);
   --_frame-bg: var(--wzl-select-bg);
   --_frame-border: var(--wzl-select-border);
+  --_frame-shadow: var(--wzl-select-shadow);
   --_frame-fg: var(--wzl-select-fg, var(--wzl-fg));
   --_frame-font-size: var(--wzl-select-font-size);
   --_frame-focus-border: var(--wzl-select-focus-border);
@@ -63,6 +64,7 @@
 .bare .trigger {
   padding: var(--wzl-select-pad, 0);
   --_frame-bg: var(--wzl-select-bg, transparent);
+  --_frame-shadow: var(--wzl-select-shadow, none);
   border: var(--wzl-select-border, 1px solid transparent);
 }
 

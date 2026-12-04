@@ -1,0 +1,32 @@
+import '@weasel-js/theme/tokens.css';
+import type { CSSProperties } from 'react';
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, expect, test } from 'vitest';
+import { Select } from '@weasel-js/ui/components/Select';
+import s from './Select.module.css';
+
+afterEach(cleanup);
+
+const OPTIONS = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }];
+const triggerIn = (root: Element) => root.querySelector<HTMLElement>(`.${s.trigger}`)!;
+
+test("a bare select draws no bevel at rest under a theme that bevels its fields", () => {
+  const { container } = render(
+    <div style={{ '--wzl-bevel-sunken': 'inset 1px 1px 0 rgb(0, 0, 0)' } as CSSProperties}>
+      <Select aria-label="Boxed" options={OPTIONS} defaultSelectedKey="a" />
+      <Select aria-label="Bare" variant="bare" options={OPTIONS} defaultSelectedKey="a" />
+    </div>,
+  );
+  const [boxed, bare] = container.querySelectorAll<HTMLElement>(`.${s.trigger}`);
+  expect(getComputedStyle(boxed).boxShadow).not.toBe('none');
+  expect(getComputedStyle(bare).boxShadow).toBe('none');
+});
+
+test('a select set to `--wzl-select-shadow: none` draws no bevel at rest', () => {
+  const { container } = render(
+    <div style={{ '--wzl-bevel-sunken': 'inset 1px 1px 0 rgb(0, 0, 0)', '--wzl-select-shadow': 'none' } as CSSProperties}>
+      <Select aria-label="Hooked" options={OPTIONS} defaultSelectedKey="a" />
+    </div>,
+  );
+  expect(getComputedStyle(triggerIn(container)).boxShadow).toBe('none');
+});
