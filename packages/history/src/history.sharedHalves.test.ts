@@ -130,3 +130,34 @@ describe('History — a failed step on a coalesced entry followed by a shared op
     expect(cells).toEqual({ x: 0 });
   });
 });
+
+describe('History — a restored entry whose halves share an op between two coalesced runs', () => {
+  it('replays the shared op once when a failed undo unwinds', () => {
+    broken.clear();
+    let t = 0;
+    const saved = createHistory({ a: 0, n: 0 } as Cells, { coalesceWindowMs: 500, now: () => t });
+    const j = saved.beginJournal({ label: 'session' });
+    j.applyOps([writeOp('a', 0, 1, 'a')], 'nudge');
+    t += 10;
+    j.applyOps([writeOp('a', 1, 2, 'a')], 'nudge');
+    t += 1000;
+    j.applyOps([addOp('n', 1)], 'add');
+    t += 1000;
+    j.applyOps([writeOp('a', 2, 3, 'a')], 'nudge');
+    t += 10;
+    j.applyOps([writeOp('a', 3, 4, 'a')], 'nudge');
+    j.commit('Edit');
+
+    const cells: Cells = { a: 4, n: 1 };
+    const history = createHistory(cells, {
+      rebuildOp: (name, args) => {
+        const w = args as { key: string; from: number; to: number };
+        return name === 'test:write' ? writeOp(w.key, w.from, w.to, w.key) : rebuildOp(name, args);
+      },
+    });
+    history.restore(saved.serialize());
+    broken.add('a=0');
+    expect(() => history.undo()).toThrow('cannot write a=0');
+    expect(cells).toEqual({ a: 4, n: 1 });
+  });
+});

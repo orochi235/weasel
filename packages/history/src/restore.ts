@@ -153,10 +153,13 @@ function sameSerialOps(a: readonly SerializedOp[], b: readonly SerializedOp[]): 
   return a === b || deepEqual(a, b);
 }
 
-/** `se`'s base half, reusing `forwardOps`' ops for the prefix and suffix the two halves share. */
+/** `se`'s base half, reusing `forwardOps`' ops where the two halves share one. Coalescing replaces a run with
+ *  one of the same length, so in halves of one length a shared op sits at the same index in both; otherwise
+ *  only the prefix and suffix they share are found. */
 function sharedHalf(se: SerializedHistoryEntry, forwardOps: Op[], op: (so: SerializedOp, se: SerializedHistoryEntry) => Op): Op[] {
   const f = se.forwardOps;
   const b = se.baseOps;
+  if (f.length === b.length) return b.map((so, i) => deepEqual(f[i], so) ? forwardOps[i]! : op(so, se));
   const most = Math.min(f.length, b.length);
   let head = 0;
   while (head < most && deepEqual(f[head], b[head])) head++;
