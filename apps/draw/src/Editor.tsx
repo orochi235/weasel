@@ -15,7 +15,9 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { type CSSProperties, type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActiveSwatches } from './ActiveSwatches';
-import { DEFAULT_PAPER, EditorShell, paperSize, PublishEditorTools, usePageFit, usePages } from '@weasel-js/editor';
+import {
+  DEFAULT_PAPER, EditorShell, paperSize, PublishEditorTools, useMachineFontOutlines, usePageFit, usePages,
+} from '@weasel-js/editor';
 import { DRAW_PREFERENCES_COMMAND } from './appCommands/actions';
 import { ANNOTATION_LAYER, type DrawScene } from './drawDocument';
 import { EditorStatusBar } from './EditorStatusBar';
@@ -26,7 +28,7 @@ import type { UseModalityReturn } from './modality/useModality';
 import { useModeId } from './modality/useModeId';
 import { useLoupeSource } from './pageLayers';
 import { useDrawPrefsDialog } from './drawPrefsDialog';
-import { drawPrefs } from './prefs';
+import { drawPrefs, usePref } from './prefs';
 import { RegistryEnumSourcesContext } from './registry/RegistrySelect';
 import { toolEnumSources } from './registry/toolEnumSource';
 import { RightSidebar } from './RightSidebar';
@@ -37,7 +39,6 @@ import { useEditorSurfaceHost } from './surfaces/useEditorSurfaceHost';
 import { Toolbar } from './Toolbar';
 import { useDocumentState } from './useDocumentState';
 import { useLastTool } from './useLastTool';
-import { useMachineFontOutlines } from './useMachineFontOutlines';
 import { useRightSidebarWidth } from './useRightSidebarWidth';
 import { useHoldContentUnderChrome } from './useHoldContentUnderChrome';
 import { useTextEditSession } from './useTextEditSession';
@@ -72,7 +73,8 @@ export function Editor({ scene, selection, modality }: EditorProps): ReactElemen
   const [paletteOpen, setPaletteOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   useEffect(() => showFirstRunNotice(), []);
-  useMachineFontOutlines();
+  const [machineOutlines, setMachineOutlines] = usePref('text.machineFontOutlines');
+  useMachineFontOutlines({ enabled: machineOutlines, onRefused: () => setMachineOutlines(false) });
 
   const rightSidebar = useRightSidebarWidth();
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: { x: 1, y: 1 } });

@@ -13,7 +13,7 @@ import { App } from './App';
 import { drawTheme } from './theme';
 import { ColorModeProvider } from './colorMode';
 import { registerDrawExports } from './exportPage';
-import { registerAvailableFonts } from './fonts';
+import { registerAvailableFonts } from '@weasel-js/font';
 import { registerDefaultFont } from '@shared/defaultFont';
 import { migrateLegacyPanelFlags } from './surfaces/surfaceState';
 import { drawPrefs, importLegacyPrefs } from './prefs';
@@ -53,7 +53,7 @@ registerDefaultFont('WeaselDraw');
 
 // Everything past the baked default comes from the machine: each candidate
 // family that's actually installed is enrolled with the kit's dynamic
-// canvas-SDF tier, which rasterizes glyphs on demand. See `./fonts`.
+// canvas-SDF tier, which rasterizes glyphs on demand.
 const machineFonts = registerAvailableFonts();
 
 // File › Export lists core's PNG and these.

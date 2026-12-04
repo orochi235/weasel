@@ -10,19 +10,24 @@ const enableLocalFontOutlines = vi.fn(async (_opts?: { families?: readonly strin
   ({ families: [] as string[], faces: 0 }));
 const unregisterFontOutlines = vi.fn();
 const listFontOutlines = vi.fn(() => [] as { family: string; weight: number; style: string; status: string }[]);
-vi.mock('@weasel-js/font', () => ({
+vi.mock('./dynamic/dynamicAtlas', () => ({
   registerCanvasFont: (family: string) => registerCanvasFont(family),
   listCanvasFonts: () => listCanvasFonts(),
+}));
+vi.mock('./outline/localFonts', () => ({
   enableLocalFontOutlines: (opts?: { families?: readonly string[] }) => enableLocalFontOutlines(opts),
-  unregisterFontOutlines: (family: string, variant: unknown) =>
-    unregisterFontOutlines(family, variant),
+}));
+vi.mock('./outline/outlineRegistry', () => ({
+  unregisterFontOutlines: (family: string, variant: unknown) => unregisterFontOutlines(family, variant),
   listFontOutlines: () => listFontOutlines(),
 }));
 
 const {
-  registerAvailableFonts, genreOf,
+  registerAvailableFonts, installedFamiliesIn, MACHINE_FONT_CANDIDATES,
   enableMachineFontOutlines, disableMachineFontOutlines,
-} = await import('./fonts');
+} = await import('./machineFonts');
+
+const genreOf = (family: string) => MACHINE_FONT_CANDIDATES.find((c) => c.family === family)?.genre;
 
 const GENERIC_WIDTH: Record<string, number> = { monospace: 600, serif: 500, 'sans-serif': 520 };
 
@@ -101,6 +106,11 @@ describe('registerAvailableFonts', () => {
     expect(registerAvailableFonts().families).toEqual(['Helvetica']);
   });
 
+  it('looks for the candidates it is given instead of the default list', () => {
+    withInstalled(['Georgia', 'Fira Code']);
+    expect(registerAvailableFonts([{ family: 'Fira Code' }, { family: 'Inconsolata' }]).families).toEqual(['Fira Code']);
+  });
+
   it('enrolls nothing when there is no canvas to measure with', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     expect(registerAvailableFonts().families).toEqual([]);
@@ -116,6 +126,14 @@ describe('registerAvailableFonts', () => {
     withInstalled(['Georgia', 'Courier New', 'Impact', 'Comic Sans MS', 'Arial']);
     const genres = new Set(registerAvailableFonts().families.map((f) => genreOf(f)));
     expect(genres).toEqual(new Set(['serif', 'mono', 'display', 'script', 'sans']));
+  });
+});
+
+describe('installedFamiliesIn', () => {
+  it('answers the installed families in the order given, enrolling none', () => {
+    withInstalled(['Impact', 'Georgia']);
+    expect(installedFamiliesIn(['Impact', 'Papyrus', 'Georgia'])).toEqual(['Impact', 'Georgia']);
+    expect(registerCanvasFont).not.toHaveBeenCalled();
   });
 });
 
