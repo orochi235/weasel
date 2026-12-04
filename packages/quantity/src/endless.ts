@@ -1,4 +1,4 @@
-import { decimalPlaces } from './places';
+import { decimalPlaces, fixedTo } from './places';
 
 /** Which ends of a number's range stand for infinity. */
 export type Endless = 'min' | 'max' | 'both';
@@ -45,5 +45,5 @@ export function endlessTrack(min: number, max: number, step: number | undefined,
 
 /** `end + gap` written with the places the two carry, so a stop a step past 4.1 is 4.2 and not 4.199999999999999. */
 function beside(end: number, gap: number): number {
-  return Number.isFinite(end) ? Number((end + gap).toFixed(Math.max(decimalPlaces(end), decimalPlaces(gap)))) : end + gap;
+  return Number.isFinite(end) ? fixedTo(end + gap, Math.max(decimalPlaces(end), decimalPlaces(gap)), gap) : end + gap;
 }

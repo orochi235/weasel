@@ -214,3 +214,15 @@ describe('formatUnit rounding a decimal half', () => {
     expect(formatUnit(1.005, 'mm', METRIC_MM)).toBe(qty({ value: 1.005, unit: 'mm' }, unit('mm')).text);
   });
 });
+
+describe('formatUnit on a value or places it cannot write', () => {
+  it('writes an infinity as its sign alone, with no unit', () => {
+    expect(formatUnit(Infinity, 'in', IMPERIAL_INCHES)).toBe('∞');
+    expect(formatUnit(-Infinity, 'ft', IMPERIAL_INCHES)).toBe('-∞');
+  });
+
+  it('refuses a fractional or negative places with its own message', () => {
+    expect(() => formatUnit(1.234, 'in', IMPERIAL_INCHES, { places: 1.5 })).toThrow(/formatUnit: places must be a whole number/);
+    expect(() => formatUnit(1.234, 'in', IMPERIAL_INCHES, { places: -1 })).toThrow(/formatUnit: places must be a whole number/);
+  });
+});

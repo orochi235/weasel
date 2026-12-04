@@ -114,3 +114,28 @@ describe('arrowMove', () => {
     expect(arrowMove('End', false)).toBeNull();
   });
 });
+
+describe('a range open at the origin', () => {
+  it('snaps from 0 when the origin is an infinite bound', () => {
+    expect(snapToStep(3.2, 1, -Infinity)).toBe(3);
+    expect(snapToStep(0.26, 0.25, Infinity)).toBe(0.25);
+  });
+});
+
+describe('spinKey on a step finer than twenty places', () => {
+  it('adds the step rather than rounding the sum to 0', () => {
+    expect(spinKey('ArrowUp', 1e-21, { step: 1e-21 })).toBe(2e-21);
+  });
+
+  it('puts an endless stop a step past the end, not on it', () => {
+    expect(spinKey('ArrowUp', 0, { step: 1e-21, max: 0, endless: 'max' })).toBe(Infinity);
+  });
+});
+
+describe('spinKey from a value carrying binary noise', () => {
+  it('lands on the places the value is written with, not its noise', () => {
+    expect(spinKey('ArrowUp', 0.1 + 0.2, { step: 0.1 })).toBe(0.4);
+    expect(spinKey('ArrowDown', 0.1 + 0.2, { step: 0.1 })).toBe(0.2);
+    expect(spinKey('ArrowUp', 0.25, { step: 0.1 })).toBe(0.35);
+  });
+});

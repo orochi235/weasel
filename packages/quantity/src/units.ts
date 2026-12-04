@@ -130,6 +130,11 @@ export function formatUnit(
 ): string {
   const { factor, offset } = scaleOrThrow('formatUnit', unitSystem, displayUnit);
   const places = opts?.places ?? 2;
+  if (!Number.isInteger(places) || places < 0 || places > 100) {
+    throw new RangeError(`formatUnit: places must be a whole number from 0 to 100, not ${places}`);
+  }
+  // An infinity stands alone, as the `unit` kind writes one: no unit rides along.
+  if (!Number.isFinite(baseValue)) return Number.isNaN(baseValue) ? 'NaN' : baseValue > 0 ? '∞' : '-∞';
   const suffix = opts?.suffix ?? true;
   // Rounded as written, a half away from zero, as `Intl` rounds for the `unit` kind: 1.005 is 1.01, not 1.00.
   const display = shiftedDecimal(roundWhole(shiftedDecimal((baseValue - offset) / factor, places)), -places);

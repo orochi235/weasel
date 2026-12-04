@@ -60,3 +60,21 @@ describe('scaleBar below one of every unit', () => {
     expect(scaleBar({ pxPerUnit: 1e10, scopes: [FEET] })).toMatchObject({ unit: 'in' });
   });
 });
+
+describe('scaleBar on a length the caller gives', () => {
+  it('labels it with every place it is written with', () => {
+    const lengths = [{ value: 0.0625, unit: 'in' }];
+    expect(scaleBar({ pxPerUnit: 2000, scopes: [INCHES], lengths }).label).toBe('0.0625in');
+    expect(scaleBar({ pxPerUnit: 2000, scopes: [INCHES], lengths: [{ value: 1 / 32, unit: 'in' }] }).label).toBe('0.03125in');
+  });
+});
+
+describe('scaleBar in a unit whose factor is inexact in binary', () => {
+  const POINTS: UnitScope = { system: { base: 'pt', units: { pt: 1, mm: 72 / 25.4, cm: 720 / 25.4, in: 72 } } };
+
+  it('labels a large whole count in that unit', () => {
+    // 500cm is 14173.2283465pt to twelve digits; read back it misses 500 by 1.5e-9.
+    const bar = scaleBar({ pxPerUnit: 1, maxPx: 14200, scopes: [POINTS] });
+    expect(bar.label).toBe('500cm');
+  });
+});
