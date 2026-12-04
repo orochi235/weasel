@@ -105,6 +105,11 @@ describe('laneStackLayout', () => {
     expect(shrunk.poses.get('b')).toEqual({ x: 30, y: 0, width: 300, height: 120 });
   });
 
+  it('keeps a pool its size when its last lane leaves', () => {
+    const left = rows.depart!(POOL, [], new Set(['a']));
+    expect(left.bounds ?? POOL.bounds).toEqual(POOL.bounds);
+  });
+
   it('keeps a lane released outside every container home', () => {
     const dragged: LayoutDragged<RectPose> = { id: 'a', originPose: A.pose, pose: { ...A.pose, x: 900 }, sourceContainerId: 'p' };
     expect(rows.releaseDrop!(POOL, [B], dragged)).toEqual([]);

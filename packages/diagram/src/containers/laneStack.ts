@@ -95,10 +95,11 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     if (children.some((c) => c.id === titleIdOf(container.id))) poses.set(titleIdOf(container.id), titlePose(bounds, headerOf(container)));
     return poses;
   };
-  /** The pool sized to hold `lanes`, and where they sit in it. */
+  /** The pool sized to hold `lanes`, and where they sit in it. A pool left with no lane keeps its size. */
   const resized = (container: LayoutContainer, children: readonly Lane[], lanes: readonly Lane[]): LayoutArrival<RectPose> => {
+    if (lanes.length === 0) return { poses: withTitle(container, children, new Map()) };
     const sizes = sized(lanes);
-    const total = Math.max(MIN_LANE_SIZE, sizes.reduce((s, l) => s + l.size, 0));
+    const total = sizes.reduce((s, l) => s + l.size, 0);
     const bounds = axis === 'y' ? { ...container.bounds, height: total } : { ...container.bounds, width: total };
     return { poses: withTitle(container, children, stackedLanes(axis, bounds, headerOf(container), sizes), bounds), bounds };
   };
