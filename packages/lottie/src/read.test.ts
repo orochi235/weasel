@@ -96,6 +96,25 @@ describe('readLottie', () => {
     expect(late).toMatchObject({ at: (20 / 30) * 1000 });
   });
 
+  it('trims from the lesser edge to the greater at every frame, as lottie-web does, where the edges are keyed', () => {
+    const linear = (from: number, to: number) => ({ a: 1, k: [{ t: 0, s: [from], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 30, s: [to] }] });
+    const stroked = (trim: Record<string, unknown>) => anim([shapeLayer({
+      shapes: [{ ty: 'rc', p: still([10, 10]), s: still([20, 20]), r: still(0) }, { ty: 'tm', s: still(0), e: still(100), o: still(0), m: 1, ...trim }, { ty: 'st', c: still([1, 0, 0, 1]), o: still(100), w: still(2) }],
+    })]);
+    const trimAt = (json: unknown, ms: number) => {
+      const played = playLottie(json);
+      played.at(ms);
+      return { start: 0, end: 1, ...played.trims.resolve(played.idOf('l/st2')) };
+    };
+    // The start keyed down past an end held at 0.
+    expect(trimAt(stroked({ s: linear(100, 0), e: still(0) }), 500)).toMatchObject({ start: 0, end: expect.closeTo(0.5, 3) });
+    // Edges that cross halfway.
+    expect(trimAt(stroked({ s: linear(0, 100), e: linear(100, 0) }), 750)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.75, 3) });
+    expect(trimAt(stroked({ s: linear(0, 100), e: linear(100, 0) }), 250)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.75, 3) });
+    // A moving edge the offset pushes past the end wraps, which is warned of as a still one is.
+    expect(playLottie(stroked({ e: linear(0, 100), o: still(180) })).warnings.join('\n')).toMatch(/wraps past the end/);
+  });
+
   it('moves the scene: a trim edge, a fill color and a rotation', () => {
     const played = playLottie(shapes);
     played.at(750);
