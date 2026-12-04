@@ -14,6 +14,7 @@ no glyphs at all.
 | `FontAtlas` | BMFont metrics parsing |
 | `registerFont` | The registry, variant resolution, texture upload |
 | `dynamic/` | Runtime canvas-SDF rasterization for glyphs with no baked atlas |
+| `machineFonts` | Which families the machine has installed (`installedFamiliesIn`, `registerAvailableFonts`), and switching them to real outlines |
 | `textureSink` | The `GlyphTextureSink` seam — the renderer injects GL texture upload, so this package never imports one |
 | `textSdf` | The GLSL that turns an atlas sample into glyph coverage, for the renderer's batch program to paste in |
 

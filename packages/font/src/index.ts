@@ -98,6 +98,14 @@ export type {
   LocalFontOutlinesOptions,
   LocalFontOutlinesResult,
 } from './outline/localFonts';
+export {
+  MACHINE_FONT_CANDIDATES,
+  disableMachineFontOutlines,
+  enableMachineFontOutlines,
+  installedFamiliesIn,
+  registerAvailableFonts,
+} from './machineFonts';
+export type { AvailableFonts, FontCandidate } from './machineFonts';
 
 export type { GlyphTextureSink, TexSource } from './textureSink';
 export {
