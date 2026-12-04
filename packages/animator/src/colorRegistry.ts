@@ -28,6 +28,8 @@ interface ColorSlot {
   readonly length: number;
   /** False until an animation commits, and again once what it painted is dropped. */
   painted: boolean;
+  /** Whether a hold or a coast is showing a value on it now, as one that commits nothing does. */
+  held: boolean;
 }
 
 /** Every slot of one length: a table whose rows are that many numbers, and who holds each row. */
@@ -89,7 +91,7 @@ export class ColorOverrideRegistry {
     const override = this.map.get(id)?.[channel];
     if (override !== undefined) return override;
     const slot = this.slots.get(id)?.[channel];
-    return slot?.painted ? shownOf(slot) : undefined;
+    return paints(slot) ? shownOf(slot) : undefined;
   }
 
   /** Whether anything paints over `id`, on either channel: an override from `set`, or a target
@@ -97,7 +99,7 @@ export class ColorOverrideRegistry {
   has(id: string): boolean {
     if (this.map.has(id)) return true;
     const node = this.slots.get(id);
-    return node !== undefined && (node.fill?.painted === true || node.stroke?.painted === true);
+    return node !== undefined && (paints(node.fill) || paints(node.stroke));
   }
 
   /**
@@ -125,7 +127,7 @@ export class ColorOverrideRegistry {
     }
     const at = this.tableOf(length);
     const row = at.table.add(new Float64Array(length));
-    const slot: ColorSlot = { table: at.table, row, length, painted: false };
+    const slot: ColorSlot = { table: at.table, row, length, painted: false, held: false };
     at.rows[row] = slot;
     if (!node) {
       node = {};
@@ -150,7 +152,10 @@ export class ColorOverrideRegistry {
         if (table.target(row).active) this._version++;
         else this.changed();
       },
-      show: () => { this._version++; },
+      show: () => {
+        for (const slot of rows) if (slot) slot.held = table.target(slot.row).active;
+        this._version++;
+      },
     });
     const made = { table, rows };
     this.tables.set(length, made);
@@ -190,9 +195,9 @@ export class ColorOverrideRegistry {
   ): readonly number[] | undefined {
     const override = this.map.get(id)?.[channel];
     const slot = this.slots.get(id)?.[channel];
-    if (override === undefined) return slot?.painted ? shownOf(slot) : base;
+    if (override === undefined) return paints(slot) ? shownOf(slot) : base;
     const under = typeof override === 'function' ? this.apply(override, base, tMs) : override;
-    if (!slot?.painted || under?.length !== slot.length || !slot.table.target(slot.row).active) return under;
+    if (!paints(slot) || under?.length !== slot.length || !slot.table.target(slot.row).active) return under;
     const { shown, committed } = slot.table;
     const at = slot.row * slot.length;
     return under.map((x, i) => x + shown[at + i]! - committed[at + i]!);
@@ -227,6 +232,11 @@ export class ColorOverrideRegistry {
 /** An empty {@link ColorOverrideRegistry}. */
 export function createColorOverrideRegistry(): ColorOverrideRegistry {
   return new ColorOverrideRegistry();
+}
+
+/** Whether `slot` paints: an animation committed it, or a hold or coast shows a value on it. */
+function paints(slot: ColorSlot | undefined): slot is ColorSlot {
+  return slot !== undefined && (slot.painted || (slot.held && slot.table.target(slot.row).active));
 }
 
 /** The colors `slot`'s row shows now. */
