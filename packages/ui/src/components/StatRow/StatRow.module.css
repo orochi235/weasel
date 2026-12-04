@@ -39,7 +39,7 @@
 .clock .value { font-weight: var(--wzl-font-weight-light); }
 
 .clock .value {
-  min-width: 5ch;
+  min-width: 8ch;
   text-align: end;
 }
 

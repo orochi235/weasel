@@ -73,8 +73,8 @@ describe('StatRow', () => {
     expect(draw(STATS, { justify: 'between' }).container.querySelector('dl')!.dataset.justify).toBe('between');
   });
 
-  it('sets values in the numeric face, a clock held to a fixed width', () => {
+  it('sets values in the numeric face, a clock held to the width of `10:00:00`', () => {
     expect(css).toMatch(/\.value \{\s*composes: numeric from '@weasel-js\/theme\/numeric\.module\.css';/);
-    expect(css).toMatch(/\.clock \.value \{\s*min-width: 5ch;\s*text-align: end;/);
+    expect(css).toMatch(/\.clock \.value \{\s*min-width: 8ch;\s*text-align: end;/);
   });
 });

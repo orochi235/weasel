@@ -3,8 +3,8 @@ import { repeatKeys } from '../../repeatKeys';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './StatRow.module.css';
 
-/** How a figure is set beside plain ones: an estimate (italic, muted), lighter, or a clock (light, held to a fixed
- *  width so its changing digits never move what follows). */
+/** How a figure is set beside plain ones: an estimate (italic, muted), lighter, or a clock (light, held to the width of
+ *  `10:00:00` so its changing digits never move what follows). */
 export type StatTone = 'estimate' | 'light' | 'clock';
 
 /** One figure in a `StatRow`: a big value over a small word. */
