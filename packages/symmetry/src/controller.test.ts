@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  asNodeId, composeWorldPose, createScene, findShapeSilhouette, RECT_POSE_COMPOSITION, scenePoseAdapter, loadScene, type NodeId, type RectPose, type RenderLayer,
+  ANY_MODS, asNodeId, composeWorldPose, createScene, findShapeSilhouette, RECT_POSE_COMPOSITION, scenePoseAdapter, loadScene, type NodeId, type RectPose, type RenderLayer,
 } from '@weasel-js/core';
 import { transformPoint, boundsOfPath, rectPath } from '@weasel-js/geom';
 import { createSymmetry } from './controller';
@@ -343,6 +343,15 @@ describe('the guide\'s angle knob', () => {
   it('keeps its set distance while the contents are nearer than that', () => {
     const { sym, group } = setup();
     expect(guideOf(sym).hitTest!(100, 64, undefined, VIEW, DIMS)?.initialScratch).toEqual({ handle: 'angle', group });
+  });
+});
+
+describe('createSymmetry, its handle bindings', () => {
+  it('take a press, a click and a drag on a handle under any modifier', () => {
+    const { sym } = setup();
+    const kinds = sym.contribution.bindings!.map((b) => (b.spec as { kind: string; mods?: unknown }));
+    expect(kinds.map((s) => s.kind).sort()).toEqual(['click', 'drag', 'pointerDown']);
+    for (const s of kinds) expect(s.mods).toEqual(ANY_MODS);
   });
 });
 
