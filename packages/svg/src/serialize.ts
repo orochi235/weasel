@@ -3,6 +3,7 @@
  * emitted as a `<path>`, even shapes that started as `<rect>` etc.
  */
 
+import { cutStamp } from './cutStamp';
 import { escapeAttr, escapeText, holdsNonXmlChar } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
@@ -45,7 +46,7 @@ import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
  * and marker heads included.
  */
 export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): string {
-  const registry = new PaintServerRegistry();
+  const registry = new PaintServerRegistry(nodeIdsIn(given));
   // Once per message: a hundred inner-aligned strokes are one fact.
   const said = new Set<string>();
   const warn: Warn = (m) => {
@@ -95,6 +96,15 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
 
   const xml = `<svg ${rootAttrs.join(' ')}>${titleXml}${styleXml}${fontFacesXml(text.faces)}${defsXml}${docMetaXml}${bodyXml}</svg>`;
   return opts.pretty ? prettyXml(xml) : xml;
+}
+
+/** The id of every node in `nodes`, at any depth. */
+function nodeIdsIn(nodes: readonly SvgNode[], out: string[] = []): string[] {
+  for (const n of nodes) {
+    if (n.id !== undefined) out.push(n.id);
+    if (n.kind === 'group') nodeIdsIn(n.children, out);
+  }
+  return out;
 }
 
 /** Every string in `value`, joined: what the document's text and attribute values are written from. */
@@ -284,10 +294,10 @@ function groupXml(
 function pathXml(
   node: SeatedPathNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
 ): string {
-  const attrs: string[] = [`d="${pathToD(node.path)}"`];
-  // A shaft cut back for its heads keeps the path as authored, for the parser.
+  const d = pathToD(node.path);
+  const attrs: string[] = [`d="${d}"`];
   if (node.seat) {
-    attrs.push(`${WEASEL_NS_PREFIX}:d="${pathToD(node.seat.authored)}"`);
+    attrs.push(`${WEASEL_NS_PREFIX}:d="${pathToD(node.seat.authored)}"`, `${WEASEL_NS_PREFIX}:cut="${cutStamp(d)}"`);
     registry.usePrivateNamespace();
   }
   const fillAttrs = paintAttrs(node.fill, 'fill', registry);

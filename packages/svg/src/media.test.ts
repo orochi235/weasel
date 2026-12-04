@@ -174,6 +174,24 @@ describe('evaluateMediaQuery: discrete features', () => {
     expect(q('(update: none)')).toBe(true);
     expect(q('(update)')).toBe(false);
   });
+  it('answers Media Queries 5 features from a default with no forced colors, no contrast preference, and no scripting', () => {
+    expect(q('(forced-colors: none)')).toBe(true);
+    expect(q('not (prefers-contrast: more)')).toBe(true);
+    expect(q('(prefers-contrast)')).toBe(false);
+    expect(q('(prefers-contrast: more)', { prefersContrast: 'more' })).toBe(true);
+    expect(q('(forced-colors)', { forcedColors: 'active' })).toBe(true);
+    expect(q('(scripting: none)')).toBe(true);
+    expect(q('(scripting)')).toBe(false);
+    expect(q('(inverted-colors: none)')).toBe(true);
+    expect(q('(prefers-reduced-transparency: no-preference)')).toBe(true);
+  });
+  it('matches a gamut or dynamic range the device covers at least', () => {
+    expect(q('(color-gamut: srgb)')).toBe(true);
+    expect(q('(color-gamut: p3)')).toBe(false);
+    expect(q('(color-gamut: srgb) and (color-gamut: p3)', { colorGamut: 'rec2020' })).toBe(true);
+    expect(q('(dynamic-range: standard)')).toBe(true);
+    expect(q('(video-dynamic-range: high)', { dynamicRange: 'high' })).toBe(true);
+  });
   it('rejects a range comparison on a discrete feature', () => {
     expect(q('(hover > none)')).toBe(false);
   });
@@ -199,6 +217,13 @@ describe('mediaEnvironmentFor', () => {
 
   it('sizes an em root as its percentages read it', () => {
     expect(mediaEnvironmentFor(root('<svg width="10em" height="5em" font-size="20"/>'))).toMatchObject({ width: 200, height: 100 });
+  });
+
+  it('sizes an em root by a font-size in its style attribute over the attribute', () => {
+    expect(mediaEnvironmentFor(root('<svg width="20em" height="10em" font-size="10" style="font-size:20px"/>')))
+      .toMatchObject({ width: 400, height: 200 });
+    expect(mediaEnvironmentFor(root('<svg width="10em" height="5em" style="font-size: 30px !important; font-size: 20px"/>')))
+      .toMatchObject({ width: 300, height: 150 });
   });
   it('lets overrides win over everything derived', () => {
     expect(mediaEnvironmentFor(root('<svg width="10" height="20"/>'), { width: 1200, prefersColorScheme: 'dark' }))

@@ -22,10 +22,13 @@ export function watchShapes(doc: Document, elements: ReadonlyMap<Element, Readon
   if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {} });
 }
 
-/** Whether `el`'s `transform` is animated, so the parse keeps it apart from its geometry's rotation. */
-export function isTransformAnimated(el: Element): boolean {
-  return watches.get(el.ownerDocument)?.elements.get(el)?.has('transform') === true;
+/** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
+export function isAnimated(el: Element, attribute: string): boolean {
+  return watches.get(el.ownerDocument)?.elements.get(el)?.has(attribute) === true;
 }
+
+/** Whether `el`'s `transform` is animated, so the parse keeps it apart from its geometry's rotation. */
+export const isTransformAnimated = (el: Element): boolean => isAnimated(el, 'transform');
 
 /** Records shape `el` if it is watched: its geometry, and the matrix that geometry went through. */
 export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix): void {

@@ -12,6 +12,8 @@ import { hasOpenSubpath, worldCoords } from '@weasel-js/geom';
 import type { Matrix } from './types';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { readLength } from './lengths';
+import { cutStamp } from './cutStamp';
+import { isAnimated } from './smilShapes';
 
 // Every tag set here is compared against a lowercased `tagName`.
 /** Element tags we accept and lower; anything else triggers a warning. */
@@ -60,7 +62,24 @@ function lowerLeafPath(
   onWarn: (msg: string) => void,
   fontSize: number | undefined,
 ): Path | null {
-  return shapePath(tag, shapeGeometry(el, tag, onWarn, fontSize), m, onWarn);
+  const g = shapeGeometry(el, tag, onWarn, fontSize);
+  // A size SMIL animates keeps its node, which the animation drives through sizes that draw.
+  if (sizeDisables(tag, g) && !(getOwn(SIZES, tag) ?? []).some((name) => isAnimated(el, name))) return null;
+  return shapePath(tag, g, m, onWarn);
+}
+
+/** The attributes whose size can disable a shape's rendering. */
+const SIZES: Readonly<Partial<Record<string, readonly string[]>>> = {
+  rect: ['width', 'height'], circle: ['r'], ellipse: ['rx', 'ry'],
+};
+
+/** Whether geometry `g` gives a `<tag>` a size SVG draws nothing at: a `width`, `height`, or radius of zero or less. */
+export function sizeDisables(tag: string, g: ShapeGeometry): boolean {
+  const n = (name: string): number => Number(getOwn(g, name) ?? 0);
+  if (tag === 'rect') return !(n('width') > 0 && n('height') > 0);
+  if (tag === 'circle') return !(n('r') > 0);
+  if (tag === 'ellipse') return !autoRadii(n('rx'), n('ry')).every((r) => r > 0);
+  return false;
 }
 
 /** A shape element's geometry attributes by name: lengths in user units, `points` and `d` as written. */
@@ -80,9 +99,19 @@ export function shapeGeometry(el: Element, tag: string, onWarn: (msg: string) =>
   const out: Record<string, number | string> = {};
   for (const [name, axis, auto] of getOwn(LENGTHS, tag) ?? []) setOwn(out, name, readLength(el, name, axis, auto ? NaN : 0, onWarn, fontSize));
   if (tag === 'polyline' || tag === 'polygon') out.points = el.getAttribute('points') ?? '';
-  // A shaft the serializer cut back for its heads carries the path as authored.
-  if (tag === 'path') out.d = el.getAttributeNS(WEASEL_NS, 'd') ?? el.getAttribute(`${WEASEL_NS_PREFIX}:d`) ?? el.getAttribute('d') ?? '';
+  if (tag === 'path') out.d = authoredD(el) ?? el.getAttribute('d') ?? '';
   return out;
+}
+
+const weaselAttr = (el: Element, name: string): string | null =>
+  el.getAttributeNS(WEASEL_NS, name) ?? el.getAttribute(`${WEASEL_NS_PREFIX}:${name}`);
+
+/** The path as authored that a shaft the serializer cut back carries, while its `d` is still the cut it wrote.
+ *  A file written before the stamp cannot tell, so its `wzl:d` is taken. */
+function authoredD(el: Element): string | null {
+  const authored = weaselAttr(el, 'd');
+  const stamp = weaselAttr(el, 'cut');
+  return authored != null && (stamp == null || stamp === cutStamp(el.getAttribute('d') ?? '')) ? authored : null;
 }
 
 /** A `<tag>` of geometry `g` lowered through `m`, or null where it draws nothing. */

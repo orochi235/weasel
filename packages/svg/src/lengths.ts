@@ -1,14 +1,17 @@
 /**
  * The one reader for a geometry attribute's length (`x`, `width`, `r`, …).
  *
- * A percentage resolves against the nearest `<svg>` ancestor's viewport, as
- * SVG has it, and an absolute CSS unit (`mm`, `pt`, …) converts at 96 per
- * inch. An `em` or `ex` is of the element's computed font size.
+ * A percentage resolves against the nearest viewport an ancestor `<svg>`,
+ * `<symbol>`, or `<marker>` establishes, as SVG has it, and an absolute CSS unit (`mm`, `pt`, …) converts at 96 per
+ * inch. An `em` or `ex` is of the element's computed font size, and a `vw`,
+ * `vh`, `vmin`, or `vmax` of the viewport the document's media queries read.
  */
 
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
+import { mediaOf } from './cascade';
 import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
+import { isViewportUnit, viewportUnitPx } from './viewportUnits';
 
 const LENGTH = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$/i;
 
@@ -21,15 +24,28 @@ type Viewport = { readonly width: number; readonly height: number };
 
 function viewportOf(el: Element): Viewport | undefined {
   for (let e = el.parentElement; e; e = e.parentElement) {
-    if (e.tagName.toLowerCase() !== 'svg') continue;
+    const tag = e.tagName.toLowerCase();
+    if (tag !== 'svg' && tag !== 'symbol' && tag !== 'marker') continue;
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
     if (box) return { width: box.width, height: box.height };
+    if (tag === 'marker') return markerViewport(e);
+    // A symbol without a viewBox is sized by its `<use>`, which is not modeled: it reads as 100% of the viewport around it.
+    if (tag === 'symbol') continue;
     if (!hasSvgAbove(e)) return orUndefined(outerViewportOf(e));
     let outer: Viewport | undefined | null = null;
     const around = (): Viewport | undefined => (outer === null ? (outer = viewportOf(e)) : outer);
     return orUndefined({ width: viewportSide(e, 'width', around), height: viewportSide(e, 'height', around) });
   }
   return undefined;
+}
+
+/** A marker without a viewBox: its content's units are marker units, `markerWidth` × `markerHeight` of them. */
+function markerViewport(marker: Element): Viewport {
+  const side = (name: string): number => {
+    const n = parseFloat(marker.getAttribute(name) ?? '');
+    return Number.isFinite(n) && n >= 0 ? n : 3;
+  };
+  return { width: side('markerWidth'), height: side('markerHeight') };
 }
 
 const orUndefined = (v: Viewport): Viewport | undefined =>
@@ -64,6 +80,8 @@ const SIDE = /^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?\s*[a-z]*$/i;
 function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): number {
   const raw = root.getAttribute(name)?.trim();
   if (raw == null || !SIDE.test(raw)) return NaN;
+  // The root's sides size the viewport, so a viewport unit there has nothing to be of.
+  if (isViewportUnit(LENGTH.exec(raw)?.[2].toLowerCase() ?? '')) return NaN;
   const n = lengthOf(raw, root, name, name === 'width' ? 'x' : 'y', () => {}, fontSize);
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
@@ -138,6 +156,7 @@ function lengthOf(
   if (scale != null) return n * scale;
   const ems = emsPer(unit);
   if (ems != null) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
+  if (isViewportUnit(unit)) return n * viewportUnitPx(unit, mediaOf(el.ownerDocument))!;
   if (unit !== '%') {
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;

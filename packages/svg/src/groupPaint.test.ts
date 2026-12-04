@@ -34,6 +34,16 @@ describe('importing a group’s paint', () => {
       .toMatch(/<rect[^>]*fill-opacity="0.5"|<path[^>]*fill-opacity="0.5"/);
   });
 
+  it('resolves a group’s currentColor at a child that sets its own color', () => {
+    const [, leaf, inner, grand] = drafts(
+      `<g fill="currentColor" stroke="currentColor" color="red"><rect width="10" height="10" color="blue"/>`
+      + `<g color="lime">${RECT}</g></g>`,
+    );
+    expect(leaf.data).toMatchObject({ fill: { paint: { color: '#0000ff' } }, stroke: { paint: { color: '#0000ff' } } });
+    expect(inner.data.fill).toMatchObject({ paint: { color: '#00ff00' } });
+    expect(grand.data).toMatchObject({ fill: INHERIT });
+  });
+
   it('keeps a child’s own fill', () => {
     const [, leaf] = drafts(`<g fill="#ff0000"><rect width="10" height="10" fill="#0000ff"/></g>`);
     expect(leaf.data).toMatchObject({ fill: { paint: { color: '#0000ff' } } });
@@ -100,6 +110,23 @@ describe('exporting a container’s paint', () => {
       a: { stroke: { paint: { kind: 'solid', color: '#00ff00' }, width: 1 } },
     })));
     expect(out).toMatch(/<path [^>]*stroke-dasharray="none"/);
+  });
+
+  it('keeps a grandparent’s stroke from a child that inherits a zero-width one', () => {
+    const solid = (color: string, width: number) => ({ paint: { kind: 'solid', color }, width });
+    const nodes: Record<string, N> = {
+      a: { kind: 'group', data: { stroke: solid('#ff0000', 2) }, pose: box },
+      b: { kind: 'group', data: { stroke: solid('#0000ff', 0) }, pose: box },
+      c: { kind: 'group', data: { stroke: INHERIT }, pose: box },
+      l: { kind: 'mark', data: { path, stroke: INHERIT }, pose: box },
+      m: { kind: 'mark', data: { path, stroke: INHERIT }, pose: box },
+    };
+    const kids: Record<string, string[]> = { a: ['b'], b: ['l', 'c'], c: ['m'] };
+    const tree: SvgKitTree = { roots: ['a'], childrenOf: (id) => kids[id] ?? [], get: (id) => nodes[id] };
+    const out = serializeSvg(svgNodesFromKit(tree));
+    const paths = out.match(/<path [^>]*>/g)!;
+    expect(paths).toHaveLength(2);
+    for (const p of paths) expect(p).toContain('stroke="none"');
   });
 
   it('reads back as the same inheritance', () => {

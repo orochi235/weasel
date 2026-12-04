@@ -1,7 +1,7 @@
 /** How `svgNodesFromKit` carries a container's paint to the leaves that inherit it. */
 import { INHERIT, isSolidPaint, resolveFill, resolveStroke, type Fill, type Stroke } from '@weasel-js/core';
 import type { SvgKitLeafData } from './fromKit';
-import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
+import { hasWidth, svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import type { SvgGroupNode, SvgNode } from './types';
 
 /** What a leaf's `'inherit'` fill and stroke resolve to — its nearest
@@ -24,6 +24,9 @@ export function paintBelow(own: SvgKitLeafData | null, up: SvgKitInherited): Svg
  *  paint resolves against the group's box there, and the kit's against the child's. */
 const carries = (p: { paint?: unknown } | null): boolean => p != null && isSolidPaint(p.paint as never);
 
+/** {@link carries} for a stroke, which a group writes only where it has a width. */
+const carriesStroke = (s: Stroke | null): boolean => s != null && carries(s) && hasWidth(s);
+
 /** A container's paint as its group's: its own where it has one, marked
  *  inherited where it takes it from above and a group written above, `carried`, holds it. */
 export function groupPaintFromKit(
@@ -34,7 +37,7 @@ export function groupPaintFromKit(
   const stroke = svgStrokeFromKit(below.stroke, pose);
   if (stroke) out.stroke = stroke;
   const fill = carried && own?.fill === INHERIT && carries(below.fill);
-  const strokes = carried && own?.stroke === INHERIT && carries(below.stroke);
+  const strokes = carried && own?.stroke === INHERIT && carriesStroke(below.stroke);
   if (fill || strokes) out.inherits = { ...(fill ? { fill: true } : {}), ...(strokes ? { stroke: true } : {}) };
   return out;
 }
@@ -54,7 +57,7 @@ export function resolvedData(data: SvgKitLeafData, up: SvgKitInherited): SvgKitL
 export function markInherits(out: SvgNode | null, data: SvgKitLeafData, up: SvgKitInherited): SvgNode | null {
   if (out === null || (out.kind !== 'path' && out.kind !== 'text')) return out;
   const fill = data.fill === INHERIT && carries(up.fill);
-  const stroke = data.stroke === INHERIT && carries(up.stroke);
+  const stroke = data.stroke === INHERIT && carriesStroke(up.stroke);
   if (fill || stroke) out.inherits = { ...(fill ? { fill: true } : {}), ...(stroke ? { stroke: true } : {}) };
   return out;
 }

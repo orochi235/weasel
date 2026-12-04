@@ -8,10 +8,12 @@
 
 import { absolutePx } from './absoluteUnits';
 import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } from './condition';
-import { splitTopLevel } from './cssScan';
+import { parseDeclarations, splitTopLevel } from './cssScan';
 import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
-import { presentationAttribute } from './properties';
+import { isDeclarationInvalid, presentationAttribute } from './properties';
+import { viewportUnitPx } from './viewportUnits';
+import { FEATURES, type Feature, type RangeType } from './mediaFeatures';
 import { getOwn } from '@weasel-js/registry';
 
 /** The media a parse is taken to be rendered on. */
@@ -36,6 +38,16 @@ export interface SvgMediaEnvironment {
   readonly color: number;
   /** Bits per pixel of a monochrome device; 0 otherwise. */
   readonly monochrome: number;
+  /** `none` when omitted, as are the two after it. */
+  readonly forcedColors?: 'none' | 'active';
+  readonly invertedColors?: 'none' | 'inverted';
+  readonly prefersReducedTransparency?: 'no-preference' | 'reduce';
+  /** `no-preference` when omitted. */
+  readonly prefersContrast?: 'no-preference' | 'more' | 'less' | 'custom';
+  /** The widest gamut the device covers; `srgb` when omitted. */
+  readonly colorGamut?: 'srgb' | 'p3' | 'rec2020';
+  /** Answers both `dynamic-range` and `video-dynamic-range`; `standard` when omitted. */
+  readonly dynamicRange?: 'standard' | 'high';
 }
 
 /** A static, light-scheme screen render with no pointer. Width and height are the replaced-element default. */
@@ -51,6 +63,12 @@ export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
   update: 'none',
   color: 8,
   monochrome: 0,
+  forcedColors: 'none',
+  invertedColors: 'none',
+  prefersReducedTransparency: 'no-preference',
+  prefersContrast: 'no-preference',
+  colorGamut: 'srgb',
+  dynamicRange: 'standard',
 };
 
 /**
@@ -62,14 +80,28 @@ export function mediaEnvironmentFor(
   root: Element,
   overrides: Partial<SvgMediaEnvironment> = {},
 ): SvgMediaEnvironment {
-  // The cascade reads this environment, so the root's own `font-size` attribute sizes an `em`, not its computed style.
-  const { width, height } = outerViewportOf(root, fontSizeOf({ 'font-size': presentationAttribute(root, 'font-size') ?? undefined }));
+  const { width, height } = outerViewportOf(root, fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }));
   return {
     ...DEFAULT_MEDIA_ENVIRONMENT,
     width: Number.isNaN(width) ? DEFAULT_MEDIA_ENVIRONMENT.width : width,
     height: Number.isNaN(height) ? DEFAULT_MEDIA_ENVIRONMENT.height : height,
     ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)),
   };
+}
+
+/**
+ * The root's own `font-size`, from its `style` attribute over its presentation attribute. The cascade
+ * reads this environment, so stylesheet rules, which hang on media queries, cannot size it.
+ */
+function rootFontSize(root: Element): string | null {
+  let normal: string | null = null;
+  let important: string | null = null;
+  for (const d of parseDeclarations(root.getAttribute('style') ?? '')) {
+    if (d.prop !== 'font-size' || isDeclarationInvalid(d.prop, d.value) || /^revert/i.test(d.value.trim())) continue;
+    if (d.important) important = d.value;
+    else normal = d.value;
+  }
+  return important ?? normal ?? presentationAttribute(root, 'font-size');
 }
 
 type Op = '<' | '<=' | '>' | '>=' | '=';
@@ -99,48 +131,6 @@ function tokenize(s: string): Tok[] | null {
   return out;
 }
 
-type RangeType = 'length' | 'ratio' | 'resolution' | 'integer';
-type Feature =
-  | { readonly kind: 'range'; readonly type: RangeType; readonly get: (e: SvgMediaEnvironment) => number }
-  | {
-    readonly kind: 'discrete';
-    readonly values: readonly string[];
-    /** The value that is false in a boolean context, if any. */
-    readonly off?: string;
-    readonly get: (e: SvgMediaEnvironment) => string;
-  };
-
-const width = (e: SvgMediaEnvironment): number => e.width;
-const height = (e: SvgMediaEnvironment): number => e.height;
-const aspect = (e: SvgMediaEnvironment): number => e.width / e.height;
-const hover: Feature = { kind: 'discrete', values: ['none', 'hover'], off: 'none', get: (e) => e.hover };
-const pointer: Feature = { kind: 'discrete', values: ['none', 'coarse', 'fine'], off: 'none', get: (e) => e.pointer };
-
-const FEATURES: Readonly<Record<string, Feature>> = {
-  'width': { kind: 'range', type: 'length', get: width },
-  'height': { kind: 'range', type: 'length', get: height },
-  'device-width': { kind: 'range', type: 'length', get: width },
-  'device-height': { kind: 'range', type: 'length', get: height },
-  'aspect-ratio': { kind: 'range', type: 'ratio', get: aspect },
-  'device-aspect-ratio': { kind: 'range', type: 'ratio', get: aspect },
-  'resolution': { kind: 'range', type: 'resolution', get: (e) => e.resolution },
-  'color': { kind: 'range', type: 'integer', get: (e) => e.color },
-  'monochrome': { kind: 'range', type: 'integer', get: (e) => e.monochrome },
-  'orientation': {
-    kind: 'discrete', values: ['portrait', 'landscape'],
-    get: (e) => (e.height >= e.width ? 'portrait' : 'landscape'),
-  },
-  'prefers-color-scheme': { kind: 'discrete', values: ['light', 'dark'], get: (e) => e.prefersColorScheme },
-  'prefers-reduced-motion': {
-    kind: 'discrete', values: ['no-preference', 'reduce'], off: 'no-preference', get: (e) => e.prefersReducedMotion,
-  },
-  'update': { kind: 'discrete', values: ['none', 'slow', 'fast'], off: 'none', get: (e) => e.update },
-  'hover': hover,
-  'any-hover': hover,
-  'pointer': pointer,
-  'any-pointer': pointer,
-};
-
 const FONT_PX = 16;
 
 function lengthPx(v: number, unit: string, env: SvgMediaEnvironment): number | null {
@@ -150,11 +140,10 @@ function lengthPx(v: number, unit: string, env: SvgMediaEnvironment): number | n
   switch (unit) {
     case 'em': case 'rem': return v * FONT_PX;
     case 'ex': case 'ch': return v * FONT_PX / 2;
-    case 'vw': return v * env.width / 100;
-    case 'vh': return v * env.height / 100;
-    case 'vmin': return v * Math.min(env.width, env.height) / 100;
-    case 'vmax': return v * Math.max(env.width, env.height) / 100;
-    default: return null;
+    default: {
+      const vp = viewportUnitPx(unit, env);
+      return vp != null ? v * vp : null;
+    }
   }
 }
 
@@ -214,7 +203,7 @@ function evaluateFeature(inner: string, env: SvgMediaEnvironment): Tri {
     const rest = toks.slice(2);
     if (f.kind === 'discrete') {
       if (prefix || rest.length !== 1 || rest[0].k !== 'ident' || !f.values.includes(rest[0].v)) return null;
-      return f.get(env) === rest[0].v;
+      return f.atLeast ? f.values.indexOf(f.get(env)) >= f.values.indexOf(rest[0].v) : f.get(env) === rest[0].v;
     }
     const v = rangeValue(rest, f.type, env);
     if (v == null) return null;

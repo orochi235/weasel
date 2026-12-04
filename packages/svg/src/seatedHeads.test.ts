@@ -65,6 +65,14 @@ describe('svg export seats an inset head on the cut shaft', () => {
     expect(node.stroke?.markerMid).toBe('arrow');
   });
 
+  it('reads the d another editor changed over the authored path', () => {
+    const svg = serializeSvg([arc({ paint: INK, width: 4, markerEnd: 'arrow' })]);
+    const edited = svg.replace(/ d="[^"]*"(?= wzl:d=)/, ' d="M0 0L50 50"');
+    expect(edited).not.toBe(svg);
+    const [node] = parseSvg(edited).nodes as SvgPathNode[];
+    expect(pathToD(node.path)).toBe(pathToD(pathFromD('M0 0L50 50')));
+  });
+
   it("reads a seated def it has no entry for with its tip at the origin and its inset", () => {
     const dispose = registerMarker({
       id: 'seat-probe',

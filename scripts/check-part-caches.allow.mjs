@@ -60,7 +60,6 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/renderer/src/rendererParts.ts', 'set by a separate register function and read without being made'],
   ['packages/renderer/src/textBounds.ts', 'set on each refill of a command, and read by its layers without being made'],
   ['packages/renderer/src/testing/recorderCtx.ts', 'set from another function\'s argument and read without being made'],
-  ['packages/svg/src/alignedTextStroke.ts', 'a count replaced on every call'],
   ['packages/svg/src/cascade.ts', 'replaced by the binding call and rebuilt when the media changes'],
   ['packages/svg/src/use.ts', 'a budget replaced on every call and read with a fallback'],
   ['packages/svg/src/userScale.ts', 'set by a separate copy function and read with a fallback'],
