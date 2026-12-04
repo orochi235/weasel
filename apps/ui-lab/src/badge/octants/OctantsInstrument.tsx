@@ -9,7 +9,9 @@ import s from './Octants.module.css';
 type Config = BadgeQuatrefoilBaseParams;
 type Ctx = RenderContext<Record<string, never>, Config>;
 
-const config = f.schema(QUATREFOIL_PARAMS) as unknown as ConfigSchema<Config>;
+// Rotation and samples change only how the base lays its outline out, which the plot draws for itself.
+const { __advanced__: _advanced, rotation: _rotation, samples: _samples, ...PROFILE_PARAMS } = QUATREFOIL_PARAMS;
+const config = f.schema(PROFILE_PARAMS) as unknown as ConfigSchema<Config>;
 
 const STEPS = 96;
 const OCTANT = Math.PI / 4;
@@ -20,6 +22,8 @@ interface ParamSweep {
   values: number[];
   title?: string;
   format?: (v: number) => string;
+  /** The most the base draws this param at, given the rest; a value past it is drawn at it. */
+  max?: (params: Config) => number;
 }
 
 const twoPlaces = (v: number): string => v.toFixed(2);
@@ -29,7 +33,7 @@ const SWEEPS: ParamSweep[] = [
   { param: 'spikeBend', values: [-0.8, -0.4, 0, 0.4, 0.8], format: twoPlaces },
   { param: 'spikeTipErosion', values: [0, 0.2, 0.4, 0.6, 0.85], format: twoPlaces },
   { param: 'valleyAt', values: [0.15, 0.3, 0.5, 0.7, 0.85], format: twoPlaces },
-  { param: 'valleyR', values: [5, 15, 25, 35, 45] },
+  { param: 'valleyR', values: [5, 15, 25, 35, 45], max: (p) => Math.min(p.spikeR!, p.lobeR!) },
   { param: 'valleySmooth', values: [0, 1.5, 3, 6, 12] },
   { param: 'lobeCurvature', values: [0.4, 0.7, 1, 1.5, 2.5, 4] },
   { param: 'lobeBend', values: [-0.8, -0.4, 0, 0.4, 0.8], format: twoPlaces },
@@ -65,8 +69,10 @@ function Sweeps({ params }: { params: Config }) {
         the 45° dashed line is the diagonal axis (s = 1). Each row varies its labeled param; every
         other param is as the panel sets it.
       </p>
-      {SWEEPS.map(({ param, values, title, format }) => {
-        const sweep = valuesSweep(values, (v) => `${param} = ${format ? format(v) : v}`);
+      {SWEEPS.map(({ param, values, title, format, max }) => {
+        const top = max?.(params) ?? Infinity;
+        const drawn = [...new Set(values.map((v) => Math.min(v, top)))];
+        const sweep = valuesSweep(drawn, (v) => `${param} = ${format ? format(v) : v}`);
         return (
           <section key={param} className={s.sweep}>
             <h3 className={s.sweepTitle}>{title ?? param}</h3>
