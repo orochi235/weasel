@@ -170,7 +170,7 @@ export function createEdits(deps: EditsDeps) {
       const all = [...nodes.values(), ...leaving];
       nodes.clear();
       leaving.clear();
-      for (const w of all) releaseWrapper(w, ctx.currentTime);
+      runEach(all, (w) => releaseWrapper(w, ctx.currentTime));
     },
   };
 }

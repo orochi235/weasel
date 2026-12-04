@@ -82,3 +82,23 @@ describe('createAudioGraph a replaced def whose stop throws', () => {
     await expect(graph.settled()).resolves.toBeUndefined();
   });
 });
+
+describe('createAudioGraph dispose past a def whose hook throws', () => {
+  it('releases every other def, disconnects the output and settles', async () => {
+    const { ctx, graph, dest } = harness();
+    const a = testNode(ctx, []);
+    const b = testNode(ctx, []);
+    graph.add('a', a.def);
+    graph.add('b', b.def);
+    graph.connect('a', { output: true });
+    graph.connect('b', { output: true });
+    throwing(a, 'dispose');
+    let done = false;
+    void graph.settled().then(() => { done = true; });
+    expect(() => graph.dispose()).toThrow('dispose boom');
+    expect(b.dispose).toHaveBeenCalledTimes(1);
+    expect(dest.connectedFrom).toHaveLength(0);
+    await Promise.resolve();
+    expect(done).toBe(true);
+  });
+});
