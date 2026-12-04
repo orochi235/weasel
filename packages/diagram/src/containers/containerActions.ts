@@ -267,7 +267,7 @@ export function createReleaseMembersAction(opts: LaneActionOptions): Action {
         });
       },
     },
-    enabled: (deps) => (selectedContainers(opts, deps.canDropInto).length > 0 ? true : ActionDisabledReason.NotApplicable),
+    enabled: (deps) => (selectedContainers(opts, deps?.canDropInto).length > 0 ? true : ActionDisabledReason.NotApplicable),
   };
 }
 
