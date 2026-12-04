@@ -72,9 +72,12 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
    *  an object leaf, or a leaf whose value is a list spans both, and a group runs the full width. Default 1. */
   rowsAcross?: 1 | 2;
   /** Rail layout: put a handle between the rail and the pane that drags the
-   *  rail wider or narrower. The width is the form's own and starts at the
-   *  default, 176px. */
+   *  rail wider or narrower. It starts at `railWidth`, else the default, 176px. */
   resizableRail?: boolean;
+  /** Rail layout: the rail's width in pixels, as its owner keeps it. A new value replaces what a drag left. */
+  railWidth?: number;
+  /** Rail layout: the width a drag of the rail's handle settles on, once per drag, for the owner to keep. */
+  onRailWidthChange?: (width: number) => void;
   /** Rail layout: path of the open page, a top-level group's or that of a group nested as `as: 'page'`.
    *  Controlled. */
   section?: string;

@@ -35,7 +35,7 @@ export function RailLayout(props: PrefsFormProps & {
   const [uncontrolled, setUncontrolled] = useState(
     () => props.defaultSection ?? '',
   );
-  const [railWidth, setRailWidth] = useState<number | null>(null);
+  const rail = useRailWidth(props.railWidth, props.onRailWidthChange);
   const requested = props.section ?? uncontrolled;
   // A filter can take the open group out of the rail entirely, and a section
   // the schema never had can arrive from a consumer's stale state. Either way
@@ -101,7 +101,7 @@ export function RailLayout(props: PrefsFormProps & {
 
   return (
     <div className={[s.railLayout, className].filter(Boolean).join(' ')} data-across={props.rowsAcross === 2 ? 2 : undefined} {...formAttrs(drop, props.drop != null)}
-      style={railWidth === null ? undefined : ({ '--wzl-prefs-rail-width': `${railWidth}px` } as CSSProperties)} {...selection}>
+      style={rail.value === undefined ? undefined : ({ '--wzl-prefs-rail-width': `${rail.value}px` } as CSSProperties)} {...selection}>
       <PrefsRail
         items={drawnItems}
         section={page}
@@ -113,7 +113,7 @@ export function RailLayout(props: PrefsFormProps & {
         dropInto={drop?.rail && drop.where === 'into' ? drop.path : null}
       />
       {props.resizableRail === true && (
-        <ResizeHandle value={railWidth ?? RAIL_WIDTH} min={120} max={360} onInput={setRailWidth} aria-label="Resize sections" />
+        <ResizeHandle value={rail.value ?? RAIL_WIDTH} min={120} max={360} onInput={rail.onInput} onChange={rail.onChange} aria-label="Resize sections" />
       )}
       {group === null ? (
         <div className={s.pane} ref={markPane} data-pref-into="" data-pref-scroll="">
@@ -125,6 +125,17 @@ export function RailLayout(props: PrefsFormProps & {
       )}
     </div>
   );
+}
+
+/** The rail's width: the owner's `kept`, or what a drag since it last changed left. Unset, the stylesheet's. */
+function useRailWidth(kept: number | undefined, onChange: ((width: number) => void) | undefined) {
+  const [live, setLive] = useState<number | null>(null);
+  const [seen, setSeen] = useState(kept);
+  if (!Object.is(seen, kept)) {
+    setSeen(kept);
+    setLive(null);
+  }
+  return { value: live ?? kept, onInput: setLive, onChange: (next: number) => onChange?.(next) };
 }
 
 /**
