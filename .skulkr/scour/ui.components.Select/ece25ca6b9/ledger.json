@@ -1,0 +1,486 @@
+{
+ "area": "ui.components.Select",
+ "commit": "ece25ca6b9ba69afb48121a00c72f5258ba3910d",
+ "files": [
+  "packages/ui/src/components/Select/Select.fontOptions.stories.module.css",
+  "packages/ui/src/components/Select/Select.fontOptions.stories.tsx",
+  "packages/ui/src/components/Select/Select.module.css",
+  "packages/ui/src/components/Select/Select.stories.module.css",
+  "packages/ui/src/components/Select/Select.stories.tsx",
+  "packages/ui/src/components/Select/Select.tsx",
+  "packages/ui/src/components/Select/alignOverTrigger.tsx",
+  "packages/ui/src/components/Select/index.ts",
+  "packages/ui/src/components/Select/listbox.module.css",
+  "packages/ui/src/components/Select/optionLabels.tsx",
+  "packages/ui/src/components/Select/selectItem.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.4161252,
+   "minutes": 5.18035,
+   "at": "2026-12-04T02:23:56.763Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2046545999999998,
+   "minutes": 4.780516666666666,
+   "at": "2026-12-04T02:28:44.700Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0785704,
+   "minutes": 3.4401,
+   "at": "2026-12-04T02:32:13.699Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.1897407999999998,
+   "minutes": 4.734466666666667,
+   "at": "2026-12-04T02:36:58.591Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8093857999999999,
+   "minutes": 2.90085,
+   "at": "2026-12-04T02:39:53.343Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.0718414,
+   "minutes": 4.23625,
+   "at": "2026-12-04T02:44:13.812Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.6167056,
+   "minutes": 6.217183333333333,
+   "at": "2026-12-04T02:50:30.161Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.0199402000000002,
+   "minutes": 3.6131166666666665,
+   "at": "2026-12-04T02:54:07.917Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.3037073999999997,
+   "minutes": 4.25135,
+   "at": "2026-12-04T02:58:23.405Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An 'over' list that has to scroll to its selected row lands that row off the trigger",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:56 (AlignOverTrigger, layout effect)",
+   "severity": "medium",
+   "scenario": "a Select with more rows than fit in the list's 280px `max-height` (the stories' twelve `MONTHS`, a font list), with a late row selected (`Nov`), opened with the default `popup='over'`. The layout effect measures `row.top - box.top` while the list is still scrolled to the top, so the selected row sits below the list's visible area, and it computes `offset` from that. React Aria scrolls the focused (selected) row into view afterward, from a passive effect run when the list autofocuses. That scroll re-renders nothing that reaches `AlignOverTrigger`: its effect re-runs only when `Select` re-renders, and the last pass already matched `applied`. The scroll moves the row up by the scrolled distance, so the selected row ends up that far above the trigger. It should land on the trigger. The effect needs to measure after the scroll (or count `scrollTop`), or re-run when the list scrolls.",
+   "fix": [
+    "packages/ui/src/components/Select/alignOverTrigger.tsx"
+   ],
+   "size": "function",
+   "cause": "measured before the list scrolls to its selected row",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A `width='fit'` select that mounts with a value never measures React Aria's placeholder, so it grows once the value is cleared",
+   "where": "packages/ui/src/components/Select/Select.tsx:245 (TriggerValue / Report), 173 (keepsHint/ownHint)",
+   "severity": "medium",
+   "scenario": "`<Select width=\"fit\" options={[{value:'r',label:'Red'}]} selectedKey=\"r\" />` with no `placeholder`. `Report` renders only while the placeholder shows, so `ownHint` stays `undefined` and the sizer holds just \"Red\". When the consumer later sets `selectedKey={null}`, the placeholder \"Select an item\" shows, `Report` hands it up, and the trigger widens. That contradicts the prop's promise that a fit trigger \"never resizes on select\". The test \"keeps measuring React Aria's placeholder once a value is chosen\" covers only the opposite order (null first, then a value).",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx",
+    "packages/ui/src/components/Select/optionLabels.tsx"
+   ],
+   "size": "function",
+   "cause": "hint learned only from a rendered placeholder",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5,
+    6,
+    9
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5,
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The opening press is cleared, and its release swallowed, by any pointer's lift, not the pointer that pressed",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:186 (useTriggerPress `lifted`), 160 (useKeepOpeningRelease `onUp`)",
+   "severity": "low",
+   "scenario": "with two pointers down (touch plus pen, or two fingers on a device that reports a non-touch type), a `pointerup` from the other pointer clears `pressRef`. `onUp` then treats that other pointer's release as the opening click: it calls `preventDefault`/`stopPropagation` on it and dispatches a `pointercancel` carrying that pointer's id. Neither handler compares `e.pointerId` with the press's own pointer.",
+   "fix": [
+    "packages/ui/src/components/Select/alignOverTrigger.tsx"
+   ],
+   "size": "line",
+   "cause": "Press records no pointerId",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An `options` section's React key `section-<i>` can collide with an option whose value is that text",
+   "where": "packages/ui/src/components/Select/Select.tsx:290 (SelectList)",
+   "severity": "low",
+   "scenario": "`options={[{ value: 'section-1', label: 'A' }, { title: 'T', options: [...] }]}`. The group at index 1 gets key `section-1`, which is also the top-level option's key (`String(o.value)` in `renderOption`). React warns about the duplicate key, and React Aria, which takes an item's id from its key when the item has no `id`, builds two collection nodes with one id. `assertDistinct` checks option values only, so nothing names the clash.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "line",
+   "cause": "section key shares option key space",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A stacked `width='fit'` Select still fills a block or stretching parent because `.trigger { width: 100% }` overrides the fit rule",
+   "where": "packages/ui/src/components/Select/Select.module.css:3 (`.row.fit .trigger`), :7 (`.trigger`)",
+   "severity": "medium",
+   "scenario": "`<div><Select label=\"Color\" width=\"fit\" options={…} /></div>` (default column orientation) in an ordinary block container, or in a flex column with the default `align-items: stretch` (a form column). The root is `f.field`/`f.control`/`f.fit`: `display: flex` with `width: auto`, which in block flow or a stretching flex column takes the container's full width. `.fit`'s `align-items: flex-start` is meant to keep the frame at its own width inside that root, but `.trigger` sets `width: 100%`, and only `orientation='row'` resets it (`.row.fit .trigger { width: auto }`). So the trigger spans the whole container, and the `width='fit'` sizer only sets a minimum: the trigger does not size to its widest option as the prop promises. The repo's own fit browser test wraps the Select in `display: inline-block` to get a fitted trigger, which hides this. It should be `width: auto` under `.fit` in either orientation.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.module.css"
+   ],
+   "size": "line",
+   "cause": "trigger width reset only for row orientation",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A `children` list gets a new `content` identity on every parent render, which re-arms AlignOverTrigger's pass cap each time",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:59 (AlignOverTrigger layout effect); packages/ui/src/components/Select/Select.tsx:233 (`content={options ?? children}`)",
+   "severity": "low",
+   "scenario": "a children-form Select (`<Select><SelectItem…/></Select>`) or one given an inline `options={[…]}` literal, open with `popup='over'`, whose parent re-renders often (a live readout or animation driving state). Each parent render passes a new `children`/array identity, so `measured.current !== content` sets `passes.current = 0` again. The cap (`passes.current > 3`) exists so that a list whose own placement changes its measurement stops renegotiating. Because it resets on every parent render, such a list keeps calling `onMeasure`, and so re-rendering and moving, for as long as the parent keeps rendering. Identity is the wrong test for \"the rows changed\".",
+   "fix": [
+    "packages/ui/src/components/Select/alignOverTrigger.tsx",
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "function",
+   "cause": "content change detected by reference identity",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A bare or property-row select still draws the theme's sunken bevel at rest",
+   "where": "packages/ui/src/components/Select/Select.module.css:66 (`.bare .trigger`), :5 (`.trigger`)",
+   "severity": "medium",
+   "scenario": "under `win9xTheme` or `platinumTheme` (both set `--wzl-bevel-sunken`), render `<Select variant=\"bare\" …>` or any select inside a `PropertyRow` (whose `.row` sets the select hooks for a boxless look: transparent fill and border, no padding). The trigger is a `.frame`, and `Field.module.css:90` gives every frame `box-shadow: var(--wzl-bevel-sunken, none)`. Neither `.bare .trigger` nor the `--wzl-select-*` hooks touch the resting `box-shadow` (only the focus rule clears it), so the \"no box\" select draws an inset bevel well around its bare value. It should draw no shadow at rest, as it draws no fill or border.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.module.css",
+    "packages/ui/src/components/Properties/PropertyRow.inline.css"
+   ],
+   "size": "line",
+   "cause": "bare look overrides border and fill but not the frame's bevel shadow; no resting-shadow hook",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A fit select whose chevron is hidden by the hook keeps an empty column and its gap",
+   "where": "packages/ui/src/components/Select/Select.module.css:197 (`.fit .trigger` / `.fit.underlined .trigger, .fit.plain .trigger`)",
+   "severity": "low",
+   "scenario": "a `width=\"fit\"` select inside a `PropertyRow` (which sets `--wzl-select-chevron: none`), with the default `variant='field'`, so `indicator` stays `'chevron'`. The trigger is a grid with `grid-template-columns: auto auto` and `gap: var(--wzl-space-3)`. The hidden chevron leaves the second column empty, but the gap between the two explicit tracks still applies. The trigger is `--wzl-space-3` wider than its widest label, and an end-aligned value stops that far short of the row's edge. Only `indicator='underline'`/`'none'` collapse to one column, and the hook route the `.trigger` comment says draws \"the chevron hidden\" does not.",
+   "size": "line",
+   "cause": "grid tracks keyed on the `indicator` class, not on whether the chevron displays",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     8
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Select/Select.module.css"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "An open list near the viewport's bottom hangs off-screen because the list's fixed 280px max-height ignores React Aria's popover max-height, and the over-trigger clamp measures the clamped popover",
+   "where": "packages/ui/src/components/Select/listbox.module.css:6 (.list max-height); Select.module.css:119 (.popover max-height: inherit); alignOverTrigger.tsx:112 (lowest)",
+   "severity": "medium",
+   "scenario": "React Aria writes the room left below the popover's top into the popover's inline `max-height`, so the `.popover { max-height: inherit }` rule never wins, and the `.list` inside keeps its own `max-height: 280px` with no link to that figure. Take an `over` select whose trigger sits at the bottom of an 800px viewport (seat.bottom 780), its first row selected. Pass one: over ≈ −30, so the popover top moves to 750. React Aria then caps the popover at 800 − 12 − 750 = 38px. Pass two: `box.height` reads the capped 38, so `lowest` = 800 − 12 − 38 − 780 = −30, which equals `over`. The passes settle there. The 280px list overflows its 38px popover and runs 230px past the bottom edge, and the rows down there can't be reached by scrolling the list. It should instead lift the list until all 280px fit (top ≈ 508). The same overflow hits a `below` list whenever neither side has 280px free, as in a short overlay frame or with an on-screen keyboard.",
+   "fix": [
+    "packages/ui/src/components/Select/listbox.module.css",
+    "packages/ui/src/components/Select/Select.module.css",
+    "packages/ui/src/components/Select/alignOverTrigger.tsx"
+   ],
+   "size": "function",
+   "cause": "list height not bound to the popover's max-height; clamp measures capped box",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A bare select's focus ring ignores the `--wzl-select-focus-*` hooks",
+   "where": "packages/ui/src/components/Select/Select.module.css:72 (.bare .trigger[data-focus-visible])",
+   "severity": "low",
+   "scenario": "`.trigger` maps `--wzl-select-focus-border`, `--wzl-select-focus-shadow` and `--wzl-select-focus-outline` onto the frame's `--_frame-focus-*` properties so a surface can restyle focus. The `variant='bare'` comment says it draws \"through the same hooks as the boxed look\". But `.bare .trigger[data-focus-visible]` (specificity 0,3,0) writes `border-color: transparent; box-shadow: none; outline: 1px solid var(--wzl-focus-ring)` directly, which beats Field.module.css's `.frame[data-focus-visible]` (0,2,0). So a surface that sets `--wzl-select-focus-outline: none` or a custom ring on a bare select sees no change on focus, while the same hook works on a boxed select.",
+   "size": "line",
+   "cause": "hard-coded declarations instead of hook defaults",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     5,
+     6,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Select/Select.module.css"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Trigger padding uses physical sides, so in RTL the value takes the caret's padding and the caret takes the value's",
+   "where": "packages/ui/src/components/Select/Select.module.css:16 (.trigger)",
+   "severity": "low",
+   "scenario": "`padding: var(--wzl-select-pad, 0 var(--wzl-space-3) 0 var(--wzl-space-5))` gives space-5 to the left and space-3 to the right. That is right for LTR, where the value starts on the left and the caret ends on the right. In an RTL document (Arabic, Hebrew) the flex row reverses: the value starts on the right, against space-3, and the caret sits on the left, against space-5. The two insets swap, and the RTL trigger is visibly lopsided compared with every LTR one. Expected: `padding-inline: var(--wzl-space-5) var(--wzl-space-3)` (with the hook still overriding).",
+   "size": "line",
+   "cause": "physical padding shorthand",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A width='fit' sizer measures no labels for items a consumer wraps in their own component, so the trigger is not sized to them",
+   "where": "packages/ui/src/components/Select/optionLabels.tsx:24 (optionLabels)",
+   "severity": "low",
+   "scenario": "In the children form, `optionLabels` reads a label from `c.props.children` of each direct child, looking into a fragment or `SelectSection` only. Write `const FontRow = ({ name }) => <SelectItem id={name}>{name}</SelectItem>` and `<Select width=\"fit\">{fonts.map((n) => <FontRow key={n} name={n} />)}</Select>`: React Aria's collection renders the rows, but the sizer gets `FontRow`'s `children` (undefined), so the sizer stack is empty. The trigger then sizes to whatever value it shows and changes width on every selection, which the `width` doc says `fit` never does. A wrapper around a `SelectSection` is worse: its whole `SelectItem` subtree is rendered into the sizer span, outside any ListBox.",
+   "size": "function",
+   "cause": "sizer reads element props, not the built collection",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An end- or start-aligned list placed over its trigger lines its rows up on the wrong edge when the trigger's text direction differs from the popover's",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:89 (AlignOverTrigger)",
+   "severity": "low",
+   "scenario": "`data-align` ('start' or 'end') is computed from the trigger's computed `direction` (`rtlText`), but it drives `justify-content: flex-end` on rows inside the popover, which resolves against the popover's own direction. The popover portals to the nearest themed ancestor, which need not sit inside the trigger's `dir` subtree. Take a trigger inside a `dir=\"rtl\"` panel on an LTR page, with no `--wzl-select-align`. Then `toRight` is true and `data-align` is 'start', so the LTR popover sets its rows from the left, while `crossOffset` lines up the selected label's right edge with the value's right edge. The selected row lands over the value, but every other row is set from the opposite edge. Expected: the alignment is computed against the popover's direction.",
+   "size": "line",
+   "cause": "two direction sources (trigger CSS vs popover CSS)",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A width='fit' select changes width when it goes mixed, because the sizer never measures the mixed label",
+   "where": "packages/ui/src/components/Select/Select.tsx:180 (Select, keepsHint / FitSizer placeholder)",
+   "severity": "medium",
+   "scenario": "the sizer only measures whichever hint is in force at the moment. (a) `mixed` toggles: with `mixed`, `placeholder` becomes `MIXED_HINT`, and without it the hint is `placeholderProp` (or none). A fit select with short options (\"On\"/\"Off\") in a property panel widens to \"Mixed\" when the canvas selection spans two values that differ, and narrows again when it doesn't. (b) No `placeholder` and a selected key: `ownHint` is reported only while React Aria's placeholder is showing, so the sizer holds only the options. A controlled `selectedKey` set to `null` shows \"Select an item\", and the trigger grows to fit it. Either way this breaks the documented `fit` contract: \"neither … nor changes width as the selection moves\". The sizer should hold every hint the trigger can show: the given placeholder, `MIXED_HINT` when the select can go mixed, and React Aria's own.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx",
+    "packages/ui/src/components/Select/optionLabels.tsx"
+   ],
+   "size": "function",
+   "cause": "sizer measures only the hint currently in force",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A shortcut tooltip on a Select named only by its enclosing Field shows a bare shortcut (\"⌘K\") with no name",
+   "where": "packages/ui/src/components/Select/Select.tsx:205 (Select, tooltipContent call)",
+   "severity": "low",
+   "scenario": "`<Field label=\"Blend\"><Select shortcut=\"⌘B\" options={…} /></Field>`. The JSDoc says that inside a `Field`, with no `label` or `aria-label` of its own, the select takes the field's label, and that `shortcut` hovers as `Name (⌘K)`. But the name passed to `tooltipContent` is only `rest['aria-label']` or the select's own string `label`. The field's label reaches React Aria as `aria-labelledby` (racField.ts:22) and never reaches the tooltip, so the tooltip reads \"⌘B\" with no name.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "function",
+   "cause": "tooltip name ignores the Field-provided label",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "lines": 1349,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "ece25ca6b9ba69afb48121a00c72f5258ba3910d",
+   "to": "b0bc91f3d9e49a13f7530f044014835304531607",
+   "changed": true
+  }
+ ],
+ "reviewAt": "b0bc91f3d9e49a13f7530f044014835304531607"
+}
