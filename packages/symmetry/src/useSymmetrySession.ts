@@ -1,10 +1,8 @@
-import { pageNodeOf, type NodeId, type Scene } from '@weasel-js/core';
+import { pageNodeOf, type NodeId } from '@weasel-js/core';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { createSymmetry, type SymmetryController } from './controller';
 import { isSymmetryGroup } from './group';
 import type { SymmetrySpec } from './kinds';
-
-type SymmetryScene = Scene<unknown, string, unknown>;
 
 /** Where {@link useSymmetrySession} makes a group: at the center of this rect, under the page node `id` names
  *  when it is one of the scene's pages. A `PlacedPage` is one. */
@@ -30,7 +28,7 @@ const sameSpec = (a: Pick<SymmetrySpec, 'kind' | 'angle'>, b: Pick<SymmetrySpec,
   a.kind === b.kind && a.angle === b.angle;
 
 /** Whether `parent` is the top of the document: no node, or a page. */
-const atTop = (scene: SymmetryScene, parent: NodeId | null) => parent == null || scene.get(parent)?.page !== undefined;
+const atTop = (scene: SymmetryController['scene'], parent: NodeId | null) => parent == null || scene.get(parent)?.page !== undefined;
 
 /** The scene's first top-level symmetry group, so a reopened document draws into the one it saved. */
 function existingGroup(ctrl: SymmetryController): NodeId | null {
@@ -46,7 +44,7 @@ function existingGroup(ctrl: SymmetryController): NodeId | null {
  * Turning it off stops drawing into the group, whose copies stay.
  */
 export function useSymmetrySession(
-  scene: SymmetryScene, spec: Pick<SymmetrySpec, 'kind' | 'angle'>, page: SymmetrySessionPage,
+  scene: SymmetryController['scene'], spec: Pick<SymmetrySpec, 'kind' | 'angle'>, page: SymmetrySessionPage,
 ): SymmetrySession {
   const [held, setHeld] = useState<NodeId | null>(null);
   const controller = useMemo(() => createSymmetry(scene), [scene]);
