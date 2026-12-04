@@ -4,7 +4,7 @@ Repeated blind reviews of the area `animator_3` (7 files, 1459 lines) at the fro
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.23, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $2.22, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $1.29. `skulkr scour report animator_3` rewrites this file from the ledger.
 
 ## Yield by occasion
