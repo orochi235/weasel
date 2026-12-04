@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import type { CSSProperties } from 'react';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test } from 'vitest';
 import { Select } from '@weasel-js/ui/components/Select';
 import s from './Select.module.css';
@@ -40,4 +41,17 @@ test("a fit select whose chevron the hook hides is as wide as one drawn with no 
   );
   const [hooked, plain] = [...container.querySelectorAll<HTMLElement>(`.${s.trigger}`)].map((t) => t.getBoundingClientRect().width);
   expect(hooked).toBeCloseTo(plain, 0);
+});
+
+test("a bare select's focus ring follows the `--wzl-select-focus-*` hooks", async () => {
+  const { container } = render(
+    <div style={{ '--wzl-select-focus-outline': '3px dotted rgb(255, 0, 0)' } as CSSProperties}>
+      <Select aria-label="Bare" variant="bare" options={OPTIONS} defaultSelectedKey="a" />
+    </div>,
+  );
+  await act(() => userEvent.tab());
+  const trigger = triggerIn(container);
+  expect(trigger).toHaveAttribute('data-focus-visible');
+  expect(getComputedStyle(trigger).outlineStyle).toBe('dotted');
+  expect(getComputedStyle(trigger).boxShadow).toBe('none');
 });

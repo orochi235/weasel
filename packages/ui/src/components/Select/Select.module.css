@@ -66,13 +66,9 @@
   --_frame-bg: var(--wzl-select-bg, transparent);
   --_frame-shadow: var(--wzl-select-shadow, none);
   border: var(--wzl-select-border, 1px solid transparent);
-}
-
-.bare .trigger[data-focus-visible] {
-  border-color: transparent;
-  box-shadow: none;
-  outline: 1px solid var(--wzl-focus-ring);
-  outline-offset: 2px;
+  --_frame-focus-border: var(--wzl-select-focus-border, transparent);
+  --_frame-focus-shadow: var(--wzl-select-focus-shadow, none);
+  --_frame-focus-outline: var(--wzl-select-focus-outline, 1px solid var(--wzl-focus-ring));
 }
 
 .value[data-placeholder] {
