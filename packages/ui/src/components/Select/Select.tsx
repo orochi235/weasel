@@ -271,7 +271,6 @@ function selectClass({ orientation, width, variant, indicator, className }: Pick
       variant === 'bare' && s.bare,
       indicator === 'underline' && s.underlined,
       indicator === 'none' && s.plain,
-      orientation === 'row' && s.row,
       className,
     ]
       .filter(Boolean)
