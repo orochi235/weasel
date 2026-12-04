@@ -10,7 +10,7 @@ vi.mock('@weasel-js/core', async (importOriginal) => ({
   }),
 }));
 
-import { usePaintSelection } from './usePaintSelection';
+import { usePaintSelection } from './paintSelection';
 
 const scene = {
   batch: <T,>(label: string, fn: () => T): T => {

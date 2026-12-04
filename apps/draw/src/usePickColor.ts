@@ -1,6 +1,5 @@
 import { useActionsRegistry } from '@weasel-js/core';
-import { useColorContext } from './tools/colorContext';
-import { paintSelectionThrough } from './usePaintSelection';
+import { paintSelectionThrough, useActivePaints } from '@weasel-js/editing';
 
 /**
  * What a picked color does, wherever it was picked — the eyedropper tool or a
@@ -9,7 +8,7 @@ import { paintSelectionThrough } from './usePaintSelection';
  * dispatches, paints the selection with that paint, alpha included.
  */
 export function usePickColor(): (hex: string) => void {
-  const colors = useColorContext();
+  const colors = useActivePaints();
   const actions = useActionsRegistry();
   return (hex: string) => {
     const slot = colors.focused;

@@ -36,6 +36,14 @@ export { createLassoTool, useLassoTool, LASSO_TOOL_OPTIONS, type UseLassoToolOpt
 export { useImageTool, type UseImageToolOptions } from './tools/image';
 export { useEyedropperTool, type UseEyedropperToolOptions } from './tools/eyedropper';
 export {
+  ActivePaintsProvider, COLOR_ACTIONS, COLOR_FOCUS_PARAMS, COLOR_RESET_PARAMS, COLOR_TOGGLE_NONE_PARAMS, colorFocusAction,
+  colorResetAction, colorSwapAction, colorSwapFocusAction, colorToggleNoneAction, createActivePaints,
+  createActivePaintsContribution, DEFAULT_ACTIVE_PAINTS, paintSelectionThrough, useActivePaints, usePaintSelection,
+  type ActivePaint, type ActivePaintPair, type ActivePaints, type ActivePaintsProviderProps, type ActivePaintsState,
+  type ActivePaintsValue, type ColorFocusParams, type ColorResetParams, type ColorToggleNoneParams,
+  type CreateActivePaintsOptions, type PaintSelection, type SelectionPaints,
+} from './activePaints';
+export {
   OPACITY_SCRUB_NUDGE, OPACITY_SCRUB_STEPS, useOpacityScrubTool, type OpacityScrub, type UseOpacityScrubToolOptions,
 } from './tools/opacityScrub';
 export {

@@ -22,7 +22,6 @@ import { OpacityHud } from './opacityScrub/OpacityHud';
 import { type DocPages, PageStrip, usePaperLayer } from '@weasel-js/editor';
 import { reportPasteOmissions } from './pasteOmissions';
 import { clipboardJsonReviver } from './persistence';
-import { useColorContext } from './tools/colorContext';
 import { usePickColor } from './usePickColor';
 import { DRAW_FEATURES } from './drawFeatures';
 import { LastOperation } from './ui/LastOperation';
@@ -35,7 +34,7 @@ import { DRAW_NODE_ROUTING } from './nodeKinds';
 import { usePathOverlays } from './usePathOverlays';
 import { useSymmetry } from './useSymmetry';
 import { useSpacingHints } from './useSpacingHints';
-import { KIT_TOOLS, useEyedropperTool, useOpacityScrubTool } from '@weasel-js/editing';
+import { KIT_TOOLS, useActivePaints, useEyedropperTool, useOpacityScrubTool } from '@weasel-js/editing';
 
 const DRAW_TOOLS = [KIT_TOOLS];
 
@@ -160,7 +159,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
 
   // On-canvas gradient handles edit one node's one paint; which paint is the side the swatches
   // have focus on.
-  const colors = useColorContext();
+  const colors = useActivePaints();
   const selectedIds = selection.get();
   const soleSelectedId = selectedIds.length === 1 ? selectedIds[0] : null;
 

@@ -5,14 +5,13 @@ import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/Select
 import { SwatchStrip } from '@weasel-js/ui/components/SwatchStrip';
 import { solidColorOf, toHex8 } from '@weasel-js/paint';
 import { type ReactElement, useCallback, useSyncExternalStore } from 'react';
-import type { ActivePaint } from './newShapePaint';
 import { DOCUMENT_UNITS } from './documentUnits';
 import { LayersContent } from './LayersPanel';
 import { DRAW_NODE_ROUTING, drawKindLabel } from './nodeKinds';
 import { DRAW_FEATURES } from './drawFeatures';
 import { WD_RENDERERS } from './paintRenderers';
 import { useSurfaceHost } from './surfaces/hostContext';
-import { useColorContext } from './tools/colorContext';
+import { useActivePaints, type ActivePaint } from '@weasel-js/editing';
 
 /** The selection's anchor and properties: what the Properties asset shows while no document row is picked. */
 export function SelectionProperties(): ReactElement {
@@ -53,7 +52,7 @@ export function HistoryEntries(): ReactElement {
 
 /** The palette: a click paints the focused slot, a shift- or right-click the other one. */
 export function PaletteSwatches(): ReactElement {
-  const colors = useColorContext();
+  const colors = useActivePaints();
   const edits = { fill: useOngoingAction('setFill'), stroke: useOngoingAction('setStroke') };
   const other = colors.focused === 'fill' ? 'stroke' : 'fill';
   // Each lands on the active paint and on the selection.

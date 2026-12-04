@@ -8,9 +8,7 @@ import type { DrawScene } from './drawDocument';
 import { useRecording } from './recording/useRecording';
 import { CHROME_ITEMS } from './surfaces/chrome';
 import { useChromeCommands } from './surfaces/surfaceState';
-import { colorContribution, useColorContext } from './tools/colorContext';
-import { usePaintSelection } from './usePaintSelection';
-import { PATHFINDER_KEYMAP } from '@weasel-js/editing';
+import { createActivePaintsContribution, PATHFINDER_KEYMAP, useActivePaints, usePaintSelection } from '@weasel-js/editing';
 
 export interface EditorAmbientArgs {
   scene: DrawScene;
@@ -38,9 +36,9 @@ export function useEditorAmbient(args: EditorAmbientArgs): readonly SurfaceContr
   const { scene, modes, view, setView } = args;
   const hudTool = useHudContribution();
 
-  const colorsRef = useLatest(useColorContext());
+  const colorsRef = useLatest(useActivePaints());
   const paintRef = useLatest(usePaintSelection(scene));
-  const colorKeys = useMemo(() => colorContribution(() => colorsRef.current, () => paintRef.current), [colorsRef, paintRef]);
+  const colorKeys = useMemo(() => createActivePaintsContribution(() => colorsRef.current, () => paintRef.current), [colorsRef, paintRef]);
 
   const chrome = useChromeCommands();
   const appCommands: AppCommands = {

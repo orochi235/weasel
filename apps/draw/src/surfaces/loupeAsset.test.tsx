@@ -21,7 +21,10 @@ vi.mock('@weasel-js/hud/react', () => ({
     lens.events = events;
   },
 }));
-vi.mock('../tools/colorContext', () => ({ useColorContext: () => ({ focused: 'fill', setFocusedColor: () => {} }) }));
+vi.mock('@weasel-js/editing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@weasel-js/editing')>()),
+  useActivePaints: () => ({ focused: 'fill', setFocusedColor: () => {} }),
+}));
 
 // Same in-memory Storage shim as prefs.test.ts: jsdom 26 + Node 26 can
 // leave `window.localStorage` undefined.

@@ -16,7 +16,7 @@ vi.mock('@weasel-js/core', async (importOriginal) => ({
 }));
 
 import { ActiveSwatches } from './ActiveSwatches';
-import { ColorContextProvider } from './tools/colorContext/ColorContextProvider';
+import { ActivePaintsProvider } from '@weasel-js/editing';
 import { renderWithIcons } from './testIcons';
 
 const scene = {
@@ -30,9 +30,9 @@ beforeEach(() => { commits.length = 0; });
 
 function mount() {
   renderWithIcons(
-    <ColorContextProvider initialFocus="fill">
+    <ActivePaintsProvider initialFocus="fill">
       <ActiveSwatches scene={scene} />
-    </ColorContextProvider>,
+    </ActivePaintsProvider>,
   );
   return screen.getByRole('button', { name: 'None' });
 }

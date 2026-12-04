@@ -11,11 +11,10 @@ import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLaye
 import { drawPrefs } from '../prefs';
 import { RightSidebar } from '../RightSidebar';
 import { renderWithIcons } from '../testIcons';
-import { ColorContextProvider } from '../tools/colorContext';
 import { SurfaceHostContext } from './hostContext';
 import { StripDock } from './StripSurfaces';
 import type { SidebarHost } from './types';
-import { useSelection } from '@weasel-js/editing';
+import { ActivePaintsProvider, useSelection } from '@weasel-js/editing';
 
 beforeAll(() => {
   if (typeof window !== 'undefined' && !window.localStorage) {
@@ -54,14 +53,14 @@ function App({ docSelected = false, paperSize = 'a4' }: { docSelected?: boolean;
   };
   return (
     <ActionsProvider>
-      <ColorContextProvider>
+      <ActivePaintsProvider>
         <SurfaceHostContext.Provider value={host}>
           <RegisterActions actions={ACTIONS} />
           <div data-testid="strip"><CommandBar /><StripDock /></div>
           <div data-testid="sidebar"><RightSidebar /></div>
           <ContextMenuHost />
         </SurfaceHostContext.Provider>
-      </ColorContextProvider>
+      </ActivePaintsProvider>
     </ActionsProvider>
   );
 }
