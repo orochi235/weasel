@@ -120,3 +120,18 @@ describe('a selection the caller does not hold', () => {
     expect(onChange).toHaveBeenCalledWith([{ from: 0, data: 'a' }, { from: 60, data: 'c' }]);
   });
 });
+
+describe('a keyboard merge inside a shadow root', () => {
+  it('moves focus to the absorbing band, as it does in the document', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const container = shadow.appendChild(document.createElement('div'));
+    render(<SplitEditor onChange={vi.fn()} />, { container });
+    const slot = (i: number) => shadow.querySelector<HTMLElement>(`[data-band-index="${i}"]`)!;
+    act(() => { slot(2).focus(); });
+    expect(shadow.activeElement).toBe(slot(2));
+    fireEvent.keyDown(slot(2), { key: 'x' });
+    expect(shadow.activeElement).toBe(slot(1));
+    host.remove();
+  });
+});

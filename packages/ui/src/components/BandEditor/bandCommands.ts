@@ -28,6 +28,9 @@ function isLongPress(e: MouseEvent): boolean {
 /** A primary press that does not open the context menu, as Ctrl with the primary button does on an Apple platform. */
 const isPlainPress = (e: ReactPointerEvent): boolean => isPrimaryPress(e) && !isContextPress(e);
 
+/** The focused element in `root`'s own tree: inside a shadow root the document reports only its host. */
+const activeIn = (root: HTMLElement): Element | null => (root.getRootNode() as Document | ShadowRoot).activeElement;
+
 const bandSlot = (root: HTMLElement | null, index: number): HTMLElement | null =>
   root?.querySelector<HTMLElement>(`[data-band-index="${index}"]`) ?? null;
 
@@ -52,7 +55,7 @@ export function useBandFocus(bandCount: number): BandFocus {
   });
   const focused = (): number | null => {
     const root = rootRef.current;
-    const slot = root?.ownerDocument.activeElement?.closest('[data-band-index]');
+    const slot = root && activeIn(root)?.closest('[data-band-index]');
     return slot && root?.contains(slot) ? Number(slot.getAttribute('data-band-index')) : null;
   };
   return { rootRef, focused, handOff: (index, count) => { pending.current = { index, count }; } };
@@ -143,7 +146,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const absorbing = root.querySelector<HTMLElement>(`[data-band-index="${selected - 1}"]`);
     onChange(next);
     // Focusing a band selects it, so a merged band that held focus hands over both at once.
-    if (absorbing && merged?.contains(root.ownerDocument.activeElement)) absorbing.focus();
+    if (absorbing && merged?.contains(activeIn(root))) absorbing.focus();
     else onSelectionChange?.(selected - 1);
   };
 
