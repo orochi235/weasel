@@ -3,6 +3,7 @@ import {
   visualBoundsViaDescriptor, worldPoseOf, type AnyScene, type NodeId,
 } from '@weasel-js/core';
 import { multiply, transformPoint, type Affine, type Point } from '@weasel-js/geom';
+import { MAX_WALLPAPER_COPIES } from './wallpaper';
 
 /** `world` as a pose stored under `parent`, so the node draws there, or `null`
  *  when `parent`'s frame is singular and no stored pose does. */
@@ -46,31 +47,59 @@ export function restorer(scene: AnyScene, id: NodeId): () => void {
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
+/** The most copies {@link reachFrom} composes and measures one by one: a symmetry group's own, at its largest. */
+const MAX_COMPOSED = MAX_WALLPAPER_COPIES + 1;
+
 /**
  * How far from `center`, a shown world point, anything inside `id` draws: the farthest corner of
  * any descendant's drawn box, rotation included, and of every copy a group nested inside draws.
  * The copies `id` itself draws turn and reflect about `center`, so they reach no further.
+ * Exact while nested groups' copies compose to at most {@link MAX_COMPOSED}; past that, a bound no nearer.
  */
 export function reachFrom(scene: AnyScene, id: NodeId, center: Point): number {
+  return reachUnder(scene, id, center, [IDENTITY]);
+}
+
+/** {@link reachFrom} for what `at` holds, each point drawn through every one of `copies`. */
+function reachUnder(scene: AnyScene, at: NodeId, center: Point, copies: readonly Affine[]): number {
   let reach = 0;
-  const walk = (at: NodeId, copies: readonly Affine[]): void => {
-    for (const c of scene.childrenOf(at)) {
-      const node = scene.get(c);
-      if (!node) continue;
-      const shown = worldPoseOf(scene, c, 'shown');
-      const b = visualBoundsViaDescriptor(shown, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node));
-      const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]] as const;
-      for (const m of copies) {
-        for (const [x, y] of corners) {
-          const [px, py] = transformPoint(m, x, y);
-          const r = Math.hypot(px - center.x, py - center.y);
-          if (Number.isFinite(r)) reach = Math.max(reach, r);
-        }
+  for (const c of scene.childrenOf(at)) {
+    const node = scene.get(c);
+    if (!node) continue;
+    const shown = worldPoseOf(scene, c, 'shown');
+    const b = visualBoundsViaDescriptor(shown, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node));
+    const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]] as const;
+    for (const m of copies) {
+      for (const [x, y] of corners) {
+        const [px, py] = transformPoint(m, x, y);
+        reach = finiteMax(reach, Math.hypot(px - center.x, py - center.y));
       }
-      const own = node.kind === 'group' && node.copiesFromPose ? node.copiesFromPose(shown, node) ?? [] : [];
-      walk(c, own.length === 0 ? copies : copies.flatMap((m) => [m, ...own.map((k) => multiply(m, k))]));
     }
-  };
-  walk(id, [IDENTITY]);
+    const own = node.kind === 'group' && node.copiesFromPose ? node.copiesFromPose(shown, node) ?? [] : [];
+    if (own.length === 0) reach = finiteMax(reach, reachUnder(scene, c, center, copies));
+    else if (copies.length * (own.length + 1) <= MAX_COMPOSED) {
+      reach = finiteMax(reach, reachUnder(scene, c, center, copies.flatMap((m) => [m, ...own.map((k) => multiply(m, k))])));
+    } else reach = finiteMax(reach, reachThrough(copies, center, reachUnder(scene, c, center, [IDENTITY, ...own])));
+  }
   return reach;
 }
+
+/** The farthest from `center` any of `copies` takes a point at most `inner` from it: no nearer than the exact answer,
+ *  since each copy moves `center` and stretches a distance by at most its largest scale. */
+function reachThrough(copies: readonly Affine[], center: Point, inner: number): number {
+  let reach = 0;
+  for (const m of copies) {
+    const [x, y] = transformPoint(m, center.x, center.y);
+    reach = finiteMax(reach, Math.hypot(x - center.x, y - center.y) + largestScale(m) * inner);
+  }
+  return reach;
+}
+
+/** The most `m` stretches any distance: the larger singular value of its linear part. */
+function largestScale(m: Affine): number {
+  const sum = m[0] * m[0] + m[1] * m[1] + m[2] * m[2] + m[3] * m[3];
+  const det = m[0] * m[3] - m[1] * m[2];
+  return Math.sqrt((sum + Math.sqrt(Math.max(0, sum * sum - 4 * det * det))) / 2);
+}
+
+const finiteMax = (a: number, b: number): number => (Number.isFinite(b) && b > a ? b : a);

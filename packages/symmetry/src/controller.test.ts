@@ -7,6 +7,7 @@ import { createSymmetry } from './controller';
 import { reachFrom } from './frames';
 import { editSymmetries, isSymmetryGroup, symmetryCopies, symmetryGroupSpec, symmetryRegistry } from './group';
 import { VERTICAL_AXIS } from './kinds';
+import { MAX_WALLPAPER_COPIES } from './wallpaper';
 
 function setup() {
   const scene = createScene<unknown, 'main', RectPose>({
@@ -380,6 +381,19 @@ describe('reachFrom', () => {
     const far = Math.max(...copiesOf(scene, inner).map((m) => transformPoint(m, 110, 10)[0]));
     expect(far).toBeGreaterThan(600);
     expect(reachFrom(scene as never, group, { x: 100, y: 0 })).toBeCloseTo(Math.hypot(far - 100, 10));
+  });
+
+  it('bounds, without listing, the copies of groups nested past one group\'s worth', () => {
+    const { scene, sym, group } = setup();
+    const repeat = { kind: 'repeat', angle: 0, spacing: 1, count: MAX_WALLPAPER_COPIES + 1 } as const;
+    const outer = sym.create({ center: { x: 100, y: 0 }, parent: group, symmetry: repeat });
+    const inner = sym.create({ center: { x: 100, y: 0 }, parent: outer, symmetry: repeat });
+    scene.add({ kind: 'mark', layer: 'main', parent: inner, pose: { x: 0, y: 0, width: 10, height: 10 }, data: { path: rectPath(0, 0, 10, 10) } });
+    // Both lines of copies run along x, so the farthest corner is the mark's, carried both groups' whole length.
+    const exact = Math.hypot(10 + 2 * MAX_WALLPAPER_COPIES, 10);
+    const reach = reachFrom(scene as never, group, { x: 100, y: 0 });
+    expect(reach).toBeGreaterThanOrEqual(exact);
+    expect(reach - exact).toBeLessThan(0.1);
   });
 });
 
