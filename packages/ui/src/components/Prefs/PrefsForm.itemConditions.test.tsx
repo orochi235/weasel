@@ -70,4 +70,15 @@ describe('PrefControl', () => {
     renderWithIcons(<PrefControl pref={stroke} path="stroke" value={{ width: 1 }} onChange={() => {}} disabled disabledAt={() => false} />);
     expect(screen.getByRole('spinbutton', { name: 'Width' })).toBeDisabled();
   });
+
+  it("disables adding and removing entries while the item's enableIf disables every entry, whatever the item's kind", () => {
+    const counts = { kind: 'list', name: 'Counts', description: '', default: [], item: num('Count') } as PrefLeaf;
+    const weights = schema.children.weights as PrefLeaf;
+    const off = (at: string) => at === 'counts.*' || at === 'weights.*';
+    renderWithIcons(<PrefControl pref={counts} path="counts" value={[1]} onChange={() => {}} disabledAt={off} />);
+    renderWithIcons(<PrefControl pref={weights} path="weights" value={{ left: 3 }} onChange={() => {}} disabledAt={off} />);
+    for (const remove of screen.getAllByRole('button', { name: /^Remove/ })) expect(remove).toBeDisabled();
+    for (const add of screen.getAllByRole('button', { name: /^Add/ })) expect(add).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /key$/ })).toBeDisabled();
+  });
 });

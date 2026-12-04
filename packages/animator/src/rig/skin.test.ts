@@ -32,6 +32,12 @@ describe('motionsFromRest', () => {
       expect(Array.from(m)).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
     }
   });
+
+  it('keeps a small move of a joint bound far from the origin', () => {
+    const far: Skeleton = { joints: [j('root', null, 1_000_000.3)] };
+    const m = motionsFromRest(far, resolveSkeleton(far, { root: { x: 0.1 } })).get('root')!;
+    expect(m[6]).toBeCloseTo(0.1, 6);
+  });
 });
 
 describe('skinPath', () => {
@@ -55,6 +61,13 @@ describe('skinPath', () => {
   it('puts a point between where each of its joints alone would carry it, by weight', () => {
     const out = points(skinPath(line, { shoulder: [0, 0, 0.25], elbow: [0, 0, 0.75] }, motions(QUARTER)));
     close(out[2], [0.25 * 150 + 0.75 * 100, 0.75 * 50]);
+  });
+
+  it('measures a result carried far from the origin from an origin of its own', () => {
+    const out = skinPath(line, { shoulder: [1, 1, 1] }, motions({ shoulder: { x: 10_000_000.25 } }));
+    expect(out.origin).toBeDefined();
+    const world = worldCoords(out);
+    expect(world[0]).toBe(10_000_050.25);
   });
 
   it('normalizes the weights on a point', () => {

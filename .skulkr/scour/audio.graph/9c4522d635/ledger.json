@@ -26,6 +26,50 @@
    "minutes": 0.13316666666666666,
    "at": "2026-11-25T21:13:32.568Z",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.417416,
+   "minutes": 4.574466666666667,
+   "at": "2026-11-29T01:28:30.518Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.1705824,
+   "minutes": 5.292133333333333,
+   "at": "2026-11-29T01:33:48.257Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.3749525999999999,
+   "minutes": 5.965966666666667,
+   "at": "2026-11-29T01:39:46.603Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.3136476,
+   "minutes": 5.2746,
+   "at": "2026-11-29T01:45:03.283Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -66,13 +110,160 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     2,
+     5
+    ]
+   },
+   "scenario": "a custom source def's `stop` throws. When `graph.stop()`'s fade lands, the `for (const w of deps.all()) stopWrapper(...)` loop exits at that wrapper: every later source keeps running behind a silent output, `deps.onSettle()` is skipped so a pending `settled()` hangs, and the error is thrown from a timer. The same happens in `edits.dispose`/`releaseWrapper` when a def's `stop` or `dispose` throws: every later wrapper is never released, and `teardown` never reaches `output.disconnect()`, so a disposed graph stays wired to `destination`. Start errors are already collected through `startAll` (\"every one tried even past one that throws\"); stop and dispose have no such handling.",
+   "cause": "no per-wrapper error isolation on stop/dispose paths",
+   "fix": [
+    "packages/audio/src/graph/transport.ts",
+    "packages/audio/src/graph/edits.ts",
+    "packages/audio/src/graph/wrapper.ts",
+    "packages/audio/src/graph/createAudioGraph.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "An edge's fade-in reports done as soon as the context suspends, so settled() resolves while the edge is frozen part-open",
+   "where": "packages/audio/src/graph/fader.ts:55 (createFader → open)",
+   "severity": "medium",
+   "scenario": "on a running context, `graph.connect('a', { output: true })` wires an edge whose fader opens over 15 ms (`atAudioTime`). The context suspends 5 ms in. When the timer fires, `atAudioTime` sees `state !== 'running'` and calls back at once, so `cancelOpen` goes null and `opening()` is false. `edits.busy()` is then false and `settled()` resolves while the gain is held at about 0.33 and finishes its ramp only after resume. b63e927a96 moved `close` and the transport's output fade onto `afterRamp` so they hold through a suspension; `open` still uses `atAudioTime`, so one question (\"has this ramp ended?\") gets two different answers. It should wait the way `close` does.",
+   "fix": [
+    "packages/audio/src/graph/fader.ts"
+   ],
+   "size": "line",
+   "cause": "open uses atAudioTime, not afterRamp",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A source whose stop throws aborts transport.stop, so the remaining sources are never stopped",
+   "where": "packages/audio/src/graph/transport.ts:56 (createTransport → stop)",
+   "severity": "low",
+   "scenario": "a custom source def's `stop` throws. When `graph.stop()`'s fade lands, the `for (const w of deps.all()) stopWrapper(...)` loop exits at that wrapper: every later source keeps running behind a silent output, `deps.onSettle()` is skipped so a pending `settled()` hangs, and the error is thrown from a timer. The same happens in `edits.dispose`/`releaseWrapper` when a def's `stop` or `dispose` throws: every later wrapper is never released, and `teardown` never reaches `output.disconnect()`, so a disposed graph stays wired to `destination`. Start errors are already collected through `startAll` (\"every one tried even past one that throws\"); stop and dispose have no such handling.",
+   "fix": [
+    "packages/audio/src/graph/transport.ts",
+    "packages/audio/src/graph/edits.ts",
+    "packages/audio/src/graph/wrapper.ts",
+    "packages/audio/src/graph/createAudioGraph.ts"
+   ],
+   "size": "function",
+   "cause": "no per-wrapper error isolation on stop/dispose paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "dispose() followed by a context suspend holds the whole teardown until the context runs again",
+   "where": "packages/audio/src/graph/createAudioGraph.ts:108 (dispose), packages/audio/src/graph/transport.ts:34 (fadeOutput)",
+   "severity": "medium",
+   "scenario": "a playing graph on a running context; the app calls `graph.dispose()` and then `ctx.suspend()` in the same teardown, or the OS interrupts the context during the fade. `dispose` takes the fade path (`transport.fadeOut(teardown)`), and since b63e927a96 that fade waits through `afterRamp`, which on a stopped clock short of its end adds a `statechange` listener and waits for the context to run again. If it never does, `teardown` never runs: sources are never stopped, no def's `dispose` runs, taps stay attached, `output` stays connected to the destination, and the listener holds the graph alive, while every mutator already throws \"graph is disposed\". The `AudioGraph.dispose` doc promises it \"cancels fades, stops sources, disposes every def\". It should finish teardown when the clock stops, e.g. use `atAudioTime` (which fires at once on a stopped clock) for the dispose fade, or tear down on the `statechange` to a stopped state.",
+   "fix": [
+    "packages/audio/src/graph/transport.ts",
+    "packages/audio/src/graph/createAudioGraph.ts"
+   ],
+   "size": "function",
+   "cause": "the dispose fade waits like an edit fade",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "check passes a set patch with a non-finite value or ramp, which apply then skips while check claims everything landed",
+   "where": "packages/audio/src/graph/validate.ts:83 (validatePatches, case 'set')",
+   "severity": "low",
+   "scenario": "`graph.check([{ kind: 'add', id: 'g', def }, { kind: 'set', id: 'g', param: 'gain', value: NaN }])` passes, because validation only checks that the param exists. `apply` on the same list adds `g` and then throws `RangeError` from `checkParam` in `edits.set`. The `check` doc says \"an apply that throws after a passing check has landed every patch\", so a caller that adopts the batch on that basis records gain = NaN, which was never written. `checkParam(value, rampMs)` depends only on the patch, so it is structural in the sense `validatePatches` uses. Calling it there would make `apply` reject the list before changing anything, matching what `check` promises.",
+   "size": "line",
+   "cause": "deterministic value check left out of validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/audio/src/graph/types.ts",
+    "packages/audio/src/graph/validate.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A def whose dispose throws during the edits sweep aborts the rest of the sweep loop, leaving later defs undisposed and settled() hanging",
+   "where": "packages/audio/src/graph/edits.ts:73 (sweep)",
+   "severity": "low",
+   "scenario": "`GraphNodeDef` is a public interface, so a consumer def can throw from `stop` or `dispose`. In `stop()`, the fade's `then` runs `stopWrapper` over every wrapper; a throw from the first leaves every later source running behind a silent output, and `deps.onSettle()` after `then()` never runs, so pending `settled()` promises wait for some unrelated later fade. In `sweep`, a throwing `releaseWrapper` skips the remaining leaving nodes (never released) and the `onSettle` call. In `teardown`, a throw in `edits.dispose` leaves the remaining wrappers unreleased and `output` connected to the destination, with `torn` already true so it never retries. `startAll` already shows the pattern for starts: try each, rethrow the first.",
+   "fix": [
+    "packages/audio/src/graph/wrapper.ts",
+    "packages/audio/src/graph/edits.ts",
+    "packages/audio/src/graph/transport.ts",
+    "packages/audio/src/graph/createAudioGraph.ts"
+   ],
+   "size": "function",
+   "cause": "callbacks iterate defs without isolating throws",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
     ]
    }
   }
- ]
+ ],
+ "lines": 1253
 }

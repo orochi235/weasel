@@ -1,7 +1,10 @@
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  PointerEvent as ReactPointerEvent,
+import {
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from 'react';
 import { focusedControlOwnsKey, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
@@ -14,6 +17,36 @@ function bandKey(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: b
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (key === 'Backspace') return 'Delete';
   return key === 'x' || key === 'l' || key === 's' || key === 'Delete' ? key : null;
+}
+
+const bandSlot = (root: HTMLElement | null, index: number): HTMLElement | null =>
+  root?.querySelector<HTMLElement>(`[data-band-index="${index}"]`) ?? null;
+
+/** Where a band editor's focus is, by band, and focus handed to a band once the render that draws it commits. */
+export interface BandFocus {
+  rootRef: RefObject<HTMLDivElement | null>;
+  /** The index of the band holding focus, or null where no band does. */
+  focused: () => number | null;
+  /** Focus band `index` after the next render, if that render draws `count` bands. */
+  handOff: (index: number, count: number) => void;
+}
+
+/** A band's slot is its index, so an edit that shifts indices under a focused band hands focus on by hand. */
+export function useBandFocus(bandCount: number): BandFocus {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const pending = useRef<{ index: number; count: number } | null>(null);
+  useLayoutEffect(() => {
+    const handOff = pending.current;
+    pending.current = null;
+    // A caller that refused the edit draws the old count, where the slot shows some other band.
+    if (handOff && handOff.count === bandCount) bandSlot(rootRef.current, handOff.index)?.focus();
+  });
+  const focused = (): number | null => {
+    const root = rootRef.current;
+    const slot = root?.ownerDocument.activeElement?.closest('[data-band-index]');
+    return slot && root?.contains(slot) ? Number(slot.getAttribute('data-band-index')) : null;
+  };
+  return { rootRef, focused, handOff: (index, count) => { pending.current = { index, count }; } };
 }
 
 /** What the one-shot edits read, all of it as of this render. */
@@ -32,6 +65,9 @@ export interface BandCommandInputs<T> {
   fromUnit: (unit: number) => number;
   /** The pointer's track position, clamped to `[0, 1]`. */
   unitAt: (clientX: number) => number;
+  focus: BandFocus;
+  /** A drag is under way: it commits from the bands it began on, so no one-shot edit runs until it ends. */
+  dragging: () => boolean;
 }
 
 /**
@@ -49,11 +85,14 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     // The new band takes the next index, so a selection to its right moves up one to stay on its band.
     const split = committed.filter((b) => b.from < at).length - 1;
     if (selectedIndex !== null && selectedIndex !== undefined && selectedIndex > split) onSelectionChange?.(selectedIndex + 1);
+    // A focused band to its right moves up one too, or its slot would keep focus while drawing its left neighbor.
+    const focused = inputs.focus.focused();
+    if (focused !== null && focused > split) inputs.focus.handOff(focused + 1, next.length);
     return true;
   };
 
   const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!isPrimaryPress(e)) return;
+    if (!isPrimaryPress(e) || inputs.dragging()) return;
     e.preventDefault();
     splitAt(fromUnit(inputs.unitAt(e.clientX)));
   };
@@ -81,7 +120,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onBandContextMenu = (index: number) => (e: ReactMouseEvent<HTMLButtonElement>): void => {
-    if (!inputs.canLock) return;
+    if (!inputs.canLock || inputs.dragging()) return;
     e.preventDefault();
     lockAt(index);
   };
@@ -103,7 +142,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const key = bandKey(e);
     if (key === null) return;
     if (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent)) return;
-    if (selectedIndex === null || selectedIndex === undefined) return;
+    if (selectedIndex === null || selectedIndex === undefined || inputs.dragging()) return;
     if (key === 'l') {
       if (!inputs.canLock) return;
       e.preventDefault();

@@ -29,8 +29,9 @@ function walk(dir: string): void {
 
 const CLASS_ATTR = 'className=';
 const SENTINEL = '\u0000';
-// Matches CSS class selectors: a `.` followed by an identifier starting with a letter.
-const LESS_CLASS_RE = /\.([a-zA-Z][\w-]*)/g;
+// Matches CSS class selectors: a `.` followed by an identifier starting with a letter. A mixin, defined or called
+// (`.seam-lit(@reach)`, `.seam-lit-on();`), emits no class of its own, so a name followed by `(` is skipped.
+const LESS_CLASS_RE = /\.([a-zA-Z][\w-]*)(?![\w-]|\s*\()/g;
 
 // State-modifier classes follow the BEM `is-`/`has-` convention: they are never
 // used standalone, only compounded onto an `lk-` block class (e.g.

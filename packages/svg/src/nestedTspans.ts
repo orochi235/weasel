@@ -17,6 +17,8 @@ export interface TspanStretch {
   readonly at: Element;
   readonly chain: readonly Element[];
   readonly text: string;
+  /** The element read as text, where the stretch is one. */
+  readonly flat?: Element;
 }
 
 const glyphCount = (text: string): number => Array.from(text).length;
@@ -96,7 +98,8 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanS
         if (child.nodeType === 1) {
           onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
         }
-        if (text) out.push({ at: viewOf(el, sliced(lists, at, n), text, at === 0), chain, text });
+        const flat = child.nodeType === 1 ? { flat: child as Element } : {};
+        if (text) out.push({ at: viewOf(el, sliced(lists, at, n), text, at === 0), chain, text, ...flat });
       } else continue;
       at += n;
     }

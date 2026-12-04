@@ -1,3 +1,5 @@
+@import (reference) '../theme/seam.less';
+
 // The strip's own seam. windease positions and sizes it; this is only what it
 // looks like.
 .lk-split [data-affordance-kind='resize-x'] {
@@ -7,6 +9,15 @@
 .lk-split .windease-affordance-hit:hover [data-affordance-kind='resize-x'],
 .lk-split .windease-affordance-hit:focus-visible [data-affordance-kind='resize-x'] {
   background: var(--wzl-accent);
+}
+
+// Lit, the seam widens to 8px over the panes beside it (`seam-lit` in ../theme/seam.less).
+.lk-split [data-affordance-kind='resize-x'] {
+  .seam-lit(0 -2px);
+}
+
+.lk-split .windease-affordance-hit:hover [data-affordance-kind='resize-x'] {
+  .seam-lit-on();
 }
 
 .lk-split .windease-affordance-hit:focus-visible {

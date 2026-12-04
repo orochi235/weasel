@@ -87,6 +87,18 @@ describe('Slider regions', () => {
     expect(values(onChange)).toEqual([90, 100]);
   });
 
+  it('stops a region a step short of its outer neighbors under ordered, as a thumb drag would', () => {
+    const { region, onChange } = setup({ constraint: 'ordered', step: 1, thumbs: [{ value: 10 }, { value: 30 }, { value: 60 }, { value: 80 }] });
+    fireEvent.pointerDown(region(2), { clientX: 180, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 0, clientY: 12 });
+    fireEvent.pointerUp(document, { clientX: 0, clientY: 12 });
+    expect(values(onChange)).toEqual([10, 11, 41, 80]);
+    fireEvent.pointerDown(region(2), { clientX: 104, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 400, clientY: 12 });
+    fireEvent.pointerUp(document, { clientX: 400, clientY: 12 });
+    expect(values(onChange)).toEqual([10, 49, 79, 80]);
+  });
+
   it('leaves a press that never passes the drag threshold as a click, and an end region where it is', () => {
     const { region, onInput, onChange } = setup();
     fireEvent.pointerDown(region(1), { clientX: 160, clientY: 12, button: 0 });

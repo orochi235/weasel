@@ -52,7 +52,8 @@ export function toSkinPolygon(path: Path): PolygonPath {
 /**
  * Bend `path` by linear blend skinning: each point goes where its joints' motions since the
  * bind pose would carry it, averaged by weight. `path` is the shape at the bind pose, in the
- * space `motions` are in; it is not modified. A point no joint weighs stays where it is.
+ * space `motions` are in; it is not modified. A point no joint weighs stays where it is. A
+ * result with no origin that lands past `ORIGIN_THRESHOLD` is measured from one `originFor` picks.
  */
 export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, GlMat3>): PolygonPath {
   const rest = toSkinPolygon(path);
@@ -81,5 +82,6 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
     moved[2 * i] = t > 0 ? sum[2 * i] / t : from[2 * i];
     moved[2 * i + 1] = t > 0 ? sum[2 * i + 1] / t : from[2 * i + 1];
   }
-  return { ...rest, coords: coordsFrom(rest.origin, moved) };
+  const origin = rest.origin ?? originFor(moved);
+  return { ...rest, coords: coordsFrom(origin, moved), ...(origin ? { origin } : {}) };
 }

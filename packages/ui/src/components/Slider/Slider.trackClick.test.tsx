@@ -80,6 +80,17 @@ describe('Slider track click', () => {
     expect(lastValues(onInput)).toEqual([10, 80]);
   });
 
+  it('moves the stacked thumb on the press\'s side under ordered, toward the press', () => {
+    const thumbs = [{ value: 50 }, { value: 50 }];
+    const above = renderTrackClick({ thumbs, constraint: 'ordered', step: 1 });
+    fireEvent.pointerDown(above.track, { clientX: 160, clientY: 12, button: 0 });
+    expect(lastValues(above.onInput)).toEqual([50, 80]);
+    fireEvent.pointerUp(document, { clientX: 160, clientY: 12 });
+    const below = renderTrackClick({ thumbs, constraint: 'ordered', step: 1 });
+    fireEvent.pointerDown(below.track, { clientX: 40, clientY: 12, button: 0 });
+    expect(lastValues(below.onInput)).toEqual([20, 50]);
+  });
+
   it('lands the click on a stop', () => {
     const { track, onInput } = renderTrackClick({ stops: [0, 50, 100] });
     fireEvent.pointerDown(track, { clientX: 98, clientY: 12, button: 0 });

@@ -124,4 +124,25 @@ describe('visibility inside a text', () => {
     expect(out.nodes).toHaveLength(1);
     expect((out.nodes[0] as Text).runs?.map((r) => r.text).join('')).toContain('c');
   });
+
+  it('keeps and paints a hidden text whose visible run sits in a textPath or an <a>', () => {
+    for (const inner of [
+      '<textPath href="#p" visibility="visible">label</textPath>',
+      '<a href="#"><tspan visibility="visible">label</tspan></a>',
+    ]) {
+      const out = parse(`<text visibility="hidden">x${inner}</text>`);
+      expect(out.nodes).toHaveLength(1);
+      const runs = (out.nodes[0] as Text).runs;
+      expect(runs?.find((r) => r.text === 'x')?.fill).toBeNull();
+      expect(runs?.find((r) => r.text === 'label')).toEqual({ text: 'label' });
+    }
+  });
+
+  it('paints a visible run inside an <a> inside a tspan of a hidden text', () => {
+    const out = parse('<text visibility="hidden"><tspan>a<a href="#"><tspan visibility="visible">b</tspan></a></tspan></text>');
+    expect(out.nodes).toHaveLength(1);
+    const runs = (out.nodes[0] as Text).runs;
+    expect(runs?.find((r) => r.text === 'a')?.fill).toBeNull();
+    expect(runs?.find((r) => r.text === 'b')?.fill).toBeUndefined();
+  });
 });

@@ -1,0 +1,145 @@
+{
+ "run": 178,
+ "area": "audio.graph",
+ "commit": "ece25ca6b9ba69afb48121a00c72f5258ba3910d",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T02:23:37.244Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ece25ca6b9ba69afb48121a00c72f5258ba3910d",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/transport.ts",
+      "packages/audio/src/graph/createAudioGraph.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/wrapper.ts",
+      "packages/audio/src/graph/edits.ts",
+      "packages/audio/src/graph/transport.ts",
+      "packages/audio/src/graph/createAudioGraph.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/transport.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/transport.ts",
+      "packages/audio/src/graph/edits.ts",
+      "packages/audio/src/graph/wrapper.ts",
+      "packages/audio/src/graph/createAudioGraph.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/wrapper.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/transport.ts",
+      "packages/audio/src/graph/edits.ts",
+      "packages/audio/src/graph/wrapper.ts",
+      "packages/audio/src/graph/createAudioGraph.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/fader.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/graph/types.ts",
+      "packages/audio/src/graph/validate.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 02a9232bbc (guided)",
+     "sha": "02a9232bbc"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 70fe602912 (guided)",
+     "sha": "70fe602912"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1ff1dff9f7 (guided)",
+     "sha": "1ff1dff9f7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 64d150750b (guided)",
+     "sha": "64d150750b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d0f9892b0f (guided)",
+     "sha": "d0f9892b0f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e70ff1a567 (guided)",
+     "sha": "e70ff1a567"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 241fe4f7b1 (guided)",
+     "sha": "241fe4f7b1"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour178-audio.graph-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 33.644866666666665,
+   "guided": true
+  }
+ ]
+}

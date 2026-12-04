@@ -140,4 +140,20 @@ describe('createFader through a suspension', () => {
     expect(done).toHaveBeenCalledOnce();
     expect(from.connectedTo).not.toContain(gain);
   });
+
+  it('keeps an opening fader opening until its ramp has run out after the resume', () => {
+    const { ctx, fader, runTimers } = harness();
+    const done = vi.fn();
+    fader.open(MS, done);
+    ctx._advance(MS / 4);
+    ctx._setState('suspended');
+    runTimers();
+    expect(done).not.toHaveBeenCalled();
+    expect(fader.opening()).toBe(true);
+    ctx._setState('running');
+    ctx._advance(MS);
+    runTimers();
+    expect(done).toHaveBeenCalledOnce();
+    expect(fader.opening()).toBe(false);
+  });
 });

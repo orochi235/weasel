@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
+import { useContext, useMemo, useState, type ReactNode, type Ref } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   Select as RACSelect,
@@ -7,6 +7,7 @@ import {
   SelectValue,
   ListBox as RACListBox,
   SelectStateContext,
+  SelectValueContext,
   type SelectProps as RACSelectProps,
 } from 'react-aria-components';
 import { Popover } from '../Popover';
@@ -165,9 +166,6 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   const [pressRef, onPress] = useTriggerPress();
   const { probe, pick } = useHeldPick(SelectStateContext, triggerRef);
   const [nudge, setNudge] = useState(NO_NUDGE);
-  // React Aria's own localized placeholder, read off the trigger, for a `width='fit'` sizer given none.
-  const [ownHint, setOwnHint] = useState<ReactNode>(undefined);
-  const keepsHint = width === 'fit' && placeholder === undefined;
   const sized = useFieldSizeClass(size, className);
   const { id: triggerId, ...field } = useRacField({ id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': racHeld['aria-describedby'], invalid, required, labeled: shows(label) });
 
@@ -199,8 +197,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           className={`${f.frame} ${s.trigger}`}
           onPointerDown={onPress}
         >
-          <TriggerValue placeholder={placeholder} keyed={shownKey != null} onOwnHint={keepsHint ? setOwnHint : undefined} />
-          {width === 'fit' && <FitSizer className={s.sizer} placeholder={placeholder ?? ownHint} options={options} section={SelectSection}>{children}</FitSizer>}
+          <TriggerValue placeholder={placeholder} />
+          {width === 'fit' && <FitSizer className={s.sizer} placeholder={placeholder ?? <OwnHint />} options={options} section={SelectSection}>{children}</FitSizer>}
           {indicator === 'chevron' && <Caret className={s.chevron} />}
         </RACButton>
       </TriggerTooltip>
@@ -237,30 +235,29 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   );
 }
 
-/** The trigger's text: the selected row's label, or the placeholder, React Aria's own handed to `onOwnHint`.
- *  `keyed` says a key is selected, whether or not a row holds it. */
-function TriggerValue({ placeholder, keyed, onOwnHint }: { placeholder: ReactNode; keyed: boolean; onOwnHint?: (hint: ReactNode) => void }) {
-  const rows = useContext(SelectStateContext)?.collection.size ?? 0;
-  // A key that names no row shows the placeholder too; one that names a row shows it only until the rows are built.
-  const hinted = !keyed || rows > 0;
+/** The trigger's text: the selected row's label, or the placeholder. */
+function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
   return (
     <SelectValue className={s.value}>
       {({ defaultChildren, isPlaceholder }) =>
-        isPlaceholder ? (
-          <>
-            {placeholder ?? defaultChildren}
-            {onOwnHint && hinted && <Report value={defaultChildren} to={onOwnHint} />}
-          </>
-        ) : <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>
+        isPlaceholder ? (placeholder ?? defaultChildren) : <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>
       }
     </SelectValue>
   );
 }
 
-/** Hands `value` up to a parent that cannot read it, before paint. */
-function Report<V>({ value, to }: { value: V; to: (v: V) => void }) {
-  useLayoutEffect(() => to(value), [value, to]);
-  return null;
+/** React Aria's own localized placeholder, drawn whatever is selected, for a `width='fit'` sizer given none. */
+function OwnHint() {
+  const state = useContext(SelectStateContext);
+  const unselected = useMemo(() => (state === null ? null : { ...state, selectedItems: [] }), [state]);
+  return (
+    <SelectStateContext.Provider value={unselected}>
+      {/* Cleared so this copy takes none of the trigger value's id. */}
+      <SelectValueContext.Provider value={null}>
+        <SelectValue />
+      </SelectValueContext.Provider>
+    </SelectStateContext.Provider>
+  );
 }
 
 /** The classes on a select's root, for its layout, variant and indicator. */

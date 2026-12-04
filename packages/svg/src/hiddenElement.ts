@@ -13,15 +13,16 @@ export function isHiddenElement(el: Element, style: StyleContext): boolean {
   if (SUPPORTED_GROUP_TAGS.has(tag) || tag === 'a' || tag === 'switch' || tag === 'use') return false;
   const own = deriveStyle(style, el);
   if (!visibilityHides(own)) return false;
-  // A hidden text draws a tspan, at any depth, that turns itself back on; its other runs paint nothing.
-  return tag !== 'text' || !showsRun(el, own);
+  // A hidden text draws a run, at any depth, that turns itself back on; its other runs paint nothing.
+  return tag !== 'text' || !Array.from(el.children).some((c) => drawsRun(c, own));
 }
 
-/** Whether a tspan under `el`, at any depth, is visible under `style`, the style in effect at `el`. */
-function showsRun(el: Element, style: StyleContext): boolean {
-  return Array.from(el.children).some((c) => {
-    if (c.tagName.toLowerCase() !== 'tspan' || ownValue(c, 'display') === 'none') return false;
-    const own = deriveStyle(style, c);
-    return !visibilityHides(own) || showsRun(c, own);
-  });
+/** Elements inside a `<text>` that hold runs. */
+const RUN_TAGS: ReadonlySet<string> = new Set(['tspan', 'textpath', 'a']);
+
+/** Whether `el`, inside a text, draws a run of its own or in a run element under it, under `style`, the style in effect around it. */
+export function drawsRun(el: Element, style: StyleContext): boolean {
+  if (!RUN_TAGS.has(el.tagName.toLowerCase()) || ownValue(el, 'display') === 'none') return false;
+  const own = deriveStyle(style, el);
+  return !visibilityHides(own) || Array.from(el.children).some((c) => drawsRun(c, own));
 }

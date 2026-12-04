@@ -14,7 +14,7 @@ import { BandStrip } from './BandStrip';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { useBandDraft } from './useBandDraft';
-import { createBandCommands } from './bandCommands';
+import { createBandCommands, useBandFocus } from './bandCommands';
 
 export type { Band, RangeEdge, BandTick };
 
@@ -125,7 +125,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
-  const { draft, drawn, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
+  const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
     committed, min, max, onChange,
     onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
     onCancel: props.onCancel,
@@ -138,9 +138,10 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, drawn.axis[0], drawn.axis[1], drawn.range);
   const { snapRadiusPx, unitAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v));
 
+  const focus = useBandFocus(committed.length);
   const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
-    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt,
+    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt, focus, dragging,
   });
 
   const maxShown = maxTagged(shown, hi);
@@ -167,6 +168,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
 
   return hold.wrap(
     <div
+      ref={focus.rootRef}
       className={[s.root, className].filter(Boolean).join(' ')} role="group"
       aria-label={typeof label === 'string' ? label : undefined}
       aria-labelledby={label !== undefined && typeof label !== 'string' ? labelId : undefined}
