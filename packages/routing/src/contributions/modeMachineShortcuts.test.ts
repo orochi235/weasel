@@ -3,23 +3,25 @@ import { createHistory } from '@weasel-js/history';
 import { DEFAULT_MODES, activeModeOf, createModeMachine } from '@weasel-js/modes';
 import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
 import type { Action } from '../interactions/actions/action';
-import { createModeMachineShortcuts } from './modeShortcuts';
+import { createModeMachineShortcuts, type ModeMachineShortcutsOptions } from './modeShortcuts';
 
 const machine = () => createModeMachine({ modes: DEFAULT_MODES, history: createHistory({}) });
+const actionsOf = (m: ReturnType<typeof machine>, opts?: ModeMachineShortcutsOptions): readonly Action[] =>
+  createModeMachineShortcuts(m, opts).actions ?? [];
 const byId = (actions: readonly Action[], id: string): Action => actions.find((a) => a.id === id)!;
 const enabled = (a: Action): unknown => (a.enabled as () => unknown)();
 const run = (a: Action): void => (a.invoker as { run: (deps: never) => void }).run({} as never);
 
 describe('createModeMachineShortcuts', () => {
   it('binds only the leaving keys without `target`', () => {
-    const { actions } = createModeMachineShortcuts(machine());
+    const actions = actionsOf(machine());
     expect(actions.some((a) => a.id.endsWith('.entry'))).toBe(false);
     expect(actions.some((a) => a.id === 'mode.crop.commit')).toBe(true);
   });
 
   it('enters a mode on the target `target` names, and lets the key fall through where it names none', () => {
     const m = machine();
-    const { actions } = createModeMachineShortcuts(m, { target: (id) => (id === 'path-edit' ? 'p' : undefined) });
+    const actions = actionsOf(m, { target: (id) => (id === 'path-edit' ? 'p' : undefined) });
     const crop = byId(actions, 'mode.crop.entry');
     expect(enabled(crop)).not.toBe(true);
     const pathEdit = byId(actions, 'mode.path-edit.entry');
@@ -31,7 +33,7 @@ describe('createModeMachineShortcuts', () => {
 
   it('enters from normal mode only', () => {
     const m = machine();
-    const { actions } = createModeMachineShortcuts(m, { target: () => null });
+    const actions = actionsOf(m, { target: () => null });
     m.enterMode('text-edit', { targetId: 't' });
     const crop = byId(actions, 'mode.crop.entry');
     expect(enabled(crop)).not.toBe(true);
@@ -41,14 +43,14 @@ describe('createModeMachineShortcuts', () => {
 
   it('commits a strict mode', () => {
     const m = machine();
-    const { actions } = createModeMachineShortcuts(m);
+    const actions = actionsOf(m);
     m.enterMode('crop', {});
     run(byId(actions, 'mode.crop.commit'));
     expect(m.registry.current().id).toBe('normal');
   });
 
   it('reports no route conflict for Enter, which enters path edit and commits two other modes', () => {
-    const { actions } = createModeMachineShortcuts(machine(), { target: (id) => (id === 'crop' ? null : undefined) });
+    const actions = actionsOf(machine(), { target: (id) => (id === 'crop' ? null : undefined) });
     expect(reportRouteConflicts({ registry: [], actions, modes: DEFAULT_MODES.map(activeModeOf) }, () => {})).toEqual([]);
   });
 });
