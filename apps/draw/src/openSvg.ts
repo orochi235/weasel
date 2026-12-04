@@ -1,4 +1,5 @@
-import { pickFile } from '@weasel-js/editor';
+import { onePage, placedPagesOf, replacePages } from '@weasel-js/core';
+import { DEFAULT_PAPER, isPaperKey, paperSize, pickFile } from '@weasel-js/editor';
 import {
   addSvgDrafts, parseSvg, svgDocumentBackground, svgDocumentPages, svgNodesToKitDrafts,
   type ParseResult, type SvgSceneDraft,
@@ -7,8 +8,7 @@ import { setBackground } from './docBackground';
 import { DEFAULT_BG_COLOR } from './docPersistence';
 import type { DrawScene } from './drawDocument';
 import { reportSvgUnread, reportSvgWarnings } from './fileNotices';
-import { firstPageSize, onePage, replacePages } from './pages/drawPages';
-import { isPaperSize, PAPER_PRESETS } from './paperSizes';
+import { PAPER_SIZES } from './paperSizes';
 import { LEGACY_DRAW_NAMESPACES, legacyPaperSize, withLegacyDrawMeta } from './svgLegacy';
 
 type OnWarn = (warning: ParseResult['warnings'][number]) => void;
@@ -39,7 +39,7 @@ const addDrafts = (scene: DrawScene, drafts: readonly SvgSceneDraft[], keepPages
 /** The pages a file lists, else one page of the paper size it declares, else none. */
 function pagesOf(parsed: ParseResult) {
   const paper = legacyPaperSize(parsed);
-  return svgDocumentPages(parsed) ?? (isPaperSize(paper) ? [...onePage(PAPER_PRESETS[paper]).pages] : undefined);
+  return svgDocumentPages(parsed) ?? (isPaperKey(paper, PAPER_SIZES) ? [...onePage(paperSize(paper)).pages] : undefined);
 }
 
 /**
@@ -61,7 +61,7 @@ export function openSvgText(
 ): OpenedSvg {
   const { parsed, drafts } = parseDrafts(scene, text, onWarn);
   const listed = pagesOf(parsed);
-  const pages = listed ? { pages: listed } : onePage(firstPageSize(scene));
+  const pages = listed ? { pages: listed } : onePage(placedPagesOf(scene)[0] ?? paperSize(DEFAULT_PAPER));
   beforeReplace();
   scene.batch('Open', () => {
     replacePages(scene, pages);

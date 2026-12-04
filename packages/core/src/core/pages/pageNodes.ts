@@ -235,3 +235,23 @@ export function addPageNode(scene: AnyScene, run: NodeId, page: Page, pose: Rect
     pose, data: undefined, page: pageInfo(page, id), pickable: false, clipFromPose: pageClip,
   });
 }
+
+/** A document of one page of `size`, under `id`: what a new document starts as, and what reads a file that
+ *  records no pages. */
+export function onePage(size: { readonly width: number; readonly height: number }, id = 'page-1'): PagesDoc {
+  return { pages: [{ id, width: size.width, height: size.height }] };
+}
+
+/**
+ * Empty the scene, locked content and the old page run included, and give it a new page run of `pages`, laid out
+ * by its `layout`. Returns the run's id. Call inside the batch that replaces the document (New, Open), so the
+ * whole replacement is one undo entry.
+ */
+export function replacePages<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  pages: PagesDoc,
+  options: Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> = {},
+): NodeId {
+  scene.unlocked(() => { if (scene.roots.length > 0) scene.removeMany([...scene.roots]); });
+  return createPageRun(scene, pages.pages, { ...pages.layout, ...options });
+}

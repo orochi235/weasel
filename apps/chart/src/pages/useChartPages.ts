@@ -1,6 +1,21 @@
 import type { View } from '@weasel-js/core';
-import { usePages, type DocPages } from '@weasel-js/editor';
+import { pageCommandsFor, pageMenuFor, usePages, type DocPages, type MenuRuns } from '@weasel-js/editor';
 import type { ChartScene } from '../chartDocument';
+
+/** Chart's page commands' ids, under `chart.page`. */
+export const CHART_PAGE_COMMANDS = pageCommandsFor('chart.page');
+
+declare module '@weasel-js/routing' {
+  interface ActionParamSchema {
+    /** The page's id; the shown page when absent. */
+    'chart.page.delete': { page?: string };
+    /** The page's id; the shown page when absent. */
+    'chart.page.setup': { page?: string };
+  }
+}
+
+/** Chart mode's Page menu. */
+export const PAGE_MENU: MenuRuns = pageMenuFor(CHART_PAGE_COMMANDS, { setup: true });
 
 /** What fits the view to a page leaves around it, in screen pixels. */
 export const PAGE_FIT_PADDING = 24;

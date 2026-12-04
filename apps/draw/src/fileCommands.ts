@@ -1,14 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import { ActionDisabledReason, placedPagesOf, useCommand, type PlacedPage } from '@weasel-js/core';
+import { ActionDisabledReason, onePage, placedPagesOf, replacePages, useCommand, type PlacedPage } from '@weasel-js/core';
 import { exportFormatRegistry, exportFormats, type ExportFormat } from '@weasel-js/export';
-import { useNewCommand, useOpenCommand, useSaveCommand } from '@weasel-js/editor';
+import { DEFAULT_PAPER, isPaperKey, paperSize, useNewCommand, useOpenCommand, useSaveCommand } from '@weasel-js/editor';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { backgroundOf, setBackground } from './docBackground';
 import { DEFAULT_BG_COLOR, DEFAULT_FILENAME } from './docPersistence';
 import { exportPagesFile, exportSelectionFile } from './exportPage';
 import { importSvgFile, openSvgFile, type OpenSvgTarget } from './openSvg';
-import { onePage, replacePages } from './pages/drawPages';
-import { DEFAULT_PAPER_SIZE, isPaperSize, PAPER_PRESETS, PAPER_SIZES, type PaperSizeKey } from './paperSizes';
+import { PAPER_SIZES, type PaperSizeKey } from './paperSizes';
 import { saveSvgFile } from './saveSvg';
 
 export const FILE_ACTIONS = {
@@ -61,8 +60,8 @@ export function useFileCommands(target: FileCommandsTarget): void {
   useNewCommand(FILE_ACTIONS.new, 'New', (params) => {
     const size = params?.size;
     const { page } = target;
-    const paper = isPaperSize(size) ? PAPER_PRESETS[size]
-      : page ? { width: page.width, height: page.height } : PAPER_PRESETS[target.paperSize ?? DEFAULT_PAPER_SIZE];
+    const paper = isPaperKey(size, PAPER_SIZES) ? paperSize(size)
+      : page ? { width: page.width, height: page.height } : paperSize(target.paperSize ?? DEFAULT_PAPER);
     target.leaveMode();
     // The batch is what names the entry and captures the prior selection.
     scene.batch('New document', () => {

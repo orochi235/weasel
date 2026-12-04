@@ -4,11 +4,9 @@ import {
   type Scene, type View,
 } from '@weasel-js/core';
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { DEFAULT_PAPER, paperSize } from './paper';
 import type { PageSize } from './paperLayer';
 import { sendView, usePageSettle, type Paging, type ViewSink } from './usePageSettle';
-
-/** The page size `add` gives the first page of a scene without any: US Letter at 96 per inch. */
-const FIRST_PAGE = { width: 816, height: 1056 } as const;
 
 /** What {@link usePages} takes beyond the view. */
 export interface UsePagesOptions {
@@ -16,6 +14,8 @@ export interface UsePagesOptions {
   paging?: Paging;
   /** What fitting the view to a page leaves around it, in screen pixels. Default 24. */
   padding?: number;
+  /** The size `add` gives the first page of a scene without any. Default the {@link DEFAULT_PAPER}, portrait. */
+  firstPage?: PageSize;
 }
 
 /** Where {@link DocPages.add} puts a new page: its index in the page list, and the size of the page it
@@ -126,6 +126,7 @@ export function usePages<TData, TLayer extends string, TPose>(
   options: UsePagesOptions = {},
 ): DocPages {
   const padding = options.padding ?? 24;
+  const { width: firstWidth, height: firstHeight } = options.firstPage ?? paperSize(DEFAULT_PAPER);
   const scene = sceneIn as unknown as AnyScene;
   const placed = usePlaced(scene);
   const current = dims.width > 0 && dims.height > 0 ? pageInView(placed, view, dims)?.id ?? null : null;
@@ -156,7 +157,7 @@ export function usePages<TData, TLayer extends string, TPose>(
         if (like) place.size = { width: like.width, height: like.height };
         const make = options?.make ?? (({ index, size }: PagePlace) => {
           const id = nextPageId(pages);
-          addPage(scene, { id, ...(size ?? FIRST_PAGE) }, { index });
+          addPage(scene, { id, ...(size ?? { width: firstWidth, height: firstHeight }) }, { index });
           return id;
         });
         goTo(make(place));
@@ -175,7 +176,7 @@ export function usePages<TData, TLayer extends string, TPose>(
       rename: (id, name) => renamePage(scene, id, name),
       resize: (id, size) => resizePage(scene, id, size),
     };
-  }, [scene, placed, current, shown, latest, padding]);
+  }, [scene, placed, current, shown, latest, padding, firstWidth, firstHeight]);
   usePageSettle(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding });
   return result;
 }

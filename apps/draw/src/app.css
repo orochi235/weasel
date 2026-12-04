@@ -117,6 +117,10 @@
   min-height: 0;
 }
 
+.wd-pages {
+  flex-shrink: 0;
+}
+
 .wd-canvas-host {
   flex: 1;
   min-width: 0;

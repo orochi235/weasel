@@ -5,16 +5,16 @@ import {
   createScene,
   decodeSnapshot,
   isSerializedScene,
+  onePage,
   type PagesDoc,
   rectPath,
   type SavedScene,
   type SerializedDoc,
 } from '@weasel-js/core';
-import { docFromSnapshot, readStored } from '@weasel-js/editor';
+import { docFromSnapshot, paperSize, readStored } from '@weasel-js/editor';
 import { BACKGROUND_KEY } from './docBackground';
-import { isDefaultBackground, loadDoc, PAPER_PRESETS } from './docPersistence';
+import { isDefaultBackground, loadDoc } from './docPersistence';
 import { DRAW_LAYERS, DRAW_REGISTRY, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
-import { onePage } from './pages/drawPages';
 import { nodeSpecsFromSnapshot } from './persistence';
 import { sessionRecords } from './sessionRecords';
 
@@ -49,7 +49,7 @@ export function loadInitialDoc(): SerializedDoc | undefined {
 }
 
 /** The pages a drawing saved before draw had pages gets: one of the paper size its document settings kept. */
-export const fallbackPages = (): PagesDoc => onePage(PAPER_PRESETS[loadDoc().paperSize]);
+export const fallbackPages = (): PagesDoc => onePage(paperSize(loadDoc().paperSize));
 
 /** The drawing a scene entry holds, decoded. */
 function savedScene(value: unknown): DrawSnapshot {

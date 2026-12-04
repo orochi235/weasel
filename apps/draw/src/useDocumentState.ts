@@ -1,11 +1,10 @@
-import { useAutosave, type DocPages } from '@weasel-js/editor';
+import { DEFAULT_PAPER, paperKeyOf, paperSize as sizeOfPaper, useAutosave, type DocPages } from '@weasel-js/editor';
 import { useCallback, useMemo, useState } from 'react';
 import { useBackground } from './docBackground';
 import { DOC_KEY, docEntry, loadDoc, type PersistedDoc } from './docPersistence';
 import type { DrawScene } from './drawDocument';
-import { paperSizeOf } from './pages/drawPages';
 import { sessionRecords } from './sessionRecords';
-import { DEFAULT_PAPER_SIZE, PAPER_PRESETS, type PaperSizeKey } from './paperSizes';
+import { PAPER_SIZES, type PaperSizeKey } from './paperSizes';
 
 /**
  * The document's own settings, and whether the document is what the Properties panel shows. The
@@ -26,10 +25,10 @@ export function useDocumentState(scene: DrawScene, pages: DocPages, hasSelection
   useAutosave(() => ({ primary: [DOC_KEY, docEntry(doc)] }), { revision: doc, records: sessionRecords() });
 
   const { shown } = pages;
-  const paperSize = shown ? paperSizeOf(shown) : DEFAULT_PAPER_SIZE;
+  const paperSize = shown ? paperKeyOf(shown, PAPER_SIZES) : DEFAULT_PAPER;
   const setPaperSize = useCallback((size: PaperSizeKey) => {
     if (shown === null) return;
-    pages.resize(shown.id, PAPER_PRESETS[size]);
+    pages.resize(shown.id, sizeOfPaper(size));
     pages.goTo(shown.id);
   }, [pages, shown]);
 

@@ -15,9 +15,8 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { type CSSProperties, type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActiveSwatches } from './ActiveSwatches';
-import { EditorShell, PublishEditorTools, usePageFit, usePages } from '@weasel-js/editor';
+import { DEFAULT_PAPER, EditorShell, paperSize, PublishEditorTools, usePageFit, usePages } from '@weasel-js/editor';
 import { DRAW_PREFERENCES_COMMAND } from './appCommands/actions';
-import { DEFAULT_PAPER_SIZE, PAPER_PRESETS } from './paperSizes';
 import { ANNOTATION_LAYER, type DrawScene } from './drawDocument';
 import { EditorStatusBar } from './EditorStatusBar';
 import { showFirstRunNotice } from './firstRunNotice';
@@ -55,7 +54,7 @@ const TOOL_STACKS = [withoutTools(SHAPE_TOOLS, 'line'), ['pen', 'spiro', 'pencil
 /** What the shortcut sheet groups the tools by: those sets, then path-tools' reshaping tools and the rest. */
 const SHEET_TOOL_SETS = [...TOOL_SETS, RESHAPE_TOOLS, PATH_TOOLS_TOOLS];
 /** What the view fits before the scene has a page to fit. */
-const FALLBACK_PAGE = { x: 0, y: 0, ...PAPER_PRESETS[DEFAULT_PAPER_SIZE] };
+const FALLBACK_PAGE = { x: 0, y: 0, ...paperSize(DEFAULT_PAPER) };
 
 export interface EditorProps {
   scene: DrawScene;

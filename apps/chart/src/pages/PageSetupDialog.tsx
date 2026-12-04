@@ -2,9 +2,14 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { PropertyField, PropertyList } from '@weasel-js/ui/components/Properties';
 import { useState, type ReactElement } from 'react';
-import { PAPER_SIZES, paperSize, setupOf, type Orientation, type PageSize, type PageSetup, type PaperId } from './pageSizes';
+import {
+  CUSTOM_PAPER, orientationOf, paperOptions, paperSetupOf, paperSize, withOrientation, type Orientation, type PageSize,
+  type PaperSetup,
+} from '@weasel-js/editor';
 
-const PAPERS = [...PAPER_SIZES.map((p) => ({ value: p.id as PaperId, label: p.label })), { value: 'custom' as PaperId, label: 'Custom' }];
+type PaperChoice = PaperSetup['paper'];
+
+const PAPERS: readonly { value: PaperChoice; label: string }[] = [...paperOptions(), CUSTOM_PAPER];
 const ORIENTATIONS = [{ value: 'portrait' as Orientation, label: 'Portrait' }, { value: 'landscape' as Orientation, label: 'Landscape' }];
 
 export interface PageSetupDialogProps {
@@ -20,9 +25,9 @@ export function PageSetupDialog({ page, onApply, onClose }: PageSetupDialogProps
 }
 
 function SetupDialog({ page, onApply, onClose }: { page: { name: string; size: PageSize } } & Omit<PageSetupDialogProps, 'page'>) {
-  const [setup, setSetup] = useState<PageSetup>(() => setupOf(page.size));
-  const choose = (paper: PaperId, orientation: Orientation) =>
-    setSetup((s) => ({ ...s, paper, orientation, ...(paperSize(paper, orientation) ?? turned(s, orientation)) }));
+  const [setup, setSetup] = useState<PaperSetup>(() => paperSetupOf(page.size));
+  const choose = (paper: PaperChoice, orientation: Orientation) =>
+    setSetup((s) => ({ ...s, paper, orientation, ...(paper === CUSTOM_PAPER.value ? withOrientation(s, orientation) : paperSize(paper, orientation)) }));
   const footer = (
     <>
       <Button onClick={onClose}>Cancel</Button>
@@ -36,9 +41,9 @@ function SetupDialog({ page, onApply, onClose }: { page: { name: string; size: P
           onChange={(paper) => choose(paper, setup.orientation)} />
         <PropertyField kind="enum" control="select" label="Orientation" value={setup.orientation} options={ORIENTATIONS}
           onChange={(orientation) => choose(setup.paper, orientation)} />
-        <PropertyField kind="number" label="Width" value={setup.width} min={1} disabled={setup.paper !== 'custom'}
+        <PropertyField kind="number" label="Width" value={setup.width} min={1} disabled={setup.paper !== CUSTOM_PAPER.value}
           onChange={(width) => setSetup((s) => resized(s, { width, height: s.height }))} />
-        <PropertyField kind="number" label="Height" value={setup.height} min={1} disabled={setup.paper !== 'custom'}
+        <PropertyField kind="number" label="Height" value={setup.height} min={1} disabled={setup.paper !== CUSTOM_PAPER.value}
           onChange={(height) => setSetup((s) => resized(s, { width: s.width, height }))} />
       </PropertyList>
     </Dialog>
@@ -46,11 +51,4 @@ function SetupDialog({ page, onApply, onClose }: { page: { name: string; size: P
 }
 
 /** `s` at `size`, its orientation the one `size` has. */
-const resized = (s: PageSetup, size: PageSize): PageSetup => ({ ...s, ...size, orientation: setupOf(size).orientation });
-
-/** A custom size turned to `orientation`: its long side runs that way. */
-function turned(size: PageSize, orientation: Orientation): PageSize {
-  const long = Math.max(size.width, size.height);
-  const short = Math.min(size.width, size.height);
-  return orientation === 'landscape' ? { width: long, height: short } : { width: short, height: long };
-}
+const resized = (s: PaperSetup, size: PageSize): PaperSetup => ({ ...s, ...size, orientation: orientationOf(size) });

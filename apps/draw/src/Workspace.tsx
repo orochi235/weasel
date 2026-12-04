@@ -19,9 +19,8 @@ import { useCanvasModes, useModeTargetLabel } from './modality/useCanvasModes';
 import type { UseModalityReturn } from './modality/useModality';
 import { useModeId } from './modality/useModeId';
 import { OpacityHud } from './opacityScrub/OpacityHud';
-import { DrawPageStrip } from './pages/DrawPageStrip';
 import { useOpacityScrub } from './opacityScrub/useOpacityScrub';
-import { type DocPages, usePaperLayer } from '@weasel-js/editor';
+import { type DocPages, PageStrip, usePaperLayer } from '@weasel-js/editor';
 import { reportPasteOmissions } from './pasteOmissions';
 import { clipboardJsonReviver } from './persistence';
 import { useColorContext } from './tools/colorContext';
@@ -248,7 +247,8 @@ export function Workspace(props: WorkspaceProps): ReactElement {
           view={view}
         />
       </div>
-      <DrawPageStrip pages={props.pages} leaveMode={machine.leaveMode} />
+      {/* Delete Page leaves the open mode first, keeping its work, as New and Open do, so no mode stays open on a shape the delete took. */}
+      <PageStrip className="wd-pages" pages={props.pages} beforeRemove={machine.leaveMode} />
     </div>
   );
 }

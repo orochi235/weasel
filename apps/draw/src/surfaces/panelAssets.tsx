@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { pref } from '@weasel-js/prefs';
 import { DEFAULT_FILENAME } from '../docPersistence';
-import { CUSTOM_PAPER, DEFAULT_PAPER_SIZE, isPaperSize, PAPER_OPTIONS, type PaperSizeKey } from '../paperSizes';
+import { CUSTOM_PAPER, DEFAULT_PAPER, isPaperKey, paperOptions } from '@weasel-js/editor';
+import { PAPER_SIZES, type PaperSizeKey } from '../paperSizes';
 import { backgroundHex, DocumentLayers, HistoryEntries, PaletteSwatches, SelectionProperties } from '../sidebarPanels';
 import { blockLeaf, inPopover } from './appLeaves';
 import { useSurfaceHost } from './hostContext';
@@ -16,9 +17,12 @@ const LAYERS_KIND = 'draw.layers';
  *  selection leaf's value is whether it shows. */
 const WHILE_DOCUMENT = { showIf: { not: { path: 'selection' } } } as const;
 
+/** What the Paper field shows for a page of none of the sizes. It is not a size, so it is never chosen. */
+const UNLISTED_PAPER = { ...CUSTOM_PAPER, disabled: true } as const;
+
 export const PROPERTIES_SCHEMA = pref.group('Properties', {
   file: pref.string('File', '', { placeholder: DEFAULT_FILENAME, ...WHILE_DOCUMENT }),
-  paper: pref.enum<PaperSizeKey | typeof CUSTOM_PAPER.value>('Paper', DEFAULT_PAPER_SIZE, [...PAPER_OPTIONS, CUSTOM_PAPER], WHILE_DOCUMENT),
+  paper: pref.enum<PaperSizeKey | typeof CUSTOM_PAPER.value>('Paper', DEFAULT_PAPER, [...paperOptions(PAPER_SIZES), UNLISTED_PAPER], WHILE_DOCUMENT),
   background: pref.color('Background', '#ffffffff', { alpha: true, ...WHILE_DOCUMENT }),
   selection: blockLeaf(SELECTION_KIND, 'Selection', { showIf: { path: 'selection' } }),
 });
@@ -31,7 +35,7 @@ function usePropertiesBinding(): SchemaBinding {
     values: { selection: !docSelected, file: filename, paper: paperSize ?? CUSTOM_PAPER.value, background: backgroundHex(backgroundColor) },
     onChange: (path, value) => {
       if (path === 'file' && typeof value === 'string') setFilename(value);
-      else if (path === 'paper' && isPaperSize(value)) setPaperSize(value);
+      else if (path === 'paper' && isPaperKey(value, PAPER_SIZES)) setPaperSize(value);
       else if (path === 'background' && typeof value === 'string') setBackgroundColor(value);
     },
   }), [docSelected, filename, paperSize, backgroundColor, setFilename, setPaperSize, setBackgroundColor]);

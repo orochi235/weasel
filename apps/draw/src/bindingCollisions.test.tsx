@@ -12,7 +12,7 @@ import { createMeasurements, createMeasurementsContribution, useMeasureTool } fr
 import { DEFAULT_MODES } from '@weasel-js/modes';
 import { useHudContribution } from '@weasel-js/hud/react';
 import { usePathToolsTools } from '@weasel-js/path-tools';
-import { EDITOR_ACTIONS, EDITOR_PREFS_KEY, useNewCommand, useOpenCommand, useSaveCommand } from '@weasel-js/editor';
+import { EDITOR_ACTIONS, EDITOR_PREFS_KEY, useNewCommand, useOpenCommand, usePageCommands, useSaveCommand } from '@weasel-js/editor';
 import { createSpacingHintsPreset } from '@weasel-js/guides';
 import type { DocPages } from '@weasel-js/editor';
 import { useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
@@ -29,7 +29,6 @@ import { createModeMachine } from './modality/machine';
 import { modePathEdit } from './modality/pathEditHost';
 import { modalityShortcuts } from './modality/shortcuts';
 import { useOpacityScrub } from './opacityScrub/useOpacityScrub';
-import { usePageCommands } from './pages/pageCommands';
 import { PATHFINDER_KEYMAP, KIT_TOOLS, useEyedropperTool } from '@weasel-js/editing';
 
 beforeAll(() => {
@@ -58,7 +57,7 @@ function Commands() {
   useOpenCommand(FILE_ACTIONS.open, 'Open', noop);
   useSaveCommand(FILE_ACTIONS.save, 'Save', noop);
   const pages = useMemo(() => ({ step: noop, add: noop, remove: noop, removable: () => true, shown: null }) as unknown as DocPages, []);
-  usePageCommands(pages, noop);
+  usePageCommands(pages);
   // `<EditorShell>`'s Preferences, which it registers with this key.
   useCommand(EDITOR_ACTIONS.preferences, 'Preferences', noop, { keys: EDITOR_PREFS_KEY });
   // `<EditorShell>`'s shortcut sheet, with its default key.

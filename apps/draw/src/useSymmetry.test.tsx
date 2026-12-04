@@ -1,9 +1,8 @@
-import { createPageRun, createScene, placedPagesOf } from '@weasel-js/core';
+import { createPageRun, createScene, onePage, placedPagesOf, replacePages } from '@weasel-js/core';
 import { HORIZONTAL_AXIS, isSymmetryGroup, symmetryOf, symmetryGroupSpec, VERTICAL_AXIS } from '@weasel-js/symmetry';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DRAW_REGISTRY, type DrawScene } from './drawDocument';
-import { onePage, replacePages } from './pages/drawPages';
 import { drawPrefs } from './prefs';
 import { useSymmetry } from './useSymmetry';
 

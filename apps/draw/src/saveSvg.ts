@@ -1,10 +1,10 @@
 import { placedPagesOf } from '@weasel-js/core';
-import { downloadBlob } from '@weasel-js/editor';
+import { downloadBlob, paperKeyOf } from '@weasel-js/editor';
 import { exportDocumentSvg } from '@weasel-js/svg';
 import { DEFAULT_FILENAME, isDefaultBackground } from './docPersistence';
 import type { DrawScene } from './drawDocument';
 import { reportSaveFailure, reportSvgWarnings } from './fileNotices';
-import { paperSizeOf } from './pages/drawPages';
+import { PAPER_SIZES } from './paperSizes';
 import { LEGACY_DRAW_NAMESPACES } from './svgLegacy';
 
 /** The document state a saved file carries beside the scene. */
@@ -21,7 +21,7 @@ const baseName = (doc: SavedDoc): string => (doc.filename.trim() || DEFAULT_FILE
  */
 export function documentSvgOf(scene: DrawScene, doc: SavedDoc, onWarn: (w: string) => void = () => {}): Promise<string> {
   const first = placedPagesOf(scene)[0];
-  const paperSize = first ? paperSizeOf(first) : null;
+  const paperSize = first ? paperKeyOf(first, PAPER_SIZES) : null;
   return exportDocumentSvg(scene, {
     title: doc.filename.trim() || DEFAULT_FILENAME,
     background: isDefaultBackground(doc.backgroundColor) ? null : doc.backgroundColor,

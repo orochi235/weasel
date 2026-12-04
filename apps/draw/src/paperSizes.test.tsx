@@ -6,7 +6,8 @@ import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
 import { loadDoc, DOC_KEY } from './docPersistence';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { FILE_NEW_MENU, useFileCommands } from './fileCommands';
-import { isPaperSize, PAPER_OPTIONS, PAPER_PRESETS, PAPER_SIZES } from './paperSizes';
+import { isPaperKey, paperOptions, paperSize } from '@weasel-js/editor';
+import { PAPER_SIZES } from './paperSizes';
 import { openSvgText } from './openSvg';
 import { LEGACY_DRAW_NS } from './svgLegacy';
 import { drawScene } from './testScenes';
@@ -29,13 +30,13 @@ describe('paper sizes', () => {
     act(() => { fireEvent.click(screen.getByRole('button', { name: /New/ })); });
     const menu = screen.getAllByRole('menuitem').map((el) => el.textContent);
     expect(menu).toEqual(PAPER_SIZES.map((s) => s.label));
-    expect(PAPER_OPTIONS.map((o) => o.label)).toEqual(menu);
+    expect(paperOptions(PAPER_SIZES).map((o) => o.label)).toEqual(menu);
   });
 
-  it('holds the dimensions under each key', () => {
-    expect(PAPER_PRESETS.a4).toEqual({ width: 794, height: 1123 });
-    expect(isPaperSize('legal')).toBe(true);
-    expect(isPaperSize('tabloid')).toBe(false);
+  it('offers Letter, A4 and Legal of the editor’s papers', () => {
+    expect(PAPER_SIZES.map((p) => p.key)).toEqual(['letter', 'a4', 'legal']);
+    expect(isPaperKey('legal', PAPER_SIZES)).toBe(true);
+    expect(isPaperKey('tabloid', PAPER_SIZES)).toBe(false);
   });
 
   it.each(PAPER_SIZES.map((s) => s.key))('reads %s back from a saved document and an SVG', (key) => {
@@ -44,6 +45,6 @@ describe('paper sizes', () => {
     localStorage.removeItem(DOC_KEY);
     const opened = drawScene([{ id: 'page-1', width: 10, height: 10 }]);
     openSvgText(opened, `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wd="${LEGACY_DRAW_NS}" wd:paperSize="${key}"/>`, 'a.svg');
-    expect(pagesOf(opened)?.pages).toEqual([{ id: 'page-1', ...PAPER_PRESETS[key] }]);
+    expect(pagesOf(opened)?.pages).toEqual([{ id: 'page-1', ...paperSize(key) }]);
   });
 });

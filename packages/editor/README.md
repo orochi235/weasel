@@ -32,6 +32,8 @@ It runs beside `@weasel-js/core`, `@weasel-js/geom`, `@weasel-js/guides`,
 | Files | `downloadBlob`, `pickFile`, `describeFileWarnings`, `reportFileWarnings` |
 | File commands | `useNewCommand`, `useOpenCommand`, `useSaveCommand`, `FILE_KEYS` |
 | Pages | `usePages`, `usePageSettle`, `PAGE_SETTLE_MS`, `usePageFit`, `usePaperLayer`, `usePageGrid`, `pageGridSchema` |
+| Page commands | `PageStrip`, `usePageCommands`, `usePageSetupCommand`, `PAGE_COMMANDS`, `pageCommandsFor`, `pageMenuFor`, `pageTabMenusFor` |
+| Paper | `PAPERS`, `DEFAULT_PAPER`, `papersFor`, `paperSize`, `paperSetupOf`, `paperKeyOf`, `paperOptions`, `CUSTOM_PAPER`, `orientationOf`, `withOrientation` |
 | Text editing | `TextEditDepPublisher` |
 
 ```tsx
@@ -166,6 +168,12 @@ const { layer, source } = usePageGrid({ ...grid, page, background });
 Whether content may sit off every page, on a **pasteboard**, is the page run's
 `pasteboard` flag in core (`createPageRun(scene, pages, { pasteboard: true })`).
 It is off by default, and then nothing is left outside a page.
+
+`<PageStrip pages={pages} />` draws the page tabs under the workspace and registers the page commands: Add Page,
+Delete Page (on a tab's context menu too), and Next and Previous Page on Page Down and Page Up. Their ids are
+`page.*` unless `ids={pageCommandsFor('myapp.page')}` names a prefix of the app's own; `onSetup` adds Page Setup…,
+and `pageMenuFor(ids)` is the menu bar's Page menu. Paper sizes come from `PAPERS`, under keys a saved document can
+carry; an app offering fewer passes `papersFor(['letter', 'a4'])` to the lookups.
 
 **Paging** is a view setting, not part of the document. `usePages(..., { paging })`
 takes `'continuous'` (the default), where the view moves freely across pages,

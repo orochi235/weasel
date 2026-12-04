@@ -3,7 +3,7 @@ import { createScene, loadScene } from '../scene/scene';
 import { composeWorldPose } from '../scene/composePose';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import type { NodeId } from '../scene/types';
-import { createPageRun, isPaged, pageNodeOf, pageIdOf, pageRunOf } from './pageNodes';
+import { createPageRun, isPaged, onePage, pageNodeOf, pageIdOf, pageRunOf, replacePages } from './pageNodes';
 import { movePage, pageMembers, pagesOf, placedPagesOf, removePage, renamePage, resizePage } from './pageEdits';
 
 type Pose = { x: number; y: number; width: number; height: number };
@@ -137,5 +137,28 @@ describe('a page whose id a node already holds', () => {
     expect(scene.get(page)).toBeUndefined();
     expect(scene.get(on)).toBeUndefined();
     expect(scene.get('b' as NodeId)!.data.n).toBe('b');
+  });
+});
+
+describe('replacePages', () => {
+  it('empties the scene, locked content included, and lays out a new run of the pages, in one undo entry', () => {
+    const { scene, run, child } = setup();
+    scene.setLocked(child, true);
+    const next = scene.batch('New', () => replacePages(scene, { pages: onePage({ width: 30, height: 40 }).pages, layout: { gap: 5 } }));
+    expect(scene.get(run)).toBeUndefined();
+    expect(scene.get(child)).toBeUndefined();
+    expect(scene.roots).toEqual([next]);
+    expect(pagesOf(scene)!.pages).toEqual([{ id: 'page-1', width: 30, height: 40 }]);
+    expect(pagesOf(scene)!.layout?.gap).toBe(5);
+    scene.undo();
+    expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(scene.get(child)).toBeDefined();
+  });
+
+  it('makes a scene without pages paged', () => {
+    const scene = createScene<{ n: string }, 'paper', Pose>({ systemLayers: [{ id: 'paper' }] });
+    replacePages(scene, onePage({ width: 10, height: 20 }, 'only'), { pasteboard: true });
+    expect(isPaged(scene)).toBe(true);
+    expect(pagesOf(scene)!.pages).toEqual([{ id: 'only', width: 10, height: 20 }]);
   });
 });

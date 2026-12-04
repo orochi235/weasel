@@ -1,9 +1,21 @@
+// Brings the page commands' `ActionParamSchema` entries into the published types.
+import type {} from './actionParamSchema';
+
 export { downloadBlob, pickFile } from '@weasel-js/storage';
 export {
   FILE_KEYS, useNewCommand, useOpenCommand, useSaveCommand, type FileCommandOptions, type FileRun,
 } from './fileCommands';
 export { describeFileWarnings, reportFileWarnings, type FileDeed } from './fileWarnings';
 export { usePaperLayer, type PageSize } from './paperLayer';
+export {
+  CUSTOM_PAPER, DEFAULT_PAPER, PAPERS, isPaperKey, orientationOf, paperKeyOf, paperOptions, paperSetupOf, paperSize,
+  papersFor, withOrientation, type Orientation, type Paper, type PaperKey, type PaperSetup,
+} from './paper';
+export {
+  PAGE_COMMANDS, pageCommandsFor, pageMenuFor, pageTabMenusFor, usePageCommands, usePageSetupCommand,
+  type PageCommandIds, type PageCommandOptions, type PageMenuOptions,
+} from './pageCommands';
+export { PageStrip, type PageStripProps } from './PageStrip';
 export {
   adoptSnapshotPages, docFromSnapshot, nodeSpecsFromSnapshot, snapshotRebuildsTree,
   type SnapshotLoadOptions,

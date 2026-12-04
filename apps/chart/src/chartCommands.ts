@@ -11,7 +11,7 @@ import { CHART_FILE_EXTENSION, chartFromJson, chartToJson, replaceChart } from '
 import { EXPORT_MENU } from './exportCommands';
 import { icon } from './icons.gen';
 import { IMPORT_ACTION } from './importExport';
-import { PAGE_MENU } from './pages/pageCommands';
+import { PAGE_MENU } from './pages/useChartPages';
 import { useChartPref } from './prefs';
 import { THEME_MENU } from './theme/themeCommands';
 import { reportFailure } from './reportFailure';

@@ -1,9 +1,7 @@
-import { readStored } from '@weasel-js/editor';
+import { DEFAULT_PAPER, isPaperKey, readStored } from '@weasel-js/editor';
 import { readLocal, sameStored, writeLocal } from '@weasel-js/storage';
-import { DEFAULT_PAPER_SIZE, isPaperSize, PAPER_PRESETS, type PaperSizeKey } from './paperSizes';
+import { PAPER_SIZES, type PaperSizeKey } from './paperSizes';
 import { sessionRecords } from './sessionRecords';
-
-export { PAPER_PRESETS };
 
 export const DOC_KEY = 'weaseldraw:doc-v1';
 export const DEFAULT_FILENAME = 'untitled.svg';
@@ -28,7 +26,7 @@ export interface LoadedDoc extends PersistedDoc {
   paperSize: PaperSizeKey;
 }
 
-const DEFAULT_DOC: LoadedDoc = { filename: DEFAULT_FILENAME, backgroundColor: DEFAULT_BG_COLOR, paperSize: DEFAULT_PAPER_SIZE };
+const DEFAULT_DOC: LoadedDoc = { filename: DEFAULT_FILENAME, backgroundColor: DEFAULT_BG_COLOR, paperSize: DEFAULT_PAPER };
 
 export function loadDoc(): LoadedDoc {
   return readStored(DOC_KEY, parseDoc, () => DEFAULT_DOC, sessionRecords());
@@ -40,7 +38,7 @@ function parseDoc(value: unknown): LoadedDoc {
   return {
     filename: typeof parsed.filename === 'string' && parsed.filename ? parsed.filename : DEFAULT_FILENAME,
     backgroundColor: typeof parsed.backgroundColor === 'string' && parsed.backgroundColor ? parsed.backgroundColor : DEFAULT_BG_COLOR,
-    paperSize: isPaperSize(parsed.paperSize) ? parsed.paperSize : DEFAULT_PAPER_SIZE,
+    paperSize: isPaperKey(parsed.paperSize, PAPER_SIZES) ? parsed.paperSize : DEFAULT_PAPER,
   };
 }
 

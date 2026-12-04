@@ -22,23 +22,6 @@ grew on its own. Claims marked *(inferred)* were not checked in code; the rest w
 - **Changesets:** one per consumer-visible change, at its honest level (`docs/releasing.md` "Writing a changeset").
   A new export is `minor` with the `api` tag; a draw-only reshuffle gets none.
 
-## Phase 1: code duplicated already
-
-### 1b. Page commands, page strip and paper sizes → editor
-
-- **Draw:** `pages/pageCommands.ts` (48), `pages/DrawPageStrip.tsx` (30), `pages/drawPages.ts` (26),
-  `paperSizes.ts` (25).
-- **Duplicate:** `apps/chart/src/pages/pageCommands.ts` matches draw's apart from action-id prefixes and a Page
-  menu (checked with `diff`). `apps/chart/src/pages/ChartPageStrip.tsx` is the same `PageTabs` and context-menu
-  wiring. `apps/chart/src/pages/pageSizes.ts` is a superset of draw's paper list, with orientation. Editor
-  hard-codes US Letter in `packages/editor/src/usePages.ts`.
-- **Do:** editor gets `usePageCommands` (add, delete with an optional page param, next, previous, setup), a
-  `PageStrip` component with a story, a paper catalog with orientation, and a Page menu runs helper. `usePages`
-  takes its default paper from the catalog. `replacePages` and `onePage` go wherever Open can reach them, likely
-  core's pages module *(inferred)*.
-- **Stays:** each app's action-id namespace and which papers it offers.
-- **Done when:** draw and chart both use editor's page commands and strip, and neither has its own.
-
 ## Phase 2: fixes that ride on a move
 
 ### 2a. Opacity scrub → editing
