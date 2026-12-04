@@ -229,7 +229,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
           {...settings}
           open
           onOpenChange={(next) => { if (!next) setSettingsOf(null); }}
-          title={settings.schema.name || settingsOf.label}
+          title={settings.schema.name || actionItemTitle(settingsOf)}
           layout="list"
         />
       )}
