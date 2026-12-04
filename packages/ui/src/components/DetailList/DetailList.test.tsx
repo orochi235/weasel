@@ -115,6 +115,21 @@ describe('DetailRow grade and absence', () => {
     expect(dds.map((d) => d.hasAttribute('data-empty'))).toEqual([true, true, false]);
   });
 
+  it('shows the placeholder for a child that renders nothing: false, an empty string, or an empty list', () => {
+    const none: string[] = [];
+    const { container } = render(
+      <DetailList>
+        <DetailRow label="cond">{false}</DetailRow>
+        <DetailRow label="blank">{''}</DetailRow>
+        <DetailRow label="list">{none.map((d) => <code key={d}>{d}</code>)}</DetailRow>
+        <DetailRow label="nested">{[null, [false, '']]}</DetailRow>
+      </DetailList>,
+    );
+    const dds = [...container.querySelectorAll('dd')];
+    expect(dds.map((d) => d.textContent)).toEqual(['–', '–', '–', '–']);
+    expect(dds.every((d) => d.hasAttribute('data-empty'))).toBe(true);
+  });
+
   it('takes a placeholder of its own for an absent value', () => {
     render(<DetailList><DetailRow label="a" placeholder="n/a" /></DetailList>);
     expect(screen.getByText('n/a').closest('dd')).not.toBeNull();

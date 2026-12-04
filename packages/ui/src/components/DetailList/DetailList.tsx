@@ -44,7 +44,8 @@ export interface DetailListProps {
 export interface DetailRowProps {
   label: ReactNode;
   /** The value: text, or any run of elements — code chips, badges, keycaps,
-   *  links. Several children wrap as a line of items. `null` or `undefined`
+   *  links. Several children wrap as a line of items. A value that renders
+   *  nothing (`null`, `undefined`, a boolean, `''`, or a list of only those)
    *  keeps the row in place showing `placeholder`, so a list whose values
    *  come and go holds its height. */
   children?: ReactNode;
@@ -92,9 +93,13 @@ export function DetailList({ children, title, layout = 'inline', values = 'text'
   );
 }
 
+/** Whether `node` renders nothing: nullish, a boolean, an empty string, or a list holding only those. */
+const rendersNothing = (node: ReactNode): boolean =>
+  node == null || typeof node === 'boolean' || node === '' || (Array.isArray(node) && node.every(rendersNothing));
+
 /** One label and its value in a {@link DetailList}. */
 export function DetailRow({ label, children, placeholder = '–', grade, values, className }: DetailRowProps) {
-  const empty = children == null;
+  const empty = rendersNothing(children);
   const listValues = useContext(ListValues);
   const figures = (values ?? listValues) === 'figures';
   const appearance = useAppearance({ grade });
