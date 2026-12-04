@@ -11,10 +11,11 @@ import { isPrimaryPress, pastDragThreshold } from '@weasel-js/gestures';
 import { sameThumbValues } from './tagged';
 import { stopShifted } from './thumbDragValues';
 import { snapToStep } from '@weasel-js/quantity';
+import { clampOrdered } from '@weasel-js/ui-input';
 
 /** What a region drag reads: the thumbs and their handlers, the span, and the map and geometry a pointer goes through. */
 export interface RegionDragArgs<T extends Thumb> {
-  props: Pick<SliderProps<T>, 'thumbs' | 'onInput' | 'onChange' | 'onCancel'>;
+  props: Pick<SliderProps<T>, 'thumbs' | 'onInput' | 'onChange' | 'onCancel' | 'constraint' | 'step'>;
   min: number;
   max: number;
   scale: Pick<ReturnType<typeof useScale>, 'valueToFraction' | 'fractionToValue' | 'snap'>;
@@ -23,15 +24,21 @@ export interface RegionDragArgs<T extends Thumb> {
   busy: () => boolean;
 }
 
-/** How far, as a fraction of the track, the two thumbs bounding region `index` can travel together. */
-function regionReach<T extends Thumb>(thumbs: readonly T[], index: number, f: readonly number[], toFraction: (v: number) => number, min: number, max: number): [number, number] {
+/** How far, as a fraction of the track, the two thumbs bounding region `index` can travel together. `ordered` keeps
+ *  them as far from their outer neighbors as a thumb drag would (`step` apart). */
+function regionReach<T extends Thumb>(thumbs: readonly T[], index: number, f: readonly number[], toFraction: (v: number) => number, min: number, max: number, ordered: { step: number | undefined } | null): [number, number] {
   const [a, b] = [index - 1, index];
   // Each thumb's bounds are read with its partner left out: the two move together, so neither stops the other.
   const without = (i: number) => thumbs.filter((_, j) => j !== i);
   const [aLo, aHi] = resolveBounds(thumbs[a], { thumbs: without(b), index: a }, min, max).map(toFraction);
   const [bLo, bHi] = resolveBounds(thumbs[b], { thumbs: without(a), index: a }, min, max).map(toFraction);
-  const below = index >= 2 ? f[index - 2] : 0;
-  const above = index + 1 < thumbs.length ? f[index + 1] : 1;
+  // Never past where a thumb already sits, so a pair already closer than that is not pushed away.
+  const below = ordered
+    ? Math.min(f[a], toFraction(clampOrdered(min, without(b), a, min, max, ordered.step)))
+    : index >= 2 ? f[index - 2] : 0;
+  const above = ordered
+    ? Math.max(f[b], toFraction(clampOrdered(max, without(a), a, min, max, ordered.step)))
+    : index + 1 < thumbs.length ? f[index + 1] : 1;
   return [
     Math.max(below - f[a], aLo - f[a], bLo - f[b]),
     Math.min(above - f[b], aHi - f[a], bHi - f[b]),
@@ -55,7 +62,7 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
     const start = geometry.measure(e.clientX, e.clientY);
     if (!start) return;
     const f = thumbs.map(t => valueToFraction(t.value));
-    const [lo, hi] = regionReach(thumbs, index, f, valueToFraction, min, max);
+    const [lo, hi] = regionReach(thumbs, index, f, valueToFraction, min, max, props.constraint === 'ordered' ? { step: props.step } : null);
     const press = { clientX: e.clientX, clientY: e.clientY };
     let latest: T[] | null = null;
     const pair = [index - 1, index] as const;

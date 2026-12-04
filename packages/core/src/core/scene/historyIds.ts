@@ -10,10 +10,15 @@ export function idsNamedBy(snapshot: SerializedHistory): Set<string> {
   const read = (entries: readonly SerializedHistoryEntry[]) => {
     for (const e of entries) {
       for (const op of [...e.forwardOps, ...e.baseOps]) {
-        const args = op.args as { id?: unknown; nodes?: readonly { id?: unknown }[] } | null;
+        const args = op.args as { id?: unknown; nodes?: unknown } | null;
         if (args === null || typeof args !== 'object') continue;
         if (ADDS.has(op.name) && typeof args.id === 'string') ids.add(args.id);
-        if (REMOVES.has(op.name)) for (const n of args.nodes ?? []) if (typeof n.id === 'string') ids.add(n.id);
+        if (REMOVES.has(op.name) && Array.isArray(args.nodes)) {
+          for (const n of args.nodes as unknown[]) {
+            const id = n !== null && typeof n === 'object' ? (n as { id?: unknown }).id : undefined;
+            if (typeof id === 'string') ids.add(id);
+          }
+        }
       }
     }
   };

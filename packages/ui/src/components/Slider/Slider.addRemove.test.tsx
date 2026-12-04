@@ -96,6 +96,22 @@ describe('Slider remove (drag-off and right-click)', () => {
     expect(onInput.mock.calls[0][0]).toEqual([{ value: 0.3 }]);
   });
 
+  it('ignores the context menu while a drag holds the slider, as a touch long-press fires it mid-drag', () => {
+    const onInput = vi.fn();
+    const onRemoveThumb = vi.fn(() => true);
+    const { container } = render(
+      <Slider min={0} max={1} thumbs={[{ value: 0.3 }, { value: 0.7 }]} onInput={onInput} onRemoveThumb={onRemoveThumb} />,
+    );
+    const thumbs = container.querySelectorAll<HTMLElement>('[role="slider"]');
+    fireEvent.pointerDown(thumbs[1], { clientX: 140, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.contextMenu(thumbs[1]);
+    expect(onRemoveThumb).not.toHaveBeenCalled();
+    expect(onInput).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { clientX: 140, clientY: 12, pointerId: 1 });
+    fireEvent.contextMenu(thumbs[1]);
+    expect(onRemoveThumb).toHaveBeenCalledWith(1);
+  });
+
   it('onRemoveThumb returning false leaves thumbs intact', () => {
     const onInput = vi.fn();
     const { container } = render(

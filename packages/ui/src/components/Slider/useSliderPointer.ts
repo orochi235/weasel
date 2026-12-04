@@ -46,6 +46,8 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
   const onThumbContextMenu = (index: number) => (e: ReactMouseEvent) => {
     if (!props.onRemoveThumb) return;
     e.preventDefault();
+    // A touch long-press opens the menu mid-drag; removing then would leave the drag holding the old list.
+    if (drags.held()) return;
     const accepted = props.onRemoveThumb(index);
     if (!accepted) return;
     const next = thumbs.filter((_, i) => i !== index).map(t => ({ ...t })) as T[];
@@ -82,7 +84,9 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
     const gap = (t: T) => Math.abs(valueToFraction(t.value) - m.g);
     let index = 0;
     for (let i = 1; i < thumbs.length; i++) {
-      if (gap(thumbs[i]) < gap(thumbs[index])) index = i;
+      const d = gap(thumbs[i]) - gap(thumbs[index]);
+      // Of stacked thumbs, the one on the press's side: under `ordered` the others can't pass it.
+      if (d < 0 || (d === 0 && m.g > valueToFraction(thumbs[i].value))) index = i;
     }
     const next = thumbs.map(t => ({ ...t })) as T[];
     const [bLo, bHi] = resolveBounds(next[index], { thumbs: next, index }, min, max);

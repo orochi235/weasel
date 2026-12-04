@@ -15,6 +15,11 @@ import { shiftInEms } from './properties';
 import { readStroke, isNonScalingStroke, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
 import { tspanStretches } from './nestedTspans';
+import { drawsRun } from './hiddenElement';
+
+/** Whether text read under `style` paints nothing: hidden there, unless `flat`, an element read as text, draws a run. */
+const hiddenFlat = (style: StyleContext, flat: Element | undefined): boolean =>
+  visibilityHides(style) && !(flat && drawsRun(flat, style));
 
 const glyphCount = (text: string): number => Array.from(text).length;
 
@@ -56,16 +61,17 @@ export function readRuns(
     const styled = new ChainStyle(gradients, leafStyle, onWarn);
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && (child as Element).tagName.toLowerCase() === 'tspan') {
-        return tspanStretches(child as Element, onWarn).map(({ at, chain, text }) => {
+        return tspanStretches(child as Element, onWarn).map(({ at, chain, text, flat }) => {
           const run = styled.run(chain, text);
           const shifted = chain.some((e) => ownProp(e, 'baseline-shift') != null);
-          return { tspan: at, run: shifted ? run : { ...run, ...inheritedShift }, hidden: visibilityHides(styled.style(chain)) };
+          return { tspan: at, run: shifted ? run : { ...run, ...inheritedShift }, hidden: hiddenFlat(styled.style(chain), flat) };
         });
       }
       if (child.nodeType === 1) onWarn(`<text> child <${(child as Element).tagName}> not supported; flattening text content`);
       else if (child.nodeType !== 3 /* TEXT_NODE */) return [];
       const t = child.textContent ?? '';
-      return t ? [{ tspan: null, run: { text: t, ...inheritedShift }, hidden: visibilityHides(leafStyle) }] : [];
+      const flat = child.nodeType === 1 ? (child as Element) : undefined;
+      return t ? [{ tspan: null, run: { text: t, ...inheritedShift }, hidden: hiddenFlat(leafStyle, flat) }] : [];
     }).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
     const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces));
     for (const { tspan: sp, run } of pieces) {
@@ -131,7 +137,10 @@ class ChainStyle {
     let style = this.leafStyle;
     for (const e of chain) {
       let own = this.styles.get(e);
-      if (own === undefined) this.styles.set(e, (own = deriveStyle(style, e)));
+      if (own === undefined) {
+        own = deriveStyle(style, e);
+        this.styles.set(e, own);
+      }
       style = own;
     }
     return style;
@@ -142,7 +151,10 @@ class ChainStyle {
     const out: StyledRun = { text };
     chain.forEach((e, i) => {
       let own = this.runs.get(e);
-      if (own === undefined) this.runs.set(e, (own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), this.onWarn)));
+      if (own === undefined) {
+        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), this.onWarn);
+        this.runs.set(e, own);
+      }
       overlay(out, own);
     });
     return out;

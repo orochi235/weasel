@@ -25,14 +25,20 @@ function mountScaled(scale: number, inFrame: boolean) {
     frame = document.createElement('iframe');
     frame.style.cssText = 'display: block; width: 200px; height: 100px; border: 0';
     wrap.append(frame);
-    doc = frame.contentDocument!;
+    const inner = frame.contentDocument;
+    if (!inner) throw new Error('the frame has no document');
+    doc = inner;
     doc.body.style.margin = '0';
   }
   const host = doc.createElement('div');
   host.style.cssText = 'width: 100px; height: 50px';
   (inFrame ? doc.body : wrap).append(host);
   render(<CanvasStack layers={LAYERS} view={VIEW} onViewChange={() => {}} />, { container: host });
-  const canvas = () => doc.querySelector('canvas')!;
+  const canvas = () => {
+    const found = doc.querySelector('canvas');
+    if (!found) throw new Error('no canvas mounted');
+    return found;
+  };
   return { wrap, frame, canvas };
 }
 
@@ -73,6 +79,8 @@ test("a frame's stack measures again on its window's resize, after the page chan
   const m = mountScaled(3, true);
   await expectSharp(m.canvas, m.frame);
   m.wrap.style.transform = 'scale(2)';
-  m.frame!.contentWindow!.dispatchEvent(new Event('resize'));
+  const win = m.frame?.contentWindow;
+  if (!win) throw new Error('the frame has no window');
+  win.dispatchEvent(new Event('resize'));
   await expectSharp(m.canvas, m.frame);
 });

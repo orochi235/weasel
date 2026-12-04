@@ -96,3 +96,34 @@ describe('a caller that owns the preview', () => {
     expect(max.style.getPropertyValue('--be-at')).toBe('100%');
   });
 });
+
+describe('a band key pressed mid-drag', () => {
+  const setup = () => {
+    const onChange = vi.fn();
+    const onRangeChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} limits={[0, 200]} scale="linear" selectedIndex={1} onChange={onChange} onRangeChange={onRangeChange} />,
+    );
+    const root = container.querySelector('[role="group"]')!;
+    return { onChange, onRangeChange, root, seam: container.querySelector('[data-band-strip] [role="slider"]')!, edge: container.querySelector('[data-range-edge="max"]')! };
+  };
+
+  it('edits nothing during a seam drag, whose commit would undo it', () => {
+    const { onChange, root, seam } = setup();
+    fireEvent.pointerDown(seam, { clientX: 80, clientY: 20, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 120, clientY: 20 });
+    for (const key of ['l', 's', 'x']) fireEvent.keyDown(root, { key });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { clientX: 120, clientY: 20 });
+    expect(onChange.mock.calls).toEqual([[[BANDS[0], { from: 30, data: 'b' }, BANDS[2]]]]);
+  });
+
+  it('edits nothing during an edge drag either', () => {
+    const { onChange, root, edge } = setup();
+    fireEvent.pointerDown(edge, { clientX: 400, clientY: 20, button: 0 });
+    fireEvent.keyDown(root, { key: 'l' });
+    fireEvent.keyDown(root, { key: 's' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { clientX: 400, clientY: 20 });
+  });
+});
