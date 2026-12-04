@@ -17,7 +17,7 @@ import { useMemo } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   snap: f.boolean(true).label('Snap to grid'),
@@ -52,7 +52,7 @@ function SceneTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
 
   return (
     <TrialSceneCanvas
-      features={[presets.draw, pathTools.paths, grid]}
+      features={[draw, pathTools.paths, grid]}
       defaultTools={['rect']}
       tools={{ pen }}
       scene={scene}

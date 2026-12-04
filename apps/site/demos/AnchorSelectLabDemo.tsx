@@ -15,7 +15,7 @@ import { OpeningSteps, PathLabStage } from './pathLab/pathLab';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 import * as pathToolsGroups from '@weasel-js/path-tools/groups';
 
 const config = f.schema({
@@ -46,7 +46,7 @@ function flower() {
 }
 
 const FLOWER = flower();
-const features = [presets.draw, pathTools.paths, pathTools.anchorSelection] as const;
+const features = [draw, pathTools.paths, pathTools.anchorSelection] as const;
 
 function AnchorSelectTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
   const { scene, selection, pathEdit } = usePathEditTrial(ctx, FLOWER, { fill: '#f2c6de' });

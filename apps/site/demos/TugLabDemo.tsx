@@ -10,9 +10,9 @@ import { useMemo } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.tug] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.tug] as const;
 
 const PATHS = {
   straight: { d: 'M60 70 L280 70', color: '#7fb069' },

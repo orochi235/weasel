@@ -2,7 +2,7 @@ import { key, createKeymapContribution, SceneCanvas } from '@weasel-js/core';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { DemoStage } from './DemoStage';
 import s from './KeymapDemo.module.css';
-import * as presets from '@weasel-js/editing/presets';
+import { arrange, move, pick, transform } from '@weasel-js/editing/presets';
 
 const W = 420, H = 300;
 
@@ -44,7 +44,7 @@ export function KeymapDemo() {
       <SceneCanvas
         className="ckd-canvas"
         scene={SCENE}
-        features={[presets.pick, presets.move, presets.transform, presets.arrange]}
+        features={[pick, move, transform, arrange]}
         ambient={ARRANGE}
         claimKeys
         selection={{ mode: 'multiple', initial: RECTS.map((r) => r.id) }}

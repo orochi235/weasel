@@ -2,7 +2,7 @@ import { SceneCanvas, useScene, WeaselProvider } from '@weasel-js/core';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
 import { useImageTool, useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { insert, move, pick } from '@weasel-js/editing/presets';
 
 const W = 600, H = 400;
 
@@ -44,7 +44,7 @@ export function ImageDemo() {
             className="ckd-canvas"
             scene={scene}
             selection={selection}
-            features={[presets.pick, presets.move, presets.insert]}
+            features={[pick, move, insert]}
             tools={{ image: imageTool }}
           />
         </DemoStage>

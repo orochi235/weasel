@@ -12,7 +12,7 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { DEG_TO_RAD } from '@weasel-js/geom';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   width: f.number(14).range(1, 40).step(1).suffix('px').label('Base width'),
@@ -166,7 +166,7 @@ function WidthTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     [ctx.config.outline, scene],
   );
   return (
-    <TrialSceneCanvas features={[presets.draw, pathTools.paths]} scene={scene} trial={ctx.trial} tools={tools} layers={layers} />
+    <TrialSceneCanvas features={[draw, pathTools.paths]} scene={scene} trial={ctx.trial} tools={tools} layers={layers} />
   );
 }
 

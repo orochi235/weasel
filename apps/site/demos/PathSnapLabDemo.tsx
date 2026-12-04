@@ -18,7 +18,7 @@ import { strokeNode } from './pathEditLabScene';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   kinds: f.group({
@@ -64,7 +64,7 @@ function PathSnapTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   );
   return (
     <TrialSceneCanvas
-      features={[presets.draw, pathTools.paths, textTools.text]}
+      features={[draw, pathTools.paths, textTools.text]}
       defaultTools={['line']}
       tools={{ pen }}
       scene={scene}

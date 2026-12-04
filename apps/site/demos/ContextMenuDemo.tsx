@@ -7,7 +7,7 @@ import { pref } from '@weasel-js/prefs';
 import { ContextMenuHost, useContextMenu } from '@weasel-js/ui/components/Menu';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { arrange, edit, move, pick } from '@weasel-js/editing/presets';
 
 interface NodeData { path: Path; fill: Fill }
 
@@ -54,7 +54,7 @@ function Demo() {
       <ContextMenuHost />
       <DemoStage width={400} height={260}>
         <SceneCanvas
-          features={[presets.pick, presets.move, presets.edit, presets.arrange]}
+          features={[pick, move, edit, arrange]}
           claimKeys
           className="ckd-canvas"
           scene={scene}

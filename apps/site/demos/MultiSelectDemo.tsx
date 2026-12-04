@@ -1,7 +1,7 @@
 import { SceneCanvas, useScene } from '@weasel-js/core';
 import type { Fill } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 
 interface Rect { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 
@@ -20,7 +20,7 @@ export function MultiSelectDemo() {
   return (
     <DemoStage width={W} height={H}>
       <SceneCanvas
-        features={[presets.pick, presets.move, presets.transform]}
+        features={[pick, move, transform]}
         className="ckd-canvas"
         scene={scene}
         selection={{ mode: 'multiple' }}

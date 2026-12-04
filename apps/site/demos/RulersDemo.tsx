@@ -5,7 +5,7 @@ import { createGuidesLayer, createRulers, guideSnapSource, useGuides } from '@we
 import { METRIC_MM } from '@weasel-js/quantity';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, select, view } from '@weasel-js/editing/presets';
 
 interface Data extends GroupBoxData { fill?: Fill; stroke?: Stroke }
 
@@ -42,7 +42,7 @@ export function RulersDemo() {
   return (
     <DemoStage width={W} height={H}>
       <SceneCanvas
-        features={[presets.select, presets.move, presets.view]}
+        features={[select, move, view]}
         className="ckd-canvas"
         scene={scene}
         ambient={ambient}

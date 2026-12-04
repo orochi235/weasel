@@ -23,7 +23,7 @@ import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 const W = 600, H = 340;
 const TEXT = createTextPreset({ editor: false });
@@ -265,7 +265,7 @@ export function RigDemo() {
         <SceneCanvas
           className="ckd-canvas"
           scene={scene}
-          features={[presets.pick, presets.move, TEXT]}
+          features={[pick, move, TEXT]}
           animator={animator}
           layers={{ selectionOverlay: null }}
         />

@@ -8,7 +8,7 @@ import { pref } from '@weasel-js/prefs';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { arrange, edit, move, pick } from '@weasel-js/editing/presets';
 
 interface NodeData { path: Path; fill: Fill }
 interface Pose { x: number; y: number; width: number; height: number }
@@ -58,7 +58,7 @@ function Demo() {
   return (
     <DemoStage width={W} height={H}>
       <SceneCanvas
-        features={[presets.pick, presets.move, presets.edit, presets.arrange]}
+        features={[pick, move, edit, arrange]}
         claimKeys
         className="ckd-canvas"
         scene={scene}

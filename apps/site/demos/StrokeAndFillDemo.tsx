@@ -14,7 +14,7 @@ import { PaintField } from '@weasel-js/ui/components/PaintField';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { edit, pick } from '@weasel-js/editing/presets';
 
 const W = 600, H = 420;
 
@@ -147,7 +147,7 @@ function StrokeAndFill() {
         <div className="ckd-canvas-frame" ref={hostRef}>
           <DemoStage width={W} height={H}>
             <SceneCanvas
-              features={[presets.pick, presets.edit, pathTools.paths]}
+              features={[pick, edit, pathTools.paths]}
               className="ckd-canvas"
               scene={scene}
               selection={selection}

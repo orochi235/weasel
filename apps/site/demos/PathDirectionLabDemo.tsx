@@ -19,7 +19,7 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 const config = f.schema({
@@ -52,7 +52,7 @@ const createLabScene = () =>
     ],
   });
 
-const FEATURES = [presets.pick, presets.move, pathTools.paths, pathTools.pathStructure] as const;
+const FEATURES = [pick, move, pathTools.paths, pathTools.pathStructure] as const;
 
 /** Opens on the ring in path edit with its third anchor selected, ready for Make start point. */
 const OPENING = { id: 'ring', anchors: [2] };

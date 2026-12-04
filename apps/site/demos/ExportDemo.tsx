@@ -7,7 +7,7 @@ import { registerSvgExport } from '@weasel-js/svg';
 import { Button } from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import { DemoStage } from './DemoStage';
 import { DownloadLink } from './DownloadLink';
 import s from './ExportDemo.module.css';
@@ -81,7 +81,7 @@ export function ExportDemo() {
           backgroundFill={{ color: '#ffffff' }}
           scene={scene}
           selection={selection}
-          features={[presets.pick, presets.move]}
+          features={[pick, move]}
         />
       </DemoStage>
     </div>

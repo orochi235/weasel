@@ -16,7 +16,7 @@ import s from './FairingLabDemo.module.css';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 const config = f.schema({
@@ -39,7 +39,7 @@ function FairingTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
 
   const chromeVisibility = useMemo(() => ({ 'path-edit.comb': comb ? editingAnchors : never }), [comb]);
   const features = useMemo(() => [
-    presets.pick, presets.move, pathTools.paths, pathTools.fairing, createCurvatureCombPreset(() => ({ scale })),
+    pick, move, pathTools.paths, pathTools.fairing, createCurvatureCombPreset(() => ({ scale })),
   ] as const, [scale]);
 
   return (

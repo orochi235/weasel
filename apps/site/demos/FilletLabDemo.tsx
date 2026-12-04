@@ -18,7 +18,7 @@ import s from './FilletLabDemo.module.css';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 // The fillet controls read the selection, so they sit over the canvas
 // rather than in the trial's config.
@@ -59,7 +59,7 @@ const createLabScene = () =>
     ],
   });
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.fillet] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.fillet] as const;
 const TUNE: ActionTunings = { cycleFillet: { bindings: [{ kind: 'key', key: 'k' }] } };
 
 function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {

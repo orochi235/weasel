@@ -3,7 +3,7 @@ import { solid } from '@weasel-js/paint';
 import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type Fill, type GroupBoxData, type RectPose, type Stroke, type UnitScope } from '@weasel-js/core';
 import { createGridPreset, sceneGridRegions, type GridScopes } from '@weasel-js/guides';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, select, view } from '@weasel-js/editing/presets';
 
 interface Data extends GroupBoxData { fill?: Fill; stroke?: Stroke }
 
@@ -37,7 +37,7 @@ export function ScopedGridDemo() {
   return (
     <DemoStage width={W} height={H}>
       <SceneCanvas
-        features={[presets.select, presets.move, presets.view, grid]}
+        features={[select, move, view, grid]}
         className="ckd-canvas"
         scene={scene}
       />

@@ -17,9 +17,9 @@ import 'windease/styles.css';
 import { PathEffectFrame, usePathEffectProbe, usePathEffectSettings } from './pathEffectLab';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.pathEffects] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.pathEffects] as const;
 
 const config = f.schema({
   fit: f.enum('stretch', ['stretch', 'natural']).label('Fit'),

@@ -18,7 +18,7 @@ import { CheckboxGroup } from '@weasel-js/ui/components/CheckboxGroup';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 interface Dot { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 
@@ -281,7 +281,7 @@ export function AudioDemo() {
       </div>
       <div className="ckd-row">
         <DemoStage width={W} height={H}>
-          <SceneCanvas features={[presets.pick, presets.move]}
+          <SceneCanvas features={[pick, move]}
             className="ckd-canvas"
             scene={scene}
             selection={selection}

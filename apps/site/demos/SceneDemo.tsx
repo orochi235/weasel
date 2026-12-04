@@ -5,7 +5,7 @@ import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import sceneJson from './data/scene.scene.json';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { edit, move, pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 interface NodeData { fill?: Fill; label?: string }
@@ -25,7 +25,7 @@ function SceneFromJson() {
       <ActionBar group={groups.history} />
       <DemoStage width={480} height={320}>
         <SceneCanvas
-          features={[presets.pick, presets.move, presets.edit]}
+          features={[pick, move, edit]}
           className="ckd-canvas"
           scene={scene}
           selection={selection}

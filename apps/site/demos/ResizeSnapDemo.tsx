@@ -3,7 +3,7 @@ import { SceneCanvas, useScene } from '@weasel-js/core';
 import { createGridPreset } from '@weasel-js/guides';
 import type { Fill, RotatedPose } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { resize, select } from '@weasel-js/editing/presets';
 
 interface Rect extends RotatedPose {
   id: string;
@@ -28,7 +28,7 @@ export function ResizeSnapDemo() {
   return (
     <DemoStage width={W} height={H}>
       <SceneCanvas
-        features={[presets.select, presets.resize, GRID]}
+        features={[select, resize, GRID]}
         className="ckd-canvas"
         scene={scene}
         selection={SELECTED}

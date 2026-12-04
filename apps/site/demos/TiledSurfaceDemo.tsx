@@ -5,7 +5,7 @@ import type { Path, RectPose, SceneCanvasApi, View, Fill } from '@weasel-js/core
 import { createLoupe } from '@weasel-js/hud';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 interface NodeData { fill: Fill; path?: Path }
 
@@ -107,7 +107,7 @@ function Pane({
       {surface && input && (
         // Isolated so each pane keeps its own selection.
         <WeaselProvider isolate>
-          <SceneCanvas features={[presets.pick, presets.move]}
+          <SceneCanvas features={[pick, move]}
             ref={apiRef}
             width={PANE_W}
             height={PANE_H}

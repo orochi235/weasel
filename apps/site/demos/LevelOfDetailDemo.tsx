@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { solid } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, useScene, type Fill, type NodeId } from '@weasel-js/core';
-import * as presets from '@weasel-js/editing/presets';
+import { select, view } from '@weasel-js/editing/presets';
 import * as textTools from '@weasel-js/text-tools/presets';
 import type { TextStyle } from '@weasel-js/text';
 import { DemoStage } from './DemoStage';
@@ -47,7 +47,7 @@ export function LevelOfDetailDemo() {
           className="ckd-canvas"
           backgroundFill={{ color: '#ffffff' }}
           scene={scene}
-          features={[presets.select, presets.view, textTools.text]}
+          features={[select, view, textTools.text]}
           defaultView={{ x: -20, y: -20, scale: { x: 0.9, y: 0.9 } }}
           layers={SCENE_SLOT}
           viewport={WHEEL_ZOOM}

@@ -17,9 +17,9 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.warp] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.warp] as const;
 
 const config = f.schema({
   rows: f.number(3).range(1, 8).step(1).label('Rows'),

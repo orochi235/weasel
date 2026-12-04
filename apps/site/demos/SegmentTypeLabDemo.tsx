@@ -18,7 +18,7 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 const config = f.schema({
@@ -39,7 +39,7 @@ const createLabScene = () => createScene<unknown, 'default', RectPose>({
   initial: [pathNode('tab', TAB, { fill: { paint: solid('#9cc5e8') }, stroke: { paint: solid('#2d5f8a'), width: 2 } })],
 });
 
-const FEATURES = [presets.pick, presets.move, pathTools.paths, pathTools.segmentType] as const;
+const FEATURES = [pick, move, pathTools.paths, pathTools.segmentType] as const;
 
 /** Opens in path edit with the top edge's two anchors selected, so Shift+C has a segment to convert. */
 const OPENING = { id: 'tab', anchors: [1, 2] };

@@ -19,7 +19,7 @@ import { useMemo } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   pointKind: f.enum<SpiroKind>('smooth', SPIRO_KINDS).toggle().label('New point kind'),
@@ -30,7 +30,7 @@ type State = SceneTrialState<unknown, 'default', RectPose>;
 /** The curve the lab opens on, in path edit. */
 export const SEEDED_SPIRO = 'wave';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.spiro] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.spiro] as const;
 const OPENING = { id: SEEDED_SPIRO };
 
 function spiroNode(id: string, contour: SpiroContour, color: string) {

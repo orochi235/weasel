@@ -5,7 +5,7 @@ import type { Fill, Path, RectPose } from '@weasel-js/core';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, shapeToolsOffered, view } from '@weasel-js/editing/presets';
 
 // The same `{ path, fill }` shape the rect tool's insert dep mints, so the
 // kit's path painter draws both without a custom drawOne.
@@ -46,7 +46,7 @@ export function AlignmentGuidesDemo() {
       <div className="ckd-demo">
         <ToolPalette orientation="horizontal" />
         <DemoStage width={W} height={H}>
-          <SceneCanvas features={[presets.view, presets.pick, presets.move, presets.shapeToolsOffered]}
+          <SceneCanvas features={[view, pick, move, shapeToolsOffered]}
             className="ckd-canvas"
             scene={scene}
             selection={selection}

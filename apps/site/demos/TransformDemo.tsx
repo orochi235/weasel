@@ -3,7 +3,7 @@ import { createGridPreset } from '@weasel-js/guides';
 import type { UnitSystem } from '@weasel-js/core';
 import sceneJson from './data/transform.scene.json';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 
 const W = 400, H = 300;
 // Demo unit system: base is the pixel, but the demo speaks in "tiles" worth 20px.
@@ -17,7 +17,7 @@ export function TransformDemo() {
       <SceneCanvas
         className="ckd-canvas"
         scene={sceneJson}
-        features={[presets.pick, presets.move, presets.transform, GRID]}
+        features={[pick, move, transform, GRID]}
         selection={{ mode: 'multiple', initial: ['b'] }}
         layers={{ selectionOverlay: { rotationHandle: true } }}
       />

@@ -11,7 +11,7 @@ import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 const W = 600, H = 320;
@@ -91,7 +91,7 @@ function RigTools() {
         <SceneCanvas
           className="ckd-canvas"
           scene={scene}
-          features={[presets.pick, pathTools.paths]}
+          features={[pick, pathTools.paths]}
           tools={tools}
           claimKeys
         />

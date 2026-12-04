@@ -17,7 +17,7 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 /** Document units: points, 72 to the inch. */
 const UNITS = { pt: 1, in: 72, mm: 72 / 25.4 };
@@ -48,7 +48,7 @@ function FieldsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   return (
     <>
       <TrialSceneCanvas
-        features={[presets.pick, presets.move, pathTools.paths]}
+        features={[pick, move, pathTools.paths]}
         scene={scene}
         selection={selection}
         trial={ctx.trial}

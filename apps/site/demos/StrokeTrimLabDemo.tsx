@@ -9,7 +9,7 @@ import {
   type Stroke,
   type StrokeAlign,
 } from '@weasel-js/core';
-import * as presets from '@weasel-js/editing/presets';
+import { pick, view } from '@weasel-js/editing/presets';
 import type { ExportScene } from '@weasel-js/export';
 import { asPolygonPath } from '@weasel-js/geom';
 import {
@@ -148,7 +148,7 @@ function PdfExport({ scene }: { scene: ExportScene }) {
 }
 
 // The palette offers the hand and the select tool; each comes from a preset here.
-const FEATURES = [presets.view, presets.pick] as const;
+const FEATURES = [view, pick] as const;
 
 function TrimTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene(ctx.config));

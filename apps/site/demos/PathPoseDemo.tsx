@@ -4,7 +4,7 @@ import { gridSnapSource } from '@weasel-js/guides';
 import type { Fill, Path, Stroke } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 
 const W = 400, H = 300;
 const SNAP = { sources: [gridSnapSource({ spacing: 20 })] };
@@ -35,7 +35,7 @@ export function PathPoseDemo() {
   return (
     <DemoStage width={W} height={H}>
       <SceneCanvas
-        features={[presets.pick, presets.move, presets.transform]}
+        features={[pick, move, transform]}
         className="ckd-canvas"
         scene={scene}
         selection={selection}

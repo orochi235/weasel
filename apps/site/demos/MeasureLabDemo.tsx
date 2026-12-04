@@ -21,7 +21,7 @@ import 'windease/styles.css';
 import s from './MeasureLabDemo.module.css';
 import { icon } from '../icons.gen';
 import { DEG_TO_RAD } from '@weasel-js/geom';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   snap: f.boolean(true).label('Snap to grid'),
@@ -79,7 +79,7 @@ function MeasureTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   return (
     <div className={s.stage}>
       <TrialSceneCanvas
-        features={[presets.draw, grid]}
+        features={[draw, grid]}
         defaultTools={['rect']}
         tools={tools}
         ambient={ambient}

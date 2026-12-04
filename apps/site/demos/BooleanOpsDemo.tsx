@@ -7,7 +7,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Sequence, valuesSweep } from '@weasel-js/ui/components/Sequence';
 import { DemoStage, DemoStageGroup } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { pathfinder, pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 const W = 240;
@@ -82,7 +82,7 @@ function InteractivePanel() {
         <Button className="ckd-boolops-reset" onClick={reset}>Reset</Button>
       </div>
       <DemoStage width={W} height={H}>
-        <SceneCanvas features={[presets.pick, presets.pathfinder]}
+        <SceneCanvas features={[pick, pathfinder]}
           className="ckd-canvas"
           scene={scene}
           selection={selection}

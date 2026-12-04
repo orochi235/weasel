@@ -15,7 +15,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 export const GROUP_ID = 'symmetry';
 /** A leaf symmetric about the kaleidoscope's first mirror, open in path edit. */
@@ -178,7 +178,7 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
 
   return (
     <TrialSceneCanvas
-      features={[presets.draw, pathTools.paths]}
+      features={[draw, pathTools.paths]}
       defaultTools={['rect', 'ellipse']}
       tools={{ pen, pencil }}
       scene={scene}

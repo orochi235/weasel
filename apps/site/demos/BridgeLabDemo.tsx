@@ -18,10 +18,10 @@ import { PathLabStage } from './pathLab/pathLab';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.bridge] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.bridge] as const;
 
 const config = f.schema({
   tension: f.number(DEFAULT_BRIDGE_TENSION).range(0, 1.5).step(0.05).label('Tension'),
