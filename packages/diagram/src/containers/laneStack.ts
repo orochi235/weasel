@@ -18,7 +18,7 @@ import {
   dropOpsFor,
 } from '@weasel-js/core';
 import { titlePose } from './titlePose';
-import { bodyBox, diagramContainerOf, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
+import { bodyBox, diagramContainerOf, headedBy, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
 
 /** Options for {@link laneStackLayout}. */
 export interface LaneStackOptions {
@@ -133,7 +133,7 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     return { poses: withTitle(container, children, stackedLanes(axis, bounds, header, sizes), bounds), bounds };
   };
 
-  return stacksAlong({
+  return headedBy(stacksAlong({
     snap: {
       pickTarget(targets, pointer) {
         const p = axis === 'y' ? pointer.y : pointer.x;
@@ -176,5 +176,5 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     },
 
     releaseDrop: () => [],
-  }, axis);
+  }, axis), fallback);
 }

@@ -14,7 +14,7 @@ import { themeWrites, type ThemedScene } from '../theme/themeWrites';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { laneMiddle, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
 import { firstLanes, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
-import { bodyBox, diagramContainerOf, titleIdOf, type DiagramContainer } from './trait';
+import { bodyBox, diagramContainerOf, regionHeaderOf, titleIdOf, type DiagramContainer } from './trait';
 import { EPS, type Rect } from '@weasel-js/geom';
 import * as ops from '@weasel-js/core/ops';
 
@@ -116,7 +116,7 @@ function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[],
   const scale = Math.max(1, Math.abs(box.x) + box.width, Math.abs(box.y) + box.height);
   const near = (a: number, b: number) => Math.abs(a - b) <= EPS * scale;
   const sizes = kept.map((id, k) => ({ id: id as string, size: (axis === 'y' ? at[k]?.height : at[k]?.width) ?? 0 }));
-  const stacked = stackedLanes(axis, local, trait.header ?? poolHeader(axis), sizes);
+  const stacked = stackedLanes(axis, local, regionHeaderOf(pool) ?? poolHeader(axis), sizes);
   const shifted = kept.filter((id, k) => {
     const p = at[k];
     const to = stacked.get(id)!;
@@ -155,7 +155,7 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
   const boundary = at !== null ? (axis === 'y' ? at.y : at.x) : axis === 'y' ? b.y + b.height : b.x + b.width;
   // Centered on the boundary it goes in at: the stack orders lanes by where they sit.
   const start = boundary - NEW_LANE_SIZE / 2;
-  const body = bodyBox(b, trait.header ?? poolHeader(axis));
+  const body = bodyBox(b, regionHeaderOf(pool) ?? poolHeader(axis));
   const pose: RectPose = axis === 'y'
     ? { x: body.x, y: start, width: body.width, height: NEW_LANE_SIZE }
     : { x: start, y: body.y, width: NEW_LANE_SIZE, height: body.height };

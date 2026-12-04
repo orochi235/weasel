@@ -6,6 +6,9 @@ import type { DiagramEdge } from '../edgeTrait';
 import { waypointFollower } from '../waypointFollower';
 import { diagramCanDropInto } from './canDropInto';
 import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
+import { laneResizeFrame } from './containerActions';
+import { poolLanesOf } from './laneBoundaryLayer';
+import { laneStackLayout } from './laneStack';
 import { titleIdOf } from './trait';
 import { moveAction, resizeAction } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -239,6 +242,29 @@ describe('pools in a scene', () => {
     expect(lanesOf(scene as never, pool)).toHaveLength(2);
     const lane = addLane(scene as never, pool, 9);
     expect(lanesOf(scene as never, pool).at(-1)).toBe(lane);
+  });
+
+  it('read the header the layout lays them out under where their node carries none', () => {
+    const scene = makeScene();
+    const layout = laneStackLayout({ axis: 'y', headerSize: 40 });
+    let n = 0;
+    const built = containerBuild(stencil('pool-rows'), { x: 0, y: 0, width: 480, height: 240 }, { layer: 'main', newId: () => `p${n++}` });
+    type Spec = { id: string; layout?: unknown; data: { diagram: { container: Record<string, unknown> } } };
+    for (const op of built.ops) {
+      const { node } = (op as unknown as { args: { node: Spec } }).args;
+      if (node.id !== built.id) { scene.add(node as never); continue; }
+      const { header: _, ...container } = node.data.diagram.container;
+      scene.add({ ...node, layout, data: { ...node.data, diagram: { ...node.data.diagram, container } } } as never);
+    }
+    const frame = laneResizeFrame(scene as never, poolLanesOf(scene as never, built.id)!, 0, 160);
+    expect(frame.get(titleIdOf(built.id))).toMatchObject({ height: 40 });
+    // Laid out under that header, and the first lane locked: the add leaves it where it is, so it may go ahead.
+    const [first] = lanesOf(scene as never, built.id);
+    for (const id of lanesOf(scene as never, built.id)) scene.setPose(id, { ...(scene.get(id)!.pose as RectPose), x: 40, width: 440 });
+    scene.setLocked(first!, true);
+    const lane = addLane(scene as never, built.id, 1);
+    expect(lane).not.toBeNull();
+    expect(pose(scene, lane!).x).toBe(40);
   });
 
   it('grow by a lane added at the end, in one entry', () => {

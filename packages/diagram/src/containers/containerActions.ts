@@ -34,7 +34,7 @@ import {
 } from './laneBoundaryLayer';
 import { MIN_LANE_SIZE } from './laneStack';
 import { titleInFrame } from './titlePose';
-import { diagramContainerOf, titleIdOf } from './trait';
+import { regionHeaderOf, titleIdOf } from './trait';
 import type { AnyScene } from '@weasel-js/core';
 import type {} from '../actionParamSchema';
 
@@ -104,7 +104,7 @@ export function laneResizeFrame(scene: AnyScene, pool: PoolLanes, index: number,
   const placeTitle = (id: string, stored: RectPose, w: RectPose) => {
     const node = scene.get(id as NodeId);
     if (node === undefined || scene.get(titleIdOf(id) as NodeId) === undefined) return;
-    const title = storedUnder(id, w, RIGID_POSE_COMPOSITION.compose(boxOf(w), titleInFrame(stored, diagramContainerOf(node)?.header)));
+    const title = storedUnder(id, w, RIGID_POSE_COMPOSITION.compose(boxOf(w), titleInFrame(stored, regionHeaderOf(node))));
     if (title !== null) out.set(titleIdOf(id), title);
   };
   const poolStored = grownFrom(pool.pose, axis, d);

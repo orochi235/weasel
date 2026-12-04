@@ -65,6 +65,23 @@ export const isFittedContainer = (c: DiagramContainer): boolean => c.role === 'c
 export const layoutHeaderOf = <H extends ContainerHeader | undefined>(container: { node?: { data: unknown } }, fallback: H): ContainerHeader | H =>
   (container.node === undefined ? undefined : diagramContainerOf(container.node)?.header) ?? fallback;
 
+const LAYOUT_HEADER = new WeakMap<object, ContainerHeader>();
+
+/** `layout`, marked as laying out a container whose node carries no header under `header`, which
+ *  {@link regionHeaderOf} reads. */
+export function headedBy<L extends object>(layout: L, header: ContainerHeader | undefined): L {
+  if (header !== undefined) LAYOUT_HEADER.set(layout, header);
+  return layout;
+}
+
+/** The header a container is laid out under: its trait's own, else the one its layout falls back to (see
+ *  {@link headedBy}); undefined with neither. Every reader of a region's header outside its layout asks here. */
+export function regionHeaderOf(node: { data: unknown; layout?: unknown }): ContainerHeader | undefined {
+  const own = diagramContainerOf(node)?.header;
+  if (own !== undefined) return own;
+  return typeof node.layout === 'object' && node.layout !== null ? LAYOUT_HEADER.get(node.layout) : undefined;
+}
+
 /** The id of a container's title node. */
 export const titleIdOf = (containerId: string): string => `${containerId}/title`;
 
