@@ -1,0 +1,148 @@
+{
+ "run": 185,
+ "area": "core_2",
+ "commit": "c09eb2f9d0d0594ca392c83eccb2acb53d8748c4",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T14:44:57.289Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c09eb2f9d0d0594ca392c83eccb2acb53d8748c4",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/input/keyState.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/input/keyState.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/input/keyState.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/input/keyState.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/input/usePublishPointer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/input/usePublishPointer.ts",
+      "packages/gestures/src/ui/heldPointers.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/test-hook/install.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/test-hook/useTestHook.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/tools/builtin/hand/createDragPanContribution.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed dcbb85b77c (guided)",
+     "sha": "dcbb85b77c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed dcbb85b77c (guided)",
+     "sha": "dcbb85b77c"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed dcbb85b77c (guided)",
+     "sha": "dcbb85b77c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed dcbb85b77c (guided)",
+     "sha": "dcbb85b77c"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 084e5d4490 (guided)",
+     "sha": "084e5d4490"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 084e5d4490 (guided)",
+     "sha": "084e5d4490"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 24a2a87224 (guided)",
+     "sha": "24a2a87224"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 3,
+   "branch": "scour185-core_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 10.947366666666667,
+   "guided": true
+  }
+ ]
+}

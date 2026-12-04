@@ -4,10 +4,10 @@ import { createEvent, fireEvent, render } from '@testing-library/react';
 import { PointerContextProvider, createPointerStore } from '@weasel-js/routing/react';
 import { usePublishPointer } from './usePublishPointer';
 
-function Surface({ viewId }: { viewId: string }) {
+function Surface({ viewId, testId = viewId ?? 'none' }: { viewId: string | null; testId?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   usePublishPointer(ref, (_id, x, y) => ({ world: { x: x / 2, y: y / 2 }, viewId }));
-  return <div ref={ref} data-testid={viewId} />;
+  return <div ref={ref} data-testid={testId} />;
 }
 
 function mount() {
@@ -21,8 +21,8 @@ function mount() {
   return { store, a: r.getByTestId('a'), b: r.getByTestId('b') };
 }
 
-function moveAt(el: Element | Document, clientX: number, clientY: number, buttons = 0) {
-  const ev = createEvent.pointerMove(el, { pointerId: 1, buttons });
+function moveAt(el: Element | Document, clientX: number, clientY: number, buttons = 0, pointerId = 1) {
+  const ev = createEvent.pointerMove(el, { pointerId, buttons });
   Object.defineProperty(ev, 'clientX', { value: clientX });
   Object.defineProperty(ev, 'clientY', { value: clientY });
   fireEvent(el, ev);
@@ -43,6 +43,29 @@ describe('usePublishPointer', () => {
     const r2 = render(<PointerContextProvider store={store}><Surface viewId="c" /></PointerContextProvider>);
     r2.unmount();
     expect(store.get()?.viewId).toBe('b');
+  });
+
+  it("leaves another surface's pointer when its surface unmounts, with no view ids to tell them apart", () => {
+    const store = createPointerStore();
+    const both = (second: boolean) => (
+      <PointerContextProvider store={store}>
+        <Surface viewId={null} testId="first" />
+        {second && <Surface viewId={null} testId="second" />}
+      </PointerContextProvider>
+    );
+    const r = render(both(true));
+    moveAt(r.getByTestId('second'), 4, 4);
+    moveAt(r.getByTestId('first'), 20, 40);
+    r.rerender(both(false));
+    expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: null });
+  });
+
+  it("publishes only the held pointer's moves outside the element, not another pointer hovering elsewhere", () => {
+    const { store, a } = mount();
+    fireEvent.pointerDown(a, { pointerId: 1, buttons: 1 });
+    moveAt(a, 20, 40, 1);
+    moveAt(document.body, 300, 8, 0, 2);
+    expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'a' });
   });
 
   it('publishes the located point and clears on a free leave', () => {

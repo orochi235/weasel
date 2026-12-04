@@ -32,6 +32,16 @@ describe('heldPointers', () => {
     expect(held.count()).toBe(0);
   });
 
+  it('says which pointers it holds', () => {
+    const el = mount();
+    const held = read(el);
+    send(el, 'pointerdown', { pointerId: 3 });
+    expect(held.has(3)).toBe(true);
+    expect(held.has(1)).toBe(false);
+    send(document.body, 'pointerup', { pointerId: 3 });
+    expect(held.has(3)).toBe(false);
+  });
+
   it('counts a press with any button, and one inside a child', () => {
     const el = mount();
     const child = el.appendChild(document.createElement('button'));
