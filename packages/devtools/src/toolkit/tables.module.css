@@ -1,0 +1,6 @@
+/* What every toolkit view shares: a panel bounded so a long list scrolls inside it. */
+.panel { min-width: 0; }
+.scrollY { max-height: 280px; overflow-y: auto; min-height: 0; }
+.scrollXY { max-height: 280px; overflow: auto; min-height: 0; }
+.empty { color: var(--wzl-fg-muted); font-style: italic; padding: var(--wzl-space-4) 0; text-align: center; }
+.nowrap { white-space: nowrap; }

@@ -1,7 +1,7 @@
 /**
  * Toolkit Builder — assemble a canvas from one of core's presets and any of its
  * tool presets, with or without `@weasel-js/path-tools` and `@weasel-js/text-tools`, and inspect the
- * resulting live registry, route table, conflicts, and dispatch trace. Mounted
+ * resulting live registry, route table, conflicts, and dispatch trace through devtools' views. Mounted
  * under `#/dev/toolkits` (sibling to `RegistryInspector` at `#/dev/registry`).
  */
 import { solid } from '@weasel-js/paint';
@@ -13,16 +13,13 @@ import * as textTools from '@weasel-js/text-tools/presets';
 import { Select } from '@weasel-js/ui/components/Select';
 import { CheckboxGroup } from '@weasel-js/ui/components/CheckboxGroup';
 import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';
-import { type ReactElement, useEffect, useState } from 'react';
+import { PropertyPanel } from '@weasel-js/ui/components/Properties';
+import {
+  ActionTable, ConflictTable, createInPagePanelTransport, DevtoolsPanel, ResolutionView, RouteTable, ToolTable, useToolReflection,
+} from '@weasel-js/devtools';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { useWindowEvent } from '@weasel-js/react';
 import { DevShell } from './DevShell';
-import { ActionsWidget } from './toolkit/ActionsWidget';
-import { ConflictsWidget } from './toolkit/ConflictsWidget';
-import { DispatchTraceWidget } from './toolkit/DispatchTraceWidget';
-import { ResolutionWidget } from './toolkit/ResolutionWidget';
-import { RoutesWidget } from './toolkit/RoutesWidget';
-import { ToolsWidget } from './toolkit/ToolsWidget';
-import { useToolReflection } from './toolkit/useToolReflection';
 import s from './ToolkitBuilder.module.css';
 
 const TOOL_PRESETS = FEATURE_NAMES.filter((f) => f.startsWith('tools:'));
@@ -69,6 +66,18 @@ const INITIAL_NODES = [
   { kind: 'mark' as const, id: asNodeId('r3'), layer: 'default' as const, data: { fill: { paint: solid('#5a8bd0') } }, pose: { x: 140, y: 220, width: 160, height: 60 } },
 ];
 
+/** The canvas's dispatch trace, through the devtools panel's Dispatch view. */
+function DispatchTrace(): ReactElement {
+  const transport = useMemo(() => createInPagePanelTransport(), []);
+  return (
+    <PropertyPanel stance="debug" title="Dispatch">
+      <div className={s.dispatch}>
+        <DevtoolsPanel transport={transport} tabs={['dispatch']} />
+      </div>
+    </PropertyPanel>
+  );
+}
+
 function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
   const scene = useScene<ShapeData, 'default', ShapePose>({
     systemLayers: [{ id: 'default' }],
@@ -105,8 +114,8 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
 
       {/* Middle column: tool table and binding resolution. */}
       <section className={s.catalog}>
-        <ToolsWidget tools={reflection.tools} slots={reflection.slots} shortcuts={reflection.shortcuts} />
-        <ResolutionWidget
+        <ToolTable tools={reflection.tools} slots={reflection.slots} shortcuts={reflection.shortcuts} />
+        <ResolutionView
           tools={reflection.tools}
           actions={actions}
           activeToolId={reflection.activeToolId}
@@ -117,14 +126,14 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
 
       {/* Under the canvas and middle column: the two wide tables. */}
       <section className={s.tables}>
-        <ActionsWidget actions={actions} />
-        <RoutesWidget routes={reflection.routes} slots={reflection.slots} />
+        <ActionTable actions={actions} />
+        <RouteTable routes={reflection.routes} slots={reflection.slots} />
       </section>
 
       {/* Right column: conflicts + live dispatch trace. */}
       <aside className={s.reflect}>
-        <ConflictsWidget conflicts={reflection.conflicts} />
-        <DispatchTraceWidget />
+        <ConflictTable conflicts={reflection.conflicts} />
+        <DispatchTrace />
       </aside>
     </div>
   );

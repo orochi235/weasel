@@ -1,12 +1,12 @@
 /**
- * Synthesize an `InputEvent` from the Resolution widget's pickers.
+ * Synthesize an `InputEvent` from {@link ResolutionView}'s pickers.
  *
  *  - A body target (`empty` / `selected-body` / `unselected-body`) sets
  *    `bodyTarget` and leaves `affordance` undefined, so predicates evaluate
  *    truthfully against it.
  *  - An `affordance:<kind>` target synthesizes a minimal `{ kind }`
  *    `AffordanceHit`. A predicate reading `payload`, `targetIds`, or `anchor`
- *    cannot be satisfied this way — which is why the widget badges
+ *    cannot be satisfied this way — which is why the view badges
  *    predicate-target rows rather than claiming certainty.
  *
  * Event shapes:
@@ -17,6 +17,7 @@
  *    press: `kind: 'pointerdown'` with `stage: 'press'`.
  *  - Every targeted spec runs its `kindOf` predicate against `event.affordance`.
  */
+import { buildRouteRegistry } from '@weasel-js/core/routing';
 import { parseTargetSpec, type InputEvent, type BodyTarget, type EventModifiers, type GestureSpec, type PointerButton, type TargetSpec } from '@weasel-js/gestures';
 
 /** Gesture kinds the picker offers. */
@@ -154,4 +155,21 @@ export function keyNamesOf(specs: Iterable<GestureSpec>): string[] {
     for (const k of Array.isArray(spec.key) ? spec.key : [spec.key]) if (!keys.has(k.toLowerCase())) keys.set(k.toLowerCase(), k);
   }
   return [...keys.values()].sort();
+}
+
+/** The targets the target picker offers: the body targets, then each chrome and node kind a binding among
+ *  `contributions` names. Both kind lists are empty for a set that describes its targets with predicates only. */
+export function targetOptionsFor(contributions: Parameters<typeof buildRouteRegistry>[0]): { value: string; label: string }[] {
+  const affordances = new Set<string>();
+  const nodes = new Set<string>();
+  for (const entry of buildRouteRegistry(contributions)) {
+    const parsed = entry.target === undefined ? null : parseTargetSpec(entry.target as TargetSpec);
+    if (parsed?.form === 'affordance') affordances.add(parsed.kind);
+    else if (parsed?.form === 'kind') nodes.add(parsed.requireSelected ? `${parsed.kind}:selected` : parsed.kind);
+  }
+  return [
+    ...RESOLUTION_BODY_TARGETS.map((t) => ({ value: t, label: t })),
+    ...[...affordances].sort().map((k) => ({ value: `${AFFORDANCE_PREFIX}${k}`, label: `chrome: ${k}` })),
+    ...[...nodes].sort().map((k) => ({ value: `${KIND_PREFIX}${k}`, label: `node: ${k}` })),
+  ];
 }

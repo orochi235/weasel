@@ -1,10 +1,10 @@
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
-import { ResolutionWidget } from './ResolutionWidget';
+import { ResolutionView } from './ResolutionView';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Fixture: three tools whose drag bindings all match the same press, so the
-// widget has something to rank. `select` is active, `viewport` is ambient —
+// view has something to rank. `select` is active, `viewport` is ambient —
 // which is the pair that shows scope beating specificity (viewport's bare
 // drag is LESS specific and still can't win, because active outranks
 // ambient before specificity is consulted).
@@ -24,7 +24,7 @@ const TOOLS: readonly Tool[] = [
     eligibility: { focus: true },
     bindings: [
       { spec: { kind: 'drag', target: { kindOf: isAnchor } }, actionId: 'pen.adjust' },
-      // A string `affordance:` target — this is what the widget walks to
+      // A string `affordance:` target — this is what the view walks to
       // learn which chrome kinds exist, so the picker can offer them.
       { spec: { kind: 'click', target: 'affordance:anchor' }, actionId: 'pen.select' },
       { spec: { kind: 'key', key: ['Delete', 'Backspace'] }, actionId: 'pen.select' },
@@ -56,12 +56,12 @@ const ACTIONS: readonly Action[] = [
   invoker: { timing: 'immediate' as const, run: () => {} },
 }));
 
-function renderWidget(
+function renderView(
   activeToolId = 'select',
   props: { apple?: boolean; actions?: readonly Action[]; bindingOverrides?: ResolvedBindingOverrides } = {},
 ) {
   return render(
-    <ResolutionWidget
+    <ResolutionView
       tools={TOOLS}
       actions={props.actions ?? ACTIONS}
       activeToolId={activeToolId}
@@ -86,9 +86,9 @@ function verdictCells(text: string): HTMLElement[] {
   return screen.queryAllByRole('cell', { name: text });
 }
 
-describe('ResolutionWidget', () => {
+describe('ResolutionView', () => {
   it('marks exactly one candidate as firing and the rest as shadowed', () => {
-    renderWidget();
+    renderView();
     // Default input is drag on a selected body: select's `selected-body` drag
     // and viewport's bare drag both match.
     expect(verdictCells('fires')).toHaveLength(1);
@@ -101,7 +101,7 @@ describe('ResolutionWidget', () => {
   });
 
   it('reports the scope each candidate rides', () => {
-    renderWidget();
+    renderView();
     expect(verdictCells('active')).toHaveLength(1);
     expect(verdictCells('ambient')).toHaveLength(1);
   });
@@ -112,7 +112,7 @@ describe('ResolutionWidget', () => {
     // anyway (there is no affordance hit to be an anchor). The two rows that
     // DO show are a string target and a bare no-target binding — neither is a
     // predicate, so neither gets the caveat.
-    const { container, unmount } = renderWidget();
+    const { container, unmount } = renderView();
     expect(screen.getAllByRole('row')).toHaveLength(3); // header + 2 candidates
     expect(predicateBadges(container)).toHaveLength(0);
     unmount();
@@ -120,7 +120,7 @@ describe('ResolutionWidget', () => {
     // Make `pen` active and aim at the chrome kind its predicate accepts. Now
     // the predicate binding is a real candidate — and it is the only badged
     // row, with viewport's untargeted drag alongside it as the control.
-    const withPen = renderWidget('pen');
+    const withPen = renderView('pen');
     choose('target', 'chrome: anchor');
     const badges = predicateBadges(withPen.container);
     expect(badges).toHaveLength(1);
@@ -129,7 +129,7 @@ describe('ResolutionWidget', () => {
   });
 
   it('picks the key a key event carries from the keys the bindings name', () => {
-    renderWidget('pen');
+    renderView('pen');
     choose('gesture', 'key');
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
     choose('key', 'Delete');
@@ -137,7 +137,7 @@ describe('ResolutionWidget', () => {
   });
 
   it('resolves a directional wheel binding for the direction picked', () => {
-    renderWidget();
+    renderView();
     choose('gesture', 'wheel');
     expect(screen.getByText('No binding matches this input.')).toBeTruthy();
     choose('direction', 'up');
@@ -145,7 +145,7 @@ describe('ResolutionWidget', () => {
   });
 
   it('resolves a middle-button drag binding for the button picked', () => {
-    renderWidget();
+    renderView();
     expect(screen.queryByRole('row', { name: /viewport\.middlePan/ })).toBeNull();
     choose('button', 'middle');
     expect(screen.getByRole('row', { name: /viewport\.middlePan/ }).textContent).toContain('fires');
@@ -154,14 +154,14 @@ describe('ResolutionWidget', () => {
 
   it('reads a mod binding as Cmd on an Apple platform and as Ctrl elsewhere', () => {
     const undoRow = () => screen.queryByRole('row', { name: /undo/ });
-    const apple = renderWidget('select', { apple: true, actions: [...ACTIONS, UNDO] });
+    const apple = renderView('select', { apple: true, actions: [...ACTIONS, UNDO] });
     choose('gesture', 'key');
     choose('key', 'z');
     fireEvent.click(screen.getByRole('button', { name: 'meta' }));
     expect(undoRow()?.textContent).toContain('fires');
     apple.unmount();
 
-    renderWidget('select', { apple: false, actions: [...ACTIONS, UNDO] });
+    renderView('select', { apple: false, actions: [...ACTIONS, UNDO] });
     choose('gesture', 'key');
     choose('key', 'z');
     fireEvent.click(screen.getByRole('button', { name: 'meta' }));
@@ -170,7 +170,7 @@ describe('ResolutionWidget', () => {
 
   it('resolves a remapped tool binding on its new key, not its default', () => {
     // pen's third binding, `pen#2`, is the Delete/Backspace key; remap it to `x`.
-    renderWidget('pen', { bindingOverrides: new Map([['pen#2', { kind: 'key', key: 'x' }]]) });
+    renderView('pen', { bindingOverrides: new Map([['pen#2', { kind: 'key', key: 'x' }]]) });
     choose('gesture', 'key');
     choose('key', 'x');
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
@@ -183,28 +183,28 @@ describe('ResolutionWidget', () => {
       defaultBinding: { kind: 'doubleClick', target: 'kind:text' },
       invoker: { timing: 'immediate', run: () => {} },
     };
-    renderWidget('select', { actions: [...ACTIONS, editText] });
+    renderView('select', { actions: [...ACTIONS, editText] });
     choose('gesture', 'doubleClick');
     choose('target', 'node: text');
     expect(screen.getByRole('row', { name: /text\.edit/ }).textContent).toContain('fires');
   });
 
   it('falls back to the default target when the tool set stops offering the picked one', () => {
-    const { rerender } = renderWidget('select');
+    const { rerender } = renderView('select');
     choose('target', 'chrome: anchor');
-    rerender(<ResolutionWidget tools={TOOLS.filter((t) => t.id !== 'pen')} actions={ACTIONS} activeToolId="select" apple={false} />);
+    rerender(<ResolutionView tools={TOOLS.filter((t) => t.id !== 'pen')} actions={ACTIONS} activeToolId="select" apple={false} />);
     expect(screen.getByRole('row', { name: /move/ }).textContent).toContain('fires');
   });
 
   it('says so when nothing matches', () => {
-    renderWidget();
+    renderView();
     choose('gesture', 'contextMenu');
     expect(screen.getByText('No binding matches this input.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('matches only bindings whose required modifiers are held', () => {
-    renderWidget();
+    renderView();
     expect(verdictCells('fires')).toHaveLength(1);
     // Every fixture binding demands no modifiers, so holding shift rules them all out.
     fireEvent.click(screen.getByRole('button', { name: 'shift' }));
@@ -213,7 +213,7 @@ describe('ResolutionWidget', () => {
   });
 
   it('holds one modifier alone on Alt-click, and every modifier on a second', () => {
-    renderWidget();
+    renderView();
     const pressed = () => ['shift', 'alt', 'meta', 'ctrl'].map((m) => screen.getByRole('button', { name: m }).getAttribute('aria-pressed'));
     fireEvent.click(screen.getByRole('button', { name: 'shift' }));
     fireEvent.click(screen.getByRole('button', { name: 'alt' }));

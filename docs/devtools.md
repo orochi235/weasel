@@ -194,7 +194,8 @@ in development only, behind a lazy import, so production bundles leave it out:
 canvases that take `devtools` in development, in three places: draw's right sidebar (a folding Devtools panel), each demo page of the site (a
 Devtools switch in the demo's header, which splits the page with the demo narrowing), and forge (a Devtools global in the workshop toolbar, which
 puts the panel beside the story). `tabs={['dispatch']}` shows a subset; draw's Toolkit Builder
-uses it for its dispatch widget. Draw's Bundle Inspector (`#/dev/registry`) keeps only draw's static
+uses it for its dispatch trace, beside devtools' toolkit views (see the package README's "Toolkit
+views"). Draw's Bundle Inspector (`#/dev/registry`) keeps only draw's static
 catalog (bundles, gestures, slots, ops, icons, traits); a canvas's live registry is the panel's.
 
 ## Extension

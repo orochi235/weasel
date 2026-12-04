@@ -1,0 +1,15 @@
+.iconCell { width: 18px; }
+.iconCell svg { width: 14px; height: 14px; vertical-align: middle; }
+
+/* One line per binding: a key binding as keycaps, any other as a code tag. */
+.bindingList {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--wzl-space-1);
+  align-items: flex-start;
+}
+.bindingItem { display: inline-flex; align-items: center; gap: var(--wzl-space-2); }
+.bindingSep { font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
+
+.enabledOk { color: var(--wzl-accent-fg); font-weight: 600; }
+.enabledNo { color: var(--wzl-warning); font-family: var(--wzl-font-mono); font-size: var(--wzl-font-size-sm); }

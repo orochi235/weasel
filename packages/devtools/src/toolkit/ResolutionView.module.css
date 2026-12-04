@@ -1,0 +1,5 @@
+.controls { display: flex; flex-wrap: wrap; gap: var(--wzl-space-4); align-items: center; padding-bottom: var(--wzl-space-4); }
+.fires { font-weight: 600; }
+.shadowed { opacity: 0.5; }
+.blocked { opacity: 0.75; text-decoration: line-through; }
+.caveat { cursor: help; margin-left: var(--wzl-space-2); }
