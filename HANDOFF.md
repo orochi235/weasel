@@ -20,13 +20,11 @@ shared options object), and "can we import pick, move, and transform by name ins
 presets?" (they already export by name; 92 demos switched, five kept the namespace where a name is a local binding).
 
 All of these are committed on the branch (`git log --oneline main..drop-rotated-pose-descriptor`), each with a
-changeset. Nothing was typechecked or tested locally (load rules). `npm run test:fleet -- HEAD` was started from the
-worktree at ~13:00 on `3a913abd41` (before the grid and named-import commits), logging to the job scratch file
-`fleet-drop-rotated.log`. Mid-run it had two failures: `smilChromium.browser.test.ts` (red on `main` already,
-`da71016057`) and labkit's `Trial.job.test.tsx` (not obviously this branch's; rerun it alone). Next: read that run's
-verdict, run `npm run test:fleet -- HEAD --since 3a913abd41` for the later commits, fix each failure, then put the
-branch in the next batch. Expect typecheck fallout from the
-`selection` union (`SelectionApi | SelectionOptions`) and from `initial` widening, if anything.
+changeset. **Ready for the next batch** (2026-12-04 ~13:45): every test the branch selects has been seen
+passing on the fleet, last on `8b96b13a7b` (gate included). The only failures were `smilChromium` (red on
+`main`, TODO "Some imported SMIL plays differently"), a stale-node race in labkit's `Trial.job.test.tsx` (fixed), and
+`core-inventory.test.ts`, red on `main` since `6e1ed1ea40` exported `pressedElementOf` unrecorded (recorded here,
+so the merge greens `main`).
 
 Calls made without a ruling:
 
