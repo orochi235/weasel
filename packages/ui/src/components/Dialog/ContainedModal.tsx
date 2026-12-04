@@ -1,6 +1,9 @@
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import {
+  forwardRef, useContext, useEffect, useMemo, useRef, useState,
+  type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { FocusScope, mergeProps, useOverlay } from 'react-aria';
+import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria';
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
 
 /** Props for {@link ContainedModal}. */
@@ -100,8 +103,23 @@ export function inertOutside(root: Element, keep: Element): () => void {
   };
 }
 
+/** The modal's box, where Tab and Shift+Tab cycle through its own controls. Focus is not otherwise held: `root`'s
+ *  inert scrim keeps it from the rest of `root`, and the page outside `root` stays live, keyboard included. */
+const CyclingBox = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function CyclingBox(props, ref) {
+  const manager = useFocusManager();
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !manager) return;
+    // A popover portaled from inside the modal bubbles here through React, and keeps its own Tab.
+    if (!e.currentTarget.contains(e.target as Node)) return;
+    e.preventDefault();
+    if (e.shiftKey) manager.focusPrevious({ wrap: true, tabbable: true });
+    else manager.focusNext({ wrap: true, tabbable: true });
+  };
+  return <div {...mergeProps(props, { onKeyDown })} ref={ref} />;
+});
+
 /**
- * A modal whose viewport is `root`: it covers `root`, traps focus, closes on Escape, and makes inert only what
+ * A modal whose viewport is `root`: it covers `root`, keeps Tab inside itself, closes on Escape, and makes inert only what
  * `root` holds. React Aria's modal hides the whole document and locks its scrolling, with no way to scope either.
  */
 export function ContainedModal(props: ContainedModalProps) {
@@ -136,10 +154,10 @@ export function ContainedModal(props: ContainedModalProps) {
       data-entering={isEntering || undefined}
       data-exiting={isExiting || undefined}
     >
-      <FocusScope contain restoreFocus autoFocus>
-        <div ref={modal} className={modalClassName} {...props.modalProps} {...overlayProps}>
+      <FocusScope restoreFocus autoFocus>
+        <CyclingBox ref={modal} className={modalClassName} {...props.modalProps} {...overlayProps}>
           <OverlayTriggerStateContext.Provider value={state}>{props.children}</OverlayTriggerStateContext.Provider>
-        </div>
+        </CyclingBox>
       </FocusScope>
     </div>,
     root,
