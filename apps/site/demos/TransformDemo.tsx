@@ -1,4 +1,4 @@
-import { asNodeId, SceneCanvas } from '@weasel-js/core';
+import { SceneCanvas } from '@weasel-js/core';
 import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
 import type { UnitSystem } from '@weasel-js/core';
 import sceneJson from './data/transform.scene.json';
@@ -20,7 +20,7 @@ export function TransformDemo() {
         scene={sceneJson}
         features={[presets.pick, presets.move, presets.transform]}
         snap={SNAP}
-        selection={{ mode: 'multiple', initial: [asNodeId('b')] }}
+        selection={{ mode: 'multiple', initial: ['b'] }}
         layers={{
           grid: { layer: GRID },
           selectionOverlay: { rotationHandle: true },

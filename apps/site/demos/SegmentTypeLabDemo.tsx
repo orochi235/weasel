@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, type RectPose, pathNode } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,
@@ -46,7 +46,7 @@ const OPENING = { id: 'tab', anchors: [1, 2] };
 
 function SegmentTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: [asNodeId('tab')] });
+  const selection = useSelection({ mode: 'multiple', scene, initial: ['tab'] });
   const { shiftC } = ctx.config;
   const tune = useMemo<ActionTunings>(
     () => ({ convertSegments: { params: shiftC === 'flip' ? {} : { to: shiftC } } }),

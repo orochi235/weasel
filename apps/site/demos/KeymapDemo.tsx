@@ -1,4 +1,4 @@
-import { asNodeId, key, createKeymapContribution, SceneCanvas } from '@weasel-js/core';
+import { key, createKeymapContribution, SceneCanvas } from '@weasel-js/core';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { DemoStage } from './DemoStage';
 import s from './KeymapDemo.module.css';
@@ -47,7 +47,7 @@ export function KeymapDemo() {
         features={[presets.pick, presets.move, presets.transform, presets.arrange]}
         ambient={ARRANGE}
         claimKeys
-        selection={{ mode: 'multiple', initial: RECTS.map((r) => asNodeId(r.id)) }}
+        selection={{ mode: 'multiple', initial: RECTS.map((r) => r.id) }}
       >
         <KeymapHint className={s.hint} />
       </SceneCanvas>

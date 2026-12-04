@@ -297,7 +297,7 @@ describe('selection chrome stays off a layer a panel hides', () => {
   async function panelWith(layerVisibility: Record<string, boolean> | undefined) {
     let registry!: ViewRegistry;
     function Host(): ReactNode {
-      const selection = useSelection({ mode: 'multiple', initial: [asNodeId('b')] });
+      const selection = useSelection({ mode: 'multiple', initial: ['b'] });
       return (
         <SceneCanvas features={[drawPreset]} scene={makeScene()} selection={selection} width={800} height={800}
           layers={LAYERS}

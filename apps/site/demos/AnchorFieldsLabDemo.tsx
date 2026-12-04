@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { createScene, type RectPose, pathNode } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,
@@ -44,7 +44,7 @@ const OPENING = { id: 'leaf', anchors: [0, 1] };
 
 function FieldsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: [asNodeId('leaf')] });
+  const selection = useSelection({ mode: 'multiple', scene, initial: ['leaf'] });
   return (
     <>
       <TrialSceneCanvas

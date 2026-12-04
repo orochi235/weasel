@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, PathBuilder, type PolygonPath, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, PathBuilder, type PolygonPath, type RectPose, pathNode } from '@weasel-js/core';
 import { DEFAULT_BRIDGE_TENSION, usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -54,7 +54,7 @@ function BridgeTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     bridgePaths: { params: { tension } },
     bridgeAnchors: { params: { tension } },
   }), [tension]);
-  const selectionOptions = useMemo(() => ({ mode: 'multiple' as const, initial: BRIDGE_SEED.map((id) => asNodeId(id)) }), []);
+  const selectionOptions = useMemo(() => ({ mode: 'multiple' as const, initial: BRIDGE_SEED }), []);
 
   return (
     <PathLabStage bar={<><ActionBar group={groups.path} /><ActionBar group={groups.anchors} /></>}>

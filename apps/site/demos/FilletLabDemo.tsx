@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, pathFromD, type PolygonPath, type RectPose, withCorner, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, pathFromD, type PolygonPath, type RectPose, withCorner, pathNode } from '@weasel-js/core';
 import {
   type ConfigOf,
   defineInstrument,
@@ -67,7 +67,7 @@ function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   // Held beside the trial so the lab opens on one corner and its panel can read it.
   const [host] = useState(() => createPathEditHost({ id: FIRST, anchors: FIRST_ANCHORS }));
-  const selectionOptions = useMemo(() => ({ initial: [asNodeId(FIRST)] }), []);
+  const selectionOptions = useMemo(() => ({ initial: [FIRST] }), []);
   return (
     <div className={s.frame}>
       <TrialSceneCanvas

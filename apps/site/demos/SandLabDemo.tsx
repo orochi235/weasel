@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
 import { usePathEditMode, useSandTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -88,7 +88,7 @@ function BrushTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       params: () => ({ radiusPx: brush.current.radiusPx, tolerance: brush.current.tolerance }),
     },
   }), [brush]);
-  const selectionOptions = useMemo(() => ({ initial: [asNodeId(SEEDED_PATH_ID)] }), []);
+  const selectionOptions = useMemo(() => ({ initial: [SEEDED_PATH_ID] }), []);
 
   return (
     <TrialSceneCanvas

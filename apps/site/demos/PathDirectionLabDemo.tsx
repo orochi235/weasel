@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { always, asNodeId, createScene, never, type RectPose, pathNode } from '@weasel-js/core';
+import { always, createScene, never, type RectPose, pathNode } from '@weasel-js/core';
 import { PATH_DIRECTION_CHROME_ID } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -59,7 +59,7 @@ const OPENING = { id: 'ring', anchors: [2] };
 
 function DirectionTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: [asNodeId('ring')] });
+  const selection = useSelection({ mode: 'multiple', scene, initial: ['ring'] });
   const { arrows } = ctx.config;
   const chromeVisibility = useMemo(() => ({ [PATH_DIRECTION_CHROME_ID]: arrows ? always : never }), [arrows]);
   return (

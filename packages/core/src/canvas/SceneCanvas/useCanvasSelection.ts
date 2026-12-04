@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SelectionApi } from '@weasel-js/routing';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import { asNodeId, type Node, type NodeId, type Scene } from 'core/scene/types';
 import { useLegalSelection } from 'core/selection/legalSelection';
 import { readOnlySelection } from 'core/selection/readOnlySelection';
 import { isSelectionApi, type SelectionFactory } from 'core/selection/selectionContract';
@@ -52,13 +52,13 @@ export function useCanvasSelection<TData, TLayer extends string, TPose>(args: {
 
 /** Seed an empty `scene` with the `initial` passed beside it, once per scene: a scene that already holds a selection
  *  keeps it. In a layout effect, not during render, since the scene has other subscribers. */
-function useSeed(scene: Scene<unknown, string, unknown> | Scene<never, never, never>, initial: readonly NodeId[] | undefined): void {
+function useSeed(scene: Scene<unknown, string, unknown> | Scene<never, never, never>, initial: readonly (NodeId | string)[] | undefined): void {
   const latest = useLatest(initial);
   const seeded = useRef<unknown>(null);
   useLayoutEffect(() => {
     if (seeded.current === scene) return;
     seeded.current = scene;
     const ids = latest.current;
-    if (ids && ids.length > 0 && scene.getSelection().length === 0) scene.setSelection([...ids]);
+    if (ids && ids.length > 0 && scene.getSelection().length === 0) scene.setSelection(ids.map(asNodeId));
   }, [scene, latest]);
 }

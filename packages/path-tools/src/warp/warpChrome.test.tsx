@@ -22,7 +22,7 @@ function heightAfterTopHandleDrag(toolId: 'select' | 'plane'): number {
   const { container } = render(
     <SceneCanvas
       features={[presets.draw]} scene={scene} layers={{}} width={128} height={128}
-      selection={{ mode: 'multiple', initial: [asNodeId('a')] }}
+      selection={{ mode: 'multiple', initial: ['a'] }}
       tools={{ plane }} onToolsCreated={(t) => { tools.current = t; }}
     />,
   );

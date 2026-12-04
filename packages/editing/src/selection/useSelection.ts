@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import { createSelectionStore, intentOf, select, type SelectContext } from '@weasel-js/select';
 import type { SelectionFactory, SelectionOptions, SelectionStore } from '@weasel-js/core/engine';
 import { modKey } from '@weasel-js/gestures';
-import type { NodeId } from '@weasel-js/core';
+import { asNodeId, type NodeId } from '@weasel-js/core';
 import { dlog } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 
@@ -109,7 +109,7 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
   const { initial = [], scene } = opts;
   // Without a `scene` the hook still keeps its ids in a store, so `get()` reads one store either
   // way and a write is visible before the re-render it causes.
-  const [local] = useState(() => createSelectionStore<NodeId>([...initial]));
+  const [local] = useState(() => createSelectionStore<NodeId>(initial.map(asNodeId)));
   const store = scene ?? local;
   const initialRef = useRef(initial);
 
@@ -123,7 +123,7 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
     if (!scene || seeded.current === scene) return;
     seeded.current = scene;
     if (initialRef.current.length > 0 && scene.getSelection().length === 0) {
-      scene.setSelection([...initialRef.current]);
+      scene.setSelection(initialRef.current.map(asNodeId));
     }
   }, [scene]);
 

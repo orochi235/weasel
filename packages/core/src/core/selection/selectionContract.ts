@@ -25,8 +25,8 @@ export interface SelectionOptions {
    *  Default is the order the store paints in, back to front, where it is a
    *  scene; otherwise the range key replaces. */
   order?: () => Iterable<NodeId>;
-  /** What an empty store is seeded with. Default `[]`. */
-  initial?: readonly NodeId[];
+  /** What an empty store is seeded with: node ids, or plain strings taken as ids. Default `[]`. */
+  initial?: readonly (NodeId | string)[];
   /** When `true`, every mutator (`set`/`add`/`remove`/`toggle`/`clear`/
    *  `applyClick`) is a no-op. Undo, redo and other writers of the store
    *  still move it. */

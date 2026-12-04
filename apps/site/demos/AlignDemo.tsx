@@ -1,4 +1,4 @@
-import { asNodeId, SceneCanvas } from '@weasel-js/core';
+import { SceneCanvas } from '@weasel-js/core';
 import type { ActionParamSchema, ActionTunings, TunedBinding } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import * as presets from '@weasel-js/editing/presets';
@@ -49,7 +49,7 @@ export function AlignDemo() {
         features={[presets.pick, presets.move, presets.transform, presets.arrange]}
         tune={TUNE}
         claimKeys
-        selection={{ mode: 'multiple', initial: RECTS.map((r) => asNodeId(r.id)) }}
+        selection={{ mode: 'multiple', initial: RECTS.map((r) => r.id) }}
       />
     </DemoStage>
   );

@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, type RectPose, pathNode } from '@weasel-js/core';
 import { SPIRO_KINDS, type SpiroContour, type SpiroKind } from '@weasel-js/geom';
 import { spiroNodeData, useSpiroTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
@@ -73,7 +73,7 @@ function SpiroTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   const { pointKind } = ctx.config;
   const tune = useMemo<ActionTunings>(() => ({ 'spiro.placePoint': { params: { kind: pointKind } } }), [pointKind]);
-  const selectionOptions = useMemo(() => ({ initial: [asNodeId(SEEDED_SPIRO)] }), []);
+  const selectionOptions = useMemo(() => ({ initial: [SEEDED_SPIRO] }), []);
   const spiro = useSpiroTool();
   const tools = useMemo(() => ({ spiro }), [spiro]);
 

@@ -30,7 +30,7 @@ export function PathPoseDemo() {
       id: asNodeId(ID),
     }],
   });
-  const selection = useSelection({ scene, initial: [asNodeId(ID)] });
+  const selection = useSelection({ scene, initial: [ID] });
 
   return (
     <DemoStage width={W} height={H}>

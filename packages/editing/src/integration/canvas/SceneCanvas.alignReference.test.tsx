@@ -30,7 +30,7 @@ function setup() {
     <PointerContextProvider store={pointer}>
       <SceneCanvas
         features={[arrangePreset]} scene={scene} layers={{}} width={64} height={64}
-        selection={{ mode: 'multiple', initial: [asNodeId('a'), asNodeId('b')] }}
+        selection={{ mode: 'multiple', initial: ['a', 'b'] }}
         actions={{ 'align.left': { defaultBinding: keys } }}
       />
     </PointerContextProvider>,
