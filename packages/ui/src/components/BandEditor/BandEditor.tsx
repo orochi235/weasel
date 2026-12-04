@@ -65,7 +65,8 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
   /** The selected band, or null for none. Left undefined, the editor keeps the selection itself. */
   selectedIndex?: number | null;
   onSelectionChange?: (index: number) => void;
-  /** Payload for a band split off an existing one. Default duplicates `from`. */
+  /** Payload for a band split off an existing one. Default reuses `from` itself, so both halves hold one payload
+   *  object; return a copy to give each its own. */
   splitBand?: (at: number, from: T) => T;
   label?: ReactNode;
   className?: string;
