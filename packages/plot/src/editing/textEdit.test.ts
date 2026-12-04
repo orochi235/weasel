@@ -56,4 +56,18 @@ describe('editing a chart\'s text in place', () => {
     expect(measured).toBeGreaterThan(0);
     expect(edits).toEqual([]);
   });
+
+  it('leaves history alone when the text was left as shown, though the spec would normalize it', () => {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const spaced: XyChartData = { ...DATA, title: '  Sales  ' };
+    scene.untracked(() => { for (const spec of plotSpecs(spaced, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec); });
+    const other = scene.add({ kind: 'mark', layer: 'main', data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
+    scene.batch('Move', () => scene.setPose(other, { x: 50, y: 0, width: 5, height: 5 }));
+    const before = scene.historyEntries();
+    const edits: unknown[] = [];
+    foldPlotText(scene as never, 'p/title', (edit) => edits.push(edit), measure);
+    expect(edits).toEqual([]);
+    expect(scene.get(other)!.pose.x).toBe(50);
+    expect(scene.historyEntries()).toEqual(before);
+  });
 });

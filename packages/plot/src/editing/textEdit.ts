@@ -35,9 +35,9 @@ export const isPlotText = (data: unknown): boolean => isTextData(data) && plotTe
  * Folds a text edit just written to one of a chart's text marks into its
  * root's spec: the edit is undone and `commit` gets the spec with the new
  * text, so the change is one entry on the spec, not a mark the next compile
- * would overwrite. Does nothing for any other node, or text that changes
- * nothing. Text that does not read (a value that is not a number) is undone,
- * so the mark shows the spec again. `measure` is the one the chart was
+ * would overwrite. Does nothing for any other node, or text left as the chart
+ * showed it. Text that changes nothing in the spec, or does not read (a value
+ * that is not a number), is undone, so the mark shows the spec again. `measure` is the one the chart was
  * compiled with, {@link textMeasure} by default.
  */
 export function foldPlotText(
@@ -50,12 +50,11 @@ export function foldPlotText(
   const editor = trait === null ? null : plotEditorOf(trait.data);
   const text = (node?.data as { text?: unknown } | undefined)?.text;
   if (datum === null || trait === null || editor?.text === undefined || typeof text !== 'string') return;
+  // Text left as the chart showed it wrote no entry, so there is nothing to undo and no edit to fold.
+  if (text === compiledText(scene, rootId as string, textId, measure)) return;
   const next = editor.text(trait.data, datum, text);
-  if (next === trait.data) {
-    if (text !== compiledText(scene, rootId as string, textId, measure)) scene.undo();
-    return;
-  }
   scene.undo();
+  if (next === trait.data) return;
   commit({ rootId: rootId as string, data: next, label: 'Edit text' });
 }
 
