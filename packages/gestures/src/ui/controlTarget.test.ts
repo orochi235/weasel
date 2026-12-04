@@ -20,7 +20,9 @@ describe('isInControlWithin', () => {
     '<div contenteditable="plaintext-only"><i id="t"></i></div>',
     '<details><summary><i id="t"></i></summary></details>',
     ...KEY_ACTIVATED_ROLES.map((r) => `<div role="${r}"><i id="t"></i></div>`),
-    ...['combobox', 'searchbox', 'slider', 'spinbutton', 'textbox'].map((r) => `<div role="${r}"><i id="t"></i></div>`),
+    ...['combobox', 'scrollbar', 'searchbox', 'slider', 'spinbutton', 'textbox'].map(
+      (r) => `<div role="${r}"><i id="t"></i></div>`,
+    ),
   ])('is true for a press inside %s', (inner) => {
     const { target, host } = pressIn(inner);
     expect(isInControlWithin(target, host)).toBe(true);
