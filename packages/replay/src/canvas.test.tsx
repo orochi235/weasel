@@ -57,7 +57,12 @@ describe('recording contribution', () => {
 
   it("binds Record to the session's record key", () => {
     const { session } = fakeSession({ recordKey: 'F9' });
-    mount(session);
+    const canvas = mount(session).container.querySelector('canvas')!;
+    act(() => {
+      // Keys reach the canvas last pressed; a middle press starts no gesture.
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { button: 1, bubbles: true }));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { button: 1, bubbles: true }));
+    });
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' })); });
     expect(session.toggle).toHaveBeenCalledOnce();
   });
