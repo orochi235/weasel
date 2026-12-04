@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { createScene, type RectPose, pathNode } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,
@@ -17,7 +17,7 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 /** Document units: points, 72 to the inch. */
 const UNITS = { pt: 1, in: 72, mm: 72 / 25.4 };
@@ -44,11 +44,11 @@ const OPENING = { id: 'leaf', anchors: [0, 1] };
 
 function FieldsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: [asNodeId('leaf')] });
+  const selection = useSelection({ mode: 'multiple', scene, initial: ['leaf'] });
   return (
     <>
       <TrialSceneCanvas
-        features={[presets.pick, presets.move, pathTools.paths]}
+        features={[pick, move, pathTools.paths]}
         scene={scene}
         selection={selection}
         trial={ctx.trial}

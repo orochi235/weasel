@@ -156,10 +156,10 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
     /** External-content ingestion: OS drop, clipboard paste, the file picker. See {@link SceneCanvasIngestion}. */
     ingestion?: SceneCanvasIngestion;
 
-    /** The selection the canvas draws and writes through in place of its own; a viewer takes one too. */
-    selection?: SelectionApi;
-    /** The click policy a preset's factory builds the selection with; `initial` seeds an empty scene. */
-    selectionOptions?: SelectionOptions;
+    /** The canvas's selection. A `SelectionApi` is drawn and written through in place of the canvas's own (a
+     *  viewer takes one too); options are the click policy a preset's factory builds the canvas's own with, and
+     *  their `initial` seeds an empty scene. */
+    selection?: SelectionApi | SelectionOptions;
 
     /**
      * `false` stops the canvas writing the selection: no click, marquee,
@@ -170,7 +170,7 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * recorded. Default `true`.
      *
      * Click policy (whether Cmd-click toggles and Shift-click ranges) is the selection's `mode`:
-     * editing's `useSelection({ mode: 'multiple' })`, or `selectionOptions={{ mode: 'multiple' }}`
+     * editing's `useSelection({ mode: 'multiple' })`, or `selection={{ mode: 'multiple' }}`
      * for the selection the canvas's presets build.
      */
     selectable?: boolean;

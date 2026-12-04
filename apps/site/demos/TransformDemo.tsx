@@ -1,16 +1,15 @@
-import { asNodeId, ROTATED_POSE_DESCRIPTOR, SceneCanvas } from '@weasel-js/core';
-import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
-import type { PoseDescriptor, RotatedPose, UnitSystem } from '@weasel-js/core';
+import { SceneCanvas } from '@weasel-js/core';
+import { createGridPreset } from '@weasel-js/guides';
+import type { UnitSystem } from '@weasel-js/core';
 import sceneJson from './data/transform.scene.json';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 
 const W = 400, H = 300;
 // Demo unit system: base is the pixel, but the demo speaks in "tiles" worth 20px.
 const UNITS: UnitSystem = { base: 'px', units: { px: 1, tile: 20 } };
 const CELL = { value: 1, unit: 'tile' } as const;
-const GRID = createGridLayer({ spacing: CELL, unitSystem: UNITS, accentEvery: 5 });
-const SNAP = { sources: [gridSnapSource({ spacing: CELL, unitSystem: UNITS })] };
+const GRID = createGridPreset({ spacing: CELL, unitSystem: UNITS, accentEvery: 5 });
 
 export function TransformDemo() {
   return (
@@ -18,14 +17,9 @@ export function TransformDemo() {
       <SceneCanvas
         className="ckd-canvas"
         scene={sceneJson}
-        features={[presets.pick, presets.move, presets.transform]}
-        poseDescriptor={ROTATED_POSE_DESCRIPTOR as PoseDescriptor<RotatedPose>}
-        snap={SNAP}
-        selectionOptions={{ mode: 'multiple', initial: [asNodeId('b')] }}
-        layers={{
-          grid: { layer: GRID },
-          selectionOverlay: { rotationHandle: true },
-        }}
+        features={[pick, move, transform, GRID]}
+        selection={{ mode: 'multiple', initial: ['b'] }}
+        layers={{ selectionOverlay: { rotationHandle: true } }}
       />
     </DemoStage>
   );

@@ -98,7 +98,7 @@ describe('integration: SceneCanvas + useSelectTool drag routes', () => {
         layers={{}}
         width={200}
         height={200}
-        selectionOptions={{ initial: [id] }}
+        selection={{ initial: [id] }}
         actions={{ resize: FORCE_ENABLED }}
       />,
     );
@@ -141,7 +141,7 @@ describe('integration: SceneCanvas + useSelectTool drag routes', () => {
         layers={{}}
         width={200}
         height={200}
-        selectionOptions={{ initial: [id] }}
+        selection={{ initial: [id] }}
         actions={{ rotate: FORCE_ENABLED }}
       />,
     );
@@ -212,7 +212,7 @@ describe('integration: SceneCanvas + useSelectTool drag routes', () => {
           layers={{}}
           width={200}
           height={200}
-          selectionOptions={{ initial }}
+          selection={{ initial }}
           actions={{ rotate: FORCE_ENABLED }}
           selectTool={{ rotate }}
         />,
@@ -293,7 +293,7 @@ describe('integration: SceneCanvas + useSelectTool drag routes', () => {
         layers={{}}
         width={200}
         height={200}
-        selectionOptions={{ initial: [id] }}
+        selection={{ initial: [id] }}
         actions={{ move: FORCE_ENABLED }}
       />,
     );

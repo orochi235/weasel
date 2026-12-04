@@ -16,9 +16,9 @@ import { useMemo } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.knead] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.knead] as const;
 
 const config = f.schema({
   radiusPx: f.number(40).range(5, 150).step(1).suffix('px').label('Brush radius'),

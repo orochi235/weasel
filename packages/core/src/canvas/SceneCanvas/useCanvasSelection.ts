@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SelectionApi } from '@weasel-js/routing';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import { asNodeId, type Node, type NodeId, type Scene } from 'core/scene/types';
 import { useLegalSelection } from 'core/selection/legalSelection';
 import { readOnlySelection } from 'core/selection/readOnlySelection';
-import type { SelectionFactory } from 'core/selection/selectionContract';
+import { isSelectionApi, type SelectionFactory } from 'core/selection/selectionContract';
 import { usePublishSceneSelection } from 'core/selection/usePublishSceneSelection';
 import { viewerSelection } from 'core/selection/viewerSelection';
 import type { SceneCanvasProps } from './props';
@@ -12,10 +12,10 @@ import type { SceneCanvasProps } from './props';
 /**
  * The canvas's selection, published to any surrounding selection context.
  *
- * A caller-supplied api wins. Otherwise an enabled preset's factory builds one over the scene, so the
- * selection an edit was made under rides on the scene's history entries and undo can put it back; with no
- * preset building one, the canvas keeps a selection nothing it runs writes (`viewerSelection`).
- * `selectionOptions.initial` seeds an empty scene either way.
+ * An api passed as `selection` wins. Otherwise an enabled preset's factory builds one over the scene from the
+ * options passed as `selection`, so the selection an edit was made under rides on the scene's history entries and
+ * undo can put it back; with no preset building one, the canvas keeps a selection nothing it runs writes
+ * (`viewerSelection`). The options' `initial` seeds an empty scene.
  *
  * Everything the kit writes selection through (the `selection` dep, the adapter's `setSelection`, ops
  * committed through either) reads the returned api, so on an unselectable canvas every write path here is
@@ -25,7 +25,7 @@ import type { SceneCanvasProps } from './props';
  */
 export function useCanvasSelection<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
-  props: Pick<SceneCanvasProps<TData, TLayer, TPose>, 'selection' | 'selectionOptions' | 'describeKind'>;
+  props: Pick<SceneCanvasProps<TData, TLayer, TPose>, 'selection' | 'describeKind'>;
   selectable: boolean;
   /** The canvas's routing kind, published for each node unless `describeKind` is given. */
   kindOf: ((node: { kind: string; data: TData }) => string) | undefined;
@@ -33,7 +33,9 @@ export function useCanvasSelection<TData, TLayer extends string, TPose>(args: {
   factory?: SelectionFactory;
 }): SelectionApi {
   const { scene, selectable, kindOf, factory } = args;
-  const { selection: supplied, selectionOptions: options, describeKind } = args.props;
+  const { selection: given, describeKind } = args.props;
+  const supplied = isSelectionApi(given) ? given : undefined;
+  const options = isSelectionApi(given) ? undefined : given;
   const describe = useMemo(() => describeKind ?? (kindOf && ((node: Node<TData, TLayer, TPose>) => {
     const kind = kindOf(node);
     return kind === 'unknown' ? undefined : kind;
@@ -50,13 +52,13 @@ export function useCanvasSelection<TData, TLayer extends string, TPose>(args: {
 
 /** Seed an empty `scene` with the `initial` passed beside it, once per scene: a scene that already holds a selection
  *  keeps it. In a layout effect, not during render, since the scene has other subscribers. */
-function useSeed(scene: Scene<unknown, string, unknown> | Scene<never, never, never>, initial: readonly NodeId[] | undefined): void {
+function useSeed(scene: Scene<unknown, string, unknown> | Scene<never, never, never>, initial: readonly (NodeId | string)[] | undefined): void {
   const latest = useLatest(initial);
   const seeded = useRef<unknown>(null);
   useLayoutEffect(() => {
     if (seeded.current === scene) return;
     seeded.current = scene;
     const ids = latest.current;
-    if (ids && ids.length > 0 && scene.getSelection().length === 0) scene.setSelection([...ids]);
+    if (ids && ids.length > 0 && scene.getSelection().length === 0) scene.setSelection(ids.map(asNodeId));
   }, [scene, latest]);
 }

@@ -8,7 +8,7 @@ import { icon } from '../icons.gen';
 import { type PathLabState, usePathEditTrial } from './pathEditLabScene';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 const RADIUS_MIN = 10, RADIUS_MAX = 600, RADIUS_STEP = 5;
 
@@ -34,7 +34,7 @@ const WAVE = (() => {
 function DrapeTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
   const { scene, selection, pathEdit } = usePathEditTrial(ctx, WAVE, { color: '#3478f6' });
   const live = useLatest(ctx);
-  const features = useMemo(() => [presets.pick, presets.move, pathTools.paths, createDrapePreset(() => {
+  const features = useMemo(() => [pick, move, pathTools.paths, createDrapePreset(() => {
     const { drape, radius, falloff } = live.current.config;
     return drape
       ? { radiusPx: radius, falloff, onRadius: (px: number) => live.current.setConfig('radius', scrubbedRadius(px)) }

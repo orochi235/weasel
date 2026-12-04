@@ -21,7 +21,7 @@ export type { MoveOptions } from '../interactions/actions/moveOptions';
 export type { ResizeOptions } from '../interactions/actions/resizeOptions';
 export type { RotateOptions } from '../interactions/actions/rotateOptions';
 export { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from '../core/geometry/autoPoseDescriptor';
-export { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, poseDescriptorForNode } from '../core/geometry/poseDescriptor';
+export { RECT_POSE_DESCRIPTOR, poseDescriptorForNode } from '../core/geometry/poseDescriptor';
 export type { PoseDescriptor, TranslateLead } from '../core/geometry/poseDescriptor';
 export { cornerResizeHandles, fixedCornerOf, hitCornerHandle } from '../interactions/gestures/resizeHandles';
 export type { CornerHandle } from '../interactions/gestures/resizeHandles';

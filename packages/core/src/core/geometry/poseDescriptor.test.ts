@@ -11,11 +11,10 @@ import { createTarget } from '@weasel-js/animator';
 import { polygonFromPoints } from '@weasel-js/geom';
 import { viewAxes } from '../viewport/useViewAnimation';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';
 
 const DESCRIPTORS: Array<[string, PoseDescriptor<never>]> = [
   ['RECT_POSE_DESCRIPTOR', RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<never>],
-  ['ROTATED_POSE_DESCRIPTOR', ROTATED_POSE_DESCRIPTOR as unknown as PoseDescriptor<never>],
 ];
 
 describe.each(DESCRIPTORS)('%s', (_name, descriptor) => {

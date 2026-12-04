@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, pathFromD, type PolygonPath, type RectPose, withCorner, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, pathFromD, type PolygonPath, type RectPose, withCorner, pathNode } from '@weasel-js/core';
 import {
   type ConfigOf,
   defineInstrument,
@@ -18,7 +18,7 @@ import s from './FilletLabDemo.module.css';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 // The fillet controls read the selection, so they sit over the canvas
 // rather than in the trial's config.
@@ -59,7 +59,7 @@ const createLabScene = () =>
     ],
   });
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.fillet] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.fillet] as const;
 const TUNE: ActionTunings = { cycleFillet: { bindings: [{ kind: 'key', key: 'k' }] } };
 
 function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
@@ -67,7 +67,7 @@ function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   // Held beside the trial so the lab opens on one corner and its panel can read it.
   const [host] = useState(() => createPathEditHost({ id: FIRST, anchors: FIRST_ANCHORS }));
-  const selectionOptions = useMemo(() => ({ initial: [asNodeId(FIRST)] }), []);
+  const selectionOptions = useMemo(() => ({ initial: [FIRST] }), []);
   return (
     <div className={s.frame}>
       <TrialSceneCanvas
@@ -76,7 +76,7 @@ function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         scene={scene}
         trial={ctx.trial}
         pathEdit={host}
-        selectionOptions={selectionOptions}
+        selection={selectionOptions}
         tune={TUNE}
       />
       <FilletPanel scene={scene} selection={host} />

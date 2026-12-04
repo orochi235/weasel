@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { solid } from '@weasel-js/paint';
-import { IDENTITY_POSE_COMPOSITION, DEFAULT_HANDLE_SIZE, SceneCanvas, asPolygonPath, effectivePose, composePath, pathPoseDescriptor, PathBuilder, polygonFromPoints, useScene, asNodeId, translatePath, textCommandFromRuns } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, SceneCanvas, asPolygonPath, effectivePose, composePath, pathPoseDescriptor, PathBuilder, polygonFromPoints, useScene, asNodeId, translatePath, textCommandFromRuns } from '@weasel-js/core';
 import { joinPaths } from '@weasel-js/geom';
 import styles from './CompoundPathsDemo.module.css';
 import type { Fill, Path, Stroke } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 
 interface Shape { id: string; pose: Path; fill: string; stroke: string }
 interface ShapeData { fill: Fill; stroke: Stroke }
 
-const W = 720, H = 480, HANDLE = DEFAULT_HANDLE_SIZE;
+const W = 720, H = 480;
 
 function ghost(): Path {
   const b = new PathBuilder().setFillRule('evenodd');
@@ -152,14 +152,13 @@ export function CompoundPathsDemo() {
     <div className={styles.demo}>
       <div className={styles.stage}>
         <DemoStage width={W} height={H}>
-          <SceneCanvas features={[presets.pick, presets.move, presets.transform]}
+          <SceneCanvas features={[pick, move, transform]}
             className="ckd-canvas"
             scene={scene}
             backgroundFill={{ color: '#87ceeb' }}
-            selectionOptions={{ mode: 'multiple' }}
-            selectTool={{ handleHitRadius: HANDLE }}
+            selection={{ mode: 'multiple' }}
             layers={{
-              selectionOverlay: { handles: { size: HANDLE }, outline: { follow: 'shape' } },
+              selectionOverlay: { outline: { follow: 'shape' } },
               signature: {
                 layer: {
                   id: 'signature',

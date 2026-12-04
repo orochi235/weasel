@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react';
 import { DemoStage } from './DemoStage';
 import s from './LayerListDemo.module.css';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { pick } from '@weasel-js/editing/presets';
 
 interface Rect { id: string; x: number; y: number; width: number; height: number; fill: { paint: SolidPaint } }
 
@@ -38,7 +38,7 @@ export function LayerListDemo() {
   return (
     <div className={s.demo}>
       <DemoStage width={W} height={H}>
-        <SceneCanvas features={[presets.pick]}
+        <SceneCanvas features={[pick]}
           className="ckd-canvas"
           scene={scene}
           selection={selection}

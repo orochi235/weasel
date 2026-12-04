@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { solid } from '@weasel-js/paint';
 import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type Fill, type GroupBoxData, type RectPose, type Stroke, type UnitScope } from '@weasel-js/core';
-import { createGridLayer, gridSnapSource, sceneGridRegions, type GridScopes } from '@weasel-js/guides';
+import { createGridPreset, sceneGridRegions, type GridScopes } from '@weasel-js/guides';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, select, view } from '@weasel-js/editing/presets';
 
 interface Data extends GroupBoxData { fill?: Fill; stroke?: Stroke }
 
@@ -27,22 +27,19 @@ export function ScopedGridDemo() {
   const scene = useScene<Data, 'default', RectPose>({
     systemLayers: [{ id: 'default' }], initial: NODES, composition: RIGID_POSE_COMPOSITION,
   });
-  const grid = useMemo(() => createGridLayer({
+  const grid = useMemo(() => createGridPreset({
     spacing: 20,
     scopes: SCOPES,
     accentEvery: 5,
     regions: () => sceneGridRegions(scene, { root: ROOT }),
   }), [scene]);
-  const snap = useMemo(() => ({ sources: [gridSnapSource({ spacing: 20, scopes: SCOPES })] }), []);
 
   return (
     <DemoStage width={W} height={H}>
       <SceneCanvas
-        features={[presets.select, presets.move, presets.view]}
+        features={[select, move, view, grid]}
         className="ckd-canvas"
         scene={scene}
-        snap={snap}
-        layers={{ grid: { layer: grid } }}
       />
     </DemoStage>
   );

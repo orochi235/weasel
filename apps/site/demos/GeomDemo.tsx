@@ -17,7 +17,7 @@ import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import s from './GeomDemo.module.css';
 import { DemoStage } from './DemoStage';
 import { decimal, qty } from '@weasel-js/quantity';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 
 const W = 620, H = 360;
@@ -160,7 +160,7 @@ export function GeomDemo() {
     <div className={s.demo}>
       <DemoStage width={W} height={H}>
         <SceneCanvas
-          features={[presets.pick, presets.move]}
+          features={[pick, move]}
           className="ckd-canvas"
           backgroundFill={{ color: '#ffffff' }}
           scene={scene}

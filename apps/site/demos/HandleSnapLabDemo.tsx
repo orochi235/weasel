@@ -8,7 +8,7 @@ import { icon } from '../icons.gen';
 import { BLOB, type PathLabState, usePathEditTrial } from './pathEditLabScene';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   snap: f.boolean(true).label('Snap handle angle'),
@@ -21,7 +21,7 @@ type Config = ConfigOf<typeof config>;
 function HandleSnapTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
   const { scene, selection, pathEdit } = usePathEditTrial(ctx, BLOB, { color: '#d4a574' });
   const live = useLatest(ctx.config);
-  const features = useMemo(() => [presets.pick, presets.move, pathTools.paths, createHandleSnapPreset(() => {
+  const features = useMemo(() => [pick, move, pathTools.paths, createHandleSnapPreset(() => {
     const { snap, step, tolerance, opposite } = live.current;
     return snap ? { angleStep: Number(step) * DEG_TO_RAD, reachRad: tolerance * DEG_TO_RAD, opposite } : null;
   })] as const, [live]);

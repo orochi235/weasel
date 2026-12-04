@@ -893,7 +893,7 @@ selection without the canvas building any of them in:
 | Role | Called with | Gives |
 |---|---|---|
 | `build(ctx)` | `toolOptions`, and, read live, the canvas's scene, adapter, pose descriptor, pickers (`ctx.pick`), selection and `selectTool` options | `tools` the preset offers by id, and `contributions` |
-| `selection(store, options)` | the scene's selection store and `selectionOptions`, read live | the `SelectionApi` the canvas's tools and actions write through |
+| `selection(store, options)` | the scene's selection store and the options passed as `selection`, read live | the `SelectionApi` the canvas's tools and actions write through |
 
 Neither is a hook. The canvas calls `build` once per preset and again only when `toolOptions` changes, so whatever
 a tool needs at gesture time it reads from `ctx` then. A tool a `build`
@@ -913,7 +913,7 @@ selection, one per package.
 ## Selection mode
 
 Click policy belongs to the selection, not the canvas: editing's
-`useSelection({ mode })`, or `<SceneCanvas selectionOptions={{ mode }}>` for
+`useSelection({ mode })`, or `<SceneCanvas selection={{ mode }}>` for
 the selection a canvas's presets build when it is not handed one. Every editing
 preset that writes the selection includes `presets.selection`, whose factory
 (`createSelection`) builds it; a canvas with none of them keeps a selection
@@ -1163,7 +1163,7 @@ function Editor() {
       width={W} height={H}
       scene={scene}
       features={[presets.draw]}
-      selectionOptions={{ mode: 'multiple' }}
+      selection={{ mode: 'multiple' }}
       layers={{
         scene: {
           drawOne: (node, pose) => [

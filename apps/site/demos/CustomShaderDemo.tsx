@@ -16,7 +16,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
 import s from './CustomShaderDemo.module.css';
 import { clampMove } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {
@@ -188,7 +188,7 @@ function Panel({
 
 type SeedScene = Scene<unknown, 'default', RectPose>;
 const SEED_R = 6;
-const SEED_FEATURES: FeaturePreset[] = [presets.pick, presets.move];
+const SEED_FEATURES: FeaturePreset[] = [pick, move];
 
 const SEED_DATA = { shape: 'ellipse', fill: { paint: solid('#fff') }, stroke: { paint: solid('#222'), width: 2 } };
 

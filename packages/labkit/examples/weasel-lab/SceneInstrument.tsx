@@ -61,25 +61,17 @@ function SceneBody({ ctx }: { ctx: RenderContext<SceneState, SceneConfig> }) {
   const scene = useTrialScene(ctx, createLabScene);
   const { showGrid, cellSize } = ctx.config;
 
-  const snap = useMemo(
-    () => ({ sources: [gridSnapSource({ spacing: { value: cellSize, unit: 'px' }, unitSystem: UNITS })] }),
-    [cellSize],
-  );
-
+  // One set of grid options feeds both: the lattice drawn, and the one that snaps while the grid is hidden too.
+  const gridOptions = useMemo(() => ({
+    spacing: { value: cellSize, unit: 'px' } as const,
+    unitSystem: UNITS,
+    bounds: () => ({ x: 0, y: 0, width: 2000, height: 2000 }),
+    accentEvery: 5,
+  }), [cellSize]);
+  const snap = useMemo(() => ({ sources: [gridSnapSource(gridOptions)] }), [gridOptions]);
   const layers = useMemo(
-    () => ({
-      grid: showGrid
-        ? {
-            layer: createGridLayer({
-              spacing: { value: cellSize, unit: 'px' },
-              unitSystem: UNITS,
-              bounds: () => ({ x: 0, y: 0, width: 2000, height: 2000 }),
-              accentEvery: 5,
-            }),
-          }
-        : null,
-    }),
-    [showGrid, cellSize],
+    () => ({ grid: showGrid ? { layer: createGridLayer(gridOptions) } : null }),
+    [showGrid, gridOptions],
   );
 
   return (

@@ -14,7 +14,7 @@ import { type PathLabState, usePathEditTrial } from './pathEditLabScene';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   comb: f.boolean(true).label('Show comb'),
@@ -33,7 +33,7 @@ function CombTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
 
   const chromeVisibility = useMemo(() => ({ 'path-edit.comb': comb ? editingAnchors : never }), [comb]);
   const features = useMemo(() => [
-    presets.pick, presets.move, pathTools.paths, createCurvatureCombPreset(() => ({ scale, samplesPerSegment: teeth })),
+    pick, move, pathTools.paths, createCurvatureCombPreset(() => ({ scale, samplesPerSegment: teeth })),
   ] as const, [scale, teeth]);
 
   return (

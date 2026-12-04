@@ -1,7 +1,7 @@
-import { asNodeId, SceneCanvas } from '@weasel-js/core';
+import { SceneCanvas } from '@weasel-js/core';
 import type { ActionParamSchema, ActionTunings, TunedBinding } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { arrange, move, pick, transform } from '@weasel-js/editing/presets';
 
 const W = 400, H = 300;
 
@@ -46,10 +46,10 @@ export function AlignDemo() {
       <SceneCanvas
         className="ckd-canvas"
         scene={SCENE}
-        features={[presets.pick, presets.move, presets.transform, presets.arrange]}
+        features={[pick, move, transform, arrange]}
         tune={TUNE}
         claimKeys
-        selectionOptions={{ mode: 'multiple', initial: RECTS.map((r) => asNodeId(r.id)) }}
+        selection={{ mode: 'multiple', initial: RECTS.map((r) => r.id) }}
       />
     </DemoStage>
   );

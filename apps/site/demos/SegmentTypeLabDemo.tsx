@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, type RectPose, pathNode } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,
@@ -18,7 +18,7 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 const config = f.schema({
@@ -39,14 +39,14 @@ const createLabScene = () => createScene<unknown, 'default', RectPose>({
   initial: [pathNode('tab', TAB, { fill: { paint: solid('#9cc5e8') }, stroke: { paint: solid('#2d5f8a'), width: 2 } })],
 });
 
-const FEATURES = [presets.pick, presets.move, pathTools.paths, pathTools.segmentType] as const;
+const FEATURES = [pick, move, pathTools.paths, pathTools.segmentType] as const;
 
 /** Opens in path edit with the top edge's two anchors selected, so Shift+C has a segment to convert. */
 const OPENING = { id: 'tab', anchors: [1, 2] };
 
 function SegmentTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: [asNodeId('tab')] });
+  const selection = useSelection({ mode: 'multiple', scene, initial: ['tab'] });
   const { shiftC } = ctx.config;
   const tune = useMemo<ActionTunings>(
     () => ({ convertSegments: { params: shiftC === 'flip' ? {} : { to: shiftC } } }),

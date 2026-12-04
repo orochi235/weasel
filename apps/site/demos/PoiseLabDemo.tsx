@@ -14,7 +14,7 @@ import { type PathLabState, usePathEditTrial } from './pathEditLabScene';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   poise: f.boolean(true).label('Show poise lines'),
@@ -35,7 +35,7 @@ function PoiseTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
     'path-edit.comb': comb ? editingAnchors : never,
   }), [poise, comb]);
   const features = useMemo(() => [
-    presets.pick, presets.move, pathTools.paths, pathTools.poise, createCurvatureCombPreset(() => ({ scale })),
+    pick, move, pathTools.paths, pathTools.poise, createCurvatureCombPreset(() => ({ scale })),
   ] as const, [scale]);
 
   return (

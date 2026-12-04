@@ -47,7 +47,7 @@ function chromeBounds(id: string, parallax: { pan: number }) {
     <SceneCanvas<unknown, 'trees' | 'main', Pose>
       scene={scene} width={600} height={400}
       view={{ x: 100, y: 0, scale: { x: 1, y: 1 } }}
-      selectionOptions={{ initial: [asNodeId(id)] }}
+      selection={{ initial: [id] }}
       layers={{ probe: { layer: probe } }}
       syncPaint
     />,

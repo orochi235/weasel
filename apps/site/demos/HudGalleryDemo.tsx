@@ -3,7 +3,7 @@ import { SceneCanvas, useScene } from '@weasel-js/core';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';
 import type { Hud } from '@weasel-js/hud';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { pick } from '@weasel-js/editing/presets';
 
 const W = 640, H = 264;
 const COL = [24, 232, 440], ROW = [24, 144];
@@ -88,7 +88,7 @@ function Demo() {
 
   return (
     <DemoStage width={W} height={H}>
-      <SceneCanvas features={[presets.pick]}
+      <SceneCanvas features={[pick]}
         className="ckd-canvas"
         scene={scene}
         ambient={[hudEntry]}

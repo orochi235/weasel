@@ -3,8 +3,15 @@
  * editing's, for `<SceneCanvas features>`:
  *
  * ```tsx
+ * import { view, pick, move, transform } from '@weasel-js/editing/presets';
+ * <SceneCanvas features={[view, pick, move, transform]} />
+ * ```
+ *
+ * `delete` is a reserved word, so it takes an alias (`import { delete as del }`) or the namespace form:
+ *
+ * ```tsx
  * import * as presets from '@weasel-js/editing/presets';
- * <SceneCanvas features={[presets.view, presets.pick, presets.move, presets.delete]} />
+ * <SceneCanvas features={[presets.view, presets.pick, presets.delete]} />
  * ```
  *
  * The view presets are the same objects as `@weasel-js/core/presets` exports. Importing this entry loads every

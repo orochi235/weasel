@@ -16,7 +16,7 @@ import { icon } from '../icons.gen';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   spacing: f.boolean(true).label('Equal-spacing snap'),
@@ -63,7 +63,7 @@ function SpacingTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
 
   return (
     <TrialSceneCanvas
-      features={[presets.draw, spacingHints]}
+      features={[draw, spacingHints]}
       defaultTools={['rect']}
       scene={scene}
       selection={selection}

@@ -31,7 +31,7 @@ function mount(): { scene: Scene<object, 'main', P>; id: NodeId; canvas: HTMLCan
   const id = scene.add({ kind: 'mark', data: {}, layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 } });
   const { container } = render(
     <SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={200} height={200}
-      selectionOptions={{ initial: [id] }}
+      selection={{ initial: [id] }}
       actions={{ move: FORCE_ENABLED, resize: FORCE_ENABLED, rotate: FORCE_ENABLED }}
     />,
   );

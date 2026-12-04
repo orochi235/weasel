@@ -7,9 +7,9 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
-const FEATURES = [presets.pick, presets.move, pathTools.paths, pathTools.handleLocks] as const;
+const FEATURES = [pick, move, pathTools.paths, pathTools.handleLocks] as const;
 
 /** The two handle-lock toggles, drawn from the actions registry. */
 const LOCK_BAR = pref.group('', {

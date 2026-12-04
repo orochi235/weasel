@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
 import { usePathEditMode, useTugTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -10,9 +10,9 @@ import { useMemo } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.tug] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.tug] as const;
 
 const PATHS = {
   straight: { d: 'M60 70 L280 70', color: '#7fb069' },
@@ -55,7 +55,7 @@ function TugTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const tune = useMemo<ActionTunings>(() => ({
     tugPath: { params: () => ({ mode: live.current.mode }) },
   }), [live]);
-  const selectionOptions = useMemo(() => ({ initial: [asNodeId(SEEDED_PATH_ID)] }), []);
+  const selectionOptions = useMemo(() => ({ initial: [SEEDED_PATH_ID] }), []);
 
   return (
     <TrialSceneCanvas
@@ -66,7 +66,7 @@ function TugTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       pathEdit={pathEdit}
       tools={tools}
       tune={tune}
-      selectionOptions={selectionOptions}
+      selection={selectionOptions}
     />
   );
 }

@@ -4,7 +4,7 @@ import type { Scene } from '@weasel-js/core';
 import { DemoStage, DemoStageGroup } from './DemoStage';
 import { makeRandomScene, pipView, PIP } from './CanvasViewDemo';
 import styles from './EditingSessionsDemo.module.css';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, view } from '@weasel-js/editing/presets';
 
 type LayerId = 'default';
 type Item = ReturnType<typeof makeRandomScene>[number];
@@ -24,8 +24,8 @@ function SessionCanvas({ session, children }: { session: DocScene; children?: Re
   return (
     <div className={styles.column}>
       <DemoStage width={W} height={H}>
-        <SceneCanvas features={[presets.view, presets.pick, presets.move]} className="ckd-canvas" scene={session}
-          selectionOptions={{ mode: 'multiple' }}>
+        <SceneCanvas features={[view, pick, move]} className="ckd-canvas" scene={session}
+          selection={{ mode: 'multiple' }}>
           {children}
         </SceneCanvas>
       </DemoStage>

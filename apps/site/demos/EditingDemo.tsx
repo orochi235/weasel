@@ -2,7 +2,7 @@ import { pathNode, SceneCanvas, useScene, WeaselProvider } from '@weasel-js/core
 import { solid } from '@weasel-js/paint';
 import { KIT_TOOL_IDS, useSelection } from '@weasel-js/editing';
 import * as groups from '@weasel-js/editing/groups';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
@@ -16,7 +16,7 @@ const SHAPES = [
   pathNode('c', 'M400 60 L480 230 H320 Z', { fill: { paint: solid('#a48bd4') } }),
 ];
 
-/** What each preset `presets.draw` includes adds, by its id. */
+/** What each preset `draw` includes adds, by its id. */
 const PARTS: Record<string, string> = {
   view: 'pans and zooms the view: the hand tool, a middle-button drag, and a pinch.',
   select: 'click, marquee, or lasso to select; a double-click enters a group.',
@@ -50,12 +50,12 @@ export function EditingDemo() {
             backgroundFill={{ color: '#ffffff' }}
             scene={scene}
             selection={selection}
-            features={[presets.draw]}
+            features={[draw]}
             defaultTools={KIT_TOOL_IDS}
           />
         </DemoStage>
         <dl className={s.parts}>
-          {presets.draw.includes?.map((p) => (
+          {draw.includes?.map((p) => (
             <div key={p.id} className={s.part}>
               <dt>{p.label}</dt>
               <dd>{PARTS[p.id]}</dd>

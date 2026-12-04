@@ -13,7 +13,7 @@ import { FlickSnapPanel } from './animation/FlickSnapPanel';
 import { updateCardEffect, usePruneCardEffects, type CardEffect } from './animation/cardEffects';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import { maxOf } from '@weasel-js/geom';
 
 interface Card { id: string; x: number; y: number; width: number; height: number; color: string }
@@ -180,7 +180,7 @@ export function AnimationCards({ animator }: { animator: Animator }) {
         <span className="ckd-toolbar-note">Select one card to see the breathing pulse.</span>
       </div>
       <DemoStage width={W} height={H}>
-        <SceneCanvas features={[presets.pick, presets.move]}
+        <SceneCanvas features={[pick, move]}
           className="ckd-canvas"
           onResize={setSize}
           scene={scene}

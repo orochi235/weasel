@@ -17,7 +17,7 @@ import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
   mode: f.enum('merge', [
@@ -61,7 +61,7 @@ function ShapeBuilderTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
 
   return (
     <TrialSceneCanvas
-      features={[presets.draw, pathTools.paths]}
+      features={[draw, pathTools.paths]}
       defaultTools={[]}
       tools={tools}
       scene={scene}

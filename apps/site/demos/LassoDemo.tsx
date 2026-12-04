@@ -5,7 +5,7 @@ import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { DemoStage } from './DemoStage';
 import s from './LassoDemo.module.css';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { pick } from '@weasel-js/editing/presets';
 
 const W = 480, H = 320;
 
@@ -50,7 +50,7 @@ export function LassoDemo() {
           className="ckd-canvas"
           scene={scene}
           selection={selection}
-          features={[presets.pick]}
+          features={[pick]}
           defaultTools={['lasso']}
           defaultActiveTool="lasso"
           toolOptionValues={values}

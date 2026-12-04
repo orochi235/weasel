@@ -199,7 +199,7 @@ function ParallaxDemoInner() {
           view={view}
           onViewChange={onViewChange}
           viewport={{ zoom: ZOOM, touchZoom: ZOOM }}
-          selectionOptions={{ mode: 'multiple' }}
+          selection={{ mode: 'multiple' }}
           layers={{
             paraSky: { layer: sky, before: 'scene:hills' },
             paraGround: { layer: ground, before: 'scene:trees' },

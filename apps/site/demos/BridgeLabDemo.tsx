@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, PathBuilder, type PolygonPath, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, createScene, PathBuilder, type PolygonPath, type RectPose, pathNode } from '@weasel-js/core';
 import { DEFAULT_BRIDGE_TENSION, usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -18,10 +18,10 @@ import { PathLabStage } from './pathLab/pathLab';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
-const FEATURES = [presets.draw, pathTools.paths, pathTools.bridge] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.bridge] as const;
 
 const config = f.schema({
   tension: f.number(DEFAULT_BRIDGE_TENSION).range(0, 1.5).step(0.05).label('Tension'),
@@ -54,7 +54,7 @@ function BridgeTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     bridgePaths: { params: { tension } },
     bridgeAnchors: { params: { tension } },
   }), [tension]);
-  const selectionOptions = useMemo(() => ({ mode: 'multiple' as const, initial: BRIDGE_SEED.map((id) => asNodeId(id)) }), []);
+  const selectionOptions = useMemo(() => ({ mode: 'multiple' as const, initial: BRIDGE_SEED }), []);
 
   return (
     <PathLabStage bar={<><ActionBar group={groups.path} /><ActionBar group={groups.anchors} /></>}>
@@ -64,7 +64,7 @@ function BridgeTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         scene={scene}
         trial={ctx.trial}
         tune={tune}
-        selectionOptions={selectionOptions}
+        selection={selectionOptions}
       />
     </PathLabStage>
   );

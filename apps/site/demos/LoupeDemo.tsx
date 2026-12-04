@@ -11,7 +11,7 @@ import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { DemoStage } from './DemoStage';
 import s from './LoupeDemo.module.css';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 const W = 600, H = 400;
 const ZOOM_STOPS = [2, 4, 8, 16];
@@ -170,7 +170,7 @@ function Demo() {
         <span className="ckd-hint">clicked: {picked ?? '—'}</span>
       </div>
       <DemoStage width={W} height={H}>
-        <SceneCanvas features={[presets.pick, presets.move]}
+        <SceneCanvas features={[pick, move]}
           ref={ref}
           className="ckd-canvas"
           scene={scene}

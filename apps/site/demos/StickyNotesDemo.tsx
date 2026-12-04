@@ -6,7 +6,7 @@ import * as textTools from '@weasel-js/text-tools/presets';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { edit, move, pick, resize } from '@weasel-js/editing/presets';
 
 const W = 520, H = 340;
 
@@ -40,7 +40,7 @@ export function StickyNotesDemo() {
             backgroundFill={{ color: '#f4f1ea' }}
             scene={scene}
             selection={selection}
-            features={[presets.pick, presets.move, presets.resize, presets.edit, textTools.textTools]}
+            features={[pick, move, resize, edit, textTools.textTools]}
             tools={{ pencil }}
           />
         </DemoStage>

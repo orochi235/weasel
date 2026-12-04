@@ -709,8 +709,7 @@ The kit ships:
 
 - `AUTO_POSE_DESCRIPTOR` — the default: rect poses and `Path` poses, chosen per
   call from the pose's shape.
-- `RECT_POSE_DESCRIPTOR` — identity for `{x,y,width,height}`.
-- `ROTATED_POSE_DESCRIPTOR` — rect poses carrying a `rotation`.
+- `RECT_POSE_DESCRIPTOR` — identity for `{x,y,width,height}`, reading and writing an optional `rotation`.
 - `pathPoseDescriptor` — implementation for `Path`.
 
 A source matching `origin` probes snaps a pose's origin, read through an

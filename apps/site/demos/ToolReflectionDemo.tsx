@@ -12,7 +12,7 @@ import {
 import styles from './ToolReflectionDemo.module.css';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 
 interface Rect { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 
@@ -47,7 +47,7 @@ function ToolReflectionDemoInner() {
           <h3 className={styles.panelTitle}>Canvas</h3>
           <DemoStage width={W} height={H}>
             <SceneCanvas
-              features={[presets.pick, presets.move]}
+              features={[pick, move]}
               defaultTools={['hand']}
               className="ckd-canvas"
               scene={scene}

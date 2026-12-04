@@ -933,7 +933,7 @@ the kit's rect-driven machinery. Required methods: `getBounds(pose) → Bounds`
 (AABB), `remapBounds(pose, src, dst) → TPose` (affine remap on resize or group
 scale), `fromBounds(bounds, template) → TPose`. Optional: `translate`, `lerp`, `getRotation`. Used by
 `@weasel-js/editing`'s `resizeAction` and area select, snap, and animation helpers. Built-ins:
-`RECT_POSE_DESCRIPTOR` (identity for rect poses), `ROTATED_POSE_DESCRIPTOR`,
+`AUTO_POSE_DESCRIPTOR` (the default), `RECT_POSE_DESCRIPTOR` (identity for rect poses, `rotation` included),
 `pathPoseDescriptor`. Distinct from [OriginProjection](#snap-source) which handles
 snap-point extraction for non-rect poses. See `packages/core/src/core/geometry/poseDescriptor.ts`.
 

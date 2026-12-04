@@ -3,7 +3,7 @@ import { asNodeId, SceneCanvas, useScene, WeaselProvider, type ActionTunings, ty
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, swap } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
 /** The kit's default painter fills a rect-posed node with its `data.fill`. */
@@ -36,7 +36,7 @@ export function SwapDemo() {
       </div>
       <DemoStage width={W} height={H}>
         <SceneCanvas
-          features={[presets.pick, presets.move, presets.swap]}
+          features={[pick, move, swap]}
           className="ckd-canvas"
           scene={scene}
           selection={selection}

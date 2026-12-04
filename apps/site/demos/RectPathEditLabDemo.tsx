@@ -17,7 +17,7 @@ import s from './RectPathEditLabDemo.module.css';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import * as presets from '@weasel-js/editing/presets';
+import { draw } from '@weasel-js/editing/presets';
 
 type Data = { path?: { kind: string }; fill?: unknown };
 type State = SceneTrialState<Data, 'default', RectPose>;
@@ -96,7 +96,7 @@ function RectPathEditTrial({ ctx }: { ctx: RenderContext<State, unknown> }) {
   return (
     <div className={s.trial}>
       <TrialSceneCanvas
-        features={[presets.draw, pathTools.paths]}
+        features={[draw, pathTools.paths]}
         defaultTools={['rect']}
         tools={{ pen }}
         scene={scene}

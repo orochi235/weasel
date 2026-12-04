@@ -18,7 +18,7 @@ import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import styles from './ModesDemo.module.css';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick, shapeToolsOffered, transform } from '@weasel-js/editing/presets';
 
 const W = 620, H = 340;
 
@@ -152,8 +152,8 @@ export function ModesDemo() {
             className="ckd-canvas"
             backgroundFill={{ color: '#ffffff' }}
             scene={scene}
-            selectionOptions={{ mode: 'multiple' }}
-            features={[presets.pick, presets.move, presets.transform, presets.shapeToolsOffered]}
+            selection={{ mode: 'multiple' }}
+            features={[pick, move, transform, shapeToolsOffered]}
             defaultTools={['select', 'hand', 'rect', 'ellipse']}
             modes={registry}
             ambient={shortcuts}

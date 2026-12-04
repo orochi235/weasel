@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core/engine';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { RotatedPose } from '@weasel-js/core/engine';
 import type { Bounds } from '@weasel-js/core';
 
@@ -139,15 +139,15 @@ describe('RECT_POSE_DESCRIPTOR type inference', () => {
   });
 });
 
-describe('ROTATED_POSE_DESCRIPTOR', () => {
+describe('RECT_POSE_DESCRIPTOR on a rotated pose', () => {
   const pose: RotatedPose = { x: 5, y: 6, width: 10, height: 20, rotation: Math.PI / 3 };
 
   it('getRotation reads pose.rotation', () => {
-    expect(ROTATED_POSE_DESCRIPTOR.getRotation!(pose)).toBe(Math.PI / 3);
+    expect(RECT_POSE_DESCRIPTOR.getRotation!(pose)).toBe(Math.PI / 3);
   });
 
   it('getBounds reads x/y/width/height (rotation ignored)', () => {
-    const bounds = ROTATED_POSE_DESCRIPTOR.getBounds(pose);
+    const bounds = RECT_POSE_DESCRIPTOR.getBounds(pose);
     expect(bounds.x).toBe(5);
     expect(bounds.y).toBe(6);
     expect(bounds.width).toBe(10);
@@ -157,14 +157,14 @@ describe('ROTATED_POSE_DESCRIPTOR', () => {
   it('remapBounds preserves rotation field across rect→rect remap', () => {
     const src = { x: 5, y: 6, width: 10, height: 20 };
     const dst = { x: 0, y: 0, width: 20, height: 40 };
-    const out = ROTATED_POSE_DESCRIPTOR.remapBounds(pose, src, dst);
+    const out = RECT_POSE_DESCRIPTOR.remapBounds(pose, src, dst);
     expect(out.rotation).toBe(Math.PI / 3);
     expect(out.x).toBe(0);
     expect(out.width).toBe(20);
   });
 
   it('translate preserves rotation field', () => {
-    const out = ROTATED_POSE_DESCRIPTOR.translate!(pose, 1, 2);
+    const out = RECT_POSE_DESCRIPTOR.translate!(pose, 1, 2);
     expect(out.rotation).toBe(Math.PI / 3);
     expect(out.x).toBe(6);
     expect(out.y).toBe(8);
@@ -179,14 +179,7 @@ describe('fromBounds / withRotation', () => {
       .toEqual(box);
   });
 
-  it('ROTATED builds an unrotated rect', () => {
-    expect(ROTATED_POSE_DESCRIPTOR.fromBounds(box, { x: 0, y: 0, width: 1, height: 1, rotation: 1 }))
-      .toEqual({ ...box, rotation: 0 });
-  });
-
-  it('RECT and ROTATED write rotation', () => {
+  it('RECT writes rotation', () => {
     expect(RECT_POSE_DESCRIPTOR.withRotation!({ ...box }, 0.5)).toEqual({ ...box, rotation: 0.5 });
-    expect(ROTATED_POSE_DESCRIPTOR.withRotation!({ ...box, rotation: 0 }, 0.5))
-      .toEqual({ ...box, rotation: 0.5 });
   });
 });

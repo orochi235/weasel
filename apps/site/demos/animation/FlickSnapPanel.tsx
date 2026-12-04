@@ -6,7 +6,7 @@ import type { Dims, Fill, MoveBehavior, RectPose as Pose } from '@weasel-js/core
 import type { Animator, PhysicsHandle } from '@weasel-js/animator';
 import { DemoStage } from '../DemoStage';
 import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { move, pick } from '@weasel-js/editing/presets';
 import * as ops from '@weasel-js/core/ops';
 
 interface Vec2 { x: number; y: number }
@@ -140,7 +140,7 @@ export function FlickSnapPanel({ animator }: { animator: Animator }) {
   return (
     <WeaselProvider isolate>
       <DemoStage width={FLICK_W} height={FLICK_H}>
-        <SceneCanvas features={[presets.pick, presets.move]}
+        <SceneCanvas features={[pick, move]}
           className="ckd-canvas"
           onResize={(s) => { size.current = s; }}
           scene={scene}
