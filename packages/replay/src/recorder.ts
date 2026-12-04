@@ -50,6 +50,8 @@ export interface RecordedEvent {
   repeat?: boolean;
   deltaX?: number;
   deltaY?: number;
+  /** A wheel's `WheelEvent.deltaMode` (1 lines, 2 pages); omitted for pixels. */
+  deltaMode?: number;
   /** Modifier bitmask: `MOD_ALT | MOD_CTRL | MOD_META | MOD_SHIFT`. Omitted when no
    *  modifiers were held. */
   m?: number;
@@ -179,6 +181,7 @@ function wheelRecordOf(we: WheelEvent, t: number, target: Target): RecordedEvent
     clientY: we.clientY,
     deltaX: we.deltaX,
     deltaY: we.deltaY,
+    ...(we.deltaMode ? { deltaMode: we.deltaMode } : {}),
     ...modifiersOf(we),
     target,
   };

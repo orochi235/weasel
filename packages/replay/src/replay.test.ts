@@ -210,4 +210,13 @@ describe('replayRecording', () => {
     // document fires via bubbling.
     expect(seen[0]).toBe('canvas');
   });
+  it("replays a wheel in the deltaMode it was recorded in", async () => {
+    const modes: number[] = [];
+    canvas.addEventListener('wheel', (e) => modes.push((e as WheelEvent).deltaMode));
+    await replayRecording(baseRecording([
+      { type: 'wheel', t: 0, deltaY: 3, deltaMode: 1, target: 'canvas' },
+      { type: 'wheel', t: 0, deltaY: 40, target: 'canvas' },
+    ]), { canvas, mode: 'flush' });
+    expect(modes).toEqual([1, 0]);
+  });
 });

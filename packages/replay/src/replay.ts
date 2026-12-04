@@ -113,6 +113,7 @@ function buildWheelEvent(rec: RecordedEvent): WheelEvent {
     clientY: rec.clientY,
     deltaX: rec.deltaX ?? 0,
     deltaY: rec.deltaY ?? 0,
+    deltaMode: rec.deltaMode ?? 0,
     ...decodeModifiers(rec),
   });
 }

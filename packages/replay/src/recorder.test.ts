@@ -339,4 +339,13 @@ describe('createInputRecorder', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
     expect(rec.stop().events.map((e) => e.key)).toEqual(['a']);
   });
+  it("records a wheel's deltaMode when it counts lines or pages", () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start();
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 3, deltaMode: 1 }));
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 40 }));
+    const [lines, pixels] = rec.stop().events;
+    expect(lines).toMatchObject({ deltaY: 3, deltaMode: 1 });
+    expect('deltaMode' in pixels).toBe(false);
+  });
 });
