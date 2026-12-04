@@ -17,6 +17,7 @@ export {
   adoptSnapshotPages, docFromSnapshot, nodeSpecsFromSnapshot, snapshotRebuildsTree,
   type SnapshotLoadOptions,
 } from './snapshot';
+export { openSessionRecords, type OpenSessionOptions } from './openSessionRecords';
 export { isUnreadableKey, readStored, writeSession, type SessionEntry } from './sessionStore';
 export { sessionSaveReporter, type SessionSaveNotice } from './sessionSaveNotice';
 export { useAutosave, type AutosaveOptions, type SessionWrite } from './useAutosave';

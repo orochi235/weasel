@@ -116,10 +116,15 @@ replaced, is dropped.
 To keep the session in IndexedDB, which holds far more than `localStorage`'s
 few megabytes (a document with a few embedded photos passes that), open the
 records before the scene is made, and pass them to every call. Their reads are
-synchronous once open, and the keys are the records' names:
+synchronous once open, and the keys are the records' names. `openSessionRecords`
+opens them, moving across a session `localStorage` holds when its scene was
+saved later (by the `savedAt` stamp `useSessionPersistence` writes), and resolves
+`undefined` where IndexedDB will not open, so the app goes on in `localStorage`:
 
 ```tsx
-const records = await openRecords({ storage: indexedDbAdapter, prefix: 'myapp:' });
+const records = await openSessionRecords({
+  storage: indexedDbAdapter, prefix: 'myapp:', primaryKey: 'scene', dependentKeys: ['history'],
+});
 
 function loadSaved() {
   return readStored('scene', readScene, () => ({ initial: [], doc: undefined }), records);
