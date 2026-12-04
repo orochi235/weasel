@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import { rectPath } from '@weasel-js/geom';
-import { bakeSymmetry } from './bake';
+import { bakeSymmetry, carryPose } from './bake';
 import { createSymmetry } from './controller';
 import { symmetryRegistry } from './group';
 import { VERTICAL_AXIS } from './kinds';
@@ -37,5 +37,21 @@ describe('bakeSymmetry', () => {
     const baked = bakeSymmetry(scene as never, group)!.group;
     const groups = scene.childrenOf(baked).map((c) => scene.get(c)!).filter((n) => n.kind === 'group');
     expect(groups.map((n) => n.id === inner || (n as { copiesFromPose?: unknown }).copiesFromPose === copies)).toEqual([true, true]);
+  });
+});
+
+describe('carryPose', () => {
+  it('keeps an authored scale below 1e-12 rather than rounding the baked frame to a singular one', () => {
+    const pose = { x: 0, y: 0, width: 10, height: 10, transform: [1e-13, 0, 0, 1e-13] as const };
+    expect(carryPose(pose, [1, 0, 0, 1, 5, 0]).transform).toEqual([1e-13, 0, 0, 1e-13]);
+    const turned = carryPose(pose, [0, 1, -1, 0, 0, 0]);
+    expect(turned.rotation).toBeCloseTo(Math.PI / 2, 12);
+    expect(turned.transform).toEqual([1e-13, 0, 0, 1e-13]);
+  });
+
+  it('still rounds what a quarter turn leaves in a unit frame', () => {
+    const out = carryPose({ x: 0, y: 0, width: 10, height: 10 }, [Math.cos(Math.PI / 2), 1, -1, Math.cos(Math.PI / 2), 0, 0]);
+    expect(out.rotation).toBe(Math.PI / 2);
+    expect(out.transform).toBeUndefined();
   });
 });
