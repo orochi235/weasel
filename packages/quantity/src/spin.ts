@@ -1,5 +1,5 @@
 import { endlessAllows, endlessAt, endlessTrack, type Endless } from './endless';
-import { decimalPlaces, roundWhole } from './places';
+import { decimalPlaces, fixedTo, roundWhole } from './places';
 
 /** The bounds a spin key moves a value within. */
 export interface SpinBounds {
@@ -25,14 +25,13 @@ const EXACT_PLACES = 15;
  * `0.3`. A value halfway between two goes to the one farther from `origin`,
  * reckoned in the decimals they are written with: `0.35` at a step of `0.1` is
  * `0.4`, where binary division puts it just short of halfway. No step, no snap.
+ * An infinite origin, a range's open end, counts from 0.
  */
 export function snapToStep(n: number, step: number | undefined, origin = 0): number {
   if (step === undefined || !(step > 0)) return n;
+  if (!Number.isFinite(origin)) origin = 0;
   const places = Math.max(decimalPlaces(step), decimalPlaces(origin));
-  const snapped = stepsFrom(origin, n, step, places) * step + origin;
-  // Twenty places is as far as toFixed writes: a step or origin finer than that would be written as 0.
-  const writable = Number(step.toFixed(places)) === step && Number(origin.toFixed(places)) === origin;
-  return writable ? Number(snapped.toFixed(places)) : snapped;
+  return fixedTo(stepsFrom(origin, n, step, places) * step + origin, places, step, origin);
 }
 
 /** How many whole steps `n` is from `origin`, a half rounded away from it, counted in whole units of the
@@ -91,8 +90,9 @@ export function arrowMove(key: string, shift: boolean): { dx: number; dy: number
 
 function finiteSpin(key: string, from: number, bounds: SpinBounds): number | null {
   const by = (n: number) => {
-    const places = Math.max(decimalPlaces(from), decimalPlaces(bounds.step));
-    return clampToBounds(Number((from + n * bounds.step).toFixed(places)), bounds);
+    // Digits past a double's fifteen significant ones are binary noise (0.1 + 0.2), not places `from` is written with.
+    const places = Math.max(decimalPlaces(Number(from.toPrecision(15))), decimalPlaces(bounds.step));
+    return clampToBounds(fixedTo(from + n * bounds.step, places, bounds.step), bounds);
   };
   switch (key) {
     case 'ArrowUp':

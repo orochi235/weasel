@@ -16,6 +16,14 @@ export function decimalPlaces(n: number): number {
   return Math.min(MAX_DECIMAL_PLACES, Math.max(0, places));
 }
 
+/**
+ * `n` written with `places` decimals, so a sum of steps lands on `0.3` and not `0.30000000000000004` — unless one of
+ * `operands` is finer than `places` can write (toFixed stops at twenty), when rounding would lose it: then `n` as is.
+ */
+export function fixedTo(n: number, places: number, ...operands: number[]): number {
+  return operands.every((o) => Number(o.toFixed(places)) === o) ? Number(n.toFixed(places)) : n;
+}
+
 /** `n` to the nearest whole number, a half away from zero, as `Intl` rounds one: `Math.round(-2.5)` is −2. */
 export function roundWhole(n: number): number {
   const r = Math.sign(n) * Math.round(Math.abs(n));
