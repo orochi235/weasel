@@ -16,7 +16,7 @@ import { AlignOverTrigger, BELOW, NO_NUDGE, useTriggerPress } from './alignOverT
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import { useRacField } from '../Field/racField';
-import { shows } from '../Field/fieldSemantics';
+import { shows, useFieldSemantics } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
 import listbox from './listbox.module.css';
 import s from './Select.module.css';
@@ -113,7 +113,7 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
  * union for `value` (e.g. `'r' | 'g' | 'b'`) get a typed `onSelectionChange`.
  *
  * `shortcut` puts a kit tooltip on the trigger reading `Name (⌘K)`, named by
- * `aria-label` or a string `label`, as `Button` does; `tooltip` replaces that
+ * `aria-label` or a string `label`, or a string label of the enclosing `Field`, as `Button` does; `tooltip` replaces that
  * text. Held disabled for a reason, or read-only, its trigger stays focusable and shows the reason, and its list
  * does not open.
  *
@@ -169,6 +169,9 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   const { probe, pick } = useHeldPick(SelectStateContext, triggerRef);
   const [nudge, setNudge] = useState(NO_NUDGE);
   const sized = useFieldSizeClass(size, className);
+  // Named by nothing of its own, the select is named by its field, and so is its tooltip.
+  const ownName = shows(label) || !!rest['aria-label'] || !!rest['aria-labelledby'];
+  const fieldLabel = useFieldSemantics()?.label;
   const { id: triggerId, ...field } = useRacField({ id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': racHeld['aria-describedby'], invalid, required, labeled: shows(label) });
 
   return hold.wrap(
@@ -190,7 +193,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {anchor}{probe}
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <TriggerTooltip
-        content={tooltipContent({ tooltip, shortcut, ariaLabel: rest['aria-label'], label })}
+        content={tooltipContent({ tooltip, shortcut, ariaLabel: rest['aria-label'], label: ownName ? label : fieldLabel })}
         disabled={!hold.access.reachable || hold.access.reason !== undefined}
       >
         <RACButton
