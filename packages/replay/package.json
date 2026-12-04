@@ -1,0 +1,72 @@
+{
+  "name": "@weasel-js/replay",
+  "version": "2.0.0",
+  "description": "Records DOM pointer, wheel and key input to a file with a baseline of the scene, and replays it at recorded pace or as fast as frames allow.",
+  "weasel": {
+    "tier": "plugin"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./canvas": {
+      "types": "./dist/canvas.d.ts",
+      "import": "./dist/canvas.js"
+    },
+    "./icons": {
+      "types": "./dist/icons.table.d.ts",
+      "import": "./dist/icons.table.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "weaselIcons": {
+    "table": "./dist/icons.table.json"
+  },
+  "author": "orochi235",
+  "homepage": "https://orochi235.github.io/weasel/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orochi235/weasel.git",
+    "directory": "packages/replay"
+  },
+  "bugs": {
+    "url": "https://github.com/orochi235/weasel/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup && cp src/icons.table.json dist/",
+    "test": "node ../../scripts/package-test.mjs"
+  },
+  "dependencies": {
+    "@weasel-js/gestures": "2.0.0",
+    "@weasel-js/icons": "2.0.0",
+    "@weasel-js/registry": "2.0.0",
+    "@weasel-js/routing": "2.0.0"
+  },
+  "peerDependencies": {
+    "@weasel-js/core": "2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@weasel-js/core": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

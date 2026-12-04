@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createRecorder } from './recorder';
+import { createInputRecorder } from './recorder';
 
 // jsdom-friendly: PointerEvent, KeyboardEvent, WheelEvent all exist on the
 // jsdom window. We never need a real GPU canvas — a stand-in HTMLCanvasElement
@@ -11,7 +11,7 @@ function makeCanvas(): HTMLCanvasElement {
   return c;
 }
 
-describe('createRecorder', () => {
+describe('createInputRecorder', () => {
   let canvas: HTMLCanvasElement;
 
   beforeEach(() => {
@@ -23,7 +23,7 @@ describe('createRecorder', () => {
   });
 
   it('collects dispatched pointer + keyboard events while active', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start();
     expect(rec.isRecording()).toBe(true);
 
@@ -52,7 +52,7 @@ describe('createRecorder', () => {
   });
 
   it("records a key's physical code, and repeat only on an auto-repeat", () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start();
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'º', code: 'Digit0' }));
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'º', code: 'Digit0', repeat: true }));
@@ -69,7 +69,7 @@ describe('createRecorder', () => {
       scene: { version: 1, nodes: [] },
       view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
     };
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ snapshotScene: () => { calls++; return fakeSnap; } });
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     const out = rec.stop();
@@ -81,7 +81,7 @@ describe('createRecorder', () => {
     const other = document.createElement('div');
     document.body.appendChild(other);
 
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start();
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'x' }));
@@ -97,7 +97,7 @@ describe('createRecorder', () => {
   it('leaves out keys typed into an editable field, which replay would send to the canvas', () => {
     const field = document.createElement('input');
     document.body.appendChild(field);
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start();
     field.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'd' }));
     field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'd' }));
@@ -109,7 +109,7 @@ describe('createRecorder', () => {
 
   it('stamps each event with the clock time since start', () => {
     let t = 1000;
-    const rec = createRecorder({ canvas: () => canvas, clock: () => t });
+    const rec = createInputRecorder({ canvas: () => canvas, clock: () => t });
     rec.start();
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     t += 7;
@@ -120,7 +120,7 @@ describe('createRecorder', () => {
   });
 
   it('default gesture-only profile drops pointermove outside an active gesture', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start();
     // Idle pointermove before any down — must be dropped.
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 1, clientY: 1 }));
@@ -136,7 +136,7 @@ describe('createRecorder', () => {
   });
 
   it("profile='full' captures every pointermove regardless of gesture state", () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'full', throttleMs: 0 });
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 1, clientY: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
@@ -151,7 +151,7 @@ describe('createRecorder', () => {
   });
 
   it("profile='events-only' drops all pointermove including in-gesture", () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'events-only' });
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }));
@@ -164,7 +164,7 @@ describe('createRecorder', () => {
   });
 
   it('pointercancel ends a gesture for the purpose of pointermove gating', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start();
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 }));
     canvas.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 7 }));
@@ -174,7 +174,7 @@ describe('createRecorder', () => {
   });
 
   it('pointermove records omit button/buttons/pointerType/pointerId and the modifier bitmask when no modifiers held', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'full' });
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 5, clientY: 6 }));
     const out = rec.stop();
@@ -191,7 +191,7 @@ describe('createRecorder', () => {
   });
 
   it('names the pointer of a move that is not the latest one pressed', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ throttleMs: 0 });
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 2 }));
@@ -205,7 +205,7 @@ describe('createRecorder', () => {
 
   it('throttles each pointer of a gesture on its own', () => {
     let t = 1000;
-    const rec = createRecorder({ canvas: () => canvas, clock: () => t });
+    const rec = createInputRecorder({ canvas: () => canvas, clock: () => t });
     rec.start();
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 2 }));
@@ -218,7 +218,7 @@ describe('createRecorder', () => {
 
   it('throttles pointermove at the default ~60Hz rate', () => {
     let t = 1000;
-    const rec = createRecorder({ canvas: () => canvas, clock: () => t });
+    const rec = createInputRecorder({ canvas: () => canvas, clock: () => t });
     rec.start({ profile: 'full' });  // 'full' so idle moves aren't dropped for a different reason
     // First move always lands (post-pointerdown bypass and otherwise).
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
@@ -239,7 +239,7 @@ describe('createRecorder', () => {
   });
 
   it('throttleMs: 0 disables throttling', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'full', throttleMs: 0 });
     for (let i = 0; i < 10; i++) {
       canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: i, clientY: 0 }));
@@ -249,7 +249,7 @@ describe('createRecorder', () => {
   });
 
   it('throttle resets per gesture (first move of every new down lands)', async () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start();  // default gesture-only + throttle 16
     // Gesture 1
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
@@ -266,7 +266,7 @@ describe('createRecorder', () => {
   });
 
   it('encodes held modifiers into the m bitmask', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'full', throttleMs: 0 });
     canvas.dispatchEvent(new PointerEvent('pointermove', {
       bubbles: true, clientX: 0, clientY: 0, shiftKey: true,
@@ -297,7 +297,7 @@ describe('createRecorder', () => {
   });
 
   it('attaches no listeners outside of start()/stop()', () => {
-    const rec = createRecorder({ canvas: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas });
     // Dispatch before start — must not be captured.
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     rec.start();
@@ -314,7 +314,7 @@ describe('createRecorder', () => {
   it('hears pointer and wheel input on its surface only, and keys anywhere', () => {
     const sidebar = document.createElement('button');
     document.body.appendChild(sidebar);
-    const rec = createRecorder({ canvas: () => canvas, surface: () => canvas });
+    const rec = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
     rec.start();
     sidebar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     sidebar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
@@ -332,7 +332,7 @@ describe('createRecorder', () => {
   });
 
   it('leaves out a key the host says is its own', () => {
-    const rec = createRecorder({ canvas: () => canvas, skipKey: (e) => e.key === 'F9' });
+    const rec = createInputRecorder({ canvas: () => canvas, skipKey: (e) => e.key === 'F9' });
     rec.start();
     document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'F9' }));
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));

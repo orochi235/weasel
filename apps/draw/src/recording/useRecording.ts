@@ -4,8 +4,11 @@ import { useMemo, useReducer } from 'react';
 import { downloadBlob, pickFile } from '@weasel-js/editor';
 import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
 import { drawPrefs } from '../prefs';
-import { recordingContribution } from './contribution';
-import { createRecordingSession, type RecordingHost } from './session';
+import { createRecordingSession, type RecordingHost } from '@weasel-js/replay';
+import { createRecordingContribution } from '@weasel-js/replay/canvas';
+
+/** The key that starts and stops a recording. */
+export const RECORD_KEY = 'F9';
 
 /** The parts of the editor a recording's baseline covers. */
 export interface RecordingTarget {
@@ -15,7 +18,7 @@ export interface RecordingTarget {
 }
 
 /** The baseline half of a {@link RecordingHost}: the scene and the camera. */
-export function baselineOf(target: RecordingTarget): Pick<RecordingHost, 'snapshot' | 'restore'> {
+export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, 'snapshot' | 'restore'> {
   return {
     snapshot: () => ({
       version: 2,
@@ -38,7 +41,7 @@ export function baselineOf(target: RecordingTarget): Pick<RecordingHost, 'snapsh
 export function useRecording(target: RecordingTarget): SurfaceContribution {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const live = useLatest(target);
-  return useMemo(() => recordingContribution(createRecordingSession({
+  return useMemo(() => createRecordingContribution(createRecordingSession<View>({
     ...baselineOf({
       scene: { toJSON: () => live.current.scene.toJSON(), loadState: (json, opts) => live.current.scene.loadState(json, opts) },
       view: () => live.current.view(),
@@ -51,5 +54,5 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
     failed: (message, during) => {
       toast.danger(during === 'play' ? 'The recording could not be played' : 'The recording could not be saved', { description: message });
     },
-  })), [live]);
+  }, { recordKey: RECORD_KEY, filePrefix: 'weaseldraw-recording' })), [live]);
 }

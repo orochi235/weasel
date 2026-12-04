@@ -18,8 +18,9 @@ import type { DocPages } from '@weasel-js/editor';
 import { useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
 import { useMemo } from 'react';
 import { appCommandsContribution, type AppCommands } from './appCommands';
-import { recordingContribution } from './recording/contribution';
-import type { RecordingSession } from './recording/session';
+import type { RecordingSession } from '@weasel-js/replay';
+import { createRecordingContribution } from '@weasel-js/replay/canvas';
+import { RECORD_KEY } from './recording/useRecording';
 import { DRAW_TUNE } from './constraintKeys';
 import { DRAW_FEATURES } from './drawFeatures';
 import { FILE_ACTIONS } from './fileCommands';
@@ -80,7 +81,7 @@ function Draw({ planted = [] }: { planted?: readonly Contribution[] }) {
     createActivePaintsContribution(() => ({}) as ActivePaints, () => () => {}),
     appCommandsContribution(() => ({}) as AppCommands),
     ...PATHFINDER_KEYMAP,
-    recordingContribution({ attach: () => noop } as unknown as RecordingSession),
+    createRecordingContribution({ attach: () => noop, recordKey: RECORD_KEY } as unknown as RecordingSession),
     createMeasurementsContribution(scene as never, measurements),
     ...planted,
   ], [hud, machine, scene, measurements, planted]);

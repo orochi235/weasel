@@ -47,9 +47,9 @@ describe('recordingIO', () => {
   it('deserializeRecording refuses a baseline scene replay could not restore, and an event with no time', async () => {
     const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
     for (const scene of [{}, { version: 2, scene: {} }, { version: 1, scene: {}, view: {} }]) {
-      await expect(read({ ...sample, scene })).rejects.toThrow('not a WeaselDraw recording');
+      await expect(read({ ...sample, scene })).rejects.toThrow('not a input recording');
     }
-    await expect(read({ ...sample, events: [{ type: 'keydown', key: 'a' }] })).rejects.toThrow('not a WeaselDraw recording');
+    await expect(read({ ...sample, events: [{ type: 'keydown', key: 'a' }] })).rejects.toThrow('not a input recording');
     const kept = { ...sample, scene: { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } } };
     expect(await read(kept)).toEqual(kept);
   });
@@ -101,6 +101,6 @@ describe('recordingIO', () => {
     ['no type', { t: 0, target: 'canvas' }],
   ])('deserializeRecording refuses an event that is %s, naming which', async (_, event) => {
     const plain = new Blob([JSON.stringify({ ...sample, events: [sample.events[0], event] })]);
-    await expect(deserializeRecording(plain)).rejects.toThrow('This file is not a WeaselDraw recording: its event 2 is not');
+    await expect(deserializeRecording(plain)).rejects.toThrow('This file is not a input recording: its event 2 is not');
   });
 });

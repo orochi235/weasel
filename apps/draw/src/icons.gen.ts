@@ -5,9 +5,7 @@ import { scopedIcon } from '@weasel-js/icons';
 /** A glyph this package draws, by its bare name. */
 export type DrawIconName =
   | 'symmetry'
-  | 'settings'
-  | 'record'
-  | 'playRecording';
+  | 'settings';
 
 /** This package's `icon()`: a bare name means `draw:<name>`. */
 export const icon = scopedIcon<DrawIconName>('draw');
@@ -18,9 +16,7 @@ export const ICON_GROUPS: readonly { label: string; names: readonly DrawIconName
     "label": "Actions",
     "names": [
       "symmetry",
-      "settings",
-      "record",
-      "playRecording"
+      "settings"
     ]
   }
 ];
@@ -29,7 +25,5 @@ declare module '@weasel-js/icons' {
   interface IconName {
     'draw:symmetry': true;
     'draw:settings': true;
-    'draw:record': true;
-    'draw:playRecording': true;
   }
 }

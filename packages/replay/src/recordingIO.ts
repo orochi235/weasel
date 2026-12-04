@@ -30,8 +30,7 @@ const isSceneSnapshot = (s: unknown): boolean =>
 const GZIP_MAGIC_0 = 0x1f;
 const GZIP_MAGIC_1 = 0x8b;
 
-/** Filename suffix used by the WeaselDraw UI for downloaded gzipped
- *  recordings. Plain `.json` is still readable on load. */
+/** Filename suffix for a gzipped recording. Plain `.json` is still readable on load. */
 export const RECORDING_EXTENSION = 'json.gz';
 
 const hasCompressionStream = (): boolean =>
@@ -121,15 +120,15 @@ function asRecording(text: string): Recording {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Error('This file is not a WeaselDraw recording: it is not JSON.');
+    throw new Error('This file is not a input recording: it is not JSON.');
   }
-  const missing = (what: string) => new Error(`This file is not a WeaselDraw recording: it has no ${what}.`);
+  const missing = (what: string) => new Error(`This file is not a input recording: it has no ${what}.`);
   if (json === null || typeof json !== 'object' || Array.isArray(json)) throw missing('recording object');
   const rec = json as Partial<Record<keyof Recording, unknown>>;
   if (rec.version !== 1) throw missing('version 1 marker');
   if (!Array.isArray(rec.events)) throw missing('events list');
   const bad = rec.events.findIndex((e) => !isRecordedEvent(e));
-  if (bad >= 0) throw new Error(`This file is not a WeaselDraw recording: its event ${bad + 1} is not a pointer, wheel or key event.`);
+  if (bad >= 0) throw new Error(`This file is not a input recording: its event ${bad + 1} is not a pointer, wheel or key event.`);
   if (rec.scene === undefined || !isSceneSnapshot(rec.scene)) throw missing('scene a replay can restore');
   return { ...(json as Recording), viewport: viewportOf(rec.viewport) };
 }

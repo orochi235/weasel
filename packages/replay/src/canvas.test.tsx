@@ -1,0 +1,94 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { ActionsProvider, DepRegistryProvider, SceneCanvas, createScene } from '@weasel-js/core';
+import type { Action, ActionDeps } from '@weasel-js/routing';
+import { createRecordingContribution, REPLAY_PLAY_ID, REPLAY_RECORD_ID } from './canvas';
+import type { RecordingSession } from './session';
+
+beforeAll(() => {
+  const proto = HTMLCanvasElement.prototype as unknown as { getContext: (...args: unknown[]) => unknown };
+  proto.getContext = vi.fn(() => null);
+});
+afterEach(() => cleanup());
+
+function fakeSession(state: { recording?: boolean; playing?: boolean; recordKey?: string } = {}) {
+  const detach = vi.fn();
+  const session = {
+    ...(state.recordKey === undefined ? {} : { recordKey: state.recordKey }),
+    recording: state.recording ?? false,
+    playing: state.playing ?? false,
+    toggle: vi.fn(async () => {}),
+    play: vi.fn(async () => {}),
+    attach: vi.fn(() => detach),
+  } satisfies RecordingSession;
+  return { session, detach };
+}
+
+function mount(session: RecordingSession) {
+  const scene = createScene<{ kind: 'rect' }, 'main', { x: number; y: number; width: number; height: number }>(
+    { systemLayers: [{ id: 'main' }] },
+  );
+  return render(
+    <DepRegistryProvider>
+      <ActionsProvider>
+        <SceneCanvas scene={scene} layers={{}} width={64} height={64} ambient={[createRecordingContribution(session)]} />
+      </ActionsProvider>
+    </DepRegistryProvider>,
+  );
+}
+
+const actionOf = (session: RecordingSession, id: string): Action => {
+  const action = createRecordingContribution(session).actions?.find((a) => a.id === id);
+  if (!action) throw new Error(`no action ${id}`);
+  return action;
+};
+const depsOf = (session: RecordingSession): ActionDeps => ({ recording: session });
+
+describe('recording contribution', () => {
+  it('hands the session the mounted canvas, and takes it back on unmount', () => {
+    const { session, detach } = fakeSession();
+    const view = mount(session);
+    expect(session.attach).toHaveBeenCalledOnce();
+    const canvas = (session.attach.mock.calls[0] as unknown as [() => Element | null])[0];
+    expect(canvas()).toBe(view.container.querySelector('canvas'));
+    view.unmount();
+    expect(detach).toHaveBeenCalledOnce();
+  });
+
+  it("binds Record to the session's record key", () => {
+    const { session } = fakeSession({ recordKey: 'F9' });
+    const canvas = mount(session).container.querySelector('canvas')!;
+    act(() => {
+      // Keys reach the canvas last pressed; a middle press starts no gesture.
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { button: 1, bubbles: true }));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { button: 1, bubbles: true }));
+    });
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' })); });
+    expect(session.toggle).toHaveBeenCalledOnce();
+  });
+
+  it('gives Record no binding when the session has no record key', () => {
+    expect(actionOf(fakeSession().session, REPLAY_RECORD_ID).defaultBinding).toBeUndefined();
+  });
+
+  it('shows Record as pressed while recording, with Play disabled', () => {
+    const { session } = fakeSession({ recording: true });
+    expect(actionOf(session, REPLAY_RECORD_ID).active?.(depsOf(session))).toBe(true);
+    expect(actionOf(session, REPLAY_PLAY_ID).enabled?.(depsOf(session))).not.toBe(true);
+  });
+
+  it('toggles from Record and plays from Play', () => {
+    const { session } = fakeSession();
+    const run = (id: string) => (actionOf(session, id).invoker as { run: (deps: ActionDeps) => void }).run(depsOf(session));
+    run(REPLAY_RECORD_ID);
+    run(REPLAY_PLAY_ID);
+    expect(session.toggle).toHaveBeenCalledOnce();
+    expect(session.play).toHaveBeenCalledOnce();
+  });
+
+  it('disables Record while playing', () => {
+    const { session } = fakeSession({ playing: true });
+    expect(actionOf(session, REPLAY_RECORD_ID).enabled?.(depsOf(session))).not.toBe(true);
+    expect(actionOf(session, REPLAY_PLAY_ID).active?.(depsOf(session))).toBe(true);
+  });
+});
