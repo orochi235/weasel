@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseUnitExpr, resolveUnitExpr } from './unitExpr';
+import { parseUnitExpr, resolveUnitExpr, type UnitExpr } from './unitExpr';
 import { IMPERIAL_INCHES, type UnitSystem } from './units';
 
 const TEMPERATURE: UnitSystem = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
@@ -96,5 +96,36 @@ describe('a unit name the default lexing would split', () => {
 
   it('still reads a slash as division where no unit is named for it', () => {
     expect(parseUnitExpr('6ft/2')).toEqual({ op: 'div', left: { op: 'value', value: 6, unit: 'ft' }, right: { op: 'value', value: 2 } });
+  });
+});
+
+describe('a number written as parseNumber reads one', () => {
+  const inches = { unitSystem: IMPERIAL_INCHES };
+
+  it('reads a trailing decimal point', () => {
+    expect(resolveUnitExpr('5.')).toBe(5);
+    expect(resolveUnitExpr('5.ft + 1in', inches)).toBe(61);
+  });
+
+  it('reads exponent notation, a unit after it included', () => {
+    expect(resolveUnitExpr('1e3')).toBe(1000);
+    expect(resolveUnitExpr('2.5e-1ft', inches)).toBe(3);
+    expect(resolveUnitExpr('1E1in − 1e−1in', inches)).toBeCloseTo(9.9);
+    expect(parseUnitExpr('1em')).toEqual({ op: 'value', value: 1, unit: 'em' });
+  });
+});
+
+describe('a stored expression nested past the parser\'s limit', () => {
+  it('throws the depth error rather than overflowing the stack', () => {
+    let neg: UnitExpr = { op: 'value', value: 1 };
+    for (let i = 0; i < 20_000; i++) neg = { op: 'neg', of: neg };
+    expect(() => resolveUnitExpr(neg)).toThrow(/nests more than 1000 levels deep/);
+    let sum: UnitExpr = { op: 'value', value: 1 };
+    for (let i = 0; i < 20_000; i++) sum = { op: 'add', left: { op: 'value', value: 1 }, right: sum };
+    expect(() => resolveUnitExpr(sum)).toThrow(/nests more than 1000 levels deep/);
+  });
+
+  it('resolves one as deep as the parser takes', () => {
+    expect(resolveUnitExpr(`${'-('.repeat(500)}1${')'.repeat(500)}`)).toBe(1);
   });
 });

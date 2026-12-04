@@ -23,7 +23,8 @@ export interface UnitExprContext {
 
 type Token = { kind: 'value'; value: number; unit?: Unit } | { kind: 'op'; op: string };
 
-const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)\s*([^\s\d.+\-−*×/÷()]+)?|([+\-−*×/÷()]))/y;
+/** A number as `parseNumber` reads one: `5.`, `.5` and `1e3` included. */
+const TOKEN = /\s*(?:((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+−]?\d+)?)\s*([^\s\d.+\-−*×/÷()]+)?|([+\-−*×/÷()]))/y;
 const OPS: Record<string, string> = { [MINUS_SIGN]: '-', '×': '*', '÷': '/' };
 
 /** How deeply an expression may nest parentheses and signs: far past any typed one, and short of the call stack. */
@@ -50,7 +51,7 @@ function tokenize(text: string, names: readonly string[]): Token[] {
       tokens.push({ kind: 'op', op: Object.hasOwn(OPS, op) ? OPS[op]! : op });
       continue;
     }
-    const value = Number(m[1]);
+    const value = Number(m[1].replace(MINUS_SIGN, '-'));
     if (!Number.isFinite(value)) throw new Error(`unitExpr: '${m[1]}' is past the range of a number, in '${text}'`);
     let unit = m[2];
     // A name the system carries outranks the default lexing where it reads further: `km/h`, `m2`.
@@ -163,10 +164,12 @@ interface Resolved {
   offset: boolean;
 }
 
-function resolveNode(expr: UnitExpr, ctx: UnitExprContext): Resolved {
+function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved {
   if (expr.op === 'value') return resolveValue(expr.value, expr.unit, ctx);
+  // A stored expression never passed through the parser's limit, so the resolver holds it to the same one.
+  if (depth > MAX_DEPTH) throw new Error(`unitExpr: the expression nests more than ${MAX_DEPTH} levels deep`);
   if (expr.op === 'neg') {
-    const of = amountOf(resolveNode(expr.of, ctx));
+    const of = amountOf(resolveNode(expr.of, ctx, depth + 1));
     return { ...of, n: -of.n };
   }
   // A run of terms is a left spine as long as the run, so it is walked in a loop; only the right side recurses.
@@ -176,8 +179,8 @@ function resolveNode(expr: UnitExpr, ctx: UnitExprContext): Resolved {
     spine.push(at);
     at = at.left;
   }
-  let l = amountOf(resolveNode(at, ctx));
-  for (let k = spine.length - 1; k >= 0; k--) l = combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx)));
+  let l = amountOf(resolveNode(at, ctx, depth + 1));
+  for (let k = spine.length - 1; k >= 0; k--) l = combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx, depth + 1)));
   return l;
 }
 
