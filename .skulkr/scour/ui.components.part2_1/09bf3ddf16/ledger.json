@@ -1,0 +1,505 @@
+{
+ "area": "ui.components.part2_1",
+ "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "files": [
+  "packages/ui/src/components/ColorField/ColorField.tsx",
+  "packages/ui/src/components/ColorField/index.ts",
+  "packages/ui/src/components/ColorField/usePickerClose.ts",
+  "packages/ui/src/components/ColorModeControl/ColorModeControl.stories.module.css",
+  "packages/ui/src/components/ColorModeControl/ColorModeControl.stories.tsx",
+  "packages/ui/src/components/ColorModeControl/ColorModeControl.tsx",
+  "packages/ui/src/components/ColorModeControl/colorModes.ts",
+  "packages/ui/src/components/ColorModeControl/index.ts",
+  "packages/ui/src/components/ComboBox/ComboBox.module.css",
+  "packages/ui/src/components/ComboBox/ComboBox.stories.module.css",
+  "packages/ui/src/components/ComboBox/ComboBox.stories.tsx",
+  "packages/ui/src/components/ComboBox/ComboBox.tsx",
+  "packages/ui/src/components/ComboBox/index.ts",
+  "packages/ui/src/components/CommandPalette/CommandPalette.module.css",
+  "packages/ui/src/components/CommandPalette/CommandPalette.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.8071678,
+   "minutes": 2.024,
+   "at": "2026-12-04T04:20:12.235Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.713348,
+   "minutes": 2.57315,
+   "at": "2026-12-04T04:22:48.802Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7804861999999999,
+   "minutes": 2.6576000000000004,
+   "at": "2026-12-04T04:25:31.393Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.4853978,
+   "minutes": 1.86445,
+   "at": "2026-12-04T04:27:25.578Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.136687,
+   "minutes": 2.9422166666666665,
+   "at": "2026-12-04T04:30:24.504Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.5563228,
+   "minutes": 2.2624999999999997,
+   "at": "2026-12-04T04:32:48.221Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6154944,
+   "minutes": 2.0155,
+   "at": "2026-12-04T04:34:50.894Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.7044809999999999,
+   "minutes": 2.162116666666667,
+   "at": "2026-12-04T04:37:01.825Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.5901352,
+   "minutes": 1.9314,
+   "at": "2026-12-04T04:38:58.726Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.8781140000000001,
+   "minutes": 3.913533333333333,
+   "at": "2026-12-04T04:43:01.291Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.7759598,
+   "minutes": 2.5400333333333336,
+   "at": "2026-12-04T04:45:34.741Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.8692994,
+   "minutes": 3.252466666666667,
+   "at": "2026-12-04T04:48:51.794Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.6870622,
+   "minutes": 2.6761166666666667,
+   "at": "2026-12-04T04:51:43.637Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.795392,
+   "minutes": 8.197666666666667,
+   "at": "2026-12-04T04:59:58.049Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.6448910000000001,
+   "minutes": 3.91355,
+   "at": "2026-12-04T05:04:53.256Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Tab on a highlighted held (disabled) ComboBox option selects it; only Enter is guarded",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:228 (ComboBoxFrame onKeyDownCapture)",
+   "severity": "medium",
+   "scenario": "open the list, arrow onto an option rendered with `disabled` (held: `isDisabled` + `disabledBehavior: 'selection'`, so focus can land on it), press Tab. React Aria's `useComboBox` handles `'Enter'` and `'Tab'` in one case and calls `state.commit()`, which with the list open and a focused key calls `setSelectedKey(focusedKey)` directly, bypassing the SelectionManager's disabled check. The held key becomes the selection (or the selection is cleared, per the Enter guard's own comment), `onSelectionChange` fires, and since `revertingRef` is false `onCommit({ source: 'option', key: <held key> })` fires for a row the user cannot choose. The capture handler returns at `if (e.key !== 'Enter') return;` before the `isHeldKey` guard, so Enter is blocked and Tab is not: one decision answered two ways.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx",
+    "packages/ui/src/components/ComboBox/ComboBox.held.test.tsx"
+   ],
+   "size": "function",
+   "cause": "held-row guard keyed on Enter only",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     5,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A load that rejects with undefined shows no error, because ComboBox treats an undefined loadError as no error",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:117 (ComboBox, loadError = null default)",
+   "severity": "low",
+   "scenario": "`useAsyncOptions` stores whatever the load rejected with (`setLoadError(error)`, packages/ui/src/useAsyncOptions.ts:89), so a `load` that calls `reject()` or throws `undefined` sets `loadError` to `undefined`. The consumer passes `loadError={async.loadError}` (as the AsyncOptions story does). ComboBox's destructuring default turns `undefined` into `null`, so every `loadError !== null` check reads it as no error: no `errorLabel` alert, `emptyLabel` (\"No matches\") is shown instead, and with `filter='contains'` `allowsEmptyCollection` stays false, so the popover closes on the empty list. It should show `errorLabel`. The hook and the component disagree on what \"no error\" is: the hook uses `null` alone, the component treats `undefined` the same as `null`.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx",
+    "packages/ui/src/useAsyncOptions.ts"
+   ],
+   "size": "function",
+   "cause": "undefined rejection reason collapsed into the \"no error\" sentinel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    9,
+    10,
+    12,
+    15
+   ],
+   "sources": {
+    "claude": [
+     2,
+     9,
+     10,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A read-only or reason-held ComboBox with allowsCustomValue still commits its typed text on Enter",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:245 (ComboBoxFrame onKeyDownCapture)",
+   "severity": "medium",
+   "scenario": "`<ComboBox readOnly allowsCustomValue onCommit={…} inputValue=\"foo\" />` (or `disabled disabledReason=\"…\"`, which `racHold` turns into React Aria's `isReadOnly`, keeping the input focusable). Focus the input, press Enter: the list cannot open, so `focused` is null, and the capture handler calls `onCommitText('foo')` → `onCommit({ source: 'text', text: 'foo' })`. A held control should commit nothing; React Aria refuses the change but the kit's own commit path never checks the hold.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ],
+   "size": "line",
+   "cause": "kit-side commit bypasses read-only state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    12
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Clicking the already-selected option commits nothing, while pressing Enter on the same option does commit",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:146 (ComboBox onSelectionChange) / :248 (repickRef path)",
+   "severity": "medium",
+   "scenario": "uncontrolled (or `selectedKey`-only controlled) ComboBox with `onCommit`, option \"Red\" selected. Open the list and press Enter on \"Red\": `repickRef` is set in the capture handler and `reverted` calls `onCommitOption`, so `onCommit({ source: 'option', key: 'r' })` fires. Open the list and click \"Red\" instead: React Aria reports no selection change for the same key (the comment on `repickRef` says it only does so when both `selectedKey` and `inputValue` are controlled), and there is no click counterpart to `repickRef`, so `onCommit` never fires. `onCommit`'s doc promises a commit on \"a click on one\"; the same user act is answered two ways depending on keyboard vs pointer.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ],
+   "size": "function",
+   "cause": "repick detection is keyboard-only",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8,
+    15
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     8,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Tab with no option highlighted reports a spurious option commit when selectedKey and inputValue are both controlled",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:224 (ComboBoxFrame onKeyDownCapture) and :151 (onSelectionChange)",
+   "severity": "medium",
+   "scenario": "a ComboBox with `selectedKey` and `inputValue` both controlled, with an option selected. The user edits the text (no row highlighted, or the list closed) and presses Tab. React Aria's Tab runs `state.commit()` → `commitSelection()`, which in fully controlled mode calls `onSelectionChange(selectedKey)` (the case `revertingRef`'s doc comment describes for blur, Escape and Enter). `revertingRef` is set only for Escape, Enter and blur capture. Tab's keydown runs before the blur, so the flag is still false and `onCommit({ source: 'option', key })` fires for an option nobody picked. Expected: nothing commits, as with Enter, Escape and blur.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx",
+    "ComboBox.test.tsx"
+   ],
+   "size": "function",
+   "cause": "revert flag not set on Tab",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    11,
+    13
+   ],
+   "sources": {
+    "claude": [
+     5,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Tab commits a highlighted option to onCommit but never commits typed text, and onCommit docs cover neither case",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:219 (ComboBoxFrame onKeyDownCapture); docs at :80",
+   "severity": "low",
+   "scenario": "`allowsCustomValue` with `onCommit`. Type \"3009\" (no row highlighted) and press Tab: React Aria runs `commitCustomValue()` and focus leaves, but `onCommitText` runs only on Enter, so `onCommit` never hears the typed value. Arrow onto a row and press Tab instead: `setSelectedKey` → `onSelectionChange` → `onCommit({ source: 'option' })`. The one key commits one kind of value and silently drops the other. The prop's doc lists only Enter and click.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ],
+   "size": "function",
+   "cause": "commit paths keyed on Enter only",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A width='fit' ComboBox widens while loading, displacing its neighbors",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.module.css:107 (.fit .frame:has(input[aria-busy='true'])::after)",
+   "severity": "low",
+   "scenario": "a `width=\"fit\"` ComboBox in a toolbar row with `loading` toggling on each keystroke (useAsyncOptions). The spinner is placed in grid column 3, an implicit `auto` track beyond `grid-template-columns: auto auto`, on a `width: fit-content` frame. Every request adds 10px plus `--wzl-space-2` to the field's width, and the neighbors reflow on each request start and end. The `fill` layout absorbs the spinner inside a fixed width. Expected: the spinner takes reserved space or overlays the input, so the width stays put.",
+   "size": "line",
+   "cause": "spinner adds an implicit grid track",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "ComboBoxItem derives no textValue from a numeric label, unlike SelectItem, so numeric options neither filter nor fill the input",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:298 (ComboBoxItem)",
+   "severity": "medium",
+   "scenario": "`<ComboBox options={[{ value: 12, label: 12 }, { value: 14, label: 14 }]} />` (font sizes, counts) with no `textValue`. `typeof children === 'string'` is false for a number, so `textValue` is undefined; the row's rendered children are the wrapper `<span>`, so React Aria reads the item's text as `''`. Typing \"1\" with the default `'contains'` filter matches no option, and choosing one leaves the input empty (React Aria writes the selected item's textValue into it). `SelectItem`'s `textValueOf` (packages/ui/src/components/Select/selectItem.tsx:80) answers the same question and does stringify numbers, so the two lists disagree on one decision.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx",
+    "packages/ui/src/components/Select/selectItem.tsx"
+   ],
+   "size": "line",
+   "cause": "duplicated textValue derivation; ComboBox copy omits numbers",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "claude": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "While the first load is in flight, the open list shows emptyLabel (\"No matches\") instead of a loading state",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:175 (ComboBox, renderEmptyState)",
+   "severity": "low",
+   "scenario": "`filter=\"none\"` with `useAsyncOptions` (as in the AsyncOptions story). The user types the first character, the popover opens on an empty collection (`allowsEmptyCollection` is true for `'none'`), `loading` is true, and `renderEmptyState` shows \"No parts\" before any result has arrived. Results then replace it 600 ms later. The empty state ignores `loading`, so it tells the user there are no matches when the answer is not yet known. It should show nothing, or a pending state, while `loading` is set.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ],
+   "size": "line",
+   "cause": "empty state ignores `loading`",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "width='fit' sizes the ComboBox to each option's rendered label, but the input shows the option's textValue, so the fitted width doesn't match the displayed text",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:163 (ComboBox, FitSizer call)",
+   "severity": "low",
+   "scenario": "`options=[{ value: '3001', label: <b>3001</b>, textValue: '3001 — Brick 2 x 4' }]` with `width=\"fit\"`. React Aria writes the selected item's `textValue` into the `<input>`. `FitSizer`/`optionLabels` measure `o.label` (plus its icon, which the input never shows). So the column is as wide as \"3001\", and the selection is cut off in the input. The `width` doc promises that `fit` does not \"cut a selection off once one is made\". The sizer should measure `textValue ?? label` for a ComboBox, without the icon.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx",
+    "packages/ui/src/components/Select/optionLabels.tsx"
+   ],
+   "size": "function",
+   "cause": "sizer measures label, input shows textValue",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Canceling an opacity drag passes onInput a percent-rounded alpha instead of the color the drag started from",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:126 (ColorField, OpacityRange onInput/onCancel)",
+   "severity": "low",
+   "scenario": "`value=\"#ff000001\"` with `alpha`, live-preview consumer. User drags the opacity slider, presses Escape. InlineRange's cancel sends the start value back through `onValueInput` (InlineRange.edit.test \"Escape cancels a drag: the start value goes back to onValueInput\"), but OpacityRange works in whole percents (`Math.round(value * 100)` → 0), so ColorField calls `onInput('#ff000000')` and then `onCancel`. `onCancel`'s doc promises \"after `onInput` got its starting color back\"; the consumer's preview is left at alpha 00 instead of 01 (any byte that doesn't survive byte→percent→byte, e.g. 0x01, 0x03, 0xFE, is altered). The restore should send the exact starting color (`compose(visibleRgb, alpha01)`), e.g. by ColorField sending the start itself on cancel rather than echoing the rounded value.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorField.tsx",
+    "packages/ui/src/components/OpacityRange/OpacityRange.tsx"
+   ],
+   "size": "function",
+   "cause": "cancel restore passes through 1% quantization",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "AsyncOptions story's load uses the picked option's label as the next query, so the list empties after a pick",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.stories.tsx:107 (AsyncOptions load)",
+   "severity": "low",
+   "scenario": "open \"AsyncOptions\" and pick \"3001 — Brick 2 x 4\". React Aria writes the option's label into the controlled `inputValue`, so `useAsyncOptions` loads with the query \"3001 — Brick 2 x 4\". The story's `load` filters on `p.value.startsWith(query)`, which no part matches, so `options` comes back empty. Clicking \"Show options\" then shows \"No parts\" rather than the corpus. A reference story should keep the list usable after a selection, for example by matching on the label as well as the value, or by not refetching when the text equals the selected option's label.",
+   "size": "line",
+   "cause": "query matched against the value, though the text fed back is the label",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "claude": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "With alpha={false}, the first pick drops the alpha of a held color",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:79 (compose / pickRgb)",
+   "severity": "low",
+   "scenario": "`<ColorField value=\"#ff000080\" onChange={…} />` with no `alpha`. The chip shows `#ff0000`. Picking green emits `#00ff00`, so the color silently goes from 50% to fully opaque. `value` documents `#rrggbbaa` as accepted input, and `alphaDisabled` exists for consumers that drop alpha, so a consumer without the slider still expects the alpha it already holds to survive a hue change. Composing with `alpha01` whenever `alpha01 < 1` would keep it.",
+   "size": "line",
+   "cause": "compose ignores held alpha when the slider is hidden",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part2",
+ "lines": 1063
+}

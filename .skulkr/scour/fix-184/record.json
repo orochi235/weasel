@@ -1,0 +1,204 @@
+{
+ "run": 184,
+ "area": "ui.components.part2_1",
+ "commit": "50b10981ef339ddc786f84bba9245372b09b216e",
+ "on": "main",
+ "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T07:19:11.362Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "50b10981ef339ddc786f84bba9245372b09b216e",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx",
+      "packages/ui/src/useAsyncOptions.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx",
+      "packages/ui/src/components/Select/optionLabels.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx",
+      "packages/ui/src/components/ComboBox/ComboBox.held.test.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.tsx",
+      "packages/ui/src/components/Select/selectItem.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ColorField/ColorField.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ColorField/ColorField.tsx",
+      "packages/ui/src/components/OpacityRange/OpacityRange.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ComboBox/ComboBox.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9b7660113b (guided)",
+     "sha": "9b7660113b"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 5618726574 (guided)",
+     "sha": "5618726574"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e5509d37bd (guided)",
+     "sha": "e5509d37bd"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 320cb89fd7 (guided)",
+     "sha": "320cb89fd7"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ca27cbc133 (guided)",
+     "sha": "ca27cbc133"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 218615c00b (guided)",
+     "sha": "218615c00b"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed cac282baf5 (guided)",
+     "sha": "cac282baf5"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed dba6d29610 (guided)",
+     "sha": "dba6d29610"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 9a04b83190 (guided)",
+     "sha": "9a04b83190"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d5f52c71f7 (guided)",
+     "sha": "d5f52c71f7"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 1dd2bb9361 (guided)",
+     "sha": "1dd2bb9361"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour184-ui.components.part2_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 22.75796666666667,
+   "guided": true
+  }
+ ]
+}
