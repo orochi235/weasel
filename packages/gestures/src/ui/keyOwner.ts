@@ -1,5 +1,6 @@
 import { isOneChar } from '@weasel-js/registry';
-import { isElement, isInputElement } from './domNode';
+import { isInputElement } from './domNode';
+import { focusedElementOf } from './eventElement';
 import { isApplePlatform } from './platform';
 
 /** The `<input>` types a person types text into. An unknown or missing `type` is `text`. */
@@ -17,17 +18,15 @@ export function textOwnsChord(e: { ctrlKey: boolean; metaKey: boolean }, apple =
   return apple && e.ctrlKey && !e.metaKey;
 }
 
-/** Returns true when the target takes typed text: a text-entry input, a textarea, or a contenteditable element. */
+/** Returns true when the target, or the field focused in its shadow root, takes typed text: a text-entry input, a textarea, or a contenteditable element. */
 export function isEditableTarget(target: EventTarget | null): boolean {
-  if (!isElement(target)) return false;
-  // Outside an open shadow root an event names the host; the field is the root's focused element.
-  const inner = target.shadowRoot?.activeElement;
-  if (inner) return isEditableTarget(inner);
-  const tag = target.tagName;
+  const el = focusedElementOf(target);
+  if (!el) return false;
+  const tag = el.tagName;
   if (tag === 'TEXTAREA') return true;
-  if (tag === 'INPUT') return TEXT_INPUT_TYPES.has((target as HTMLInputElement).type);
-  if ((target as HTMLElement).isContentEditable) return true;
-  const ce = target.getAttribute('contenteditable');
+  if (tag === 'INPUT') return TEXT_INPUT_TYPES.has((el as HTMLInputElement).type);
+  if ((el as HTMLElement).isContentEditable) return true;
+  const ce = el.getAttribute('contenteditable');
   return ce === 'true' || ce === '' || ce === 'plaintext-only';
 }
 
@@ -50,8 +49,8 @@ const ACTIVATED_BY_ENTER = ['a[href]', '[role="link"]'].join(', ');
  * Enter on a checkbox or radio in a form submits the form, so it is theirs too.
  */
 export function activatesFocusedControl(e: KeyboardEvent): boolean {
-  const t = e.target;
-  if (!isElement(t) || (e.key !== ' ' && e.key !== 'Enter')) return false;
+  const t = focusedElementOf(e.target);
+  if (!t || (e.key !== ' ' && e.key !== 'Enter')) return false;
   if (t.matches(ACTIVATED_BY_EITHER)) return true;
   if (e.key === ' ') return t.matches(ACTIVATED_BY_SPACE);
   return t.matches(ACTIVATED_BY_ENTER) || (isInputElement(t) && t.form !== null && t.matches(ACTIVATED_BY_SPACE));
@@ -62,13 +61,14 @@ const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /** A range input's unmodified navigation keys, and a radio's arrows, which move to the next in its group. */
 function stepperOwnsKey(e: KeyboardEvent): boolean {
-  if (!isInputElement(e.target) || e.metaKey || e.ctrlKey || e.altKey) return false;
-  if (e.target.type === 'range') return SELECT_NAVIGATION.has(e.key);
-  return e.target.type === 'radio' && ARROWS.has(e.key);
+  const t = focusedElementOf(e.target);
+  if (!isInputElement(t) || e.metaKey || e.ctrlKey || e.altKey) return false;
+  if (t.type === 'range') return SELECT_NAVIGATION.has(e.key);
+  return t.type === 'radio' && ARROWS.has(e.key);
 }
 
 function selectOwnsKey(e: KeyboardEvent): boolean {
-  if (!isElement(e.target) || e.target.tagName !== 'SELECT') return false;
+  if (focusedElementOf(e.target)?.tagName !== 'SELECT') return false;
   if (e.metaKey || e.ctrlKey || e.altKey) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
   return SELECT_NAVIGATION.has(e.key) || isOneChar(e.key);

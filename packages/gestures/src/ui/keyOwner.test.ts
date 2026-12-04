@@ -168,3 +168,50 @@ describe('an element in another document', () => {
     check.done();
   });
 });
+
+describe('a control focused inside an open shadow root', () => {
+  if (!customElements.get('x-shadow-control')) {
+    customElements.define('x-shadow-control', class extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); }
+    });
+  }
+
+  /** The verdict a document-level listener reaches, where the event names the outermost host. */
+  function ownsFromDocument(html: string, key: string, nested = false): boolean {
+    const outer = document.createElement('x-shadow-control');
+    document.body.appendChild(outer);
+    let root = outer.shadowRoot!;
+    if (nested) {
+      const inner = document.createElement('x-shadow-control');
+      root.appendChild(inner);
+      root = inner.shadowRoot!;
+    }
+    root.innerHTML = html;
+    const control = root.firstElementChild as HTMLElement;
+    control.focus();
+    let owns: boolean | null = null;
+    let target: EventTarget | null = null;
+    const listen = (e: KeyboardEvent) => { target = e.target; owns = focusedControlOwnsKey(e); };
+    document.addEventListener('keydown', listen);
+    control.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
+    document.removeEventListener('keydown', listen);
+    outer.remove();
+    expect(target).toBe(outer);
+    return owns!;
+  }
+
+  it('gives Space to a button, a letter to a select, and an arrow to a range', () => {
+    expect(ownsFromDocument('<button></button>', ' ')).toBe(true);
+    expect(ownsFromDocument('<select><option>a</option></select>', 'a')).toBe(true);
+    expect(ownsFromDocument('<input type="range">', 'ArrowLeft')).toBe(true);
+  });
+
+  it('follows focus through nested shadow roots', () => {
+    expect(ownsFromDocument('<button></button>', ' ', true)).toBe(true);
+    expect(ownsFromDocument('<input type="range">', 'ArrowLeft', true)).toBe(true);
+  });
+
+  it('leaves the page a key the control does not own', () => {
+    expect(ownsFromDocument('<button></button>', 'x')).toBe(false);
+  });
+});
