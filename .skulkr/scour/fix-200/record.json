@@ -1,0 +1,167 @@
+{
+ "run": 200,
+ "area": "guides.guides",
+ "commit": "cb018d5b353515ee1228dcad34111efa511157e1",
+ "on": "main",
+ "ledgerCommit": "407828d186fd5a27bcfa1e5b041eb375ef5eb864",
+ "size": 16,
+ "started": "2026-12-04T21:19:16.557Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cb018d5b353515ee1228dcad34111efa511157e1",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/alignment/sceneBounds.ts",
+      "packages/guides/src/sources/targets.ts",
+      "packages/guides/src/guides/alignment/derive.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/alignment/sceneBounds.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/alignment/sceneBounds.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/alignment/sceneBounds.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/alignment/spacing.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/alignment/spacing.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/sameGuide.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/guides/src/guides/sameGuide.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/layer.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/guides/src/guides/ops.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] sibling boxes measured without stroke (scour): fixed ec6493099d",
+     "sha": "ec6493099d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] worldBoundsOf ignores the descriptor's forNode (scour): fixed ec6493099d",
+     "sha": "ec6493099d"
+    },
+    {
+     "id": "D9",
+     "verdict": "not a defect",
+     "line": "[D9] worldUnionOf returns NaN for a box that isn't finite (scour): not a defect (no longer applies). Core's `unionAabb` already skips boxes whose corners aren't finite, so the union is never NaN. A test written for it passed before any change.",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] siblingIds returns nodes that move with a selected group (scour): fixed 2f1c1764db",
+     "sha": "2f1c1764db"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] exact `===` ties drop gaps that differ only by float noise (scour): fixed ef0b4ae5fa",
+     "sha": "ef0b4ae5fa"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] identical stacked targets give duplicate gaps and get past the only-gap guard (scour): fixed 5c21ef1667. The property-test oracle in `spacing.pbt.test.ts` encoded the old duplicate output, so I updated it to the new rule: each gap counted once, ties within EPS.",
+     "sha": "5c21ef1667"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] sameGuide compares only `a`'s keys, so it is asymmetric (scour): fixed 01dff3e8c2",
+     "sha": "01dff3e8c2"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] sameGuide treats `span: undefined` as a different guide (scour): fixed 01dff3e8c2",
+     "sha": "01dff3e8c2"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] createGuidesLayer can't hear getGaps change (scour): fixed 17cb136e6d. Added a new `subscribeGaps` option, joined with `subscribe`.",
+     "sha": "17cb136e6d"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] createAddGuideOp inverted before apply removes the held guide (scour): fixed 5b2d3c72d4. Before apply, the inverse now reads the store, mirroring the pre-apply inverses of the replace and remove ops.",
+     "sha": "5b2d3c72d4"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour200-guides.guides-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 645,
+     "total": 645
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 2.649641000000001,
+   "minutes": 30.65185
+  }
+ ]
+}

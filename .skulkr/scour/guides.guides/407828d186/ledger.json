@@ -26,6 +26,83 @@
    "minutes": 0.10985,
    "at": "2026-11-25T23:41:20.765Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2874740000000002,
+   "minutes": 3.34525,
+   "at": "2026-12-04T18:34:07.484Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.40306400000000003,
+   "minutes": 1.1316166666666667,
+   "at": "2026-12-04T18:35:18.187Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6237736,
+   "minutes": 2.075833333333333,
+   "at": "2026-12-04T18:37:24.408Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6048364,
+   "minutes": 1.6330833333333334,
+   "at": "2026-12-04T18:39:02.789Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.40129360000000003,
+   "minutes": 0.9501166666666666,
+   "at": "2026-12-04T18:40:00.331Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.7426848,
+   "minutes": 2.1776,
+   "at": "2026-12-04T18:42:11.817Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8908906,
+   "minutes": 1.7658,
+   "at": "2026-12-04T18:44:01.106Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -50,6 +127,222 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "siblingBounds/worldBoundsOf measure pose boxes without stroke, while the kit's snap sources and deriveAlignmentGuides' doc measure drawn (stroked) boxes",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:30 (worldBoundsOf), :82 (siblingBounds)",
+   "severity": "medium",
+   "scenario": "`siblingBounds` is documented (here and in `src/guides/README.md`) as \"what an equal-spacing snap measures gaps between\", and `worldBoundsOf` as \"the world box each id is drawn in\". Both return `visualBoundsViaDescriptor(frame.world(id))`, the pose box with no stroke. The package's own sources (`sources/targets.ts` `targetBoxes`) measure the same siblings through the session's `drawnBox` (stroke included), and `derive.ts`'s doc tells callers to pass `drawnAabbOf` boxes because the moving selection is measured with its stroke. Siblings with a 10px stroke measured via `siblingBounds` give gaps 10px wider than the ones `spacingSnapSource` finds and draws, and a consumer pairing `matchSpacing(drawnBoundsOfSelection, siblingBounds(...))` snaps to gaps off by half a stroke on each side. One question (what box a sibling offers for alignment/spacing) is answered two ways.",
+   "fix": [
+    "packages/guides/src/guides/alignment/sceneBounds.ts",
+    "packages/guides/src/sources/targets.ts",
+    "packages/guides/src/guides/alignment/derive.ts"
+   ],
+   "size": "function",
+   "cause": "scene readers use pose boxes, sources use drawn boxes",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "createGuidesLayer cannot hear getGaps change, so cleared gap marks can stay on screen",
+   "where": "packages/guides/src/guides/layer.ts:69 (createGuidesLayer)",
+   "severity": "low",
+   "scenario": "the layer's only `subscribe` is documented as hearing `getGuides` changes (`useGuides().subscribe`). `getGaps` (e.g. a held `matchSpacing` result) has no notice path. A consumer that clears its gaps when a drag is canceled with no scene change (Escape before any move commits, or a drag that ends where it started) gets no repaint, and the old equal-spacing markers stay drawn until something else repaints the canvas.",
+   "fix": [
+    "packages/guides/src/guides/layer.ts"
+   ],
+   "size": "function",
+   "cause": "subscription covers guides only",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "sameGuide treats explicit span: undefined as different from a missing span, so an equal guide records an undo step and re-renders",
+   "where": "packages/guides/src/guides/sameGuide.ts:6 (sameGuide)",
+   "severity": "low",
+   "scenario": "store holds `{ id: 'g', axis: 'x', offset: 10 }`; caller writes `{ id: 'g', axis: 'x', offset: 10, span: undefined }` (common when building a guide from an optional field, e.g. `{ ...g, span: maybeSpan }`). Key counts 3 vs 4 → not same. `createAddGuideOp`/`createReplaceGuideOp` don't return `'noop'`, so history gets an invisible undo step, and `useGuides.addGuide` writes a new list, re-renders and notifies subscribers — the exact cases the \"equal guide changes nothing\" fix (ae708f3, d4793c8) promised to skip.",
+   "size": "line",
+   "cause": "key-count check treats undefined-valued keys as present",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/sameGuide.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "nearest-neighbor ties in gap measurement compare with exact ===, so boxes whose edges differ by float noise lose their gap",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:72 (measureGapSpans), :180-184 (ownGaps)",
+   "severity": "low",
+   "scenario": "box A at x 0..100; boxes B and C on its right, stacked vertically, both meant to start at 130, but C's x is `130.00000000000003` (from `0.1 + 0.2`-style arithmetic or a rotated/plane-mapped box). Only B counts as nearest; C is not blocked by B (B's lo is not `< g.max - EPS`), yet the A→C gap is never measured, and `ownGaps` likewise drops one of two neighbors tied within EPS. The equal-spacing markers then show one of two equal gaps, and a reference gap that should exist is missing. Every other comparison in the file uses `EPS`.",
+   "size": "function",
+   "cause": "exact equality where the file otherwise uses EPS",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "sameGuide compares only a's keys, so a guide whose extra field is missing from a counts as equal to it (for example, one with an explicit span: undefined)",
+   "where": "packages/guides/src/guides/sameGuide.ts:5 (sameGuide)",
+   "severity": "low",
+   "scenario": "a = {id, axis, offset, span: undefined} and b = {id, axis, offset, label: 'x'} (a consumer guide carrying extra data) have the same key count. Every key of `a` compares equal (span is undefined on both), so it returns true. `useGuides.addGuide(b)` then leaves `a` in place, and `createAddGuideOp` returns 'noop'. The reverse order returns false, so the check is asymmetric.",
+   "size": "line",
+   "cause": "key set not compared, only its length",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Identical stacked targets produce duplicate gaps, and a duplicated own gap slips past the 'only gap of that size' guard",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:166 (equalGaps), :190 (ownGaps), :70 (measureGapSpans)",
+   "severity": "low",
+   "scenario": "two siblings with identical bounds (a shape and a copy pasted in place). Both tie as the nearest neighbor and neither blocks the other's strip. measureGapSpans emits each gap twice, and ownGaps returns the box's single real gap twice. `all.length < 2` is meant to reject a gap that is the only one of its size. With one real gap counted as two, `hasGap` holds, so in matchSpacing's re-check loop a snap whose spacing the other axis's move has broken is kept, and the markers draw twice.",
+   "size": "function",
+   "cause": "gaps not deduplicated by geometry",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "siblingIds returns nodes that move with the selection when the selection holds both a group and its child",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:59 (siblingIds)",
+   "severity": "low",
+   "scenario": "ids = [group G, child C of G]. Parents = {parent(G), G}, so C's siblings (G's other children) come back as targets. They translate with G, so alignment and spacing snap to boxes that are moving with the subject and still sit at their pre-drag positions. Descendants of a moving id should be excluded.",
+   "size": "function",
+   "cause": "moving set not closed over descendants",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "claude": [
+     4,
+     8
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/alignment/sceneBounds.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "worldUnionOf returns NaN when any box has a non-finite coordinate",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:53 (worldUnionOf)",
+   "severity": "low",
+   "scenario": "Suppose one of `ids` has a pose with a NaN or Infinity coordinate. `worldBoundsOf` passes that box through, and `unionAabb` returns a NaN or infinite union for the whole set. `deriveAlignmentGuides` and `matchSpacing` skip such boxes (`isFiniteBox`), so the readers in this one area disagree about whether the box counts.",
+   "size": "line",
+   "cause": "missing isFiniteBox filter",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "createAddGuideOp's inverse, when taken before apply, removes the guide outright instead of restoring the prior state, unlike the other two guide ops",
+   "where": "packages/guides/src/guides/ops.ts:30 (createAddGuideOp invert)",
+   "severity": "low",
+   "scenario": "The store already holds guide `g1` at offset 10, and `createAddGuideOp(store, {id:'g1', offset: 20})` has not been applied. Its `invert()` gives `createRemoveGuideOp(store, guide)`, which deletes the stored `g1`, because `held` is still undefined. `createReplaceGuideOp` and `createRemoveGuideOp` both track `applied` and give the pre-apply inverse (\"before, it puts `from` back\" / \"adds `guide`\"). Add answers the same question a third way, with no `applied` flag. I found no core path that inverts before apply (recorder and boundOps invert after apply), so a caller would have to do it by hand.",
+   "fix": [
+    "packages/guides/src/guides/ops.ts"
+   ],
+   "size": "line",
+   "cause": "missing `applied` guard",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
   }
- ]
+ ],
+ "lines": 815
 }
