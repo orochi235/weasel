@@ -7,7 +7,7 @@ import {
 } from './group';
 import { keepContentsPut, reachFrom } from './frames';
 import { createSymmetryHandleAction, SYMMETRY_HANDLE_ACTION_ID } from './handleDrag';
-import { SYMMETRY_GUIDE_ID, SYMMETRY_HANDLE_KIND, createSymmetryGuideLayer, type SymmetryGuideStyle } from './guide';
+import { SYMMETRY_GUIDE_ID, SYMMETRY_HANDLE_KIND, createSymmetryGuideLayer, hasAxis, type SymmetryGuideStyle } from './guide';
 import type { SymmetrySpec } from './kinds';
 import type { Point } from '@weasel-js/geom';
 
@@ -153,7 +153,9 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     current() {
       const id = ctrl.active();
       const g = symmetryOf(scene, id);
-      return g === null || id === null ? null : { group: id, ...g, reach: reachFrom(scene, id, g.center) };
+      if (g === null || id === null) return null;
+      // Only the angle knob reads the reach, and only a kind with an axis shows one.
+      return hasAxis(g.spec) ? { group: id, ...g, reach: reachFrom(scene, id, g.center) } : { group: id, ...g };
     },
     subscribe: ctrl.subscribe,
   }, opts.guide);

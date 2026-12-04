@@ -340,6 +340,23 @@ describe('the guide\'s angle knob', () => {
     expect(guide.hitTest!(100, reach + 18, undefined, VIEW, DIMS)?.initialScratch).toEqual({ handle: 'angle', group });
   });
 
+  it('measures the contents only for a kind that shows the knob', () => {
+    const { scene, sym, group } = setup();
+    const walked: string[] = [];
+    const childrenOf = scene.childrenOf.bind(scene);
+    (scene as { childrenOf: typeof childrenOf }).childrenOf = (id) => { walked.push(id); return childrenOf(id); };
+    const guide = guideOf(sym);
+    for (const kind of ['repeat', 'wallpaper', 'radial', 'point'] as const) {
+      sym.update(group, { spec: { kind } });
+      guide.hitTest!(100, 0, undefined, VIEW, DIMS);
+      guide.draw(undefined, VIEW, DIMS);
+    }
+    expect(walked).toEqual([]);
+    sym.update(group, { spec: { kind: 'mirror' } });
+    guide.hitTest!(100, 0, undefined, VIEW, DIMS);
+    expect(walked).toContain(group);
+  });
+
   it('keeps its set distance while the contents are nearer than that', () => {
     const { sym, group } = setup();
     expect(guideOf(sym).hitTest!(100, 64, undefined, VIEW, DIMS)?.initialScratch).toEqual({ handle: 'angle', group });

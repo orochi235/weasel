@@ -76,7 +76,7 @@ export function guideHandles(
 }
 
 /** Whether the kind has an axis whose angle changes its copies. */
-function hasAxis(spec: SymmetrySpec): boolean {
+export function hasAxis(spec: SymmetrySpec): boolean {
   return spec.kind === 'mirror' || spec.kind === 'both' || spec.kind === 'kaleidoscope';
 }
 
