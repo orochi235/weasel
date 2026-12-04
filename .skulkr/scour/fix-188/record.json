@@ -1,0 +1,217 @@
+{
+ "run": 188,
+ "area": "apps.ui-lab_2",
+ "commit": "b8869a313c14e34e13fdfe237d6ef8172e9aad1f",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T14:57:08.860Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b8869a313c14e34e13fdfe237d6ef8172e9aad1f",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineGeometry.ts",
+      "apps/ui-lab/src/badge/compose/splineActions.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineActions.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineActions.ts",
+      "apps/ui-lab/src/badge/compose/SplineRow.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineActions.ts",
+      "apps/ui-lab/src/badge/compose/splineAnchors.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineActions.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineActions.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineActions.ts",
+      "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineAnchors.ts",
+      "packages/ui/src/components/Badge/bases/OctantSpline.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineAnchors.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineGeometry.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/splineGeometry.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/shapes/shapesConfig.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c720de9458 (guided)",
+     "sha": "c720de9458"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8de1e2a4d3 (guided)",
+     "sha": "8de1e2a4d3"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8de1e2a4d3 (guided)",
+     "sha": "8de1e2a4d3"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 3ed3f48a10 (guided)",
+     "sha": "3ed3f48a10"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3ed3f48a10 (guided)",
+     "sha": "3ed3f48a10"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c720de9458 (guided)",
+     "sha": "c720de9458"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 8de1e2a4d3 (guided)",
+     "sha": "8de1e2a4d3"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ee6c024eef (guided)",
+     "sha": "ee6c024eef"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ee6c024eef (guided)",
+     "sha": "ee6c024eef"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed ee8a0498d3 (guided)",
+     "sha": "ee8a0498d3"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour188-apps.ui-lab_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 27.983316666666667,
+   "guided": true
+  }
+ ]
+}
