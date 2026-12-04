@@ -1,11 +1,9 @@
-import { useId, useRef, type ReactElement, type ReactNode } from 'react';
+import { useId, type ReactElement, type ReactNode } from 'react';
 import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
-import { linearScale, type ContinuousScaleFactory } from '@weasel-js/scale';
-import { prefNumberScale } from '../Prefs/prefNumberScale';
-import { drawnAxis } from './scale';
-import { useTrackPointer } from './useTrackPointer';
+import type { ContinuousScaleFactory } from '@weasel-js/scale';
+import { useBandAxis } from './useBandAxis';
 import { maxTagged, retagBands, untag } from './retag';
 import { RangeEdgeHandle } from './RangeEdgeHandle';
 import { DraftGhost } from './DraftGhost';
@@ -115,26 +113,13 @@ function keepData<T>(_at: number, from: T): T {
  * | `←` `→` on a focused seam | move it by one step; `shift` for ten |
  */
 export function BandEditor<T, F extends Quantity = number>(props: BandEditorProps<T, F>): ReactElement {
-  const {
-    value: tagged,
-    display = SEAM_DISPLAY,
-    min,
-    max,
-    limits,
-    scale,
-    ticks,
-    renderBand,
-    bandLabel,
-    label,
-    className,
-  } = props;
+  const { value: tagged, display = SEAM_DISPLAY, min, max, limits, scale, ticks, renderBand, bandLabel, label, className } = props;
   const { selectedIndex, onSelectionChange } = useBandSelection(props);
   // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
   const hold = useControlHold(props, { readonlyRole: false });
   const snap = props.snap ?? true;
   const splitBand = props.splitBand ?? keepData;
 
-  const trackRef = useRef<HTMLDivElement | null>(null);
   const labelId = useId();
   const labeled = drawsNode(label);
   const value = tagged.map(untag);
@@ -147,35 +132,28 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   });
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
-  const sc = prefNumberScale(scale ?? 'log', 'BandEditor') ?? linearScale;
-  const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, drawn.axis[0], drawn.axis[1], drawn.range);
-  const { snapRadiusPx, valueAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v), fromUnit);
+  const {
+    trackRef, sc, unit: axis, lo, hi, axisMin, axisMax, bandScale, toUnit, fromUnit, snapRadiusPx, valueAt, pointerUnit,
+  } = useBandAxis({ scale, axis: drawn.axis, range: drawn.range, snap, ticks });
 
-  const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
+  // The band handlers go to the strip as they are named.
+  const { onTrackPointerDown, onRootKeyDown, ...bandHandlers } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
     canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, dragging,
   });
 
   const maxShown = maxTagged(shown, hi);
 
+  const edgeProps = {
+    committed, min, max, limits, scale: sc, display, toUnit, pointerUnit, drag, hold, onChange: rangeCommit, onStep: rangeStep,
+  };
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
+      {...edgeProps}
       edge={edge}
-      committed={committed}
-      min={min}
-      max={max}
       at={edge === 'min' ? lo : hi}
-      limits={limits}
-      scale={sc}
-      display={display}
       tagged={edge === 'min' ? shown[0]?.from : maxShown}
-      toUnit={toUnit}
-      pointerUnit={pointerUnit}
-      drag={drag}
-      hold={hold}
       onInput={(edit) => rangeInput(edge, edit)}
-      onChange={rangeCommit}
-      onStep={rangeStep}
     />
   );
 
@@ -218,10 +196,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
           selectedIndex={selectedIndex}
           renderBand={renderBand}
           bandLabel={bandLabel}
-          onBandPointerDown={onBandPointerDown}
-          onBandFocus={onBandFocus}
-          onBandClick={onBandClick}
-          onBandContextMenu={onBandContextMenu}
+          {...bandHandlers}
           hold={hold}
           onInput={seamInput}
           onChange={seamCommit}

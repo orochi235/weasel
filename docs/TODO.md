@@ -352,11 +352,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P3) Decompose `BandEditor`'s component body** (`packages/ui/src/components/BandEditor/BandEditor.tsx`): it sits at
-  `check:size`'s 120-line cap, holding its axis, draft, command wiring and JSX in one function, and two spot fixes on
-  2026-12-03 (D20 focus, D22 drag guard) pushed it to 121 before a blank line was trimmed to fit. Split it along what owns
-  what (the axis and pointer setup into a hook, the strip's props into their own builder) rather than trimming. Closes
-  when the body is well under the cap.
 - **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
   `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
   sends nothing, and `openPresses.test.ts` "unwatching drops a sweep its release had queued" holds that on purpose
