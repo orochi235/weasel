@@ -24,10 +24,8 @@ export function isRectPose(p: unknown): p is { x: number; y: number; width: numb
 /** Per-call dispatch: if the pose looks like a Path, route to
  *  `pathPoseDescriptor`; otherwise treat as a plain rect pose. Avoids forcing
  *  demos with Path TPose to wire `poseDescriptor={pathPoseDescriptor}`
- *  explicitly. `getRotation` surfaces a `pose.rotation` field on non-Path poses
- *  so demos using rect-with-rotation shapes (e.g. `RotatedPose`) don't have to
- *  wire `poseDescriptor={ROTATED_POSE_DESCRIPTOR}` just to get rotated
- *  selection chrome and rotation-aware corner hit-tests. */
+ *  explicitly. `getRotation` reads a non-Path pose's `rotation`, so a
+ *  `RotatedPose` scene needs no descriptor of its own. */
 export const AUTO_POSE_DESCRIPTOR: PoseDescriptor<unknown> = {
   getBounds: (p) => isPathLike(p)
     ? pathPoseDescriptor.getBounds(p)

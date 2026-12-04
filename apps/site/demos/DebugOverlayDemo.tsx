@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { solid } from '@weasel-js/paint';
-import { DEFAULT_HANDLE_SIZE, rasterToPng, debugSnapshotArgs, renderDebugSnapshot, SceneCanvas, useLatest, useScene, warmRender } from '@weasel-js/core';
+import { rasterToPng, debugSnapshotArgs, renderDebugSnapshot, SceneCanvas, useLatest, useScene, warmRender } from '@weasel-js/core';
 import { gridSnapSource } from '@weasel-js/guides';
 import type {
   DebugFlags,
@@ -16,7 +16,7 @@ import * as presets from '@weasel-js/editing/presets';
 
 interface Box { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 
-const W = 520, H = 320, HANDLE = DEFAULT_HANDLE_SIZE;
+const W = 520, H = 320;
 const SNAP = { sources: [gridSnapSource({ spacing: 20 })] };
 
 const INITIAL: Box[] = [
@@ -111,10 +111,8 @@ export function DebugOverlayDemo() {
           className="ckd-canvas"
           onResize={setSize}
           scene={scene}
-          selectTool={{ handleHitRadius: HANDLE }}
           snap={SNAP}
           debug={debug}
-          layers={{ selectionOverlay: { handles: { size: HANDLE } } }}
         />
       </DemoStage>
       <p className="ckd-hint ckd-prose">

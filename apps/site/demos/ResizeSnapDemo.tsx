@@ -1,7 +1,7 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, SceneCanvas, useScene, ROTATED_POSE_DESCRIPTOR } from '@weasel-js/core';
+import { asNodeId, SceneCanvas, useScene } from '@weasel-js/core';
 import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
-import type { Fill, RotatedPose, PoseDescriptor } from '@weasel-js/core';
+import type { Fill, RotatedPose } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import * as presets from '@weasel-js/editing/presets';
 
@@ -34,7 +34,6 @@ export function ResizeSnapDemo() {
         className="ckd-canvas"
         scene={scene}
         selectionOptions={SELECTED}
-        poseDescriptor={ROTATED_POSE_DESCRIPTOR as PoseDescriptor<Rect>}
         snap={SNAP}
         layers={{
           grid: { layer: GRID },

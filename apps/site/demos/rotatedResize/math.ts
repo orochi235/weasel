@@ -1,6 +1,5 @@
 import {
   DEFAULT_HANDLE_SIZE,
-  ROTATED_POSE_DESCRIPTOR,
   RECT_POSE_DESCRIPTOR,
   rotatePoint,
   fixedCornerOf,
@@ -22,13 +21,16 @@ export const INITIAL_ORANGE: Rect = { ...INITIAL_GREEN, color: '#d4a574' };
 export const INITIAL_PURPLE: Rect = { ...INITIAL_GREEN, color: '#a48bd4' };
 export const INITIAL_TEAL: Rect = { ...INITIAL_GREEN, color: '#5b9aa0' };
 
+/** The kit's rect descriptor, which reads `rotation`: the correct panel. */
+const RECT = RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>;
+
 
 /** Subverted descriptor: pose carries rotation, but `getRotation` lies and
  *  returns 0 → kit's resize math takes the unrotated path; drag delta is
  *  applied in world frame instead of being projected by `R(-θ)`. Visible
  *  failure: rect distorts as world-axis scale fights the rotation. */
 export const NO_PROJECTION_DESCRIPTOR: PoseDescriptor<Rect> = {
-  ...(RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>),
+  ...RECT,
   getRotation: () => 0,
 };
 
@@ -37,7 +39,7 @@ export const NO_PROJECTION_DESCRIPTOR: PoseDescriptor<Rect> = {
  *  frame, but the post-remap fixed-corner correction never lands, so the
  *  AABB center stays anchored and the perceived "fixed corner" drifts. */
 export const NO_CORRECTION_DESCRIPTOR: PoseDescriptor<Rect> = {
-  ...(ROTATED_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>),
+  ...RECT,
   translate: (p) => p,
 };
 
@@ -48,10 +50,9 @@ export const NO_CORRECTION_DESCRIPTOR: PoseDescriptor<Rect> = {
  *  behavior keeps rotation orthogonal to bounds so the gesture only changes
  *  shape. */
 export const COUPLED_ROTATION_DESCRIPTOR: PoseDescriptor<Rect> = {
-  ...(ROTATED_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>),
+  ...RECT,
   remapBounds: (origin: Rect, originBounds: Bounds, newBounds: Bounds): Rect => {
-    const base = (ROTATED_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>)
-      .remapBounds(origin, originBounds, newBounds);
+    const base = RECT.remapBounds(origin, originBounds, newBounds);
     const originDiag = Math.atan2(originBounds.height, originBounds.width);
     const newDiag = Math.atan2(newBounds.height, newBounds.width);
     return { ...base, rotation: base.rotation + (newDiag - originDiag) };
@@ -148,7 +149,7 @@ export function medianPose(a: Rect, b: Rect, c: Rect): Rect {
 }
 
 export const PROJECTIONS: Record<PanelId, PoseDescriptor<Rect>> = {
-  green: ROTATED_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>,
+  green: RECT,
   orange: NO_PROJECTION_DESCRIPTOR,
   purple: NO_CORRECTION_DESCRIPTOR,
   teal: COUPLED_ROTATION_DESCRIPTOR,

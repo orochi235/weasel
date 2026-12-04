@@ -1,6 +1,6 @@
-import { asNodeId, ROTATED_POSE_DESCRIPTOR, SceneCanvas } from '@weasel-js/core';
+import { asNodeId, SceneCanvas } from '@weasel-js/core';
 import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
-import type { PoseDescriptor, RotatedPose, UnitSystem } from '@weasel-js/core';
+import type { UnitSystem } from '@weasel-js/core';
 import sceneJson from './data/transform.scene.json';
 import { DemoStage } from './DemoStage';
 import * as presets from '@weasel-js/editing/presets';
@@ -19,7 +19,6 @@ export function TransformDemo() {
         className="ckd-canvas"
         scene={sceneJson}
         features={[presets.pick, presets.move, presets.transform]}
-        poseDescriptor={ROTATED_POSE_DESCRIPTOR as PoseDescriptor<RotatedPose>}
         snap={SNAP}
         selectionOptions={{ mode: 'multiple', initial: [asNodeId('b')] }}
         layers={{

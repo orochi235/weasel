@@ -195,19 +195,6 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
   withRotation: (p, rotation) => ({ ...p, rotation }),
 };
 
-/** Identity geometry for `RotatedPose`: `RECT_POSE_DESCRIPTOR`'s projection,
- *  with a required `rotation`. */
-export const ROTATED_POSE_DESCRIPTOR: PoseDescriptor<RotatedPose> = {
-  getBounds: RECT_POSE_DESCRIPTOR.getBounds as PoseDescriptor<RotatedPose>['getBounds'],
-  remapBounds: RECT_POSE_DESCRIPTOR.remapBounds as PoseDescriptor<RotatedPose>['remapBounds'],
-  translate: RECT_POSE_DESCRIPTOR.translate as PoseDescriptor<RotatedPose>['translate'],
-  lerp: RECT_POSE_DESCRIPTOR.lerp as PoseDescriptor<RotatedPose>['lerp'],
-  axes: RECT_POSE_DESCRIPTOR.axes as PoseDescriptor<RotatedPose>['axes'],
-  fromBounds: (b) => ({ x: b.x, y: b.y, width: b.width, height: b.height, rotation: 0 }),
-  getRotation: (p) => p.rotation,
-  withRotation: (p, rotation) => ({ ...p, rotation }),
-};
-
 /**
  * Remap a leaf drawn in a frame of its own, turned or skewed, inside a group
  * resize.

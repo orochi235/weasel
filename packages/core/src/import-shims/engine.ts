@@ -22,7 +22,7 @@ export type { BooleanShapeOp } from '../core/geometry/booleanOfPaths';
 export { NO_INK_EXTENTS, inkExtentsBetween, insetBox, isNoInkExtents, outsetBox } from '../core/geometry/inkExtents';
 export type { InkExtents } from '../core/geometry/inkExtents';
 export { pathPoseDescriptor } from '../core/geometry/pathPoseDescriptor';
-export { RECT_POSE_DESCRIPTOR, ROTATED_POSE_DESCRIPTOR, framedBounds, leadUnder, poseDescriptorForNode, remapRotatedLeaf, translatePoseViaDescriptor, visualBoundsViaDescriptor } from '../core/geometry/poseDescriptor';
+export { RECT_POSE_DESCRIPTOR, framedBounds, leadUnder, poseDescriptorForNode, remapRotatedLeaf, translatePoseViaDescriptor, visualBoundsViaDescriptor } from '../core/geometry/poseDescriptor';
 export type { PoseDescriptor, RotatedPose, TranslateLead } from '../core/geometry/poseDescriptor';
 export type { RectPose } from '../core/geometry/rectPose';
 export { angleOf, localToWorld, normalToWorld, targetCorners, targetTransformOf, worldDeltaToLocal, worldToLocal } from '../core/geometry/targetFrame';
