@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DepRegistryProvider, type DepRegistry, useDepRegistry } from '@weasel-js/core';
 import { defaultToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
-import { NoticesPublisher } from './adapterPublishers';
+import { NoticesPublisher } from './NoticesPublisher';
 import { renderWithIcons } from './testIcons';
 
 afterEach(() => act(() => defaultToastQueue.clear()));

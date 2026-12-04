@@ -141,6 +141,10 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
    *  Stroke read it, through an adapter's `getOutline` (`sceneNodeOutline`). Absent, or `null`
    *  for a node with none: such a node is not converted to paths. */
   outline?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeOutlineCtx): NodeOutline | null;
+  /** Optional: the `data` fields this kind draws its content from — a text node's string, runs, style and
+   *  box — which a path made from its `outline` does not draw, and so does not carry (`pieceData`). Paint
+   *  (`fill`, `stroke`) is not content: the path wears it. */
+  contentKeys?: readonly string[];
   /** Optional: a counter that moves whenever this kind's outlines change with no edit to the
    *  node, as a text node's do when a face lands or a layout engine registers. Only ever grows.
    *  The silhouette memo, the snap index and every derivation reading this kind's geometry are

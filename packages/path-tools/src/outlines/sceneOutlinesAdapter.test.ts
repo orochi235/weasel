@@ -1,0 +1,119 @@
+/** `createSceneOutlinesAdapter`, and the kit booleans adapter on a text operand: what a path made from a node keeps
+ *  of it, and where it is stored. */
+import { beforeEach, describe, expect, it } from 'vitest';
+import { solid, solidStroke } from '@weasel-js/paint';
+import { asNodeId, createScene, defaultCommitAdapter, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
+import { applyBooleanOp, createSceneBooleansAdapter, type SceneLeafReads } from '@weasel-js/editing';
+import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
+import { applyOutlineStroke } from './outlineStroke';
+import { applyCreateOutlines } from './createOutlines';
+import { createSceneOutlinesAdapter } from './sceneOutlinesAdapter';
+import { loadTestFont, TEXT } from '../shared/testing/outlineScene';
+
+type Data = { path?: Path; fill?: unknown; stroke?: unknown; label?: string; [key: string]: unknown };
+type Pose = { x: number; y: number; width: number; height: number };
+type S = Scene<Data, 'default', Pose>;
+
+function readsOf(scene: S): SceneLeafReads {
+  const commit = defaultCommitAdapter(scene, {
+    getSelection: () => [...scene.getSelection()],
+    setSelection: (ids: NodeId[]) => scene.setSelection(ids),
+  });
+  return {
+    scene: () => scene as never,
+    operands: () => ({ get: () => scene.getSelection(), set: (ids) => scene.setSelection([...ids]) }),
+    applier: () => ({ applyOps: (ops, label) => { scene.applyBatch(ops, label ?? 'Outline', commit); } }),
+    poseDescriptor: () => undefined,
+  };
+}
+
+function setup(data: Data, generateId?: () => NodeId) {
+  const scene: S = createScene<Data, 'default', Pose>({ systemLayers: [{ id: 'default' }], ...(generateId ? { generateId } : {}) });
+  scene.add({ id: asNodeId('src'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 }, data });
+  scene.setSelection([asNodeId('src')]);
+  return { scene, adapter: createSceneOutlinesAdapter(readsOf(scene)) };
+}
+
+const dataOf = (scene: S, id: string) => scene.get(asNodeId(id))!.data;
+const idsOf = (result: { kind: string; resultIds?: string[] }) => (result.kind === 'applied' ? result.resultIds! : []);
+
+describe('createSceneOutlinesAdapter on a stroke', () => {
+  it('names the group a filled, stroked node becomes as the node was named, and leaves its paths unnamed', () => {
+    const { scene, adapter } = setup({
+      path: rectPath(0, 0, 10, 10), fill: { paint: solid('#f00') }, stroke: solidStroke('#00f', 2), label: 'Welcome',
+    });
+    const [group] = idsOf(applyOutlineStroke(adapter));
+    expect(scene.get(asNodeId(group!))!.kind).toBe('group');
+    expect(dataOf(scene, group!)).toEqual({ label: 'Welcome' });
+    const parts = [...scene.childrenOf(asNodeId(group!))];
+    expect(parts).toHaveLength(2);
+    for (const part of parts) expect(dataOf(scene, part).label).toBeUndefined();
+  });
+
+  it('names the one path an unfilled, stroked node becomes as the node was named, in the stroke\'s paint', () => {
+    const { scene, adapter } = setup({ path: rectPath(0, 0, 10, 10), fill: null, stroke: solidStroke('#00f', 2), label: 'Frame' });
+    const [made] = idsOf(applyOutlineStroke(adapter));
+    expect(dataOf(scene, made!)).toMatchObject({ label: 'Frame', fill: { paint: solidStroke('#00f', 2).paint } });
+    expect(dataOf(scene, made!).stroke).toBeUndefined();
+  });
+
+  it('mints no id a reloaded document already holds', () => {
+    let n = 0;
+    const { scene, adapter } = setup(
+      { path: rectPath(0, 0, 10, 10), fill: { paint: solid('#f00') }, stroke: solidStroke('#00f', 2) },
+      () => asNodeId(`n${n++}`),
+    );
+    const old = ['n0', 'n1', 'n2'];
+    for (const id of old) {
+      scene.add({ id: asNodeId(id), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { label: id } });
+    }
+    n = 0;
+    const [group] = idsOf(applyOutlineStroke(adapter));
+    const made = [group!, ...scene.childrenOf(asNodeId(group!))];
+    expect(made).toHaveLength(3);
+    for (const id of made) expect(old).not.toContain(id);
+  });
+
+  it('outlines a paged stroke where the page draws it, stored in the page\'s frame', () => {
+    const scene: S = createScene<Data, 'default', Pose>({ systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('page'), kind: 'group', layer: 'default', pose: { x: 100, y: 50, width: 200, height: 200 }, data: {} });
+    scene.add({
+      id: asNodeId('src'), kind: 'mark', layer: 'default', parent: asNodeId('page'),
+      pose: { x: 10, y: 10, width: 10, height: 10 }, data: { path: rectPath(0, 0, 10, 10), fill: null, stroke: solidStroke('#00f', 2) },
+    });
+    scene.setSelection([asNodeId('src')]);
+    const [made] = idsOf(applyOutlineStroke(createSceneOutlinesAdapter(readsOf(scene))));
+    const node = scene.get(asNodeId(made!))!;
+    expect(node.parent).toBe('page');
+    // The 2-wide stroke reaches 1 past the 10-square on each side.
+    expect(node.pose).toMatchObject({ x: 9, y: 9, width: 12, height: 12 });
+  });
+});
+
+describe('paths made from text', () => {
+  beforeEach(loadTestFont);
+  withTextPainter();
+
+  /** A note: text with its paper, frame and minimum size, as the sticky tool writes one. */
+  const NOTE = {
+    ...TEXT(), label: 'note', background: { paint: solid('#ff0') }, padding: 8, overflow: 'clip', shadow: { blur: 4 },
+    minSize: { width: 48, height: 48 },
+  };
+
+  it('converts text to outlines that keep its label and none of its text', () => {
+    const { scene, adapter } = setup({ ...TEXT(), label: 'Hi' });
+    const [made] = idsOf(applyCreateOutlines(adapter));
+    const keys = Object.keys(dataOf(scene, made!));
+    expect(keys).toContain('label');
+    for (const key of ['text', 'style', 'runs']) expect(keys).not.toContain(key);
+  });
+
+  it('unites text with a path into a path, leaving the note\'s text, frame and minimum size behind', () => {
+    const scene: S = createScene<Data, 'default', Pose>({ systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('box'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 50, height: 50 }, data: { path: rectPath(0, 0, 1, 1) } });
+    scene.add({ id: asNodeId('t'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 200, height: 120 }, data: NOTE });
+    scene.setSelection([asNodeId('box'), asNodeId('t')]);
+    const [made] = idsOf(applyBooleanOp(createSceneBooleansAdapter(readsOf(scene)), 'union'));
+    expect(Object.keys(dataOf(scene, made!)).sort()).toEqual(['fill', 'label', 'path']);
+  });
+});

@@ -10,7 +10,7 @@ import { SceneGradientHandles } from '@weasel-js/ui-canvas/components/SceneGradi
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { ToastRegion } from '@weasel-js/ui/components/Toast';
 import { type ReactElement, type RefObject, useMemo } from 'react';
-import { BooleansAdapterPublisher, CreateOutlinesAdapterPublisher, NoticesPublisher } from './adapterPublishers';
+import { NoticesPublisher } from './NoticesPublisher';
 import { drawToolOptionValues } from './toolOptions';
 import type { DrawScene, WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { ModeBreadcrumb } from './modality/chrome/ModeBreadcrumb';
@@ -233,8 +233,6 @@ export function Workspace(props: WorkspaceProps): ReactElement {
             chromeVisibility={pathOverlays.chromeVisibility}
             geometryProjection={PATH_GEOMETRY_PROJECTION}
           >
-            <BooleansAdapterPublisher scene={scene} selection={selection} />
-            <CreateOutlinesAdapterPublisher scene={scene} selection={selection} />
             <NoticesPublisher />
           </SceneCanvas>
         )}

@@ -143,7 +143,10 @@ export {
   type BooleanOpOptions, type BooleanStrokes, type BooleanSource, type BooleanOperands, type BooleanCommitPiece,
   type UseBooleansOptions, type UseBooleansReturn,
 } from './booleans';
-export { useBooleansAdapterDepSource } from './deps/booleans';
+export { useBooleansAdapterDepSource, useSceneLeafReads } from './deps/booleans';
+export {
+  createSceneBooleansAdapter, createScenePiece, type SceneLeafReads, type ScenePieceOptions,
+} from './deps/sceneLeaves';
 export {
   useClipboard, useClipboardOps, WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, buildWeaselClipboardText,
   sniffWeaselClipboardText, parseWeaselClipboardText, embedWeaselMetadataInSvg, extractWeaselClipboardFromSvg, clipboardSnapshotRootIds,

@@ -48,6 +48,7 @@ export {
 } from './outlines/createOutlines';
 export { applyOutlineStroke, type OutlineStrokeResult } from './outlines/outlineStroke';
 export { useCreateOutlinesAdapter } from './outlines/useCreateOutlinesAdapter';
+export { createSceneOutlinesAdapter, useCreateOutlinesAdapterDepSource } from './outlines/sceneOutlinesAdapter';
 export { createOutlinesAction, runCreateOutlines } from './outlines/createOutlinesAction';
 export { outlineStrokeAction } from './outlines/outlineStrokeAction';
 

@@ -18,6 +18,7 @@ import { editAnchorsAction } from './pathEdit/editAnchors/editAnchors';
 import { insertPathAnchorAction } from './pathEdit/insertPathAnchor';
 import { createOutlinesAction } from './outlines/createOutlinesAction';
 import { outlineStrokeAction } from './outlines/outlineStrokeAction';
+import { OutlinesDeps } from './outlines/sceneOutlinesAdapter';
 import { joinPathsAction, snipAtCrossingsAction } from './pathCommands/cutJoin';
 import { offsetPathAction, simplifyPathAction } from './pathCommands/simplifyOffset';
 
@@ -36,9 +37,9 @@ export const anchorKeysPreset: FeaturePreset = {
   ],
 };
 
-/** Text and strokes to paths. */
+/** Text and strokes to paths, and the `createOutlinesAdapter` dep they convert through over the canvas's scene. */
 export const outlinesPreset: FeaturePreset = {
-  id: 'outlines', label: 'Outlines', actions: [createOutlinesAction, outlineStrokeAction],
+  id: 'outlines', label: 'Outlines', actions: [createOutlinesAction, outlineStrokeAction], components: [OutlinesDeps],
 };
 
 /** Entering path edit, and editing anchors, handles, and segments in it, with

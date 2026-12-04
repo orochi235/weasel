@@ -24,19 +24,6 @@ grew on its own. Claims marked *(inferred)* were not checked in code; the rest w
 
 ## Phase 1: code duplicated already
 
-### 1a. Booleans and outlines adapters → editing and path-tools
-
-- **Draw:** `booleansAdapter.ts` (72 lines), `outlinesAdapter.ts` (48), `adapterPublishers.tsx` (53).
-- **Duplicate:** editing's default adapter, `packages/editing/src/deps/booleans.ts`
-  (`useBooleansAdapterDepSource`). Draw overrides it only to add `getOutline`, so text can be a Pathfinder operand,
-  and in doing so loses the kit's `storesEdits` and `pieceData` handling. A third outlines adapter is a path-tools
-  test fixture, `packages/path-tools/src/shared/testing/outlineScene.ts`.
-- **Do:** give editing's adapter `getOutline` through the scene's outline source, and give path-tools a default
-  `createOutlinesAdapter` dep that the fixture then uses. Delete draw's three files.
-- **Stays:** draw's `carriedData`, only if it really differs from `pieceData` *(inferred: check before keeping)*.
-- **Done when:** draw publishes no booleans or outlines adapter of its own, and Pathfinder on a text node still
-  works in draw.
-
 ### 1b. Page commands, page strip and paper sizes → editor
 
 - **Draw:** `pages/pageCommands.ts` (48), `pages/DrawPageStrip.tsx` (30), `pages/drawPages.ts` (26),

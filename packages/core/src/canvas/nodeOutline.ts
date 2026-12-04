@@ -78,6 +78,16 @@ export function sceneNodeOutline<TData, TLayer extends string, TPose>(
   return findNodeOutline(node, world, { shapes: nodeShapesOf(scene), ...(inherited ? { inherited } : {}) });
 }
 
+/** The `data` fields node `id`'s painter draws its content from (`NodeShapeEntry.contentKeys`): what a path made
+ *  from its outline drops. Empty for a node whose painter names none. */
+export function contentKeysOf<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  id: string,
+): readonly string[] {
+  const node = scene.get(id as NodeId);
+  return (node && findNodeShape(node, nodeShapesOf(scene))?.contentKeys) ?? [];
+}
+
 interface GenerationSeen { entries: unknown[]; generations: number[]; value: number }
 
 const generationsSeen = new WeakMap<NodeShapes, GenerationSeen>();

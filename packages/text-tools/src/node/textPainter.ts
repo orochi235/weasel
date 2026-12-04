@@ -46,6 +46,12 @@ export interface TextNodeData {
   shadow?: TextShadow;
 }
 
+/** What a text node draws its glyphs and box from, every field but its paint, and a note's `minSize`
+ *  (`stickyData`), which sizes the box. */
+const TEXT_CONTENT_KEYS: readonly string[] = [
+  'text', 'style', 'runs', 'verticalAlign', 'background', 'padding', 'overflow', 'fit', 'edge', 'shadow', 'minSize',
+] satisfies readonly (keyof TextNodeData | 'minSize')[];
+
 /** How a text node treats lines that run past its box. */
 export type TextOverflow = 'visible' | 'clip';
 
@@ -164,6 +170,7 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     const clip = pathThroughPoseFrame({ kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height }, pose);
     return clippedOutline(outline, clip);
   },
+  contentKeys: TEXT_CONTENT_KEYS,
   // Line boxes and glyphs follow the faces and the registered layout engines.
   geometryGeneration: () => layoutGeneration(),
   silhouetteKey: (node, ctx) => textLayoutScale(node.data as TextNodeData, ctx?.scale),

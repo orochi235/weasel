@@ -40,10 +40,17 @@ export function storePiece({ world, g, box }: DrawnPose, piece: Path): { pose: u
   return { pose: rotation !== 0 ? g.withRotation!(pose, rotation) : pose, path };
 }
 
-/** A source leaf's `data` for a piece cut from it: less its shape generator, its geometry-bound data, and its
- *  per-anchor arrays, none of which describe the piece's anchors. */
-export function pieceData<T>(data: T): T {
-  return withoutAnchorData(withoutGeometryBoundData(withoutShapeGenerator(data)));
+/** A source leaf's `data` for a piece cut from it: less its shape generator, its geometry-bound data, its
+ *  per-anchor arrays, none of which describe the piece's anchors, and the `content` fields its painter drew
+ *  from (`contentKeysOf`), which a path made from its outline does not draw. */
+export function pieceData<T>(data: T, content: readonly string[] = []): T {
+  const piece = withoutAnchorData(withoutGeometryBoundData(withoutShapeGenerator(data)));
+  if (content.length === 0 || piece === null || typeof piece !== 'object') return piece;
+  const drop = content.filter((k) => Object.hasOwn(piece, k));
+  if (drop.length === 0) return piece;
+  const out = { ...(piece as Record<string, unknown>) };
+  for (const k of drop) delete out[k];
+  return out as T;
 }
 
 /** The path a leaf stores, or null for one that is not a free path leaf: a
