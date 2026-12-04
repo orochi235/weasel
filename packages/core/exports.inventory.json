@@ -2147,6 +2147,7 @@
     "pressRingAt": "function",
     "pressRingWaitAt": "function",
     "pressTarget": "function",
+    "pressedElementOf": "function",
     "pressureToWidth": "function",
     "previewPoseIn": "function",
     "previewSourcesFrom": "function",
