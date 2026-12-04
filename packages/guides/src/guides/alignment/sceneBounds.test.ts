@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, type NodeId } from '@weasel-js/core';
-import { siblingBounds, worldBoundsOf, worldUnionOf } from './sceneBounds';
+import { siblingBounds, siblingIds, worldBoundsOf, worldUnionOf } from './sceneBounds';
 
 type Pose = { x: number; y: number; width: number; height: number; rotation?: number };
 const box = (x: number, y: number, width = 10, height = 10): Pose => ({ x, y, width, height });
@@ -84,5 +84,12 @@ describe('drawn boxes', () => {
     const poseDescriptor = { ...base, forNode: (n: { id: string }) => (n.id === b ? doubled : base) };
     expect(worldBoundsOf(scene, [a, b], { poseDescriptor: poseDescriptor as never }))
       .toEqual([box(0, 0), box(30, 0, 20, 10)]);
+  });
+});
+
+describe('siblingIds with a group and its child selected', () => {
+  it('leaves out the nodes that move with the group', () => {
+    const { scene, a, b, g, inner } = fixture();
+    expect(siblingIds(scene, [g, inner]).sort()).toEqual([a, b].sort());
   });
 });

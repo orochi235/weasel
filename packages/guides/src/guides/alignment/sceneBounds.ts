@@ -67,10 +67,10 @@ export function worldUnionOf(
   return boxes.length === 0 ? null : unionAabb(boxes);
 }
 
-/** Every node sharing a parent with one of `ids`, outside the set, and not
- *  hidden (`nodeGates`). */
+/** Every node sharing a parent with one of `ids`, outside the set and the
+ *  subtrees it moves, and not hidden (`nodeGates`). */
 export function siblingIds(scene: AnyScene, ids: readonly NodeId[]): NodeId[] {
-  const moving = new Set(ids);
+  const moving = withDescendants(scene, ids);
   const gates = nodeGates(scene);
   const parents = new Set<NodeId | null>();
   for (const id of ids) {
@@ -86,6 +86,18 @@ export function siblingIds(scene: AnyScene, ids: readonly NodeId[]): NodeId[] {
     }
   }
   return siblings;
+}
+
+function withDescendants(scene: AnyScene, ids: readonly NodeId[]): Set<NodeId> {
+  const out = new Set<NodeId>();
+  const stack = [...ids];
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (out.has(id)) continue;
+    out.add(id);
+    if (scene.get(id) !== undefined) stack.push(...scene.childrenOf(id));
+  }
+  return out;
 }
 
 /**
