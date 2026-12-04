@@ -94,7 +94,7 @@
 
 /* Row activation (`onRowClick`). */
 .clickable { cursor: pointer; }
-.clickable:hover > td { background: var(--wzl-surface-hover); }
+.grid:not([data-held='disabled']) .clickable:hover > td { background: var(--wzl-surface-hover); }
 .clickable:focus-visible {
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: -2px;
