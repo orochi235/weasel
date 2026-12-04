@@ -50,7 +50,8 @@ export function startTween<T>(ctx: AnimationContext, o: TweenOptions<T>): Animat
     label: o.label,
     onCancel() {
       codec.stop(id);
-      o.onCancel?.();
+      // Canceled from its own `onDone`, it ended all the same, and `onCancel` runs in its place only.
+      if (!lastValueEmitted) o.onCancel?.();
     },
     startAt: atEnd ? Math.max(o.ms, 0) : 0,
     progress: (virtualNow) => (o.ms <= 0 ? 1 : Math.min(1, Math.max(0, virtualNow / o.ms))),

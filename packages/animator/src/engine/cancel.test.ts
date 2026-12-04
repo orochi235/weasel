@@ -74,3 +74,20 @@ describe('animator.cancel', () => {
     expect(a.animator.isActive()).toBe(false);
   });
 });
+describe('a tween that ends', () => {
+  it.each([
+    ['starts the next under its key', (a: ReturnType<typeof hosted>) => a.animator.tween({ from: 0, to: 1, ms: 100, cancelKey: 'k', onTick: () => {} })],
+    ['cancels everything', (a: ReturnType<typeof hosted>) => a.animator.cancelAll()],
+  ])('runs no onCancel after its onDone, which %s', (_, then) => {
+    const a = hosted();
+    const heard: string[] = [];
+    a.animator.tween({
+      from: 0, to: 1, ms: 10, cancelKey: 'k', onTick: () => {},
+      onDone: () => { heard.push('done'); then(a); },
+      onCancel: () => heard.push('cancel'),
+    });
+    a.tick(0);
+    a.tick(20);
+    expect(heard).toEqual(['done']);
+  });
+});
