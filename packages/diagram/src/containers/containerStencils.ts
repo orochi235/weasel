@@ -151,7 +151,10 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
   const lanes = lanesOf(scene, poolId);
   // Laid out in the pool's own box, where a layout sees it.
   const { box, local: b, inBox } = poolBox(scene, pool);
-  const at = index === undefined || index >= lanes.length ? null : inBox(lanes[index]!);
+  const before = index === undefined || index >= lanes.length ? null : lanes[index]!;
+  const at = before === null ? null : inBox(before);
+  // A lane whose place in a singular pool cannot be read back gives no boundary to add at.
+  if (before !== null && at === null) return null;
   const boundary = at !== null ? (axis === 'y' ? at.y : at.x) : axis === 'y' ? b.y + b.height : b.x + b.width;
   // Centered on the boundary it goes in at: the stack orders lanes by where they sit.
   const start = boundary - NEW_LANE_SIZE / 2;

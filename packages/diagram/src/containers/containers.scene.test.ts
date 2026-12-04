@@ -267,6 +267,16 @@ describe('pools in a scene', () => {
     expect(pose(scene, lane!).x).toBe(40);
   });
 
+  it('add no lane before one whose place in a flattened pool cannot be read', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    scene.setPose(pool as NodeId, { ...(scene.get(pool as NodeId)!.pose as RectPose), transform: [0, 0, 0, 1] } as RectPose);
+    const entries = scene.historyIndex();
+    expect(addLane(scene as never, pool, 0)).toBeNull();
+    expect(lanesOf(scene as never, pool)).toHaveLength(2);
+    expect(scene.historyIndex()).toBe(entries);
+  });
+
   it('grow by a lane added at the end, in one entry', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
