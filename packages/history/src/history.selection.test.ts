@@ -193,3 +193,24 @@ describe('history — selection snapshots', () => {
     expect(steps).toEqual(['undo', 'redo']);
   });
 });
+
+describe('history — a goto that throws and walks back', () => {
+  it('leaves every entry\'s selections, and the live one, as they were', () => {
+    const selection = makeSelection([]);
+    const history = createHistory(undefined, { selection });
+    let stuck = false;
+    const op = (): Op => ({ apply() {}, invert: () => ({ apply() { if (stuck) throw new Error('stuck'); }, invert: op }) });
+    const plain = (): Op => ({ apply() {}, invert: plain });
+    for (const [id, make] of [['x', plain], ['y', op], ['z', plain]] as const) {
+      history.applyOps([make()], id);
+      selection.set([id]);
+    }
+    selection.set(['v']);
+    const before = JSON.stringify(history.entries());
+
+    stuck = true;
+    expect(() => history.goto(1)).toThrow('stuck');
+    expect(JSON.stringify(history.entries())).toBe(before);
+    expect(selection.read()).toEqual(['v']);
+  });
+});

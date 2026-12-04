@@ -4,6 +4,7 @@
  */
 import { deepEqual } from '@weasel-js/registry';
 import type { Op } from './op';
+import { rollingBack } from './rollback';
 import {
   entryTouchedIds,
   type Entry, type HistoryLogger, type SerializedHistory, type SerializedHistoryEntry, type SerializedOp, type Stacks,
@@ -15,7 +16,8 @@ import {
  * - `'strict'`, the default: the restore throws {@link HistoryRestoreError} and the history is left
  *   as it was.
  * - `'best-effort'`: the op becomes a placeholder that changes nothing, so its entry keeps its place
- *   in the stack; the report lists it, and each undo or redo that steps past it calls `onSkip`.
+ *   in the stack; the report lists it, and each undo or redo that steps past it calls `onSkip`, though not
+ *   the replays that put back a step that threw.
  */
 export type HistoryRecovery = 'strict' | 'best-effort';
 
@@ -44,7 +46,7 @@ export interface RestoreOptions {
   /** Defaults to `'strict'`. */
   recovery?: HistoryRecovery;
   /** Best-effort only: called each time an undo, redo or goto steps past a restored op it cannot
-   *  apply, as the step reaches it. */
+   *  apply, as the step reaches it; not when a step that threw is put back, or a goto walks back. */
   onSkip?: (skip: UnresolvedOp) => void;
   /** Asked first for each op this restore rebuilds, before the history's own `rebuildOp`; `null` falls
    *  through to it. For an owner that learns how to rebuild some ops only once the history exists. */
@@ -111,14 +113,14 @@ export function rebuilt(
     const context: RebuildContext = {
       entry: { id: se.id, label: se.label },
       recovery,
-      skipped: (name, args, reason) => options.onSkip?.(issue(se, name, args, reason)),
+      skipped: (name, args, reason) => { if (!rollingBack()) options.onSkip?.(issue(se, name, args, reason)); },
     };
     const got = rebuild?.(so.name, so.args, context) ?? null;
     if (got !== null && !('unresolved' in got)) return got;
     const u = issue(se, so.name, so.args, got === null ? 'unknown' : got.unresolved);
     unresolved.push(u);
     logger.log(`restore: cannot rebuild "${so.name}" (${u.reason}) — substituting no-op placeholder`);
-    return placeholderOp(so, se.label, () => options.onSkip?.(u));
+    return placeholderOp(so, se.label, () => { if (!rollingBack()) options.onSkip?.(u); });
   }
 
   const entry = (se: SerializedHistoryEntry): Entry => serialToEntry(se, op);
@@ -151,10 +153,13 @@ function sameSerialOps(a: readonly SerializedOp[], b: readonly SerializedOp[]): 
   return a === b || deepEqual(a, b);
 }
 
-/** `se`'s base half, reusing `forwardOps`' ops for the prefix and suffix the two halves share. */
+/** `se`'s base half, reusing `forwardOps`' ops where the two halves share one. Coalescing replaces a run with
+ *  one of the same length, so in halves of one length a shared op sits at the same index in both; otherwise
+ *  only the prefix and suffix they share are found. */
 function sharedHalf(se: SerializedHistoryEntry, forwardOps: Op[], op: (so: SerializedOp, se: SerializedHistoryEntry) => Op): Op[] {
   const f = se.forwardOps;
   const b = se.baseOps;
+  if (f.length === b.length) return b.map((so, i) => deepEqual(f[i], so) ? forwardOps[i]! : op(so, se));
   const most = Math.min(f.length, b.length);
   let head = 0;
   while (head < most && deepEqual(f[head], b[head])) head++;

@@ -4,6 +4,7 @@
  */
 import type { Op } from './op';
 import { textOf } from './textOf';
+import { rollBack } from './rollback';
 import { touchedIdsOf, type Entry, type HistoryLogger } from './serialized';
 import type { HistoryEntry, HistoryStep } from './historyTypes';
 
@@ -54,13 +55,15 @@ export function createApplier(adapter: unknown, logger: HistoryLogger) {
   /** Apply `ops`, or their inverses, best-effort while unwinding a failed step: the throw
    *  being unwound is the one the caller sees, so a second one, an `invert` included, is only logged. */
   function applyUnwinding(ops: readonly Op[], inverted: boolean): void {
-    for (const op of ops) {
-      try {
-        (inverted ? op.invert() : op).apply(adapter);
-      } catch (err) {
-        logger.warn(`unwinding a failed step: op "${op.name ?? '?'}" threw: ${textOf(err)}`);
+    rollBack(() => {
+      for (const op of ops) {
+        try {
+          (inverted ? op.invert() : op).apply(adapter);
+        } catch (err) {
+          logger.warn(`unwinding a failed step: op "${op.name ?? '?'}" threw: ${textOf(err)}`);
+        }
       }
-    }
+    });
   }
 
   /** Unwind the `done` ops of a step whose halves do not pair. Inverting what ran is exact until it reaches an op

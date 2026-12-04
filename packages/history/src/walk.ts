@@ -7,6 +7,7 @@ import { textOf } from './textOf';
 import type { Entry, HistoryLogger } from './serialized';
 import type { HistorySelection, HistoryStep } from './historyTypes';
 import { stepOf, type Settle } from './entryOps';
+import { rollBack } from './rollback';
 
 /** The entries a walk moved, in the order moved, and what it applied for each. */
 export interface Walked {
@@ -22,6 +23,20 @@ export interface WalkEnv {
   logger: HistoryLogger;
   /** Tells the history's listeners of a step. */
   report(step: HistoryStep): void;
+}
+
+/** The selections each entry a walk from the stacks' depth to `n` would cross holds now, and a way to put them back. */
+function selectionsOnWay(undoStack: Entry[], redoStack: Entry[], n: number): () => void {
+  const start = undoStack.length;
+  const crossed = n < start ? undoStack.slice(n) : redoStack.slice(Math.max(0, redoStack.length - (n - start)));
+  const held = crossed.map(({ selectionBefore, selectionAfter }) => ({ selectionBefore, selectionAfter }));
+  return () => crossed.forEach((entry, i) => {
+    const { selectionBefore, selectionAfter } = held[i]!;
+    if (selectionBefore) entry.selectionBefore = selectionBefore;
+    else delete entry.selectionBefore;
+    if (selectionAfter) entry.selectionAfter = selectionAfter;
+    else delete entry.selectionAfter;
+  });
 }
 
 export function createWalk(env: WalkEnv) {
@@ -100,16 +115,19 @@ export function createWalk(env: WalkEnv) {
   }
 
   /** Walk to `n`, or, when that throws, back to where the walk began rather
-   *  than stopping partway, and rethrow. A second throw on the way back is
-   *  logged: the stacks still match the state, at whatever depth that walk
-   *  reached. Both walks record into `into`, in the order they ran. */
+   *  than stopping partway, with each entry's selections as they were, and
+   *  rethrow. A second throw on the way back is logged: the stacks still match
+   *  the state, at whatever depth that walk reached. Both walks record into
+   *  `into`, in the order they ran. */
   function walkOrReturn(n: number, into: Walked): void {
     const start = undoStack.length;
+    const putBack = selection ? selectionsOnWay(undoStack, redoStack, n) : undefined;
     try {
       walkTo(n, into);
     } catch (err) {
       try {
-        walkTo(start, into);
+        rollBack(() => walkTo(start, into));
+        putBack?.();
       } catch (back) {
         env.logger.warn(`goto: returning to depth ${start} threw: ${textOf(back)}`);
       }
