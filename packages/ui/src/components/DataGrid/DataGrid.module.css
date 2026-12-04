@@ -13,7 +13,7 @@
 
 .table th,
 .table td {
-  text-align: left;
+  text-align: start;
   padding: 3px var(--wzl-space-3);
   vertical-align: middle;
 }
