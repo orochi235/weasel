@@ -1,0 +1,194 @@
+{
+ "run": 198,
+ "area": "apps.draw.src.part2_2",
+ "commit": "29bed98034e78ebec254f16fc061d8ed178c737f",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-12-04T19:43:15.659Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "29bed98034e78ebec254f16fc061d8ed178c737f",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/recording/session.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recording/session.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/persistence.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/persistence.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/prefs.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour — moves dropped the button state of a button pressed mid-drag: fixed 57af0caafd. The recorder moved from `apps/draw/src/recorder.ts` to `packages/replay/src/recorder.ts`, and the fix is there. A move that changes a held pointer's buttons is now kept in every profile and past the throttle. Replay uses the move's own `button`/`buttons` over the press's.",
+     "sha": "57af0caafd"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour — pen pressure and tilt were not recorded: fixed be19f94150. Pen pressure, tiltX, tiltY, and twist are now recorded on presses and moves, and replayed.",
+     "sha": "be19f94150"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour — a wheel's deltaMode was dropped: fixed b932962856.",
+     "sha": "b932962856"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour — event times included the time the baseline snapshot took: fixed 2022b6335b.",
+     "sha": "2022b6335b"
+    },
+    {
+     "id": "D6",
+     "verdict": "not a defect",
+     "line": "[D6] scour — a snapshot that throws leaves the recorder active: not a defect (no longer applies). In `packages/replay`, `isRecording()` is `unlisten !== null`, and that is set only after the snapshot returns, so a throw leaves the recorder idle. The error then escaped `toggle()` with nothing shown to the user; I fixed that as an extra, below.",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour — keys typed into app chrome were recorded and replayed onto the canvas: fixed 1d696a31fd. The finding's fix, dropping every key aimed outside the canvas, would be wrong. The gesture dispatcher hears keys on `window` and acts on keys typed while a toolbar button has focus, such as `v`. So the recorder now drops exactly the keys the dispatcher ignores: keys in a text field, keys a focused control takes (`focusedControlOwnsKey`), and keys in a `[role=\"menu\"]`.",
+     "sha": "1d696a31fd"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour — stop() on an idle recorder returned the previous recording's baseline: fixed 5eea3d0241.",
+     "sha": "5eea3d0241"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour — stopping a replay mid-gesture left its press held: fixed 083130b42b. When a replay ends, whether stopped or finished, it sends a `pointercancel` for each press and a `keyup` for each key it still holds.",
+     "sha": "083130b42b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour — play() started a replay over a recording begun while the file picker was open: fixed f8d13952f3.",
+     "sha": "f8d13952f3"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour — the legacy-paint migration turned an `inherit` fill or stroke into a solid color: fixed 7e3ec76132.",
+     "sha": "7e3ec76132"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour — migrateLegacyPaint deleted every strokeWidth key: fixed f886f06757.",
+     "sha": "f886f06757"
+    },
+    {
+     "id": "D12",
+     "verdict": "not a defect",
+     "line": "[D12] scour — an unparseable legacy prefs blob was deleted: not a defect. Removing it is deliberate (the code comment reads \"unparseable: nothing to keep\"). No code path can ever import a malformed blob, and removal still waits until the store's flush lands.",
+     "sha": null
+    }
+   ],
+   "commits": 12,
+   "branch": "scour198-apps.draw.src.part2_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 14,
+     "total": 14
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.0494636,
+   "minutes": 38.53485
+  }
+ ]
+}
