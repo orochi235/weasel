@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { InlineRange } from '../InlineRange';
 import s from './OpacityRange.module.css';
 import type { HoldProps } from '../Disabled';
@@ -12,7 +12,7 @@ export interface OpacityRangeProps extends HoldProps {
   onInput?: (alpha01: number) => void;
   /** One call per drag or key step, and none for one that moved nothing. */
   onChange: (alpha01: number) => void;
-  /** A drag was abandoned with Escape or an unmount, after `onInput` got its starting alpha back. */
+  /** A drag was abandoned with Escape or an unmount, after `onInput` got its exact starting alpha back. */
   onCancel?: () => void;
 }
 
@@ -24,11 +24,27 @@ export interface OpacityRangeProps extends HoldProps {
 export function OpacityRange(props: OpacityRangeProps): ReactElement {
   const { value, disabled, disabledReason, readOnly, readOnlyReason, onInput, onChange, onCancel } = props;
   const label = props['aria-label'];
+  // The exact alpha an edit began from and the last one sent. Its whole percent comes back as that alpha, so Escape's
+  // restore, or a drag back to where it began, does not round it. A value that is neither is a new edit's start.
+  const start = useRef<{ pct: number; value: number; sent: number } | null>(null);
+  const alphaAt = (pct: number): number => {
+    let at = start.current;
+    if (at === null || (!Object.is(value, at.value) && !Object.is(value, at.sent)))
+      at = start.current = { pct: Math.round(value * 100), value, sent: value };
+    at.sent = pct === at.pct ? at.value : pct / 100;
+    return at.sent;
+  };
   // Drawn here rather than inside the range, so the readout follows a commit-only caller's drag too.
   const edit = useEditDraft<number>(Math.round(value * 100), {
-    onInput: onInput && ((pct) => onInput(pct / 100)),
-    onChange: (pct) => onChange(pct / 100),
-    onCancel,
+    onInput: onInput && ((pct) => onInput(alphaAt(pct))),
+    onChange: (pct) => {
+      start.current = null;
+      onChange(pct / 100);
+    },
+    onCancel: () => {
+      start.current = null;
+      onCancel?.();
+    },
   }, Object.is);
   const pct = edit.shown;
 

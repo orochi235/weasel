@@ -144,6 +144,16 @@ describe('ColorField', () => {
     expect(calls).toEqual(['#112233ff', '#11223380', 'cancel']);
   });
 
+  it('gives onInput back the exact starting color on a canceled opacity drag, not one rounded to a percent', () => {
+    const calls: string[] = [];
+    render(<ColorField value="#ff000001" alpha onInput={(hex) => calls.push(hex)} onChange={() => { calls.push('change'); }} onCancel={() => calls.push('cancel')} aria-label="Fill" />);
+    const slider = screen.getByLabelText('Fill opacity');
+    fireEvent.pointerDown(slider);
+    fireEvent.input(slider, { target: { value: '100' } });
+    fireEvent.keyDown(slider, { key: 'Escape' });
+    expect(calls).toEqual(['#ff0000ff', '#ff000001', 'cancel']);
+  });
+
   it('does not double-commit when blur follows pointer-up', () => {
     const onChange = vi.fn();
     render(<ColorField value="#11223380" alpha onChange={onChange} aria-label="Fill" />);

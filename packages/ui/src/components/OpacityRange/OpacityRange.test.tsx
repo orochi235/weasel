@@ -37,6 +37,15 @@ describe('OpacityRange', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('puts back the exact alpha it began from, where the track holds only whole percents', () => {
+    const onInput = vi.fn();
+    render(<OpacityRange aria-label="Fill" value={0.004} onInput={onInput} onChange={() => {}} />);
+    fireEvent.pointerDown(range());
+    slide(80);
+    fireEvent.keyDown(range(), { key: 'Escape' });
+    expect(onInput.mock.calls.map((c) => c[0])).toEqual([0.8, 0.004]);
+  });
+
   it('draws a range disabled for a reason as dead as one disabled outright', () => {
     render(<OpacityRange aria-label="Fill" value={0.4} onChange={() => {}} disabled disabledReason="Locked layer" />);
     expect(range()).toHaveClass(s.range!);
