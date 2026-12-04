@@ -1,4 +1,5 @@
 .frame {
+  --_spinner-size: 10px;
   display: flex;
   align-items: stretch;
   overflow: hidden;
@@ -14,8 +15,8 @@
   content: '';
   align-self: center;
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: var(--_spinner-size);
+  height: var(--_spinner-size);
   margin-right: var(--wzl-space-2);
   border: 1.5px solid var(--wzl-fg-subtle);
   border-top-color: transparent;
@@ -103,8 +104,16 @@
   grid-area: 1 / 2;
 }
 
+/* Over the end of the input, which pads itself clear of it while busy: in a
+   track of its own the spinner would widen the field on every request. */
 .fit .frame:has(input[aria-busy='true'])::after {
-  grid-area: 1 / 3;
+  grid-area: 1 / 1;
+  justify-self: end;
+  pointer-events: none;
+}
+
+.fit .frame input[aria-busy='true'] {
+  padding-right: calc(var(--wzl-field-pad-x) + var(--_spinner-size) + var(--wzl-space-2));
 }
 
 .sizer {

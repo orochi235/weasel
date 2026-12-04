@@ -17,7 +17,7 @@ import { Popover } from '../Popover';
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import { Caret } from '../Caret';
-import { FitSizer, optionCells } from '../Select/optionLabels';
+import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ListOption } from '../listOption';
@@ -68,7 +68,7 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
    * popover closes and `emptyLabel` is never seen.
    */
   filter?: ComboBoxFilter;
-  /** Marks the options as out of date while the next set is being fetched. */
+  /** Marks the options as out of date while the next set is being fetched, and holds back `emptyLabel` until it lands. */
   loading?: boolean;
   /**
    * A failed load, shown as `errorLabel` above whatever options are left, and in place of `emptyLabel`. While it is
@@ -86,8 +86,9 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   ref?: Ref<HTMLInputElement>;
   /**
    * `'fill'` (the default) takes the width of whatever row the combo box sits
-   * in. `'fit'` sizes the input to its widest option, so it neither swallows a
-   * toolbar's slack nor cuts a selection off once one is made.
+   * in. `'fit'` sizes the input to the widest text an option puts in it (its
+   * `textValue`, else its label), so it neither swallows a toolbar's slack nor
+   * cuts a selection off once one is made.
    */
   width?: 'fill' | 'fit';
   className?: string;
@@ -160,10 +161,11 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         loading={loading}
         revertingRef={revertingRef}
         repickRef={repickRef}
+        held={hold.access.state !== 'enabled'}
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
       >
-        {width === 'fit' && <FitSizer className={s.sizer} hints={placeholder === undefined ? [] : [placeholder]} options={options}>{children}</FitSizer>}
+        {width === 'fit' && <FitSizer className={s.sizer} hints={placeholder === undefined ? [] : [placeholder]} options={options} texts>{children}</FitSizer>}
       </ComboBoxFrame>
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(
@@ -171,7 +173,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
           {loadError !== null && <div className={s.error} role="alert">{errorLabel}</div>}
           <RACListBox
             className={listbox.list}
-            renderEmptyState={() => (loadError !== null ? null : <div className={s.empty}>{emptyLabel}</div>)}
+            renderEmptyState={() => (loadError !== null || loading ? null : <div className={s.empty}>{emptyLabel}</div>)}
           >
             {options !== undefined
               ? options.map((o) => (
@@ -200,6 +202,7 @@ function ComboBoxFrame({
   loading,
   revertingRef,
   repickRef,
+  held,
   onCommitOption,
   onCommitText,
   children,
@@ -207,12 +210,15 @@ function ComboBoxFrame({
   inputRef?: Ref<HTMLInputElement>;
   placeholder?: string;
   loading?: boolean;
-  /** Set while React Aria puts the selection back on a blur, an Escape, or an Enter with no option highlighted: with
-   *  both `selectedKey` and `inputValue` controlled it reports that as a selection, which nobody picked. */
+  /** Set while React Aria puts the selection back on a blur, an Escape, or an Enter or Tab with no option
+   *  highlighted: with both `selectedKey` and `inputValue` controlled it reports that as a selection, which nobody
+   *  picked. */
   revertingRef: RefObject<boolean>;
-  /** The selected option an Enter chose again. React Aria reports that only when both `selectedKey` and `inputValue`
+  /** The selected option an Enter or Tab chose again. React Aria reports that only when both `selectedKey` and `inputValue`
    *  are controlled, and clears this when it does; still set after its handler, the commit is ours to make. */
   repickRef: RefObject<Key | null>;
+  /** Read-only, or disabled for a reason: React Aria refuses every change, so the kit commits nothing either. */
+  held: boolean;
   onCommitOption?: (key: Key) => void;
   onCommitText?: (text: string) => void;
   children?: ReactNode;
@@ -228,11 +234,13 @@ function ComboBoxFrame({
       revertingRef.current = true;
       return;
     }
-    if (e.key !== 'Enter') return;
+    // React Aria commits on Tab as it does on Enter.
+    if (e.key !== 'Enter' && e.key !== 'Tab') return;
+    if (held) return;
     const focused = state?.isOpen ? state.selectionManager.focusedKey : null;
-    // React Aria's commit would clear the selection and close the list on a held option.
+    // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
     if (focused != null && isHeldKey(state!.collection, focused)) {
-      e.preventDefault();
+      if (e.key === 'Enter') e.preventDefault();
       e.stopPropagation();
       return;
     }
@@ -241,6 +249,7 @@ function ComboBoxFrame({
       return;
     }
     revertingRef.current = true;
+    if (e.key !== 'Enter') return;
     const text = e.currentTarget.value;
     if (text !== '') onCommitText?.(text);
   };
@@ -295,7 +304,7 @@ export function ComboBoxItem({ className, disabled, icon, description, disabledR
       {...rest}
       ref={row}
       {...heldItemProps(disabled)}
-      textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
+      textValue={textValueOf(children, textValue)}
       className={[listbox.option, className].filter(Boolean).join(' ')}
     >
       {note ? (

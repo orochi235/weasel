@@ -11,7 +11,8 @@ export type AsyncOption<T extends OptionKey> = ListOption<T>;
 export type UseAsyncOptionsOptions<T extends OptionKey> = {
   /**
    * Fetches the options for a query. The signal aborts when a later keystroke
-   * supersedes this call, so a `fetch` should forward it.
+   * supersedes this call, so a `fetch` should forward it. A rejection with no
+   * reason (`undefined` or `null`) is reported as an `Error`.
    */
   load: (query: string, signal: AbortSignal) => Promise<ReadonlyArray<AsyncOption<T>>>;
   /** Quiet period before a query is sent. */
@@ -86,7 +87,8 @@ export function useAsyncOptions<T extends OptionKey = string>({
         },
         (error: unknown) => {
           if (controller.signal.aborted || !mine()) return;
-          setLoadError(error);
+          // `null` means no error, and a combo box reads an unset `loadError` as `null` too.
+          setLoadError(error ?? new Error('load failed'));
           setLoading(false);
         },
       );

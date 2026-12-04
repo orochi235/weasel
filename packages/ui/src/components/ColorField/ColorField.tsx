@@ -23,7 +23,8 @@ export interface ColorFieldProps extends HoldProps {
    *  values disagree, so an opacity edit cannot write the placeholder back as a color. */
   unset?: boolean;
   /** Show the opacity slider; emitted values are `#rrggbbaa`. A color pick on a `mixed` or `unset` field emits
-   *  `#rrggbb` until the slider moves: the opacity is each target's own, and the consumer keeps it. */
+   *  `#rrggbb` until the slider moves: the opacity is each target's own, and the consumer keeps it. Without it, a
+   *  pick emits `#rrggbb`, or `#rrggbbaa` keeping the alpha of a translucent `value`. */
   alpha?: boolean;
   /** Draw the opacity slider inert, for a consumer that drops alpha. */
   alphaDisabled?: boolean;
@@ -75,8 +76,9 @@ export function ColorField(props: ColorFieldProps) {
   // The slider moves in whole percents; an alpha it has not moved keeps its exact byte.
   const visibleAlpha = alphaDraft ?? alpha01;
 
+  // Without the slider an alpha the value already holds is kept, and an opaque one stays `#rrggbb`.
   const compose = (rgb: string, a01: number): string =>
-    alpha ? withAlpha01(rgb, a01) : rgb;
+    alpha || a01 < 1 ? withAlpha01(rgb, a01) : rgb;
 
   // Mixed with no color edit yet: the alpha slider has nothing real to
   // compose against (rgb6 is the placeholder black), so keep it disabled

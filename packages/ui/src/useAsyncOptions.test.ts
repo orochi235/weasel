@@ -278,4 +278,15 @@ describe('useAsyncOptions', () => {
     await waitFor(() => expect(result.current.loadError).toBeInstanceOf(Error));
     expect(result.current.loading).toBe(false);
   });
+
+  it('reports a load rejected with no reason as a failed load, since a null or undefined error reads as none', async () => {
+    const load = vi.fn(() => Promise.reject(undefined));
+    const { result } = renderHook(() => useAsyncOptions({ load, debounceMs: 0 }));
+    await act(async () => {
+      result.current.onInputChange('re');
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.loadError).toBeInstanceOf(Error);
+  });
 });

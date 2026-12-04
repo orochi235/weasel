@@ -53,6 +53,17 @@ describe('ComboBox', () => {
     expect(container.querySelector('[aria-hidden="true"]:not(svg)')).toBeNull();
   });
 
+  it('reads a numeric label as its option\'s text, to filter on and to fill the input', async () => {
+    const user = userEvent.setup();
+    render(<ComboBox label="Size" options={[{ value: 12, label: 12 }, { value: 14, label: 14 }, { value: 20, label: 20 }]} />);
+    await user.tab();
+    await user.keyboard('1');
+    await screen.findByRole('listbox');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['12', '14']);
+    await user.click(screen.getByRole('option', { name: '14' }));
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('14');
+  });
+
   it('supports the children form with explicit items', async () => {
     const user = userEvent.setup();
     render(
@@ -283,6 +294,16 @@ describe('ComboBox async surface', () => {
     await user.tab();
     await user.keyboard('300');
     expect(await screen.findByText('No parts')).toBeTruthy();
+  });
+
+  it('claims no empty result while the first load is in flight', async () => {
+    const user = userEvent.setup();
+    render(<ComboBox label="Part" options={[]} filter="none" emptyLabel="No parts" loading />);
+
+    await user.tab();
+    await user.keyboard('300');
+    expect(await screen.findByRole('listbox')).toBeTruthy();
+    expect(screen.queryByText('No parts')).toBeNull();
   });
 
   it('marks the field pending while loading', async () => {

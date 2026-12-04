@@ -144,6 +144,16 @@ describe('ColorField', () => {
     expect(calls).toEqual(['#112233ff', '#11223380', 'cancel']);
   });
 
+  it('gives onInput back the exact starting color on a canceled opacity drag, not one rounded to a percent', () => {
+    const calls: string[] = [];
+    render(<ColorField value="#ff000001" alpha onInput={(hex) => calls.push(hex)} onChange={() => { calls.push('change'); }} onCancel={() => calls.push('cancel')} aria-label="Fill" />);
+    const slider = screen.getByLabelText('Fill opacity');
+    fireEvent.pointerDown(slider);
+    fireEvent.input(slider, { target: { value: '100' } });
+    fireEvent.keyDown(slider, { key: 'Escape' });
+    expect(calls).toEqual(['#ff0000ff', '#ff000001', 'cancel']);
+  });
+
   it('does not double-commit when blur follows pointer-up', () => {
     const onChange = vi.fn();
     render(<ColorField value="#11223380" alpha onChange={onChange} aria-label="Fill" />);
@@ -185,6 +195,20 @@ describe('ColorField', () => {
   it('mixed disables the opacity slider until the first color edit', () => {
     render(<ColorField mixed alpha onChange={() => {}} aria-label="Fill" />);
     expect(screen.getByLabelText('Fill opacity')).toBeDisabled();
+  });
+
+  it('keeps a held alpha through a color pick without the opacity slider, and adds none to an opaque one', () => {
+    const picked = (value: string) => {
+      const onChange = vi.fn();
+      const { unmount } = render(<ColorField value={value} onChange={onChange} aria-label="Fill" />);
+      const input = screen.getByLabelText('Fill');
+      fireEvent.input(input, { target: { value: '#00ff00' } });
+      fireEvent.blur(input);
+      unmount();
+      return onChange.mock.calls[0]?.[0];
+    };
+    expect(picked('#ff000080')).toBe('#00ff0080');
+    expect(picked('#ff0000')).toBe('#00ff00');
   });
 
   it('hides the opacity slider without alpha', () => {
