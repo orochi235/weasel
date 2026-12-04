@@ -117,7 +117,9 @@ export function AlignOverTrigger({
     const frame = popover.closest('[data-weasel-overlay-frame]');
     const view = visibleSpan(trigger.ownerDocument, frame ? realRect(frame) : undefined);
     const over = shown.top + shown.height / 2 - seat.top - (row.top + row.height / 2 - box.top) - seat.height;
-    const lowest = view.bottom - EDGE * scaleY - box.height - seat.bottom;
+    // React Aria caps the popover to the room below its top, shrinking the list in it: what has to fit is the list
+    // at its full height, or a list capped once is never lifted to show the rest.
+    const lowest = view.bottom - EDGE * scaleY - fullHeight(popover, box, scaleY) - seat.bottom;
     const highest = view.top + EDGE * scaleY - seat.bottom;
     const next = {
       offset: Math.max(highest, Math.min(over, lowest)) / scaleY,
@@ -137,6 +139,21 @@ export function AlignOverTrigger({
   useKeepOpeningRelease(triggerRef, pressRef);
 
   return <span ref={markerRef} hidden />;
+}
+
+/** How tall `popover`, drawn as `box`, would stand in client px with its list at the list's own full height. */
+function fullHeight(popover: HTMLElement, box: DOMRect, scaleY: number): number {
+  const list = popover.querySelector<HTMLElement>('[role=listbox]');
+  if (!list) return box.height;
+  const cs = getComputedStyle(list);
+  const cap = parseFloat(cs.maxHeight);
+  const max = Number.isNaN(cap) ? Infinity : cap;
+  const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const edgeY = list.offsetHeight - list.clientHeight;
+  const full = cs.boxSizing === 'border-box'
+    ? Math.min(list.scrollHeight + edgeY, max)
+    : Math.min(list.scrollHeight - padY, max) + padY + edgeY;
+  return box.height + (full - list.offsetHeight) * scaleY;
 }
 
 /** Scrolls the list holding `label` the least that shows all of its row, as React Aria's `scrollIntoView` does. */

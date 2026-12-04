@@ -114,6 +114,13 @@
 .popover {
   max-height: inherit;
   outline: none;
+  /* React Aria caps the popover's height to the room it has; a column lets the list shrink to that and scroll. */
+  display: flex;
+  flex-direction: column;
+}
+
+.popover > [role='listbox'] {
+  min-height: 0;
 }
 
 .option {
