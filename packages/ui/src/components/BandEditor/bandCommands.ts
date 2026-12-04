@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { focusedControlOwnsKey, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
+import { focusedControlOwnsKey, isContextPress, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
 
 /** The band key `e` presses: `x`, Delete or Backspace (the Mac's delete key) merges, `l` locks, `s` splits. Null
@@ -25,7 +25,10 @@ function isLongPress(e: MouseEvent): boolean {
   return pointerType === 'touch' || pointerType === 'pen';
 }
 
-const bandSlot =(root: HTMLElement | null, index: number): HTMLElement | null =>
+/** A primary press that does not open the context menu, as Ctrl with the primary button does on an Apple platform. */
+const isPlainPress = (e: ReactPointerEvent): boolean => isPrimaryPress(e) && !isContextPress(e);
+
+const bandSlot = (root: HTMLElement | null, index: number): HTMLElement | null =>
   root?.querySelector<HTMLElement>(`[data-band-index="${index}"]`) ?? null;
 
 /** Where a band editor's focus is, by band, and focus handed to a band once the render that draws it commits. */
@@ -98,7 +101,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!isPrimaryPress(e) || inputs.dragging()) return;
+    if (!isPlainPress(e) || inputs.dragging()) return;
     e.preventDefault();
     splitAt(fromUnit(inputs.unitAt(e.clientX)));
   };
@@ -112,7 +115,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   };
 
   const onBandPointerDown = (index: number) => (e: ReactPointerEvent<HTMLButtonElement>): void => {
-    if (isPrimaryPress(e)) select(index);
+    if (isPlainPress(e)) select(index);
   };
 
   const onBandFocus = (index: number) => (): void => { select(index); };

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import type { Band } from '@weasel-js/quantity';
 import { BandEditor } from './BandEditor';
@@ -17,6 +17,23 @@ function contextMenu(el: Element, pointerType: string): void {
   Object.defineProperty(ev, 'pointerType', { value: pointerType });
   fireEvent(el, ev);
 }
+
+afterEach(() => { vi.restoreAllMocks(); });
+
+describe('a Ctrl+click on a Mac, the secondary click there', () => {
+  it('neither splits from the ruler nor selects a band', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    const onChange = vi.fn();
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={0} onChange={onChange} onSelectionChange={onSelectionChange} />,
+    );
+    fireEvent.pointerDown(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0, ctrlKey: true });
+    fireEvent.pointerDown(container.querySelector('[data-band-index="2"]')!, { clientX: 300, clientY: 20, button: 0, ctrlKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+});
 
 describe('a long touch on a band', () => {
   it('leaves its lock alone, though the browser fires contextmenu for it', () => {
