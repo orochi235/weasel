@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactElement, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
@@ -62,6 +62,7 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
   renderBand?: (band: Band<T, F>, index: number) => ReactNode;
   /** A band's name, ahead of its range in what a screen reader announces. Start it with the text `renderBand` shows, so a voice user can say what they see. Default `Band N`. */
   bandLabel?: (band: Band<T, F>, index: number) => string;
+  /** The selected band, or null for none. Left undefined, the editor keeps the selection itself. */
   selectedIndex?: number | null;
   onSelectionChange?: (index: number) => void;
   /** Payload for a band split off an existing one. Default duplicates `from`. */
@@ -110,12 +111,16 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     ticks,
     renderBand,
     bandLabel,
-    selectedIndex,
-    onSelectionChange,
     label,
     className,
   } = props;
   // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
+  const [ownSelected, setOwnSelected] = useState<number | null>(null);
+  const selectedIndex = props.selectedIndex === undefined ? ownSelected : props.selectedIndex;
+  const onSelectionChange = (index: number): void => {
+    if (props.selectedIndex === undefined) setOwnSelected(index);
+    props.onSelectionChange?.(index);
+  };
   const hold = useControlHold(props, { readonlyRole: false });
   const snap = props.snap ?? true;
   const splitBand = props.splitBand ?? keepData;
