@@ -3,7 +3,7 @@
 import type { SvgMediaEnvironment } from './media';
 
 export type RangeType = 'length' | 'ratio' | 'resolution' | 'integer';
-type Feature =
+export type Feature =
   | { readonly kind: 'range'; readonly type: RangeType; readonly get: (e: SvgMediaEnvironment) => number }
   | {
     readonly kind: 'discrete';

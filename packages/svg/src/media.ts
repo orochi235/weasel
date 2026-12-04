@@ -13,7 +13,7 @@ import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
 import { isDeclarationInvalid, presentationAttribute } from './properties';
 import { viewportUnitPx } from './viewportUnits';
-import { FEATURES, type RangeType } from './mediaFeatures';
+import { FEATURES, type Feature, type RangeType } from './mediaFeatures';
 import { getOwn } from '@weasel-js/registry';
 
 /** The media a parse is taken to be rendered on. */
