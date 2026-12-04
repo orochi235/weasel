@@ -13,7 +13,7 @@ import {
 import { type Corner, DEFAULT_INSET, type FloatingPlacement } from 'windease';
 import { dragPlacement, floatingItem, ITEM_ID, shownPlacement, STRATEGY } from './dragPlacement';
 import { cssPx } from '../../cssPx';
-import { isInControlWithin, isPrimaryPress } from '@weasel-js/gestures';
+import { isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 
 /** What {@link useFloatingPlacement} reads. */
 export interface FloatingPlacementOptions {
@@ -64,9 +64,9 @@ function paddingBoxOf(el: Element, content: { width: number; height: number }): 
 }
 
 /** A pointerdown on a control, or on a child opting out, is the child's, not a drag. */
-function isInteractive(target: EventTarget | null, panel: Element): boolean {
-  if (!(target instanceof Element)) return false;
-  return isInControlWithin(target, panel) || target.closest('[data-no-drag]') !== null;
+function isInteractive(e: ReactPointerEvent, panel: Element): boolean {
+  if (isInControlWithin(pressedElementOf(e.nativeEvent), panel)) return true;
+  return e.target instanceof Element && e.target.closest('[data-no-drag]') !== null;
 }
 
 /**
@@ -154,7 +154,7 @@ export function useFloatingPlacement({
   useEffect(() => () => drag.current?.cancel(), []);
 
   const startDrag = (e: ReactPointerEvent): void => {
-    if (!isPrimaryPress(e) || isInteractive(e.target, e.currentTarget as Element)) return;
+    if (!isPrimaryPress(e) || isInteractive(e, e.currentTarget as Element)) return;
     // The canvas stack underneath owns pan/zoom on the same pointer events.
     e.stopPropagation();
     drag.current?.cancel();

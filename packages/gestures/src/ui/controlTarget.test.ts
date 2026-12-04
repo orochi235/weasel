@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { isInControlWithin } from './controlTarget';
+import { pressedElementOf } from './eventElement';
 import { focusedControlOwnsKey } from './keyOwner';
 
 afterEach(() => { document.body.innerHTML = ''; });
@@ -45,6 +46,50 @@ describe('isInControlWithin', () => {
       expect(isInControlWithin(target, host)).toBe(true);
     },
   );
+});
+
+describe('isInControlWithin, for a press inside an open shadow root', () => {
+  if (!customElements.get('x-shadow-press')) {
+    customElements.define('x-shadow-press', class extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); }
+    });
+  }
+
+  /** What the host's own pointerdown listener decides, where the event names the shadow host. */
+  function pressFromHost(html: string, around = (custom: string) => custom): { target: EventTarget | null; owned: boolean } {
+    document.body.innerHTML = `<div id="host">${around('<x-shadow-press></x-shadow-press>')}</div>`;
+    const host = document.getElementById('host')!;
+    const custom = host.querySelector('x-shadow-press')!;
+    custom.shadowRoot!.innerHTML = html;
+    let seen = { target: null as EventTarget | null, owned: false };
+    host.addEventListener('pointerdown', (e) => {
+      seen = { target: e.target, owned: isInControlWithin(pressedElementOf(e), host) };
+    });
+    custom.shadowRoot!.getElementById('t')!.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    expect(seen.target).toBe(custom);
+    return seen;
+  }
+
+  it('leaves a press on a button in the root to the button', () => {
+    expect(pressFromHost('<button id="t"></button>').owned).toBe(true);
+    expect(pressFromHost('<button><i id="t"></i></button>').owned).toBe(true);
+  });
+
+  it('leaves a press in the root to a control around its host', () => {
+    expect(pressFromHost('<span id="t"></span>', (c) => `<button>${c}</button>`).owned).toBe(true);
+  });
+
+  it('takes a press on plain content in the root', () => {
+    expect(pressFromHost('<span id="t"></span>').owned).toBe(false);
+  });
+
+  it('finds a control in the root from the element itself', () => {
+    document.body.innerHTML = '<div id="host"><x-shadow-press></x-shadow-press></div>';
+    const host = document.getElementById('host')!;
+    const root = host.querySelector('x-shadow-press')!.shadowRoot!;
+    root.innerHTML = '<button><i id="t"></i></button>';
+    expect(isInControlWithin(root.getElementById('t'), host)).toBe(true);
+  });
 });
 
 describe('isInControlWithin, in another document', () => {

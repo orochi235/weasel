@@ -10,3 +10,12 @@ export function focusedElementOf(target: EventTarget | null): Element | null {
   for (let inner = el.shadowRoot?.activeElement; inner; inner = el.shadowRoot?.activeElement) el = inner;
   return el;
 }
+
+/**
+ * The element a press really lands on: the first entry of the event's composed path, which reaches inside open shadow
+ * roots, where `target` names the host. Pass a React event's `nativeEvent`; read it during dispatch, since the path
+ * is empty afterward.
+ */
+export function pressedElementOf(e: Event): EventTarget | null {
+  return e.composedPath()[0] ?? e.target;
+}

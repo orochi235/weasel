@@ -3,7 +3,7 @@
  * and does for it what needs a DOM — sessions, timers, haptics.
  */
 import {
-  createPointerRecognizer, isInControlWithin, longPressEvents, pastDragThreshold, pointerDownEvent, pressButtonOf, stylusOf,
+  createPointerRecognizer, isInControlWithin, longPressEvents, pastDragThreshold, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
   type ClickMemory, type HeldPress, type PointerButton, type PointerSample, type PressSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
@@ -241,7 +241,7 @@ function takesPress(
   // A button or field laid over the canvas handles its own press: opening a
   // session here would capture the pointer and retarget its click. A surface
   // that takes its controls captures only once the press becomes a drag.
-  const onControl = isInControlWithin(e.target, canvas);
+  const onControl = isInControlWithin(pressedElementOf(e), canvas);
   if (onControl && opts.controls() === 'leave') return null;
   // A surface nested inside this one runs its own gestures for a press in it.
   if (pressedNestedIn(canvas, e.target)) return null;

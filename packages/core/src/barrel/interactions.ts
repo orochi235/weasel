@@ -55,6 +55,7 @@ export type {
 } from '../interactions/gestures/dragRadial';
 export {
   openPointerSession, DRAG_THRESHOLD_PX, pastDragThreshold, CONTROL_SELECTOR, isInControlWithin, isPrimaryPress,
+  pressedElementOf,
 } from '@weasel-js/routing';
 export type { PointerSession, PointerSessionCallbacks, PointerSessionCancelReason, PointerSessionOptions } from '@weasel-js/routing';
 export { startCarry } from '@weasel-js/routing';

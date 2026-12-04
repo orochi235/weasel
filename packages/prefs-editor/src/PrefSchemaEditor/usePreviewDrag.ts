@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { startThresholdDrag, swallowNextClick, type ThresholdDragHandle } from '@weasel-js/routing';
-import { isInControlWithin } from '@weasel-js/core';
+import { isInControlWithin, pressedElementOf } from '@weasel-js/core';
 import { useKitSetting } from '@weasel-js/react';
 import { GHOST_WIDTH, nodeIsPage } from './NodeGhost';
 import {
@@ -53,7 +53,7 @@ export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, 
     const button = !entry && el?.closest('[data-pref-bar]') ? target.closest?.('button') : null;
     // A rail entry, or a button in a bar, whose press is also the pick-up.
     const pressed = entry ?? (button && el!.contains(button) ? button : null);
-    if (!box || !el || drag.current || !isPrimaryPress(e) || (!pressed && isInControlWithin(target, el))) return;
+    if (!box || !el || drag.current || !isPrimaryPress(e) || (!pressed && isInControlWithin(pressedElementOf(e.nativeEvent), el))) return;
     // With Cmd (Ctrl off Apple platforms) alone the press adds the row to the selection or takes it out, and picks nothing up.
     if (modHeld(e) && !e.altKey) return;
     // A leaf's row is its label and then its control; only the label picks the row up.
