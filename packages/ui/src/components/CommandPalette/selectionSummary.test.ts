@@ -17,11 +17,12 @@ describe('describeSelection', () => {
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['entry', 'entry'] })).toBe('2 entries selected');
   });
 
-  it('falls back to objects when the kinds differ, one is missing, or none were published', () => {
+  it('falls back to objects when the kinds differ, one is missing or empty, or none were published', () => {
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect', 'text'] })).toBe('2 objects selected');
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect', undefined] })).toBe('2 objects selected');
     expect(describeSelection({ selection: ['a', 'b'] })).toBe('2 objects selected');
     expect(describeSelection({ selection: ['a'] })).toBe('1 object selected');
+    expect(describeSelection({ selection: ['a', 'b', 'c'], kinds: ['', '', ''] })).toBe('3 objects selected');
   });
 
   it('falls back to objects when the kinds do not line up with the selection', () => {

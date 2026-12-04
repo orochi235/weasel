@@ -17,10 +17,10 @@ export function describeSelection(
   const n = ctx.selection.length;
   if (n === 0) return 'No selection';
   const kinds = ctx.kinds;
-  // All entries reported the same non-undefined kind?
+  // All entries reported the same named kind?
   if (kinds && kinds.length === n) {
     const first = kinds[0];
-    if (typeof first === 'string' && kinds.every((k) => k === first)) {
+    if (typeof first === 'string' && first !== '' && kinds.every((k) => k === first)) {
       return `${n} ${pluralize(first, n)} selected`;
     }
   }
