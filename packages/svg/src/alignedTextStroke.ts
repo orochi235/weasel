@@ -83,12 +83,6 @@ function repainted(node: SvgTextNode, fill: SvgTextNode['fill'], stroke: (s: Str
   };
 }
 
-const minted = new WeakMap<PaintServerRegistry, number>();
-function cutId(registry: PaintServerRegistry): string {
-  const n = minted.get(registry) ?? 0;
-  minted.set(registry, n + 1);
-  return `textcut${n}`;
-}
 
 const marked = (xml: string, attrs: string): string => xml.replace(/^<text /, `<text ${attrs} `);
 
@@ -107,7 +101,7 @@ export function alignedTextXml(
   const glyphs = repainted(flat, BLACK, () => undefined);
   const widest = Math.max(0, maxOf([node.stroke, ...(node.runs ?? []).map((r) => r.stroke)], (s) => (s ? widthOf(s) : 0)));
   for (const align of aligns) {
-    const id = cutId(registry);
+    const id = registry.mintId('textcut');
     const copy = write(repainted(flat, null, (s) => strokeFor(s, align)));
     if (align === 'inner') {
       parts.push(`<clipPath id="${id}" ${ROLE}="stroke-outline">${write(glyphs)}</clipPath>`);

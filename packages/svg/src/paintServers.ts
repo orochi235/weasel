@@ -20,7 +20,26 @@ function hasNativeSvgForm(paint: Paint): boolean {
 export class PaintServerRegistry {
   private byPaint = new Map<Paint, string>();
   private order: Paint[] = [];
-  private counter = 0;
+  // Ids no minted one may take: the nodes' own, then each minted.
+  private taken: Set<string>;
+  private counts = new Map<string, number>();
+  // A marker def's id where its natural one is a node's, by natural id.
+  private markerRenames = new Map<string, string>();
+
+  /** `nodeIds` are the ids the document's elements carry, which no def may repeat. */
+  constructor(nodeIds: Iterable<string> = []) {
+    this.taken = new Set(nodeIds);
+  }
+
+  /** A fresh `<prefix><n>` no node or def holds, `n` counting up per `series`. */
+  mintId(prefix: string, series = prefix): string {
+    let n = this.counts.get(series) ?? 0;
+    let id = `${prefix}${n++}`;
+    while (this.taken.has(id)) id = `${prefix}${n++}`;
+    this.counts.set(series, n);
+    this.taken.add(id);
+    return id;
+  }
 
   // Marker defs referenced by any stroke, by `<defs>` id in first-use order;
   // `markerDefOf` says what each id is.
@@ -36,7 +55,7 @@ export class PaintServerRegistry {
   register(paint: Paint): string {
     const existing = this.byPaint.get(paint);
     if (existing) return existing;
-    const id = isPatternPaint(paint) ? `pat${this.counter++}` : `grad${this.counter++}`;
+    const id = this.mintId(isPatternPaint(paint) ? 'pat' : 'grad', 'paint');
     this.byPaint.set(paint, id);
     this.order.push(paint);
     return id;
@@ -79,8 +98,14 @@ export class PaintServerRegistry {
    *  pointing at a def that will never be written. */
   markerId(ref: MarkerRef, seated = false): string | undefined {
     if (getMarker(typeof ref === 'string' ? ref : ref.key) === undefined) return undefined;
-    const { id, def } = markerDefOf(ref, seated);
-    if (!this.markers.has(id)) this.markers.set(id, def);
+    const { id: natural, def } = markerDefOf(ref, seated);
+    let id = this.markerRenames.get(natural) ?? natural;
+    if (!this.markers.has(id)) {
+      // A def whose id is not its key records the key, so a renamed one still reads back as its marker.
+      if (this.taken.has(id)) this.markerRenames.set(natural, id = this.mintId(`${natural}--`));
+      else this.taken.add(id);
+      this.markers.set(id, def);
+    }
     return id;
   }
 
@@ -88,7 +113,7 @@ export class PaintServerRegistry {
   clipId(path: Path): string {
     const existing = this.clipIds.get(path);
     if (existing) return existing;
-    const id = `clip${this.clips.length}`;
+    const id = this.mintId('clip');
     this.clipIds.set(path, id);
     this.clips.push(path);
     return id;
