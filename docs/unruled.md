@@ -4690,3 +4690,16 @@ Calls the lanes made without a ruling:
   move that would keep it (capped at 100 times what the holds add) to the released hold's own value as the others
   reach full cover. Keeping it exactly moved the committed value up to a billion times as far, then jumped to the
   hold's value at full cover.
+
+## Canvas prop cleanup (2026-12-04)
+
+- `ROTATED_POSE_DESCRIPTOR` was deleted outright (major changeset), not deprecated: it was `RECT_POSE_DESCRIPTOR`
+  with a stricter type, and every caller cast it.
+- `SceneCanvas`'s `selection` prop tells an api from options by whether it has a `get` method (`isSelectionApi`,
+  internal). A canvas handed an api no longer seeds from options beside it.
+- The demo sweep removed `handleHitRadius` and handle `size` pinned to `DEFAULT_HANDLE_SIZE` in the compound-paths and
+  debug-overlay demos (pinning it turned off touch scaling). `IDENTITY_POSE_COMPOSITION` in demos was left: it is not
+  the default (`RIGID_POSE_COMPOSITION` is).
+- Only a selection's `initial` takes plain strings. A scene's node specs (`initial: [{ id: asNodeId('a'), … }]`)
+  still take `NodeId`.
+- `docs/proposals/*` and `docs/editing-sessions.md`'s "before" example keep `selectionOptions`, as history.
