@@ -32,6 +32,12 @@ describe('motionsFromRest', () => {
       expect(Array.from(m)).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
     }
   });
+
+  it('keeps a small move of a joint bound far from the origin', () => {
+    const far: Skeleton = { joints: [j('root', null, 1_000_000.3)] };
+    const m = motionsFromRest(far, resolveSkeleton(far, { root: { x: 0.1 } })).get('root')!;
+    expect(m[6]).toBeCloseTo(0.1, 6);
+  });
 });
 
 describe('skinPath', () => {
