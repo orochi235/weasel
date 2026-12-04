@@ -24,4 +24,11 @@ describe('sortedRows', () => {
     expect(order(['b', '', 'a'], 'desc')).toEqual(['b', 'a', '']);
   });
 
+  it('orders text holding one number by that number: decimals, signs, and the same prefix or suffix', () => {
+    expect(order(['1.5', '1.25', '1.3'])).toEqual(['1.25', '1.3', '1.5']);
+    expect(order(['-5', '-10', '3'])).toEqual(['-10', '-5', '3']);
+    expect(order(['$1.50', '$10', '$1.25', '-$2'])).toEqual(['-$2', '$1.25', '$1.50', '$10']);
+    expect(order(['12.5%', '9%', '−1%'])).toEqual(['−1%', '9%', '12.5%']);
+    expect(order(['1,200', '950'])).toEqual(['950', '1,200']);
+  });
 });
