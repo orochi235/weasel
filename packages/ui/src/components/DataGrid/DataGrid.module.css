@@ -13,7 +13,7 @@
 
 .table th,
 .table td {
-  text-align: left;
+  text-align: start;
   padding: 3px var(--wzl-space-3);
   vertical-align: middle;
 }
@@ -88,13 +88,15 @@
 }
 
 .dragging { opacity: 0.4; }
+/* The ghost takes the live grid's measured column widths. */
+.ghostTable { table-layout: fixed; }
 
 .dropBefore > td { box-shadow: inset 0 2px 0 0 var(--wzl-accent); }
 .dropAfter > td { box-shadow: inset 0 -2px 0 0 var(--wzl-accent); }
 
 /* Row activation (`onRowClick`). */
 .clickable { cursor: pointer; }
-.clickable:hover > td { background: var(--wzl-surface-hover); }
+.grid:not([data-held='disabled']) .clickable:hover > td { background: var(--wzl-surface-hover); }
 .clickable:focus-visible {
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: -2px;

@@ -47,6 +47,17 @@ describe('DataGrid numeric columns', () => {
     expect(css).toMatch(/\.table \.numeric \{\s*text-align: end;/);
   });
 
+  it('starts text cells at the reading start, so a right-to-left grid aligns them right', () => {
+    const css = readFileSync(resolve(__dirname, 'DataGrid.module.css'), 'utf8');
+    expect(css).toMatch(/\.table th,\s*\.table td \{[^}]*text-align: start;/);
+  });
+
+  it('lights an activatable row on hover only while the grid is not disabled', () => {
+    const css = readFileSync(resolve(__dirname, 'DataGrid.module.css'), 'utf8');
+    expect(css).toMatch(/\.grid:not\(\[data-held='disabled'\]\) \.clickable:hover > td \{/);
+    expect(css).not.toMatch(/^\.clickable:hover/m);
+  });
+
   it('ranks the empty cell and the disclosure column with the table cells they override', () => {
     const css = readFileSync(resolve(__dirname, 'DataGrid.module.css'), 'utf8');
     expect(css).toMatch(/\.table \.empty \{[^}]*text-align: center;/);

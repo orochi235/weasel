@@ -6,6 +6,7 @@ export const CONTROL_SELECTOR = [
   '[contenteditable="plaintext-only"]',
   '[role="button"]', '[role="checkbox"]', '[role="switch"]', '[role="radio"]', '[role="link"]',
   '[role="menuitem"]', '[role="menuitemcheckbox"]', '[role="menuitemradio"]', '[role="tab"]', '[role="option"]',
+  '[role="combobox"]', '[role="searchbox"]', '[role="slider"]', '[role="spinbutton"]', '[role="textbox"]',
 ].join(',');
 
 /**
