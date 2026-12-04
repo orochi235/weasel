@@ -26,10 +26,11 @@ function CheckMark() {
   );
 }
 
-export function renderOption<T extends OptionKey>(o: ListOption<T>) {
+/** A row for `o`, its React key its value as text after `keyPrefix`, which keeps it apart from sibling sections' keys. */
+export function renderOption<T extends OptionKey>(o: ListOption<T>, keyPrefix = '') {
   return (
     <SelectItem
-      key={String(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={o.textValue}
+      key={keyPrefix + String(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={o.textValue}
       description={o.description} disabledReason={o.disabledReason}
     >
       {o.label}

@@ -68,7 +68,7 @@ export function Field({ orientation = 'stacked', label, output, description, err
   const root = group
     ? { role: 'group', 'aria-labelledby': ids.labelId, 'aria-describedby': ids.describedBy, ...(invalid ? { 'data-invalid': '', 'aria-invalid': true } : {}) }
     : invalid ? { 'data-invalid': '' } : {};
-  const scope = group ? null : { id: ids.id, labelId: ids.labelId, describedBy: ids.describedBy, invalid: ids.invalid, claim };
+  const scope = group ? null : { id: ids.id, labelId: ids.labelId, label, describedBy: ids.describedBy, invalid: ids.invalid, claim };
   const body = <FieldScope value={scope}>{children}</FieldScope>;
   if (orientation === 'row') {
     return <div className={cls} {...root}>{labelEl}{body}{outputEl}{foot}</div>;

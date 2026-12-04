@@ -1,0 +1,217 @@
+{
+ "run": 180,
+ "area": "ui.components.Select",
+ "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "on": "main",
+ "ledgerCommit": "ece25ca6b9ba69afb48121a00c72f5258ba3910d",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T05:02:45.605Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/alignOverTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/alignOverTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.module.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/alignOverTrigger.tsx",
+      "packages/ui/src/components/Select/Select.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.module.css",
+      "packages/ui/src/components/Properties/PropertyRow.inline.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/listbox.module.css",
+      "packages/ui/src/components/Select/Select.module.css",
+      "packages/ui/src/components/Select/alignOverTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.module.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/optionLabels.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/alignOverTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.tsx",
+      "packages/ui/src/components/Select/optionLabels.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Select/Select.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e9b0038b7a (guided)",
+     "sha": "e9b0038b7a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 54fde3c46b (guided)",
+     "sha": "54fde3c46b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 1c6c1c4e40 (guided)",
+     "sha": "1c6c1c4e40"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed ca53bbdf5e (guided)",
+     "sha": "ca53bbdf5e"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e9011b52f1 (guided)",
+     "sha": "e9011b52f1"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 4f45db70e3 (guided)",
+     "sha": "4f45db70e3"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 3d25ef562e (guided)",
+     "sha": "3d25ef562e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 31d35d4750 (guided)",
+     "sha": "31d35d4750"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e4ffa7f243 (guided)",
+     "sha": "e4ffa7f243"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 3e397c776b (guided)",
+     "sha": "3e397c776b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 64f0c6a803 (guided)",
+     "sha": "64f0c6a803"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8c55cde541 (guided)",
+     "sha": "8c55cde541"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 174c7cdf98 (guided)",
+     "sha": "174c7cdf98"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 2c39f6fdfd (guided)",
+     "sha": "2c39f6fdfd"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour180-ui.components.Select-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 39.9966,
+   "guided": true
+  }
+ ]
+}

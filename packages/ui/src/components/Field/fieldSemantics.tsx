@@ -10,6 +10,8 @@ export interface FieldSemantics {
   id?: string;
   /** The id of the field's visible label. */
   labelId?: string;
+  /** The field's label as drawn, for a control that writes its name out, as a shortcut tooltip does. */
+  label?: ReactNode;
   /** The ids of the field's description and error, in `aria-describedby`'s form. */
   describedBy?: string;
   /** The field shows an error. */

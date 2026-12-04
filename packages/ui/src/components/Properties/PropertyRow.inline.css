@@ -89,6 +89,7 @@
   --wzl-select-weight: var(--wzl-font-weight-bold);
   --wzl-select-bg: transparent;
   --wzl-select-border: 1px solid transparent;
+  --wzl-select-shadow: none;
   --wzl-select-pad: 0;
   --wzl-select-chevron: none;
   --wzl-select-underline: underline;
