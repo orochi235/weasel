@@ -102,7 +102,8 @@ export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
   useEffect(() => {
     // The last frame's time may stand on another clock's, or on the clock just dropped.
     core.resumed();
-    if (!handle) return;
+    // Off a clock, nothing else asks the own loop for the frames what was running needs.
+    if (!handle) { if (core.api.isActive()) frameLoopRef.current.request(); return; }
     return handle.onFrame(() => { if (core.api.isActive()) follow(handle.clock); });
   }, [core, handle, follow]);
 
