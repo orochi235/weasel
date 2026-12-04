@@ -56,4 +56,35 @@ describe('a stagger started at its end', () => {
     expect(tb.read()).toBeCloseTo(75, 6);
     expect(animator.isActive()).toBe(true);
   });
+
+  it('runs its other items back when one item\'s handle has already ended', () => {
+    const { animator, step } = setup();
+    let b = 0;
+    const tb = createTarget<number>({ get: () => b, set: (v) => { b = v; } });
+    const passes: number[] = [];
+    act(() => {
+      animator.loop((pass, next) => {
+        passes.push(pass);
+        return animator.stagger(['gone', 'live'], 300, (item) => {
+          if (item === 'gone') {
+            const h = animator.tween({ from: 0, to: 1, ms: 10, onTick: () => {} });
+            h.cancel();
+            return h;
+          }
+          return animator.tween({ target: tb, from: 0, to: 100, ms: 1000, easing: linear, onDone: next });
+        });
+      }, { count: 2 });
+    });
+    step(0);
+    step(300);
+    step(1000);
+    step(500);
+    expect(passes).toEqual([0, 1]);
+    act(() => { animator.setTimeScale(-1); });
+    step(500);
+    expect(passes).toEqual([0, 1, 0]);
+    step(250);
+    expect(tb.read()).toBeCloseTo(75, 6);
+    expect(animator.isActive()).toBe(true);
+  });
 });
