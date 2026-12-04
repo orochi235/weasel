@@ -135,9 +135,9 @@ describe('DetailRow grade and absence', () => {
     expect(screen.getByText('n/a').closest('dd')).not.toBeNull();
   });
 
-  it("keeps an absent row's grade dot, so the row does not shift when the value arrives", () => {
+  it("keeps an absent row's grade dot in place, so the row does not shift when the value arrives", () => {
     const { container } = render(<DetailList><DetailRow label="a" grade="danger" /></DetailList>);
-    expect(container.querySelector('dd > [aria-hidden]')).not.toBeNull();
+    expect(container.querySelector('dd[data-empty] > [aria-hidden]')).not.toBeNull();
   });
 
   it('reports its value style, text by default', () => {
@@ -199,6 +199,10 @@ describe('DetailList styles', () => {
 
   it('paints a grade dot from the row\'s --wzl-grade', () => {
     expect(rule('.row[data-grade] .dot')).toMatch(/var\(--wzl-grade\)/);
+  });
+
+  it('hides the grade dot while there is no value, so color never stands alone', () => {
+    expect(rule('.value[data-empty] > .dot')).toMatch(/visibility:\s*hidden/);
   });
 
   it('mutes the placeholder', () => {

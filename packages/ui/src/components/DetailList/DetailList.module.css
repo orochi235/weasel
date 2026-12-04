@@ -90,6 +90,9 @@
 
 .row[data-grade] .dot { background: var(--wzl-grade); }
 
+/* Holds its space, but with no value to say the same thing the dot would be color alone. */
+.value[data-empty] > .dot { visibility: hidden; }
+
 .title {
   margin: 0 0 var(--wzl-space-3);
   font-family: var(--wzl-font-display);

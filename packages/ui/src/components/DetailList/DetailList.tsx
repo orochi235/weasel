@@ -54,7 +54,8 @@ export interface DetailRowProps {
   /**
    * Draws a dot in the grade's color before the value. The dot is hidden from
    * assistive technology and color is never the only signal, so the value
-   * itself has to say the same thing — "locked", not just a green dot.
+   * itself has to say the same thing — "locked", not just a green dot. With
+   * no value the dot keeps its place but is not drawn.
    */
   grade?: Grade;
   /** Sets this row's value as `text` or `figures`, whatever the list's
