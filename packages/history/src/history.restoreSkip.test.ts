@@ -3,10 +3,11 @@ import { createHistory, type RebuildOp, type SerializedHistoryEntry } from './hi
 import type { Op } from './op';
 
 /** `boom` rebuilds to an op whose undo throws; `gone` rebuilds to nothing, so it restores as a placeholder. */
-const rebuildOp: RebuildOp = (name) => name !== 'boom' ? null : {
+const boom = (): Op => ({
   apply() {},
-  invert: (): Op => ({ apply() { throw new Error('boom'); }, invert: () => ({ apply() {} }) as Op }),
-};
+  invert: (): Op => ({ apply() { throw new Error('boom'); }, invert: boom }),
+});
+const rebuildOp: RebuildOp = (name) => name === 'boom' ? boom() : null;
 
 const entry = (id: number, names: string[]): SerializedHistoryEntry => {
   const ops = names.map((name) => ({ name, args: {} }));
