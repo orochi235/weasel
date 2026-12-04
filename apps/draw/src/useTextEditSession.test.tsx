@@ -4,7 +4,7 @@ import { asNodeId, createScene } from '@weasel-js/core';
 import { textEditJoin } from '@weasel-js/text-tools';
 import { DEFAULT_MODES } from '@weasel-js/modes';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
-import { createModeMachine } from './modality/machine';
+import { createModeMachine } from '@weasel-js/modes';
 import { useTextEditSession } from './useTextEditSession';
 
 function fakeHistory() {

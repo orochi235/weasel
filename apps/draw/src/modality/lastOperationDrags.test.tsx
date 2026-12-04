@@ -12,8 +12,8 @@ import * as pathToolsPresets from '@weasel-js/path-tools/presets';
 import { useMemo } from 'react';
 import { DEFAULT_MODES } from '@weasel-js/modes';
 import { LastOperation } from '../ui/LastOperation';
-import { createModeMachine } from './machine';
-import { modePathEdit } from './pathEditHost';
+import { createModeMachine } from '@weasel-js/modes';
+import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import { usePolygonTool } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 
@@ -40,7 +40,7 @@ function setup() {
   function Harness() {
     const actions = useActionsRegistry();
     grabbed.trigger = (id) => { actions?.trigger(id); };
-    const pathEdit = useMemo(() => modePathEdit(machine, () => true), []);
+    const pathEdit = useMemo(() => createMachinePathEditHost(machine), []);
     const pathTools = usePathEditTools();
     const polygon = usePolygonTool();
     const tools = useMemo(() => ({ ...pathTools, polygon }), [pathTools, polygon]);

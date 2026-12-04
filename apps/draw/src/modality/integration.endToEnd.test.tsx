@@ -12,9 +12,9 @@ import { screen, act, fireEvent } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useState, useEffect, type ReactElement } from 'react';
 
-import { createModeMachine } from './machine';
+import { createModeMachine } from '@weasel-js/modes';
 import { ModeBreadcrumb } from './chrome/ModeBreadcrumb';
-import { modePathEdit } from './pathEditHost';
+import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import { useCanvasModes } from './useCanvasModes';
 import { DEFAULT_MODES } from '@weasel-js/modes';
 import { solid } from '@weasel-js/paint';
@@ -68,7 +68,7 @@ function MachineHarness({
     return s as unknown as DrawScene;
   });
   const selection = useSelection({ mode: 'multiple', scene });
-  const [pathEdit] = useState(() => modePathEdit(machine, (id) => hasEditablePath(scene.get(asNodeId(id)))));
+  const [pathEdit] = useState(() => createMachinePathEditHost(machine, { editable: (id) => hasEditablePath(scene.get(asNodeId(id))) }));
   const modes = useCanvasModes(machine, scene, selection, pathEdit);
 
   // Subscribe to registry changes — same pattern as App's useModeId helper.

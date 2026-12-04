@@ -25,7 +25,7 @@ import { showFirstRunNotice } from './firstRunNotice';
 import { LoupeProvider } from './LoupeProvider';
 import { DRAW_MENU_CONTRIBUTIONS, DRAW_MENU_TITLES } from './menuBar';
 import type { UseModalityReturn } from './modality/useModality';
-import { useModeId } from './modality/useModeId';
+import { useModeId } from '@weasel-js/modes/react';
 import { useLoupeSource } from './pageLayers';
 import { useDrawPrefsDialog } from './drawPrefsDialog';
 import { drawPrefs, usePref } from './prefs';

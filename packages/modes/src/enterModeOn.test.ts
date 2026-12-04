@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DEFAULT_MODES } from '@weasel-js/modes';
+import { DEFAULT_MODES } from './presets/default';
 import { enterModeOn } from './enterModeOn';
 import { createModeMachine } from './machine';
 

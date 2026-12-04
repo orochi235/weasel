@@ -16,7 +16,7 @@ import { ModeBreadcrumb } from './chrome/ModeBreadcrumb';
 import { canvasAlphaFor, useDrawEnteredGroup, useEnteredGroupLabel, type DrawEnteredGroup } from './enteredGroup';
 import { useCanvasModes } from './useCanvasModes';
 import { useModality, type UseModalityReturn } from './useModality';
-import { useModeId } from './useModeId';
+import { useModeId } from '@weasel-js/modes/react';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import * as textTools from '@weasel-js/text-tools/presets';
 import { useSelection } from '@weasel-js/editing';

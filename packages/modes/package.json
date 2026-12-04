@@ -1,7 +1,7 @@
 {
   "name": "@weasel-js/modes",
   "version": "2.0.0",
-  "description": "App-level modality primitives: capability tags, mode definitions, mode registry, and decoration layer.",
+  "description": "App-level modality primitives: capability tags, mode definitions, mode registry, mode machine with undo, and decoration layer.",
   "weasel": {
     "tier": "base"
   },
@@ -20,6 +20,10 @@
       "types": "./dist/presets/default.d.ts",
       "import": "./dist/presets/default.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./package.json": "./package.json"
   },
   "author": "orochi235",
@@ -35,7 +39,17 @@
   "engines": {
     "node": ">=24"
   },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "dependencies": {
+    "@weasel-js/history": "2.0.0",
+    "@weasel-js/react": "2.0.0",
     "@weasel-js/registry": "2.0.0"
   },
   "files": [

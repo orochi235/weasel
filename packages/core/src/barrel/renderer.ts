@@ -174,9 +174,9 @@ export type {
 export type { ContributionRouting, Eligibility, EligibilityState, HotkeyTrigger, OverlayPosition, ToolPresentation } from '@weasel-js/routing';
 export type { Contribution, ContributionChrome } from '../tools/overlayBinding';
 export type { ContributionDeps } from '@weasel-js/routing';
-export { assembleEntries, liveScope, scopeBindings, createModeShortcutsContribution, modeShortcutSpec } from '@weasel-js/routing';
+export { assembleEntries, liveScope, scopeBindings, createModeShortcutsContribution, createModeMachineShortcuts, modeShortcutSpec } from '@weasel-js/routing';
 export type { AssemblyInputs } from '@weasel-js/routing';
-export type { ModeShortcutHandlers } from '@weasel-js/routing';
+export type { ModeMachineShortcutsOptions, ModeShortcutHandlers } from '@weasel-js/routing';
 export { captureGesture, captureKey, createKeymapStack, describeKeymap, KEYMAP_HOLD, createKeymapContribution, keymapLeaderBindingId, keymapLeaderId, keymapActionShortcuts, keymapShortcuts } from '@weasel-js/routing';
 export { holdPreview, holdPreviewId } from '@weasel-js/routing';
 export type { CaptureGestureOptions, CaptureKeyOptions, CaptureKind, CapturedSpec, DescribeKeymapOptions, KeymapDef, KeymapDescription, KeymapRow, KeymapStack, KeymapUnbound, KeymapVerdict, OpenKeymap } from '@weasel-js/routing';

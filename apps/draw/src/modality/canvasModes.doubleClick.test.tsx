@@ -11,9 +11,9 @@ import { createScopingDim, DEFAULT_MODES } from '@weasel-js/modes';
 import { solid } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, createEnteredGroup, createScene, hasEditablePath, pathFromD, type EnteredGroupApi, type PolygonPath, type SelectionApi } from '@weasel-js/core';
 import type { DrawScene } from '../drawDocument';
-import { createModeMachine, type ModeMachine } from './machine';
+import { createModeMachine, type ModeMachine } from '@weasel-js/modes';
 import { modeScope } from './modeScope';
-import { modePathEdit } from './pathEditHost';
+import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import { useCanvasModes } from './useCanvasModes';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import * as textTools from '@weasel-js/text-tools/presets';
@@ -69,7 +69,7 @@ function Harness({ machine, into }: { machine: ModeMachine; into: (entered: Ente
     return s as unknown as DrawScene;
   });
   const selection = useSelection({ mode: 'multiple', scene });
-  const [pathEdit] = useState(() => modePathEdit(machine, (id) => hasEditablePath(scene.get(asNodeId(id)))));
+  const [pathEdit] = useState(() => createMachinePathEditHost(machine, { editable: (id) => hasEditablePath(scene.get(asNodeId(id))) }));
   const [dim] = useState(() => createScopingDim({
     registry: machine.registry,
     getTargetIds: modeScope(machine, scene),

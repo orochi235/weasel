@@ -3,8 +3,8 @@ import { type UseSceneTextEditReturn, useSceneTextEdit } from '@weasel-js/text-t
 import { isCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
 import { useEffect, useRef } from 'react';
 import type { DrawScene } from './drawDocument';
-import type { ModeMachine } from './modality';
-import { enterModeOn } from './modality/enterModeOn';
+import type { ModeMachine } from '@weasel-js/modes';
+import { enterModeOn } from '@weasel-js/modes';
 
 const TEXT_EDIT = 'text-edit';
 

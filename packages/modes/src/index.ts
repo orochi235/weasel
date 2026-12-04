@@ -11,3 +11,6 @@ export { isToolEligible, isContributionEligible } from './eligibility';
 export type { ToolLike, ContributionLike } from './eligibility';
 export { createScopingDim, OUT_OF_SCOPE_ALPHA } from './scopingLayer';
 export type { ScopingDim, CreateScopingDimOptions, NodeScope } from './scopingLayer';
+export { createModeMachine } from './machine';
+export type { ModeMachine, CreateModeMachineOptions, EnterModeArgs } from './machine';
+export { canEnterModeOn, enterModeOn } from './enterModeOn';
