@@ -34,6 +34,19 @@ describe('an open span', () => {
     expect(text(first!).scrollWidth).toBeGreaterThan(text(first!).clientWidth);
   });
 
+  for (const ms of [40, 1]) {
+    it(`runs its label to the strip's end from a span ${ms === 1 ? 'narrower than its padding' : 'a tenth of the window wide'}`, () => {
+      const spans = [{ id: 'x', label: 'first', ms: 200, start: 0, state: 'done' as const }, { id: 'y', label: label.repeat(4), ms, start: 200, state: 'done' as const }];
+      render(<div style={{ width: 400 }}><SpanStrips window={{ from: 0, to: 400 }} rows={[{ id: 'r', 'aria-label': 'r', spans }]} /></div>);
+      const strip = screen.getByRole('meter', { name: 'r' });
+      const open = strip.querySelector('[data-open]') as HTMLElement;
+      const text = (open.firstElementChild as HTMLElement).getBoundingClientRect();
+      const end = strip.getBoundingClientRect().right - 1;
+      expect(text.width).toBeGreaterThan(0);
+      expect(Math.abs(text.right - end)).toBeLessThanOrEqual(1);
+    });
+  }
+
   it("inks what runs past its end in the track's foreground, though the span is inked for its own fill", () => {
     const spans = [{ id: 'y', label, ms: 4, start: 0, state: 'done' as const, color: 'black', ink: 'white' }];
     render(<div style={{ width: 600 }}><SpanStrips window={{ from: 0, to: 40 }} rows={[{ id: 'r', 'aria-label': 'r', spans }]} /></div>);
