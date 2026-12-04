@@ -363,4 +363,20 @@ describe('createInputRecorder', () => {
     expect(idle).toMatchObject({ scene: null, events: [] });
     expect('profile' in idle).toBe(false);
   });
+  it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
+    const button = document.createElement('button');
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    const item = document.createElement('div');
+    menu.appendChild(item);
+    document.body.append(button, menu);
+    const rec = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+    rec.start();
+    for (const key of ['Enter', ' ', 'v']) {
+      button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }));
+      button.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key }));
+    }
+    item.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }));
+    expect(rec.stop().events.map((e) => `${e.type}:${e.key}`)).toEqual(['keydown:v', 'keyup:v']);
+  });
 });

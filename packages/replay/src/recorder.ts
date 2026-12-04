@@ -3,7 +3,7 @@
  *  before any app handler can stopPropagation. Listeners are only attached between `start()`
  *  and `stop()`. It records input events, not scene edits.
  */
-import { isEditableTarget } from '@weasel-js/gestures';
+import { focusedControlOwnsKey, isEditableTarget } from '@weasel-js/gestures';
 
 /** Self-contained baseline captured at `start()` time so replay can restore
  *  the scene and the camera before firing the first recorded event. `TView` is
@@ -130,6 +130,13 @@ const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel
 const KEY_TYPES = ['keydown', 'keyup'] as const;
 
 type Target = RecordedEvent['target'];
+
+/** Whether `e` belongs to what it was typed on rather than to the page, by the rules the gesture
+ *  dispatcher uses to ignore it: a text field, a menu, or a control the key activates. */
+function ownedByFocus(e: KeyboardEvent): boolean {
+  if (isEditableTarget(e.target) || focusedControlOwnsKey(e)) return true;
+  return e.target instanceof Element && e.target.closest('[role="menu"]') !== null;
+}
 
 /** `e`'s modifiers as the `m` bitmask; an empty object when none is held, so the spread
  *  omits the field entirely (no `:0` in the JSON). */
@@ -307,7 +314,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   };
   const handleKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
     const ke = e as KeyboardEvent;
-    if (opts.skipKey?.(ke) || isEditableTarget(ke.target)) return;
+    if (opts.skipKey?.(ke) || ownedByFocus(ke)) return;
     events.push(keyRecordOf(type, ke, now(), classifyTarget(ke.target)));
   };
 
