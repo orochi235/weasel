@@ -2,7 +2,7 @@ import { solid } from '@weasel-js/paint';
 import { createScene, type RectPose } from '@weasel-js/core';
 import { usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
+import { createGridPreset } from '@weasel-js/guides';
 import {
   type ConfigOf,
   defineInstrument,
@@ -48,28 +48,15 @@ function SceneTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   const { snap, spacing } = ctx.config;
 
-  const snapTo = useMemo(() => ({ sources: snap ? [gridSnapSource({ spacing })] : [] }), [snap, spacing]);
-  const layers = useMemo(
-    () => ({
-      grid: {
-        layer: createGridLayer({
-          spacing,
-          accentEvery: 5,
-        }),
-      },
-    }),
-    [spacing],
-  );
+  const grid = useMemo(() => createGridPreset({ spacing, accentEvery: 5, snap: snap ? {} : false }), [snap, spacing]);
 
   return (
     <TrialSceneCanvas
-      features={[presets.draw, pathTools.paths]}
+      features={[presets.draw, pathTools.paths, grid]}
       defaultTools={['rect']}
       tools={{ pen }}
       scene={scene}
       trial={ctx.trial}
-      snap={snapTo}
-      layers={layers}
     />
   );
 }

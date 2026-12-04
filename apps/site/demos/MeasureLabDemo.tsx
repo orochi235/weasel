@@ -3,7 +3,7 @@ import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import {
   createMeasurements, measureNode, measureEndSource, createMeasurementsContribution, MeasureReadout, useMeasureTool,
 } from '@weasel-js/measure';
-import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
+import { createGridPreset } from '@weasel-js/guides';
 import {
   type ConfigOf,
   defineInstrument,
@@ -73,33 +73,19 @@ function MeasureTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const ambient = useMemo(() => [createMeasurementsContribution(scene, measurements)], [scene, measurements]);
 
   // A measurement's ends snap a drawing within reach; past them it takes the grid.
-  const snapTo = useMemo(
-    () => ({ sources: [measureEndSource(), ...(snap ? [gridSnapSource({ spacing })] : [])] }),
-    [snap, spacing],
-  );
-  const layers = useMemo(
-    () => ({
-      grid: {
-        layer: createGridLayer({
-          spacing,
-          accentEvery: 5,
-        }),
-      },
-    }),
-    [spacing],
-  );
+  const snapTo = useMemo(() => ({ sources: [measureEndSource()] }), []);
+  const grid = useMemo(() => createGridPreset({ spacing, accentEvery: 5, snap: snap ? {} : false }), [snap, spacing]);
 
   return (
     <div className={s.stage}>
       <TrialSceneCanvas
-        features={[presets.draw]}
+        features={[presets.draw, grid]}
         defaultTools={['rect']}
         tools={tools}
         ambient={ambient}
         scene={scene}
         trial={ctx.trial}
         snap={snapTo}
-        layers={layers}
       />
       <MeasureReadout scene={scene} measurements={measurements} />
     </div>
