@@ -26,3 +26,25 @@ describe('createAudioGraph dispose on a clock that stops', () => {
     expect(ctx._listenerCount()).toBe(0);
   });
 });
+
+const throwing = (n: ReturnType<typeof testNode>, hook: 'dispose' | 'stop'): void => {
+  n[hook].mockImplementation(() => { throw new Error(`${hook} boom`); });
+};
+
+describe('createAudioGraph a def whose hook throws', () => {
+  it('a sweep releases every leaving node past one whose dispose throws, then settles', async () => {
+    const { ctx, graph, settle } = harness();
+    const a = testNode(ctx, []);
+    const b = testNode(ctx);
+    graph.add('a', a.def);
+    graph.add('b', b.def);
+    graph.connect('a', { node: 'b', port: 'in' });
+    settle();
+    throwing(a, 'dispose');
+    graph.remove('a');
+    graph.remove('b');
+    expect(() => settle()).toThrow('dispose boom');
+    expect(b.dispose).toHaveBeenCalledTimes(1);
+    await expect(graph.settled()).resolves.toBeUndefined();
+  });
+});

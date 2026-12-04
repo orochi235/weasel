@@ -6,7 +6,7 @@ import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
 import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from './errors';
 import type { GraphView } from './validate';
-import { createWrapper, releaseWrapper, type NodeWrapper } from './wrapper';
+import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
 
 export interface EditsDeps {
   ctx: BaseAudioContext;
@@ -75,12 +75,13 @@ export function createEdits(deps: EditsDeps) {
   /** Wire what is no longer blocked, release what nothing touches, then wake `settled`. */
   const sweep = (): void => {
     for (const e of edges) if (e.state === 'deferred' && !blocked(edges, e)) wire(e);
-    for (const w of [...leaving]) {
-      if (edges.some((e) => touches(e, w))) continue;
-      leaving.delete(w);
-      releaseWrapper(w, ctx.currentTime);
+    const free = [...leaving].filter((w) => !edges.some((e) => touches(e, w)));
+    for (const w of free) leaving.delete(w);
+    try {
+      runEach(free, (w) => releaseWrapper(w, ctx.currentTime));
+    } finally {
+      deps.onSettle();
     }
-    deps.onSettle();
   };
 
   /** Fade an open edge out; a deferred one was never wired and just goes. */

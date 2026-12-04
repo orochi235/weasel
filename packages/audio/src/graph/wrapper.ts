@@ -77,17 +77,23 @@ export function startWrapper(w: NodeWrapper, when: number): void {
   if (!ended) w.running = true;
 }
 
-/** Start each of `ws`, every one tried even past one that throws; then rethrow the first error. */
-export function startAll(ws: readonly NodeWrapper[], when: number): void {
+/** Run `f` on each of `items`, every one tried even past one that throws; then rethrow the first error.
+ *  A def's hooks are the caller's code, so one that throws must not strand the rest of a start or teardown. */
+export function runEach<T>(items: Iterable<T>, f: (item: T) => void): void {
   let failed: { error: unknown } | null = null;
-  for (const w of ws) {
+  for (const item of items) {
     try {
-      startWrapper(w, when);
+      f(item);
     } catch (error) {
       failed ??= { error };
     }
   }
   if (failed) throw failed.error;
+}
+
+/** Start each of `ws`, every one tried even past one that throws; then rethrow the first error. */
+export function startAll(ws: readonly NodeWrapper[], when: number): void {
+  runEach(ws, (w) => startWrapper(w, when));
 }
 
 /** Stops the def and any a `replace` is still fading out. */
