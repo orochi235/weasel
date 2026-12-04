@@ -71,9 +71,11 @@ export const titleIdOf = (containerId: string): string => `${containerId}/title`
 /** The header strip of a container at `bounds`; null with no header. */
 export function headerBox(bounds: Rect, header: ContainerHeader | undefined): Rect | null {
   if (header === undefined) return null;
+  // A depth that is negative or not a number is none: the header never reaches past the container's start.
+  const depth = (extent: number) => (header.size > 0 ? Math.min(header.size, extent) : 0);
   return header.side === 'top'
-    ? { x: bounds.x, y: bounds.y, width: bounds.width, height: Math.min(header.size, bounds.height) }
-    : { x: bounds.x, y: bounds.y, width: Math.min(header.size, bounds.width), height: bounds.height };
+    ? { x: bounds.x, y: bounds.y, width: bounds.width, height: depth(bounds.height) }
+    : { x: bounds.x, y: bounds.y, width: depth(bounds.width), height: bounds.height };
 }
 
 /** What a container at `bounds` holds members in: everything past its header. */
