@@ -27,3 +27,10 @@ describe('the button-gloss hook', () => {
     expect(hook('button-gloss').description).toContain('times the theme’s --wzl-gloss');
   });
 });
+
+describe('the cut-color hook', () => {
+  it('says the line takes the accent in a drag, which the hook does not reach', () => {
+    expect(stylesheet('ItemList/CutBar.module.css')).toMatch(/\.cut\[data-dragging\] \.line \{\s*background: var\(--wzl-accent\);/);
+    expect(hook('cut-color').description).toContain('In a drag the line takes --wzl-accent');
+  });
+});

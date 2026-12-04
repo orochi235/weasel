@@ -211,7 +211,8 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     name: 'cut-color',
     type: 'color',
     value: 'var(--wzl-fg-subtle)',
-    description: 'Color of an ItemList cut’s line and label. Unset, the subtle text color for the line and the muted one for the label, each the muted one under the pointer or in a drag.',
+    description:
+      'Color of an ItemList cut’s line and label. Unset, the subtle text color for the line and the muted one for the label, each the muted one under the pointer. In a drag the line takes --wzl-accent, set or not.',
     varies: true,
   },
   {
