@@ -173,8 +173,8 @@ export function createAnimatorApi(host: ApiHost): Animator {
       const scale = timeScaleOf(s);
       eachUnder(table, key, (a) => [a.paused, scale]);
     },
-    loop: (factory, loopOpts) => createLoop(createSupervisor, factory, loopOpts),
-    tweenLoop: (tweenLoopOpts) => createTweenLoop(api, createSupervisor, tweenLoopOpts),
+    loop: (factory, loopOpts) => createLoop(createSupervisor, table.watchCompletion, factory, loopOpts),
+    tweenLoop: (tweenLoopOpts) => createTweenLoop(api, createSupervisor, table.watchCompletion, tweenLoopOpts),
     stagger: ((items, delay, factory, staggerOpts) =>
       createStagger(
         api,
