@@ -1,12 +1,16 @@
-import { heldKeySpec } from '@weasel-js/routing';
+import { BETWEEN_GESTURES, heldKeySpec } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import {
   createLoupeActions,
+  createLoupeCopyAction,
   createLoupePickAction,
+  createLoupeToggleAction,
   LOUPE_AIM_ID,
+  LOUPE_COPY_ID,
   LOUPE_LEAVE_ID,
   LOUPE_PEEK_ID,
   LOUPE_PICK_ID,
+  LOUPE_TOGGLE_ID,
 } from './actions';
 
 const input = {
@@ -107,5 +111,61 @@ describe('the eyedropper click', () => {
     pick.invoker.run({} as never, { clientX: 12, clientY: 34 });
     pick.invoker.run({} as never, {});
     expect(at).toEqual([{ x: 12, y: 34 }, null]);
+  });
+});
+
+describe('the loupe toggle', () => {
+  it('flips the lens and reports whether it is up', () => {
+    let shown = false;
+    const toggle = createLoupeToggleAction({ shown: () => shown, setShown: (v) => { shown = v; } });
+    expect(toggle.id).toBe(LOUPE_TOGGLE_ID);
+    expect(toggle.active?.()).toBe(false);
+    void (toggle.invoker as { run: () => void }).run();
+    expect(shown).toBe(true);
+    expect(toggle.active?.()).toBe(true);
+  });
+
+  it('binds F2 between gestures by default, the given key, or none', () => {
+    const keyOf = (key?: string | null) => {
+      const action = createLoupeToggleAction({ shown: () => false, setShown: () => {} }, key);
+      return (action.defaultBinding as { spec: { key: string; phase: unknown } }[] | undefined)?.[0]?.spec;
+    };
+    expect(keyOf()).toEqual({ kind: 'key', key: 'F2', phase: BETWEEN_GESTURES });
+    expect(keyOf('l')?.key).toBe('l');
+    expect(keyOf(null)).toBeUndefined();
+  });
+});
+
+describe('the loupe copy', () => {
+  const run = (action: { invoker: unknown }) => (action.invoker as { run: () => void }).run();
+
+  it('declines while the lens reads no color', () => {
+    const copy = createLoupeCopyAction({ color: () => null, write: () => true });
+    expect(copy.id).toBe(LOUPE_COPY_ID);
+    expect(copy.enabled?.()).toBe('not-applicable');
+  });
+
+  it('writes the color under the lens, and reports a refusal', async () => {
+    const written: string[] = [];
+    const refused: string[] = [];
+    const copy = createLoupeCopyAction({
+      color: () => '#336699',
+      write: (hex) => { written.push(hex); return Promise.resolve(false); },
+      refused: (hex) => refused.push(hex),
+    });
+    expect(copy.enabled?.()).toBe(true);
+    run(copy);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(written).toEqual(['#336699']);
+    expect(refused).toEqual(['#336699']);
+  });
+
+  it('reports nothing when the clipboard takes the color', async () => {
+    const refused: string[] = [];
+    run(createLoupeCopyAction({ color: () => '#fff', write: () => true, refused: (hex) => refused.push(hex) }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(refused).toEqual([]);
   });
 });
