@@ -1,5 +1,5 @@
 import { useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import { isInControlWithin, modHeld } from '@weasel-js/gestures';
+import { isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
 import type { ListMode } from '@weasel-js/ui-logic';
 import { modsOf } from '../../useReorderDragList';
 import { useRowNavigation } from '../../useRowNavigation';
@@ -89,7 +89,7 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
 
   const onClick = (row: ItemListRow, i: number) => (e: MouseEvent<HTMLDivElement>) => {
     row.rowProps?.onClick?.(e);
-    if (e.defaultPrevented || isInControlWithin(e.target, e.currentTarget)) return;
+    if (e.defaultPrevented || isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
     nav.anchor.current = row.id;
     if (looks) onAction?.(row.id, i, modsOf(e));
   };

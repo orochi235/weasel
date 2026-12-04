@@ -9,7 +9,7 @@ import { draggedIdsFor, isNoopMove, landsInside, staysPut } from './treeMoves';
 import type { TreeNode } from './Tree';
 import { modsOf } from '../../useReorderDragList';
 import { useOutsideDrop, type TreeDropHandle } from './useOutsideDrop';
-import { isContextPress, isPrimaryPress, modHeld, isInControlWithin } from '@weasel-js/gestures';
+import { isContextPress, isPrimaryPress, modHeld, isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
 import { dropAt, type TreeDragRow } from './treeDropAt';
 import type {} from '../../kitSettings';
 
@@ -154,7 +154,7 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     if (!enabled || !box || drag.current || !isPrimaryPress(e) || isContextPress(e)) return;
     if (staysPut(o.current.visible.find((v) => v.node.id === id)?.node)) return;
     if ((e.target as Element).closest('[data-tree-twisty]')) return;
-    if (isInControlWithin(e.target, e.currentTarget)) return;
+    if (isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
     const mods = modsOf(e);
     const rect = e.currentTarget.getBoundingClientRect();
     let ids: string[] = [];

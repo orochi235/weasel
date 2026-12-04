@@ -12,7 +12,7 @@ import { lerpPathData, shapePath } from '@weasel-js/svg/internal';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
-import { mapProp, readScalar, trackOf, type Prop } from './keys';
+import { mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
 import type { RawProp, RawShape, RawTransform } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
@@ -68,6 +68,37 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
   };
 }
 
+/**
+ * Trim edges `s` and `e` as the lesser and the greater at every time, as lottie-web draws from one to
+ * the other. Edges that cross are keyed at each key and crossing, straight between, with a warning.
+ */
+function ordered(s: Prop<number>, e: Prop<number>, ctx: ReadCtx, what: string): [Prop<number>, Prop<number>] {
+  if (!s.keys && !e.keys) return s.rest <= e.rest ? [s, e] : [e, s];
+  const at = (p: Prop<number>, t: number): number => valueAt(mapProp(p, (v) => [v]), t)[0];
+  const gap = (t: number): number => Math.sign(at(e, t) - at(s, t));
+  const times = [...new Set([...(s.keys ?? []), ...(e.keys ?? [])].map((k) => k.t))].sort((a, b) => a - b);
+  if (times.every((t) => gap(t) >= 0)) return [s, e];
+  if (times.every((t) => gap(t) <= 0)) return [e, s];
+  ctx.warn(`${what}'s trim edges cross as they move; the import keys them at each key and crossing, straight between`);
+  const all = [...times];
+  for (let n = 1; n < times.length; n++) {
+    let [a, b] = [times[n - 1], times[n]];
+    if (gap(a) * gap(b) >= 0) continue;
+    for (let k = 0; k < 40; k++) {
+      const m = (a + b) / 2;
+      if (gap(m) === gap(a)) a = m;
+      else b = m;
+    }
+    all.push((a + b) / 2);
+  }
+  all.sort((a, b) => a - b);
+  const edge = (pick: (x: number, y: number) => number): Prop<number> => {
+    const keys = all.map((t) => ({ t, value: pick(at(s, t), at(e, t)), ease: [] }));
+    return { rest: keys[0].value, keys };
+  };
+  return [edge(Math.min), edge(Math.max)];
+}
+
 /** The trim edges a stroke leaf takes, as fractions, with tracks for those that move; null for no trim. */
 function trimFor(trims: readonly Trim[], id: string, count: number, walk: Walk, what: string): { start: number; end: number } | null {
   if (trims.length === 0) return null;
@@ -78,16 +109,16 @@ function trimFor(trims: readonly Trim[], id: string, count: number, walk: Walk, 
   if (trim.o.keys) ctx.warn(`${what}'s trim offset moves, which the import does not carry; it holds its first value`);
   const shift = trim.o.rest / 360;
   const edge = (p: Prop<number>) => mapProp(p, (v) => v / 100 + shift);
-  const [s, e] = [edge(trim.s), edge(trim.e)];
-  if (!s.keys && !e.keys && (Math.max(s.rest, e.rest) > 1 || Math.min(s.rest, e.rest) < 0)) {
+  const [s, e] = ordered(edge(trim.s), edge(trim.e), ctx, what);
+  const values = (p: Prop<number>): number[] => [p.rest, ...(p.keys ?? []).map((k) => k.value)];
+  if (Math.max(...values(e)) > 1 || Math.min(...values(s)) < 0) {
     ctx.warn(`${what}'s trim wraps past the end of its path, which the import does not carry; it is cut off there`);
   }
   for (const [name, p] of [['start', s], ['end', e]] as const) {
     const track = trackOf(`${id}.trim.${name}`, p, ctx, `${what}'s trim ${name}`);
     if (track) tracks.push(track);
   }
-  // lottie-web draws from the lesser edge to the greater, whichever is which.
-  return { start: Math.min(s.rest, e.rest), end: Math.max(s.rest, e.rest) };
+  return { start: s.rest, end: e.rest };
 }
 
 /** The leaf `style` draws over the shapes it reaches in one group, or null where they draw nothing. */

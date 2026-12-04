@@ -1,6 +1,6 @@
 import type { MouseEvent, PointerEvent } from 'react';
 import type { EventModifiers } from '@weasel-js/gestures';
-import { isInControlWithin } from '@weasel-js/gestures';
+import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
 import { modsOf } from '../../useReorderDragList';
 import type { TreeNode } from './treeTypes';
 import type { TreeRowProps } from './TreeRow';
@@ -38,7 +38,7 @@ export function bindRowPointer(
       if (tipped && e.currentTarget.matches(':focus-visible')) rowTip.rest(node.id, host.rowBox(node.id)!);
     },
     onBlur: (e) => { if (e.target === e.currentTarget) rowTip.clear(); },
-    onPress: (e) => { if (!isInControlWithin(e.target, e.currentTarget)) host.activate(node, modsOf(e)); },
+    onPress: (e) => { if (!isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) host.activate(node, modsOf(e)); },
     onToggle: () => { host.toggle(node); },
     onPointerEnter: tipped ? (e) => rowTip.rest(node.id, e.currentTarget) : undefined,
     onPointerLeave: tipped ? rowTip.clear : undefined,

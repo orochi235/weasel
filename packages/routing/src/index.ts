@@ -194,7 +194,7 @@ export { createLongPressStore, LONG_PRESS_MS } from '@weasel-js/gestures';
 export type { PendingLongPress, LongPressState, LongPressStore } from '@weasel-js/gestures';
 export type { LongPressOptions } from './interactions/dispatcher/longPressState';
 export {
-  ANY_MODS, DRAG_THRESHOLD_PX, pastDragThreshold, CONTROL_SELECTOR, isInControlWithin, isPrimaryPress,
+  ANY_MODS, DRAG_THRESHOLD_PX, pastDragThreshold, CONTROL_SELECTOR, isInControlWithin, isPrimaryPress, pressedElementOf,
 } from '@weasel-js/gestures';
 export { DEFAULT_KEYMAP_UNBOUND, gestureKitSettingsSchema, type GestureKitSettings } from './kitSettings';
 export { openPointerSession, swallowClick, swallowNextClick } from './interactions/pointerSession';
