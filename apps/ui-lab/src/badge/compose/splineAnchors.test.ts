@@ -15,12 +15,25 @@ describe('readAnchors', () => {
   });
 
   it('pins the ends and clamps what lies between', () => {
-    const anchors = readAnchors({ count: 3, s0: 0.4, s1: 1.5, s2: 0.2, r1: -5, w1: 9 });
+    const anchors = readAnchors({ count: 4, s1: 1.5, s2: 0.6, r1: -5, w1: 9, s3: 1 });
     expect(anchors).toEqual([
       { s: 0, r: 48, w: 1 },
+      { s: 0.6, r: 32, w: 1 },
       { s: 1, r: 0, w: 3 },
-      { s: 1, r: 32, w: 1 },
+      { s: 1, r: 38, w: 1 },
     ]);
+  });
+
+  it('takes slots out of order in order along the curve, as the base draws them', () => {
+    const params = { count: 3, s0: 0.4, s1: 1, s2: 0.2, r0: 40, r1: 44, r2: 32 };
+    expect(readAnchors(params)).toEqual([
+      { s: 0, r: 32, w: 1 },
+      { s: 0.4, r: 40, w: 1 },
+      { s: 1, r: 44, w: 1 },
+    ]);
+    // An edit to the middle anchor lands on the anchor drawn there, the slots put in order.
+    expect(readAnchors(withAnchor(params, 1, { s: 0.5, r: 20, w: 1 }))[1]).toEqual({ s: 0.5, r: 20, w: 1 });
+    expect(readAnchors(withAnchor(params, 1, { s: 0.5, r: 20, w: 1 }))[2]).toEqual({ s: 1, r: 44, w: 1 });
   });
 
   it('draws a quadrant\'s far end at its first anchor\'s radius and weight, as the base does', () => {
@@ -44,8 +57,14 @@ describe('readAnchors', () => {
 describe('withAnchorCount', () => {
   it('spreads the active anchors evenly and keeps every other param', () => {
     expect(withAnchorCount({ count: 5, s1: 0.1, r1: 20, rotation: 4 }, 3)).toEqual({
-      count: 3, s0: 0, s1: 0.5, s2: 1, r1: 20, rotation: 4,
+      count: 3, s0: 0, s1: 0.5, s2: 1, r1: 20, r2: 46, w2: 1, rotation: 4,
     });
+  });
+
+  it('keeps the far end where it was, whichever slot holds it', () => {
+    const grown = withAnchorCount({ count: 5, r4: 46, w4: 2, r5: 42 }, 6);
+    expect(readAnchors(grown).at(-1)).toEqual({ s: 1, r: 46, w: 2 });
+    expect(readAnchors(withAnchorCount({ ...grown, r5: 50 }, 5)).at(-1)).toEqual({ s: 1, r: 50, w: 2 });
   });
 });
 

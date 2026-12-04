@@ -96,6 +96,49 @@ describe('the spline curve editor', () => {
     expect(onAnchorChange).toHaveBeenCalledWith(1, { s: 0.5, r: 30, w: 1.1 });
   });
 
+  it('drops what a scroll fell short of a notch once the wheel pauses', () => {
+    const { host, onAnchorChange } = mount();
+    const mid = polarPoint('octant', 0.5, 30);
+    const wheel = (deltaY: number) =>
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: mid.x, clientY: mid.y, deltaY }));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      act(() => wheel(-40));
+      act(() => wheel(-40));
+      vi.setSystemTime(Date.now() + 5000);
+      act(() => wheel(-30));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(onAnchorChange).not.toHaveBeenCalled();
+  });
+
+  it('starts a scroll over another dot with nothing carried from the last', () => {
+    const anchors: SplineAnchor[] = [{ s: 0, r: 48, w: 1 }, { s: 0.25, r: 30, w: 1 }, { s: 0.5, r: 30, w: 1 }, { s: 1, r: 40, w: 1 }];
+    const handlers = { onAnchorDraft: vi.fn(), onAnchorChange: vi.fn(), onAnchorDelete: vi.fn(), onAnchorAdd: vi.fn() };
+    const { container, rerender } = render(<OctantSplineEditor anchors={anchors} mode="octant" evalAtS={() => 30} {...handlers} />);
+    const host = container.querySelector('svg')!.parentElement!;
+    const wheel = (s: number, deltaY: number) => {
+      const at = polarPoint('octant', s, 30);
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, deltaY }));
+    };
+    act(() => wheel(0.25, -40));
+    act(() => wheel(0.25, -40));
+    // Anchor 1 removed: the anchor at s = 0.5 takes its index.
+    rerender(<OctantSplineEditor anchors={[anchors[0]!, anchors[2]!, anchors[3]!]} mode="octant" evalAtS={() => 30} {...handlers} />);
+    act(() => wheel(0.5, -30));
+    expect(handlers.onAnchorChange).not.toHaveBeenCalled();
+  });
+
+  it('steps once for a Firefox mouse notch, three lines handed over as 48 px', () => {
+    const { host, onAnchorChange } = mount();
+    const mid = polarPoint('octant', 0.5, 30);
+    act(() => {
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: mid.x, clientY: mid.y, deltaY: -3, deltaMode: 1 }));
+    });
+    expect(onAnchorChange.mock.calls).toEqual([[1, { s: 0.5, r: 30, w: 1.1 }]]);
+  });
+
   it('weighs a trackpad scroll by how far it turned, not by how many events it sent', () => {
     const { host, onAnchorChange } = mount();
     const mid = polarPoint('octant', 0.5, 30);

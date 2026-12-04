@@ -1,4 +1,5 @@
 import { clamp } from '@weasel-js/geom';
+import { WHEEL_LINE_PX } from '@weasel-js/ui-input';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 
 export interface Point { x: number; y: number }
@@ -39,8 +40,12 @@ export function polarPoint(mode: SplineMode, s: number, r: number): Point {
   return { x: r * Math.cos(theta), y: -r * Math.sin(theta) };
 }
 
+/** The curve at `steps` even steps in θ, as the base draws its outline. */
 export function sampleCurve(mode: SplineMode, evalAtS: (s: number) => number, steps = 192): Point[] {
-  return Array.from({ length: steps + 1 }, (_, i) => polarPoint(mode, i / steps, evalAtS(i / steps)));
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const s = thetaToS(mode, (i / steps) * maxAngle(mode));
+    return polarPoint(mode, s, evalAtS(s));
+  });
 }
 
 /** The curve position and radius under an editor point, clamped to the editor's sector. */
@@ -74,7 +79,10 @@ export function projectOntoAxis(axis: Axis, point: Point): Point {
   return { x: axis.ox + along * axis.nx, y: axis.oy + along * axis.ny };
 }
 
-/** The curve's normal at the sample nearest `point`, pointing toward `point`. */
+/**
+ * The line through `point` along the curve's normal at the sample nearest it, pointing away from the curve. It passes
+ * through `point` itself, which a B-spline's anchor is off the curve from.
+ */
 export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
   let closest = 0;
   let best = Infinity;
@@ -92,19 +100,29 @@ export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
   const length = Math.hypot(tx, ty) || 1;
   const origin = samples[closest];
   const flip = (point.x - origin.x) * (-ty / length) + (point.y - origin.y) * (tx / length) < 0 ? -1 : 1;
-  return { nx: (flip * -ty) / length, ny: (flip * tx) / length, ox: origin.x, oy: origin.y };
+  return { nx: (flip * -ty) / length, ny: (flip * tx) / length, ox: point.x, oy: point.y };
 }
 
-/** The wheel's `deltaY` for one mouse-wheel notch, which moves a weight a tenth. */
+/** The wheel's `deltaY` for one mouse-wheel notch in Chrome, which moves a weight a tenth. */
 const WHEEL_NOTCH = 100;
+/** The least one event turns for a notch: Firefox counts a mouse notch as three lines, which the dispatcher hands over
+ *  as 48 px. */
+const WHEEL_EVENT_NOTCH = 3 * WHEEL_LINE_PX;
 
 /**
- * An anchor's weight after the wheel turned `scrolled` (this event's `deltaY` plus the last one's `carry`): a tenth
- * per notch, up on scroll up, inside zero to three. `carry` is the turn short of a whole notch, for the next event.
+ * An anchor's weight after the wheel turned `deltaY` on top of the last event's `carry`: a tenth per notch, up on
+ * scroll up, inside zero to three. A notch is `WHEEL_NOTCH` of travel, or one event of at least a Firefox notch, so
+ * a mouse steps once per notch in every browser while a trackpad's small deltas add up. `carry` is the turn short of
+ * a whole notch, for the next event.
  */
-export function wheelWeight(w: number, scrolled: number): { w: number; carry: number } {
-  const notches = Math.trunc(scrolled / WHEEL_NOTCH);
-  const carry = scrolled - notches * WHEEL_NOTCH;
-  if (notches === 0) return { w, carry };
-  return { w: clamp(Math.round((w - notches / 10) * 10) / 10, 0, 3), carry };
+export function wheelWeight(w: number, deltaY: number, carry = 0): { w: number; carry: number } {
+  const scrolled = deltaY + carry;
+  let notches = Math.trunc(scrolled / WHEEL_NOTCH);
+  let left = scrolled - notches * WHEEL_NOTCH;
+  if (notches === 0 && Math.abs(deltaY) >= WHEEL_EVENT_NOTCH) {
+    notches = Math.sign(deltaY);
+    left = 0;
+  }
+  if (notches === 0) return { w, carry: left };
+  return { w: clamp(Math.round((w - notches / 10) * 10) / 10, 0, 3), carry: left };
 }
