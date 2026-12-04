@@ -1,9 +1,10 @@
 import { createScene, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { plotRootOf, plotSpecs, type PlotSceneData, type PlotSpec } from '../plotScene';
+import type { GanttData } from '../gantt/types';
 import type { XyChartData } from '../xychart/types';
 import { createPlotDragAction } from './dragAction';
-import { createPlotHandleAffordance, plotHandles, plotHandleScratchOf, plotOrigin } from './handleLayer';
+import { createPlotHandleAffordance, createPlotHandleLayer, plotHandles, plotHandleScratchOf, plotOrigin } from './handleLayer';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 const DATA: XyChartData = {
@@ -96,5 +97,25 @@ describe('the handle layer\'s regions', () => {
     expect(at.map((r) => r.id)).toEqual(['p/bar:0:1']);
     expect(affordance.regionsAt!({} as never, -500, -500, view as never)).toEqual([]);
     expect(affordance.regions({} as never).length).toBe(handles.length);
+  });
+});
+
+describe('a press on a short gantt bar', () => {
+  it('takes the end handle from inside the bar, near its end, though the bar\'s middle is nearer', () => {
+    const data: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'long', start: { kind: 'date', date: '2024-01-01' }, end: { kind: 'duration', amount: 60, unit: 'd' } },
+      { name: 'short', start: { kind: 'date', date: '2024-01-10' }, end: { kind: 'duration', amount: 1, unit: 'd' } },
+    ] }] };
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    for (const spec of plotSpecs(data, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+    const end = [...plotHandles(scene as never)].find((h) => h.part === 'end' && h.markId.endsWith(':1'))!;
+    const bar = [...plotHandles(scene as never)].find((h) => h.part === 'move' && h.markId === end.markId)!.box!;
+    expect(bar.width).toBeLessThan(10);
+    const layer = createPlotHandleLayer(scene as never) as unknown as {
+      hitTest(x: number, y: number, state: unknown, view: unknown, dims: unknown): { initialScratch?: unknown } | null;
+    };
+    const press = { x: end.at.x - 3, y: end.at.y };
+    const hit = layer.hitTest(press.x, press.y, {}, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 400, height: 300, dpr: 1 });
+    expect(hit?.initialScratch).toMatchObject({ markId: end.markId, part: 'end' });
   });
 });

@@ -121,24 +121,29 @@ export function* plotHandles(scene: AnyScene, frame: PlotFrame = {}): Iterable<P
 
 const HIT_RADIUS_PX = 6;
 
-/** The affordance the handle layer composes: a region per handle, a press handed only those it lands in. */
+/** Whether a press at `(wx, wy)` in `view` lands in a handle's region, as core's hit test reads the shapes made here. */
+const regionHolds = (wx: number, wy: number, view: View) => ({ shape: s }: AffordanceRegion): boolean => s.kind === 'rect'
+  ? wx >= s.x && wx <= s.x + s.width && wy >= s.y && wy <= s.y + s.height
+  : s.kind === 'point' && Math.abs((wx - s.x) * view.scale.x) <= s.hitRadiusPx && Math.abs((wy - s.y) * view.scale.y) <= s.hitRadiusPx;
+
+/** The affordance the handle layer composes: a region per handle. A press is handed only the regions it lands in, and
+ *  only the point handles among them when there are any, so a point handle inside a box handle wins wherever it reaches. */
 export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {}): Affordance {
-  // Boxes first, so a point handle inside one wins a press at an equal distance.
-  const regions = (): AffordanceRegion[] => [...plotHandles(scene, frame)]
-    .sort((a, b) => Number(b.box !== undefined) - Number(a.box !== undefined))
-    .map(({ rootId, markId, at, cursor, part, box }) => ({
-      id: part === undefined ? markId : `${markId}#${part}`,
-      targetId: null,
-      shape: box !== undefined ? { kind: 'rect', ...box } : { kind: 'point', x: at.x, y: at.y, hitRadiusPx: HIT_RADIUS_PX },
-      cursor,
-      strength: 'exclusive',
-      claimedKinds: ['pointer'],
-      bind: () => ({ initialScratch: { rootId, markId, at, ...(part !== undefined ? { part } : {}) } satisfies PlotHandleScratch }),
-    }));
-  const under = (wx: number, wy: number, view: View) => ({ shape: s }: AffordanceRegion): boolean => s.kind === 'rect'
-    ? wx >= s.x && wx <= s.x + s.width && wy >= s.y && wy <= s.y + s.height
-    : s.kind === 'point' && Math.abs((wx - s.x) * view.scale.x) <= s.hitRadiusPx && Math.abs((wy - s.y) * view.scale.y) <= s.hitRadiusPx;
-  return { id: PLOT_HANDLE_LAYER_ID, regions, regionsAt: (_state, wx, wy, view) => regions().filter(under(wx, wy, view)) };
+  const regions = (): AffordanceRegion[] => [...plotHandles(scene, frame)].map(({ rootId, markId, at, cursor, part, box }) => ({
+    id: part === undefined ? markId : `${markId}#${part}`,
+    targetId: null,
+    shape: box !== undefined ? { kind: 'rect', ...box } : { kind: 'point', x: at.x, y: at.y, hitRadiusPx: HIT_RADIUS_PX },
+    cursor,
+    strength: 'exclusive',
+    claimedKinds: ['pointer'],
+    bind: () => ({ initialScratch: { rootId, markId, at, ...(part !== undefined ? { part } : {}) } satisfies PlotHandleScratch }),
+  }));
+  const regionsAt = (wx: number, wy: number, view: View): AffordanceRegion[] => {
+    const under = regions().filter(regionHolds(wx, wy, view));
+    const points = under.filter((r) => r.shape.kind === 'point');
+    return points.length > 0 ? points : under;
+  };
+  return { id: PLOT_HANDLE_LAYER_ID, regions, regionsAt: (_state, wx, wy, view) => regionsAt(wx, wy, view) };
 }
 
 /** The handle layer, for a contribution's `layers` (as `createPlotEditingContribution` carries it) or `registerLayer`,
