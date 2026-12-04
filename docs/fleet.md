@@ -119,7 +119,9 @@ line naming which failed. Either failing stops the other, onto jobs included.
 branch's failed test files in the repository's common git directory (`scripts/lib/fleet-first.mjs`) and lists them in
 the next run's tree marker. There the sequencer (`scripts/vitest-first-sequencer.mjs`) runs them first, and the
 `fleet-fail` reporter cancels the run the moment one fails again, printing one `fleet-abort:` line; the other half's job
-is stopped with it. A passing run clears the branch's list.
+is stopped with it. A passing run clears the branch's list. A file that is red on `main` too aborts every rerun of the
+branch the same way; clear the list by hand
+(`node --input-type=module -e 'import {recordFailed} from "./scripts/lib/fleet-first.mjs"; recordFailed(process.cwd(), "<branch>", [])'`).
 
 **onto places every part, and picks its tree.** The browser project runs as its own job (suite scope `browser`)
 beside a job running the rest (scope `full-rest` or `branch-rest`), and the postbuild as a third; no part is pinned to a
