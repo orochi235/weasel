@@ -1,3 +1,5 @@
+@import (reference) '../../theme/seam.less';
+
 .lk-sidebar-section {
   // Fixed so a body's own sticky header can sit right under the bar.
   --lk-section-bar-h: calc(var(--wzl-control-h-sm) + var(--wzl-space-1) * 2);
@@ -292,6 +294,14 @@ button.lk-sidebar-section__head {
   .windease-affordance-hit:not([aria-disabled='true']):hover [data-affordance-kind='resize-y'],
   .windease-affordance-hit:not([aria-disabled='true']):focus-visible [data-affordance-kind='resize-y'] {
     background: var(--wzl-accent);
+  }
+
+  [data-affordance-kind='resize-y'] {
+    .seam-lit(-2px 0);
+  }
+
+  .windease-affordance-hit:not([aria-disabled='true']):hover [data-affordance-kind='resize-y'] {
+    .seam-lit-on();
   }
 
   .windease-affordance-hit:focus-visible {

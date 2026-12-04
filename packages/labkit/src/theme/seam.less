@@ -1,0 +1,21 @@
+// A draggable seam, lit: an accent bar wider than the seam, drawn over the panes beside it so it moves no layout.
+// The delay keeps a pointer crossing the seam from flashing it. `::before`, since windease's bury and reveal signals
+// take `::after`. Matches ui's ResizeHandle.
+.seam-lit(@reach) {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: @reach;
+    background: var(--wzl-accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease-out;
+  }
+}
+
+.seam-lit-on() {
+  &::before {
+    opacity: 1;
+    transition-delay: 150ms;
+  }
+}
