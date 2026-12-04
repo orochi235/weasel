@@ -166,8 +166,8 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
 export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPaletteProps) {
   const selectionCtx = useSelectionContext();
   const [query, setQuery] = useState('');
-  // `null` until a key or the pointer picks a row: the first enabled one.
-  const [picked, setPicked] = useState<number | null>(null);
+  // The key of the entry a key or the pointer picked; until then, or once it leaves the list, the first enabled one.
+  const [picked, setPicked] = useState<string | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -182,14 +182,14 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
   const items = usePaletteItems(open, query);
   const { registry, filtered } = items;
 
-  // Dropped when a registry change shrinks the list under it.
-  if (picked !== null && picked >= filtered.length) setPicked(null);
-  const highlight = picked ?? Math.max(0, filtered.findIndex((i) => items.enabledOf(i).enabled));
+  const pickedAt = picked === null ? -1 : filtered.findIndex((i) => i.key === picked);
+  const highlight = pickedAt >= 0 ? pickedAt : Math.max(0, filtered.findIndex((i) => items.enabledOf(i).enabled));
+  const pick = (idx: number) => setPicked(filtered[idx]?.key ?? null);
 
   const moveHighlight = (dir: 1 | -1): void => {
     // A listbox's arrows land on a disabled row too, so its reason reads where the highlight is.
     const next = stepStop(filtered, highlight, dir);
-    if (next !== null) setPicked(next);
+    if (next !== null) pick(next);
   };
 
   const run = (item: ActionItem) => {
@@ -269,7 +269,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
             items={items}
             highlight={highlight}
             reasonLabels={reasonLabels ?? DEFAULT_REASON_LABELS}
-            onHighlight={setPicked}
+            onHighlight={pick}
             onRun={run}
           />
         )}
