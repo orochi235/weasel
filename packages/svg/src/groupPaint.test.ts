@@ -112,6 +112,22 @@ describe('exporting a container’s paint', () => {
     expect(out).toMatch(/<path [^>]*stroke-dasharray="none"/);
   });
 
+  it('keeps a grandparent’s stroke from a child that inherits a zero-width one', () => {
+    const solid = (color: string, width: number) => ({ paint: { kind: 'solid', color }, width });
+    const nodes: Record<string, N> = {
+      a: { kind: 'group', data: { stroke: solid('#ff0000', 2) }, pose: box },
+      b: { kind: 'group', data: { stroke: solid('#0000ff', 0) }, pose: box },
+      c: { kind: 'group', data: { stroke: INHERIT }, pose: box },
+      l: { kind: 'mark', data: { path, stroke: INHERIT }, pose: box },
+      m: { kind: 'mark', data: { path, stroke: INHERIT }, pose: box },
+    };
+    const kids: Record<string, string[]> = { a: ['b'], b: ['l', 'c'], c: ['m'] };
+    const out = serializeSvg(svgNodesFromKit({ roots: ['a'], childrenOf: (id) => kids[id] ?? [], get: (id) => nodes[id] }));
+    const paths = out.match(/<path [^>]*>/g)!;
+    expect(paths).toHaveLength(2);
+    for (const p of paths) expect(p).toContain('stroke="none"');
+  });
+
   it('reads back as the same inheritance', () => {
     const out = serializeSvg(svgNodesFromKit(tree({ fill: RED }, { a: { fill: INHERIT }, b: { fill: { paint: { kind: 'solid', color: '#0000ff' } } } })));
     let n = 0;
