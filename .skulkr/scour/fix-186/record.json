@@ -1,0 +1,177 @@
+{
+ "run": 186,
+ "area": "audio_1",
+ "commit": "b8869a313c14e34e13fdfe237d6ef8172e9aad1f",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T14:56:47.924Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b8869a313c14e34e13fdfe237d6ef8172e9aad1f",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voiceDrops.ts",
+      "packages/audio/src/soundCache.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/createAudioEngine.ts",
+      "packages/audio/src/patchCheck.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/createAudioEngine.ts",
+      "packages/audio/src/soundCache.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/biquad.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/biquad.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/envelope.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/envelope.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/effects.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/insertPlan.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/inserts.ts",
+      "packages/audio/src/insertSlot.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/insertPump.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ae25026715 (guided)",
+     "sha": "ae25026715"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 4968a7139f (guided)",
+     "sha": "4968a7139f"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 21f448f8eb (guided)",
+     "sha": "21f448f8eb"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 21f448f8eb (guided)",
+     "sha": "21f448f8eb"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 8d5250d9e0 (guided)",
+     "sha": "8d5250d9e0"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 8d5250d9e0 (guided)",
+     "sha": "8d5250d9e0"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1a51e9df39 (guided)",
+     "sha": "1a51e9df39"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8e45646235 (guided)",
+     "sha": "8e45646235"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 08d38d7a45 (guided)",
+     "sha": "08d38d7a45"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour186-audio_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 16.17365,
+   "guided": true
+  }
+ ]
+}
