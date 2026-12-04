@@ -109,9 +109,9 @@ export function createRecorder(env: RecorderEnv) {
     pushOrCoalesce,
     record,
     nextEntryId: () => nextEntryId,
-    /** Continue numbering from `id`, as a restored snapshot does. */
+    /** Continue numbering from `id`, as a restored snapshot does, never reusing an id already handed out. */
     resumeIdsAt(id: number): void {
-      nextEntryId = id;
+      nextEntryId = Math.max(nextEntryId, id);
     },
   };
 }
