@@ -70,4 +70,11 @@ describe('DataGridRow while dragging', () => {
     expect(detailB.className).toMatch(/_dropAfter_/);
     expect(rowB.className).not.toMatch(/_dropAfter_/);
   });
+
+  it('dims a dragged row\'s detail row with it, since the two move together', () => {
+    const { rowA, detailA, detailB } = dragOverExpanded(105);
+    expect(rowA.className).toMatch(/_dragging_/);
+    expect(detailA.className).toMatch(/_dragging_/);
+    expect(detailB.className).not.toMatch(/_dragging_/);
+  });
 });

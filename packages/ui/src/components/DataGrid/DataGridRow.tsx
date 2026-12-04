@@ -111,7 +111,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
         })}
       </tr>
       {hasDetail && (
-        <tr id={detail!.id} className={[s.detailRow, dropAfter].filter(Boolean).join(' ')} data-detail-of={row.id}>
+        <tr id={detail!.id} className={[s.detailRow, isDragging && s.dragging, dropAfter].filter(Boolean).join(' ')} data-detail-of={row.id}>
           <td colSpan={colCount}>{content}</td>
         </tr>
       )}
