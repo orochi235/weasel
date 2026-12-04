@@ -88,6 +88,8 @@
 }
 
 .dragging { opacity: 0.4; }
+/* The ghost takes the live grid's measured column widths. */
+.ghostTable { table-layout: fixed; }
 
 .dropBefore > td { box-shadow: inset 0 2px 0 0 var(--wzl-accent); }
 .dropAfter > td { box-shadow: inset 0 -2px 0 0 var(--wzl-accent); }

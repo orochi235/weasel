@@ -77,4 +77,10 @@ describe('DataGridRow while dragging', () => {
     expect(detailA.className).toMatch(/_dragging_/);
     expect(detailB.className).not.toMatch(/_dragging_/);
   });
+
+  it('draws the dragged row under the pointer, as the kit\'s other lists do', () => {
+    dragOverExpanded(105);
+    const ghost = document.querySelector('[class*="_ghost_"]');
+    expect(ghost?.textContent).toBe('Alpha');
+  });
 });

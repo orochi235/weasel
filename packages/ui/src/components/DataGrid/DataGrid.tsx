@@ -3,13 +3,14 @@
  * Not: virtual scrolling, column resizing, multi-column sort, filtering,
  * inline editing.
  */
-import { useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useReorderDragList } from '../../useReorderDragList';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { nextSort, sortedRows, type SortState } from './rowSort';
 import { DataGridHead } from './DataGridHead';
+import { DataGridGhost } from './DataGridGhost';
 import { DataGridRow } from './DataGridRow';
 import s from './DataGrid.module.css';
 
@@ -95,6 +96,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const [sort, setSort] = useState<SortState>(defaultSort ?? null);
   const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange);
   const detailIdBase = useId();
+  const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
 
   const shownRows = useMemo(() => sortedRows(rows, columns, sort), [rows, columns, sort]);
 
@@ -111,6 +113,11 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
     rowSelector: ':not([data-detail-of])',
   });
   const dragEnabled = !!onReorder;
+  const dragRef = drag.containerProps.ref;
+  const setBodyRef = useCallback((el: HTMLTableSectionElement | null) => {
+    dragRef(el);
+    setBody(el);
+  }, [dragRef]);
   const detailEnabled = !!renderDetail;
   const colCount = columns.length + (dragEnabled ? 1 : 0) + (detailEnabled ? 1 : 0);
 
@@ -122,7 +129,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
         <DataGridHead
           columns={columns} sort={sort} onSort={cycleSort} dragEnabled={dragEnabled} detailEnabled={detailEnabled} hold={hold}
         />
-        <tbody ref={dragEnabled ? (drag.containerProps.ref as React.RefCallback<HTMLTableSectionElement>) : undefined}>
+        <tbody ref={dragEnabled ? setBodyRef : undefined}>
           {shownRows.length === 0 && (
             <tr>
               <td colSpan={colCount} className={s.empty}>
@@ -158,6 +165,9 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
           })}
         </tbody>
       </table>
+      {dragEnabled && drag.state.ghost && body && (
+        <DataGridGhost ghost={drag.state.ghost} from={body} rows={shownRows} columns={columns} />
+      )}
     </div>,
   ));
 }

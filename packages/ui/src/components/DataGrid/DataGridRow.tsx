@@ -19,6 +19,11 @@ function fromControl(e: MouseEvent | KeyboardEvent): boolean {
   return !!hit && hit !== e.currentTarget && e.currentTarget.contains(hit);
 }
 
+/** What `col` draws in `row`'s cell: its `render`, else the row's value as text. */
+export function cellOf<Row>(col: DataGridColumn<Row>, row: Row): ReactNode {
+  return col.render ? col.render(row) : String(valueOf(col)(row) ?? '');
+}
+
 /** A row's place in the disclosure column, on a grid that has one. */
 export interface RowDetail<Row> {
   expandable: boolean;
@@ -101,14 +106,11 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
             )}
           </td>
         )}
-        {columns.map((col) => {
-          const cell = col.render ? col.render(row) : String(valueOf(col)(row) ?? '');
-          return (
-            <td key={col.id} className={[col.className, col.numeric && s.numeric].filter(Boolean).join(' ') || undefined}>
-              {cell}
-            </td>
-          );
-        })}
+        {columns.map((col) => (
+          <td key={col.id} className={[col.className, col.numeric && s.numeric].filter(Boolean).join(' ') || undefined}>
+            {cellOf(col, row)}
+          </td>
+        ))}
       </tr>
       {hasDetail && (
         <tr id={detail!.id} className={[s.detailRow, isDragging && s.dragging, dropAfter].filter(Boolean).join(' ')} data-detail-of={row.id}>
