@@ -78,3 +78,25 @@ describe('resizeAction on a selection holding an id no longer in the scene', () 
     expectSamePose(resize([T, asNodeId('gone')]), resize([T]));
   });
 });
+
+describe('resizeAction on a group holding a rotated member', () => {
+  it('resizes the union of what is drawn, as the same members selected together do', () => {
+    const resize = (ids: NodeId[], expand: (ids: string[]) => string[]): Record<string, RectPose> => {
+      const scene = makeScene();
+      const ctx = (at: { x: number; y: number }) => ({
+        ...ctxAt(scene, at),
+        deps: { operands: { get: () => ids }, scene, resizePolicy: { constraints: [], expandIds: expand } },
+      }) as unknown as InvocationCtx;
+      const invoker = resizeAction.invoker!;
+      if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+      const handle = invoker.start(ctx(START), undefined);
+      handle.onMove!(ctx({ x: 260, y: 100 }));
+      handle.onEnd!(ctx({ x: 260, y: 100 }), 'commit');
+      return { u: scene.get(U)!.pose as RectPose, t: scene.get(T)!.pose as RectPose };
+    };
+    const grouped = resize([U], () => [U, T]);
+    const selected = resize([U, T], (ids) => ids);
+    expectSamePose(grouped.u, selected.u);
+    expectSamePose(grouped.t, selected.t);
+  });
+});
