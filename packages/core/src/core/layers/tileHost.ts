@@ -32,8 +32,8 @@ export interface TileHost {
   /**
    * The commands drawing `layer` from its tiles under `view`, in world space: tile quads, and the
    * layer drawn live through its stale tiles while they are being edited. `draw` is the layer's own
-   * draw, which a bake calls under the tile's view. A change in `deps` from the last frame's stales
-   * every tile of the layer.
+   * draw, which a bake calls under the tile's view. A change in `deps` from the last frame's that gave
+   * them stales every tile of the layer.
    */
   layerFrame(
     layerId: string, opts: TileOptions, view: View, dims: LayerDims,
@@ -109,7 +109,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       open();
       const l = pyramidFor(layerId, opts);
       const depsMoved = deps !== undefined && l.deps !== undefined && !sameList(l.deps, deps, Object.is);
-      l.deps = deps;
+      if (deps !== undefined) l.deps = deps;
       const { pyramid, tilePx } = l;
       const damage = opts.damage?.since();
       const hit = depsMoved ? 'all' : damage;

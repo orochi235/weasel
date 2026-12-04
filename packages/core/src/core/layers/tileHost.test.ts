@@ -125,6 +125,18 @@ describe('a tiled layer', () => {
     expect(baker.baked).toBeGreaterThan(before);
   });
 
+  it('stales every tile when its deps move across a frame drawn without deps', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+    const tiles: TileOptions = { tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500] };
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    for (let f = 0; f < 5; f++) frame(tiledLayer(tiles, [], () => ['a']), host, view);
+    frame(tiledLayer(tiles, []), host, view);
+    const before = baker.baked;
+    for (let f = 0; f < 3; f++) frame(tiledLayer(tiles, [], () => ['b']), host, view);
+    expect(baker.baked).toBeGreaterThan(before);
+  });
+
   it('frees its tiles once it is no longer drawn tiled', () => {
     const baker = fakeBaker();
     const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
