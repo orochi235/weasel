@@ -1,6 +1,7 @@
-import { createContext, type ReactNode, useContext, useId } from 'react';
+import { createContext, type ReactNode, useContext, useId, useRef } from 'react';
 import s from './DetailList.module.css';
 import { type Grade, useAppearance } from '../appearance';
+import { useTwoUp } from './useTwoUp';
 
 /** Whether a row's label sits beside its value or above it. */
 export type DetailListLayout = 'inline' | 'block';
@@ -35,8 +36,8 @@ export interface DetailListProps {
   /** `1` by default. `auto` sets the rows two to a line, across then down, where the list is at least 20rem wide,
    *  as a property panel pairs its rows. Inline layout only. */
   columns?: DetailListColumns;
-  /** Class on the outermost element: the `<dl>`, the box around it under `columns="auto"`, or the `<section>`
-   *  holding the heading and the list when there is a `title`. */
+  /** Class on the outermost element: the `<dl>`, or the `<section>` holding the heading and the list when there
+   *  is a `title`. */
   className?: string;
 }
 
@@ -72,19 +73,21 @@ export interface DetailRowProps {
  */
 export function DetailList({ children, title, layout = 'inline', values = 'text', columns = 1, className }: DetailListProps) {
   const titleId = useId();
-  const dl = (
+  const ref = useRef<HTMLDListElement>(null);
+  const twoUp = useTwoUp(ref, columns === 'auto');
+  const list = (
     <dl
-      className={className && title == null && columns === 1 ? `${s.list} ${className}` : s.list}
+      ref={ref}
+      className={className && title == null ? `${s.list} ${className}` : s.list}
       data-layout={layout}
       data-values={values}
       data-columns={columns === 1 ? undefined : columns}
+      data-two-up={twoUp || undefined}
       aria-labelledby={title != null ? titleId : undefined}
     >
       <ListValues.Provider value={values}>{children}</ListValues.Provider>
     </dl>
   );
-  // A list that sizes its columns by its own width needs a box to measure it by.
-  const list = columns === 1 ? dl : <div className={className && title == null ? `${s.frame} ${className}` : s.frame}>{dl}</div>;
   if (title == null) return list;
   return (
     <section className={className}>

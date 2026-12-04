@@ -166,6 +166,17 @@ test('columns="auto" sets rows two to a line once the list is wide enough, and o
   expect(box(y!).top).toBeGreaterThan(box(x!).bottom - 0.5);
 });
 
+test('columns="auto" in a parent sized by its content keeps its content\'s width', () => {
+  const { container } = render(
+    <div style={{ display: 'inline-block' }}>
+      <DetailList columns="auto">
+        <DetailRow label="one"><span data-v>a value wide enough to read</span></DetailRow>
+      </DetailList>
+    </div>,
+  );
+  expect(box(must(container.querySelector('dl'))).width).toBeGreaterThan(box(must(container.querySelector('[data-v]'))).width);
+});
+
 test('a block figures list sets each label above its value', () => {
   const { container } = render(
     <div style={{ width: 320 }}>
