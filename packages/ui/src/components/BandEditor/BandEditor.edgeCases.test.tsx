@@ -172,3 +172,15 @@ describe('a rescale', () => {
     expect(rescaled(flipped, 'min', 0, 20).slice(1, 3).map((b) => b.from)).toEqual([1 / 6, 1 / 3]);
   });
 });
+
+describe('a label of null or false', () => {
+  it('draws no label and names the group from none, as an absent label does', () => {
+    for (const label of [null, false]) {
+      const { container, unmount } = render(<BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()} label={label} />);
+      const root = container.querySelector('[role="group"]')!;
+      expect(root.hasAttribute('aria-labelledby')).toBe(false);
+      expect(root.children[0]!.hasAttribute('data-band-ruler')).toBe(true);
+      unmount();
+    }
+  });
+});

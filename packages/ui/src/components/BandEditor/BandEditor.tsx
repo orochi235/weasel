@@ -13,6 +13,7 @@ import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
 import { BandStrip } from './BandStrip';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
+import { drawn as drawsNode } from '../MotifFrame/root';
 import { useBandDraft } from './useBandDraft';
 import { createBandCommands, useBandFocus } from './bandCommands';
 
@@ -128,6 +129,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const labelId = useId();
+  const labeled = drawsNode(label);
   const value = tagged.map(untag);
   const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
@@ -178,12 +180,12 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     <div
       ref={focus.rootRef}
       className={[s.root, className].filter(Boolean).join(' ')} role="group"
-      aria-label={typeof label === 'string' ? label : undefined}
-      aria-labelledby={label !== undefined && typeof label !== 'string' ? labelId : undefined}
+      aria-label={labeled && typeof label === 'string' ? label : undefined}
+      aria-labelledby={labeled && typeof label !== 'string' ? labelId : undefined}
       onKeyDown={hold.gate(onRootKeyDown)}
       data-dragging={draft ? ('at' in draft.ghost ? 'seam' : 'band') : undefined} data-held={hold.held}
     >
-      {label !== undefined && <div id={labelId} className={s.label}>{label}</div>}
+      {labeled && <div id={labelId} className={s.label}>{label}</div>}
       <BandRuler
         ref={trackRef}
         scale={axis}
