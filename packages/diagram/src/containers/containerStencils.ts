@@ -189,9 +189,10 @@ function newLaneTitle(scene: AnyScene, lanes: readonly NodeId[]): string {
 
 /** The node a release lands members beside: `id`, or the pool around a lane. */
 function releasedFrom(scene: AnyScene, id: NodeId): NodeId {
-  const parent = scene.get(id)!.parent;
-  const around = parent === null ? undefined : scene.get(parent);
-  return around !== undefined && diagramContainerOf(around)?.role === 'pool' ? around.id : id;
+  const node = scene.get(id)!;
+  const around = node.parent === null ? undefined : scene.get(node.parent);
+  const lane = diagramContainerOf(node)?.role === 'lane';
+  return lane && around !== undefined && diagramContainerOf(around)?.role === 'pool' ? around.id : id;
 }
 
 /** What releasing container `id` writes: each member, moved to `parent` at `index` on, stored at its `locals`.

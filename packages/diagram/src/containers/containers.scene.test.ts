@@ -364,6 +364,18 @@ describe('pools in a scene', () => {
     expect(parentOf(scene, 's')).toBe(null);
   });
 
+  it('release a container stored in a pool outside its lanes into the pool, whatever its lanes hold', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const box = build(scene, 'container', { x: 600, y: 0, width: 200, height: 150 });
+    scene.move(box as NodeId, pool as NodeId);
+    shape(scene, 'm', { x: 650, y: 60, width: 40, height: 20 }, box);
+    scene.setLocked(lanesOf(scene as never, pool)[0]!, true);
+    expect(canReleaseMembers(scene as never, box)).toBe(true);
+    releaseMembers(scene as never, box);
+    expect(parentOf(scene, 'm')).toBe(pool);
+  });
+
   it('keep what a pool holds outside its lanes when released', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
