@@ -51,7 +51,8 @@ const pinsOf = () => {
 const scrubTo = (index: number) =>
   act(() => { fireEvent.change(screen.getByRole('slider', { name: 'Step of the solve' }), { target: { value: String(index) } }); });
 
-describe('PinWarpSolverLabDemo', () => {
+// Each test mounts the whole lab and paints until the solve settles: about a second here, past 5s on a loaded node.
+describe('PinWarpSolverLabDemo', { timeout: 15_000 }, () => {
   it('opens the squashed disc on the untangled result, and scrubbing back to step 2 shows the fold', async () => {
     await renderSettled(<StrictMode><PinWarpSolverLabDemo /></StrictMode>, { wrapper: withIcons });
     const at = await until('step', (v) => /^\d+\/\d+$/.test(v ?? ''));
