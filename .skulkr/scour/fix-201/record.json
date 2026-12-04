@@ -1,0 +1,149 @@
+{
+ "run": 201,
+ "area": "theme.part2_1",
+ "commit": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T23:02:21.250Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/hooks/controls.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/hooks/controls.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/hooks/controls.ts",
+      "packages/theme/src/generated/manifest.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/hooks/controls.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/hooks/frame.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/hooks/panels.ts",
+      "packages/ui/src/components/Properties/PropertyPanel.stance.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/inherited.module.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/panel.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/theme/src/prefs/leaf.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4433e94200 (guided)",
+     "sha": "4433e94200"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 512efbcc29 (guided)",
+     "sha": "512efbcc29"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 512efbcc29 (guided)",
+     "sha": "512efbcc29"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed bc06e454fe (guided)",
+     "sha": "bc06e454fe"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 0d2269efca (guided)",
+     "sha": "0d2269efca"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed cc04449d3d (guided)",
+     "sha": "cc04449d3d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed dcc92504bf (guided)",
+     "sha": "dcc92504bf"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 83f4c5f961 (guided)",
+     "sha": "83f4c5f961"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed b4c048d265 (guided)",
+     "sha": "b4c048d265"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour201-theme.part2_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 18.178333333333335,
+   "guided": true
+  }
+ ]
+}
