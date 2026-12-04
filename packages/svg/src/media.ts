@@ -12,6 +12,7 @@ import { splitTopLevel } from './cssScan';
 import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
 import { presentationAttribute } from './properties';
+import { viewportUnitPx } from './viewportUnits';
 import { getOwn } from '@weasel-js/registry';
 
 /** The media a parse is taken to be rendered on. */
@@ -150,11 +151,10 @@ function lengthPx(v: number, unit: string, env: SvgMediaEnvironment): number | n
   switch (unit) {
     case 'em': case 'rem': return v * FONT_PX;
     case 'ex': case 'ch': return v * FONT_PX / 2;
-    case 'vw': return v * env.width / 100;
-    case 'vh': return v * env.height / 100;
-    case 'vmin': return v * Math.min(env.width, env.height) / 100;
-    case 'vmax': return v * Math.max(env.width, env.height) / 100;
-    default: return null;
+    default: {
+      const vp = viewportUnitPx(unit, env);
+      return vp != null ? v * vp : null;
+    }
   }
 }
 

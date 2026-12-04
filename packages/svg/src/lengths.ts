@@ -3,12 +3,15 @@
  *
  * A percentage resolves against the nearest viewport an ancestor `<svg>`,
  * `<symbol>`, or `<marker>` establishes, as SVG has it, and an absolute CSS unit (`mm`, `pt`, …) converts at 96 per
- * inch. An `em` or `ex` is of the element's computed font size.
+ * inch. An `em` or `ex` is of the element's computed font size, and a `vw`,
+ * `vh`, `vmin`, or `vmax` of the viewport the document's media queries read.
  */
 
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
+import { mediaOf } from './cascade';
 import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
+import { isViewportUnit, viewportUnitPx } from './viewportUnits';
 
 const LENGTH = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$/i;
 
@@ -77,6 +80,8 @@ const SIDE = /^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?\s*[a-z]*$/i;
 function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): number {
   const raw = root.getAttribute(name)?.trim();
   if (raw == null || !SIDE.test(raw)) return NaN;
+  // The root's sides size the viewport, so a viewport unit there has nothing to be of.
+  if (isViewportUnit(LENGTH.exec(raw)?.[2].toLowerCase() ?? '')) return NaN;
   const n = lengthOf(raw, root, name, name === 'width' ? 'x' : 'y', () => {}, fontSize);
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
@@ -151,6 +156,8 @@ function lengthOf(
   if (scale != null) return n * scale;
   const ems = emsPer(unit);
   if (ems != null) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
+  const vp = viewportUnitPx(unit, mediaOf(el.ownerDocument));
+  if (vp != null) return n * vp;
   if (unit !== '%') {
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;

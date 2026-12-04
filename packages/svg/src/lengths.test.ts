@@ -145,6 +145,20 @@ describe('a CSS unit on a geometry attribute', () => {
     expect(warnings).toHaveLength(2);
   });
 
+  it('resolves a viewport unit against the viewport media queries read', () => {
+    const doc = `<svg ${NS} width="400" height="200"><rect width="50vw" height="10vh"/><rect width="10vmin" height="10vmax"/></svg>`;
+    const { nodes, warnings } = parseSvg(doc);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 200, height: 20 });
+    expect((nodes[1] as SvgPathNode).path).toMatchObject({ width: 20, height: 40 });
+    expect(warnings).toEqual([]);
+    expect((parseSvg(doc, { media: { width: 1000 } }).nodes[0] as SvgPathNode).path).toMatchObject({ width: 500 });
+  });
+
+  it('takes no viewport from a root sized in viewport units', () => {
+    const { width } = parseSvg(`<svg ${NS} width="100vw" height="10"><rect width="1" height="1"/></svg>`);
+    expect(width).toBe(300);
+  });
+
   it('takes px as user units, silently', () => {
     const { nodes, warnings } = parseSvg(`<svg ${NS}><rect width="30px" height="2e1"/></svg>`);
     expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 30, height: 20 });
@@ -239,9 +253,9 @@ describe('a font-relative length', () => {
   });
 
   it('reads a unit it cannot convert as its number and reports it', () => {
-    const { nodes, warnings } = parseSvg(`<svg ${NS}><circle r="5vw"/></svg>`);
+    const { nodes, warnings } = parseSvg(`<svg ${NS}><circle r="5cqw"/></svg>`);
     expect(boundsOfPath((nodes[0] as SvgPathNode).path).width).toBeCloseTo(10, 6);
-    expect(warnings).toEqual(['<circle r="5vw"> unit "vw" is not converted; read as 5']);
+    expect(warnings).toEqual(['<circle r="5cqw"> unit "cqw" is not converted; read as 5']);
   });
 });
 

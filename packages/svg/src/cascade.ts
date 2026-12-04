@@ -84,6 +84,9 @@ function documentSheet(doc: Document): BoundSheet {
   return sheet;
 }
 
+/** The environment `doc`'s media queries answer to, which its viewport units are of too. */
+export const mediaOf = (doc: Document): SvgMediaEnvironment => documentSheet(doc).media;
+
 /**
  * Whether every `@container` query around a rule holds for `el`. Only the
  * root `<svg>` has a box a static parse knows the size of, so it is the one
