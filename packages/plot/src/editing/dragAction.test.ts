@@ -182,7 +182,7 @@ describe('a drag that changes which marks the plot draws', () => {
     const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const free: XyChartData = { kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, series: [{ kind: 'bar', values: [40, 60] }] };
     for (const spec of plotSpecs(free, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
-    const before = new Set(scene.childrenOf('p' as NodeId) as string[]);
+    const before = new Set<string>(scene.childrenOf('p' as NodeId));
     const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'p/bar:0:1')!;
     const ctx = (world: { x: number; y: number }) => ({
       world, deps: { scene }, drag: { start: handle.at, affordance: { payload: handle } },
