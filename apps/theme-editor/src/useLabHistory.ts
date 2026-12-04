@@ -24,7 +24,8 @@ function stepsBackTo<T>(saved: SavedLabHistory<T>, state: T, read: (stored: unkn
   if (sameJson(read(saved.state), state)) return 0;
   const stack = saved.history.undoStack;
   for (let n = 1; n <= stack.length; n += 1) {
-    const first = stack[stack.length - n]!.forwardOps[0];
+    // A coalesced step's forwardOps hold only its last tick; the state before it is in baseOps, which undo returns to.
+    const first = stack[stack.length - n]!.baseOps[0];
     if (first?.name === SWAP_OP && sameJson(read((first.args as SwapArgs<T>).before), state)) return n;
   }
   return null;

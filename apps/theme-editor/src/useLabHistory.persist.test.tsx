@@ -121,6 +121,20 @@ describe('useLabHistory with a store', () => {
     expect(again.result.current.state.n).toBe(0);
   });
 
+  it('steps back over a drag to the state it started from', () => {
+    const store = memoryStore<S>();
+    const first = renderHook(() => useLabHistory<S>({ n: 0 }, store));
+    act(() => {
+      for (let n = 1; n <= 3; n += 1) first.result.current.update({ n }, 'drag');
+    });
+    first.unmount();
+
+    const again = renderHook(() => useLabHistory<S>({ n: 0 }, store));
+    expect(again.result.current.canRedo).toBe(true);
+    act(() => again.result.current.redo());
+    expect(again.result.current.state.n).toBe(3);
+  });
+
   it('opens with no history, rather than failing, on a saved one it cannot rebuild', () => {
     const store = memoryStore<S>();
     const op = { name: 'some-other-app:op', args: {} };
