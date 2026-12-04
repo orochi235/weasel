@@ -250,9 +250,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues
             {row.cells.map((c) => (
               <tr key={c.mode ?? 'value'}>
                 <th scope="row">{c.mode ?? 'value'}</th>
-                <td>
-                  <code>{c.produced}</code>
-                </td>
+                <td>{c.produced !== undefined ? <code>{c.produced}</code> : '—'}</td>
                 <td>{c.pin !== undefined ? <code>{c.pin}</code> : '—'}</td>
                 <td className={styles.num}>
                   {c.checks.length === 0
