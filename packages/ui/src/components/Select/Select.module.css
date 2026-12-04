@@ -202,12 +202,9 @@
 .fit .trigger {
   width: auto;
   display: grid;
-  grid-template-columns: auto auto;
-}
-
-.fit.underlined .trigger,
-.fit.plain .trigger {
+  /* The chevron's column is implicit, so a chevron hidden by `indicator` or the hook leaves no column or gap. */
   grid-template-columns: auto;
+  grid-auto-columns: auto;
 }
 
 .fit .value,

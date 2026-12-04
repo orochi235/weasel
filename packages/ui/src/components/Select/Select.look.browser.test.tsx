@@ -30,3 +30,14 @@ test('a select set to `--wzl-select-shadow: none` draws no bevel at rest', () =>
   );
   expect(getComputedStyle(triggerIn(container)).boxShadow).toBe('none');
 });
+
+test("a fit select whose chevron the hook hides is as wide as one drawn with no indicator", () => {
+  const { container } = render(
+    <div style={{ '--wzl-select-chevron': 'none' } as CSSProperties}>
+      <Select aria-label="Hooked" width="fit" options={OPTIONS} defaultSelectedKey="a" />
+      <Select aria-label="Plain" width="fit" indicator="none" options={OPTIONS} defaultSelectedKey="a" />
+    </div>,
+  );
+  const [hooked, plain] = [...container.querySelectorAll<HTMLElement>(`.${s.trigger}`)].map((t) => t.getBoundingClientRect().width);
+  expect(hooked).toBeCloseTo(plain, 0);
+});
