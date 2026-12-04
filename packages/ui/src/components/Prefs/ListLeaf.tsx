@@ -62,11 +62,11 @@ export function ListLeaf({
     onChange: ctx.setValue,
     minItems: pref.minItems,
     maxItems: pref.maxItems,
-    disabled: ctx.disabled,
+    disabled: entriesDisabled(ctx),
   };
   if (prefListIsText(pref, drawsStrings)) {
     const texts = prefListTexts(ctx.value, pref);
-    return <PrefTextList {...shared} pref={pref} disabled={entriesDisabled(ctx)} entryDisabled={entryDisabledAt(ctx, item, texts)} value={texts} />;
+    return <PrefTextList {...shared} pref={pref} entryDisabled={entryDisabledAt(ctx, item, texts)} value={texts} />;
   }
   return (
     <ListEditor<unknown>
