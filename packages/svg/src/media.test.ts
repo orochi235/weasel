@@ -174,6 +174,24 @@ describe('evaluateMediaQuery: discrete features', () => {
     expect(q('(update: none)')).toBe(true);
     expect(q('(update)')).toBe(false);
   });
+  it('answers Media Queries 5 features from a default with no forced colors, no contrast preference, and no scripting', () => {
+    expect(q('(forced-colors: none)')).toBe(true);
+    expect(q('not (prefers-contrast: more)')).toBe(true);
+    expect(q('(prefers-contrast)')).toBe(false);
+    expect(q('(prefers-contrast: more)', { prefersContrast: 'more' })).toBe(true);
+    expect(q('(forced-colors)', { forcedColors: 'active' })).toBe(true);
+    expect(q('(scripting: none)')).toBe(true);
+    expect(q('(scripting)')).toBe(false);
+    expect(q('(inverted-colors: none)')).toBe(true);
+    expect(q('(prefers-reduced-transparency: no-preference)')).toBe(true);
+  });
+  it('matches a gamut or dynamic range the device covers at least', () => {
+    expect(q('(color-gamut: srgb)')).toBe(true);
+    expect(q('(color-gamut: p3)')).toBe(false);
+    expect(q('(color-gamut: srgb) and (color-gamut: p3)', { colorGamut: 'rec2020' })).toBe(true);
+    expect(q('(dynamic-range: standard)')).toBe(true);
+    expect(q('(video-dynamic-range: high)', { dynamicRange: 'high' })).toBe(true);
+  });
   it('rejects a range comparison on a discrete feature', () => {
     expect(q('(hover > none)')).toBe(false);
   });

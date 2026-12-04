@@ -13,6 +13,7 @@ import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
 import { isDeclarationInvalid, presentationAttribute } from './properties';
 import { viewportUnitPx } from './viewportUnits';
+import { FEATURES, type RangeType } from './mediaFeatures';
 import { getOwn } from '@weasel-js/registry';
 
 /** The media a parse is taken to be rendered on. */
@@ -37,6 +38,16 @@ export interface SvgMediaEnvironment {
   readonly color: number;
   /** Bits per pixel of a monochrome device; 0 otherwise. */
   readonly monochrome: number;
+  /** `none` when omitted, as are the two after it. */
+  readonly forcedColors?: 'none' | 'active';
+  readonly invertedColors?: 'none' | 'inverted';
+  readonly prefersReducedTransparency?: 'no-preference' | 'reduce';
+  /** `no-preference` when omitted. */
+  readonly prefersContrast?: 'no-preference' | 'more' | 'less' | 'custom';
+  /** The widest gamut the device covers; `srgb` when omitted. */
+  readonly colorGamut?: 'srgb' | 'p3' | 'rec2020';
+  /** Answers both `dynamic-range` and `video-dynamic-range`; `standard` when omitted. */
+  readonly dynamicRange?: 'standard' | 'high';
 }
 
 /** A static, light-scheme screen render with no pointer. Width and height are the replaced-element default. */
@@ -52,6 +63,12 @@ export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
   update: 'none',
   color: 8,
   monochrome: 0,
+  forcedColors: 'none',
+  invertedColors: 'none',
+  prefersReducedTransparency: 'no-preference',
+  prefersContrast: 'no-preference',
+  colorGamut: 'srgb',
+  dynamicRange: 'standard',
 };
 
 /**
@@ -113,48 +130,6 @@ function tokenize(s: string): Tok[] | null {
   }
   return out;
 }
-
-type RangeType = 'length' | 'ratio' | 'resolution' | 'integer';
-type Feature =
-  | { readonly kind: 'range'; readonly type: RangeType; readonly get: (e: SvgMediaEnvironment) => number }
-  | {
-    readonly kind: 'discrete';
-    readonly values: readonly string[];
-    /** The value that is false in a boolean context, if any. */
-    readonly off?: string;
-    readonly get: (e: SvgMediaEnvironment) => string;
-  };
-
-const width = (e: SvgMediaEnvironment): number => e.width;
-const height = (e: SvgMediaEnvironment): number => e.height;
-const aspect = (e: SvgMediaEnvironment): number => e.width / e.height;
-const hover: Feature = { kind: 'discrete', values: ['none', 'hover'], off: 'none', get: (e) => e.hover };
-const pointer: Feature = { kind: 'discrete', values: ['none', 'coarse', 'fine'], off: 'none', get: (e) => e.pointer };
-
-const FEATURES: Readonly<Record<string, Feature>> = {
-  'width': { kind: 'range', type: 'length', get: width },
-  'height': { kind: 'range', type: 'length', get: height },
-  'device-width': { kind: 'range', type: 'length', get: width },
-  'device-height': { kind: 'range', type: 'length', get: height },
-  'aspect-ratio': { kind: 'range', type: 'ratio', get: aspect },
-  'device-aspect-ratio': { kind: 'range', type: 'ratio', get: aspect },
-  'resolution': { kind: 'range', type: 'resolution', get: (e) => e.resolution },
-  'color': { kind: 'range', type: 'integer', get: (e) => e.color },
-  'monochrome': { kind: 'range', type: 'integer', get: (e) => e.monochrome },
-  'orientation': {
-    kind: 'discrete', values: ['portrait', 'landscape'],
-    get: (e) => (e.height >= e.width ? 'portrait' : 'landscape'),
-  },
-  'prefers-color-scheme': { kind: 'discrete', values: ['light', 'dark'], get: (e) => e.prefersColorScheme },
-  'prefers-reduced-motion': {
-    kind: 'discrete', values: ['no-preference', 'reduce'], off: 'no-preference', get: (e) => e.prefersReducedMotion,
-  },
-  'update': { kind: 'discrete', values: ['none', 'slow', 'fast'], off: 'none', get: (e) => e.update },
-  'hover': hover,
-  'any-hover': hover,
-  'pointer': pointer,
-  'any-pointer': pointer,
-};
 
 const FONT_PX = 16;
 
@@ -228,7 +203,7 @@ function evaluateFeature(inner: string, env: SvgMediaEnvironment): Tri {
     const rest = toks.slice(2);
     if (f.kind === 'discrete') {
       if (prefix || rest.length !== 1 || rest[0].k !== 'ident' || !f.values.includes(rest[0].v)) return null;
-      return f.get(env) === rest[0].v;
+      return f.atLeast ? f.values.indexOf(f.get(env)) >= f.values.indexOf(rest[0].v) : f.get(env) === rest[0].v;
     }
     const v = rangeValue(rest, f.type, env);
     if (v == null) return null;
