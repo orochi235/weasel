@@ -5,16 +5,18 @@
  */
 import {
   RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, localizeWorldPoses, reachesLocked, scenePoseFrame, type NodeId, type Op, type RectPose,
-  type AnyScene,
+  type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
+import { diagramEdgeOf } from '../edgeTrait';
+import { diagramLabelOf } from '../labelTrait';
 import type { IconSpec } from '@weasel-js/icons';
 import type { NodeStyle } from '../dataTypes';
 import { diagramThemeOf } from '../theme/resolve';
 import { themeWrites, type ThemedScene } from '../theme/themeWrites';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { laneMiddle, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
-import { firstLanes, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
-import { bodyBox, diagramContainerOf, titleIdOf, type DiagramContainer } from './trait';
+import { firstLaneTitles, firstLanes, poolHolding, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
+import { bodyBox, diagramContainerOf, regionHeaderOf, titleIdOf, type DiagramContainer } from './trait';
 import { EPS, type Rect } from '@weasel-js/geom';
 import * as ops from '@weasel-js/core/ops';
 
@@ -58,14 +60,15 @@ export function containerBuild<TLayer extends string>(
 ): { id: string; ops: Op[] } {
   const id = opts.newId();
   const axis = stencil.axis ?? 'y';
-  const at = placedBounds(stencil, bounds);
+  const lanes = firstLaneTitles(stencil.lanes);
+  const at = stencil.role === 'pool' ? poolHolding(placedBounds(stencil, bounds), axis, lanes.length) : placedBounds(stencil, bounds);
   const title = stencil.title ?? (stencil.role === 'pool' ? 'Pool' : stencil.label);
   const style = stencil.role === 'pool' && opts.laneStyles ? opts.laneStyles.header : opts.style;
   const specs = [
     ...regionSpecs(stencil.role, axis, at, title, {
       id, layer: opts.layer, parent: opts.parent ?? null, ...(style ? { style } : {}),
     }),
-    ...(stencil.role === 'pool' ? firstLanes(id, axis, at, opts, stencil.lanes) : []),
+    ...(stencil.role === 'pool' ? firstLanes(id, axis, at, opts, lanes) : []),
   ];
   const label = `Insert ${stencil.label}`;
   // Built in one frame; each lane and title is stored in its container's.
@@ -116,7 +119,7 @@ function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[],
   const scale = Math.max(1, Math.abs(box.x) + box.width, Math.abs(box.y) + box.height);
   const near = (a: number, b: number) => Math.abs(a - b) <= EPS * scale;
   const sizes = kept.map((id, k) => ({ id: id as string, size: (axis === 'y' ? at[k]?.height : at[k]?.width) ?? 0 }));
-  const stacked = stackedLanes(axis, local, trait.header ?? poolHeader(axis), sizes);
+  const stacked = stackedLanes(axis, local, regionHeaderOf(pool) ?? poolHeader(axis), sizes);
   const shifted = kept.filter((id, k) => {
     const p = at[k];
     const to = stacked.get(id)!;
@@ -151,16 +154,19 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
   const lanes = lanesOf(scene, poolId);
   // Laid out in the pool's own box, where a layout sees it.
   const { box, local: b, inBox } = poolBox(scene, pool);
-  const at = index === undefined || index >= lanes.length ? null : inBox(lanes[index]!);
+  const before = index === undefined || index >= lanes.length ? null : lanes[index]!;
+  const at = before === null ? null : inBox(before);
+  // A lane whose place in a singular pool cannot be read back gives no boundary to add at.
+  if (before !== null && at === null) return null;
   const boundary = at !== null ? (axis === 'y' ? at.y : at.x) : axis === 'y' ? b.y + b.height : b.x + b.width;
   // Centered on the boundary it goes in at: the stack orders lanes by where they sit.
   const start = boundary - NEW_LANE_SIZE / 2;
-  const body = bodyBox(b, trait.header ?? poolHeader(axis));
+  const body = bodyBox(b, regionHeaderOf(pool) ?? poolHeader(axis));
   const pose: RectPose = axis === 'y'
     ? { x: body.x, y: start, width: body.width, height: NEW_LANE_SIZE }
     : { x: start, y: body.y, width: NEW_LANE_SIZE, height: body.height };
   const id = scene.mintId() as string;
-  const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, `Lane ${lanes.length + 1}`, {
+  const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, newLaneTitle(scene, lanes), {
     id, layer: pool.layer, parent: poolId, ...(style ? { style } : {}),
   }).map((spec) => ({ ...spec, pose: RIGID_POSE_COMPOSITION.compose(box, spec.pose) })));
   scene.batch('Add lane', () => {
@@ -176,17 +182,38 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
   return id;
 }
 
+/** `Lane n` for the first `n` past the pool's lane count that none of `lanes` is titled. */
+function newLaneTitle(scene: AnyScene, lanes: readonly NodeId[]): string {
+  const taken = new Set(lanes.map((id) => (scene.get(titleIdOf(id) as NodeId)?.data as { text?: unknown } | undefined)?.text));
+  let n = lanes.length + 1;
+  while (taken.has(`Lane ${n}`)) n++;
+  return `Lane ${n}`;
+}
+
 /** The node a release lands members beside: `id`, or the pool around a lane. */
 function releasedFrom(scene: AnyScene, id: NodeId): NodeId {
-  const parent = scene.get(id)!.parent;
-  const around = parent === null ? undefined : scene.get(parent);
-  return around !== undefined && diagramContainerOf(around)?.role === 'pool' ? around.id : id;
+  const node = scene.get(id)!;
+  const around = node.parent === null ? undefined : scene.get(node.parent);
+  const lane = diagramContainerOf(node)?.role === 'lane';
+  return lane && around !== undefined && diagramContainerOf(around)?.role === 'pool' ? around.id : id;
+}
+
+/** Whether `canDropInto` lets `members` land in `parent`. Edges and labels are drawn from what they are attached to
+ *  and never asked about; the top level takes anything. */
+function landsIn(scene: AnyScene, parent: NodeId | null, members: readonly NodeId[], canDropInto: CanDropIntoDep | undefined): boolean {
+  if (canDropInto === undefined || parent === null) return true;
+  const moving = members.filter((m) => {
+    const node = scene.get(m)!;
+    return diagramEdgeOf(node) === null && diagramLabelOf(node) === null;
+  });
+  return moving.length === 0 || canDropInto(parent as string, moving) === true;
 }
 
 /** What releasing container `id` writes: each member, moved to `parent` at `index` on, stored at its `locals`.
- *  Null when there is nothing to release: `id` is no container, the release would write a locked node, or a
- *  member would land in a singular frame and could not keep its place. */
-function releasePlan(scene: AnyScene, id: string) {
+ *  Null when there is nothing to release: `id` is no container, the release would write a locked node, a
+ *  member would land in a singular frame and could not keep its place, or `canDropInto` refuses the members
+ *  where they would land. */
+function releasePlan(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep) {
   const node = scene.get(id as NodeId);
   const trait = node === undefined ? null : diagramContainerOf(node);
   if (node === undefined || trait === null || reachesLocked(scene as never, [node.id])) return null;
@@ -201,6 +228,7 @@ function releasePlan(scene: AnyScene, id: string) {
     if (restackLocked(scene, beside, lanes.slice(0, at), lanes.slice(at + 1))) return null;
   }
   const parent = scene.get(beside)!.parent;
+  if (!landsIn(scene, parent, members, canDropInto)) return null;
   // A lane's members go just past the pool, which stays and would draw over them; a container's take its place.
   const index = (parent === null ? scene.roots : scene.childrenOf(parent)).indexOf(beside) + (beside === node.id ? 0 : 1);
   // Read where each draws before the first move: it is stored in a frame that is about to go.
@@ -211,8 +239,8 @@ function releasePlan(scene: AnyScene, id: string) {
 }
 
 /** Whether {@link releaseMembers} would change anything for `id`. */
-export function canReleaseMembers(scene: AnyScene, id: string): boolean {
-  return releasePlan(scene, id) !== null;
+export function canReleaseMembers(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep): boolean {
+  return releasePlan(scene, id, canDropInto) !== null;
 }
 
 /**
@@ -220,10 +248,11 @@ export function canReleaseMembers(scene: AnyScene, id: string): boolean {
  * parent, as one history entry. A pool's members are its lanes' members and
  * anything else it holds, and a lane's go past its pool. Connectors on what is removed go with it.
  * Nothing changes when that parent's frame is singular, where the members
- * could not keep their places, or when the release would write a locked node.
+ * could not keep their places, when the release would write a locked node, or
+ * when `canDropInto` (the scene's `canDropInto` dep) refuses the members that parent.
  */
-export function releaseMembers(scene: AnyScene, id: string): void {
-  const plan = releasePlan(scene, id);
+export function releaseMembers(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep): void {
+  const plan = releasePlan(scene, id, canDropInto);
   if (plan === null) return;
   const { members, parent, index, locals } = plan;
   scene.batch('Release members', () => {

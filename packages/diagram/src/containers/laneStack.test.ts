@@ -30,6 +30,19 @@ describe('laneStackLayout', () => {
     expect(rows.fit!(POOL, [A, B]).bounds).toBeUndefined();
   });
 
+  it('reports no new bounds for a pool its lanes already fill, whatever their rounding', () => {
+    const pool = { ...POOL, bounds: { ...POOL.bounds, height: 448.7 } };
+    const fit = rows.fit!(pool, [lane('a', 0, 179.27), lane('b', 179.27, 53.1)]);
+    expect(fit.bounds).toBeUndefined();
+  });
+
+  it('raises every lane below the least to it, not only the last', () => {
+    const thin = lane('a', 0, 20);
+    const poses = rows.childPoses(POOL, [thin, { ...B, pose: { ...B.pose, y: 20, height: 180 } }]);
+    expect(poses.get('a')).toEqual({ x: 30, y: 0, width: 300, height: 40 });
+    expect(poses.get('b')).toEqual({ x: 30, y: 40, width: 300, height: 160 });
+  });
+
   it('stacks lanes past the header the pool\'s own trait gives', () => {
     const node = { data: { diagram: { container: { role: 'pool', header: { side: 'left', size: 50 } } } } };
     const poses = rows.childPoses({ ...POOL, node } as never, [A, B]);
@@ -90,6 +103,11 @@ describe('laneStackLayout', () => {
     const shrunk = rows.depart!(POOL, [B], new Set(['a']));
     expect(shrunk.bounds).toEqual({ x: 0, y: 0, width: 330, height: 120 });
     expect(shrunk.poses.get('b')).toEqual({ x: 30, y: 0, width: 300, height: 120 });
+  });
+
+  it('keeps a pool its size when its last lane leaves', () => {
+    const left = rows.depart!(POOL, [], new Set(['a']));
+    expect(left.bounds ?? POOL.bounds).toEqual(POOL.bounds);
   });
 
   it('keeps a lane released outside every container home', () => {

@@ -4703,3 +4703,12 @@ Calls the lanes made without a ruling:
 - Only a selection's `initial` takes plain strings. A scene's node specs (`initial: [{ id: asNodeId('a'), … }]`)
   still take `NodeId`.
 - `docs/proposals/*` and `docs/editing-sessions.md`'s "before" example keep `selectionOptions`, as history.
+
+## Audit scour fix 199 (2026-12-04): diagram containers
+
+- 2026-12-04 (the fixer's call): Release members asks the `canDropInto` dep whether a container's members may land
+  where the release puts them, and a container it refuses is not released (`canReleaseMembers` false, the command
+  disabled). Edges and labels among the members are not asked about. With no dep, nothing is asked, as before.
+- 2026-12-04 (the fixer's call): no lane is less than `MIN_LANE_SIZE` along its pool's stack. A pool's layout raises
+  every lane below it, not only the last, so a boundary drag on a lane stored smaller starts from a size the layout
+  would not keep, and its first move takes the lane to the least size rather than keeping the smaller one.

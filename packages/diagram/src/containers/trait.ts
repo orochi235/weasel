@@ -65,15 +65,34 @@ export const isFittedContainer = (c: DiagramContainer): boolean => c.role === 'c
 export const layoutHeaderOf = <H extends ContainerHeader | undefined>(container: { node?: { data: unknown } }, fallback: H): ContainerHeader | H =>
   (container.node === undefined ? undefined : diagramContainerOf(container.node)?.header) ?? fallback;
 
+const LAYOUT_HEADER = new WeakMap<object, ContainerHeader>();
+
+/** `layout`, marked as laying out a container whose node carries no header under `header`, which
+ *  {@link regionHeaderOf} reads. */
+export function headedBy<L extends object>(layout: L, header: ContainerHeader | undefined): L {
+  if (header !== undefined) LAYOUT_HEADER.set(layout, header);
+  return layout;
+}
+
+/** The header a container is laid out under: its trait's own, else the one its layout falls back to (see
+ *  {@link headedBy}); undefined with neither. Every reader of a region's header outside its layout asks here. */
+export function regionHeaderOf(node: { data: unknown; layout?: unknown }): ContainerHeader | undefined {
+  const own = diagramContainerOf(node)?.header;
+  if (own !== undefined) return own;
+  return typeof node.layout === 'object' && node.layout !== null ? LAYOUT_HEADER.get(node.layout) : undefined;
+}
+
 /** The id of a container's title node. */
 export const titleIdOf = (containerId: string): string => `${containerId}/title`;
 
 /** The header strip of a container at `bounds`; null with no header. */
 export function headerBox(bounds: Rect, header: ContainerHeader | undefined): Rect | null {
   if (header === undefined) return null;
+  // A depth that is negative or not a number is none: the header never reaches past the container's start.
+  const depth = (extent: number) => (header.size > 0 ? Math.min(header.size, extent) : 0);
   return header.side === 'top'
-    ? { x: bounds.x, y: bounds.y, width: bounds.width, height: Math.min(header.size, bounds.height) }
-    : { x: bounds.x, y: bounds.y, width: Math.min(header.size, bounds.width), height: bounds.height };
+    ? { x: bounds.x, y: bounds.y, width: bounds.width, height: depth(bounds.height) }
+    : { x: bounds.x, y: bounds.y, width: depth(bounds.width), height: bounds.height };
 }
 
 /** What a container at `bounds` holds members in: everything past its header. */

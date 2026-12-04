@@ -188,4 +188,23 @@ describe('diagramDropParentAt', () => {
     expect(diagramDropParentAt(scene as never, { x: 200, y: 200 }, null)).toBe('box');
     expect(diagramDropParentAt(scene as never, { x: 350, y: 50 }, null)).toBeNull();
   });
+
+  it('looks inside a node hidden only by its own layer', () => {
+    const specs = diagramScene({
+      nodes: [], edges: [],
+      containers: [
+        { id: 'outer', role: 'container', members: ['inner'], box: { x: 100, y: 100, width: 400, height: 300 }, pinned: true },
+        { id: 'inner', role: 'container', box: { x: 300, y: 200, width: 150, height: 150 }, pinned: true },
+      ],
+    }, { layout: 'none' });
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    for (const spec of specs) scene.add(spec as never);
+    // As a hidden layer leaves it: `outer` is not drawn, and `inner`, tagged to a shown layer, is.
+    const view = {
+      roots: scene.roots, childrenOf: (id: never) => scene.childrenOf(id), get: (id: never) => scene.get(id),
+      isHidden: (id: never) => (id as string) === 'outer', composition: scene.composition,
+    };
+    expect(diagramDropParentAt(view as never, { x: 400, y: 300 }, null)).toBe('inner');
+    expect(diagramDropParentAt(view as never, { x: 150, y: 300 }, null)).toBeNull();
+  });
 });

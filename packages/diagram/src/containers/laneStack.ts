@@ -18,7 +18,7 @@ import {
   dropOpsFor,
 } from '@weasel-js/core';
 import { titlePose } from './titlePose';
-import { bodyBox, diagramContainerOf, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
+import { bodyBox, diagramContainerOf, headedBy, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
 
 /** Options for {@link laneStackLayout}. */
 export interface LaneStackOptions {
@@ -89,42 +89,51 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
   const along = (p: { width: number; height: number }) => (axis === 'y' ? p.height : p.width);
   const lanesOf = (container: LayoutContainer, children: readonly Lane[]) =>
     children.filter((c) => c.id !== titleIdOf(container.id) && isLane(c)).sort((a, b) => laneMiddle(axis, a.pose) - laneMiddle(axis, b.pose));
-  const sized = (lanes: readonly Lane[]) => lanes.map((l) => ({ id: l.id, size: along(l.pose) }));
+  const sizeOf = (pose: RectPose) => Math.max(MIN_LANE_SIZE, along(pose));
+  const sized = (lanes: readonly Lane[]) => lanes.map((l) => ({ id: l.id, size: sizeOf(l.pose) }));
   const withTitle = (container: LayoutContainer, children: readonly Lane[], poses: Map<string, RectPose>, bounds = container.bounds) => {
     if (children.some((c) => c.id === titleIdOf(container.id))) poses.set(titleIdOf(container.id), titlePose(bounds, headerOf(container)));
     return poses;
   };
-  /** The pool sized to hold `lanes`, and where they sit in it. */
+  /** The pool sized to hold `lanes`, and where they sit in it. A pool left with no lane keeps its size. */
   const resized = (container: LayoutContainer, children: readonly Lane[], lanes: readonly Lane[]): LayoutArrival<RectPose> => {
+    if (lanes.length === 0) return { poses: withTitle(container, children, new Map()) };
     const sizes = sized(lanes);
-    const total = Math.max(MIN_LANE_SIZE, sizes.reduce((s, l) => s + l.size, 0));
+    const total = sizes.reduce((s, l) => s + l.size, 0);
     const bounds = axis === 'y' ? { ...container.bounds, height: total } : { ...container.bounds, width: total };
     return { poses: withTitle(container, children, stackedLanes(axis, bounds, headerOf(container), sizes), bounds), bounds };
   };
   /** Where the lanes sit with the drop's members stacked in at `index`, in drag order: `children` stay put. */
   const insertAt = (container: LayoutContainer, children: readonly Lane[], drop: LayoutDrop<RectPose>, index: number) => {
     const sizes = sized(lanesOf(container, children));
-    sizes.splice(index, 0, ...drop.members.map((m) => ({ id: m.id, size: along(m.pose) })));
+    sizes.splice(index, 0, ...drop.members.map((m) => ({ id: m.id, size: sizeOf(m.pose) })));
     return stackedLanes(axis, container.bounds, headerOf(container), sizes);
   };
   const shifted: LayoutStrategy<RectPose>['reflowPoses'] = (container, children, drop, target) =>
     target === null ? new Map() : insertAt(container, children, drop, (target.meta as { index: number }).index);
 
-  /** The lanes as they rest: the last takes up any change in the pool's size along the stack, down to its least,
-   *  and a pool too small for that grows back to hold them. */
+  /** The lanes as they rest, each at least {@link MIN_LANE_SIZE}: the last takes up any change in the pool's size
+   *  along the stack, down to its least, and a pool too small for that grows back to hold them. */
   const rest = (container: LayoutContainer, children: readonly Lane[]): LayoutArrival<RectPose> => {
     const sizes = sized(lanesOf(container, children));
     const last = sizes[sizes.length - 1];
     if (last === undefined) return { poses: withTitle(container, children, new Map()) };
-    last.size = Math.max(MIN_LANE_SIZE, last.size + along(container.bounds) - sizes.reduce((s, l) => s + l.size, 0));
-    const total = sizes.reduce((s, l) => s + l.size, 0);
+    const before = sizes.slice(0, -1).reduce((s, l) => s + l.size, 0);
+    const room = along(container.bounds) - before;
     const header = headerOf(container);
-    if (total <= along(container.bounds)) return { poses: withTitle(container, children, stackedLanes(axis, container.bounds, header, sizes)) };
+    // The pool grows only when the last lane would fall short of its least; a sum compared back against the pool
+    // would read rounding as a resize.
+    if (room >= MIN_LANE_SIZE) {
+      last.size = room;
+      return { poses: withTitle(container, children, stackedLanes(axis, container.bounds, header, sizes)) };
+    }
+    last.size = MIN_LANE_SIZE;
+    const total = before + MIN_LANE_SIZE;
     const bounds = axis === 'y' ? { ...container.bounds, height: total } : { ...container.bounds, width: total };
     return { poses: withTitle(container, children, stackedLanes(axis, bounds, header, sizes), bounds), bounds };
   };
 
-  return stacksAlong({
+  return headedBy(stacksAlong({
     snap: {
       pickTarget(targets, pointer) {
         const p = axis === 'y' ? pointer.y : pointer.x;
@@ -167,5 +176,5 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     },
 
     releaseDrop: () => [],
-  }, axis);
+  }, axis), fallback);
 }

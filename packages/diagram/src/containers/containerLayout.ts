@@ -8,7 +8,7 @@
  */
 import { dropOpsFor, type DropTarget, type LayoutDrop, type LayoutStrategy, type RectPose } from '@weasel-js/core';
 import { titlePose } from './titlePose';
-import { bodyBox, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
+import { bodyBox, headedBy, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
 import type { Rect } from '@weasel-js/geom';
 
 /** Options for {@link diagramContainerLayout}. */
@@ -42,7 +42,7 @@ function landed(drop: LayoutDrop<RectPose>, target: DropTarget<RectPose> | null)
 /** A free-placement layout whose drops land in the body below or beside `header`. */
 export function diagramContainerLayout(opts: ContainerLayoutOptions = {}): LayoutStrategy<RectPose> {
   const { header } = opts;
-  return {
+  return headedBy({
     snap: { pickTarget: (targets) => targets[0] ?? null },
     childPoses: (container, children) => titlePoses(container, children, layoutHeaderOf(container, header)),
     getDropTargets: (_container, _children, drop) =>
@@ -54,5 +54,5 @@ export function diagramContainerLayout(opts: ContainerLayoutOptions = {}): Layou
       const body = bodyBox(b, layoutHeaderOf(container, header));
       return { kind: 'rect', x: body.x - b.x, y: body.y - b.y, width: body.width, height: body.height };
     },
-  };
+  }, header);
 }

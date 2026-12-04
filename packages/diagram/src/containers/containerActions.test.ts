@@ -5,8 +5,9 @@ import {
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { withDiagramRegistry } from '../edge';
-import { CONTAINER_STENCILS, containerBuild, lanesOf } from './containerStencils';
+import { CONTAINER_STENCILS, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { commitLaneResizeToScene, createAddLaneAction, createLaneResizeAction, createReleaseMembersAction, createDiagramContainersContribution } from './containerActions';
+import { diagramCanDropInto } from './canDropInto';
 import { createLaneAffordance, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
 
 function pool(opts: { composition?: PoseComposition<RectPose>; at?: Vec2 } = {}) {
@@ -236,6 +237,33 @@ describe('the release members command', () => {
     expect(h.scene.get(h.poolId as NodeId)).toBeUndefined();
     expect(h.scene.get('m' as NodeId)!.parent).toBeNull();
     expect(h.scene.historyIndex()).toBe(entries + 1);
+  });
+
+  it('runs a custom commit once per region, in one entry, passing over a lane whose pool goes too', () => {
+    const h = pool();
+    const released: string[] = [];
+    const action = createReleaseMembersAction({
+      scene: h.scene as never, selected: () => [h.poolId, h.second],
+      commitRelease: (id) => { released.push(id); releaseMembers(h.scene as never, id); },
+    });
+    const entries = h.scene.historyIndex();
+    (action.invoker as ImmediateInvoker).run({ scene: h.scene } as never, undefined);
+    expect(released).toEqual([h.poolId]);
+    expect(h.scene.get(h.poolId as NodeId)).toBeUndefined();
+    expect(h.scene.historyIndex()).toBe(entries + 1);
+  });
+
+  it('is disabled where canDropInto refuses a member the region it would land in', () => {
+    const h = pool();
+    const outer = containerBuild(CONTAINER_STENCILS[0]!, { x: -100, y: -100, width: 800, height: 500 }, { layer: 'main', newId: () => 'outer' });
+    commitOps({ scene: h.scene } as unknown as ActionDeps, outer.ops.slice(0, 1), 'Insert');
+    h.scene.move(h.poolId as NodeId, 'outer' as NodeId);
+    const canDropInto = diagramCanDropInto(h.scene as never, (ids, into) => !(into === 'outer' && ids.includes('m')));
+    const action = createReleaseMembersAction({ scene: h.scene as never, selected: () => [h.poolId] });
+    expect(action.enabled!({ canDropInto } as never)).not.toBe(true);
+    (action.invoker as ImmediateInvoker).run({ scene: h.scene, canDropInto } as never, undefined);
+    expect(h.scene.get(h.poolId as NodeId)).toBeDefined();
+    expect(action.enabled!({} as never)).toBe(true);
   });
 
   it('is disabled over a container holding a locked member, which it could not move', () => {
