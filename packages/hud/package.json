@@ -36,6 +36,7 @@
     "@weasel-js/menu": "2.0.0",
     "@weasel-js/paint": "2.0.0",
     "@weasel-js/prefs-schema": "2.0.0",
+    "@weasel-js/quantity": "2.0.0",
     "@weasel-js/registry": "2.0.0",
     "@weasel-js/routing": "2.0.0",
     "@weasel-js/text": "2.0.0",
