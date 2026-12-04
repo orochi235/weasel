@@ -44,4 +44,19 @@ describe('CommandPalette highlight', () => {
     expect(selected()!.textContent).toBe('Duplicate');
     expect(scrolled.mock.contexts).toContain(selected());
   });
+
+  it('follows a moving pointer, but not a row a keyboard scroll slides under a still one', () => {
+    openPalette(['Alpha', 'Beta', 'Gamma']);
+    const rows = screen.getAllByRole('option');
+    fireEvent.mouseMove(rows[0]!, { screenX: 10, screenY: 10 });
+    fireEvent.keyDown(search(), { key: 'ArrowDown' });
+    fireEvent.keyDown(search(), { key: 'ArrowDown' });
+    expect(selected()).toBe(rows[2]);
+    // The list scrolled under the resting pointer: the browser reports the row it now sits on.
+    fireEvent.mouseEnter(rows[1]!, { screenX: 10, screenY: 10 });
+    fireEvent.mouseMove(rows[1]!, { screenX: 10, screenY: 10 });
+    expect(selected()).toBe(rows[2]);
+    fireEvent.mouseMove(rows[1]!, { screenX: 10, screenY: 14 });
+    expect(selected()).toBe(rows[1]);
+  });
 });

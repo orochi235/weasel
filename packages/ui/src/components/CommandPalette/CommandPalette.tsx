@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { imeKey, stepStop } from '@weasel-js/ui-input';
 import { actionItemShortcuts, actionItemTitle, dynamicActionId, type ActionItem } from '@weasel-js/routing';
@@ -81,6 +82,14 @@ function PaletteList({ id, items, highlight, reasonLabels, onHighlight, onRun }:
     listRef.current?.querySelector<HTMLLIElement>(`li[data-idx="${highlight}"]`)
       ?.scrollIntoView({ block: 'nearest' });
   }, [highlight, items.filtered]);
+  // A scroll slides rows under a still pointer and the browser reports them entered; only a real move picks one.
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
+  const onPointerMove = (idx: number, e: ReactMouseEvent) => {
+    const at = pointerAt.current;
+    if (at && at.x === e.screenX && at.y === e.screenY) return;
+    pointerAt.current = { x: e.screenX, y: e.screenY };
+    onHighlight(idx);
+  };
 
   return (
     <ul ref={listRef} id={id} className={styles.list} role="listbox" aria-label="Actions">
@@ -93,7 +102,7 @@ function PaletteList({ id, items, highlight, reasonLabels, onHighlight, onRun }:
           items={items}
           highlighted={idx === highlight}
           reasonLabels={reasonLabels}
-          onHighlight={onHighlight}
+          onPointerMove={onPointerMove}
           onRun={onRun}
         />
       ))}
@@ -101,7 +110,8 @@ function PaletteList({ id, items, highlight, reasonLabels, onHighlight, onRun }:
   );
 }
 
-interface PaletteRowProps extends Pick<PaletteListProps, 'items' | 'reasonLabels' | 'onHighlight' | 'onRun'> {
+interface PaletteRowProps extends Pick<PaletteListProps, 'items' | 'reasonLabels' | 'onRun'> {
+  onPointerMove(idx: number, e: ReactMouseEvent): void;
   id: string;
   idx: number;
   item: ActionItem;
@@ -109,7 +119,7 @@ interface PaletteRowProps extends Pick<PaletteListProps, 'items' | 'reasonLabels
 }
 
 /** One entry: its title, the tag that found it, why it cannot run or else what it does, and its shortcut. */
-function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onHighlight, onRun }: PaletteRowProps) {
+function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointerMove, onRun }: PaletteRowProps) {
   const { enabled, reason: code } = items.enabledOf(item);
   const reason = code ? reasonLabel(code, reasonLabels) : undefined;
   const hint = reason ?? item.description;
@@ -130,7 +140,7 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onHighlig
       aria-description={hint}
       {...appearance}
       className={cls}
-      onMouseEnter={() => { if (enabled) onHighlight(idx); }}
+      onMouseMove={(e) => { if (enabled) onPointerMove(idx, e); }}
       onMouseDown={(e) => { e.preventDefault(); if (enabled && e.button === 0) onRun(item); }}
       title={hint}
     >
