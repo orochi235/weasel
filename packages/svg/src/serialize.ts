@@ -3,6 +3,7 @@
  * emitted as a `<path>`, even shapes that started as `<rect>` etc.
  */
 
+import { cutStamp } from './cutStamp';
 import { escapeAttr, escapeText, holdsNonXmlChar } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
@@ -284,10 +285,10 @@ function groupXml(
 function pathXml(
   node: SeatedPathNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
 ): string {
-  const attrs: string[] = [`d="${pathToD(node.path)}"`];
-  // A shaft cut back for its heads keeps the path as authored, for the parser.
+  const d = pathToD(node.path);
+  const attrs: string[] = [`d="${d}"`];
   if (node.seat) {
-    attrs.push(`${WEASEL_NS_PREFIX}:d="${pathToD(node.seat.authored)}"`);
+    attrs.push(`${WEASEL_NS_PREFIX}:d="${pathToD(node.seat.authored)}"`, `${WEASEL_NS_PREFIX}:cut="${cutStamp(d)}"`);
     registry.usePrivateNamespace();
   }
   const fillAttrs = paintAttrs(node.fill, 'fill', registry);

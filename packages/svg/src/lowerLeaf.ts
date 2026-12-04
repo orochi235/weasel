@@ -12,6 +12,7 @@ import { hasOpenSubpath, worldCoords } from '@weasel-js/geom';
 import type { Matrix } from './types';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { readLength } from './lengths';
+import { cutStamp } from './cutStamp';
 
 // Every tag set here is compared against a lowercased `tagName`.
 /** Element tags we accept and lower; anything else triggers a warning. */
@@ -80,9 +81,19 @@ export function shapeGeometry(el: Element, tag: string, onWarn: (msg: string) =>
   const out: Record<string, number | string> = {};
   for (const [name, axis, auto] of getOwn(LENGTHS, tag) ?? []) setOwn(out, name, readLength(el, name, axis, auto ? NaN : 0, onWarn, fontSize));
   if (tag === 'polyline' || tag === 'polygon') out.points = el.getAttribute('points') ?? '';
-  // A shaft the serializer cut back for its heads carries the path as authored.
-  if (tag === 'path') out.d = el.getAttributeNS(WEASEL_NS, 'd') ?? el.getAttribute(`${WEASEL_NS_PREFIX}:d`) ?? el.getAttribute('d') ?? '';
+  if (tag === 'path') out.d = authoredD(el) ?? el.getAttribute('d') ?? '';
   return out;
+}
+
+const weaselAttr = (el: Element, name: string): string | null =>
+  el.getAttributeNS(WEASEL_NS, name) ?? el.getAttribute(`${WEASEL_NS_PREFIX}:${name}`);
+
+/** The path as authored that a shaft the serializer cut back carries, while its `d` is still the cut it wrote.
+ *  A file written before the stamp cannot tell, so its `wzl:d` is taken. */
+function authoredD(el: Element): string | null {
+  const authored = weaselAttr(el, 'd');
+  const stamp = weaselAttr(el, 'cut');
+  return authored != null && (stamp == null || stamp === cutStamp(el.getAttribute('d') ?? '')) ? authored : null;
 }
 
 /** A `<tag>` of geometry `g` lowered through `m`, or null where it draws nothing. */
