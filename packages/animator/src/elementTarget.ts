@@ -43,7 +43,7 @@ export interface ElementTargetOptions<T> {
   set?(value: T): void;
   /** How `T` maps to numbers, as `createTarget` takes it. */
   axes?: TargetAxes<T>;
-  /** Keyframes a second a run handed to the compositor is sampled into. Default 60. */
+  /** Keyframes a second a run handed to the compositor is sampled into: positive and finite. Default 60. */
   sampleRate?: number;
 }
 
@@ -87,6 +87,10 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   if (!opts.get && opts.value === undefined) {
     throw new Error('createElementTarget: give `value`, or `get` and `set`');
   }
+  const sampleRate = opts.sampleRate ?? 60;
+  if (!(sampleRate > 0 && sampleRate < Infinity)) {
+    throw new RangeError(`createElementTarget: sampleRate is a positive number of keyframes a second, not ${sampleRate}`);
+  }
   const get = opts.get ?? (() => held);
   const set = opts.set ?? ((v: T) => { held = v; });
   const write = (v: unknown): void => writeStyle(element, style(v as T));
@@ -94,7 +98,7 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   bindings.set(stateOf(target) as unknown as TargetState, {
     element,
     style: style as (value: unknown) => ElementStyle,
-    sampleRate: opts.sampleRate ?? 60,
+    sampleRate,
     write,
   });
   return target;

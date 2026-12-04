@@ -22,6 +22,15 @@ describe('createElementTarget', () => {
     expect(t.read()).toBe(3);
   });
 
+  it('refuses a sampleRate that is not a positive finite number', () => {
+    const element = fakeElement();
+    const style = (v: number) => ({ opacity: v });
+    for (const sampleRate of [Number.NaN, 0, -30, Number.POSITIVE_INFINITY]) {
+      expect(() => createElementTarget({ element, style, value: 0, sampleRate })).toThrow(RangeError);
+    }
+    expect(() => createElementTarget({ element, style, value: 0, sampleRate: 30 })).not.toThrow();
+  });
+
   it('shows a value committed while nothing moves it', () => {
     const element = fakeElement();
     const t = createElementTarget({ element, value: 0, style: (v: number) => ({ opacity: v }) });
