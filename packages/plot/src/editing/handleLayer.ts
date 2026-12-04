@@ -41,9 +41,9 @@ export function plotHandleScratchOf(hit: { payload?: unknown } | null | undefine
   return typeof rootId === 'string' && typeof markId === 'string' ? p as PlotHandleScratch : null;
 }
 
-/** Where the plot root `rootId`'s corner stands in world coordinates. */
+/** Where the plot root `rootId`'s corner stands in the world as shown, scrolled containers' offsets included. */
 export function plotOrigin(scene: AnyScene, rootId: string): PlotPoint {
-  const pose = worldPoses(scene, 'document')(rootId as never) as RectPose;
+  const pose = worldPoses(scene)(rootId as never) as RectPose;
   return { x: pose.x, y: pose.y };
 }
 
@@ -65,7 +65,7 @@ function through(m: Affine | null, p: PlotPoint): PlotPoint {
 
 /** `frame` with each hook it leaves out filled with the root's world box frame in `scene`, which carries its marks. */
 export function createPlotFrame(scene: AnyScene, frame: PlotFrame = {}): Required<PlotFrame> {
-  const boxFrame = (rootId: string) => boxFrameOf(worldPoses(scene, 'document')(rootId as never));
+  const boxFrame = (rootId: string) => boxFrameOf(worldPoses(scene)(rootId as never));
   return {
     toPlot: frame.toPlot ?? ((w, rootId) => { const m = boxFrame(rootId); return through(m && invert(m), w); }),
     fromPlot: frame.fromPlot ?? ((p, rootId) => through(boxFrame(rootId), p)),
