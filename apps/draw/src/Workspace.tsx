@@ -19,7 +19,6 @@ import { useCanvasModes, useModeTargetLabel } from './modality/useCanvasModes';
 import type { UseModalityReturn } from './modality/useModality';
 import { useModeId } from './modality/useModeId';
 import { OpacityHud } from './opacityScrub/OpacityHud';
-import { useOpacityScrub } from './opacityScrub/useOpacityScrub';
 import { type DocPages, PageStrip, usePaperLayer } from '@weasel-js/editor';
 import { reportPasteOmissions } from './pasteOmissions';
 import { clipboardJsonReviver } from './persistence';
@@ -36,7 +35,7 @@ import { DRAW_NODE_ROUTING } from './nodeKinds';
 import { usePathOverlays } from './usePathOverlays';
 import { useSymmetry } from './useSymmetry';
 import { useSpacingHints } from './useSpacingHints';
-import { KIT_TOOLS, useEyedropperTool } from '@weasel-js/editing';
+import { KIT_TOOLS, useEyedropperTool, useOpacityScrubTool } from '@weasel-js/editing';
 
 const DRAW_TOOLS = [KIT_TOOLS];
 
@@ -145,10 +144,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
     () => ({ sources: [...(gridSource ? [gridSource] : []), guideSource, measureEndSource()], enabled: snapping }),
     [gridSource, guideSource, snapping],
   );
-  const { tool: opacityScrubTool, percent: opacityScrubPercent } = useOpacityScrub({
-    scene: scene as unknown as Parameters<typeof useOpacityScrub>[0]['scene'],
-    selection,
-  });
+  const { tool: opacityScrubTool, percent: opacityScrubPercent } = useOpacityScrubTool({ scene: scene as never, selection });
 
   const scopingAlphaFor = modality.scopingDim.alphaFor;
   const groupScope = group.scope;

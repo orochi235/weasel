@@ -6,13 +6,10 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { paintAlpha, solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, asNodeId, inferredNodeProperties, toolGaps, useScene, type View, type Fill, type Tool } from '@weasel-js/core';
-import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
-import { WD_RENDERERS } from '../paintRenderers';
-import { useOpacityScrub } from './useOpacityScrub';
-import { withIcons } from '../testIcons';
-import { useSelection } from '@weasel-js/editing';
-import * as presets from '@weasel-js/editing/presets';
+import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Tool } from '@weasel-js/core';
+import { useOpacityScrubTool } from './useOpacityScrubTool';
+import { useSelection } from '../../selection/useSelection';
+import * as presets from '../../presets';
 
 type D = { fill?: Fill | null; text?: string };
 type L = 'main';
@@ -32,12 +29,9 @@ afterEach(() => cleanup());
 
 const HOME: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const ID = asNodeId('a');
-// The fixture has no `path`, so classify it as one outright to get draw's schema.
-const PANEL_ROUTING = [{ name: 'path', matches: () => true }];
-
 const B = asNodeId('b');
 
-function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } as D, other = undefined as D | undefined } = {}) {
+function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } as D, other = undefined as D | undefined, locked = false } = {}) {
   const onViewChange = vi.fn();
   let api!: {
     scene: ReturnType<typeof useScene<D, L, P>>;
@@ -58,20 +52,10 @@ function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } a
       }] : [])],
     });
     const selection = useSelection({ mode: 'multiple', scene, initial: selected ? (other ? [ID, B] : [ID]) : [] });
-    const { tool, percent } = useOpacityScrub({
-      scene: scene as unknown as Parameters<typeof useOpacityScrub>[0]['scene'],
-      selection,
-    });
+    const { tool, percent } = useOpacityScrubTool({ scene: scene as never, selection });
     api = { scene, percent, tool };
     return (
       <ActionsProvider>
-      <SelectionPanel
-        scene={scene}
-        selection={selection}
-        properties={inferredNodeProperties}
-        routing={PANEL_ROUTING}
-        renderers={WD_RENDERERS}
-      />
       <SceneCanvas features={[presets.draw]}
         scene={scene}
         selection={selection}
@@ -84,8 +68,8 @@ function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } a
       </ActionsProvider>
     );
   }
-  const { container, getByRole } = render(<Harness />, { wrapper: withIcons });
-  const fillSlider = () => (getByRole('slider', { name: 'Fill opacity' }) as HTMLInputElement).value;
+  const { container } = render(<Harness />);
+  if (locked) act(() => { api.scene.setLocked(ID, true); });
   const canvas = container.querySelector('canvas')!;
   const wheel = (init: WheelEventInit = {}) => act(() => {
     canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, bubbles: true, cancelable: true, ...init }));
@@ -97,7 +81,7 @@ function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } a
     const fill = (api.scene.get(id)!.data as D).fill;
     return Math.round(paintAlpha(fill!.paint) * 100);
   };
-  return { onViewChange, wheel, key, alpha, fillSlider, api: () => api };
+  return { onViewChange, wheel, key, alpha, api: () => api };
 }
 
 describe('opacity scrub', () => {
@@ -124,18 +108,6 @@ describe('opacity scrub', () => {
     t.key('keydown');
     t.wheel({ shiftKey: true, deltaX: 10, deltaY: 0 });
     expect(t.alpha()).toBe(99);
-  });
-
-  it("moves the Properties panel's fill opacity with every tick", () => {
-    const t = setup();
-    expect(t.fillSlider()).toBe('100');
-    t.key('keydown');
-    t.wheel();
-    expect(t.fillSlider()).toBe('95');
-    t.wheel();
-    expect(t.fillSlider()).toBe('90');
-    t.key('keyup');
-    expect(t.fillSlider()).toBe('90');
   });
 
   it('commits the session as one undo entry on release, and the wheel pans again', () => {
@@ -172,6 +144,14 @@ describe('opacity scrub', () => {
     expect(t.api().percent).toBe(null);
     t.wheel();
     expect(t.api().scene.get(ID)!.data).toEqual({ text: 'hi' });
+  });
+
+  it('leaves a locked node alone', () => {
+    const t = setup({ locked: true });
+    t.key('keydown');
+    expect(t.api().percent).toBe(null);
+    t.wheel();
+    expect(t.alpha()).toBe(100);
   });
 
   it('opens no session over a fill that carries no paint', () => {

@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { ActionDisabledReason, asNodeId, defineAction, defineTool, resolveFill, resolveStroke, useLatest } from '@weasel-js/core';
-import type { Stroke, Fill } from '@weasel-js/core';
-import {
-  brightestAlphaOf,
-  computeScrubbedPaints,
-  type PaintSnapshot,
-} from './computeScrubbedPaints';
+import { useLatest } from '@weasel-js/react';
+import { asNodeId, defaultCommitAdapter, defineTool, resolveFill, resolveStroke } from '@weasel-js/core';
+import type { Fill, NodeId, Op, Scene, Stroke, Tool } from '@weasel-js/core';
+import * as coreOps from '@weasel-js/core/ops';
+import { ActionDisabledReason, defineAction, type HotkeyTrigger } from '@weasel-js/routing';
+import { brightestAlphaOf, scrubbedPaints, type PaintSnapshot } from './scrubbedPaints';
 
 interface ScrubSession {
   /** What this session's ticks coalesce under: one entry per run nothing interrupts. */
@@ -18,39 +17,44 @@ interface ScrubSession {
   targetAlpha: number;
 }
 
-const COARSE_STEP = 0.05;
-const FINE_STEP = 0.01;
+/** One wheel notch's step, and a Shift notch's. */
+export const OPACITY_SCRUB_STEPS = { coarse: 0.05, fine: 0.01 } as const;
 
-/** The wheel's action while O is held. */
-export const OPACITY_SCRUB_NUDGE = 'draw.opacityScrub.nudge';
+/** The wheel's action while the scrub is held. */
+export const OPACITY_SCRUB_NUDGE = 'opacityScrub.nudge';
+
+const LABEL = 'Adjust opacity';
 
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {
     /** How far one notch of the wheel moves the opacity, and the wheel's turn, which the dispatcher hands it. */
-    'draw.opacityScrub.nudge': { step?: number; deltaX?: number; deltaY?: number };
+    'opacityScrub.nudge': { step?: number; deltaX?: number; deltaY?: number };
   }
 }
 
-export interface UseOpacityScrubArgs {
-  scene: {
-    get: (id: ReturnType<typeof asNodeId>) => { data: unknown } | null;
-    update: (
-      id: ReturnType<typeof asNodeId>,
-      patch: { data: unknown },
-    ) => void;
-    batch: (label: string, fn: () => void, options?: { coalesceKey?: string }) => void;
-  };
+/** Options for `useOpacityScrubTool`. */
+export interface UseOpacityScrubToolOptions {
+  scene: Scene<unknown, string, unknown>;
+  /** The nodes a hold scrubs, read as it engages. */
   selection: { current: ReadonlyArray<string> };
+  /** What engages the tool while held. Default `'o'`. */
+  hotkey?: HotkeyTrigger;
+}
+
+/** The tool, and the opacity a hold is scrubbing to as a whole percent, or null while none is. */
+export interface OpacityScrub {
+  tool: Tool;
+  percent: number | null;
 }
 
 /**
- * Hold O and turn the wheel to scrub the selection's opacity; Shift steps
- * finer. A spring-loaded tool: holding O engages it at hotkey scope, which
- * opens a session over the selection's paints. A run of wheel turns is one
- * undo entry; an edit made in between ends the run, and stays. With nothing selected no session opens and the
- * wheel falls through to the viewport.
+ * Hold O and turn the wheel to scrub the selection's fill and stroke opacity; Shift steps finer. A spring-loaded
+ * tool: holding its hotkey engages it, which opens a session over the selection's paints, and every node scales
+ * by one ratio, so the brightest lands on the readout and the rest keep their proportions. A run of wheel turns
+ * is one undo entry; an edit made in between ends the run, and stays. With nothing paintable selected no session
+ * opens and the wheel falls through to the viewport. Locked nodes are left alone.
  */
-export function useOpacityScrub({ scene, selection }: UseOpacityScrubArgs) {
+export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpacityScrubToolOptions): OpacityScrub {
   const sessionRef = useRef<ScrubSession | null>(null);
   const sessionCount = useRef(0);
   const [percent, setPercent] = useState<number | null>(null);
@@ -60,29 +64,33 @@ export function useOpacityScrub({ scene, selection }: UseOpacityScrubArgs) {
 
   const tool = useMemo(() => {
     function readSnapshot(id: string): PaintSnapshot | null {
-      const node = sceneRef.current.get(asNodeId(id));
-      if (!node) return null;
+      const s = sceneRef.current;
+      const nid = asNodeId(id);
+      const node = s.get(nid);
+      if (!node || s.isLocked(nid)) return null;
       const data = (node.data ?? {}) as { fill?: Fill | null; stroke?: Stroke | null };
       if (!resolveFill(data.fill) && !resolveStroke(data.stroke)) return null;
       return { fill: data.fill, stroke: data.stroke };
     }
 
     function applyLive(session: ScrubSession) {
-      sceneRef.current.batch('Adjust opacity', () => {
-        for (const [id, snap] of session.snapshots) {
-          const currentNode = sceneRef.current.get(asNodeId(id));
-          if (!currentNode) continue;
-          const out = computeScrubbedPaints(snap, session.targetAlpha, session.base);
-          session.written.set(id, out);
-          sceneRef.current.update(asNodeId(id), {
-            data: {
-              ...(currentNode.data as object),
-              ...(out.fill !== undefined ? { fill: out.fill } : {}),
-              ...(out.stroke !== undefined ? { stroke: out.stroke } : {}),
-            },
-          });
-        }
-      }, { coalesceKey: session.coalesceKey });
+      const s = sceneRef.current;
+      const ops: Op[] = [];
+      for (const [id, snap] of session.snapshots) {
+        const node = s.get(asNodeId(id));
+        if (!node) continue;
+        const out = scrubbedPaints(snap, session.targetAlpha, session.base);
+        session.written.set(id, out);
+        const from = node.data as object;
+        const to = {
+          ...from,
+          ...(out.fill !== undefined ? { fill: out.fill } : {}),
+          ...(out.stroke !== undefined ? { stroke: out.stroke } : {}),
+        };
+        ops.push(coreOps.setData({ id, from, to, label: LABEL }));
+      }
+      if (ops.length === 0) return;
+      s.batch(LABEL, () => { s.applyBatch(ops, LABEL, defaultCommitAdapter(s)); }, { coalesceKey: session.coalesceKey });
     }
 
     function snapshotsOf(ids: Iterable<string>) {
@@ -112,7 +120,7 @@ export function useOpacityScrub({ scene, selection }: UseOpacityScrubArgs) {
       const { snapshots, base, written } = snapshotsOf(selectionRef.current.current);
       if (snapshots.size === 0) return;
       sessionRef.current = {
-        coalesceKey: `draw.opacityScrub:${++sessionCount.current}`,
+        coalesceKey: `opacityScrub:${++sessionCount.current}`,
         snapshots,
         base,
         written,
@@ -137,7 +145,7 @@ export function useOpacityScrub({ scene, selection }: UseOpacityScrubArgs) {
           const session = sessionRef.current;
           if (!session) return;
           rebaseIfRepainted(session);
-          const step = params?.step ?? COARSE_STEP;
+          const step = params?.step ?? OPACITY_SCRUB_STEPS.coarse;
           // Held Shift turns a mouse wheel's scroll horizontal in some browsers, macOS's among them.
           const delta = params?.deltaY || (params?.deltaX ?? 0);
           session.targetAlpha = Math.max(0, Math.min(1, session.targetAlpha - Math.sign(delta) * step));
@@ -149,22 +157,25 @@ export function useOpacityScrub({ scene, selection }: UseOpacityScrubArgs) {
 
     return defineTool({
       id: 'opacityScrub',
-      hookName: 'useOpacityScrub',
-      hotkey: 'o',
+      hookName: 'useOpacityScrubTool',
+      hotkey,
       presentation: { label: 'Opacity scrub', hide: true },
       actions: [nudge],
       bindings: [
-        { spec: { kind: 'wheel' }, actionId: OPACITY_SCRUB_NUDGE, opts: { id: 'opacityScrub.wheel.coarse', params: { step: COARSE_STEP } } },
+        {
+          spec: { kind: 'wheel' }, actionId: OPACITY_SCRUB_NUDGE,
+          opts: { id: 'opacityScrub.wheel.coarse', params: { step: OPACITY_SCRUB_STEPS.coarse } },
+        },
         {
           spec: { kind: 'wheel', mods: { shift: true } },
           actionId: OPACITY_SCRUB_NUDGE,
-          opts: { id: 'opacityScrub.wheel.fine', params: { step: FINE_STEP } },
+          opts: { id: 'opacityScrub.wheel.fine', params: { step: OPACITY_SCRUB_STEPS.fine } },
         },
       ],
       onActivate: startSession,
       onDeactivate: commitSession,
     });
-  }, [sceneRef, selectionRef, sessionCount]);
+  }, [sceneRef, selectionRef, hotkey]);
 
   return { tool, percent };
 }

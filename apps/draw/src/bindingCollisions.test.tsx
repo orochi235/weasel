@@ -28,8 +28,7 @@ import { FILE_ACTIONS } from './fileCommands';
 import { createModeMachine } from './modality/machine';
 import { modePathEdit } from './modality/pathEditHost';
 import { modalityShortcuts } from './modality/shortcuts';
-import { useOpacityScrub } from './opacityScrub/useOpacityScrub';
-import { PATHFINDER_KEYMAP, KIT_TOOLS, useEyedropperTool } from '@weasel-js/editing';
+import { PATHFINDER_KEYMAP, KIT_TOOLS, useEyedropperTool, useOpacityScrubTool } from '@weasel-js/editing';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {
@@ -73,7 +72,7 @@ function Draw({ planted = [] }: { planted?: readonly Contribution[] }) {
   const pathToolsTools = usePathToolsTools();
   const measureTool = useMeasureTool({ measurements });
   const eyedropperTool = useEyedropperTool({ onPick: noop });
-  const { tool: opacityScrubTool } = useOpacityScrub({ scene: scene as never, selection: { get: () => [] } as never });
+  const { tool: opacityScrubTool } = useOpacityScrubTool({ scene: scene as never, selection: { current: [] } });
   const ambient = useMemo(() => [
     hud,
     modalityShortcuts(machine, { pathToEdit: () => null, selection: () => [] }),

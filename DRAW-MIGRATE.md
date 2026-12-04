@@ -22,23 +22,6 @@ grew on its own. Claims marked *(inferred)* were not checked in code; the rest w
 - **Changesets:** one per consumer-visible change, at its honest level (`docs/releasing.md` "Writing a changeset").
   A new export is `minor` with the `api` tag; a draw-only reshuffle gets none.
 
-## Phase 2: fixes that ride on a move
-
-### 2a. Opacity scrub → editing
-
-- **Draw:** `opacityScrub/` (237): hold O and turn the wheel to scrub fill or stroke opacity.
-- **Defect:** writes with `scene.update`, so a scrub is not undoable.
-- **Do:** an editing action beside `setFillOpacity` and `setStrokeOpacity`, one undo step per scrub, its key a
-  default binding. Tunables go on the last-operation panel as `Action.params`.
-- **Stays:** nothing but the `draw.` id prefix, which goes.
-
-### 2b. Release Compound Path → path-tools
-
-- **Draw:** `releaseCompound.ts` (81): splits a compound path into one node per subpath, cutting per-anchor stroke
-  widths and colors to match.
-- **Defect:** uses `scene.add` and `scene.remove`.
-- **Do:** a path-tools `path.releaseCompound` action on ops, in path-tools' tool and command sets.
-
 ## Phase 3: generic code with no package home
 
 ### 3a. Mode machine → `@weasel-js/modes`
@@ -124,3 +107,4 @@ grew on its own. Claims marked *(inferred)* were not checked in code; the rest w
 - `useGrid`, `useViewBounds`, `useRulers`, `useRightSidebarWidth`: thin prefs adapters over editor and ui.
 - `dev/registryProbe.tsx`, `registryData.ts`, `registryEntries.ts`, `dev/detail/`: catalogs of draw's own
   registries, already on devtools' `RegistryBrowser`.
+- `opacityScrub/OpacityHud.tsx`: draw's chip reading the percent `useOpacityScrubTool` returns.

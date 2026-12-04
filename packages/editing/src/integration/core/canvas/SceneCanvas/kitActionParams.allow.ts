@@ -71,7 +71,7 @@ export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, st
     60: 'gesture: wheel travel per tool-option step', 1000: 'sample: the most steps one wheel burst takes',
     150: 'gesture: the gap that ends a wheel burst, in ms',
   },
-  'apps/draw/src/opacityScrub/useOpacityScrub.ts': {
+  'packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts': {
     0.05: 'gesture: opacity per scrub step', 0.01: 'gesture: opacity per fine scrub step',
     100: 'opacity shown as a percentage',
   },

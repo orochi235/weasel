@@ -23,7 +23,7 @@ export function brightestAlphaOf(snapshot: PaintSnapshot): number {
  * `targetAlpha` itself. A fill or stroke that paints nothing passes through
  * unchanged. `targetAlpha` and every result are clamped to [0, 1].
  */
-export function computeScrubbedPaints(
+export function scrubbedPaints(
   snapshot: PaintSnapshot,
   targetAlpha: number,
   base: number = brightestAlphaOf(snapshot),
