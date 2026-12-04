@@ -46,6 +46,8 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
   const onThumbContextMenu = (index: number) => (e: ReactMouseEvent) => {
     if (!props.onRemoveThumb) return;
     e.preventDefault();
+    // A touch long-press opens the menu mid-drag; removing then would leave the drag holding the old list.
+    if (drags.held()) return;
     const accepted = props.onRemoveThumb(index);
     if (!accepted) return;
     const next = thumbs.filter((_, i) => i !== index).map(t => ({ ...t })) as T[];
