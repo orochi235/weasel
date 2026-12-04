@@ -11,10 +11,9 @@ Then, of the answer: "write up a whole DRAW-MIGRATE.md and put it all in there. 
 working through it all".
 
 The plan is `DRAW-MIGRATE.md` at the repo root: every item, where it goes, what stays in draw, and how the work
-runs. Phases 1 and 2 are built and unmerged: `draw-migrate-1` (phase 1) and `draw-migrate-2` (phase 2, cut from
-phase 1's tip), each in `.worktrees/`. Phase 2's touched test files, root and package typecheck, and eslint passed
-on the fleet (2026-12-03 ~23:15). Next: merge both into one `batch/<date>` branch and run `npm run test:batch` on it,
-then phase 3. Mike, 2026-12-03 ~22:58: "let's keep going on draw migration".
+runs. Phases 1 and 2 merged to `main` through `batch/2026-12-03-draw-migrate` (`test:batch` green on `f3db47d0bb`,
+2026-12-04), unpushed. Phase 3 is in flight: one worktree per item, `.worktrees/draw-migrate-3<letter>`, merged
+through one batch. Mike, 2026-12-03 ~22:58: "let's keep going on draw migration".
 
 - **Phase order is my call, not Mike's ruling:** duplicates first, then the scrub and Release Compound Path, then
   the rest. He has not reordered it.
