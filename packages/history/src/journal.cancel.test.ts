@@ -119,6 +119,28 @@ describe('Journal.cancel', () => {
   });
 });
 
+describe('Journal.cancel after undoing past a suspended journal\'s edit and editing again', () => {
+  interface Pair { x: number; y: number }
+  const addY = (n: number): Op => ({ apply(a: Pair) { a.y += n; }, invert: () => addY(-n) });
+  const addX = (n: number): Op => ({ apply(a: Pair) { a.x += n; }, invert: () => addX(-n) });
+  const scaleX = (k: number): Op => ({ apply(a: Pair) { a.x *= k; }, invert: () => scaleX(1 / k) });
+
+  it('undoes the later edit before cancelling the suspended journal', () => {
+    const pair: Pair = { x: 1, y: 0 };
+    const outer = createHistory(pair).beginJournal({ label: 'outer' });
+    for (const n of [1, 2, 3]) outer.applyOps([addY(n)], `y+${n}`);
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([scaleX(10)], 'x*10');
+    child.suspend();
+    outer.undo();
+    outer.undo();
+    outer.applyOps([addX(5)], 'x+5');
+
+    outer.cancel();
+    expect(pair).toEqual({ x: 1, y: 0 });
+  });
+});
+
 describe('Journal.cancel with a journal opened two deep', () => {
   it('counts a grandchild\'s edit as its parent journal\'s latest', () => {
     const box: Box = { x: 'a' };

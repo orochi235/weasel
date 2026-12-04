@@ -132,14 +132,21 @@ export interface Journal {
 }
 
 /** The journals opened inside one, each dropped as it closes. `depth` reads the enclosing
- *  journal's undo depth, noted at each child's latest edit, its own journals' edits included. */
-export function createChildren(depth: () => number = () => 0) {
+ *  journal's undo depth, noted at each child's latest edit, its own journals' edits included;
+ *  `steps` hears the enclosing journal's own steps. */
+export function createChildren(depth: () => number = () => 0, steps?: History['observe']) {
   const children: Journal[] = [];
   const edited = createEmitter();
-  /** When each child last changed the adapter, counted in opens and edits, and the depth then. */
+  /** When each child last changed the adapter, counted in opens and edits, and the depth to return to before
+   *  cancelling it: the depth then, lowered below each entry the enclosing journal has pushed or changed since. */
   const lastEdit = new Map<Journal, { at: number; depth: number }>();
   let edits = 0;
   const touched = (child: Journal) => lastEdit.set(child, { at: ++edits, depth: depth() });
+  steps?.((step) => {
+    if (step.kind !== 'push' && step.kind !== 'coalesce') return;
+    const below = depth() - 1;
+    for (const noted of lastEdit.values()) noted.depth = Math.min(noted.depth, below);
+  });
   const openChildren = (): Journal[] => children.slice();
   return {
     adopt(child: Journal): void {
@@ -198,7 +205,7 @@ export function createJournalInternal(
   type State = 'active' | 'suspended' | 'closed';
   let state: State = 'active';
   const targetId = opts.targetId;
-  const { adopt, openChildren, latestFirst, edits } = createChildren(() => inner.undoDepth());
+  const { adopt, openChildren, latestFirst, edits } = createChildren(() => inner.undoDepth(), inner.observe);
 
   const closed = createEmitter();
   const close = () => { state = 'closed'; RESUMERS.delete(journal); closed.emit(); onClose?.(false); };
