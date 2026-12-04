@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type Action } from '@weasel-js/core';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
-import { ActionsWidget } from './ActionsWidget';
+import { ActionTable } from './ActionTable';
 
 const needsDep: Action = {
   id: 'probe.needsDep',
@@ -23,12 +23,12 @@ function ProvideRuleCtx() {
   return null;
 }
 
-describe('ActionsWidget', () => {
+describe('ActionTable', () => {
   it("asks an action's enabled predicate with the deps it requires", async () => {
     render(
       <DepRegistryProvider>
         <ProvideDep />
-        <ActionsWidget actions={[needsDep]} />
+        <ActionTable actions={[needsDep]} />
       </DepRegistryProvider>,
     );
     expect(await screen.findByText('yes')).toBeTruthy();
@@ -41,7 +41,7 @@ describe('ActionsWidget', () => {
     render(
       <DepRegistryProvider>
         <ProvideRuleCtx />
-        <ActionsWidget actions={[gated, off]} />
+        <ActionTable actions={[gated, off]} />
       </DepRegistryProvider>,
     );
     expect(await screen.findByText('ineligible')).toBeTruthy();
@@ -53,13 +53,13 @@ const bound = (id: string, defaultBinding: unknown): Action => ({
   id, label: id, defaultBinding, invoker: { timing: 'immediate', run: () => {} },
 }) as unknown as Action;
 const bindingCell = (action: Action): string => {
-  const { container, unmount } = render(<DepRegistryProvider><ActionsWidget actions={[action]} /></DepRegistryProvider>);
+  const { container, unmount } = render(<DepRegistryProvider><ActionTable actions={[action]} /></DepRegistryProvider>);
   const text = [...container.querySelectorAll('tr')].at(-1)?.textContent ?? '';
   unmount();
   return text;
 };
 
-describe('ActionsWidget binding column', () => {
+describe('ActionTable binding column', () => {
   it('shows a dash for an action whose bindings resolve to none', () => {
     // Icon, Group, Binding and Enabled each show a dash.
     expect(bindingCell(bound('none', [])).split('—')).toHaveLength(5);

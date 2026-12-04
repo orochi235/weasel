@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import s from '../ToolkitBuilder.module.css';
+import s from './tables.module.css';
 
 /** Codes a value, or a muted dash when it is absent. */
 export function codeOrDash(v: string | undefined): ReactNode {
@@ -20,3 +20,6 @@ export function withUniqueIds<T extends { key: string }>(rows: readonly T[]): (T
     return { ...r, id: n === 0 ? r.key : `${r.key}#${n}` };
   });
 }
+
+/** A toolkit view's panel class, with the host's own beside it. */
+export const panelClassFor = (className: string | undefined): string => [s.panel, className].filter(Boolean).join(' ');

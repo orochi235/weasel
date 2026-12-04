@@ -60,6 +60,38 @@ one is left.
 | `@weasel-js/devtools/mount` | `lazyDevtools`, `DEV_DEVTOOLS`, `devtoolsOff`, and `ShellDevtools`, the default kit shells mount |
 | `@weasel-js/devtools/protocol` | the messages, transports and serializer; no React and no core, for an extension's scripts |
 
+## Toolkit views
+
+Views over a canvas held in the same page, rather than one reached over a
+transport, for a page that assembles a canvas and inspects what it built.
+`useToolReflection` follows the canvas's tool set through
+`<SceneCanvas onToolsCreated>`, and the views take what it reads:
+
+| View | Shows |
+|---|---|
+| `ToolTable` | each mounted tool: its id, hook, slot and switch key |
+| `ActionTable` | each registered action: its bindings, required deps, and whether it is enabled now |
+| `RouteTable` | every route the tools bind, with its owner's slot, modifiers and specificity |
+| `ConflictTable` | the routes more than one binding claims, as a tie or a hotkey action's shadow |
+| `ResolutionView` | every binding a picked input matches, in dispatch order, the winner marked and each loser's reason |
+
+```tsx
+import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';
+import { ResolutionView, RouteTable, useToolReflection } from '@weasel-js/devtools';
+
+const actions = useRegisteredActions();
+const reflection = useToolReflection({ actions });
+
+<SceneCanvas scene={scene} onToolsCreated={reflection.onToolsCreated} />
+<RouteTable routes={reflection.routes} slots={reflection.slots} />
+<ResolutionView tools={reflection.tools} actions={actions} activeToolId={reflection.activeToolId} />
+```
+
+`ResolutionView` resolves a synthesized input against a stub dep registry, so a
+row whose target is a predicate, or whose verdict is a `disabled` reason, carries
+a `?`: the live canvas may differ. The dispatch trace is the panel's Dispatch
+tab, `<DevtoolsPanel tabs={['dispatch']}>`.
+
 ## Transports
 
 `DevtoolsPanel` takes any `PanelTransport` (`{ send, onMessage }`).

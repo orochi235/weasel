@@ -7,18 +7,31 @@ import { KeySequence } from '@weasel-js/ui/components/Keycaps';
 import { keyLegendsFromMods, keyLegendsFromShortcut, type LogicalModSpec } from '@weasel-js/gestures';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { type ReactElement, type ReactNode, useMemo } from 'react';
-import s from '../ToolkitBuilder.module.css';
+import { panelClassFor } from './gridCells';
+import s from './tables.module.css';
+import own from './ActionTable.module.css';
 
 interface ActionRow { id: string; action: Action; state: ActionState; eligible: boolean }
 
-export function ActionsWidget({ actions }: { actions: readonly Action[] }): ReactElement {
+/** Props for {@link ActionTable}. */
+export interface ActionTableProps {
+  /** The registered actions, as `useRegisteredActions` (`@weasel-js/ui/components/Prefs`) lists them. */
+  actions: readonly Action[];
+  className?: string;
+}
+
+/**
+ * The registered actions: each one's icon, id, group, bindings, required deps, and whether it is enabled
+ * now, asked of its predicates with the deps of the nearest `DepRegistryProvider`.
+ */
+export function ActionTable({ actions, className }: ActionTableProps): ReactElement {
   const items = useMemo(() => actions.map((action): ActionItem => ({ key: action.id, action, label: action.label ?? action.id, tags: action.tags ?? [] })), [actions]);
   const states = useActionStates(items);
   const ruleCtx = useOptionalDepRegistry()?.get('ruleCtx');
   const rows = actions.map((action, i): ActionRow => ({ id: action.id, action, state: states[i]!, eligible: eligibleNow(action, ruleCtx) }));
   return (
-    <PropertyPanel stance="debug" className={s.widget} title={`Actions · ${actions.length}`}>
-      <div className={s.widgetBodyScrollY}>
+    <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Actions · ${actions.length}`}>
+      <div className={s.scrollY}>
         {actions.length === 0 ? (
           <p className={s.empty}>No actions registered. Mount an ActionsProvider upstream.</p>
         ) : (
@@ -30,7 +43,7 @@ export function ActionsWidget({ actions }: { actions: readonly Action[] }): Reac
 }
 
 const ACTION_COLUMNS: readonly DataGridColumn<ActionRow>[] = [
-  { id: 'icon', header: 'Icon', sortable: false, className: s.iconCell, render: ({ action: a }) => actionIcon(a.icon) },
+  { id: 'icon', header: 'Icon', sortable: false, className: own.iconCell, render: ({ action: a }) => actionIcon(a.icon) },
   { id: 'id', header: 'ID', render: ({ action: a }) => <code>{a.id}</code> },
   { id: 'group', header: 'Group', accessor: ({ action: a }) => a.group, render: ({ action: a }) => a.group ?? <span className={s.empty}>—</span> },
   { id: 'binding', header: 'Binding', sortable: false, render: ({ action }) => renderBinding(action) },
@@ -52,10 +65,10 @@ function renderBinding(action: Action): ReactNode {
   const bindings = actionBindings(action);
   if (bindings.length === 0) return <span className={s.empty}>—</span>;
   return (
-    <span className={s.bindingList}>
+    <span className={own.bindingList}>
       {bindings.map(({ spec }, i) => (
-        <span key={i} className={s.bindingItem}>
-          {i > 0 && <span className={s.bindingSep}>or</span>}
+        <span key={i} className={own.bindingItem}>
+          {i > 0 && <span className={own.bindingSep}>or</span>}
           {renderSpec(spec)}
         </span>
       ))}
@@ -94,13 +107,13 @@ function renderSpec(spec: GestureSpec): ReactNode {
       <Code size="sm">{label}</Code>
       {mods.length > 0 && (
         <>
-          <span className={s.bindingSep}>+</span>
+          <span className={own.bindingSep}>+</span>
           <KeySequence keys={keyLegendsFromMods(mods)} variant="inverse" />
         </>
       )}
       {forbidden.length > 0 && (
         <>
-          <span className={s.bindingSep}>without</span>
+          <span className={own.bindingSep}>without</span>
           <KeySequence keys={keyLegendsFromMods(forbidden)} variant="inverse" />
         </>
       )}
@@ -109,7 +122,7 @@ function renderSpec(spec: GestureSpec): ReactNode {
 }
 
 function renderEnabled({ action, state, eligible }: ActionRow): ReactNode {
-  if (state.disabled) return <span className={s.enabledNo}>{state.disabledReason || (eligible ? 'disabled' : 'ineligible')}</span>;
+  if (state.disabled) return <span className={own.enabledNo}>{state.disabledReason || (eligible ? 'disabled' : 'ineligible')}</span>;
   if (!action.enabled && !action.eligible) return <span className={s.empty}>—</span>;
-  return <span className={s.enabledOk}>yes</span>;
+  return <span className={own.enabledOk}>yes</span>;
 }

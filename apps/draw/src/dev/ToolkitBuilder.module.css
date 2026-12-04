@@ -41,9 +41,7 @@
   min-width: 0;
 }
 
-/* Right column: vertical stack of widget panels, each independently
-   bounded so long lists scroll inside their own card instead of
-   pushing the whole page. */
+/* The two wide tables, under the canvas and the catalog. */
 .tables {
   grid-area: tables;
   display: flex;
@@ -52,6 +50,7 @@
   min-width: 0;
 }
 
+/* Right column: the conflicts and the dispatch trace. */
 .reflect {
   grid-area: reflect;
   display: flex;
@@ -59,39 +58,7 @@
   gap: var(--wzl-space-6);
   min-width: 0;
 }
-.widget { min-width: 0; }
-/* Fixed-height scroll bodies keep a long list inside its own panel instead
-   of pushing the whole page. */
-.widgetBodyScrollY { max-height: 280px; overflow-y: auto; min-height: 0; }
-.widgetBodyScrollXY { max-height: 280px; overflow: auto; min-height: 0; }
-/* The devtools panel fills its box, so the box sets its size. */
-.widgetDevtools { height: 320px; min-width: 0; }
 .scene { background: var(--wzl-surface-sunken); border-radius: 4px; }
 .hint { margin: 0; font-size: calc(var(--wzl-font-size-sm) + 1px); color: var(--wzl-fg-muted); }
-
-.empty { color: var(--wzl-fg-muted); font-style: italic; padding: var(--wzl-space-4) 0; text-align: center; }
-.iconCell { width: 18px; }
-.nowrap { white-space: nowrap; }
-.iconCell svg { width: 14px; height: 14px; vertical-align: middle; }
-
-/* Action.defaultBinding rendering — one row per binding, key bindings
-   render as KeyCaps; non-key gestures get a compact code tag. */
-.bindingList {
-  display: inline-flex;
-  flex-direction: column;
-  gap: var(--wzl-space-1);
-  align-items: flex-start;
-}
-.bindingItem { display: inline-flex; align-items: center; gap: var(--wzl-space-2); }
-.bindingSep { font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
-
-.enabledOk { color: var(--wzl-accent-fg); font-weight: 600; }
-.enabledNo { color: var(--wzl-warning); font-family: var(--wzl-font-mono); font-size: var(--wzl-font-size-sm); }
-
-
-/* Resolution widget — verdict-driven row emphasis. */
-.resolutionControls { display: flex; flex-wrap: wrap; gap: var(--wzl-space-4); align-items: center; padding-bottom: var(--wzl-space-4); }
-.verdictFires { font-weight: 600; }
-.verdictShadowed { opacity: 0.5; }
-.verdictBlocked { opacity: 0.75; text-decoration: line-through; }
-.predicateBadge { cursor: help; margin-left: var(--wzl-space-2); }
+/* The devtools panel fills its box, so the box sets its size. */
+.dispatch { height: 320px; min-width: 0; }

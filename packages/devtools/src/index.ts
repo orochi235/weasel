@@ -5,6 +5,11 @@
  * protocol client without React. The messages and transports are
  * `@weasel-js/devtools/protocol`.
  *
+ * Beside the panel, views over a canvas held in the same page: its tools
+ * (`useToolReflection`, `ToolTable`), actions (`ActionTable`), routes
+ * (`RouteTable`), binding conflicts (`ConflictTable`), and how an input
+ * resolves (`ResolutionView`).
+ *
  * @packageDocumentation
  */
 export { connectDevtools, createDevtoolsClient } from './client';
@@ -21,3 +26,15 @@ export { RegistryBrowser } from './views/RegistryBrowser';
 export type { RegistryBrowserEntry, RegistryBrowserPick, RegistryBrowserProps, RegistryCategory } from './views/RegistryBrowser';
 export { GestureRoute, gestureRouteSegments } from './views/GestureRoute';
 export type { GestureRouteProps, RouteSegment } from './views/GestureRoute';
+export { slottedTools, toolSetSignature, useToolReflection } from './toolkit/useToolReflection';
+export type { ToolReflection, ToolReflectionScope, ToolSlot, ToolSlots } from './toolkit/useToolReflection';
+export { ToolTable } from './toolkit/ToolTable';
+export type { ToolTableProps } from './toolkit/ToolTable';
+export { ActionTable } from './toolkit/ActionTable';
+export type { ActionTableProps } from './toolkit/ActionTable';
+export { RouteTable } from './toolkit/RouteTable';
+export type { RouteTableProps } from './toolkit/RouteTable';
+export { ConflictTable } from './toolkit/ConflictTable';
+export type { ConflictTableProps } from './toolkit/ConflictTable';
+export { ResolutionView } from './toolkit/ResolutionView';
+export type { ResolutionViewProps } from './toolkit/ResolutionView';

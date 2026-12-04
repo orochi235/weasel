@@ -1,15 +1,25 @@
+/**
+ * A canvas's binding conflicts: the same phase, gesture, target and modifiers claimed by more than one
+ * binding, as a tie, or as a shadow, where the first owner is a hotkey-tier action that wins and the rest
+ * fire only when it declines.
+ */
 import { canonicalModifiers, type Conflict } from '@weasel-js/core/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
-import s from '../ToolkitBuilder.module.css';
-import { codeOrDash, withUniqueIds } from './gridCells';
+import { codeOrDash, panelClassFor, withUniqueIds } from './gridCells';
+import s from './tables.module.css';
 
-// Conflicts: the same (phase, gesture, target, mods) on multiple bindings, as a tie or a hotkey action's shadow.
+/** Props for {@link ConflictTable}. */
+export interface ConflictTableProps {
+  /** The conflicts, as `reportRouteConflicts` (`@weasel-js/routing`) finds them. */
+  conflicts: readonly Conflict[];
+  className?: string;
+}
 
-export function ConflictsWidget({ conflicts }: { conflicts: readonly Conflict[] }): ReactElement {
+export function ConflictTable({ conflicts, className }: ConflictTableProps): ReactElement {
   return (
-    <PropertyPanel stance="debug" className={s.widget} title={`Conflicts · ${conflicts.length}`}>
+    <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Conflicts · ${conflicts.length}`}>
       {conflicts.length === 0 ? (
         <p className={s.empty}>No route conflicts or shadows in this bundle.</p>
       ) : (
@@ -29,7 +39,6 @@ export function ConflictsWidget({ conflicts }: { conflicts: readonly Conflict[] 
   );
 }
 
-// A shadow is no tie: its first owner, a hotkey-tier action, wins, and the rest fire only when it declines.
 interface ConflictRow { id: string; route: string; mods: string; ownerIds: string; kind: 'tie' | 'shadow' }
 
 const CONFLICT_COLUMNS: readonly DataGridColumn<ConflictRow>[] = [

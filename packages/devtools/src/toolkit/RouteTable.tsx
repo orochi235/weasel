@@ -1,23 +1,26 @@
+/**
+ * A canvas's route table: every route its tools' bindings expand to, with the slot each owner sits in.
+ * The slot is static; the scope the matcher sorts by (hotkey, active, ambient) depends on which tool is
+ * active at dispatch time, so {@link ResolutionView} shows it.
+ */
 import { specificity } from '@weasel-js/core';
 import { canonicalModifiers, type RegistryEntry } from '@weasel-js/core/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
-import s from '../ToolkitBuilder.module.css';
-import { codeOrDash, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
+import { codeOrDash, panelClassFor, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 import { toolSlotOf, type ToolSlot, type ToolSlots } from './useToolReflection';
+import s from './tables.module.css';
 
-// `slot` is a static fact (which slot the tool was mounted in); the runtime
-// `scope` the matcher sorts by — hotkey > active > ambient — depends on which
-// tool is active and what's on the hotkey stack at dispatch time, so it lives
-// in the Resolution widget below, sourced from resolveAll.
-export function RoutesWidget({
-  routes,
-  slots,
-}: {
+/** Props for {@link RouteTable}. */
+export interface RouteTableProps {
+  /** The routes, as `buildRouteRegistry` (`@weasel-js/core/routing`) lists them. */
   routes: readonly RegistryEntry[];
   slots: ToolSlots;
-}): ReactElement {
+  className?: string;
+}
+
+export function RouteTable({ routes, slots, className }: RouteTableProps): ReactElement {
   const sorted = [...routes].sort((a, b) =>
     a.ownerId.localeCompare(b.ownerId)
     || a.phase.localeCompare(b.phase)
@@ -39,8 +42,8 @@ export function RoutesWidget({
     };
   }));
   return (
-    <PropertyPanel stance="debug" className={s.widget} title={`Routes · ${routes.length}`}>
-      <div className={s.widgetBodyScrollXY}>
+    <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Routes · ${routes.length}`}>
+      <div className={s.scrollXY}>
         {rows.length === 0 ? (
           <p className={s.empty}>No routes (no tools mounted yet).</p>
         ) : (

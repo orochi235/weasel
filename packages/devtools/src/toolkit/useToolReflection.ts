@@ -25,15 +25,13 @@ export interface ToolReflection {
   hotkeyStack: readonly string[];
 }
 
-type SlotSource = Pick<ToolsApi, 'registry' | 'ambient'>;
-
 /** The slot a dev page shows for tool `id`: the registry when it is mounted there, as {@link slottedTools} keeps it. */
 export function toolSlotOf(slots: ToolSlots, id: string): ToolSlot {
   return slots.registry.includes(id) ? 'registry' : 'ambient';
 }
 
 /** Every tool `api` mounts, once each: an id in both slots keeps its registry entry. */
-export function slottedTools(api: SlotSource): readonly { slot: ToolSlot; tool: Tool }[] {
+export function slottedTools(api: Pick<ToolsApi, 'registry' | 'ambient'>): readonly { slot: ToolSlot; tool: Tool }[] {
   const seen = new Set<string>();
   const out: { slot: ToolSlot; tool: Tool }[] = [];
   const tagged = [
@@ -57,7 +55,7 @@ function signatureReplacer(_key: string, value: unknown): unknown {
 
 /** What `api`'s tool set declares, serialized: it changes when a tool joins, leaves, or changes
  *  slot, and when one keeps its id but declares new bindings, cursor, keys or presentation. */
-export function toolSetSignature(api: SlotSource & { shortcuts?: ToolsApi['shortcuts'] }): string {
+export function toolSetSignature(api: Pick<ToolsApi, 'registry' | 'ambient'> & { shortcuts?: ToolsApi['shortcuts'] }): string {
   const slots = [...Object.keys(api.registry), ...api.ambient.map((t) => `~${t.id}`)].sort();
   const tools = slottedTools(api).map(({ slot, tool }) => {
     const def = tool.def as ToolDef | undefined;
