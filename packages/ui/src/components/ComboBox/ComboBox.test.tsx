@@ -285,6 +285,16 @@ describe('ComboBox async surface', () => {
     expect(await screen.findByText('No parts')).toBeTruthy();
   });
 
+  it('claims no empty result while the first load is in flight', async () => {
+    const user = userEvent.setup();
+    render(<ComboBox label="Part" options={[]} filter="none" emptyLabel="No parts" loading />);
+
+    await user.tab();
+    await user.keyboard('300');
+    expect(await screen.findByRole('listbox')).toBeTruthy();
+    expect(screen.queryByText('No parts')).toBeNull();
+  });
+
   it('marks the field pending while loading', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<ComboBox label="Part" options={OPTIONS} filter="none" loading />);

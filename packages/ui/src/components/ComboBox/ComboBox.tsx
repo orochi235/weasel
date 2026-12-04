@@ -68,7 +68,7 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
    * popover closes and `emptyLabel` is never seen.
    */
   filter?: ComboBoxFilter;
-  /** Marks the options as out of date while the next set is being fetched. */
+  /** Marks the options as out of date while the next set is being fetched, and holds back `emptyLabel` until it lands. */
   loading?: boolean;
   /**
    * A failed load, shown as `errorLabel` above whatever options are left, and in place of `emptyLabel`. While it is
@@ -172,7 +172,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
           {loadError !== null && <div className={s.error} role="alert">{errorLabel}</div>}
           <RACListBox
             className={listbox.list}
-            renderEmptyState={() => (loadError !== null ? null : <div className={s.empty}>{emptyLabel}</div>)}
+            renderEmptyState={() => (loadError !== null || loading ? null : <div className={s.empty}>{emptyLabel}</div>)}
           >
             {options !== undefined
               ? options.map((o) => (
