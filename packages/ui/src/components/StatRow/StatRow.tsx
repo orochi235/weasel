@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import { repeatKeys } from '../../repeatKeys';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './StatRow.module.css';
 
@@ -58,10 +59,11 @@ function StatItem({ stat }: { stat: Stat }): ReactElement {
  * type, not a sign before it.
  */
 export function StatRow({ stats, 'aria-label': label, justify = 'start', className }: StatRowProps): ReactElement {
+  const keys = repeatKeys(stats, (st) => st.key ?? st.label);
   return (
     <dl className={className ? `${s.row} ${className}` : s.row} aria-label={label} data-justify={justify}
       data-accented={stats.some((st) => st.accent) ? '' : undefined}>
-      {stats.map((stat) => <StatItem key={stat.key ?? stat.label} stat={stat} />)}
+      {stats.map((stat, i) => <StatItem key={keys[i]} stat={stat} />)}
     </dl>
   );
 }

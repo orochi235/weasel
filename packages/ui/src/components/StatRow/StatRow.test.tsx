@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { StatRow, type Stat } from './StatRow';
 
 const css = readFileSync(resolve(__dirname, 'StatRow.module.css'), 'utf8');
@@ -50,6 +50,22 @@ describe('StatRow', () => {
     expect(items[0]!.style.getPropertyValue('--stat-accent')).toBe('');
     expect(container.querySelector('dl')!.hasAttribute('data-accented')).toBe(true);
     expect(draw([{ label: 'a', value: '1' }]).container.querySelector('dl')!.hasAttribute('data-accented')).toBe(false);
+  });
+
+  it('keeps two figures with the same word apart, each keeping its own accent as the row shrinks', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const red: Stat = { label: 'fixed', value: '3', accent: 'rgb(255, 0, 0)' };
+      const blue: Stat = { label: 'fixed', value: '5', accent: 'rgb(0, 0, 255)' };
+      const { container, rerender } = draw([red, blue]);
+      expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+      rerender(<StatRow aria-label="Glance" stats={[blue]} />);
+      const items = [...container.querySelectorAll<HTMLElement>('dl > div')];
+      expect(items.map((i) => [i.querySelector('dd')?.textContent, i.style.getPropertyValue('--stat-accent')]))
+        .toEqual([['5', 'rgb(0, 0, 255)']]);
+    } finally {
+      error.mockRestore();
+    }
   });
 
   it('packs from the start by default, or spreads end to end', () => {
