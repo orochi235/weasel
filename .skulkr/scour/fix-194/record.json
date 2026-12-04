@@ -1,0 +1,43 @@
+{
+ "run": 194,
+ "area": "animator_3",
+ "commit": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T18:54:21.360Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/useAnimator.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a68be5a714 (guided)",
+     "sha": "a68be5a714"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour194-animator_3-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 0.9656666666666667,
+   "guided": true
+  }
+ ]
+}

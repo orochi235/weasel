@@ -1,0 +1,152 @@
+{
+ "run": 195,
+ "area": "editing.actions.resize",
+ "commit": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T18:56:21.881Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/behaviors/clampMinSize.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/behaviors/clampMinSize.ts",
+      "packages/editing/src/actions/resize/frame.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/capture.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/frame.ts",
+      "packages/editing/src/actions/resize/held.ts",
+      "packages/editing/src/actions/resize/capture.ts",
+      "packages/editing/src/actions/resize/session.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/session.ts",
+      "packages/editing/src/actions/resize/capture.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/minimum.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3bb708c567 (guided)",
+     "sha": "3bb708c567"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3bb708c567 (guided)",
+     "sha": "3bb708c567"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 82c3672458 (guided)",
+     "sha": "82c3672458"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed b5ef87c660 (guided)",
+     "sha": "b5ef87c660"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e6514d2fe3 (guided)",
+     "sha": "e6514d2fe3"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e6514d2fe3 (guided)",
+     "sha": "e6514d2fe3"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 4,
+   "branch": "scour195-editing.actions.resize-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 14.21515,
+   "guided": true
+  }
+ ]
+}

@@ -24,7 +24,8 @@ function stepsBackTo<T>(saved: SavedLabHistory<T>, state: T, read: (stored: unkn
   if (sameJson(read(saved.state), state)) return 0;
   const stack = saved.history.undoStack;
   for (let n = 1; n <= stack.length; n += 1) {
-    const first = stack[stack.length - n]!.forwardOps[0];
+    // A coalesced step's forwardOps hold only its last tick; the state before it is in baseOps, which undo returns to.
+    const first = stack[stack.length - n]!.baseOps[0];
     if (first?.name === SWAP_OP && sameJson(read((first.args as SwapArgs<T>).before), state)) return n;
   }
   return null;
@@ -69,14 +70,15 @@ export function useLabHistory<T>(initial: T, store?: LabHistoryStore<T>): LabHis
     // One saved past the state this opens on (a draft the caller would not keep) steps back to it, leaving the later
     // steps to redo. One that never passed through it would step from values that are not on screen, and is dropped.
     const saved = kept.current?.load();
-    const back = saved ? stepsBackTo(saved, holder.current.value, read) : null;
-    if (saved && back !== null) {
-      // A strict restore that cannot rebuild a step leaves the history empty, as no save would.
-      try {
+    // A save it cannot read (a malformed step) or a strict restore that cannot rebuild a step leaves the history
+    // empty, as no save would.
+    try {
+      const back = saved ? stepsBackTo(saved, holder.current.value, read) : null;
+      if (saved && back !== null) {
         created.restore(saved.history);
         for (let n = 0; n < back; n += 1) created.undo();
-      } catch {}
-    }
+      }
+    } catch {}
     return created;
   }, []);
   const [, rerender] = useReducer((n: number) => n + 1, 0);

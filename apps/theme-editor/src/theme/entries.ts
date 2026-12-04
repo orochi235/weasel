@@ -34,8 +34,9 @@ export function layerEntries(layer: LayerId, def: ThemeDefinition, result: Deriv
       type: token.type,
       group: groupOf(name),
       value: serializeTokenValue(textTypeOf(token.type, token.value), token.value),
-      // A pin is itself the override; in any other layer only one that replaced a generated value is.
-      overridden: layer === 'pins' || (p.pinned === true && p.generated !== undefined),
+      // A pin of the definition's own is itself the override, which a reset drops; in any other layer only one that
+      // replaced a generated value is.
+      overridden: layer === 'pins' ? Object.hasOwn(def.pins ?? {}, name) : p.pinned === true && p.generated !== undefined,
     }];
   });
 }

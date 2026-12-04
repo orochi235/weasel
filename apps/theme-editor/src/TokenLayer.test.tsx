@@ -56,10 +56,10 @@ describe('<TokenLayer>', () => {
   });
 
   it('keeps a pinned alpha when the value beneath it is edited', () => {
-    const def = { ...tiny, pins: { line: { value: '{fg}', type: 'color', alpha: 0.1 } } } as ThemeDefinition;
+    const def = { ...tiny, pins: { hairline: { value: '{fg}', type: 'color', alpha: 0.1 } } } as ThemeDefinition;
     const onChange = renderLayer('pins', def);
-    fireEvent.change(screen.getByRole('textbox', { name: 'line value' }), { target: { value: '{fg-muted}' } });
-    expect(nextDef(onChange).pins?.line).toEqual({ value: '{fg-muted}', type: 'color', alpha: 0.1 });
+    fireEvent.change(screen.getByRole('textbox', { name: 'hairline value' }), { target: { value: '{fg-muted}' } });
+    expect(nextDef(onChange).pins?.hairline).toEqual({ value: '{fg-muted}', type: 'color', alpha: 0.1 });
   });
 
   it('keeps a pin\'s description and scope when its value is edited', () => {

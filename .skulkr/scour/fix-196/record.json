@@ -1,0 +1,164 @@
+{
+ "run": 196,
+ "area": "apps.theme-editor.src_6",
+ "commit": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T18:56:32.336Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/inspect.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/inspect.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/inspect.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/inspect.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/inspect.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/useLabHistory.ts",
+      "apps/theme-editor/src/historyStorage.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/useLabHistory.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/model.ts",
+      "apps/theme-editor/src/theme/entries.ts",
+      "apps/theme-editor/src/TokenLayer.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/ramps.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/theme/semantics.ts",
+      "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed f8b8cab9e9 (guided)",
+     "sha": "f8b8cab9e9"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 3c1391c060 (guided)",
+     "sha": "3c1391c060"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e9bca683fb (guided)",
+     "sha": "e9bca683fb"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed ab6ed73a32 (guided)",
+     "sha": "ab6ed73a32"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 3c1391c060 (guided)",
+     "sha": "3c1391c060"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7022ff1571 (guided)",
+     "sha": "7022ff1571"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5df3f3e5c1 (guided)",
+     "sha": "5df3f3e5c1"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 8ce0a6b637 (guided)",
+     "sha": "8ce0a6b637"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 1fe4fbceac (guided)",
+     "sha": "1fe4fbceac"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 8107fbfc93 (guided)",
+     "sha": "8107fbfc93"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour196-apps.theme-editor.src_6-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 19.602216666666667,
+   "guided": true
+  }
+ ]
+}

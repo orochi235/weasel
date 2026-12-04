@@ -106,7 +106,7 @@ export function captureResize(
 
   const targets = captureTargets(scene, ids, expandIds);
   if (!targets) return null;
-  const { writeIds, isGroupPath } = targets;
+  const { isGroupPath } = targets;
 
   // The drag delta is world, so the anchor math runs on world poses — carried
   // into the plane the edit is measured in — and each result is carried back
@@ -114,14 +114,16 @@ export function captureResize(
   const poseFrame = scenePoseFrame(scene);
   const view = deps.view;
   const boxes = drawnBoxes({ ...deps, scene }, poseFrame);
-  const starts = captureStarts(scene, writeIds, geometryOf, poseFrame, view, boxes);
+  const starts = captureStarts(scene, targets.writeIds, geometryOf, poseFrame, view, boxes);
   if (starts.startPoses.size === 0) return null;
 
-  const written = writeIds.filter((id) => starts.startPoses.has(id));
-  const held = captureHeld(scene, written, poseFrame);
+  // A selected id no longer in the scene (a stale selection) is not written, and does not make a lone
+  // target's box a shared one.
+  const writeIds = targets.writeIds.filter((id) => starts.startPoses.has(id));
+  const held = captureHeld(scene, writeIds, poseFrame);
   // A resize rewrites what it holds as well as what it writes: one that would rewrite a locked node does not
   // start (ruled 2026-11-09 for the commands, 2026-11-11 for the drag).
-  if (locked === 'refuse' && [...written, ...held.keys()].some((id) => scene.isLocked?.(id) === true)) return null;
+  if (locked === 'refuse' && [...writeIds, ...held.keys()].some((id) => scene.isLocked?.(id) === true)) return null;
   const { box, ruleOrigin } = captureBox(boxStarts(scene, ids, isGroupPath, starts, (owner) =>
     captureStarts(scene, [owner], geometryOf, poseFrame, view, boxes)), writeIds, isGroupPath, anchor, geometry, geometryOf);
   const sharedBox = isGroupPath || writeIds.length > 1;
@@ -130,7 +132,7 @@ export function captureResize(
       scene,
       writeIds,
       sharedBox,
-      minimum: boxMinimum(scene, written, starts.leafBounds, starts.startWorlds, box.bounds, sharedBox),
+      minimum: boxMinimum(scene, writeIds, starts.leafBounds, starts.startWorlds, box.bounds, sharedBox),
       box,
       startPoses: starts.startPoses,
       startWorlds: starts.startWorlds,

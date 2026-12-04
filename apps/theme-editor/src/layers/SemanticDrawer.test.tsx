@@ -87,4 +87,12 @@ describe('<SemanticDrawer>', () => {
     await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'tint' }));
     expect(onRule.mock.calls.at(-1)![0]).toEqual({ ramp: 'tint', step: '400' });
   });
+
+  it('shows a dash for what the rule produced under a pin with no rule beneath it', () => {
+    const cell = { mode: 'dark', hex: '#ffffff', step: undefined, produced: undefined, pin: '#ffffff', checks: [] };
+    const props = { name: 'x', axes, ramps: {}, semantics: ['x'], issues: [], onRule: vi.fn(), onRevert: vi.fn(), onClose: vi.fn() };
+    renderWithIcons(<SemanticDrawer {...props} rule={{ value: '#ffffff' } as SemanticRule} row={{ ...row, cells: [cell] }} />);
+    const cells = within(screen.getByRole('row', { name: /^dark/ })).getAllByRole('cell');
+    expect(cells[0]).toHaveTextContent('—');
+  });
 });

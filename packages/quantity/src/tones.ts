@@ -60,7 +60,8 @@ export function toneAt(tones: Tones, value: number): ValueTone | undefined {
   if (stop.name !== undefined) tone.name = stop.name;
   if (!tones.blend || index === stops.length - 1) return tone;
   const [lo, hi] = bandBounds(stops, index, min, Infinity);
-  const t = hi > lo ? Math.min(1, Math.max(0, (at - lo) / (hi - lo))) : 0;
+  // A band unbounded below has no span to blend across: it keeps its stop's own color.
+  const t = hi > lo && Number.isFinite(hi - lo) ? Math.min(1, Math.max(0, (at - lo) / (hi - lo))) : 0;
   if (t === 0) return tone;
   const next = stops[index + 1]!.data.color;
   const a = tryParseColor(stop.color);

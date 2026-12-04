@@ -30,7 +30,8 @@ describe('countTokens', () => {
     expect(counts.layers.components).toEqual(weaselCounts.components);
     expect(counts.layers.components.count).toBe(layerEntries('components', child, result, { mode: 'dark' }, merged).length);
     expect(counts.layers.semantics).toEqual({ count: weaselCounts.semantics.count, pinned: 1 });
-    expect(counts.layers.pins).toEqual({ count: 2, pinned: 1 });
+    // Its own two, and each of weasel's pins over no generated token but the one it pins again.
+    expect(counts.layers.pins).toEqual({ count: weaselCounts.pins.count - weaselCounts.pins.pinned + 1, pinned: 1 });
   });
 
   it('counts only the seeds with a value at the selection, as the seeds page lists them', () => {
@@ -152,5 +153,16 @@ describe('jumpLayerFor', () => {
     expect(jumpLayerFor(child, result, inherited)).toBe(result.provenance[inherited].layer);
     expect(jumpLayerFor(child, result, 'surface')).toBe('pins');
     expect(jumpLayerFor(weasel, derive(weasel, { mode: 'dark' }, lookup), inherited)).toBe('pins');
+  });
+
+  it('opens a page that lists an inherited pin over no generated token, unmarked as an override', () => {
+    const merged = mergeChain(child, lookup);
+    const result = derive(child, { mode: 'dark' }, lookup);
+    const pure = Object.keys(weasel.pins ?? {}).find((n) => !Object.hasOwn(child.pins ?? {}, n) && result.provenance[n]?.layer === 'pins')!;
+    expect(pure).toBeDefined();
+    const layer = jumpLayerFor(child, result, pure);
+    const entry = layerEntries(layer, child, result, { mode: 'dark' }, merged).find((e) => e.name === pure);
+    expect(entry).toMatchObject({ overridden: false });
+    expect(layerEntries('pins', child, result, { mode: 'dark' }, merged).find((e) => e.name === 'radius-md')).toMatchObject({ overridden: true });
   });
 });

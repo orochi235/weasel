@@ -45,7 +45,9 @@ export function clampToMinSizeKeepingAspect<TPose extends Bounds>(
   const least = Math.max(0, ...axes.map((a) => (a.min > 0 && a.from !== 0 ? a.min / Math.abs(a.from) : 0)));
   const unflip = driven.some((a) => a.min > 0);
   const next = unflip ? Math.max(scale, least) : Math.sign(scale || 1) * Math.max(Math.abs(scale), least);
-  if (next === scale) return null;
+  // A constraint may have left an axis off `scale` and under its minimum, which `next` alone does not show.
+  const under = axes.some((a) => a.min > 0 && (a.side === 'free' ? Math.abs(a.extent) : a.extent * signOf(a.from)) < a.min);
+  if (next === scale && !under) return null;
   const [x, y] = axes.map((a) => {
     if (a.side === 'free') {
       const extent = Math.abs(next * a.from) * signOf(a.extent);
@@ -77,15 +79,19 @@ function clampAxis(
 
 /** Resize constraint that stops a node shrinking past a minimum. The anchored
  *  edge stays put, so clamping pushes the dragged edge back rather than moving
- *  the node. */
+ *  the node. While the drag holds the aspect, both axes grow together, as
+ *  {@link clampToMinSizeKeepingAspect} does. */
 export function clampMinSize<TPose extends Bounds>(args: {
   minWidth: number;
   minHeight: number;
 }): BoundsConstraint<TPose> {
   const min = { width: args.minWidth, height: args.minHeight };
   return {
-    onMove(ctx, { pose, anchor }) {
-      const clamped = clampToMinSize(pose, anchor, min, ctx.origin.get(ctx.draggedIds[0]!));
+    onMove(ctx, { pose, anchor, aspect }) {
+      const origin = ctx.origin.get(ctx.draggedIds[0]!);
+      const clamped = aspect && origin
+        ? clampToMinSizeKeepingAspect(pose, anchor, min, origin)
+        : clampToMinSize(pose, anchor, min, origin);
       return clamped ? { pose: clamped } : undefined;
     },
   };
