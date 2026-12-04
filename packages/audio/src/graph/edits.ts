@@ -51,6 +51,13 @@ function viewOf(nodes: ReadonlyMap<string, NodeWrapper>, leaving: ReadonlySet<No
   };
 }
 
+/** Take out of `leaving` every wrapper no edge touches. */
+function takeUntouched(leaving: Set<NodeWrapper>, edges: readonly Edge[]): NodeWrapper[] {
+  const free = [...leaving].filter((w) => !edges.some((e) => touches(e, w)));
+  for (const w of free) leaving.delete(w);
+  return free;
+}
+
 /** The graph's nodes and edges: every structural edit, and the bookkeeping that
  *  lets a removed node finish fading out after its id is free again. */
 export function createEdits(deps: EditsDeps) {
@@ -75,10 +82,8 @@ export function createEdits(deps: EditsDeps) {
   /** Wire what is no longer blocked, release what nothing touches, then wake `settled`. */
   const sweep = (): void => {
     for (const e of edges) if (e.state === 'deferred' && !blocked(edges, e)) wire(e);
-    const free = [...leaving].filter((w) => !edges.some((e) => touches(e, w)));
-    for (const w of free) leaving.delete(w);
     try {
-      runEach(free, (w) => releaseWrapper(w, ctx.currentTime));
+      runEach(takeUntouched(leaving, edges), (w) => releaseWrapper(w, ctx.currentTime));
     } finally {
       deps.onSettle();
     }
