@@ -23,3 +23,14 @@ describe('cycleVertexColors direction', () => {
     expect(cycleAt(-1, 250)[0]).toBeCloseTo(3 + 0.75 * (0 - 3));
   });
 });
+
+describe('cycleVertexColors on a base that is not whole anchors', () => {
+  it('paints the base as it is, rather than NaN colors', () => {
+    const { result } = renderHook(() => useAnimator({ now: () => 0, requestFrame: () => 1, cancelFrame: () => {} }));
+    const handle = cycleVertexColors(result.current, { id: 'n', channel: 'fill', msPerCycle: 1000 });
+    const fn = result.current.colorOverrides.get('n', 'fill') as ColorOverrideFn;
+    const base = [0.1, 0.2, 0.3, 1, 0.5, 0.6];
+    expect(fn(base, 250)).toEqual(base);
+    act(() => { handle.cancel(); });
+  });
+});

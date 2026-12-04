@@ -32,9 +32,10 @@ export interface CycleHandle {
  *  override, unless another has been set on the same node and channel since.
  *  An override set or cleared over the cycle through `animator.colorOverrides` ends it too.
  *
- *  The override computes its value purely from `performance.now()`, so
- *  there's no per-frame progress to register with the animator's tick
- *  loop. To keep the loop alive (so `<SceneCanvas animator>`'s onTick
+ *  The override computes its value purely from the time the painter passes
+ *  `colorOverrides.resolve` (see `ColorOverrideFn`), so there's no per-frame
+ *  progress to register with the animator's tick loop. A base whose length is
+ *  not a whole number of RGBA anchors is painted as it is. To keep the loop alive (so `<SceneCanvas animator>`'s onTick
  *  subscription continues firing redraws while the cycle is installed),
  *  cycleVertexColors holds an `animator.keepAlive()` entry for the
  *  lifetime of the cycle; `cancel()` releases it, and `animator.cancelAll()` ends the cycle
@@ -53,7 +54,7 @@ export function cycleVertexColors(
 
   const override = (base: readonly number[], tMs: number): number[] => {
     const n = base.length / 4;
-    if (n === 0) return base.slice();
+    if (n === 0 || !Number.isInteger(n)) return base.slice();
     const cycles = tMs / opts.msPerCycle;
     const whole = Math.floor(cycles);
     const phase = wrapPositive((whole + easing(cycles - whole)) * n * direction, n);
@@ -77,7 +78,7 @@ export function cycleVertexColors(
   };
 
   animator.colorOverrides.set(id, channel, override);
-  // Cycle's "value" is a function of wall-clock time, not a tween-style
+  // Cycle's "value" is a function of the painter's time, not a tween-style
   // progress. We don't register a per-frame ticking animation, so without
   // an explicit keep-alive entry the animator's RAF loop would idle and
   // SceneCanvas's onTick redraw subscription would never fire. Keep the

@@ -30,18 +30,34 @@ export interface HostedAnimator {
   suspended(): void;
   /** The host's frames are back after time nobody saw, which is charged to no animation. */
   resumed(): void;
-  /** Cancel everything and clear the paint overrides. A frame after this does nothing. */
+  /** Cancel everything and clear the paint overrides. A frame after this does nothing, and an
+   *  animation started after it, or by a cancel it reports, is canceled at the next microtask. */
   dispose(): void;
 }
 
 /** Host an animator on frames the caller runs. `useAnimator` is the same on a visible frame loop. */
 export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
   let disposed = false;
+  let sweeping = false;
+  // No frame comes after dispose to retire what starts then, so it is canceled at the next
+  // microtask. What that cancel starts in turn is left: an observer restarting on every cancel
+  // would otherwise sweep forever.
+  const sweep = (): void => {
+    if (sweeping) return;
+    sweeping = true;
+    queueMicrotask(() => {
+      try {
+        if (core.api.isActive()) core.api.cancelAll();
+      } finally {
+        sweeping = false;
+      }
+    });
+  };
   const colorOverrides = createColorOverrideRegistry();
   const trimOverrides = createTrimOverrideRegistry();
   const core = createAnimatorCore({
-    now: host.now,
-    requestFrame: () => { if (!disposed) host.requestFrame(); },
+    now: () => host.now(),
+    requestFrame: () => { if (disposed) sweep(); else host.requestFrame(); },
     cancelFrame: () => host.cancelFrame?.(),
     tripwire: () => disposed,
     colorOverrides,
@@ -55,12 +71,12 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
     resumed: () => core.resumed(),
     dispose() {
       if (disposed) return;
+      disposed = true;
       try {
         core.api.cancelAll();
       } finally {
         colorOverrides.clearAll();
         trimOverrides.clearAll();
-        disposed = true;
       }
     },
   };

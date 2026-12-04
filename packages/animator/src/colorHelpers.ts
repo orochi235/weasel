@@ -46,10 +46,11 @@ const cancelKeyFor = (id: string, channel: VertexColorChannel): string =>
 /** Under a thousandth of full scale from `to`, and slower than that a second, a color spring is done. */
 const COLOR_REST = 0.001;
 
-/** What the from-to helpers share: the node's color target, moved by a path through `colorsAt`. */
+/** What the from-to helpers share: the node's color target, moved by a path through `colorsAt`.
+ *  `from` and `to` are the helper's own copies, which `colorsAt` reads too. */
 function tweenColors(
   animator: Animator,
-  opts: { id: string; channel: VertexColorChannel; from: readonly number[]; to: readonly number[]; onDone?: () => void },
+  opts: { id: string; channel: VertexColorChannel; from: number[]; to: number[]; onDone?: () => void },
   ms: number,
   easing: KeyEasing | undefined,
   colorsAt: (t: number) => number[],
@@ -58,8 +59,8 @@ function tweenColors(
   const registry = animator.colorOverrides;
   return animator.tween<number[]>({
     target: registry.target(id, channel, opts.from.length),
-    from: opts.from.slice(),
-    to: opts.to.slice(),
+    from: opts.from,
+    to: opts.to,
     ms,
     easing,
     cancelKey: cancelKeyFor(id, channel),
@@ -88,7 +89,9 @@ export function tweenVertexColors(
 ): AnimationHandle {
   validateLengths(opts.from, opts.to);
   const interp = resolveInterpolator(opts);
-  return tweenColors(animator, opts, opts.ms, opts.easing, (t) => interp(opts.from, opts.to, t));
+  const from = opts.from.slice();
+  const to = opts.to.slice();
+  return tweenColors(animator, { ...opts, from, to }, opts.ms, opts.easing, (t) => interp(from, to, t));
 }
 
 /** Options for `springVertexColors`. */
@@ -166,7 +169,9 @@ export function staggerVertexColors(
 ): AnimationHandle {
   validateLengths(opts.from, opts.to);
   const interp = resolveInterpolator(opts);
-  const { from, to, anchorMs, perAnchorDelay } = opts;
+  const { anchorMs, perAnchorDelay } = opts;
+  const from = opts.from.slice();
+  const to = opts.to.slice();
   const n = from.length / 4;
   const easing = resolveKeyEasing(opts.easing);
   if (!(anchorMs >= 0 && anchorMs < Infinity)) {
@@ -209,5 +214,5 @@ export function staggerVertexColors(
     return out;
   };
 
-  return tweenColors(animator, opts, totalMs, linear, (t) => colorsAt(t * totalMs));
+  return tweenColors(animator, { ...opts, from, to }, totalMs, linear, (t) => colorsAt(t * totalMs));
 }

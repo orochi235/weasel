@@ -1,4 +1,4 @@
-import type { SupervisorFactory } from './supervisor';
+import type { SupervisorFactory, WatchCompletion } from './supervisor';
 import type {
   AnimationHandle,
   Animator,
@@ -16,8 +16,9 @@ import type {
  * the one in flight at that pass's end, and ends at the start of pass 0.
  *
  * A factory that throws cancels the loop and the throw goes on: to the caller for pass 0, and
- * to whatever called `next` for a later pass. `count` is a whole number or `Infinity`, and
- * anything else throws a `RangeError`.
+ * to whatever called `next` for a later pass. A pass that leaves without calling `next`, canceled
+ * or retired for a throw, cancels the loop on the next frame. `count` is a whole number or
+ * `Infinity`, and anything else throws a `RangeError`.
  *
  * The loop is registered with the animator under a supervisor entry, so
  * `animator.cancel(handle)`, `animator.cancelKey(key)`, and
@@ -25,6 +26,7 @@ import type {
  */
 export function createLoop(
   createSupervisor: SupervisorFactory,
+  watchCompletion: WatchCompletion,
   factory: LoopFactory,
   opts: LoopOptions = {},
 ): AnimationHandle {
@@ -60,6 +62,21 @@ export function createLoop(
   /** Passes started so far. */
   let starts = 0;
 
+  /** A pass that left without calling `next`: canceled, or retired for a throw. */
+  let left: AnimationHandle | null = null;
+  // Looked at on the next frame, by when a nested loop or stagger, which leaves before its
+  // `onDone`, has called `next`. A loop whose pass left without it is canceled.
+  const watchPass = (pass: AnimationHandle): void => {
+    watchCompletion(pass.id, () => {
+      if (pass !== current || canceled) return;
+      left = pass;
+      supervisor.setOnFrame(() => {
+        if (left && left === current && !canceled) supervisor.cancel();
+        left = null;
+      });
+    });
+  };
+
   const next = (): void => {
     if (canceled) return;
     // Played backward, it starts each pass before at its end, and ends at the start of pass 0.
@@ -81,7 +98,10 @@ export function createLoop(
     try {
       const started = supervisor.starting(back, () => factory(i, next));
       // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
-      if (start === starts && !canceled) current = started;
+      if (start === starts && !canceled) {
+        current = started;
+        watchPass(started);
+      }
     } catch (err) {
       // A pass that cannot start ends the loop: left registered, it would hold `isActive` and the
       // frame loop for good, with no pass in flight to call `next`.
@@ -116,11 +136,13 @@ export function createLoop(
 export function createTweenLoop<T>(
   animator: Animator,
   createSupervisor: SupervisorFactory,
+  watchCompletion: WatchCompletion,
   opts: TweenLoopOptions<T>,
 ): AnimationHandle {
   const direction = opts.direction ?? 'restart';
   return createLoop(
     (o) => createSupervisor({ ...o, kind: 'tweenLoop' }),
+    watchCompletion,
     (i, next) => {
       const flipped = direction === 'reverse' || (direction === 'alternate' && i % 2 === 1);
       const from = flipped ? opts.to : opts.from;
