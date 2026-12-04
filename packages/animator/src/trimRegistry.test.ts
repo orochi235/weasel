@@ -169,6 +169,8 @@ describe('TrimOverrideRegistry', () => {
     expect(registry.has('a')).toBe(false);
     expect(registry.get('a')).toBeUndefined();
     expect(() => target.commit(1)).toThrow('released');
+    expect(() => target.committed()).toThrow('released');
+    expect(() => target.read()).toThrow('released');
     expect(registry.target('a', 'end')).not.toBe(target);
   });
 
