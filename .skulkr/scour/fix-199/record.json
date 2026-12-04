@@ -1,0 +1,232 @@
+{
+ "run": 199,
+ "area": "diagram.containers",
+ "commit": "cb018d5b353515ee1228dcad34111efa511157e1",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 16,
+ "started": "2026-12-04T21:19:15.200Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cb018d5b353515ee1228dcad34111efa511157e1",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerActions.ts",
+      "packages/diagram/src/containers/containerStencils.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/diagram/src/containers/containerActions.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerActions.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerActions.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerStencils.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerStencils.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerStencils.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerStencils.ts",
+      "packages/diagram/src/containers/containerActions.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/containerStencils.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/laneStack.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/laneStack.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/laneStack.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/canDropInto.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/canDropInto.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/containers/trait.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] scour: pool with no header reads different header depths in addLane, lock check, and resize title | fixed b2d4da0f35",
+     "sha": "b2d4da0f35"
+    },
+    {
+     "id": "D5",
+     "verdict": "not a defect",
+     "line": "[D5] scour: lane below MIN_LANE_SIZE jumps to the minimum on the first boundary move | not a defect (ruled): I made the call that no lane is below `MIN_LANE_SIZE`. With D1, the layout raises every such lane, so the drag starting from the raised size is the intended behavior. The ruling is in `docs/unruled.md`, committed with 6c56f7f439.",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour: a custom commitRelease writes one history entry per region | fixed 11989093e9",
+     "sha": "11989093e9"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: a custom commitRelease is handed lanes an earlier pool release already removed | fixed 11989093e9",
+     "sha": "11989093e9"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: addLane with an index appends at the end when that lane's place can't be read | fixed 82e495ca63",
+     "sha": "82e495ca63"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] scour: addLane's default title can repeat an existing lane's title | fixed f5adac3c42",
+     "sha": "f5adac3c42"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: releasedFrom treats any child of a pool as a lane | fixed 4dccdd1e9f",
+     "sha": "4dccdd1e9f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour: Release members moves members into a region without asking canDropInto / canReparent | fixed 6c56f7f439 (follow-up typecheck fix in 172b5fc72c). This was a strict call nobody had ruled on: the action reads the `canDropInto` dep and doesn't release a container whose members it refuses. Edges and labels aren't asked about. It is recorded in `docs/unruled.md`.",
+     "sha": "6c56f7f439"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: new pool with more lanes than fit is inserted shorter than its lanes | fixed 21a679d2ed",
+     "sha": "21a679d2ed"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: lane stack layout clamps only the last lane to the minimum | fixed 7e92ff9f26",
+     "sha": "7e92ff9f26"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour: removing a pool's last lane collapses the pool to MIN_LANE_SIZE | fixed 375a1f7adb",
+     "sha": "375a1f7adb"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: the layout's rest step grows the pool by rounding error | fixed 75dd31a7d2",
+     "sha": "75dd31a7d2"
+    },
+    {
+     "id": "D16",
+     "verdict": "not a defect",
+     "line": "[D16] scour: diagramDropParentAt calls composition.compose detached | not a defect (core does the same): core destructures `compose` too, in `layoutPass.ts:114`, `poseFrame.ts:121`, `placeOnPages.ts:141` and `composeFrame.ts`. So a `PoseComposition` whose methods read `this` already fails in core; method-style compositions aren't supported.",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour: insert's drop-parent walk skips the subtree of a node hidden only by its own layer | fixed f0f42e6131",
+     "sha": "f0f42e6131"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour: negative header depth makes the drop body bigger than the container | fixed ac215aab34",
+     "sha": "ac215aab34"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour199-diagram.containers-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 397,
+     "total": 397
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 4.2591285999999995,
+   "minutes": 41.96886666666666
+  }
+ ]
+}
