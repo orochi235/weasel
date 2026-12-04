@@ -4,6 +4,35 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: canvas prop cleanup, branch `drop-rotated-pose-descriptor` (2026-12-04 ~13:00)
+
+Worktree `.claude/worktrees/drop-rotated-pose-descriptor`. Mike's requests, 2026-12-04 afternoon:
+
+- "what's up with rotated pose descriptor in the transform demo? why do we have to pass that?" → "yes, and check
+  other demos for the same or similar problems"; "do we even need to have both AUTO and ROTATED versions?"
+- "also can we rename the selectionoptions prop to just selection?"
+- "also can `initial` in selection optionally support just strings and coerce them to nodeId's? i want these examples
+  to look much cleaner" → "it can support a union of string and nodeId"
+
+All three are committed on the branch (`git log --oneline main..drop-rotated-pose-descriptor`), each with a
+changeset. Nothing was typechecked or tested locally (load rules). `npm run test:fleet -- HEAD` was started from the
+worktree at ~13:00, logging to the job scratch file `fleet-drop-rotated.log`; if that log is gone, run it again. Next:
+read its verdict, fix each failure, then put the branch in the next batch. Expect typecheck fallout from the
+`selection` union (`SelectionApi | SelectionOptions`) and from `initial` widening, if anything.
+
+Calls made without a ruling:
+
+- `ROTATED_POSE_DESCRIPTOR` was deleted outright (major changeset), not deprecated: it was `RECT_POSE_DESCRIPTOR`
+  with a stricter type, and every caller cast it.
+- `selection` tells an api from options by whether it has a `get` method (`isSelectionApi`, internal). A canvas handed
+  an api no longer seeds from options beside it.
+- The demo sweep also removed `handleHitRadius` and handle `size` pinned to `DEFAULT_HANDLE_SIZE` in the compound-paths
+  and debug-overlay demos (it turned off touch scaling). `IDENTITY_POSE_COMPOSITION` in demos was left: it is not the
+  default (`RIGID_POSE_COMPOSITION` is).
+- Only a selection's `initial` takes strings. A scene's node specs (`initial: [{ id: asNodeId('a'), … }]`) still
+  take `NodeId`; widening those is open if Mike wants it.
+- `docs/proposals/*` and `docs/editing-sessions.md`'s "before" example keep `selectionOptions`, as history.
+
 ## Draw migration: done and pushed (2026-12-04)
 
 All four phases are on `origin/main`: phase 3 green on `c12680a865`, phase 4 on `fb71f0104e`. What stayed in draw,
