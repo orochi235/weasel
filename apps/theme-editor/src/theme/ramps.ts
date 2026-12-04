@@ -80,8 +80,9 @@ export function writeParam(entry: LightnessRampDef, key: RampParam, value: numbe
   const top = (entry as unknown as Record<ParamHead, unknown>)[head];
   if (isByAxis(top)) throw new Error(`${head} varies by ${top.by}; write each branch instead`);
   if (tail === undefined) return { ...entry, [head]: value };
-  if (Array.isArray(top)) {
-    const next = [...top];
+  if (Array.isArray(top) || head === 'lightness') {
+    // derive takes `lightness` only as a pair; an absent or malformed one starts from the zeros its sliders show.
+    const next = Array.isArray(top) ? [...top] : [0, 0];
     next[Number(tail)] = value;
     return { ...entry, [head]: next } as LightnessRampDef;
   }

@@ -41,6 +41,12 @@ describe('writeParam', () => {
     expect(readParam(writeParam(entry, 'curve', 0.4), 'curve')).toBe(0.4);
   });
 
+  it('writes a pair into a ramp with no lightness, never an object', () => {
+    const bare = { kind: 'lightness', steps: ['a', 'b'] } as unknown as LightnessRampDef;
+    expect(writeParam(bare, 'lightness.0', 0.7).lightness).toEqual([0.7, 0]);
+    expect(writeParam({ ...entry, lightness: { 0: 0.5 } } as unknown as LightnessRampDef, 'lightness.1', 0.3).lightness).toEqual([0, 0.3]);
+  });
+
   it('keeps a ramp deriving when a bias creates its chroma', () => {
     const edited = { ...weasel, ramps: { ...weasel.ramps!, accent: writeParam(weasel.ramps!.accent as LightnessRampDef, 'chroma.lightBias', 0.5) } };
     const result = derive(edited, { mode: 'dark' });
