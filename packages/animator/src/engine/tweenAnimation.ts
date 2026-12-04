@@ -33,7 +33,8 @@ export function startTween<T>(ctx: AnimationContext, o: TweenOptions<T>): Animat
   // expensive setup (color space conversion etc.) doesn't repeat per frame.
   const factoryFn = o.interpolator ? o.interpolator(o.from, o.to) : null;
   let lastValueEmitted = false;
-  const atEnd = ctx.atEnd();
+  // One with no end starts at its start all the same.
+  const atEnd = ctx.atEnd() && o.ms < Infinity;
   ctx.seedClock();
   // Started ahead of `register`, whose `start` listeners may already cancel it.
   const reader = codec.tween({
