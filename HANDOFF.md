@@ -4,6 +4,22 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Next: move draw's generic code into the packages (2026-12-03 ~21:15)
+
+Mike, 2026-12-03 ~21:00: "is there any functionality in draw that we should move into the engine or subpackages?"
+Then, of the answer: "write up a whole DRAW-MIGRATE.md and put it all in there. then let's write a handoff to start
+working through it all".
+
+The plan is `DRAW-MIGRATE.md` at the repo root: every item, where it goes, what stays in draw, and how the work
+runs. Nothing in it is built yet. Start with phase 1 (code duplicated already: booleans/outlines adapters, page
+commands and strip, empty text node on edit end), in a worktree, merged through a batch.
+
+- **Phase order is my call, not Mike's ruling:** duplicates first, then the two moves that fix undo (opacity scrub,
+  Release Compound Path), then the rest. He has not reordered it.
+- **Escape now cancels every pointer drag by default** (`2de1f8c569`, pushed): `openPointerSession` and
+  `useHandleDrag` take `escape: false` to opt out. A drag moved during this work inherits that; don't add
+  hand-rolled Escape handling.
+
 ## Open from the animation import (2026-12-03)
 
 Lottie import, the SMIL and CSS gaps, and the external review are merged. What's left is in `docs/TODO.md`
