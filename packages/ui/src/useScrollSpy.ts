@@ -142,6 +142,12 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure());
     const watched = new Set<Element>();
     const watch = (): void => {
+      for (const el of watched) {
+        if (!root.contains(el)) {
+          watched.delete(el);
+          resized?.unobserve(el);
+        }
+      }
       for (const id of ids) {
         const el = sectionIn(root, id);
         if (el && !watched.has(el)) {
