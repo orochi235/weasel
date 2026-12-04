@@ -185,7 +185,8 @@ function delayFor(delay: StaggerDelay, i: number): number {
 
 /**
  * Stagger primitive. With `factory`, returns the composite handle directly. A factory that
- * throws cancels the stagger, with every item it has started, and the throw goes on.
+ * throws cancels the stagger, with every item it has started, and the throw goes on. Started
+ * at its end, as a loop run back starts its earlier passes, it starts every item at its end at once.
  * Without `factory`, returns a `StaggerBuilder` whose `.each` runs the
  * stagger with a factory.
  */
@@ -236,8 +237,9 @@ function runStagger<TItem>(
     supervisor.finish();
     return composite;
   }
-  // Its items start at their own starts whenever the stagger does.
-  supervisor.starting(false, () => items.forEach((item, i) => {
+  // Started at its end, to play backward, every item starts at its end; else each at its start, once due.
+  const atEnd = supervisor.atEnd;
+  supervisor.starting(atEnd, () => items.forEach((item, i) => {
     const ms = delays[i]!;
     const fire = (): void => {
       let child: AnimationHandle;
@@ -255,7 +257,7 @@ function runStagger<TItem>(
       watchCompletion(child.id, () => composite.noteChildDone());
       composite.addChild(child);
     };
-    if (ms <= 0) fire();
+    if (ms <= 0 || atEnd) fire();
     else composite.schedule(ms, fire);
   }));
   composite.waitFrom(0);
