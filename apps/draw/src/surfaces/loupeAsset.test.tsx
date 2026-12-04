@@ -6,7 +6,8 @@ import { useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import type { LoupeEvents, LoupeSettings } from '@weasel-js/hud/react';
 import { CommandBar } from '../CommandBar';
-import { LOUPE_COPY_ACTION, LOUPE_TOGGLE_ACTION, LoupeProvider, useLoupeBinding } from '../LoupeProvider';
+import { LoupeProvider, useLoupeBinding } from '../LoupeProvider';
+import { LOUPE_COPY_ID, LOUPE_TOGGLE_ID } from '@weasel-js/loupe';
 import { drawPrefs } from '../prefs';
 import { RightSidebar } from '../RightSidebar';
 import { StripDock } from './StripSurfaces';
@@ -14,7 +15,8 @@ import { renderWithIcons } from '../testIcons';
 
 // The lens itself needs a live canvas; what is under test is the state the asset drives into it.
 const lens = vi.hoisted(() => ({ settings: null as LoupeSettings | null, events: null as LoupeEvents | null }));
-vi.mock('@weasel-js/hud/react', () => ({
+vi.mock('@weasel-js/hud/react', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@weasel-js/hud/react')>(),
   useHud: () => ({}),
   useLoupe: (_ref: unknown, _hud: unknown, _source: unknown, settings: LoupeSettings, events: LoupeEvents) => {
     lens.settings = settings;
@@ -62,7 +64,7 @@ function App({ ready = true, children }: { ready?: boolean; children?: ReactNode
 function ActionStates() {
   const registry = useActionsRegistry()!;
   const all = useSyncExternalStore(registry.subscribe, registry.list, registry.list);
-  const items = all.filter((a) => a.id === LOUPE_TOGGLE_ACTION || a.id === LOUPE_COPY_ACTION).flatMap(actionItems);
+  const items = all.filter((a) => a.id === LOUPE_TOGGLE_ID || a.id === LOUPE_COPY_ID).flatMap(actionItems);
   const states = useActionStates(items);
   return <output data-testid="states">{items.map((item, i) => `${item.action.id}:${states[i]!.active}/${states[i]!.disabled}`).join(' ')}</output>;
 }
@@ -158,10 +160,10 @@ describe('the loupe asset', () => {
   it('tells registry-drawn chrome when the loupe shows and when it has a color to copy', () => {
     renderWithIcons(<App><ActionStates /></App>);
     const states = () => screen.getByTestId('states').textContent;
-    expect(states()).toBe(`${LOUPE_COPY_ACTION}:undefined/true ${LOUPE_TOGGLE_ACTION}:false/false`);
+    expect(states()).toBe(`${LOUPE_COPY_ID}:undefined/true ${LOUPE_TOGGLE_ID}:false/false`);
     click(loupeBar().getByRole('switch', { name: 'Loupe' }));
     act(() => { lens.events!.onColorChange('#336699'); });
-    expect(states()).toBe(`${LOUPE_COPY_ACTION}:undefined/false ${LOUPE_TOGGLE_ACTION}:true/false`);
+    expect(states()).toBe(`${LOUPE_COPY_ID}:undefined/false ${LOUPE_TOGGLE_ID}:true/false`);
   });
 
   it('stores only a mode the loupe has', () => {

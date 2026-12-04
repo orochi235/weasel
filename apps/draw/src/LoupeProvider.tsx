@@ -1,23 +1,11 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  type Action,
-  ActionDisabledReason,
-  BETWEEN_GESTURES,
-  type RenderLayer,
-  type SceneCanvasApi,
-  useAction,
-  useLatest,
-} from '@weasel-js/core';
-import type { LoupeMode } from '@weasel-js/hud';
+import { type RenderLayer, type SceneCanvasApi, useAction, useLatest } from '@weasel-js/core';
+import { createLoupeCopyAction, createLoupeToggleAction, type LoupeMode } from '@weasel-js/loupe';
 import { copyText } from '@weasel-js/react';
 import { toast } from '@weasel-js/ui/components/Toast';
-import { type LoupeSettings, useHud, useLoupe } from '@weasel-js/hud/react';
+import { loupeControlsSchema, loupePrefsSchema, type LoupeSettings, useHud, useLoupe, useThemeUiFont } from '@weasel-js/hud/react';
 import { useIconRegistry } from '@weasel-js/icons/react';
-import { fontFamilies, isGenericFamily, registerCanvasFont } from '@weasel-js/font';
-import { useThemeOptional } from '@weasel-js/theme/react';
-import { pref } from '@weasel-js/prefs';
 import { icon } from './icons.gen';
-import { LOUPE_FACTOR, LOUPE_MODE } from './loupePrefs';
 import { drawPrefs, usePref } from './prefs';
 import type { SchemaBinding } from './surfaces/types';
 import { usePickColor } from './usePickColor';
@@ -27,13 +15,8 @@ function reportCopyRefused(hex: string): void {
   toast.warn(`${hex} was not copied`, { id: 'loupe-copy-refused', description: 'The browser would not let the page write to the clipboard.' });
 }
 
-/** The action that copies the hex under the loupe. */
-export const LOUPE_COPY_ACTION = 'draw.loupe.copy';
 const MODE_ICONS = { vector: icon('ui:vector'), pixel: icon('ui:pixels') } as const;
 const PIN_ICON = icon('ui:pin');
-
-/** The action that shows or hides the loupe. */
-export const LOUPE_TOGGLE_ACTION = 'draw.loupe.toggle';
 
 interface LoupeState extends LoupeSettings {
   /** Hex under the aim point. Null until the pointer has moved over the canvas with the loupe showing. */
@@ -41,24 +24,6 @@ interface LoupeState extends LoupeSettings {
   /** Show or hide the lens, for this session. */
   setVisible(visible: boolean): void;
 }
-
-/** Shown only while the loupe is. */
-const WHILE_ON = { showIf: { path: 'on' } } as const;
-
-/** The loupe's controls, as the surface asset draws them; {@link useLoupeBinding} binds their paths. */
-export const LOUPE_SCHEMA = pref.group('Loupe', {
-  on: pref.boolean('Loupe', false, { control: 'switch' }),
-  mode: { ...LOUPE_MODE, ...WHILE_ON },
-  factor: { ...LOUPE_FACTOR, ...WHILE_ON },
-  color: pref.color('Color', '', { readout: true, ...WHILE_ON }),
-  copy: pref.action(LOUPE_COPY_ACTION, {
-    name: 'Copy',
-    control: 'button',
-    description: 'Copy the color under the loupe',
-    enableIf: { path: 'color' },
-    ...WHILE_ON,
-  }),
-});
 
 const LoupeContext = createContext<LoupeState | null>(null);
 
@@ -75,7 +40,7 @@ export interface LoupeProviderProps {
 /** Owns whether the loupe shows and the color it reads, for every control that shows them, and keeps the lens to
  *  them and to its mode and magnification, which are prefs. */
 export function LoupeProvider({ canvasRef, ready, source, children }: LoupeProviderProps) {
-  const [visible, setShown] = useState(LOUPE_SCHEMA.children.on.default);
+  const [visible, setShown] = useState(loupeControlsSchema.children.on.default);
   const [mode] = usePref('loupe.mode');
   const [factor] = usePref('loupe.factor');
   const icons = useIconRegistry() ?? undefined;
@@ -93,28 +58,14 @@ export function LoupeProvider({ canvasRef, ready, source, children }: LoupeProvi
   const colorRef = useLatest(color);
   const hasColor = color !== null;
   // Rebuilt when `enabled` or `active` would answer otherwise: registry-drawn chrome re-reads them on a registration.
-  const copy = useMemo((): Action => ({
-    id: LOUPE_COPY_ACTION,
-    label: 'Copy loupe color',
-    enabled: () => (hasColor ? true : ActionDisabledReason.NotApplicable),
-    invoker: {
-      timing: 'immediate',
-      run: () => {
-        const hex = colorRef.current;
-        if (hex) void copyText(hex).then((took) => { if (!took) reportCopyRefused(hex); });
-      },
-    },
+  const copy = useMemo(() => createLoupeCopyAction({
+    color: () => (hasColor ? colorRef.current : null),
+    write: copyText,
+    refused: reportCopyRefused,
   }), [colorRef, hasColor]);
   useAction(copy);
 
-  const toggle = useMemo((): Action => ({
-    id: LOUPE_TOGGLE_ACTION,
-    label: 'Loupe',
-    // F2, as labkit's quick lens takes it.
-    defaultBinding: [{ spec: { kind: 'key', key: 'F2', phase: BETWEEN_GESTURES }, opts: { id: `${LOUPE_TOGGLE_ACTION}.key` } }],
-    active: () => visible,
-    invoker: { timing: 'immediate', run: () => setVisible(!visible) },
-  }), [visible, setVisible]);
+  const toggle = useMemo(() => createLoupeToggleAction({ shown: () => visible, setShown: setVisible }), [visible, setVisible]);
   useAction(toggle);
 
   const state = useMemo((): LoupeState => ({ ...settings, color, setVisible }), [settings, color, setVisible]);
@@ -148,24 +99,9 @@ function LoupeLens({ canvasRef, source, settings, state, onColor }: {
   return null;
 }
 
-/** The theme's UI face, enrolled as a canvas font so the HUD can set its text in it; the baked `sans-serif` where
- *  the theme names none. */
-function useThemeUiFont(): string {
-  const family = uiFontFamily(useThemeOptional()?.resolved['--wzl-font-ui']);
-  useEffect(() => (isGenericFamily(family) ? undefined : registerCanvasFont(family)), [family]);
-  return family;
-}
-
-/** The first family of the CSS family list `stack`, unquoted; `sans-serif` for none, or for one a function such as
- *  `var()` computes, which only a browser resolves. */
-export function uiFontFamily(stack: string | undefined): string {
-  const head = stack === undefined ? undefined : fontFamilies(stack)[0];
-  return !head || /^[\w-]+\(/.test(head) ? 'sans-serif' : head;
-}
-
 const NO_LOUPE: SchemaBinding = {};
 
-const isLoupeMode = (value: unknown): value is LoupeMode => LOUPE_MODE.options.some((o) => o.value === value);
+const isLoupeMode = (value: unknown): value is LoupeMode => loupePrefsSchema.children.mode.options.some((o) => o.value === value);
 
 /** The loupe asset's leaves bound to the loupe in scope: `on`, `mode`, `factor`, and `color`. Unbound outside a
  *  {@link LoupeProvider}. */

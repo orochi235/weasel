@@ -23,7 +23,6 @@ import {
 import { usePref as usePrefOf, usePrefGroup as usePrefGroupOf } from '@weasel-js/prefs/react';
 import { pageLocalStorage } from '@weasel-js/react';
 import { localStorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
-import { LOUPE_FACTOR, LOUPE_MODE } from './loupePrefs';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { ToolbarLayout } from '@weasel-js/ui/components/ToolbarDock';
 import type { RecordingProfile } from './recorder';
@@ -33,6 +32,7 @@ import {
 } from './surfaces/prefsMigration';
 import { pageGridSchema } from '@weasel-js/editor';
 import { rulersSchema } from '@weasel-js/guides';
+import { loupePrefsSchema } from '@weasel-js/hud/react';
 import { pathEditAidsSchema } from '@weasel-js/path-tools';
 import { symmetrySchema } from '@weasel-js/symmetry';
 import { isPlainObject } from '@weasel-js/registry';
@@ -189,11 +189,7 @@ export const PREFS = {
         }),
       },
     },
-    loupe: {
-      name: 'Loupe',
-      description: 'The magnifier the loupe switch shows over the canvas.',
-      children: { mode: LOUPE_MODE, factor: LOUPE_FACTOR },
-    },
+    loupe: loupePrefsSchema,
     recording: {
       name: 'Input recording',
       description: 'The recorder behind Record and Play in the command bar.',
