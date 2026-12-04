@@ -37,15 +37,20 @@ export function changedShapeParams(params: ShapesConfig['params']): Partial<Reco
   return out;
 }
 
-/** The changed params as source to paste over `SHAPE_PARAMS`'s defaults. */
+/** Where a shape's drawing defaults live: the `DEFAULTS` of its file in Badge's `shapes/`. */
+const SHAPES_DIR = 'packages/ui/src/components/Badge/shapes';
+
+/**
+ * The changed params as source to paste over each shape's `DEFAULTS`, which the shape draws with. `SHAPE_PARAMS`
+ * holds the panel's fields, whose defaults mirror those and are edited by hand.
+ */
 export function shapeParamsSnippet(params: ShapesConfig['params']): string {
   const diff = changedShapeParams(params);
   if (Object.keys(diff).length === 0) return '// (no changes from defaults)';
-  const lines: string[] = ['// New defaults for SHAPE_PARAMS:'];
+  const lines: string[] = [`// New defaults, for each shape's DEFAULTS in ${SHAPES_DIR}/ and its SHAPE_PARAMS field in the lab:`];
   for (const [shape, changed] of Object.entries(diff)) {
-    lines.push(`${shape}: {`);
-    for (const [k, v] of Object.entries(changed)) lines.push(`  ${k}: ${literal(v)},`);
-    lines.push('},');
+    lines.push(`// ${shape[0]!.toUpperCase()}${shape.slice(1)}.tsx`);
+    for (const [k, v] of Object.entries(changed)) lines.push(`${k}: ${literal(v)},`);
   }
   return lines.join('\n');
 }
