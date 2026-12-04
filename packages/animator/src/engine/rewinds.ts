@@ -1,5 +1,6 @@
 import type { Handle } from '@msb235/blits';
 import type { Slot } from './lanes';
+import { mul } from './offsetMath';
 
 /** What {@link createRewinds} reads of a codec voice. */
 export interface Rewindable {
@@ -45,9 +46,15 @@ export function createRewinds<V extends Rewindable>(): Rewinds<V> {
     frame() {
       for (const v of backward) if (v.handle?.state === 'done') back.add(v);
       for (const v of back) {
-        const { cols, at } = v.slot;
+        const { cols, at, lane } = v.slot;
         const first = firstOf(v);
-        for (let i = 0; i < first.length; i++) cols[at + i] = cols[at + i]! + first[i]!;
+        for (let i = 0; i < first.length; i++) {
+          // A rotation composes as blits' `quat()` folds a voice in: after what the mix holds.
+          if (lane.rotations.includes(i)) {
+            mul(cols, at + i, first, i, cols, at + i);
+            i += 3;
+          } else cols[at + i] = cols[at + i]! + first[i]!;
+        }
       }
     },
     has: (v) => back.has(v),

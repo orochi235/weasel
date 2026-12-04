@@ -40,7 +40,7 @@ export const rotationBlocks = createPart((axes: TargetAxes<unknown>): Int32Array
 });
 
 /** `q` (four numbers from `at` in `a`) after `p` (from `bt` in `b`), into `out` from `ot`. `out` may be either. */
-function mul(a: ArrayLike<number>, at: number, b: ArrayLike<number>, bt: number, out: number[] | Float64Array, ot: number): void {
+export function mul(a: ArrayLike<number>, at: number, b: ArrayLike<number>, bt: number, out: number[] | Float64Array, ot: number): void {
   const ax = a[at]!, ay = a[at + 1]!, az = a[at + 2]!, aw = a[at + 3]!;
   const bx = b[bt]!, by = b[bt + 1]!, bz = b[bt + 2]!, bw = b[bt + 3]!;
   out[ot] = aw * bx + ax * bw + ay * bz - az * by;
