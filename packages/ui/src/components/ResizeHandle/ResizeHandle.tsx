@@ -124,10 +124,14 @@ export function ResizeHandle(props: ResizeHandleProps) {
         if (next !== drag.current!.last) latest.current.onInput(next);
         finish(next);
       },
-      // A cancelled resize settles where it was left: `onInput` has already
-      // moved the pane there and the consumer owns the value, so abandoning
-      // the commit would persist a size the user is no longer looking at.
-      onCancel: () => { finish(drag.current!.last); },
+      // Escape puts the pane back. Any other cancel settles where it was left: `onInput` has already moved
+      // the pane there and the consumer owns the value, so abandoning the commit would persist a size the
+      // user is no longer looking at.
+      onCancel: (reason) => {
+        const { startValue, last } = drag.current!;
+        if (reason === 'escape' && last !== startValue) latest.current.onInput(startValue);
+        finish(reason === 'escape' ? startValue : last);
+      },
     });
     e.preventDefault();
   }, [finish, latest, valueAt]);

@@ -93,7 +93,7 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
         onInput(moved(null));
         onCancel();
       },
-    }, { capture: false, escape: true });
+    }, { capture: false });
   };
   return { down, held };
 }

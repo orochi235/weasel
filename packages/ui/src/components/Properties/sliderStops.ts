@@ -82,7 +82,7 @@ export function useTrackStops(
         onMove: (ev) => { held.free = ev.altKey; },
         onEnd: done,
         onCancel: done,
-      }, { capture: false });
+      }, { capture: false, escape: false });
       gesture.current = held;
     },
     marks,

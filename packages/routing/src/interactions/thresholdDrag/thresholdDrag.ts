@@ -91,7 +91,7 @@ export function startThresholdDrag(
       unlisten();
       opts.onCancel?.();
     },
-  }, { capture: !late, missedRelease: () => (activated || opts.missedRelease === 'click' ? 'end' : 'cancel') });
+  }, { capture: !late, escape: false, missedRelease: () => (activated || opts.missedRelease === 'click' ? 'end' : 'cancel') });
 
   return {
     isDragging: () => activated,

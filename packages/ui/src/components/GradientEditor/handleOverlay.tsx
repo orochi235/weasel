@@ -241,7 +241,6 @@ export function DragPoint({
       if (pressed.current) session.cancel(pressed.current);
       pressed.current = null;
     },
-    escape: true,
   });
   const onPointerDown = (e: ReactPointerEvent<SVGCircleElement>): void => {
     // The drag's preventDefault suppresses the focus a press would give the point, and the arrow keys are on it.

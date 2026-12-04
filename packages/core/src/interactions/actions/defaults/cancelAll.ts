@@ -1,8 +1,9 @@
 import type { Action } from '@weasel-js/routing';
 
 /**
- * Escape mid-drag tells the dispatcher to abort every in-flight handle
- * (`onEnd('cancel')` on each, no scene mutation).
+ * Escape mid-gesture tells the dispatcher to abort every in-flight handle
+ * (`onEnd('cancel')` on each, no scene mutation). A pointer drag's own session
+ * cancels it on Escape first; this reaches the handles no pointer holds.
  *
  * Phase-gated to `[*:engaged]` so it fires only when a handle is in flight,
  * leaving the idle-phase `deselect` action without conflict.

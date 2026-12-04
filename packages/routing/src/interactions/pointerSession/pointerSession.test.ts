@@ -252,7 +252,7 @@ describe('openPointerSession', () => {
     expect(s!.active).toBe(true);
   });
 
-  it('ends as canceled on Escape when opened with escape, and keeps the key from anything else', () => {
+  it('ends as canceled on Escape, and keeps the key from anything else', () => {
     const onCancel = vi.fn();
     const onEnd = vi.fn();
     const elsewhere = vi.fn();
@@ -284,9 +284,16 @@ describe('openPointerSession', () => {
     }
   });
 
-  it('leaves Escape alone without escape', () => {
+  it('ends as canceled on Escape by default', () => {
     const onCancel = vi.fn();
-    const s = openPointerSession(el(), down(), { onCancel });
+    openPointerSession(el(), down(), { onCancel });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(onCancel).toHaveBeenCalledWith('escape');
+  });
+
+  it('leaves Escape alone with escape: false', () => {
+    const onCancel = vi.fn();
+    const s = openPointerSession(el(), down(), { onCancel }, { escape: false });
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(onCancel).not.toHaveBeenCalled();
     expect(s.active).toBe(true);

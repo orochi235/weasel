@@ -233,6 +233,18 @@ describe('ResizeHandle', () => {
     expect(onChange).toHaveBeenCalledWith(260.4);
   });
 
+  it('puts the pane back at its starting size on Escape', () => {
+    const { handle, onInput, onChange } = setup();
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });
+    fireEvent.pointerMove(document, { pointerId: 3, clientX: 540 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onInput).toHaveBeenLastCalledWith(260);
+    expect(onChange).toHaveBeenCalledWith(260);
+    onInput.mockClear();
+    fireEvent.pointerMove(document, { pointerId: 3, clientX: 560 });
+    expect(onInput).not.toHaveBeenCalled();
+  });
+
   it('settles rather than stranding when the handle unmounts mid-drag', () => {
     const { handle, onInput, onChange, unmount } = setup();
     fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });

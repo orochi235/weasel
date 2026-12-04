@@ -47,7 +47,7 @@ export type PointerSessionCancelReason =
   | 'missedrelease'
   /** A new press arrived on this pointer, so the tracked one had ended. */
   | 'superseded'
-  /** Escape was pressed, in a session opened with `escape: true`. */
+  /** Escape was pressed, in a session not opened with `escape: false`. */
   | 'escape';
 
 /** What {@link openPointerSession} reports. Exactly one of `onEnd` / `onCancel` fires when the session ends. */
@@ -68,7 +68,7 @@ export interface PointerSessionOptions {
    *  does not depend on it to keep receiving events. */
   capture?: boolean;
   /** Escape ends the session as canceled, reporting `'escape'`, and goes no further than the session. Default
-   *  `false`: a session whose owner reads Escape some other way (the dispatcher's) leaves it alone. */
+   *  `true`, so every drag can be backed out of; `false` for an owner that reads Escape itself. */
   escape?: boolean;
   /** A window blur ends the session as canceled, reporting `'blur'`. Default `true`. */
   blur?: boolean;
@@ -133,6 +133,7 @@ export function openPointerSession(
   const buttonsReported = reportsButtons(down);
   let active = true;
   let captured = opts.capture !== false;
+  const escape = opts.escape !== false;
 
   const teardown = () => {
     active = false;
@@ -141,7 +142,7 @@ export function openPointerSession(
     doc.removeEventListener('pointerup', onUp, true);
     doc.removeEventListener('pointercancel', onPointerCancel, true);
     doc.removeEventListener('pointerdown', onRepress, true);
-    if (opts.escape) keys.removeEventListener('keydown', onKey, true);
+    if (escape) keys.removeEventListener('keydown', onKey, true);
     win?.removeEventListener('blur', onBlur);
     origin.removeEventListener(LOST_CAPTURE_EVENT, onLostCapture);
     doc.removeEventListener(LOST_CAPTURE_EVENT, onLostCapture, true);
@@ -219,7 +220,7 @@ export function openPointerSession(
   doc.addEventListener('pointerup', onUp, true);
   doc.addEventListener('pointercancel', onPointerCancel, true);
   doc.addEventListener('pointerdown', onRepress, true);
-  if (opts.escape) keys.addEventListener('keydown', onKey, true);
+  if (escape) keys.addEventListener('keydown', onKey, true);
   win?.addEventListener('blur', onBlur);
   // Chrome sends it to the document, not the origin, once the origin has left it.
   origin.addEventListener(LOST_CAPTURE_EVENT, onLostCapture);

@@ -1,33 +1,31 @@
-import { useEffect, useRef, type HTMLAttributes, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, type HTMLAttributes } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
-import { clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
+import { clientToCanvasRect, layoutBoxOf, openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { Span } from '@weasel-js/ui-input';
+import { isPrimaryPress } from '@weasel-js/gestures';
 import { msAtFraction } from './spanLayout';
 
 /** One arrow-key step, as a fraction of the window; shift takes ten. */
 const KEY_STEP = 0.01;
 
-type SeekHandlers = Pick<HTMLAttributes<HTMLDivElement>, 'onKeyDown' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;
+type SeekHandlers = Pick<HTMLAttributes<HTMLDivElement>, 'onKeyDown' | 'onPointerDown'>;
 
 /**
  * The strip's handlers as a slider: a primary press holds at that moment and a drag of that pointer follows it,
- * both sent with `held`; letting go sends the last moment without it, and a lost pointer sends back, without it,
- * where the press began. Other pointers are ignored while one holds. The arrows step, Home and End go to either
- * end. None without `onSeek`.
+ * both sent with `held`; letting go sends the last moment without it, and a lost pointer or Escape sends back,
+ * without it, where the press began. Other pointers are ignored while one holds. The arrows step, Home and End go
+ * to either end. None without `onSeek`.
  */
 export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: boolean) => void) | undefined): SeekHandlers {
-  const held = useRef<number | null>(null);
-  const began = useRef(0);
-  // Without `onSeek` no release is heard, so a hold taken before it went away would refuse every press after it.
+  const session = useRef<PointerSession | null>(null);
+  const latest = useLatest({ win, onSeek });
+  // Without `onSeek` the hold is let go, as it is on unmount.
   useEffect(() => {
-    if (!onSeek) held.current = null;
+    if (!onSeek) session.current?.cancel();
   }, [onSeek]);
+  useEffect(() => () => session.current?.cancel(), []);
   if (!onSeek) return {};
-  const msAt = (e: ReactPointerEvent<HTMLDivElement>): number => {
-    const box = layoutBoxOf(e.currentTarget);
-    const [x] = clientToCanvasRect(box, e.clientX, e.clientY);
-    return msAtFraction(win, box.width > 0 ? x / box.width : 0);
-  };
   const length = win.to - win.from;
   const clamp = (ms: number): number => Math.min(win.to, Math.max(win.from, ms));
   return {
@@ -40,24 +38,27 @@ export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: b
       onSeek(clamp(to), false);
     },
     onPointerDown: (e) => {
-      if (e.button !== 0 || held.current !== null) return;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      held.current = e.pointerId;
-      began.current = at;
+      if (!isPrimaryPress(e) || session.current?.active) return;
+      const el = e.currentTarget;
+      const msAt = (ev: { clientX: number; clientY: number }): number => {
+        const box = layoutBoxOf(el);
+        const [x] = clientToCanvasRect(box, ev.clientX, ev.clientY);
+        return msAtFraction(latest.current.win, box.width > 0 ? x / box.width : 0);
+      };
+      const began = at;
+      const seek = (ms: number, held: boolean): void => latest.current.onSeek?.(ms, held);
+      session.current = openPointerSession(el, e, {
+        onMove: (ev) => { seek(msAt(ev), true); },
+        onEnd: (ev) => {
+          session.current = null;
+          seek(msAt(ev), false);
+        },
+        onCancel: () => {
+          session.current = null;
+          seek(began, false);
+        },
+      });
       onSeek(msAt(e), true);
-    },
-    onPointerMove: (e) => {
-      if (held.current === e.pointerId) onSeek(msAt(e), true);
-    },
-    onPointerUp: (e) => {
-      if (held.current !== e.pointerId) return;
-      held.current = null;
-      onSeek(msAt(e), false);
-    },
-    onPointerCancel: (e) => {
-      if (held.current !== e.pointerId) return;
-      held.current = null;
-      onSeek(began.current, false);
     },
   };
 }

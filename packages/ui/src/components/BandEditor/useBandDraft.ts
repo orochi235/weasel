@@ -62,7 +62,7 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
         if (draftRef.current) { inputs.onRangeInput?.(min, max, committed); inputs.onCancel?.(); }
         setDraft(null);
       },
-    }, { capture: false, escape: true });
+    }, { capture: false });
   };
 
   const seamInput = (seams: number[]): void => {

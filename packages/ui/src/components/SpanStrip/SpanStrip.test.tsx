@@ -176,6 +176,17 @@ describe('SpanStrip', () => {
     expect(onSeek).toHaveBeenLastCalledWith(450, false);
   });
 
+  it('goes back where it began on Escape', () => {
+    const onSeek = vi.fn();
+    render(<SpanStrip spans={SPANS} at={450} aria-label="lane" onSeek={onSeek} />);
+    const slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 22, right: 200, bottom: 22, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(slider, { clientX: 150, pointerId: 1 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onSeek).toHaveBeenLastCalledWith(450, false);
+  });
+
   it('ignores a second pointer while one holds', () => {
     const onSeek = vi.fn();
     const { rerender } = render(<SpanStrip spans={SPANS} at={450} aria-label="lane" onSeek={onSeek} />);

@@ -34,7 +34,7 @@ export interface UseHandleDragOptions<T extends HTMLElement | SVGElement> {
   /** The drag ended without a release: the pointer was cancelled, capture was
    *  lost, or the component unmounted mid-gesture. */
   onCancel?: (reason: PointerSessionCancelReason) => void;
-  /** Escape cancels the drag, reported as `onCancel('escape')`. Default `false`. */
+  /** Escape cancels the drag, reported as `onCancel('escape')`. Default `true`. */
   escape?: boolean;
   /**
    * Element whose content box, inside its border and padding, defines the
@@ -232,7 +232,7 @@ export function useHandleDrag<T extends HTMLElement | SVGElement>(
           live.current = null;
           optsRef.current.onCancel?.(reason);
         },
-      }, { escape: optsRef.current.escape === true });
+      }, { escape: optsRef.current.escape !== false });
 
       onStart?.(start, e);
     },

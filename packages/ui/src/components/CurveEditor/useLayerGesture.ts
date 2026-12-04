@@ -124,7 +124,7 @@ export function useLayerGesture(host: LayerGestureHost) {
       onMove: (e) => onMoveRef.current(e),
       onEnd: (e) => onEndRef.current(e),
       onCancel: () => onCancelRef.current(),
-    }, { capture: false, escape: true });
+    }, { capture: false });
   }, [onCancelRef, onEndRef, onMoveRef]);
 
   useEffect(() => () => { sessionRef.current?.cancel(); }, []);

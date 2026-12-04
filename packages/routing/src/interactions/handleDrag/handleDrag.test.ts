@@ -359,17 +359,17 @@ describe('useHandleDrag — callbacks from a later render', () => {
     target.remove();
   });
 
-  it('cancels on Escape only when asked to', () => {
-    for (const escape of [true, false]) {
+  it('cancels on Escape unless told not to', () => {
+    for (const escape of [undefined, false]) {
       const target = mount();
       const onCancel = vi.fn();
       const onEnd = vi.fn();
-      const { result, unmount } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove: () => {}, onCancel, onEnd, escape }));
+      const { result, unmount } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove: () => {}, onCancel, onEnd, ...(escape === false ? { escape } : {}) }));
       result.current.onPointerDown(press(target, 10, 10));
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      expect(onCancel.mock.calls).toEqual(escape ? [['escape']] : []);
+      expect(onCancel.mock.calls).toEqual(escape === false ? [] : [['escape']]);
       document.dispatchEvent(makePointerEvent('pointerup', { clientX: 10, clientY: 10 }));
-      expect(onEnd).toHaveBeenCalledTimes(escape ? 0 : 1);
+      expect(onEnd).toHaveBeenCalledTimes(escape === false ? 1 : 0);
       unmount();
       target.remove();
     }

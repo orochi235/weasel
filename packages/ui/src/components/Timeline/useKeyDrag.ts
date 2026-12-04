@@ -117,7 +117,7 @@ export function useKeyDrag(a: KeyDragArgs) {
         onRevert?.();
         onCancel?.();
       },
-    }, { capture: false, escape: true });
+    }, { capture: false });
   };
 
   return { drag, msAt, onKeyPointerDown };

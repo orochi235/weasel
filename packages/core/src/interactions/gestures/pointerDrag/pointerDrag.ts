@@ -239,8 +239,8 @@ export function useDragHandle(
         live.current = null;
         ghost?.cancel();
         if (!dropClickGuard) return;
-        // Only an abort or a blur leaves the button down, with a release still to come.
-        if (reason === 'aborted' || reason === 'blur') afterRelease(target, pointerId, dropClickGuard);
+        // Only an abort, an Escape or a blur leaves the button down, with a release still to come.
+        if (reason === 'aborted' || reason === 'escape' || reason === 'blur') afterRelease(target, pointerId, dropClickGuard);
         else dropClickGuard();
       },
     }, { capture: false, missedRelease: 'cancel' });

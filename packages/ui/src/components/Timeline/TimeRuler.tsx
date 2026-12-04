@@ -59,13 +59,17 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   // children of the scrubbed track.
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!isPrimaryPress(e) || sessionRef.current?.active) return;
+    const before = playhead;
     onSeek(msAt(e.clientX));
 
     const end = (): void => { sessionRef.current = null; };
     sessionRef.current = openPointerSession(e.currentTarget, e, {
       onMove: (ev) => { scrubTo.current(ev.clientX); },
       onEnd: end,
-      onCancel: end,
+      onCancel: (reason) => {
+        end();
+        if (reason === 'escape') onSeek(before);
+      },
     }, { capture: false });
   };
 

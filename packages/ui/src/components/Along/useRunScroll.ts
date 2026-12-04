@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { openPointerSession, type PointerSession, swallowNextClick } from '@weasel-js/routing';
+import { openPointerSession, type PointerSession, type PointerSessionCancelReason, swallowNextClick } from '@weasel-js/routing';
 import { isPrimaryPress, modHeld, DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
 import { clamp, lerp, type RunSpot, type TrackRun } from '@weasel-js/geom';
 import { wheelPixels } from '@weasel-js/ui-input';
@@ -144,8 +144,9 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
       session.current = null;
       if (scrolling) swallowNextClick(el.ownerDocument);
     };
-    const onCancel = (): void => {
+    const onCancel = (reason: PointerSessionCancelReason): void => {
       session.current = null;
+      if (reason === 'escape' && scrolling) scrollTo(from, 'jump');
     };
     session.current = openPointerSession(el, e, { onMove, onEnd, onCancel }, NO_CAPTURE);
   };

@@ -9,7 +9,7 @@ import { sameThumbValues } from './tagged';
 
 /** A custom `ThumbShape.render` may put interactive content inside the thumb,
  *  and capture would retarget pointerup and kill the click on it. */
-const NO_CAPTURE = { capture: false, escape: true } as const;
+const NO_CAPTURE = { capture: false } as const;
 
 const copy = <T extends Thumb>(thumbs: readonly T[]): T[] => thumbs.map(t => ({ ...t }));
 

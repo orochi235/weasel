@@ -90,6 +90,18 @@ describe('TimeRuler', () => {
     expect(onSeek).not.toHaveBeenCalled();
   });
 
+  it('puts the playhead back where it was on Escape', () => {
+    const onSeek = vi.fn();
+    render(<TimeRuler {...props} onSeek={onSeek} />);
+    fireEvent.pointerDown(ruler(), { clientX: 100, clientY: 5, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 5 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onSeek).toHaveBeenLastCalledWith(250);
+    onSeek.mockClear();
+    fireEvent.pointerMove(document, { clientX: 400, clientY: 5 });
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
   it('stops scrubbing after pointercancel', () => {
     const onSeek = vi.fn();
     render(<TimeRuler {...props} onSeek={onSeek} />);
