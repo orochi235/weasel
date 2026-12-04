@@ -1,8 +1,8 @@
 /**
  * The one reader for a geometry attribute's length (`x`, `width`, `r`, …).
  *
- * A percentage resolves against the nearest `<svg>` ancestor's viewport, as
- * SVG has it, and an absolute CSS unit (`mm`, `pt`, …) converts at 96 per
+ * A percentage resolves against the nearest viewport an ancestor `<svg>`,
+ * `<symbol>`, or `<marker>` establishes, as SVG has it, and an absolute CSS unit (`mm`, `pt`, …) converts at 96 per
  * inch. An `em` or `ex` is of the element's computed font size.
  */
 
@@ -21,15 +21,28 @@ type Viewport = { readonly width: number; readonly height: number };
 
 function viewportOf(el: Element): Viewport | undefined {
   for (let e = el.parentElement; e; e = e.parentElement) {
-    if (e.tagName.toLowerCase() !== 'svg') continue;
+    const tag = e.tagName.toLowerCase();
+    if (tag !== 'svg' && tag !== 'symbol' && tag !== 'marker') continue;
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
     if (box) return { width: box.width, height: box.height };
+    if (tag === 'marker') return markerViewport(e);
+    // A symbol without a viewBox is sized by its `<use>`, which is not modeled: it reads as 100% of the viewport around it.
+    if (tag === 'symbol') continue;
     if (!hasSvgAbove(e)) return orUndefined(outerViewportOf(e));
     let outer: Viewport | undefined | null = null;
     const around = (): Viewport | undefined => (outer === null ? (outer = viewportOf(e)) : outer);
     return orUndefined({ width: viewportSide(e, 'width', around), height: viewportSide(e, 'height', around) });
   }
   return undefined;
+}
+
+/** A marker without a viewBox: its content's units are marker units, `markerWidth` × `markerHeight` of them. */
+function markerViewport(marker: Element): Viewport {
+  const side = (name: string): number => {
+    const n = parseFloat(marker.getAttribute(name) ?? '');
+    return Number.isFinite(n) && n >= 0 ? n : 3;
+  };
+  return { width: side('markerWidth'), height: side('markerHeight') };
 }
 
 const orUndefined = (v: Viewport): Viewport | undefined =>

@@ -39,6 +39,14 @@ describe('a percentage length on a shape, image, or text', () => {
     expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 100, height: 50 });
   });
 
+  it('resolves inside a symbol with a viewBox against that viewBox', () => {
+    const { nodes } = parseSvg(
+      `<svg ${NS} width="300" height="150"><symbol id="i" viewBox="0 0 24 24">`
+      + '<rect width="100%" height="50%"/></symbol><use href="#i"/></svg>',
+    );
+    expect((nodes.flat()[0] as SvgPathNode).path).toMatchObject({ width: 24, height: 12 });
+  });
+
   it('sizes a nested svg without width and height, or in percentages, from the viewport it sits in', () => {
     const { nodes, warnings } = parseSvg(
       `<svg ${NS} viewBox="0 0 400 100"><svg x="10"><rect width="50%" height="10"/></svg>`
