@@ -56,3 +56,25 @@ describe('resizeAction on a multi-selection with a rotated member', () => {
     expectSamePose(scene.get(T)!.pose as RectPose, { x: 220, y: 30, width: 40, height: 40, rotation: Math.PI / 2 });
   });
 });
+
+describe('resizeAction on a selection holding an id no longer in the scene', () => {
+  it('resizes the one that is left as a lone target, turned with it', () => {
+    const resize = (ids: NodeId[]): RectPose => {
+      const scene = makeScene();
+      // T drawn from (110, 30) to (130, 70); its own right edge is drawn at the bottom, y 70.
+      const from = { x: 120, y: 70 };
+      const ctx = (at: { x: number; y: number }) => ({
+        ...ctxAt(scene, at),
+        deps: { operands: { get: () => ids }, scene },
+        drag: { start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y }, affordance: { kind: 'handle:right', targetIds: ids, anchor: { x: 'min', y: 'free' } } },
+      }) as unknown as InvocationCtx;
+      const invoker = resizeAction.invoker!;
+      if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+      const handle = invoker.start(ctx(from), undefined);
+      handle.onMove!(ctx({ x: 120, y: 90 }));
+      handle.onEnd!(ctx({ x: 120, y: 90 }), 'commit');
+      return scene.get(T)!.pose as RectPose;
+    };
+    expectSamePose(resize([T, asNodeId('gone')]), resize([T]));
+  });
+});
