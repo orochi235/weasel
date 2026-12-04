@@ -76,10 +76,11 @@ interface PaletteListProps {
 
 function PaletteList({ id, items, highlight, reasonLabels, onHighlight, onRun }: PaletteListProps) {
   const listRef = useRef<HTMLUListElement>(null);
+  // Keyed on the list too: a new query can keep the index while the list scrolled away from it.
   useEffect(() => {
     listRef.current?.querySelector<HTMLLIElement>(`li[data-idx="${highlight}"]`)
       ?.scrollIntoView({ block: 'nearest' });
-  }, [highlight]);
+  }, [highlight, items.filtered]);
 
   return (
     <ul ref={listRef} id={id} className={styles.list} role="listbox" aria-label="Actions">
