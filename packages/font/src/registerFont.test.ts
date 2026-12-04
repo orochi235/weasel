@@ -894,6 +894,28 @@ describe('warmFonts', () => {
       expect(source).toHaveBeenCalledTimes(1);
     });
 
+    it("loads a canvas family's own far atlas face where there is no canvas to rasterize into", async () => {
+      _resetDynamicFontsForTests();
+      const noContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+      registerCanvasFont('Brand');
+      void registerFont('Brand', { weight: 300 }, '/l.json', '/l.png', { lazy: true });
+      await warmFonts([{ family: 'Brand', weight: 700 }]);
+      expect(urls()).toEqual(['/l.json', '/l.png']);
+      expect(resolveFontVariant('Brand', 700, 'normal').entry).not.toBeNull();
+      noContext.mockRestore();
+      _resetDynamicFontsForTests();
+    });
+
+    it("loads the family's far atlas face once its outline face fails", async () => {
+      registerFontOutlines('serif', { weight: 700 }, () => new ArrayBuffer(4), {
+        parser: () => Promise.reject(new Error('x')),
+      });
+      void registerFont('serif', { weight: 300 }, '/l.json', '/l.png', { lazy: true });
+      await warmFonts([{ family: 'serif', weight: 700 }]);
+      expect(urls()).toEqual(['/l.json', '/l.png']);
+      expect(resolveFontVariant('serif', 700, 'normal').entry).not.toBeNull();
+    });
+
     it('rejects when a variant it needs fails to load', async () => {
       (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('down'));
       registerFont('inter', {}, '/i.json', '/i.png', { lazy: true }).catch(() => {});
