@@ -97,3 +97,7 @@ leaves the server serving the code from before the edit; in a hook, it throws `V
 which forge's prop controls and capture caught as "typescript/playwright is not installed" (2026-11-12). Load
 lazily with `createRequire(import.meta.url)`, which is Node's own. `scripts/vite-runner-lazy.vite.test.ts` imports
 each such module through the runner and calls its loader after; a new one goes there.
+
+**`npm install` builds every workspace, even with `--package-lock-only`.** The root `prepare` script is `npm run
+build`, and npm runs `prepare` on any install, lockfile-only included. To refresh `package-lock.json` after a manifest
+change, run `npm install --package-lock-only --ignore-scripts`; a bare one took this machine down twice on 2026-12-04.
