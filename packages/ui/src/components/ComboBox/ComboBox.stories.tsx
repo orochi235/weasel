@@ -97,7 +97,8 @@ export const AsyncOptions: Story = {
       load: (query) =>
         new Promise((resolve) =>
           setTimeout(
-            () => resolve(PARTS.filter((p) => query === '' || p.value.startsWith(query))),
+            // A pick puts the label in the input, and that text comes back as the next query.
+            () => resolve(PARTS.filter((p) => p.value.startsWith(query) || p.label.startsWith(query))),
             600,
           ),
         ),
