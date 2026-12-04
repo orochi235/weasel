@@ -3,6 +3,7 @@ import { modeLabel, type ModeDefinition } from './modeDefinition';
 import type { History, Journal } from '@weasel-js/history';
 import { beginHistorySession, type HistorySession } from './historySession';
 
+/** Options for {@link createModeMachine}. */
 export interface CreateModeMachineOptions {
   modes: readonly ModeDefinition[];
   history: History;
@@ -19,6 +20,7 @@ export interface CreateModeMachineOptions {
   detached?: boolean;
 }
 
+/** What {@link ModeMachine.enterMode} takes besides the mode's id. */
 export interface EnterModeArgs {
   /** The scene id this mode is scoped to. Required for modes whose
    *  `scoping` is true; allowed for strict modes (free-transform takes
@@ -27,6 +29,7 @@ export interface EnterModeArgs {
   targetId?: string | null;
 }
 
+/** Enters, leaves, commits, and cancels an app's modes, recording each mode's edits on the history as one undo step. */
 export interface ModeMachine {
   readonly registry: ModeRegistry;
   /** The open mode's journal, or null — also null in a soft mode that records to `history`. */
@@ -46,6 +49,7 @@ export interface ModeMachine {
   detach(): void;
 }
 
+/** A mode machine over `opts.modes`, recording to `opts.history`, open in `opts.initial` or normal. */
 export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   const { history } = opts;
   const registry = createModeRegistry({

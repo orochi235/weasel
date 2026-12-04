@@ -7,8 +7,10 @@ import { hasOwnKey } from '@weasel-js/registry';
 /** The ids a canvas mounted in each of its two tool slots, sorted. */
 export interface ToolSlots { registry: readonly string[]; ambient: readonly string[] }
 
+/** Which of a canvas's two tool slots holds a tool: the registry's, or the ambient one. */
 export type ToolSlot = 'registry' | 'ambient';
 
+/** What {@link useToolReflection} reads off a canvas: its tools, their slots and keys, and its routes and their conflicts. */
 export interface ToolReflection {
   /** Hand to `<SceneCanvas onToolsCreated>`. */
   onToolsCreated: (api: ToolsApi) => void;

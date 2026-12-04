@@ -17,6 +17,7 @@ export const REPLAY_RECORD_ID = 'replay.record';
 /** Id of the action that picks a recording and replays it, or stops the replay in flight. */
 export const REPLAY_PLAY_ID = 'replay.play';
 
+/** Options for {@link createRecordingContribution}, which adds Record and Play to a canvas. */
 export interface RecordingContributionOptions {
   /** The contribution's id; `'replay.recording'` unless given. */
   id?: string;

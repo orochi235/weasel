@@ -7,6 +7,7 @@ import type { PaintSlot } from '@weasel-js/paint';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
 import { pref } from '@weasel-js/prefs-schema';
 import type { Action, ActionDeps, Contribution } from '@weasel-js/routing';
+import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { DEFAULT_ACTIVE_PAINTS, type ActivePaint, type ActivePaints } from './activePaints';
 import type { PaintSelection } from './paintSelection';
 
@@ -63,7 +64,7 @@ const paintParam = (params: Readonly<Record<string, unknown>> | undefined, key: 
 export const colorResetAction: Action = {
   id: 'color.reset',
   label: 'Reset colors',
-  defaultBinding: [{ spec: { kind: 'key', key: 'd' }, opts: { id: 'color.reset.key' } }],
+  defaultBinding: [{ spec: { kind: 'key', key: 'd', phase: BETWEEN_GESTURES }, opts: { id: 'color.reset.key' } }],
   requires: REQUIRES,
   params: COLOR_RESET_PARAMS,
   invoker: {
@@ -86,7 +87,7 @@ export const colorResetAction: Action = {
 export const colorSwapAction: Action = {
   id: 'color.swap',
   label: 'Swap fill and stroke',
-  defaultBinding: [{ spec: { kind: 'key', key: 'x' }, opts: { id: 'color.swap.key' } }],
+  defaultBinding: [{ spec: { kind: 'key', key: 'x', phase: BETWEEN_GESTURES }, opts: { id: 'color.swap.key' } }],
   requires: REQUIRES,
   invoker: {
     timing: 'immediate',
@@ -103,7 +104,9 @@ export const colorSwapAction: Action = {
 export const colorSwapFocusAction: Action = {
   id: 'color.swapFocus',
   label: 'Swap focused paint',
-  defaultBinding: [{ spec: { kind: 'key', key: 'x', mods: { shift: true } }, opts: { id: 'color.swapFocus.key' } }],
+  defaultBinding: [
+    { spec: { kind: 'key', key: 'x', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'color.swapFocus.key' } },
+  ],
   requires: ['activePaints'],
   invoker: {
     timing: 'immediate',
@@ -115,7 +118,7 @@ export const colorSwapFocusAction: Action = {
 export const colorToggleNoneAction: Action = {
   id: 'color.toggleNone',
   label: 'Toggle none',
-  defaultBinding: [{ spec: { kind: 'key', key: '/' }, opts: { id: 'color.toggleNone.key' } }],
+  defaultBinding: [{ spec: { kind: 'key', key: '/', phase: BETWEEN_GESTURES }, opts: { id: 'color.toggleNone.key' } }],
   requires: REQUIRES,
   params: COLOR_TOGGLE_NONE_PARAMS,
   invoker: {

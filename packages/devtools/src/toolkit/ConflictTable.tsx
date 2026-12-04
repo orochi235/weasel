@@ -17,6 +17,7 @@ export interface ConflictTableProps {
   className?: string;
 }
 
+/** A debug panel listing the route conflicts and shadows in a bundle of tools and actions. */
 export function ConflictTable({ conflicts, className }: ConflictTableProps): ReactElement {
   return (
     <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Conflicts · ${conflicts.length}`}>

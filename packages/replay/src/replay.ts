@@ -13,6 +13,7 @@
 import { after } from '@weasel-js/registry';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
+/** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
 export interface ReplayOptions {
   /** Where to dispatch canvas-targeted events. Events recorded with
    *  `target: 'other'` also fall back to this element. */

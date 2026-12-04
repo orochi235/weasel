@@ -8,6 +8,7 @@ import {
 /** What {@link useActivePaints} answers: the active paints now, and every edit to them. */
 export type ActivePaintsValue = ActivePaints & ActivePaintsState;
 
+/** Props for {@link ActivePaintsProvider}. */
 export interface ActivePaintsProviderProps {
   /** The active paints to share. Default: ones made from the props below. */
   paints?: ActivePaints;

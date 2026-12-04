@@ -27,10 +27,14 @@ export type RecordingProfile = 'gesture-only' | 'full' | 'events-only';
 /** Bitmask values used in `RecordedEvent.m`. OR together; absent / zero
  *  means no modifiers were held when the event fired. */
 export const MOD_ALT = 1;
+/** Ctrl held, in `RecordedEvent.m`. */
 export const MOD_CTRL = 2;
+/** Meta (Cmd) held, in `RecordedEvent.m`. */
 export const MOD_META = 4;
+/** Shift held, in `RecordedEvent.m`. */
 export const MOD_SHIFT = 8;
 
+/** One input event as recorded: its type, its time since `start()`, and the fields replay needs to fire it again. */
 export interface RecordedEvent {
   type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel' | 'wheel' | 'keydown' | 'keyup';
   /** Milliseconds since `start()`. Monotonic; first event is near 0. */
@@ -89,6 +93,7 @@ export function decodeModifiers(rec: Pick<RecordedEvent, 'm' | 'altKey' | 'ctrlK
   };
 }
 
+/** A finished recording: the baseline to restore, then the events to fire, as `InputRecorder.stop` returns it. */
 export interface Recording<TView = unknown> {
   version: 1;
   /** ISO timestamp; useful when looking at a saved file. Not used by replay. */
@@ -105,6 +110,7 @@ export interface Recording<TView = unknown> {
   events: RecordedEvent[];
 }
 
+/** Records DOM input between `start()` and `stop()`. Make one with {@link createInputRecorder}. */
 export interface InputRecorder<TView = unknown> {
   start(opts?: {
     snapshotScene?: () => RecordingBaseline<TView> | null;
@@ -232,18 +238,18 @@ class MoveSampler {
   }
 }
 
-interface Listener {
+interface CaptureBinding {
   on: EventTarget;
   type: RecordedEvent['type'];
   fn: (e: Event) => void;
 }
 
-/** Add `listeners` in the capture phase, non-passive, so they see events before app handlers,
+/** Add `bindings` in the capture phase, non-passive, so they see events before app handlers,
  *  including ones that might preventDefault. Returns the removal. */
-function listen(listeners: readonly Listener[]): () => void {
-  for (const { on, type, fn } of listeners) on.addEventListener(type, fn, { capture: true, passive: false });
+function listen(bindings: readonly CaptureBinding[]): () => void {
+  for (const { on, type, fn } of bindings) on.addEventListener(type, fn, { capture: true, passive: false });
   return () => {
-    for (const { on, type, fn } of listeners) on.removeEventListener(type, fn, { capture: true } as EventListenerOptions);
+    for (const { on, type, fn } of bindings) on.removeEventListener(type, fn, { capture: true } as EventListenerOptions);
   };
 }
 
@@ -252,6 +258,7 @@ const viewportNow = (): Recording['viewport'] => ({
   height: typeof window !== 'undefined' ? window.innerHeight : 0,
 });
 
+/** An input recorder hearing pointer and wheel input on `opts.surface` (or `document`) and keys on `document`. */
 export function createInputRecorder<TView = unknown>(opts: {
   /** The element recorded events are classified against as `target: 'canvas'`. */
   canvas: () => Element | null;

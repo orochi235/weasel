@@ -21,6 +21,7 @@ export interface ToolTableProps {
   className?: string;
 }
 
+/** A debug panel listing each mounted tool with its hook, its slot, and the key that switches to it. */
 export function ToolTable({ tools, slots, shortcuts, className }: ToolTableProps): ReactElement {
   const rows: ToolRow[] = tools.map((t) => ({
     id: t.id,

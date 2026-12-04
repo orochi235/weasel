@@ -18,6 +18,7 @@ export interface RecordingHost<TView = unknown> {
   failed(message: string, during: 'play' | 'save'): void;
 }
 
+/** Options for {@link createRecordingSession}. */
 export interface RecordingSessionOptions {
   /** The key that starts and stops a recording. The recorder leaves it out, or
    *  replaying a recording would end by starting another. */
@@ -26,6 +27,7 @@ export interface RecordingSessionOptions {
   filePrefix?: string;
 }
 
+/** Records input on an attached element into a file, and replays a picked file over it. */
 export interface RecordingSession {
   /** Bind to the element whose input is recorded and replayed. Returns the
    *  teardown, which drops a recording in flight and stops a replay. */

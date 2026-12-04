@@ -20,6 +20,7 @@ export interface RouteTableProps {
   className?: string;
 }
 
+/** A debug panel listing every route, sorted by owner, phase, gesture, and argument. */
 export function RouteTable({ routes, slots, className }: RouteTableProps): ReactElement {
   const sorted = [...routes].sort((a, b) =>
     a.ownerId.localeCompare(b.ownerId)

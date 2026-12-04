@@ -61,6 +61,7 @@ const NO_HELD: readonly string[] = [];
 const DEFAULT_TARGET = 'selected-body';
 const FIRST_PICKS: ResolutionPicks = { gesture: 'drag', target: DEFAULT_TARGET, mods: {}, direction: 'down', button: 'primary' };
 
+/** A debug panel: pick an input, and see every binding it matches in dispatch order, the winner marked and each loser's reason. */
 export function ResolutionView({
   tools,
   actions,
