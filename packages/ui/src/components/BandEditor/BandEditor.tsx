@@ -13,8 +13,10 @@ import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
 import { BandStrip } from './BandStrip';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
+import { drawn as drawsNode } from '../MotifFrame/root';
 import { useBandDraft } from './useBandDraft';
 import { createBandCommands, useBandFocus } from './bandCommands';
+import { useBandSelection } from './useBandSelection';
 
 export type { Band, RangeEdge, BandTick };
 
@@ -62,15 +64,28 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
   renderBand?: (band: Band<T, F>, index: number) => ReactNode;
   /** A band's name, ahead of its range in what a screen reader announces. Start it with the text `renderBand` shows, so a voice user can say what they see. Default `Band N`. */
   bandLabel?: (band: Band<T, F>, index: number) => string;
+  /** The selected band, or null for none. Left undefined, the editor keeps the selection itself. */
   selectedIndex?: number | null;
   onSelectionChange?: (index: number) => void;
-  /** Payload for a band split off an existing one. Default duplicates `from`. */
+  /** Payload for a band split off an existing one. Default reuses `from` itself, so both halves hold one payload
+   *  object; return a copy to give each its own. */
   splitBand?: (at: number, from: T) => T;
   label?: ReactNode;
   className?: string;
 }
 
 const SEAM_DISPLAY = decimal();
+
+/** The caller's previews and cancel, each taking untagged bands and handing them on in the caller's tagging. */
+function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[]) => Band<T, F>[]) {
+  const { onInput, onRangeInput, onRangeChange } = props;
+  return {
+    onInput: onInput && ((next: Band<T>[]) => onInput(retagged(next))),
+    onCancel: props.onCancel,
+    onRangeInput: onRangeInput && ((lo: number, hi: number, next: Band<T>[]) => onRangeInput(lo, hi, retagged(next))),
+    onRangeChange: onRangeChange && ((lo: number, hi: number, next: Band<T>[]) => onRangeChange(lo, hi, retagged(next))),
+  };
+}
 
 function keepData<T>(_at: number, from: T): T {
   return from;
@@ -92,7 +107,7 @@ function keepData<T>(_at: number, from: T): T {
  * | drag a seam | resize the two bands either side |
  * | drag `min` / `max` | rescale the whole range, locked bands holding their length (with `onRangeChange`) |
  * | right-click a band, or `l` | lock or unlock it (with `onRangeChange`, the only thing a lock holds against) |
- * | drag a band body | move both its seams, preserving its span |
+ * | drag a band body | move both its seams, keeping its drawn width: its span on a linear scale, its ratio on a log one |
  * | click the ruler | split the band under the pointer |
  * | `s` | split the selected band at the middle of its drawn span |
  * | `x` / `Delete` / `Backspace` | merge the selected band into its left neighbor |
@@ -110,38 +125,35 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     ticks,
     renderBand,
     bandLabel,
-    selectedIndex,
-    onSelectionChange,
     label,
     className,
   } = props;
-  const hold = useControlHold(props);
+  const { selectedIndex, onSelectionChange } = useBandSelection(props);
+  // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
+  const hold = useControlHold(props, { readonlyRole: false });
   const snap = props.snap ?? true;
   const splitBand = props.splitBand ?? keepData;
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const labelId = useId();
+  const labeled = drawsNode(label);
   const value = tagged.map(untag);
   const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
-  const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit } = useBandDraft<T>({
-    committed, min, max, onChange,
-    onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
-    onCancel: props.onCancel,
-    onRangeInput: props.onRangeInput && ((lo, hi, next) => props.onRangeInput?.(lo, hi, retagged(next))),
-    onRangeChange: props.onRangeChange && ((lo, hi, next) => props.onRangeChange?.(lo, hi, retagged(next))),
+  const focus = useBandFocus(committed.length);
+  const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit, rangeStep } = useBandDraft<T>({
+    committed, min, max, onChange, rootRef: focus.rootRef, ...previewsRetagged(props, retagged),
   });
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
   const sc = prefNumberScale(scale ?? 'log', 'BandEditor') ?? linearScale;
   const { lo, hi, axisMin, axisMax, bandScale, unit: axis, toUnit, fromUnit } = drawnAxis(sc, drawn.axis[0], drawn.axis[1], drawn.range);
-  const { snapRadiusPx, unitAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v));
+  const { snapRadiusPx, valueAt, pointerUnit } = useTrackPointer(trackRef, snap, ticks, (v) => axis.position(v), fromUnit);
 
-  const focus = useBandFocus(committed.length);
   const { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
-    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, unitAt, focus, dragging,
+    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, dragging,
   });
 
   const maxShown = maxTagged(shown, hi);
@@ -163,6 +175,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       hold={hold}
       onInput={(edit) => rangeInput(edge, edit)}
       onChange={rangeCommit}
+      onStep={rangeStep}
     />
   );
 
@@ -170,12 +183,12 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     <div
       ref={focus.rootRef}
       className={[s.root, className].filter(Boolean).join(' ')} role="group"
-      aria-label={typeof label === 'string' ? label : undefined}
-      aria-labelledby={label !== undefined && typeof label !== 'string' ? labelId : undefined}
+      aria-label={labeled && typeof label === 'string' ? label : undefined}
+      aria-labelledby={labeled && typeof label !== 'string' ? labelId : undefined}
       onKeyDown={hold.gate(onRootKeyDown)}
       data-dragging={draft ? ('at' in draft.ghost ? 'seam' : 'band') : undefined} data-held={hold.held}
     >
-      {label !== undefined && <div id={labelId} className={s.label}>{label}</div>}
+      {labeled && <div id={labelId} className={s.label}>{label}</div>}
       <BandRuler
         ref={trackRef}
         scale={axis}

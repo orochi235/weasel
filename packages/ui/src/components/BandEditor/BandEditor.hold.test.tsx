@@ -1,7 +1,7 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { Disabled, ReadOnly } from '../Disabled';
-import { describeHold } from '../Disabled/testing/holdCases.fixtures';
+import { describeHold, type HoldSubject } from '../Disabled/testing/holdCases.fixtures';
 import { BandEditor } from './BandEditor';
 import type { Band } from '@weasel-js/quantity';
 
@@ -24,13 +24,13 @@ const seams = () => q('[data-band-strip] [role="slider"]');
 const bodies = () => q('[data-band-index]');
 const edges = () => q('[data-range-edge]');
 
-describeHold('BandEditor', (mount, own) => {
+/** The editor held, its targets narrowed to one role: the bands are buttons, which take no `aria-readonly`. */
+const subject = (targets: () => HTMLElement[], described: () => HTMLElement[]): HoldSubject => (mount, own) => {
   const calls = { onInput: vi.fn(), onChange: vi.fn(), onRangeChange: vi.fn(), onRangeInput: vi.fn() };
   mount(<BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={1} label="Bands" {...calls} {...own} />);
   return {
-    targets: () => [...bodies(), ...edges(), ...seams()],
-    // The seams are the strip's slider; the editor tells its reason once, for all of it, so they take no description.
-    described: () => [...bodies(), ...edges()],
+    targets,
+    described,
     tryAll: () => {
       drag(seams()[0]!, 80, 120);
       fireEvent.keyDown(seams()[0]!, { key: 'ArrowRight' });
@@ -43,7 +43,11 @@ describeHold('BandEditor', (mount, own) => {
     },
     changed: () => Object.values(calls).some((f) => f.mock.calls.length > 0),
   };
-});
+};
+
+// The seams are the strip's slider; the editor tells its reason once, for all of it, so they take no description.
+describeHold('BandEditor sliders', subject(() => [...edges(), ...seams()], edges));
+describeHold('BandEditor bands', subject(bodies, bodies), { readonlyRole: false });
 
 it('read-only, a band still selects; disabled, it does not', () => {
   const onSelectionChange = vi.fn();
@@ -59,3 +63,4 @@ it('read-only, a band still selects; disabled, it does not', () => {
   expect(onSelectionChange).not.toHaveBeenCalled();
   expect(document.querySelector('[role="group"]')).toHaveAttribute('data-held', 'disabled');
 });
+

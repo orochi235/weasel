@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { withSeams, type Band, type RangeEdge } from '@weasel-js/quantity';
 import { sameSeams, seamGhost } from './seamGhost';
@@ -25,6 +25,8 @@ export interface BandDraftInputs<T> {
   onCancel?: () => void;
   onRangeInput?: (min: number, max: number, bands: Band<T>[]) => void;
   onRangeChange?: (min: number, max: number, bands: Band<T>[]) => void;
+  /** The editor's root, whose document hears a seam drag released where it began. */
+  rootRef: RefObject<HTMLElement | null>;
 }
 
 /** `from` with its seams at `seams`, or null where that moves none of them. */
@@ -40,7 +42,8 @@ function seamsMoved<T>(from: Band<T>[], seams: number[]): Band<T>[] | null {
 export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
   const { committed, min, max, onInput, onChange } = inputs;
   const sessionRef = useRef<PointerSession | null>(null);
-  useEffect(() => () => { sessionRef.current?.cancel(); }, []);
+  const unlistenRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => { sessionRef.current?.cancel(); unlistenRef.current?.(); }, []);
   const [draft, setDraftState] = useState<Draft<T> | null>(null);
   // Read by the handlers: a second pointermove can land before the render the first one scheduled.
   const draftRef = useRef<Draft<T> | null>(null);
@@ -67,14 +70,34 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
     }, { capture: false });
   };
 
+  // The draft of a seam drag released where it began, which nothing from the slider would drop.
+  const dropAtRelease = (): void => {
+    if (unlistenRef.current) return;
+    const doc = inputs.rootRef.current?.ownerDocument;
+    if (!doc) return;
+    const end = (): void => {
+      unlistenRef.current?.();
+      const current = draftRef.current;
+      if (current?.from && sameSeams(current.bands, current.from)) setDraft(null);
+    };
+    doc.addEventListener('pointerup', end);
+    doc.addEventListener('pointercancel', end);
+    unlistenRef.current = () => {
+      doc.removeEventListener('pointerup', end);
+      doc.removeEventListener('pointercancel', end);
+      unlistenRef.current = null;
+    };
+  };
+
   const seamInput = (seams: number[]): void => {
     if (edgeDragging()) return;
     const next = withSeams(committed, seams);
     const current = draftRef.current;
     if (sameSeams(next, current?.bands ?? committed)) return;
-    // Back where it began: a release here sends neither onChange nor onCancel, so nothing else would drop the draft.
+    // Back where it began: still a drag, though a release here sends neither onChange nor onCancel.
     if (current && sameSeams(next, current.from ?? committed)) {
-      setDraft(null);
+      setDraft({ ...current, bands: next });
+      dropAtRelease();
       onInput?.(next);
       return;
     }
@@ -103,6 +126,10 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
   const rangeCommit = (edit: RangeEdit<T>): void => {
     inputs.onRangeChange?.(edit.range[0], edit.range[1], edit.bands);
   };
+  const rangeStep = (edit: RangeEdit<T>): void => {
+    inputs.onRangeInput?.(edit.range[0], edit.range[1], edit.bands);
+    rangeCommit(edit);
+  };
 
   // A caller given the preview (`onInput`, or `onRangeInput` for an edge) owns it and is drawn; otherwise the drag
   // is. An edge drag keeps the axis it began on either way.
@@ -113,5 +140,5 @@ export function useBandDraft<T>(inputs: BandDraftInputs<T>) {
     range: draft?.range && (ownsPreview ? [min, max] : draft.range),
   };
 
-  return { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit };
+  return { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit, rangeStep };
 }

@@ -241,3 +241,25 @@
 .edge:focus-visible::after {
   width: 3px;
 }
+
+/* Held: nothing moves, splits, or locks, so no part invites a press. Disabled dims the whole editor once; the
+ * strip's own Slider would dim its bands a second time. */
+.root[data-held],
+.root[data-held] * {
+  cursor: default;
+}
+
+.root[data-held='disabled'] {
+  opacity: 0.5;
+  filter: var(--wzl-disabled-filter);
+}
+
+.root[data-held='disabled'] .strip {
+  opacity: 1;
+  filter: none;
+}
+
+.root[data-held='disabled'],
+.root[data-held='disabled'] * {
+  cursor: not-allowed;
+}

@@ -104,3 +104,34 @@ describe('a ruler split left of the focused band', () => {
     expect(document.activeElement).toBe(slot(3));
   });
 });
+
+describe('a selection the caller does not hold', () => {
+  it('is kept by the editor, so a clicked band draws selected and x merges it', () => {
+    const onChange = vi.fn();
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={onChange} onSelectionChange={onSelectionChange} />,
+    );
+    const band = container.querySelector<HTMLElement>('[data-band-index="1"]')!;
+    fireEvent.pointerDown(band, { button: 0 });
+    expect(onSelectionChange).toHaveBeenCalledWith(1);
+    expect(band.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(band, { key: 'x' });
+    expect(onChange).toHaveBeenCalledWith([{ from: 0, data: 'a' }, { from: 60, data: 'c' }]);
+  });
+});
+
+describe('a keyboard merge inside a shadow root', () => {
+  it('moves focus to the absorbing band, as it does in the document', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const container = shadow.appendChild(document.createElement('div'));
+    render(<SplitEditor onChange={vi.fn()} />, { container });
+    const slot = (i: number) => shadow.querySelector<HTMLElement>(`[data-band-index="${i}"]`)!;
+    act(() => { slot(2).focus(); });
+    expect(shadow.activeElement).toBe(slot(2));
+    fireEvent.keyDown(slot(2), { key: 'x' });
+    expect(shadow.activeElement).toBe(slot(1));
+    host.remove();
+  });
+});
