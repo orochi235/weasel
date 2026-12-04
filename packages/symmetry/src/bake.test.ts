@@ -59,6 +59,20 @@ describe('carryPose', () => {
 describe('bakeSymmetry, copying a subtree', () => {
   const ids = (scene: ReturnType<typeof setup>['scene'], baked: string) => scene.childrenOf(baked as never);
 
+  it('bakes a locked shape and a locked group, each copy locked and holding its children', () => {
+    const { scene, group } = setup();
+    const box = scene.add({
+      kind: 'group', layer: 'main', parent: group, id: asNodeId('box'), pose: { x: 40, y: 0, width: 10, height: 10 }, data: {},
+    });
+    scene.add({ kind: 'mark', layer: 'main', parent: box, pose: { x: 40, y: 0, width: 5, height: 5 }, data: {} });
+    scene.setLocked(asNodeId('sq'), true);
+    scene.setLocked(box, true);
+    const baked = bakeSymmetry(scene as never, group)!.group;
+    const kids = ids(scene, baked).map((c) => scene.get(c)!);
+    expect(kids.map((n) => n.locked === true)).toEqual([true, true, true, true]);
+    expect(kids.map((n) => scene.childrenOf(n.id).length)).toEqual([0, 1, 0, 1]);
+  });
+
   it('carries a derived path and its id-list dependsOn, remapped to the copies made with it', () => {
     const { scene, group } = setup();
     const route = () => rectPath(0, 0, 1, 1);
@@ -91,5 +105,14 @@ describe('bakeSymmetry, copying a subtree', () => {
     const copy = scene.get(ids(scene, baked).at(-1)!)!;
     expect(copy.derivePose).toBe(unionOfChildren);
     expect(copy.pose).toMatchObject({ x: -50, y: 0 });
+  });
+});
+
+describe('bakeSymmetry, on a locked group', () => {
+  it('refuses, and leaves the group as it was', () => {
+    const { scene, group } = setup();
+    scene.setLocked(group, true);
+    expect(() => bakeSymmetry(scene as never, group)).toThrow(/locked/);
+    expect(scene.childrenOf(group)).toEqual(['sq']);
   });
 });

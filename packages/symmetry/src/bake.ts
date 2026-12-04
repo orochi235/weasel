@@ -79,12 +79,15 @@ export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
  * inside is baked first. A copy keeps its leaf's data, and its pose is
  * carried through the copy's transform by {@link carryPose}; a leaf whose pose
  * is not a box is reported in `skipped`. Returns `null` when `id` is not a
- * symmetry group. In a scene that composes frames, every node stays where it
- * drew.
+ * symmetry group, and throws when it is locked. A locked node inside bakes like
+ * any other, and its copies are locked. In a scene that composes frames, every
+ * node stays where it drew.
  */
 export function bakeSymmetry(scene: Scene<unknown, string, unknown>, id: NodeId, label = 'Bake symmetry'): BakeResult | null {
   if (!isSymmetryGroup(scene, id)) return null;
-  return scene.batch(label, () => bakeInBatch(scene, id));
+  if (scene.isLocked(id)) throw new Error(`bakeSymmetry: "${id}", a group holding it, or its layer is locked`);
+  // A lock inside the group guards its nodes from edits; baking moves and copies them whole, locks included.
+  return scene.batch(label, () => scene.unlocked(() => bakeInBatch(scene, id)));
 }
 
 function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeResult {
@@ -116,6 +119,7 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     const copyOf = new Map<NodeId, NodeId>();
     for (const child of children) copySubtree(scene, child, m, plain, skipped, copyOf);
     followCopies(scene, copyOf);
+    for (const [from, sub] of copyOf) if (scene.get(from)?.locked === true) scene.setLocked(sub, true);
   }
   scene.remove(id);
   return { group: plain, skipped: [...new Set(skipped)] };
@@ -158,7 +162,8 @@ function copySubtree(
     pose: carried ?? node.pose,
     data: node.data,
     parent,
-    ...statedFields(node),
+    // Locked once its children are in, as core's copyOps does.
+    ...withoutLock(statedFields(node)),
     ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
     ...(node.derivePose ? { derivePose: node.derivePose } : {}),
     ...(node.derivePath ? { derivePath: node.derivePath } : {}),
@@ -168,6 +173,11 @@ function copySubtree(
   });
   copyOf.set(id, sub);
   for (const c of scene.childrenOf(id)) copySubtree(scene, c, m, sub, skipped, copyOf);
+}
+
+function withoutLock<T extends { locked?: boolean }>(fields: T): Omit<T, 'locked'> {
+  const { locked: _l, ...rest } = fields;
+  return rest;
 }
 
 /** Point each copy that derives from an id list at the copies made with it, and at the original of any that was not
