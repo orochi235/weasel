@@ -26,6 +26,7 @@ import { DRAW_FEATURES } from './drawFeatures';
 import { FILE_ACTIONS } from './fileCommands';
 import { createModeMachine } from '@weasel-js/modes';
 import { createMachinePathEditHost } from '@weasel-js/path-tools';
+import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { modalityShortcuts } from './modality/shortcuts';
 import {
   createActivePaintsContribution, PATHFINDER_KEYMAP, KIT_TOOLS, useEyedropperTool, useOpacityScrubTool, type ActivePaints,
@@ -106,7 +107,7 @@ const PLANTED: readonly Contribution[] = [{
   id: 'planted',
   eligibility: { always: true },
   actions: [{ id: 'planted.x', label: 'Planted', invoker: { timing: 'immediate', run: noop } }],
-  bindings: [{ spec: { kind: 'key', key: 'x' }, actionId: 'planted.x', opts: { id: 'planted.x.key' } }],
+  bindings: [{ spec: { kind: 'key', key: 'x', phase: BETWEEN_GESTURES }, actionId: 'planted.x', opts: { id: 'planted.x.key' } }],
 }];
 
 describe("WeaselDraw's bindings", () => {
