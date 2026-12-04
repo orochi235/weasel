@@ -63,7 +63,8 @@ export const FRAME_HOOKS: readonly TokenHook[] = [
     name: 'bevel-pressed',
     type: 'shadow',
     value: 'none',
-    description: 'Box shadow of a Button held down, or of a Button or a toolbar’s button that stays down. Unset, a Button draws its own inset (--btn-relief-pressed) and a toolbar’s button none.',
+    description:
+      'Box shadow of a Button held down, or of a Button or a toolbar’s button that stays down. Unset, a Button held down draws its own inset (--btn-relief-pressed), one that stays down inset 0 1px 2px rgb(0 0 0 / 18%), and a toolbar’s button none.',
     varies: true,
   },
   {
