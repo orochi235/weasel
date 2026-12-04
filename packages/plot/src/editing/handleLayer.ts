@@ -35,8 +35,10 @@ export interface PlotHandleScratch {
 
 /** A press's scratch, read back off the hit an action was handed. */
 export function plotHandleScratchOf(hit: { payload?: unknown } | null | undefined): PlotHandleScratch | null {
-  const p = hit?.payload as PlotHandleScratch | undefined;
-  return p !== undefined && typeof p.rootId === 'string' && typeof p.markId === 'string' ? p : null;
+  const p = hit?.payload;
+  if (typeof p !== 'object' || p === null) return null;
+  const { rootId, markId } = p as Partial<PlotHandleScratch>;
+  return typeof rootId === 'string' && typeof markId === 'string' ? p as PlotHandleScratch : null;
 }
 
 /** Where the plot root `rootId`'s corner stands in world coordinates. */
