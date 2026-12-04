@@ -1,9 +1,13 @@
-import type { Action, SurfaceContribution, AnyScene } from '@weasel-js/core';
+import { ActionDisabledReason, type Action, type SurfaceContribution, type AnyScene } from '@weasel-js/core';
+import type {} from '@weasel-js/text-tools';
 import { EDIT_PLOT_VALUE_ACTION_ID, createPlotDragAction, type PlotDragOptions } from './dragAction';
 import { PLOT_HANDLE_AFFORDANCE_KIND, PLOT_HANDLE_LAYER_ID, createPlotHandleLayer } from './handleLayer';
 
 /** The action id that absorbs a press on a handle, so it reaches neither marquee nor pan. */
 export const GRAB_PLOT_HANDLE_ACTION_ID = 'plot.grabHandle';
+
+/** The action id that opens the chart text under a double-click on a handle, such as a task name inside its bar. */
+export const EDIT_PLOT_TEXT_AT_ACTION_ID = 'plot.editTextAt';
 
 const grabHandleAction: Action = {
   id: GRAB_PLOT_HANDLE_ACTION_ID,
@@ -13,9 +17,27 @@ const grabHandleAction: Action = {
   enabled: () => true as const,
 };
 
+const editTextAtAction: Action = {
+  id: EDIT_PLOT_TEXT_AT_ACTION_ID,
+  label: 'Edit chart text here',
+  group: 'plot',
+  requires: ['textEdit'],
+  eligible: { mode: 'normal' },
+  invoker: {
+    timing: 'immediate',
+    run: (deps, params) => {
+      const world = (params as { world?: { x: number; y: number } } | undefined)?.world;
+      const hit = world === undefined ? null : deps.textEdit?.textAt(world);
+      if (hit) deps.textEdit!.startEdit(hit.id, { caret: hit.caret });
+    },
+  },
+  enabled: (deps, at) => (at !== undefined && deps?.textEdit?.textAt(at) ? true : ActionDisabledReason.NotApplicable),
+};
+
 /**
  * Editing a scene's plots by dragging, as one entry to pass as `ambient`: the
- * handle layer, and a drag on a handle bound to `plot.editValue`.
+ * handle layer, a drag on a handle bound to `plot.editValue`, and a
+ * double-click on one opening the chart text under it.
  */
 export function createPlotEditingContribution(
   opts: PlotDragOptions & { scene: AnyScene },
@@ -26,11 +48,12 @@ export function createPlotEditingContribution(
     id: 'weasel-plot-editing',
     eligibility: { claimed: [PLOT_HANDLE_LAYER_ID] },
     layers: [createPlotHandleLayer(opts.scene, opts)],
-    actions: [createPlotDragAction({ ...opts, id: actionId }), grabHandleAction],
+    actions: [createPlotDragAction({ ...opts, id: actionId }), grabHandleAction, editTextAtAction],
     bindings: [
       { spec: { kind: 'drag', target }, actionId, opts: { id: 'weasel-plot-editing.drag' } },
       { spec: { kind: 'pointerDown', target }, actionId: GRAB_PLOT_HANDLE_ACTION_ID, opts: { id: 'weasel-plot-editing.pointerDown' } },
       { spec: { kind: 'click', target }, actionId: GRAB_PLOT_HANDLE_ACTION_ID, opts: { id: 'weasel-plot-editing.click' } },
+      { spec: { kind: 'doubleClick', target }, actionId: EDIT_PLOT_TEXT_AT_ACTION_ID, opts: { id: 'weasel-plot-editing.doubleClick' } },
     ],
   };
 }

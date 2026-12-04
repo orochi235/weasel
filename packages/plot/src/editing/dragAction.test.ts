@@ -146,3 +146,22 @@ describe('plot.editValue', () => {
     });
   });
 });
+
+describe('plot.editTextAt', () => {
+  it('opens the chart text under a double-click on a handle', () => {
+    const { scene } = setup();
+    const contribution = createPlotEditingContribution({ scene: scene as never });
+    const binding = contribution.bindings?.find((b) => b.spec.kind === 'doubleClick');
+    expect(binding).toMatchObject({ spec: { target: 'affordance:layer:plot-handles' } });
+    const action = contribution.actions!.find((a) => a.id === binding!.actionId)!;
+    const opened: unknown[] = [];
+    const textEdit = {
+      textAt: (at: { x: number; y: number }) => (at.x === 5 ? { id: 'p/task:0:0:label', caret: 2 } : null),
+      startEdit: (id: string, o: unknown) => opened.push([id, o]),
+    };
+    expect(action.enabled!({ textEdit } as never, { x: 6, y: 0 })).not.toBe(true);
+    expect(action.enabled!({ textEdit } as never, { x: 5, y: 0 })).toBe(true);
+    (action.invoker as { run(deps: unknown, params: unknown): void }).run({ textEdit }, { world: { x: 5, y: 0 } });
+    expect(opened).toEqual([['p/task:0:0:label', { caret: 2 }]]);
+  });
+});

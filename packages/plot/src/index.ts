@@ -72,7 +72,7 @@ export {
   plotOrigin, type PlotFrame, type PlotHandleScratch,
 } from './editing/handleLayer';
 export { EDIT_PLOT_VALUE_ACTION_ID, commitPlotToScene, createPlotDragAction, type PlotDragOptions, type PlotEdit } from './editing/dragAction';
-export { GRAB_PLOT_HANDLE_ACTION_ID, createPlotEditingContribution } from './editing/createPlotEditingContribution';
+export { EDIT_PLOT_TEXT_AT_ACTION_ID, GRAB_PLOT_HANDLE_ACTION_ID, createPlotEditingContribution } from './editing/createPlotEditingContribution';
 export { PlotView, type PlotViewProps } from './PlotView';
 
 export type {
