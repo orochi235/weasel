@@ -163,7 +163,7 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
     ? { x: body.x, y: start, width: body.width, height: NEW_LANE_SIZE }
     : { x: start, y: body.y, width: NEW_LANE_SIZE, height: body.height };
   const id = scene.mintId() as string;
-  const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, `Lane ${lanes.length + 1}`, {
+  const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, newLaneTitle(scene, lanes), {
     id, layer: pool.layer, parent: poolId, ...(style ? { style } : {}),
   }).map((spec) => ({ ...spec, pose: RIGID_POSE_COMPOSITION.compose(box, spec.pose) })));
   scene.batch('Add lane', () => {
@@ -177,6 +177,14 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
     }
   });
   return id;
+}
+
+/** `Lane n` for the first `n` past the pool's lane count that none of `lanes` is titled. */
+function newLaneTitle(scene: AnyScene, lanes: readonly NodeId[]): string {
+  const taken = new Set(lanes.map((id) => (scene.get(titleIdOf(id) as NodeId)?.data as { text?: unknown } | undefined)?.text));
+  let n = lanes.length + 1;
+  while (taken.has(`Lane ${n}`)) n++;
+  return `Lane ${n}`;
 }
 
 /** The node a release lands members beside: `id`, or the pool around a lane. */

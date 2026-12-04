@@ -277,6 +277,14 @@ describe('pools in a scene', () => {
     expect(scene.historyIndex()).toBe(entries);
   });
 
+  it('title an added lane with a number no lane of the pool has', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    releaseMembers(scene as never, lanesOf(scene as never, pool)[0]!);
+    const lane = addLane(scene as never, pool)!;
+    expect((scene.get(titleIdOf(lane) as NodeId)!.data as { text: string }).text).toBe('Lane 3');
+  });
+
   it('grow by a lane added at the end, in one entry', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
