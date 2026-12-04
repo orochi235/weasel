@@ -145,8 +145,9 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
   {
     name: 'tree-indent',
     type: 'dimension',
-    value: 'calc(var(--wzl-control-h-xs) + var(--wzl-space-2))',
-    description: 'Indent of each Tree level. Unset, it is one twisty and one gap, so a child’s twisty sits under its parent’s label.',
+    value: 'calc(13px + var(--wzl-space-2))',
+    description:
+      'Indent of each Tree level. Unset, it is the 13px fold mark and one gap, so a child’s mark sits under its parent’s label; a Tree folded by leading glyphs indents by --wzl-tree-fold-size and --wzl-space-3, and one with guides by the mark alone.',
     varies: true,
   },
   {
