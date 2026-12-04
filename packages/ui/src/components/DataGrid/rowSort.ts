@@ -9,8 +9,8 @@ type CellValue = string | number | null | undefined;
 export const valueOf = <Row,>(col: DataGridColumn<Row>): ((row: Row) => CellValue) =>
   col.accessor ?? ((row: Row) => getOwn(row as unknown as Record<string, unknown>, col.id) as CellValue);
 
-/** Nullish or NaN: a value sorting cannot place, which goes last either way. */
-const unplaced = (v: CellValue): v is null | undefined => v == null || Number.isNaN(v);
+/** Nullish, NaN or an empty string: a missing value, which sorting cannot place and puts last either way. */
+const unplaced = (v: CellValue): v is null | undefined | '' => v == null || v === '' || Number.isNaN(v);
 
 const text = new Intl.Collator(undefined, { numeric: true });
 

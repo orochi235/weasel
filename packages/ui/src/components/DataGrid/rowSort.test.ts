@@ -18,4 +18,10 @@ describe('sortedRows', () => {
     expect(order(['—', 1, 5, 3])).toEqual([1, 3, 5, '—']);
     expect(order([3, '—', 1], 'desc')).toEqual(['—', 3, 1]);
   });
+
+  it('places an empty string last either way, as it does a null', () => {
+    expect(order(['b', '', 'a', null])).toEqual(['a', 'b', '', null]);
+    expect(order(['b', '', 'a'], 'desc')).toEqual(['b', 'a', '']);
+  });
+
 });
