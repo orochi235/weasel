@@ -54,8 +54,8 @@ describe('readStored', () => {
   });
 });
 
-/** A store that refuses writes to the keys in `full`, as a quota error does. */
-function memory(data: Map<string, unknown>, full: readonly string[] = []): SyncStorageAdapter {
+/** A store that refuses writes to the keys in `full`, as a quota error does, and deletes of the keys in `stuck`. */
+function memory(data: Map<string, unknown>, full: readonly string[] = [], stuck: readonly string[] = []): SyncStorageAdapter {
   const listSync = (prefix: string): [string, unknown][] => [...data].filter(([k]) => k.startsWith(prefix));
   return {
     get: async (k) => data.get(k),
@@ -65,14 +65,17 @@ function memory(data: Map<string, unknown>, full: readonly string[] = []): SyncS
       if (full.includes(k)) throw new DOMException('full', 'QuotaExceededError');
       data.set(k, v);
     },
-    delete: async (k) => { data.delete(k); },
+    delete: async (k) => {
+      if (stuck.includes(k)) throw new DOMException('stuck', 'InvalidStateError');
+      data.delete(k);
+    },
   };
 }
 
 const OLD = { scene: 'scene-1', modes: 'modes-1', undo: 'undo-1' };
-async function write(full: readonly string[]): Promise<[boolean, Record<string, unknown>]> {
+async function write(full: readonly string[], stuck: readonly string[] = []): Promise<[boolean, Record<string, unknown>]> {
   const data = new Map<string, unknown>(Object.entries(OLD));
-  const records = createRecordCache({ storage: memory(data, full), prefix: '', initial: data, retryMs: false });
+  const records = createRecordCache({ storage: memory(data, full, stuck), prefix: '', initial: data, retryMs: false });
   const ok = await writeSession(['scene', 'scene-2'], [['modes', 'modes-2'], ['undo', 'undo-2']], records);
   await records.close();
   return [ok, Object.fromEntries(data)];
@@ -89,6 +92,10 @@ describe('writeSession', () => {
 
   it('keeps the previous scene and its histories when the scene fails to save, and answers false', async () => {
     expect(await write(['scene'])).toEqual([false, OLD]);
+  });
+
+  it('keeps the previous scene and its histories when a history cannot be removed first, and answers false', async () => {
+    expect(await write([], ['undo'])).toEqual([false, OLD]);
   });
 
   it('writes to localStorage when given no records', async () => {

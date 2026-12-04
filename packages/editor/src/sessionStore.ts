@@ -161,7 +161,8 @@ function replace(slot: SessionSlot, left: unknown, next: unknown): void {
 /**
  * {@link writeSession} into the records `slotOf` names for each key. The dependents are removed before the document
  * is written and written once it has landed, so storage that writes each record on its own, as IndexedDB does, never
- * holds a dependent beside a document it was not saved with, even when the page goes away partway.
+ * holds a dependent beside a document it was not saved with, even when the page goes away partway. When a dependent
+ * cannot be removed, nothing is written over the document and the answer is false.
  */
 export async function writeSlots(
   slotOf: (key: string) => SessionSlot,
@@ -176,7 +177,12 @@ export async function writeSlots(
   const depSlots = deps.map(([slot]) => slot);
   const before = [doc, ...depSlots].map((slot) => [slot, stateOf(slot)] as const);
   for (const slot of depSlots) slot.records.delete(slot.name);
-  if (depSlots.some((slot) => slot.records.pending(slot.name))) await flushAll(depSlots);
+  if (depSlots.some((slot) => slot.records.pending(slot.name)) && !(await flushAll(depSlots))) {
+    // An old dependent may still be stored: writing the document now could leave it beside the new one.
+    for (const [slot, was] of before) if (slot !== doc) replace(slot, ABSENT, was);
+    await flushAll(depSlots);
+    return false;
+  }
   const next = primary[1] === undefined ? ABSENT : primary[1];
   replace(doc, stateOf(doc), next);
   if (!(await flushAll([doc]))) {
