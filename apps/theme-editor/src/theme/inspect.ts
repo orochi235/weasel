@@ -30,11 +30,29 @@ function declarationsOf(cssText: string): Declaration[] {
   });
 }
 
-/** The specificity `rule` applies to `el` with: its most specific selector that `el` matches, or null when none does. */
-function specificityAt(el: Element, selectorText: string): Specificity | null {
+/** A selector's trailing pseudo-element, `::before` or the legacy `:before`. */
+const PSEUDO_ELEMENT = /(?:::([\w-]+)|:(before|after|first-line|first-letter))$/i;
+
+/** `selector` split into the element it selects and the pseudo-element of it, as `::name`, or null for the element itself. */
+function pseudoSplit(selector: string): { readonly host: string; readonly pseudo: string | null } {
+  const s = selector.trim();
+  const m = PSEUDO_ELEMENT.exec(s);
+  if (!m) return { host: s, pseudo: null };
+  const host = s.slice(0, m.index).trim();
+  return { host: host === '' || /[\s>+~]$/.test(host) ? `${host}*` : host, pseudo: `::${(m[1] ?? m[2]).toLowerCase()}` };
+}
+
+/** The pseudo-elements `selectorText`'s selectors name. */
+const pseudosIn = (selectorText: string): Set<string> =>
+  new Set(splitTopLevel(selectorText, ',').flatMap((s) => pseudoSplit(s).pseudo ?? []));
+
+/** The specificity `rule` applies to `el` (or its `pseudo` element) with: its most specific selector that matches, or null when
+ *  none does. */
+function specificityAt(el: Element, selectorText: string, pseudo: string | null = null): Specificity | null {
   let best: Specificity | null = null;
   for (const selector of splitTopLevel(selectorText, ',')) {
-    if (!matches(el, selector)) continue;
+    const split = pseudoSplit(selector);
+    if (split.pseudo !== pseudo || !matches(el, split.host)) continue;
     const s = specificity(selector.trim());
     if (best === null || compareSpecificity(s, best) > 0) best = s;
   }
@@ -88,7 +106,15 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
   const chain: Element[] = [];
   for (let el: Element | null = target; el && el !== root; el = el.parentElement) chain.push(el);
   const winners = chain.map(() => new Map<string, Winner>());
+  const pseudos = new Map<string, Map<string, Winner>>();
   let order = 0;
+  const put = (held: Map<string, Winner>, declarations: readonly Declaration[], specificity: Specificity, tentative: boolean) => {
+    for (const { prop, value, important } of declarations) {
+      const next: Winner = { value, important, specificity, order: order++, tentative };
+      const was = held.get(prop);
+      if (!was || beats(next, was)) held.set(prop, next);
+    }
+  };
   // A media or supports rule, or a sheet imported for a media query, the page does not meet adds nothing; one this
   // environment cannot test counts.
   const view = target.ownerDocument.defaultView;
@@ -115,12 +141,17 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
           if (!reach.within(el)) return;
           const at = specificityAt(el, rule.selectorText);
           if (at === null) return;
-          for (const { prop, value, important } of declarations) {
-            const next: Winner = { value, important, specificity: at, order: order++, tentative: reach.tentative };
-            const held = winners[i].get(prop);
-            if (!held || beats(next, held)) winners[i].set(prop, next);
-          }
+          put(winners[i], declarations, at, reach.tentative);
         });
+        // The target's pseudo-elements are part of what was clicked; each has its own cascade, inheriting from the target.
+        if (chain.length > 0 && reach.within(target)) {
+          for (const pseudo of pseudosIn(rule.selectorText)) {
+            const at = specificityAt(target, rule.selectorText, pseudo);
+            if (at === null) continue;
+            if (!pseudos.has(pseudo)) pseudos.set(pseudo, new Map());
+            put(pseudos.get(pseudo)!, declarations, at, reach.tentative);
+          }
+        }
       }
       const nested = (rule as Partial<CSSGroupingRule>).cssRules;
       const inner = nested ? reachOf(rule, reach) : null;
@@ -141,26 +172,26 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
   }
   for (const sheet of sheets) visitSheet(sheet, EVERYWHERE);
   // The style attribute outranks every selector; only an important stylesheet declaration beats one not important itself.
-  chain.forEach((el, i) => {
-    for (const { prop, value, important } of declarationsOf(el.getAttribute('style') ?? '')) {
-      const next: Winner = { value, important, specificity: INLINE, order: order++, tentative: false };
-      const held = winners[i].get(prop);
-      if (!held || beats(next, held)) winners[i].set(prop, next);
-    }
-  });
+  chain.forEach((el, i) => put(winners[i], declarationsOf(el.getAttribute('style') ?? ''), INLINE, false));
   const seen = new Set<string>();
   const names = new Set<string>();
-  const follow = (name: string, from: number) => {
+  // `layers` runs from the element that reads outward; a pseudo-element's starts with its own declarations, then the target's.
+  const follow = (layers: readonly Map<string, Winner>[], tag: string, name: string, from: number) => {
     if (name.startsWith(TOKEN)) names.add(name.slice(TOKEN.length));
-    const at = winners.findIndex((w, i) => i >= from && w.has(`--${name}`));
-    if (at < 0 || seen.has(`${at}:${name}`)) return;
-    seen.add(`${at}:${name}`);
-    for (const next of varsIn(winners[at].get(`--${name}`)!.value)) follow(next, at);
+    const at = layers.findIndex((w, i) => i >= from && w.has(`--${name}`));
+    if (at < 0 || seen.has(`${tag}${at}:${name}`)) return;
+    seen.add(`${tag}${at}:${name}`);
+    for (const next of varsIn(layers[at].get(`--${name}`)!.value)) follow(layers, tag, next, at);
   };
-  const reads = winners
-    .flatMap((w, i) => [...w].filter(([prop]) => !prop.startsWith('--')).map(([, winner]) => ({ winner, i })))
-    .sort((a, b) => a.winner.order - b.winner.order);
-  for (const { winner, i } of reads) for (const name of varsIn(winner.value)) follow(name, i);
+  const readsIn = (layers: readonly Map<string, Winner>[], tag: string, own: number) =>
+    layers
+      .slice(0, own)
+      .flatMap((w, i) => [...w].filter(([prop]) => !prop.startsWith('--')).map(([, winner]) => ({ winner, i, layers, tag })));
+  const reads = [
+    ...readsIn(winners, '', winners.length),
+    ...[...pseudos].flatMap(([pseudo, held]) => readsIn([held, ...winners], pseudo, 1)),
+  ].sort((a, b) => a.winner.order - b.winner.order);
+  for (const { winner, i, layers, tag } of reads) for (const name of varsIn(winner.value)) follow(layers, tag, name, i);
   return [...names];
 }
 

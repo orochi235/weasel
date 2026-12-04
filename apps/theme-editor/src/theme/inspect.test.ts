@@ -96,6 +96,18 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent']);
   });
 
+  it("counts the target's pseudo-elements, each in its own cascade inheriting from the target", () => {
+    document.head.innerHTML = `<style>
+      .switch { --thumb: var(--wzl-accent); color: var(--wzl-fg); }
+      .switch::before { background-color: var(--thumb); color: var(--wzl-fg-muted); }
+      .switch:after { border-color: var(--wzl-border); }
+      .pane::before { color: var(--wzl-danger); }
+      .other::before { color: var(--wzl-danger); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><label class="switch" id="t">x</label></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent', 'fg-muted', 'border']);
+  });
+
   it("reads an imported sheet's rules", () => {
     document.head.innerHTML = `<style>
       @import url("parts.css");
