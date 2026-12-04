@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import { repeatKeys } from '../../repeatKeys';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './StatRow.module.css';
 
-/** How a figure is set beside plain ones: an estimate (italic, muted), lighter, or a clock (light, held to a fixed
- *  width so its changing digits never move what follows). */
+/** How a figure is set beside plain ones: an estimate (italic, muted), lighter, or a clock (light, held to the width of
+ *  `10:00:00` so its changing digits never move what follows). */
 export type StatTone = 'estimate' | 'light' | 'clock';
 
 /** One figure in a `StatRow`: a big value over a small word. */
@@ -58,10 +59,11 @@ function StatItem({ stat }: { stat: Stat }): ReactElement {
  * type, not a sign before it.
  */
 export function StatRow({ stats, 'aria-label': label, justify = 'start', className }: StatRowProps): ReactElement {
+  const keys = repeatKeys(stats, (st) => st.key ?? st.label);
   return (
     <dl className={className ? `${s.row} ${className}` : s.row} aria-label={label} data-justify={justify}
       data-accented={stats.some((st) => st.accent) ? '' : undefined}>
-      {stats.map((stat) => <StatItem key={stat.key ?? stat.label} stat={stat} />)}
+      {stats.map((stat, i) => <StatItem key={keys[i]} stat={stat} />)}
     </dl>
   );
 }

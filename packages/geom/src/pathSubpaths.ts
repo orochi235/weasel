@@ -13,8 +13,9 @@ import { createPart } from '@weasel-js/registry';
 /**
  * `path` flattened to interleaved `[x, y, …]` runs, sorted by whether each
  * subpath encloses area. A `Z` closing fewer than three points yields an open
- * run, as does any subpath a `Z` never ends. The closing edge of a closed run
- * back to its first vertex is implicit. Corner shapes are walked expanded.
+ * run, as does any subpath a `Z` never ends; a lone point draws nothing and is
+ * left out. The closing edge of a closed run back to its first vertex is
+ * implicit. Corner shapes are walked expanded.
  */
 export function flatSubpaths(path: PolygonPath, tolerance: number): FlatSubpaths {
   const byTolerance = flattened(path);
@@ -43,7 +44,7 @@ function flatten(path: PolygonPath, tolerance: number): FlatSubpaths {
     if (opensSubpath) sub = [curX, curY];
     switch (cmd) {
       case PATH_M:
-        if (sub.length >= 2) open.push(sub);
+        if (sub.length >= 4) open.push(sub);
         sub = [coords[ci], coords[ci + 1]];
         break;
       case PATH_L:
@@ -68,14 +69,14 @@ function flatten(path: PolygonPath, tolerance: number): FlatSubpaths {
         break;
       case PATH_Z:
         if (sub.length >= 6) closed.push(sub);
-        else if (sub.length >= 2) open.push(sub);
+        else if (sub.length >= 4) open.push(sub);
         sub = [];
         break;
       default:
         throw new Error(`pathHitTest: unknown command ${cmd}`);
     }
   });
-  if (sub.length >= 2) open.push(sub);
+  if (sub.length >= 4) open.push(sub);
   return { closed, open };
 }
 

@@ -175,26 +175,41 @@ export function frameAtOrAbove<TPose>(
 
 type Compose = (parent: never, child: never) => unknown;
 type Run = (parent: unknown, child: unknown) => unknown;
+/** How often each pose object has been edited in place, by `markPoseEdited`. */
+const edits = new WeakMap<object, number>();
+const editsOf = (pose: object): number => edits.get(pose) ?? 0;
+interface Composed { pose: unknown; parentEdits: number; childEdits: number }
 const memoized = createPart((compose: Compose): Run => {
   const run = compose as Run;
-  const byParent = new WeakMap<object, WeakMap<object, unknown>>();
+  const byParent = new WeakMap<object, WeakMap<object, Composed>>();
   return (parent, child) => {
     if (typeof parent !== 'object' || parent === null || typeof child !== 'object' || child === null) {
       return run(parent, child);
     }
     let byChild = byParent.get(parent);
     if (byChild === undefined) byParent.set(parent, byChild = new WeakMap());
-    let pose = byChild.get(child);
-    if (pose === undefined) byChild.set(child, pose = run(parent, child));
+    const parentEdits = editsOf(parent);
+    const childEdits = editsOf(child);
+    const hit = byChild.get(child);
+    if (hit !== undefined && hit.parentEdits === parentEdits && hit.childEdits === childEdits) return hit.pose;
+    const pose = run(parent, child);
+    byChild.set(child, { pose, parentEdits, childEdits });
     return pose;
   };
 });
+
+/** Tell every `memoizeCompose` memo that `pose` was changed in place, so a
+ *  fold it took part in is composed afresh rather than answered stale. */
+export function markPoseEdited(pose: unknown): void {
+  if (typeof pose === 'object' && pose !== null) edits.set(pose, editsOf(pose) + 1);
+}
 
 /**
  * `compose`, answering the same object for the same parent and child objects,
  * one memo per `compose` however often it is asked for. A paint memo keys on
  * the pose it is handed, and an unchanged child under an unchanged frame must
- * keep its key from one walk to the next.
+ * keep its key from one walk to the next. A pose changed in place answers
+ * afresh once `markPoseEdited` has been told of it.
  */
 export function memoizeCompose<TPose>(
   compose: (parent: TPose, child: TPose) => TPose,

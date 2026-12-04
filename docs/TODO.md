@@ -273,6 +273,12 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
+- **(P2) [agent] Seeking past a fade's last key leaves the value from before the seek on screen.** Measured with
+  `playLottie`: a layer keyed opacity 0→1 over 0–333 ms shows 0.6 after a seek to 200 ms, and still 0.6 after seeks
+  to 500 and 800 ms, where it should show 1. Suspects, unconfirmed: the inside-to-after jump in `place`
+  (`packages/animator/src/timeline/trackHolds.ts`), or the fade targets in `packages/svg/src/smilFades.ts` leaving a
+  hold without applying its final value. Found fixing scour lottie D1, filed 2026-12-04. Closes with a test seeking
+  past the last key that reads the final value.
 - **(P3) [agent] The engine cannot start an animation part-way through, so a stagger's due items lose their offsets
   within a frame.** `register` (`packages/animator/src/engine/table.ts`) starts every new clock at the current frame,
   so items a stagger finds due together all start then. Carrying each item's overshoot needs a start offset through

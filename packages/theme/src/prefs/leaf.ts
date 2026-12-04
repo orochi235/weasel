@@ -6,6 +6,7 @@ import { readCssNumber } from '../cssNumber.ts';
 import type { TokenRow } from './tokens.ts';
 
 const NUMERIC_TYPES: ReadonlySet<string> = new Set(['dimension', 'number', 'duration', 'fontWeight']);
+const DEFAULT_UNIT: ReadonlyMap<string, string> = new Map([['dimension', 'px'], ['duration', 'ms']]);
 
 function hexOf(css: string): string | undefined {
   const rgba = tryParseColor(css);
@@ -23,8 +24,8 @@ export function tokenLeafKind(row: TokenRow): Pick<PrefNumber, 'kind' | 'unit'> 
   if (row.type === 'color' && values.every((css) => hexOf(css) !== undefined)) return { kind: 'color', alpha: true };
   if (NUMERIC_TYPES.has(row.type)) {
     const read = values.map(readCssNumber);
-    // A length may drop its unit only at 0, so a bare 0 takes the unit of the rest, px where there is none.
-    const unit = row.type === 'dimension' ? (read.find((r) => r && !isBareZero(r))?.unit || 'px') : read[0]?.unit;
+    // A bare 0 takes the unit of the rest, or the type's own where there is none.
+    const unit = read.find((r) => r && !isBareZero(r))?.unit || (DEFAULT_UNIT.get(row.type) ?? '');
     if (read.every((r) => r !== undefined && (r.unit === unit || (unit !== '' && isBareZero(r))))) {
       return unit ? { kind: 'number', unit: { scale: 1, suffix: unit } } : { kind: 'number' };
     }

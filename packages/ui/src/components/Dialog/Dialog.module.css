@@ -22,6 +22,9 @@
 /* Inside a contained portal the container is the viewport: the scrim covers it, and the box fits it. */
 .overlay[data-contained] {
   position: absolute;
+}
+
+.overlay[data-contained]:not([data-entering]):not([data-exiting]) {
   opacity: 1;
 }
 

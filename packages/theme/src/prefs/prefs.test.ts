@@ -266,3 +266,24 @@ describe('a dimension token at a bare 0', () => {
     expect(themePrefsPins(store)['titlebar-inset']).toBe('4px');
   });
 });
+
+describe('a duration token at a bare 0', () => {
+  it('is a number in ms, so an edit pins a time', () => {
+    const theme = defineTheme({ name: 'still', extends: weaselTheme, pins: { 'motion-fast': '0' } });
+    const schema = themePrefsSchema(theme);
+    const leaf = prefLeaves(schema).get('motion.motion-fast') as PrefNumber;
+    expect(leaf.unit).toEqual({ scale: 1, suffix: 'ms' });
+    expect(leaf.default).toBe(0);
+    const store = open(schema);
+    store.set('motion.motion-fast', 90);
+    expect(themePrefsPins(store)['motion-fast']).toBe('90ms');
+  });
+
+  it('takes the unit of a selection that has one', () => {
+    for (const [light, dark] of [['0', '120ms'], ['120ms', '0']]) {
+      const theme = defineTheme({ name: 'still-half', extends: weaselTheme, pins: { 'motion-fast': { by: 'mode', light, dark } } });
+      const leaf = prefLeaves(themePrefsSchema(theme)).get('motion.motion-fast') as PrefNumber;
+      expect(leaf).toMatchObject({ kind: 'number', unit: { scale: 1, suffix: 'ms' } });
+    }
+  });
+});

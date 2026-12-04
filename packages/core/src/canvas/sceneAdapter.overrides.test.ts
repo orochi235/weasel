@@ -94,3 +94,38 @@ describe('overrides on the walk', () => {
     expect(clips.every((c) => c.x === 200)).toBe(true);
   });
 });
+
+describe('getWorldPose — an override mutated in place', () => {
+  function nested() {
+    const scene = createScene<Data, Layer>({ systemLayers: [{ id: 'main' }] });
+    const parent = scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 0, width: 50, height: 50 }, data: { label: 'p' } });
+    const child = scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { label: 'c' }, parent });
+    return { scene, parent, child, adapter: sceneToAdapter(scene) };
+  }
+
+  it('answers the child\'s new place once its committed override moves', () => {
+    const { scene, child, adapter } = nested();
+    const entry = { pose: { x: 5, y: 0, width: 10, height: 10 } };
+    scene.overrides.set(child, entry);
+    expect(adapter.getWorldPose(child)).toMatchObject({ x: 105 });
+    entry.pose.x = 20;
+    scene.overrides.commit();
+    expect(adapter.getWorldPose(child)).toMatchObject({ x: 120 });
+  });
+
+  it('answers the child\'s new place once its parent\'s committed override moves', () => {
+    const { scene, parent, child, adapter } = nested();
+    const entry = { pose: { x: 100, y: 0, width: 50, height: 50 } };
+    scene.overrides.set(parent, entry);
+    expect(adapter.getWorldPose(child)).toMatchObject({ x: 100 });
+    entry.pose.x = 300;
+    scene.overrides.commit();
+    expect(adapter.getWorldPose(child)).toMatchObject({ x: 300 });
+  });
+
+  it('keeps answering the same object while nothing changes', () => {
+    const { scene, child, adapter } = nested();
+    scene.overrides.set(child, { pose: { x: 5, y: 0, width: 10, height: 10 } });
+    expect(adapter.getWorldPose(child)).toBe(adapter.getWorldPose(child));
+  });
+});

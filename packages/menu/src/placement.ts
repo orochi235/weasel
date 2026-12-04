@@ -16,7 +16,7 @@ function flipOrShift(at: number, len: number, lo: number, span: number, flipAt =
 /** End at `at`, else start at `flipAt` (default `at`), else slide inside `[lo, lo + span]`: {@link flipOrShift} mirrored. */
 function flipOrShiftBack(at: number, len: number, lo: number, span: number, flipAt = at): number {
   const hi = lo + span;
-  if (at - len >= lo) return Math.min(at - len, hi - len);
+  if (at - len >= lo) return Math.max(lo, Math.min(at - len, hi - len));
   if (flipAt + len <= hi) return Math.max(lo, flipAt);
   return Math.max(lo, hi - len);
 }

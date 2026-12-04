@@ -32,3 +32,32 @@ it('observes a section that mounts after the container was subscribed', async ()
   await act(async () => { await Promise.resolve(); });
   expect(watched).toContain(document.querySelector('[data-spy-section="two"]'));
 });
+
+function RemountSpy() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [n, setN] = useState(0);
+  useScrollSpy({ rootRef: ref, ids: ['one'] });
+  return (
+    <div ref={ref}>
+      <section key={n} data-spy-section="one" />
+      <button type="button" onClick={() => setN((v) => v + 1)}>remount</button>
+    </div>
+  );
+}
+
+it('stops observing a section that unmounts while the container stays', async () => {
+  const watched = new Set<Element>();
+  vi.stubGlobal('ResizeObserver', class {
+    observe(el: Element) { watched.add(el); }
+    unobserve(el: Element) { watched.delete(el); }
+    disconnect() { watched.clear(); }
+  });
+  render(<RemountSpy />);
+  const first = document.querySelector('[data-spy-section="one"]');
+  fireEvent.click(screen.getByRole('button', { name: 'remount' }));
+  await act(async () => { await Promise.resolve(); });
+  const second = document.querySelector('[data-spy-section="one"]');
+  expect(second).not.toBe(first);
+  expect(watched).toContain(second);
+  expect(watched).not.toContain(first);
+});
