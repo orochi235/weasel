@@ -165,15 +165,17 @@ function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: number,
   };
 }
 
-/** A move. `button`/`buttons`/`pointerType` don't change from the matching pointerdown, so a
- *  move omits them and replay takes them from the press. `pointerId` names that press unless
+/** A move. `pointerType` doesn't change from the matching pointerdown, and `button`/`buttons`
+ *  only when another button is pressed or released mid-drag, so a move carries them only then
+ *  (`chord`) and replay otherwise takes them from the press. `pointerId` names that press unless
  *  it is `latest`, the latest one held, which replay assumes when it is absent. */
-function moveRecordOf(pe: PointerEvent, t: number, target: Target, latest: number | undefined): RecordedEvent {
+function moveRecordOf(pe: PointerEvent, t: number, target: Target, latest: number | undefined, chord: boolean): RecordedEvent {
   return {
     type: 'pointermove',
     t,
     clientX: pe.clientX,
     clientY: pe.clientY,
+    ...(chord ? { button: pe.button, buttons: pe.buttons } : {}),
     ...modifiersOf(pe),
     ...(latest !== undefined && latest !== pe.pointerId ? { pointerId: pe.pointerId } : {}),
     target,
@@ -208,8 +210,9 @@ function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: number, ta
 
 /** Which pointer moves a recording keeps, by profile, held presses and the throttle. */
 class MoveSampler {
-  /** Pointer IDs with an active pointerdown that hasn't seen its matching up/cancel yet. */
-  readonly held = new Set<number>();
+  /** Pointers with an active pointerdown that hasn't seen its matching up/cancel yet, each with
+   *  the `buttons` of its press and of its latest kept move. */
+  readonly held = new Map<number, { press: number; last: number }>();
   /** `t` of each pointer's most recently kept move. A pointer with none, as after its press,
    *  has its next move let through unconditionally. */
   private readonly lastMoveT = new Map<number, number>();
@@ -232,11 +235,26 @@ class MoveSampler {
     return true;
   }
 
+  /** Whether a held pointer's move at `t` pressed or released a button, which is kept in every
+   *  profile and past the throttle, like a press; it restarts that pointer's throttle. */
+  changesButtons(pointerId: number, t: number, buttons: number): boolean {
+    const hold = this.held.get(pointerId);
+    if (!hold || hold.last === buttons) return false;
+    hold.last = buttons;
+    this.lastMoveT.set(pointerId, t);
+    return true;
+  }
+
+  /** Whether a held pointer's `buttons` differ from its press's. */
+  differsFromPress(pointerId: number, buttons: number): boolean {
+    return (this.held.get(pointerId)?.press ?? 0) !== buttons;
+  }
+
   /** Track a press or release. The first move of every new gesture is let through, since
    *  threshold-crossing info is the most replay-relevant move. */
-  track(type: RecordedEvent['type'], pointerId: number): void {
+  track(type: RecordedEvent['type'], pointerId: number, buttons: number): void {
     if (type === 'pointerdown') {
-      this.held.add(pointerId);
+      this.held.set(pointerId, { press: buttons, last: buttons });
       this.lastMoveT.delete(pointerId);
     }
     if (type === 'pointerup' || type === 'pointercancel') this.held.delete(pointerId);
@@ -244,7 +262,7 @@ class MoveSampler {
 
   /** The latest pointer still held. */
   latest(): number | undefined {
-    return [...this.held].at(-1);
+    return [...this.held.keys()].at(-1);
   }
 }
 
@@ -303,10 +321,13 @@ export function createInputRecorder<TView = unknown>(opts: {
     const pe = e as PointerEvent;
     if (type === 'pointermove') {
       const t = now();
-      if (moves.keeps(pe.pointerId, t)) events.push(moveRecordOf(pe, t, classifyTarget(pe.target), moves.latest()));
+      const changed = moves.changesButtons(pe.pointerId, t, pe.buttons);
+      if (!changed && !moves.keeps(pe.pointerId, t)) return;
+      const chord = changed || moves.differsFromPress(pe.pointerId, pe.buttons);
+      events.push(moveRecordOf(pe, t, classifyTarget(pe.target), moves.latest(), chord));
       return;
     }
-    moves.track(type, pe.pointerId);
+    moves.track(type, pe.pointerId, pe.buttons);
     events.push(pressRecordOf(type, pe, now(), classifyTarget(pe.target)));
   };
   const handleWheel = (e: Event): void => {

@@ -219,4 +219,14 @@ describe('replayRecording', () => {
     ]), { canvas, mode: 'flush' });
     expect(modes).toEqual([1, 0]);
   });
+  it("replays a move's own button state over its press's", async () => {
+    const moves: Array<[number, number]> = [];
+    canvas.addEventListener('pointermove', (e) => moves.push([(e as PointerEvent).button, (e as PointerEvent).buttons]));
+    await replayRecording(baseRecording([
+      { type: 'pointerdown', t: 0, clientX: 0, clientY: 0, button: 0, buttons: 1, pointerId: 1, target: 'canvas' },
+      { type: 'pointermove', t: 1, clientX: 2, clientY: 2, button: 2, buttons: 3, target: 'canvas' },
+      { type: 'pointermove', t: 2, clientX: 4, clientY: 4, target: 'canvas' },
+    ]), { canvas, mode: 'flush' });
+    expect(moves).toEqual([[2, 3], [0, 1]]);
+  });
 });

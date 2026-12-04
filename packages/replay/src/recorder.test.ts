@@ -379,4 +379,20 @@ describe('createInputRecorder', () => {
     item.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }));
     expect(rec.stop().events.map((e) => `${e.type}:${e.key}`)).toEqual(['keydown:v', 'keyup:v']);
   });
+  it('records a button pressed or released mid-drag on the move that reports it, inside the throttle', () => {
+    let t = 0;
+    const rec = createInputRecorder({ canvas: () => canvas, clock: () => t });
+    rec.start();
+    const move = (button: number, buttons: number): void => {
+      t += 1;
+      canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, button, buttons }));
+    };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, buttons: 1 }));
+    move(-1, 1);
+    move(2, 3);
+    move(-1, 3);
+    move(2, 1);
+    const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
+    expect(moves.map((e) => [e.button, e.buttons])).toEqual([[undefined, undefined], [2, 3], [2, 1]]);
+  });
 });
