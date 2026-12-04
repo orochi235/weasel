@@ -110,10 +110,15 @@ grew on its own. Claims marked *(inferred)* were not checked in code; the rest w
   resolution view.
 - **Do:** devtools views, each with a story. `ToolkitBuilder` itself may stay as draw's page over them.
 
-### 3d. Loupe glue → `@weasel-js/hud/react`
+### 3d. Loupe actions → `@weasel-js/loupe`; loupe glue → `@weasel-js/hud/react`
 
-- **Draw:** `LoupeProvider.tsx` (190), `loupePrefs.ts` (14): the toggle and copy-hex actions, the prefs schema
-  and the theme-font hookup over hud's `useLoupe`.
+- **Draw:** `LoupeProvider.tsx` (190), `loupePrefs.ts` (14).
+- **Actions to loupe:** the toggle (`draw.loupe.toggle`) and copy-hex (`draw.loupe.copy`) actions join
+  `packages/loupe/src/actions.ts`, beside `loupe.peek`, `loupe.magnify`, `loupe.aim`, `loupe.leave` and `loupe.pick`,
+  as `loupe.toggle` and `loupe.copy`. Loupe has no dependencies, so the clipboard write and the refusal report come
+  in as inputs, as `createLoupePickAction`'s do.
+- **Glue to hud/react:** the prefs schema and the theme-font hookup over hud's `useLoupe`, since the loupe's
+  painter lives with the surface it draws on.
 - **Stays:** `usePickColor` and the icons.
 
 ### 3e. Fill and stroke color context → editing
