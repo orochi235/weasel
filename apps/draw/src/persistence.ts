@@ -62,8 +62,8 @@ export function migrateLegacyPaint<T>(node: T): T {
     const paint = paintFromLegacy(obj.stroke);
     const width = typeof obj.strokeWidth === 'number' ? obj.strokeWidth : 1;
     obj.stroke = paint === null ? null : { paint, width };
+    delete obj.strokeWidth;
   }
-  if ('strokeWidth' in obj) delete obj.strokeWidth;
   liftLegacyPattern(obj);
 
   for (const k of Object.keys(obj)) migrateLegacyPaint(obj[k]);

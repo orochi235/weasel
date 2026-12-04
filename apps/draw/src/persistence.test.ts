@@ -192,6 +192,11 @@ describe('persistence — legacy string paint migration', () => {
     expect(dataOf({ fill: 'inherit', stroke: 'inherit' })).toMatchObject({ fill: 'inherit', stroke: 'inherit' });
   });
 
+  it('keeps a strokeWidth that sits beside no legacy string stroke', () => {
+    const data = dataOf({ stroke: { paint: { color: '#000' }, width: 3 }, series: { strokeWidth: 2 } });
+    expect(data.series).toEqual({ strokeWidth: 2 });
+  });
+
   it('defaults a string stroke with no strokeWidth to width 1', () => {
     expect(dataOf({ stroke: '#0a3654' }).stroke).toEqual({ paint: { color: '#0a3654' }, width: 1 });
   });
