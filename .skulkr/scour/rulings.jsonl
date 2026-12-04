@@ -316,3 +316,4 @@
 {"area":"gestures_3","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D3","ruling":"fixed","why":"fixed by hand in spot fix round 19","in":"weasel 150089a1f2","date":"2026-12-04T18:45:34.696Z"}
 {"area":"labkit.part2_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D3","ruling":"fixed","why":"fixed by hand in spot fix round 19","in":"weasel be39c0e19d","date":"2026-12-04T18:45:36.130Z"}
 {"area":"forge.shell.part2_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D1","ruling":"fixed","why":"fixed by hand in spot fix round 19","in":"weasel a9c09023c9","date":"2026-12-04T18:45:37.604Z"}
+{"area":"core.core.scene.part3_2","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D5","ruling":"fixed","why":"fixed by hand in spot fix round 19","in":"weasel e83408c2ad","date":"2026-12-04T18:45:38.847Z"}
