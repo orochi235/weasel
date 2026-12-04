@@ -31,7 +31,7 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     type: 'dimension',
     value: 'var(--wzl-tracking-wide)',
     description:
-      'Letter spacing of every label and title in PropertyPanel, Prefs and labkit’s ControlPanel. Unset, rows take --wzl-tracking-wide and titles --wzl-tracking-wider.',
+      'Letter spacing of every label and title in PropertyPanel, Prefs and labkit’s ControlPanel. Unset, rows and a stanced PropertyPanel’s title take --wzl-tracking-wide, and group titles --wzl-tracking-wider. A PropertyPanel with no stance titles itself by --wzl-panel-title-tracking instead.',
     varies: true,
   },
   {
