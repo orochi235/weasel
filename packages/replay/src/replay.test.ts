@@ -243,4 +243,18 @@ describe('replayRecording', () => {
     ]), { canvas, mode: 'flush' });
     expect(seen).toEqual([[0.75, 30, -10, 45], [0.25, 20, 5, 90]]);
   });
+  it('cancels the presses and releases the keys it still holds when stopped', async () => {
+    const seen: string[] = [];
+    for (const type of ['pointerdown', 'pointercancel', 'keydown', 'keyup']) {
+      canvas.addEventListener(type, (e) => seen.push(`${type}:${(e as PointerEvent).pointerId ?? (e as KeyboardEvent).key}`));
+    }
+    const controller = new AbortController();
+    await replayRecording(baseRecording([
+      { type: 'pointerdown', t: 0, clientX: 0, clientY: 0, buttons: 1, pointerId: 3, target: 'canvas' },
+      { type: 'keydown', t: 0, key: 'Shift', code: 'ShiftLeft', target: 'canvas' },
+      { type: 'pointermove', t: 0, clientX: 2, clientY: 2, target: 'canvas' },
+      { type: 'pointerup', t: 0, clientX: 2, clientY: 2, pointerId: 3, target: 'canvas' },
+    ]), { canvas, mode: 'flush', signal: controller.signal, onEvent: (e) => { if (e.type === 'pointermove') controller.abort(); } });
+    expect(seen).toEqual(['pointerdown:3', 'keydown:Shift', 'pointercancel:3', 'keyup:Shift']);
+  });
 });

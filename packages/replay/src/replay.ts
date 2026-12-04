@@ -106,6 +106,27 @@ class HeldPresses {
     if (rec.type === 'pointerdown') this.byId.set(id, rec);
     else if (rec.type === 'pointerup' || rec.type === 'pointercancel') this.byId.delete(id);
   }
+
+  /** A `pointercancel` for each press still held, in the order they went down. */
+  cancels(): RecordedEvent[] {
+    return [...this.byId.values()].map((press) => ({ ...press, type: 'pointercancel' as const, buttons: 0 }));
+  }
+}
+
+/** The keys a replay holds down, by physical key. */
+class HeldKeys {
+  private readonly byKey = new Map<string, RecordedEvent>();
+
+  track(rec: RecordedEvent): void {
+    const physical = rec.code || rec.key || '';
+    if (rec.type === 'keydown') this.byKey.set(physical, rec);
+    else if (rec.type === 'keyup') this.byKey.delete(physical);
+  }
+
+  /** A `keyup` for each key still down. */
+  releases(): RecordedEvent[] {
+    return [...this.byKey.values()].map((down) => ({ ...down, type: 'keyup' as const, repeat: false }));
+  }
 }
 
 function buildWheelEvent(rec: RecordedEvent): WheelEvent {
@@ -153,7 +174,7 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses): Event {
 }
 
 /** Dispatch `rec`'s events in order, at recorded pace or as fast as frames allow. Resolves after the last
- *  event, or as soon as `opts.signal` aborts. */
+ *  event, or as soon as `opts.signal` aborts, having cancelled every press and released every key it still held. */
 export async function replayRecording(rec: Recording, opts: ReplayOptions): Promise<void> {
   const mode = opts.mode ?? 'realtime';
   const { signal } = opts;
@@ -164,21 +185,30 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
   let prevT = 0;
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
   const held = new HeldPresses();
-  for (let i = 0; i < rec.events.length; i++) {
-    const ev = rec.events[i];
-    if (i > 0) {
-      if (mode === 'realtime') {
-        await sleep(ev.t - prevT, signal);
-      } else {
-        await rafTick();
-      }
-    }
-    if (signal?.aborted) return;
-    opts.onEvent?.(ev, i);
-    const target = pickTarget(ev, opts.canvas);
+  const keys = new HeldKeys();
+  const fire = (ev: RecordedEvent): void => {
     const native = buildEvent(ev, held);
     held.track(ev);
-    target.dispatchEvent(native);
-    prevT = ev.t;
+    keys.track(ev);
+    pickTarget(ev, opts.canvas).dispatchEvent(native);
+  };
+  try {
+    for (let i = 0; i < rec.events.length; i++) {
+      const ev = rec.events[i];
+      if (i > 0) {
+        if (mode === 'realtime') {
+          await sleep(ev.t - prevT, signal);
+        } else {
+          await rafTick();
+        }
+      }
+      if (signal?.aborted) return;
+      opts.onEvent?.(ev, i);
+      fire(ev);
+      prevT = ev.t;
+    }
+  } finally {
+    // A replay stopped, or a recording ended, mid-gesture: let go of what it holds, or the next real press lands in it.
+    for (const ev of [...held.cancels(), ...keys.releases()]) fire(ev);
   }
 }
