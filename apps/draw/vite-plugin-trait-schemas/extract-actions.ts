@@ -31,6 +31,7 @@ export const ACTION_READS: readonly string[] = [
   'packages/core/src/interactions/actions/defaults',
   'packages/editing/src/index.ts',
   'packages/editing/src/actions',
+  'packages/editing/src/activePaints',
 ];
 
 export function extractActions(
