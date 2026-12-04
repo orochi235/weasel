@@ -466,3 +466,25 @@ Where it lives now: `docs/concepts.md` ("Animation target", "Clip", "Rig and ski
 - A selection export (`roots`) reads its nodes at the call, not through `captureExport`, so a Cut right after a
   Copy does not empty the clipboard's SVG.
 - Open mints every scene id; a file's own ids only link a path effect to its sources.
+
+# Retained from moving draw's generic code into the packages — merged into `main`
+
+The plan (`DRAW-MIGRATE.md`, 2026-12-03) is deleted; each move's commit and changeset say what went where.
+
+## What stayed in draw, and why
+
+Each of these was read in the 2026-12-03 survey and kept on purpose; don't re-propose moving it without a new reason.
+
+- `svgLegacy.ts`, `persistence.ts` (`migrateLegacyPaint`), `docPersistence.ts`, `sceneLoading.ts`, and
+  `surfaces/prefsMigration.ts`: draw's own legacy formats, storage keys, and prefs history. The runners are already
+  the packages' (`@weasel-js/prefs`, editor's session store).
+- `prefs.ts`, `surfaces/`, `constraintKeys.ts`: draw's settings schema, chrome layout, and choice of keys over the
+  kit's `ActionTunings`.
+- `useGrid`, `useViewBounds`, `useRulers`, `useRightSidebarWidth`, `useSymmetry`: thin prefs adapters over editor,
+  ui, and `@weasel-js/symmetry/react`.
+- `dev/registryProbe.tsx`, `registryData.ts`, `registryEntries.ts`, `dev/detail/`: catalogs of draw's own registries,
+  on devtools' `RegistryBrowser`.
+- `opacityScrub/OpacityHud.tsx`: draw's chip over the percent `useOpacityScrubTool` returns.
+- `exportPage.ts`: draw's file naming and PNG scale over editor's `downloadExport`, which chart shares.
+- The loupe's `usePickColor` and icons, `enteredGroup.ts`'s tint, `useModality`'s prefs wiring,
+  `recording/useRecording.ts` and its F9 key, draw's blue initial fill, and its session keys.
