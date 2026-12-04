@@ -33,7 +33,7 @@ export interface SolveIkOptions {
   /** Two-joint chains only: the middle joint bends toward this point, in
    *  skeleton space. Without it the chain keeps the bend the input pose has. */
   pole?: IkPoint;
-  /** Most CCD sweeps to run. Default 32. */
+  /** Most CCD sweeps to run, finite. Default 32. */
   iterations?: number;
   /** Tip-to-target distance that counts as reached, in skeleton units.
    *  Default 0.01. */
@@ -61,13 +61,33 @@ function clampAngle(v: number, limit: IkLimit | undefined): number {
   return Math.abs(wrapAngle(v - limit.min, 'min')) <= Math.abs(wrapAngle(v - limit.max, 'min')) ? limit.min : limit.max;
 }
 
-/** Throws on a target, tip or pole that is not finite: the chain would be posed NaN. */
-function checkPoints({ target, tip, pole }: SolveIkOptions): void {
+/** Throws on a target, tip or pole that is not finite, which would pose the chain NaN, and on an
+ *  iteration count or tolerance that is NaN or negative, which would skip every sweep. */
+function checkOptions({ target, tip, pole, iterations = 32, tolerance = 0.01 }: SolveIkOptions): void {
   for (const [what, p] of [['target', target], ['tip', tip], ['pole', pole]] as const) {
     if (p && !(Number.isFinite(p.x) && Number.isFinite(p.y))) {
       throw new RangeError(`solveIk: the ${what} is a finite point, not (${p.x}, ${p.y})`);
     }
   }
+  if (!(Number.isFinite(iterations) && iterations >= 0)) {
+    throw new RangeError(`solveIk: iterations is a finite count of at least 0, not ${iterations}`);
+  }
+  if (!(tolerance >= 0)) throw new RangeError(`solveIk: tolerance is a distance of at least 0, not ${tolerance}`);
+}
+
+/** Which way from the root→target line a two-joint chain's elbow goes: +1 turns it counterclockwise,
+ *  toward `pole` when given, else keeping the bend the root, elbow and tip have now. */
+function bendSide(
+  pole: IkPoint | undefined, [rx, ry]: readonly number[], [mx, my]: readonly number[],
+  [tx, ty]: readonly number[], target: IkPoint,
+): 1 | -1 {
+  const dx = target.x - rx, dy = target.y - ry;
+  if (pole) return cross(dx, dy, pole.x - rx, pole.y - ry) < 0 ? -1 : 1;
+  // An elbow counterclockwise of the line bends the chain clockwise; a straight pose keeps the elbow's side.
+  const bend = cross(mx - rx, my - ry, tx - mx, ty - my);
+  const scale = Math.hypot(mx - rx, my - ry) * Math.hypot(tx - mx, ty - my);
+  const side = Math.abs(bend) > 1e-9 * scale ? -bend : cross(dx, dy, mx - rx, my - ry);
+  return side < 0 ? -1 : 1;
 }
 
 /**
@@ -81,12 +101,12 @@ function checkPoints({ target, tip, pole }: SolveIkOptions): void {
  * pose stores. A two-joint chain is solved analytically first: of the two bends
  * that reach the target it takes the one on `pole`'s side, or the input pose's
  * side, and falls back to the other bend and then to CCD when limits refuse it.
- * A target beyond the chain's reach straightens the chain toward it. Throws on a `target`,
- * `tip` or `pole` that is not finite.
+ * A target beyond the chain's reach straightens the chain toward it. Throws a `RangeError` on a
+ * `target`, `tip` or `pole` that is not finite, and on `iterations` or `tolerance` that is NaN or negative.
  */
 export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOptions): IkResult {
   const { tip, target, limits } = options;
-  checkPoints(options);
+  checkOptions(options);
   const maxIterations = options.iterations ?? 32;
   const tolerance = options.tolerance ?? 0.01;
 
@@ -174,10 +194,7 @@ export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIk
     const b = Math.hypot(tx - mx, ty - my);
     const dx = target.x - rx;
     const dy = target.y - ry;
-    const bendSide = options.pole
-      ? cross(dx, dy, options.pole.x - rx, options.pole.y - ry)
-      : cross(dx, dy, mx - rx, my - ry);
-    const side = bendSide < 0 ? -1 : 1;
+    const side = bendSide(options.pole, [rx, ry], [mx, my], [tx, ty], target);
     const inner = Math.acos(Math.max(-1, Math.min(1, (a * a + toTarget * toTarget - b * b) / (2 * a * toTarget))));
     const heading = Math.atan2(dy, dx);
 

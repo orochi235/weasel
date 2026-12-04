@@ -18,7 +18,7 @@ export function compose(bind: JointTransform, delta: Partial<JointTransform> | u
 export function toMat3(t: JointTransform): GlMat3 {
   const c = Math.cos(t.rotation);
   const s = Math.sin(t.rotation);
-  const m = new Float32Array(9) as GlMat3;
+  const m = new Float64Array(9);
   m[0] = c * t.scaleX;  m[1] = s * t.scaleX;  m[2] = 0;
   m[3] = -s * t.scaleY; m[4] = c * t.scaleY;  m[5] = 0;
   m[6] = t.x;           m[7] = t.y;           m[8] = 1;

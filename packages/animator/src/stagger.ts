@@ -44,6 +44,8 @@ class CompositeHandle implements AnimationHandle {
   /** Children started and not yet done. */
   private running = 0;
   private finished = false;
+  /** While its first items start: one already done then does not end it before the rest start. */
+  private opening = true;
 
   constructor(
     private supervisor: Supervisor,
@@ -74,12 +76,20 @@ class CompositeHandle implements AnimationHandle {
     for (const c of kids) c.cancel();
   }
 
-  noteChildDone(): void {
+  noteChildDone(h: AnimationHandle): void {
     if (this.canceled || this.finished) return;
+    const at = this.children.indexOf(h);
+    if (at >= 0) this.children.splice(at, 1);
     this.outstanding -= 1;
     this.running -= 1;
     if (this.outstanding <= 0) this.finish();
-    else this.rewound();
+    else if (!this.opening) this.rewound();
+  }
+
+  /** Its first items have started: from here a backward run ends once none is running. */
+  opened(): void {
+    this.opening = false;
+    if (!this.canceled && !this.finished) this.rewound();
   }
 
   private finish(): void {
@@ -93,6 +103,11 @@ class CompositeHandle implements AnimationHandle {
    *  still waiting are not reached going that way. */
   private rewound(): void {
     if (this.running <= 0 && this.supervisor.rate() < 0) this.finish();
+  }
+
+  /** Whether it has been canceled or has finished: it starts nothing more. */
+  ended(): boolean {
+    return this.canceled || this.finished;
   }
 
   addChild(h: AnimationHandle): void {
@@ -185,7 +200,8 @@ function delayFor(delay: StaggerDelay, i: number): number {
 
 /**
  * Stagger primitive. With `factory`, returns the composite handle directly. A factory that
- * throws cancels the stagger, with every item it has started, and the throw goes on.
+ * throws cancels the stagger, with every item it has started, and the throw goes on. Started
+ * at its end, as a loop run back starts its earlier passes, it starts every item at its end at once.
  * Without `factory`, returns a `StaggerBuilder` whose `.each` runs the
  * stagger with a factory.
  */
@@ -236,10 +252,12 @@ function runStagger<TItem>(
     supervisor.finish();
     return composite;
   }
-  // Its items start at their own starts whenever the stagger does.
-  supervisor.starting(false, () => items.forEach((item, i) => {
+  // Started at its end, to play backward, every item starts at its end; else each at its start, once due.
+  const atEnd = supervisor.atEnd;
+  supervisor.starting(atEnd, () => items.forEach((item, i) => {
     const ms = delays[i]!;
     const fire = (): void => {
+      if (composite.ended()) return;
       let child: AnimationHandle;
       try {
         child = factory(item, i);
@@ -249,15 +267,14 @@ function runStagger<TItem>(
         composite.cancel();
         throw err;
       }
-      // Hook into the child's deregistration (natural OR cancel). If the
-      // composite is already canceled, the watcher fires immediately on
-      // cancel and the noteChildDone branch is a no-op (canceled guard).
-      watchCompletion(child.id, () => composite.noteChildDone());
+      // Added before it is watched: a child that has already left is heard done at once.
       composite.addChild(child);
+      watchCompletion(child.id, () => composite.noteChildDone(child));
     };
-    if (ms <= 0) fire();
+    if (ms <= 0 || atEnd) fire();
     else composite.schedule(ms, fire);
   }));
+  composite.opened();
   composite.waitFrom(0);
   return composite;
 }
