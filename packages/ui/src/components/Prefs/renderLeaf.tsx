@@ -8,7 +8,7 @@ import { renderBarLeaf, withBarLabel } from '../Bar/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
 import type { PropertyControlProps } from '../Properties/PropertyField';
 import type { ParamsSurface } from './commitPolicy';
-import { entryConditions } from './entry';
+import { entriesDisabled, entryConditions } from './entry';
 import { leafField } from './leafField';
 import { ListLeaf } from './ListLeaf';
 import { MapEditor } from './MapEditor';
@@ -102,7 +102,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         pref={map}
         value={value}
         onChange={setValue}
-        disabled={ctx.disabled}
+        disabled={entriesDisabled(ctx)}
         renderValue={(held, set, entryName, key) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName), parts)}
       />
     );

@@ -50,6 +50,17 @@ describe('PrefSchemaEditor preferences', () => {
     expect(set).toHaveBeenCalledWith('layout.unplacedHeight', 181);
   });
 
+  it('opens the preview\'s rail at the width the store holds, and writes a resize to it', () => {
+    const values = { layout: { previewRailWidth: 250 } };
+    const set = vi.fn();
+    const store = { subscribe: () => () => {}, values: () => values, set } as unknown as PrefSchemaEditorPrefs;
+    renderWithIcons(<PrefSchemaEditor schema={SCHEMA} onChange={() => {}} prefs={store} />);
+    const rail = screen.getByRole('separator', { name: 'Resize sections' });
+    expect(rail).toHaveAttribute('aria-valuenow', '250');
+    fireEvent.keyDown(rail, { key: 'ArrowRight' });
+    expect(set).toHaveBeenCalledWith('layout.previewRailWidth', 251);
+  });
+
   it('lists no pane size among its settings', () => {
     renderWithIcons(<PrefSchemaEditor schema={SCHEMA} onChange={() => {}} />);
     open();

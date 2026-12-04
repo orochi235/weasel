@@ -64,4 +64,18 @@ describe('a PrefsForm over a root drawn as a bar', () => {
     render(<PrefsForm schema={{ ...SCHEMA, overflow: 'menu' }} drop={null} onChange={() => {}} />);
     expect(screen.getByRole('toolbar', { name: 'Tools' })).not.toHaveAttribute('data-overflow');
   });
+
+  it('keeps its bar and its filter field, focus and all, while the filter matches nothing', () => {
+    render(<PrefsForm schema={SCHEMA} layout="rail" filterable onChange={() => {}} />);
+    const field = screen.getByRole('textbox', { name: 'Filter Tools' });
+    field.focus();
+    fireEvent.change(field, { target: { value: 'zzz' } });
+    expect(screen.getByRole('textbox', { name: 'Filter Tools' })).toBe(field);
+    expect(document.activeElement).toBe(field);
+    expect(screen.getByText(/No settings match/)).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    fireEvent.change(field, { target: { value: 'gri' } });
+    expect(screen.getByRole('textbox', { name: 'Filter Tools' })).toBe(field);
+    expect(screen.getByRole('toolbar', { name: 'Tools' })).toBeTruthy();
+  });
 });

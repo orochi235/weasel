@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { prefValueOrDefault, type PrefMap } from '@weasel-js/prefs';
+import { deepEqual } from '@weasel-js/registry';
 import { Input } from '../Input';
 import { ListEditor } from '../ListEditor';
 import s from './MapEditor.module.css';
@@ -13,10 +14,11 @@ function recordOf(pairs: readonly Pair[]): Record<string, unknown> {
   return Object.fromEntries(pairs.filter(([key]) => key !== ''));
 }
 
+/** Whether `record` is what `pairs` store, by value: an owner may hand our write back as a copy. */
 function holds(record: Readonly<Record<string, unknown>>, pairs: readonly Pair[]): boolean {
   const mine = Object.entries(recordOf(pairs));
   const theirs = Object.entries(record);
-  return mine.length === theirs.length && mine.every(([k, v], i) => theirs[i]![0] === k && Object.is(theirs[i]![1], v));
+  return mine.length === theirs.length && mine.every(([k, v], i) => theirs[i]![0] === k && deepEqual(theirs[i]![1], v));
 }
 
 /** Props for {@link MapEditor}. */

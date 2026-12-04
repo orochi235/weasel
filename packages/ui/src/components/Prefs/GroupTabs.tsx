@@ -27,11 +27,13 @@ export interface GroupTabsProps {
 /**
  * Sibling groups drawn `as: 'tab'`: one strip of their names over the rows of the one picked. What every surface
  * that draws a schema's groups uses, so a run of tabs reads the same in a form, a properties panel and a lab.
+ * With no tabs it draws nothing.
  */
 export function GroupTabs({ tabs, picked, onPick, className }: GroupTabsProps) {
-  const [own, setOwn] = useState(tabs[0]!.id);
+  const [own, setOwn] = useState(tabs[0]?.id);
   // A tab gone since it was picked falls back to the first still here.
-  const open = tabs.find((t) => t.id === (picked ?? own)) ?? tabs[0]!;
+  const open = tabs.find((t) => t.id === (picked ?? own)) ?? tabs[0];
+  if (open === undefined) return null;
   return (
     <Tabs
       className={className}
