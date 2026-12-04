@@ -48,13 +48,16 @@ interface Winner {
   readonly order: number;
 }
 
-const beats = (a: Winner, b: Winner): boolean =>
+/** A style attribute's rank: above any selector's specificity. */
+const INLINE: Specificity = [Number.MAX_SAFE_INTEGER, 0, 0];
+
+const beats =(a: Winner, b: Winner): boolean =>
   a.important !== b.important ? a.important : compareSpecificity(a.specificity, b.specificity) > 0 || (compareSpecificity(a.specificity, b.specificity) === 0 && a.order > b.order);
 
 const varsIn = (value: string): string[] => Array.from(value.replace(STRING, '').matchAll(VAR), (m) => m[1]);
 
 /**
- * Every `--wzl-*` token read by a stylesheet declaration in force on `target` or an element between it and `root` (exclusive), in
+ * Every `--wzl-*` token read by a stylesheet or style attribute declaration in force on `target` or an element between it and `root` (exclusive), in
  * the order the rules appear. Only the declaration the cascade picks for each element and property counts. A custom property
  * counts only through a property that reads it, as a component's `--btn-radius: var(--wzl-button-radius)` does through
  * `border-radius: var(--btn-radius)`, and holds what its nearest declaration on that element or an ancestor gives it.
@@ -99,6 +102,14 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
     }
     visit(rules);
   }
+  // The style attribute outranks every selector; only an important stylesheet declaration beats one not important itself.
+  chain.forEach((el, i) => {
+    for (const { prop, value, important } of declarationsOf(el.getAttribute('style') ?? '')) {
+      const next: Winner = { value, important, specificity: INLINE, order: order++ };
+      const held = winners[i].get(prop);
+      if (!held || beats(next, held)) winners[i].set(prop, next);
+    }
+  });
   const seen = new Set<string>();
   const names = new Set<string>();
   const follow = (name: string, from: number) => {

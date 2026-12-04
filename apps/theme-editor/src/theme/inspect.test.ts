@@ -59,6 +59,24 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg']);
   });
 
+  it('counts a style attribute above every selector, and an important rule above it', () => {
+    document.head.innerHTML = `<style>
+      #t.btn { color: var(--wzl-danger); background-color: var(--wzl-accent) !important; }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t" style="color: var(--wzl-fg); background-color: var(--wzl-border)">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent', 'fg']);
+  });
+
+  it('follows a custom property a style attribute sets, on the element or an ancestor', () => {
+    document.head.innerHTML = `<style>
+      .thumb { width: var(--rp-thumb-size); height: var(--rp-track-height); }
+      .slider { --rp-track-height: var(--wzl-danger); }
+    </style>`;
+    document.body.innerHTML =
+      '<div class="pane"><div class="slider" style="--rp-thumb-size: var(--wzl-slider-thumb-size); --rp-track-height: var(--wzl-slider-track-h)"><span class="thumb" id="t">x</span></div></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['slider-thumb-size', 'slider-track-h']);
+  });
+
   it('lets a later declaration of equal specificity, or an important one, win', () => {
     document.head.innerHTML = `<style>
       .btn { color: var(--wzl-fg) !important; border-color: var(--wzl-border); }
