@@ -96,6 +96,7 @@ export function streamScene<TData, TLayer extends string, TPose>(
       signal.throwIfAborted();
       const fresh = specs.filter((spec) => spec.id === undefined || (!adopted.has(spec.id) && scene.get(spec.id) === undefined));
       // The stream's edits are not the user's: a lock keeps neither a cell's nodes out nor its dropped ones in.
+      // `untracked` takes back every add if one throws, so a failed cell leaves nothing for a retry to skip.
       const ids = scene.untracked(() => scene.unlocked(() => fresh.map((spec) => scene.add(spec))));
       fresh.forEach((spec, i) => {
         streamed.add(ids[i]!);

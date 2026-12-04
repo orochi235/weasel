@@ -152,6 +152,22 @@ describe('a streamed scene', () => {
     stream.dispose();
   });
 
+  it('adds a whole cell on the retry after an add partway through it threw, and owns every node', async () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = { id: asNodeId('a'), kind: 'mark' as const, layer: 'main' as const, pose: box, data: fill };
+    const orphan = { id: asNodeId('o'), kind: 'mark' as const, layer: 'main' as const, parent: asNodeId('missing'), pose: box, data: fill };
+    let loads = 0;
+    const errors: unknown[] = [];
+    const stream = streamScene(scene, oneCell(() => (++loads === 1 ? [a, orphan] : [a])), { maxCells: 1, margin: 0, onError: (_c, e) => errors.push(e) });
+    await settle(stream, 0);
+    expect(errors.length).toBe(1);
+    expect(loads).toBeGreaterThan(1);
+    expect(scene.get(asNodeId('a'))).toBeDefined();
+    expect(stream.stats().nodes).toBe(1);
+    stream.dispose();
+    expect(scene.get(asNodeId('a'))).toBeUndefined();
+  });
+
   it('streams in and drops a cell on a locked layer', async () => {
     const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const stream = streamScene(scene, oneCell(() => [{ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: box, data: fill }]), { maxCells: 1, margin: 0 });
