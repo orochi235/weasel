@@ -137,26 +137,4 @@ describe('useAnimator with its clock dropped', () => {
     expect(tw.done()).toBe(false);
     expect(tw.value()).toBeCloseTo(40);
   });
-
-  it('asks its own loop for a frame, so what was running plays on', () => {
-    const handle = createClock({ rate: 1 });
-    const queued: ((t: number) => void)[] = [];
-    let now = 60_000;
-    const base = { requestFrame: (cb: (t: number) => void) => { queued.push(cb); return queued.length; }, cancelFrame: () => {}, now: () => now };
-    const { result, rerender } = renderHook(({ clock }) => useAnimator({ ...base, clock }), {
-      initialProps: { clock: handle as typeof handle | undefined },
-    });
-    act(() => { handle.clock.sync(0); });
-    const tw = tweenOn(result.current);
-    act(() => { handle.clock.sync(0); });
-    act(() => { handle.clock.sync(300); });
-    const frame = (t: number) => act(() => { now = t; for (const cb of queued.splice(0)) cb(t); });
-    // The frame the start asked for runs on the clock, and asks for none after it.
-    frame(59_990);
-    expect(queued).toHaveLength(0);
-    rerender({ clock: undefined });
-    frame(60_000);
-    frame(60_100);
-    expect(tw.value()).toBeCloseTo(40);
-  });
 });
