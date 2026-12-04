@@ -20,6 +20,12 @@ export interface GuideStore {
  * before apply, its inverse puts back the guide the store holds then.
  */
 export function createAddGuideOp(store: GuideStore, guide: Guide, index?: number): Op {
+  return addGuideOp(store, guide, index);
+}
+
+/** `createAddGuideOp`, whose inverse before apply is `undoes` when given: the
+ *  op this add undoes, so an inverse inverted again is that op. */
+function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op): Op {
   let applied = false;
   let held: Guide | undefined;
   const heldNow = (): Guide | undefined => store.getGuides().find((g) => g.id === guide.id);
@@ -33,6 +39,7 @@ export function createAddGuideOp(store: GuideStore, guide: Guide, index?: number
       return undefined;
     },
     invert: () => {
+      if (!applied && undoes) return undoes;
       const prior = applied ? held : heldNow();
       return prior ? createReplaceGuideOp(store, guide, prior) : createRemoveGuideOp(store, guide);
     },
@@ -78,7 +85,7 @@ export function createRemoveGuideOp(store: GuideStore, guide: Guide): Op {
       store.removeGuide(guide.id);
       return undefined;
     },
-    invert: () => (!applied ? createAddGuideOp(store, guide) : held ? createAddGuideOp(store, held, at) : { label: op.label, apply: () => 'noop', invert: () => op }),
+    invert: () => (!applied ? addGuideOp(store, guide, undefined, op) : held ? addGuideOp(store, held, at, op) : { label: op.label, apply: () => 'noop', invert: () => op }),
   };
   return op;
 }
