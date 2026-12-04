@@ -40,8 +40,12 @@ export function polarPoint(mode: SplineMode, s: number, r: number): Point {
   return { x: r * Math.cos(theta), y: -r * Math.sin(theta) };
 }
 
+/** The curve at `steps` even steps in θ, as the base draws its outline. */
 export function sampleCurve(mode: SplineMode, evalAtS: (s: number) => number, steps = 192): Point[] {
-  return Array.from({ length: steps + 1 }, (_, i) => polarPoint(mode, i / steps, evalAtS(i / steps)));
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const s = thetaToS(mode, (i / steps) * maxAngle(mode));
+    return polarPoint(mode, s, evalAtS(s));
+  });
 }
 
 /** The curve position and radius under an editor point, clamped to the editor's sector. */
@@ -75,7 +79,10 @@ export function projectOntoAxis(axis: Axis, point: Point): Point {
   return { x: axis.ox + along * axis.nx, y: axis.oy + along * axis.ny };
 }
 
-/** The curve's normal at the sample nearest `point`, pointing toward `point`. */
+/**
+ * The line through `point` along the curve's normal at the sample nearest it, pointing away from the curve. It passes
+ * through `point` itself, which a B-spline's anchor is off the curve from.
+ */
 export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
   let closest = 0;
   let best = Infinity;
@@ -93,7 +100,7 @@ export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
   const length = Math.hypot(tx, ty) || 1;
   const origin = samples[closest];
   const flip = (point.x - origin.x) * (-ty / length) + (point.y - origin.y) * (tx / length) < 0 ? -1 : 1;
-  return { nx: (flip * -ty) / length, ny: (flip * tx) / length, ox: origin.x, oy: origin.y };
+  return { nx: (flip * -ty) / length, ny: (flip * tx) / length, ox: point.x, oy: point.y };
 }
 
 /** The wheel's `deltaY` for one mouse-wheel notch in Chrome, which moves a weight a tenth. */

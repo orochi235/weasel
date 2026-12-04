@@ -30,6 +30,13 @@ describe('polarPoint and sampleCurve', () => {
     expect(end.y).toBeCloseTo(-10 * Math.SQRT1_2, 12);
   });
 
+  it('steps evenly in angle, so an octant is no coarser near the diagonal', () => {
+    const samples = sampleCurve('octant', () => 46);
+    const chords = samples.slice(1).map((p, i) => Math.hypot(p.x - samples[i]!.x, p.y - samples[i]!.y));
+    expect(Math.max(...chords)).toBeCloseTo(Math.min(...chords), 6);
+    expect(Math.max(...chords)).toBeLessThan(0.2);
+  });
+
   it('samples both ends and every step between', () => {
     const samples = sampleCurve('quadrant', () => 10, 2);
     expect(samples).toHaveLength(3);
@@ -80,14 +87,20 @@ describe('insertionAt', () => {
 describe('normalAxisAt and projectOntoAxis', () => {
   const line = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
 
-  it('takes the normal at the nearest sample and points it at the anchor', () => {
+  it('takes the normal at the nearest sample, through the anchor and pointing away from the curve', () => {
     const above = normalAxisAt(line, { x: 1, y: -3 });
     expect(above.nx).toBeCloseTo(0, 12);
     expect(above.ny).toBeCloseTo(-1, 12);
     expect(above.ox).toBe(1);
-    expect(above.oy).toBe(0);
+    expect(above.oy).toBe(-3);
     expect(normalAxisAt(line, { x: 1.9, y: 3 }).ny).toBeCloseTo(1, 12);
-    expect(normalAxisAt(line, { x: 1.9, y: 3 }).ox).toBe(2);
+  });
+
+  it('leaves an anchor off the curve where it is, as a B-spline draws one', () => {
+    const anchor = { x: 1.9, y: 3 };
+    const p = projectOntoAxis(normalAxisAt(line, anchor), { x: 1.92, y: 3.01 });
+    expect(p.x).toBeCloseTo(1.9, 12);
+    expect(p.y).toBeCloseTo(3.01, 12);
   });
 
   it('drops a point onto the axis', () => {
