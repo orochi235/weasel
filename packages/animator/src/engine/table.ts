@@ -168,8 +168,10 @@ export function createTable(host: TableHost): Table {
   const { codec, hub } = host;
   const roster = createRoster(host.elapsed, host.direction, codec);
   const { animations, schedule } = roster;
-  /** Takes `a` off the table, and its clock out of the codec. */
+  /** Takes `a` off the table, and its clock out of the codec. Nothing for one that has left
+   *  already: a cancel from its `onCancel` or an `end` listener took it off ahead of its caller. */
   const remove = (a: ActiveAnimation): void => {
+    if (animations.get(a.id) !== a) return;
     roster.remove(a);
     if (a.voiced) codec.release(a.id);
   };
