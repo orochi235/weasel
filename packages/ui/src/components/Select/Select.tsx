@@ -246,12 +246,10 @@ function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
   );
 }
 
-const NOTHING_SELECTED: readonly never[] = [];
-
 /** React Aria's own localized placeholder, drawn whatever is selected, for a `width='fit'` sizer given none. */
 function OwnHint() {
   const state = useContext(SelectStateContext);
-  const unselected = useMemo(() => (state === null ? null : { ...state, selectedItems: NOTHING_SELECTED }), [state]);
+  const unselected = useMemo(() => (state === null ? null : { ...state, selectedItems: [] }), [state]);
   return (
     <SelectStateContext.Provider value={unselected}>
       {/* Cleared so this copy takes none of the trigger value's id. */}

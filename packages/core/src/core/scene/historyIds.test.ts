@@ -8,6 +8,7 @@ const snapshot = (ops: { name: string; args: unknown }[]): SerializedHistory => 
   undoStack: [{ id: 1, label: 'edit', forwardOps: ops, baseOps: [] }],
   redoStack: [],
   nextEntryId: 2,
+  droppedEntries: 0,
 });
 
 describe('idsNamedBy', () => {
