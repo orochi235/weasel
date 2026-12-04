@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { isDev, useLatest, useVisibleRaf } from '@weasel-js/react';
 import type { Clock } from '@weasel-js/clock';
 import { type ColorOverrideRegistry, createColorOverrideRegistry } from './colorRegistry';
@@ -12,8 +12,8 @@ import type { UseAnimatorOptions } from './useAnimatorOptions';
  *  canceled on unmount. */
 export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
   const optsRef = useLatest(opts);
-  const colorOverrides = useRef<ColorOverrideRegistry>(createColorOverrideRegistry());
-  const trimOverrides = useRef<TrimOverrideRegistry>(createTrimOverrideRegistry());
+  const [colorOverrides] = useState<ColorOverrideRegistry>(createColorOverrideRegistry);
+  const [trimOverrides] = useState<TrimOverrideRegistry>(createTrimOverrideRegistry);
 
   // The loop runs behind the visibility gate. The core is built in the memo
   // below, so the frame callback reaches it through a ref, published once the
@@ -83,10 +83,10 @@ export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
       requestFrame: () => { if (!followingRef.current) frameLoopRef.current.request(); },
       cancelFrame: () => frameLoopRef.current.cancel(),
       tripwire,
-      colorOverrides: colorOverrides.current,
-      trimOverrides: trimOverrides.current,
+      colorOverrides,
+      trimOverrides,
     });
-  }, [frameLoopRef, optsRef]);
+  }, [frameLoopRef, optsRef, colorOverrides, trimOverrides]);
 
   useInsertionEffect(() => {
     coreRef.current = core;
@@ -108,16 +108,14 @@ export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
 
   const { api } = core;
   useEffect(() => {
-    const overrides = colorOverrides.current;
-    const trims = trimOverrides.current;
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       api.cancelAll();
-      overrides.clearAll();
-      trims.clearAll();
+      colorOverrides.clearAll();
+      trimOverrides.clearAll();
     };
-  }, [api]);
+  }, [api, colorOverrides, trimOverrides]);
 
   return api;
 }
