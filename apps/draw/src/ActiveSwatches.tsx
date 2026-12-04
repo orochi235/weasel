@@ -4,7 +4,7 @@
  * through `setFill`/`setStroke`, the selection — live while it runs, one undo
  * entry when it ends.
  *
- * Keybindings (`colorContribution` in `tools/colorContext`):
+ * Keybindings (`createActivePaintsContribution`, `@weasel-js/editing`):
  *   D        reset to default — black stroke, white fill
  *   X        swap fill/stroke colors
  *   Shift+X  swap which swatch has focus
@@ -14,11 +14,10 @@ import type { ReactElement } from 'react';
 import { useOngoingAction, type Paint } from '@weasel-js/core';
 import type { DrawScene } from './drawDocument';
 import { FillStrokeSwatch } from '@weasel-js/ui/components/FillStrokeSwatch';
-import { useColorContext } from './tools/colorContext';
-import { usePaintSelection } from './usePaintSelection';
+import { useActivePaints, usePaintSelection } from '@weasel-js/editing';
 
 export function ActiveSwatches({ scene }: { scene: Pick<DrawScene, 'batch'> }): ReactElement {
-  const colors = useColorContext();
+  const colors = useActivePaints();
   const edits = { fill: useOngoingAction('setFill'), stroke: useOngoingAction('setStroke') };
   const paintSelection = usePaintSelection(scene);
 

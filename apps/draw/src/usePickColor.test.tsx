@@ -9,7 +9,7 @@ vi.mock('@weasel-js/core', async (importOriginal) => ({
   useActionsRegistry: () => ({ begin }),
 }));
 
-import { ColorContextProvider } from './tools/colorContext';
+import { ActivePaintsProvider } from '@weasel-js/editing';
 import { usePickColor } from './usePickColor';
 
 describe('usePickColor', () => {
@@ -19,7 +19,7 @@ describe('usePickColor', () => {
     const values = createToolOptionValues();
     values.set(SHARED_TOOL_OPTIONS, 'fill', { color: '#336699', opacity: 0.5 });
     const { result } = renderHook(() => usePickColor(), {
-      wrapper: ({ children }: { children: ReactNode }) => <ColorContextProvider values={values}>{children}</ColorContextProvider>,
+      wrapper: ({ children }: { children: ReactNode }) => <ActivePaintsProvider values={values}>{children}</ActivePaintsProvider>,
     });
     result.current('#ff0000');
     const paint = { color: '#ff0000', opacity: 0.5 };

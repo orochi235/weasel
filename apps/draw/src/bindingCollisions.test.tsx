@@ -18,8 +18,6 @@ import type { DocPages } from '@weasel-js/editor';
 import { useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
 import { useMemo } from 'react';
 import { appCommandsContribution, type AppCommands } from './appCommands';
-import { colorContribution } from './tools/colorContext';
-import type { ColorContextValue } from './tools/colorContext/ColorContextProvider';
 import { recordingContribution } from './recording/contribution';
 import type { RecordingSession } from './recording/session';
 import { DRAW_TUNE } from './constraintKeys';
@@ -28,7 +26,9 @@ import { FILE_ACTIONS } from './fileCommands';
 import { createModeMachine } from './modality/machine';
 import { modePathEdit } from './modality/pathEditHost';
 import { modalityShortcuts } from './modality/shortcuts';
-import { PATHFINDER_KEYMAP, KIT_TOOLS, useEyedropperTool, useOpacityScrubTool } from '@weasel-js/editing';
+import {
+  createActivePaintsContribution, PATHFINDER_KEYMAP, KIT_TOOLS, useEyedropperTool, useOpacityScrubTool, type ActivePaints,
+} from '@weasel-js/editing';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {
@@ -77,7 +77,7 @@ function Draw({ planted = [] }: { planted?: readonly Contribution[] }) {
     hud,
     modalityShortcuts(machine, { pathToEdit: () => null, selection: () => [] }),
     createModeTriggersContribution(machine.registry, { enter: noop }),
-    colorContribution(() => ({}) as ColorContextValue, () => () => {}),
+    createActivePaintsContribution(() => ({}) as ActivePaints, () => () => {}),
     appCommandsContribution(() => ({}) as AppCommands),
     ...PATHFINDER_KEYMAP,
     recordingContribution({ attach: () => noop } as unknown as RecordingSession),

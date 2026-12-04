@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest';
+import { act, render, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { ActivePaintsProvider, useActivePaints } from './ActivePaintsProvider';
+import { createActivePaints } from './activePaints';
+
+function Consumer() {
+  return <span data-testid="focus">{useActivePaints().focused}</span>;
+}
+
+describe('ActivePaintsProvider', () => {
+  it('useActivePaints reads the focus from the surrounding provider', () => {
+    const { getByTestId } = render(<ActivePaintsProvider initialFocus="stroke"><Consumer /></ActivePaintsProvider>);
+    expect(getByTestId('focus').textContent).toBe('stroke');
+  });
+
+  it('defaults the focus to the fill', () => {
+    const { getByTestId } = render(<ActivePaintsProvider><Consumer /></ActivePaintsProvider>);
+    expect(getByTestId('focus').textContent).toBe('fill');
+  });
+
+  it('useActivePaints throws outside a provider', () => {
+    const orig = console.error;
+    console.error = () => {};
+    try {
+      expect(() => render(<Consumer />)).toThrow(/ActivePaintsProvider/);
+    } finally {
+      console.error = orig;
+    }
+  });
+
+  it('re-renders on an edit made through the paints it was given', () => {
+    const paints = createActivePaints();
+    const { result } = renderHook(() => useActivePaints(), {
+      wrapper: ({ children }: { children: ReactNode }) => <ActivePaintsProvider paints={paints}>{children}</ActivePaintsProvider>,
+    });
+    act(() => { paints.swapFocus(); paints.setFocusedColor('#123456'); });
+    expect(result.current.focused).toBe('stroke');
+    expect(result.current.stroke).toEqual({ color: '#123456' });
+  });
+
+  it('starts at the initial fill it is given', () => {
+    const { result } = renderHook(() => useActivePaints(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ActivePaintsProvider initialFill={{ kind: 'solid', color: '#7ab8d4' }}>{children}</ActivePaintsProvider>
+      ),
+    });
+    expect(result.current.fill).toEqual({ color: '#7ab8d4' });
+  });
+});

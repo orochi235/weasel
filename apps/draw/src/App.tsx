@@ -10,10 +10,10 @@ import { DRAW_LAYERS, DRAW_REGISTRY, type WeaselDrawData, type WeaselDrawLayer, 
 import { Editor } from './Editor';
 import { useModality } from './modality/useModality';
 import { loadInitial, loadInitialDoc } from './sceneLoading';
-import { ColorContextProvider } from './tools/colorContext/ColorContextProvider';
 import { drawToolOptionValues } from './toolOptions';
 import { useSessionPersistence } from './useSessionPersistence';
-import { useSelection } from '@weasel-js/editing';
+import { ActivePaintsProvider, useSelection } from '@weasel-js/editing';
+import { INITIAL_FILL, INITIAL_STROKE } from './newShapePaint';
 
 const RECENT_COLORS_KEY = 'weaseldraw:recent-colors';
 
@@ -35,9 +35,9 @@ export function App(): ReactElement {
 
   return (
     <RecentColorsProvider store={recentColors}>
-      <ColorContextProvider values={drawToolOptionValues()}>
+      <ActivePaintsProvider values={drawToolOptionValues()} initialFill={INITIAL_FILL} initialStroke={INITIAL_STROKE}>
         <Editor scene={scene} selection={selection} modality={modality} />
-      </ColorContextProvider>
+      </ActivePaintsProvider>
     </RecentColorsProvider>
   );
 }

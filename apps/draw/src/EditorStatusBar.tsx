@@ -5,13 +5,12 @@ import { CycleButton, COLOR_MODE_OPTIONS } from '@weasel-js/ui/components/CycleB
 import { solidColorOf } from '@weasel-js/paint';
 import type { ReactElement } from 'react';
 import { buildLabel, buildTitle } from '@shared/buildInfo';
-import type { ActivePaint } from './newShapePaint';
 import { useColorModeControl } from './colorMode';
 import type { DrawScene } from './drawDocument';
 import type { ModeMachine } from './modality';
 import { ModeStatusIndicator } from './modality/chrome/ModeStatusIndicator';
 import { useModeId } from './modality/useModeId';
-import { useColorContext } from './tools/colorContext';
+import { useActivePaints, type ActivePaint } from '@weasel-js/editing';
 
 export function EditorStatusBar({
   scene,
@@ -26,7 +25,7 @@ export function EditorStatusBar({
 }): ReactElement {
   const modeId = useModeId(machine);
   const activeTool = useActiveToolContext();
-  const colors = useColorContext();
+  const colors = useActivePaints();
   const colorMode = useColorModeControl();
   let groupCount = 0;
   for (const id of scene.renderOrder()) {

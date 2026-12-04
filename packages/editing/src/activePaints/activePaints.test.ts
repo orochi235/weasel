@@ -1,0 +1,105 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createToolOptionValues, SHARED_TOOL_OPTIONS } from '@weasel-js/routing';
+import { createActivePaints } from './activePaints';
+
+describe('createActivePaints', () => {
+  it('reset returns fill to white and stroke to black', () => {
+    const p = createActivePaints();
+    p.setFillColor('#123456ff');
+    p.setStrokeColor('#abcdefff');
+    expect(p.reset()).toEqual({ fill: { color: '#ffffff' }, stroke: { color: '#000000' } });
+    expect(p.get()).toMatchObject({ fill: { color: '#ffffff' }, stroke: { color: '#000000' } });
+  });
+
+  it('reset sets the paints it is given, and the defaults it was made with for the rest', () => {
+    const p = createActivePaints({ defaults: { stroke: { kind: 'solid', color: '#ff0000' } } });
+    p.reset({ fill: null });
+    expect(p.get()).toMatchObject({ fill: null, stroke: { color: '#ff0000' } });
+  });
+
+  it('keeps the paints as the shared fill and stroke tool options', () => {
+    const values = createToolOptionValues();
+    const p = createActivePaints({ values });
+    p.setFillColor('#aaaaaa');
+    expect(values.get(SHARED_TOOL_OPTIONS).fill).toEqual({ color: '#aaaaaa' });
+    values.set(SHARED_TOOL_OPTIONS, 'stroke', null);
+    expect(p.get().stroke).toBeNull();
+  });
+
+  it('reads its initial paints while the values hold none', () => {
+    const p = createActivePaints({ initial: { fill: { kind: 'solid', color: '#7ab8d4' } } });
+    expect(p.get().fill).toEqual({ color: '#7ab8d4' });
+    p.reset();
+    expect(p.get().fill).toEqual({ color: '#ffffff' });
+  });
+
+  it('swap exchanges fill and stroke', () => {
+    const p = createActivePaints();
+    p.setFillColor('#aaaaaaff');
+    p.setStrokeColor('#bbbbbbff');
+    expect(p.swap()).toEqual({ fill: { color: '#bbbbbb' }, stroke: { color: '#aaaaaa' } });
+    expect(p.get()).toMatchObject({ fill: { color: '#bbbbbb' }, stroke: { color: '#aaaaaa' } });
+  });
+
+  it('swapFocus toggles the focused side, and tells subscribers', () => {
+    const p = createActivePaints();
+    const heard = vi.fn();
+    p.subscribe(heard);
+    expect(p.get().focused).toBe('fill');
+    p.swapFocus();
+    expect(p.get().focused).toBe('stroke');
+    expect(heard).toHaveBeenCalledOnce();
+    p.swapFocus();
+    expect(p.get().focused).toBe('fill');
+  });
+
+  it('answers the same state until something changes', () => {
+    const p = createActivePaints();
+    expect(p.get()).toBe(p.get());
+  });
+
+  it('toggleFocusedNone flips between the default and none', () => {
+    const p = createActivePaints();
+    expect(p.toggleFocusedNone()).toEqual({ slot: 'fill', paint: null });
+    expect(p.get().fill).toBeNull();
+    p.toggleFocusedNone();
+    expect(p.get().fill).toEqual({ color: '#ffffff' });
+  });
+
+  it('toggleNone flips the named slot, whichever has focus, back to the paint it is given', () => {
+    const p = createActivePaints();
+    p.toggleNone('stroke');
+    expect(p.get().stroke).toBeNull();
+    expect(p.get().fill).toEqual({ color: '#ffffff' });
+    p.toggleNone('stroke', { kind: 'solid', color: '#00ff00' });
+    expect(p.get().stroke).toEqual({ color: '#00ff00' });
+  });
+
+  it('normalizes an 8-digit color it is given, as it does a 6-digit one', () => {
+    const p = createActivePaints();
+    p.setFillColor('#FF8800CC');
+    expect(p.get().fill).toEqual({ color: '#ff8800', opacity: 0.8 });
+  });
+
+  it("keeps a paint's opacity when a 6-digit color replaces it, and reads it as the alpha", () => {
+    const values = createToolOptionValues();
+    values.set(SHARED_TOOL_OPTIONS, 'fill', { color: '#336699', opacity: 0.4 });
+    const p = createActivePaints({ values });
+    expect(p.get().focusedAlpha).toBeCloseTo(0.4, 5);
+    p.setFocusedColor('#ff0000');
+    expect(p.get().fill).toEqual({ color: '#ff0000', opacity: 0.4 });
+    p.setFocusedAlpha(0.5);
+    expect(p.get().fill).toEqual({ color: '#ff0000', opacity: 0.5 });
+    p.setFocusedAlpha(1);
+    expect(p.get().fill).toEqual({ color: '#ff0000' });
+  });
+
+  it('reads an alpha held in the hex, and writes it back as opacity', () => {
+    const values = createToolOptionValues();
+    values.set(SHARED_TOOL_OPTIONS, 'fill', { kind: 'solid', color: '#33669980' });
+    const p = createActivePaints({ values });
+    expect(p.get().focusedAlpha).toBeCloseTo(128 / 255, 5);
+    p.setFocusedColor('#ff0000');
+    expect(p.get().fill).toEqual({ color: '#ff0000', opacity: 128 / 255 });
+  });
+});
