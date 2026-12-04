@@ -1,4 +1,4 @@
-/** Input replay for WeaselDraw.
+/** Input replay.
  *
  *  Walks a `Recording`, synthesizing native PointerEvent / WheelEvent /
  *  KeyboardEvent objects and dispatching them at the right target.
@@ -16,7 +16,7 @@ import { decodeModifiers, type Recording, type RecordedEvent } from './recorder'
 export interface ReplayOptions {
   /** Where to dispatch canvas-targeted events. Events recorded with
    *  `target: 'other'` also fall back to this element. */
-  canvas: HTMLCanvasElement;
+  canvas: Element;
   /** Pacing. Defaults to `'realtime'`. */
   mode?: 'realtime' | 'flush';
   /** Runs once before the first event fires. Awaited if it returns a Promise.
@@ -48,7 +48,7 @@ function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
   });
 }
 
-function pickTarget(rec: RecordedEvent, canvas: HTMLCanvasElement): EventTarget {
+function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
   if (rec.target === 'document') return document;
   // 'canvas' and 'other' both route to the canvas — 'other' may have come
   // from an element the recorder couldn't classify (e.g. a sidebar button),
@@ -146,6 +146,8 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses): Event {
   }
 }
 
+/** Dispatch `rec`'s events in order, at recorded pace or as fast as frames allow. Resolves after the last
+ *  event, or as soon as `opts.signal` aborts. */
 export async function replayRecording(rec: Recording, opts: ReplayOptions): Promise<void> {
   const mode = opts.mode ?? 'realtime';
   const { signal } = opts;

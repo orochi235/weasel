@@ -1,0 +1,60 @@
+# @weasel-js/replay
+
+Records the DOM input a surface receives (pointer, wheel and key events) into a file, with a baseline
+of the scene and camera to restore first, and replays the file by dispatching the same events again.
+It records input, not scene edits: core's op recorder is a different thing.
+
+Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic
+scene-graph engine for React. See the
+[API reference](https://orochi235.github.io/weasel/#pkg/replay).
+
+```sh
+npm install @weasel-js/replay
+```
+
+## Recording and replaying
+
+```ts
+import { createInputRecorder, replayRecording, serializeRecording } from '@weasel-js/replay';
+
+const recorder = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+recorder.start({ profile: 'gesture-only', snapshotScene: () => ({ version: 2, scene: scene.toJSON(), view }) });
+// ...the user works...
+const recording = recorder.stop();
+const file = await serializeRecording(recording); // gzipped where CompressionStream exists
+
+await replayRecording(recording, { canvas, mode: 'flush' });
+```
+
+Pointer and wheel input is heard on `surface` (or `document`), keys on `document`, all in the capture
+phase. A key typed into an editable field is left out. The profile says which pointer moves are kept:
+
+| Profile | Pointer moves kept |
+|---|---|
+| `gesture-only` | between a press and its release (the default) |
+| `full` | every one, hover included |
+| `events-only` | none |
+
+`replayRecording` runs at recorded pace (`realtime`) or one event a frame (`flush`), and stops when
+its `signal` aborts. `deserializeRecording` reads a gzipped or plain JSON file and rejects one that is
+not a recording, saying what it lacks.
+
+## A session on a canvas
+
+`createRecordingSession(host, { recordKey, filePrefix })` puts the two together: `toggle()` starts a
+recording and, on the second call, saves it through `host.save`; `play()` asks `host.pick` for a file
+and replays it over the attached element, restoring its baseline through `host.restore` first.
+
+`@weasel-js/replay/canvas` turns a session into a `<SceneCanvas ambient>` entry, which needs
+`@weasel-js/core`:
+
+```tsx
+import { createRecordingContribution } from '@weasel-js/replay/canvas';
+
+const recording = createRecordingContribution(createRecordingSession(host, { recordKey: 'F9' }));
+<SceneCanvas ambient={[recording]} ... />
+```
+
+It attaches the session to the mounted canvas, sources the `recording` dep, and registers the
+`replay.record` and `replay.play` actions in the `record` group, Record bound to the session's
+`recordKey`.

@@ -26,7 +26,7 @@ import { localStorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage
 import { LOUPE_FACTOR, LOUPE_MODE } from './loupePrefs';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { ToolbarLayout } from '@weasel-js/ui/components/ToolbarDock';
-import type { RecordingProfile } from './recorder';
+import type { RecordingProfile } from '@weasel-js/replay';
 import type { RegistryEnumFilter } from './registry/types';
 import {
   dropPathToolsChrome, dropSymmetrySwitch, fillRuleToToolOptions, gridToGroup, panelsToSurfaces, featureSettingsToGroups, pathAidsToGroup, renamePathAids, renamePathTools,

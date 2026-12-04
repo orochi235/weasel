@@ -1,0 +1,7 @@
+export {
+  createInputRecorder, decodeModifiers, MOD_ALT, MOD_CTRL, MOD_META, MOD_SHIFT,
+  type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile,
+} from './recorder';
+export { replayRecording, type ReplayOptions } from './replay';
+export { deserializeRecording, RECORDING_EXTENSION, serializeRecording } from './recordingIO';
+export { createRecordingSession, type RecordingHost, type RecordingSession, type RecordingSessionOptions } from './session';

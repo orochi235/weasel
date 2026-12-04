@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Recording, SceneSnapshot } from '../recorder';
-import { deserializeRecording } from '../recordingIO';
-import { createRecordingSession, RECORD_KEY, type RecordingHost } from './session';
+import type { Recording, RecordingBaseline } from './recorder';
+import { deserializeRecording } from './recordingIO';
+import { createRecordingSession, type RecordingHost } from './session';
 
-const SNAPSHOT: SceneSnapshot = {
+const RECORD_KEY = 'F9';
+
+const SNAPSHOT: RecordingBaseline = {
   version: 2,
   scene: { version: 1, nodes: [] },
   view: { x: 4, y: 5, scale: { x: 2, y: 2 } },
@@ -23,7 +25,7 @@ function setup(over: Partial<RecordingHost> = {}) {
     failed: vi.fn(),
     ...over,
   };
-  const session = createRecordingSession(host);
+  const session = createRecordingSession(host, { recordKey: RECORD_KEY, filePrefix: 'test-recording' });
   const detach = session.attach(() => canvas);
   const press = (): void => {
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 3, clientY: 4 }));
@@ -53,7 +55,7 @@ describe('recording session', () => {
     expect(t.host.changed).toHaveBeenCalledTimes(2);
 
     expect(t.saved).toHaveLength(1);
-    expect(t.saved[0].filename).toMatch(/^weaseldraw-recording-.+\.json(\.gz)?$/);
+    expect(t.saved[0].filename).toMatch(/^test-recording-.+\.json(\.gz)?$/);
     const rec = await deserializeRecording(t.saved[0].blob);
     expect(rec.events.map((e) => e.type)).toEqual(['pointerdown', 'pointerup']);
     expect(rec.scene).toEqual(SNAPSHOT);
@@ -155,11 +157,29 @@ describe('recording session', () => {
   });
 
   it('reports a recording it cannot save', async () => {
-    const t = setup({ snapshot: () => ({ ...SNAPSHOT, scene: { big: 1n } }) as unknown as SceneSnapshot });
+    const t = setup({ snapshot: () => ({ ...SNAPSHOT, scene: { big: 1n } }) as unknown as RecordingBaseline });
     await t.session.toggle();
     await t.session.toggle();
     expect(t.saved).toHaveLength(0);
     expect(t.host.failed).toHaveBeenCalledWith(expect.stringMatching(/BigInt/), 'save');
     expect(t.session.recording).toBe(false);
+  });
+});
+
+describe('recording session options', () => {
+  it('names files "recording-…" and records every key when given neither option', async () => {
+    const canvas = document.createElement('canvas');
+    document.body.appendChild(canvas);
+    const saved: string[] = [];
+    const session = createRecordingSession({
+      snapshot: () => null, restore: vi.fn(), profile: () => 'gesture-only',
+      save: (_blob, filename) => { saved.push(filename); }, pick: async () => null, changed: vi.fn(), failed: vi.fn(),
+    });
+    expect(session.recordKey).toBeUndefined();
+    session.attach(() => canvas);
+    await session.toggle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
+    await session.toggle();
+    expect(saved[0]).toMatch(/^recording-.+\.json(\.gz)?$/);
   });
 });

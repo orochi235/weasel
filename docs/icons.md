@@ -46,6 +46,7 @@ glyph is explicit, through the registry's `override(ref, glyph)`.
 | `paint-kinds` | `@weasel-js/paint-kinds` | `packages/paint-kinds/icons/` | The paint kinds' swatches, and the none and inherit paint states |
 | `shape` | `@weasel-js/icons` | `packages/icons/icons/` | Plain geometry: polygons, round shapes, stars |
 | `diagram` | `@weasel-js/diagram` | `packages/diagram/icons/` | The container, org chart, network, BPMN, mind map, UML, and ERD stencils |
+| `replay` | `@weasel-js/replay` | `packages/replay/icons/` | Record and play an input recording |
 | `draw` | `apps/draw` | `apps/draw/icons/` | WeaselDraw's own actions |
 | `chart` | `apps/chart` | `apps/chart/icons/` | WeaselChart's own actions |
 | `site` | `apps/site` | `apps/site/icons/` | The site's package marks and changelog change kinds |

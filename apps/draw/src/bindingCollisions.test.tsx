@@ -20,8 +20,9 @@ import { useMemo } from 'react';
 import { appCommandsContribution, type AppCommands } from './appCommands';
 import { colorContribution } from './tools/colorContext';
 import type { ColorContextValue } from './tools/colorContext/ColorContextProvider';
-import { recordingContribution } from './recording/contribution';
-import type { RecordingSession } from './recording/session';
+import type { RecordingSession } from '@weasel-js/replay';
+import { createRecordingContribution } from '@weasel-js/replay/canvas';
+import { RECORD_KEY } from './recording/useRecording';
 import { DRAW_TUNE } from './constraintKeys';
 import { DRAW_FEATURES } from './drawFeatures';
 import { FILE_ACTIONS } from './fileCommands';
@@ -80,7 +81,7 @@ function Draw({ planted = [] }: { planted?: readonly Contribution[] }) {
     colorContribution(() => ({}) as ColorContextValue, () => () => {}),
     appCommandsContribution(() => ({}) as AppCommands),
     ...PATHFINDER_KEYMAP,
-    recordingContribution({ attach: () => noop } as unknown as RecordingSession),
+    createRecordingContribution({ attach: () => noop, recordKey: RECORD_KEY } as unknown as RecordingSession),
     createMeasurementsContribution(scene as never, measurements),
     ...planted,
   ], [hud, machine, scene, measurements, planted]);
