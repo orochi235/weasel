@@ -161,6 +161,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         loading={loading}
         revertingRef={revertingRef}
         repickRef={repickRef}
+        held={hold.access.state !== 'enabled'}
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
       >
@@ -201,6 +202,7 @@ function ComboBoxFrame({
   loading,
   revertingRef,
   repickRef,
+  held,
   onCommitOption,
   onCommitText,
   children,
@@ -215,6 +217,8 @@ function ComboBoxFrame({
   /** The selected option an Enter or Tab chose again. React Aria reports that only when both `selectedKey` and `inputValue`
    *  are controlled, and clears this when it does; still set after its handler, the commit is ours to make. */
   repickRef: RefObject<Key | null>;
+  /** Read-only, or disabled for a reason: React Aria refuses every change, so the kit commits nothing either. */
+  held: boolean;
   onCommitOption?: (key: Key) => void;
   onCommitText?: (text: string) => void;
   children?: ReactNode;
@@ -232,6 +236,7 @@ function ComboBoxFrame({
     }
     // React Aria commits on Tab as it does on Enter.
     if (e.key !== 'Enter' && e.key !== 'Tab') return;
+    if (held) return;
     const focused = state?.isOpen ? state.selectionManager.focusedKey : null;
     // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
     if (focused != null && isHeldKey(state!.collection, focused)) {

@@ -56,3 +56,18 @@ describe('a ComboBox with a disabled option', () => {
     expect(screen.getByRole('button', { name: 'next' })).toHaveFocus();
   });
 });
+
+describe('a held ComboBox that allows custom values', () => {
+  it.each([
+    ['read-only', { readOnly: true }],
+    ['disabled for a reason', { disabled: true, disabledReason: 'Locked' }],
+  ])('commits no typed text on Enter when %s', async (_, hold) => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<ComboBox label="Part" options={OPTIONS} allowsCustomValue inputValue="foo" onCommit={onCommit} {...hold} />);
+    await user.tab();
+    expect(screen.getByRole('combobox')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+});
