@@ -273,6 +273,10 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
+- **(P3) [agent] The engine cannot start an animation part-way through, so a stagger's due items lose their offsets
+  within a frame.** `register` (`packages/animator/src/engine/table.ts`) starts every new clock at the current frame,
+  so items a stagger finds due together all start then. Carrying each item's overshoot needs a start offset through
+  `starting`, `register`, and each voice's clock. Scour animator_2 D8, filed 2026-12-03.
 - **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25; narrowed 2026-12-03).
   `packages/svg/src/smilChromium.browser.test.ts` compares the import with Chromium's playback; loops on their
   own period, `additive`/`accumulate="sum"`, syncbase and `repeat(n)` begins match it. Left, each warned:
