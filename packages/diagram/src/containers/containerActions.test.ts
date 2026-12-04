@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { withDiagramRegistry } from '../edge';
-import { CONTAINER_STENCILS, containerBuild, lanesOf } from './containerStencils';
+import { CONTAINER_STENCILS, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { commitLaneResizeToScene, createAddLaneAction, createLaneResizeAction, createReleaseMembersAction, createDiagramContainersContribution } from './containerActions';
 import { createLaneAffordance, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
 
@@ -235,6 +235,20 @@ describe('the release members command', () => {
     (action.invoker as ImmediateInvoker).run({ scene: h.scene } as never, undefined);
     expect(h.scene.get(h.poolId as NodeId)).toBeUndefined();
     expect(h.scene.get('m' as NodeId)!.parent).toBeNull();
+    expect(h.scene.historyIndex()).toBe(entries + 1);
+  });
+
+  it('runs a custom commit once per region, in one entry, passing over a lane whose pool goes too', () => {
+    const h = pool();
+    const released: string[] = [];
+    const action = createReleaseMembersAction({
+      scene: h.scene as never, selected: () => [h.poolId, h.second],
+      commitRelease: (id) => { released.push(id); releaseMembers(h.scene as never, id); },
+    });
+    const entries = h.scene.historyIndex();
+    (action.invoker as ImmediateInvoker).run({ scene: h.scene } as never, undefined);
+    expect(released).toEqual([h.poolId]);
+    expect(h.scene.get(h.poolId as NodeId)).toBeUndefined();
     expect(h.scene.historyIndex()).toBe(entries + 1);
   });
 

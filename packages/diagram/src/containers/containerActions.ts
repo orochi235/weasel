@@ -34,7 +34,7 @@ import {
 } from './laneBoundaryLayer';
 import { MIN_LANE_SIZE } from './laneStack';
 import { titleInFrame } from './titlePose';
-import { regionHeaderOf, titleIdOf } from './trait';
+import { diagramContainerOf, regionHeaderOf, titleIdOf } from './trait';
 import type { AnyScene } from '@weasel-js/core';
 import type {} from '../actionParamSchema';
 
@@ -152,7 +152,8 @@ export interface LaneActionOptions extends LaneLayerOptions {
   /** The lane bodies the default add-lane commit styles a new lane by, in turn by its place, in a scene with no
    *  diagram theme; pass `containerBuild`'s `laneStyles`. Absent, a new lane takes `diagramScene`'s node style. */
   laneStyles?: { readonly bodies: readonly NodeStyle[] };
-  /** Runs for each selected region in place of `releaseMembers`. */
+  /** Runs for each selected region in place of `releaseMembers`, all in one history entry; a lane whose pool is
+   *  also selected, or a region an earlier call left with nothing to release, is passed over. */
   commitRelease?: (id: string) => void;
 }
 
@@ -232,9 +233,17 @@ export function createAddLaneAction(opts: LaneActionOptions): Action {
   });
 }
 
-/** The selected containers, pools, and lanes, that a release would change. */
-const selectedContainers = (opts: LaneActionOptions): string[] =>
-  (opts.selected?.() ?? []).filter((id) => canReleaseMembers(opts.scene, id));
+/** The selected containers, pools, and lanes, that a release would change, less a lane whose pool is among them:
+ *  the pool's release takes its lanes. */
+function selectedContainers(opts: LaneActionOptions): string[] {
+  const { scene } = opts;
+  const ids = (opts.selected?.() ?? []).filter((id) => canReleaseMembers(scene, id));
+  const picked = new Set(ids);
+  return ids.filter((id) => {
+    const node = scene.get(id as NodeId)!;
+    return !(node.parent !== null && picked.has(node.parent) && diagramContainerOf(node)?.role === 'lane');
+  });
+}
 
 /** The `diagram.releaseMembers` command: removes each selected container and
  *  keeps what it holds, in one history entry. */
@@ -249,13 +258,9 @@ export function createReleaseMembersAction(opts: LaneActionOptions): Action {
       run() {
         const ids = selectedContainers(opts);
         if (ids.length === 0) return;
-        const commit = opts.commitRelease;
-        if (commit !== undefined) {
-          for (const id of ids) commit(id);
-          return;
-        }
+        const commit = opts.commitRelease ?? ((id: string) => releaseMembers(opts.scene, id));
         opts.scene.batch('Release members', () => {
-          for (const id of ids) releaseMembers(opts.scene, id);
+          for (const id of ids) if (canReleaseMembers(opts.scene, id)) commit(id);
         });
       },
     },
