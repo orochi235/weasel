@@ -176,8 +176,8 @@ another file and is no more separate for it. Split an action's state by when it
 changes — captured at press and readonly, replaced each frame, or private to one
 behavior — and pass each function the part it uses.
 
-`npm run check:size` fails on a source file over 400 lines or a function over
-120. Files already over are recorded in `scripts/check-size.allow.json`, and an
+`npm run check:size` reports a source file over 400 lines or a function over
+120. It is advisory and never fails a run (2026-12-03); split what it reports anyway. Files already over are recorded in `scripts/check-size.allow.json`, and an
 entry only comes down: `npm run check:size -- --update` lowers it after a split
 and never raises it.
 

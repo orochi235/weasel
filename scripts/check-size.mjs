@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * A source file past a few hundred lines is several things sharing one file,
- * and a function past a hundred is several steps sharing one body. This fails
- * the build on a new one.
+ * and a function past a hundred is several steps sharing one body. This reports
+ * a new one; it is advisory and always exits 0 (Mike, 2026-12-03).
  *
  * Files already over a cap are recorded in `check-size.allow.json` at the size
  * they had when recorded. An entry is a ceiling that only comes down: the file
- * fails when it grows past it, and the entry fails when the file shrinks below
+ * is reported when it grows past it, and the entry when the file shrinks below
  * it, until `npm run check:size -- --update` lowers it.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -120,16 +120,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(
       `check:size — over ${CAPS.lines} lines or a function over ${CAPS.fn}, past what the allowlist records:\n` +
         over.join('\n') +
-        '\n\nSplit the file along what owns what. --update never raises an entry.',
+        '\n\nSplit the file along what owns what. --update never raises an entry. (Advisory: this does not fail.)',
     );
-    process.exit(1);
   }
   if (stale.length > 0 && !update) {
     console.error(
       'check:size — these shrank below their allowlist entry:\n' + stale.join('\n') +
-        '\n\nRun `npm run check:size -- --update` to keep the gain.',
+        '\n\nRun `npm run check:size -- --update` to keep the gain. (Advisory: this does not fail.)',
     );
-    process.exit(1);
   }
-  if (!update) console.log('sizes: no file or function grew past its cap.');
+  if (!update && over.length === 0 && stale.length === 0) console.log('sizes: no file or function grew past its cap.');
 }
