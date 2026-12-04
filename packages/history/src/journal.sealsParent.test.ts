@@ -51,3 +51,40 @@ describe('a suspended journal', () => {
     expect(box.v).toBe(5);
   });
 });
+
+describe('a journal closed after a suspend', () => {
+  const resumedOver = () => {
+    const box: Box = { v: 0 };
+    const parent = createHistory(box, { coalesceWindowMs: 500, now: () => 0 });
+    const j = parent.beginJournal({ label: 'session' });
+    j.applyOps([setOp(0, 1)], 'Move');
+    j.suspend();
+    parent.applyOps([setOp(1, 2)], 'Move');
+    parent.resumeJournal(j);
+    return { box, parent, j };
+  };
+
+  it('ends the parent run its cancel undid beneath', () => {
+    const { box, parent, j } = resumedOver();
+    j.cancel();
+    parent.applyOps([setOp(box.v, 3)], 'Move');
+
+    expect(parent.undoDepth()).toBe(2);
+    parent.undo();
+    expect(box.v).toBe(0);
+  });
+
+  it('commits as its own entry rather than folding into one recorded above its edits', () => {
+    const box: Box = { v: 1 };
+    const parent = createHistory(box, { now: () => 0 });
+    const j = parent.beginJournal({ label: 'session' });
+    j.recordEntry([setOp(0, 1)], 'Move', { coalesceKey: 'k' });
+    j.suspend();
+    box.v = 2;
+    parent.recordEntry([setOp(1, 2)], 'Move', { coalesceKey: 'k' });
+    parent.resumeJournal(j);
+    j.commit();
+
+    expect(parent.undoDepth()).toBe(2);
+  });
+});
