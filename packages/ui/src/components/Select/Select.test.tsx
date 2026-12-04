@@ -208,6 +208,13 @@ describe('Select', () => {
       expect(Array.from(sizer.children).map((c) => c.textContent)).toEqual(['Select an item', 'Red']);
     });
 
+    it("measures React Aria's placeholder when it mounts with a value", () => {
+      const one = [{ value: 'r', label: 'Red' }];
+      const { container } = render(<Select aria-label="Color" options={one} selectedKey="r" width="fit" />);
+      const sizer = container.querySelector('.' + s.sizer) as HTMLElement;
+      expect(Array.from(sizer.children).map((c) => c.textContent)).toEqual(['Select an item', 'Red']);
+    });
+
     it('measures the children form off the row labels', () => {
       const { container } = render(
         <Select label="Color" width="fit" placeholder="Pick">
@@ -489,7 +496,7 @@ describe('Select sections', () => {
       <Select label="Font" width="fit" options={[{ title: 'Sans', options: [{ value: 'inter', label: 'Inter' }] }]} defaultSelectedKey="inter" />,
     );
     const inOptions = container.querySelector('.' + s.sizer) as HTMLElement;
-    expect(Array.from(inOptions.children).map((c) => c.textContent)).toEqual(['Inter']);
+    expect(Array.from(inOptions.children).map((c) => c.textContent)).toEqual(['Select an item', 'Inter']);
   });
 
   it("sizes a width='fit' trigger against SelectItems inside a SelectSection", () => {
@@ -502,7 +509,7 @@ describe('Select sections', () => {
       </Select>,
     );
     const sizer = container.querySelector('.' + s.sizer) as HTMLElement;
-    expect(Array.from(sizer.children).map((c) => c.textContent)).toEqual(['System', 'Garamond']);
+    expect(Array.from(sizer.children).map((c) => c.textContent)).toEqual(['Select an item', 'System', 'Garamond']);
   });
 });
 
