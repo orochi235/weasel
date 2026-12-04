@@ -13,13 +13,13 @@ const source = (s: SymmetrySpec) => ({ current: () => ({ group: 'g', spec: s, ce
 
 describe('guideHandles', () => {
   it('puts the knob along the axis, the set distance out on screen', () => {
-    const [knob, center] = guideHandles(spec({ kind: 'mirror', angle: HORIZONTAL_AXIS }), C, VIEW, 64);
+    const [center, knob] = guideHandles(spec({ kind: 'mirror', angle: HORIZONTAL_AXIS }), C, VIEW, 64);
     expect(center).toEqual({ handle: 'center', at: { x: 100, y: 100 } });
     expect(knob).toEqual({ handle: 'angle', at: { x: 164, y: 100 } });
   });
 
   it('moves the knob out past the contents\' reach, measured on screen, with room for its hit circle', () => {
-    const [knob] = guideHandles(spec({ kind: 'mirror', angle: HORIZONTAL_AXIS }), C, VIEW, 64, 40, 9);
+    const [, knob] = guideHandles(spec({ kind: 'mirror', angle: HORIZONTAL_AXIS }), C, VIEW, 64, 40, 9);
     expect(knob).toEqual({ handle: 'angle', at: { x: 100 + 80 + 18, y: 100 } });
   });
 
@@ -28,16 +28,16 @@ describe('guideHandles', () => {
   });
 
   it('puts a repeat\'s step handle at the first repeat', () => {
-    const [step] = guideHandles(spec({ kind: 'repeat', angle: 0, spacing: 30 }), C, VIEW, 64);
+    const [, step] = guideHandles(spec({ kind: 'repeat', angle: 0, spacing: 30 }), C, VIEW, 64);
     expect(step).toEqual({ handle: 'step', at: { x: 160, y: 100 } });
   });
 
   it('gives a wallpaper a handle at its first step and its first row', () => {
     const wall = spec({ kind: 'wallpaper', angle: 0, spacing: 30, rowAngle: Math.PI / 2, rowSpacing: 20 });
     expect(guideHandles(wall, C, VIEW, 64)).toEqual([
+      { handle: 'center', at: { x: 100, y: 100 } },
       { handle: 'step', at: { x: 160, y: 100 } },
       { handle: 'row', at: { x: 100, y: 140 } },
-      { handle: 'center', at: { x: 100, y: 100 } },
     ]);
   });
 });
@@ -52,22 +52,31 @@ describe('createSymmetryGuideLayer', () => {
     expect(layer.hitTest!(120, 50, undefined, VIEW, DIMS)).toBeNull();
   });
 
+  it('gives a press on a step and row handle sitting on the center to the center', () => {
+    for (const s of [spec({ kind: 'repeat', spacing: 0 }), spec({ kind: 'wallpaper', spacing: 0, rowSpacing: 0 })]) {
+      const layer = createSymmetryGuideLayer(source(s));
+      for (const dx of [0, 3]) {
+        expect((layer.hitTest!(C.x + dx, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
+      }
+    }
+  });
+
   it('gives a press the nearest handle in reach, so a short step leaves the center grabbable', () => {
     // A step shorter than the hit radius puts the step handle 2 px from the center.
     const s = spec({ kind: 'repeat', angle: 0, spacing: 1 });
     const layer = createSymmetryGuideLayer(source(s));
     expect((layer.hitTest!(C.x, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
     expect((layer.hitTest!(C.x + 1, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('step');
-    expect((layer.hitTest!(C.x + 0.5, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('step');
+    expect((layer.hitTest!(C.x + 0.5, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
   });
 
-  it('draws the step on top of the center, as a press on a point between them takes it', () => {
+  it('draws the center on top of the step, as a press on a point between them takes it', () => {
     const s = spec({ kind: 'repeat', angle: 0, spacing: 1 });
     const layer = createSymmetryGuideLayer(source(s));
     const dots = layer.draw(undefined, VIEW, DIMS).filter((c) => c.kind === 'path' && 'fill' in c && c.fill && c.stroke);
     const top = dots.at(-1)!;
     const b = boundsOfPath((top as { path: Parameters<typeof boundsOfPath>[0] }).path);
-    expect(b.x + b.width / 2).toBeCloseTo(102);
+    expect(b.x + b.width / 2).toBeCloseTo(100);
   });
 
   it('outlines a wallpaper\'s extent', () => {

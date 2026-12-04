@@ -58,7 +58,8 @@ export function guideHandles(
 ): Array<{ handle: SymmetryHandle; at: Point }> {
   const t = viewToTransform(view);
   const [cx, cy] = worldToScreen(center.x, center.y, t);
-  const out: Array<{ handle: SymmetryHandle; at: Point }> = [];
+  // The center first: where a step or row handle sits on it, as at a zero spacing, a press still moves the group.
+  const out: Array<{ handle: SymmetryHandle; at: Point }> = [{ handle: 'center', at: { x: cx, y: cy } }];
   const along = (handle: SymmetryHandle, angle: number, dist: number): void => {
     const [x, y] = worldToScreen(center.x + Math.cos(angle) * dist, center.y + Math.sin(angle) * dist, t);
     out.push({ handle, at: { x, y } });
@@ -71,7 +72,6 @@ export function guideHandles(
     const dist = reach > 0 ? Math.max(knobPx, reachPx + 2 * clearPx) : knobPx;
     out.push({ handle: 'angle', at: { x: cx + d.x * dist, y: cy + d.y * dist } });
   }
-  out.push({ handle: 'center', at: { x: cx, y: cy } });
   return out;
 }
 

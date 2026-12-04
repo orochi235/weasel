@@ -4712,3 +4712,10 @@ Calls the lanes made without a ruling:
 - 2026-12-04 (the fixer's call): no lane is less than `MIN_LANE_SIZE` along its pool's stack. A pool's layout raises
   every lane below it, not only the last, so a boundary drag on a lane stored smaller starts from a size the layout
   would not keep, and its first move takes the lane to the least size rather than keeping the smaller one.
+
+## Audit scour fix 203 (2026-12-04): symmetry
+
+- 2026-12-04 (the fixer's call): the symmetry guide's center handle wins a press that is as near a step or row handle,
+  and is drawn on top of them. A repeat or wallpaper with a zero spacing has its step or row handle on the center, so
+  that handle cannot be pressed from the guide until its spacing is set some other way; a short spacing is reached by
+  zooming in. Before, the step took the tie and the center could not be moved.
