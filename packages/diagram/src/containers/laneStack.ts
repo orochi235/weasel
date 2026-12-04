@@ -89,7 +89,8 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
   const along = (p: { width: number; height: number }) => (axis === 'y' ? p.height : p.width);
   const lanesOf = (container: LayoutContainer, children: readonly Lane[]) =>
     children.filter((c) => c.id !== titleIdOf(container.id) && isLane(c)).sort((a, b) => laneMiddle(axis, a.pose) - laneMiddle(axis, b.pose));
-  const sized = (lanes: readonly Lane[]) => lanes.map((l) => ({ id: l.id, size: along(l.pose) }));
+  const sizeOf = (pose: RectPose) => Math.max(MIN_LANE_SIZE, along(pose));
+  const sized = (lanes: readonly Lane[]) => lanes.map((l) => ({ id: l.id, size: sizeOf(l.pose) }));
   const withTitle = (container: LayoutContainer, children: readonly Lane[], poses: Map<string, RectPose>, bounds = container.bounds) => {
     if (children.some((c) => c.id === titleIdOf(container.id))) poses.set(titleIdOf(container.id), titlePose(bounds, headerOf(container)));
     return poses;
@@ -104,14 +105,14 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
   /** Where the lanes sit with the drop's members stacked in at `index`, in drag order: `children` stay put. */
   const insertAt = (container: LayoutContainer, children: readonly Lane[], drop: LayoutDrop<RectPose>, index: number) => {
     const sizes = sized(lanesOf(container, children));
-    sizes.splice(index, 0, ...drop.members.map((m) => ({ id: m.id, size: along(m.pose) })));
+    sizes.splice(index, 0, ...drop.members.map((m) => ({ id: m.id, size: sizeOf(m.pose) })));
     return stackedLanes(axis, container.bounds, headerOf(container), sizes);
   };
   const shifted: LayoutStrategy<RectPose>['reflowPoses'] = (container, children, drop, target) =>
     target === null ? new Map() : insertAt(container, children, drop, (target.meta as { index: number }).index);
 
-  /** The lanes as they rest: the last takes up any change in the pool's size along the stack, down to its least,
-   *  and a pool too small for that grows back to hold them. */
+  /** The lanes as they rest, each at least {@link MIN_LANE_SIZE}: the last takes up any change in the pool's size
+   *  along the stack, down to its least, and a pool too small for that grows back to hold them. */
   const rest = (container: LayoutContainer, children: readonly Lane[]): LayoutArrival<RectPose> => {
     const sizes = sized(lanesOf(container, children));
     const last = sizes[sizes.length - 1];

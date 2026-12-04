@@ -30,6 +30,13 @@ describe('laneStackLayout', () => {
     expect(rows.fit!(POOL, [A, B]).bounds).toBeUndefined();
   });
 
+  it('raises every lane below the least to it, not only the last', () => {
+    const thin = lane('a', 0, 20);
+    const poses = rows.childPoses(POOL, [thin, { ...B, pose: { ...B.pose, y: 20, height: 180 } }]);
+    expect(poses.get('a')).toEqual({ x: 30, y: 0, width: 300, height: 40 });
+    expect(poses.get('b')).toEqual({ x: 30, y: 40, width: 300, height: 160 });
+  });
+
   it('stacks lanes past the header the pool\'s own trait gives', () => {
     const node = { data: { diagram: { container: { role: 'pool', header: { side: 'left', size: 50 } } } } };
     const poses = rows.childPoses({ ...POOL, node } as never, [A, B]);
