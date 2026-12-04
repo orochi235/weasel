@@ -2,6 +2,6 @@
 '@weasel-js/plot': patch
 ---
 
-A hidden or locked plot mark no longer has a drag handle, so its old area no longer takes the pointer and a drag there no longer edits the chart.
+A hidden or locked plot mark has no drag handle, so a press over it no longer edits the chart.
 
 <!-- entry: fix -->
