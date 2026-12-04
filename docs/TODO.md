@@ -439,10 +439,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   back to its id; labkit sets no title, so dragging a trial by its title bar shows a UUID in an unthemed blue chip
   (seen 2026-11-11). Closes when the ghost shows the trial's title, or labkit draws its own.
 
-- **(P2) [agent] A labkit lab scrolls sideways after its window narrows** (seen 2026-12-02 in tracey's lab, labkit
-  2.0.0, headless Chromium). The lab-level `canvas.lk-lab__surface` keeps the inline width it had before the resize,
-  so `.lk-shell-body` overflows: narrowing 1600 → 1100 px left it scrollable by 515 px. `scrollY` stays 0 and a
-  reload fixes it. Closes when the surface's size follows its container on resize.
 
 - **(P3) [maintainer] Shift+F10 / the ContextMenu key may open the menu twice in Chrome on Windows/Linux.**
   The `menu.context` key binding opens it at the selection, and those platforms also send a

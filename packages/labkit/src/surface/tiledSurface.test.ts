@@ -83,6 +83,23 @@ describe('TiledSurface', () => {
     expect([...(frames[0]?.dirty ?? [])].sort()).toEqual(['a', 'b']);
   });
 
+  it('hands the owner a frame at the new size when a container holding no tile resizes', () => {
+    const surface = new TiledSurface();
+    const container = div();
+    stubBox(container, 0, 0, 1600, 600);
+    surface.setContainer(container);
+    const frames: SurfaceFrame[] = [];
+    while (surface.step((f) => frames.push(f)));
+    expect(frames.at(-1)?.size).toEqual({ width: 1600, height: 600 });
+    frames.length = 0;
+    stubBox(container, 0, 0, 1100, 600);
+    surface.invalidateRects();
+    surface.step((f) => frames.push(f));
+    expect(frames).toHaveLength(1);
+    expect(frames[0]?.size).toEqual({ width: 1100, height: 600 });
+    expect(frames[0]?.retiled).toBe(true);
+  });
+
   it('tells scope listeners when a tile is placed or dropped under a scope', () => {
     const surface = new TiledSurface();
     const scope = div();

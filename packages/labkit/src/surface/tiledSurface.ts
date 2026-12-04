@@ -245,7 +245,8 @@ export class TiledSurface {
   }
 
   /** Measure every tile if anything asked; `moved` when the geometry or the container's size changed, or a retile
-   *  was due. */
+   *  was due. `forced` when the frame must reach the owner with no tile dirty: a retile was due, or the container,
+   *  and so the buffer the owner sizes to it, changed size. */
   private remeasure(el: HTMLElement): { moved: boolean; forced: boolean } {
     if (!this.stale) return { moved: false, forced: false };
     this.stale = false;
@@ -257,7 +258,7 @@ export class TiledSurface {
       resized || !sameRects(this.rects, next.rects) || !sameRects(this.visible, next.visible);
     this.rects = next.rects;
     this.visible = next.visible;
-    const forced = this.retileDue;
+    const forced = this.retileDue || resized;
     this.retileDue = false;
     if (!changed && !forced) return { moved: false, forced };
     this.markMeasured();
