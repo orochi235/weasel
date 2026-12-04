@@ -1,0 +1,136 @@
+{
+ "run": 177,
+ "area": "ui.components.Prefs.part1",
+ "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T02:02:20.743Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/PrefsPane.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/PrefsPane.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/GroupTabs.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/ListLeaf.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/MapEditor.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/PrefsForm.tsx",
+      "packages/ui/src/components/Prefs/BarRootLayout.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/RailLayout.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/SplitRow.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3670d5ab81 (guided)",
+     "sha": "3670d5ab81"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 74a9a5bc09 (guided)",
+     "sha": "74a9a5bc09"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed b00ed7532c (guided)",
+     "sha": "b00ed7532c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 2dae452eed (guided)",
+     "sha": "2dae452eed"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed bd1534160a (guided)",
+     "sha": "bd1534160a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3bd006c344 (guided)",
+     "sha": "3bd006c344"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8a9cede64c (guided)",
+     "sha": "8a9cede64c"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 82504ef3ba (guided)",
+     "sha": "82504ef3ba"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour177-ui.components.Prefs.part1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 49.12125,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-04T02:51:36.061Z"
+}
