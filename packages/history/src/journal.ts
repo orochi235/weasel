@@ -175,6 +175,16 @@ export function createChildren(depth: () => number = () => 0, steps?: History['o
   };
 }
 
+/** Cancel each journal open inside one whose own entries `inner` holds, after returning `inner` to the depth
+ *  noted for it. */
+function cancelInside(inner: History, open: { child: Journal; depth: number }[]): void {
+  for (const { child, depth } of open) {
+    _journalAccessInternal(inner).returnTo(depth);
+    if (!child.isActive()) RESUMERS.get(child)!();
+    child.cancel();
+  }
+}
+
 /** Internal factory used by `createHistory`'s `beginJournal` method.
  *  Not exported via the package's `index.ts` — callers go through
  *  `history.beginJournal()`. */
@@ -267,11 +277,7 @@ export function createJournalInternal(
     },
     cancel(): void {
       if (state !== 'active') throw new Error('Journal is not active');
-      for (const { child, depth } of latestFirst()) {
-        _journalAccessInternal(inner).returnTo(depth);
-        if (!child.isActive()) RESUMERS.get(child)!();
-        child.cancel();
-      }
+      cancelInside(inner, latestFirst());
       inner.goto(0);
       close();
       bump();
