@@ -48,3 +48,17 @@ describe('CommandPalette over a registry that changes', () => {
     expect(selected()!.textContent).toBe('Gamma');
   });
 });
+
+describe('CommandPalette with nothing to list', () => {
+  it.each([
+    ['no registry', null, ''],
+    ['no match', registryOf(['Alpha']), 'zzz'],
+  ])('points aria-controls at no listbox with %s', (_why, registry, query) => {
+    scope.registry = registry;
+    renderWithIcons(<CommandPalette open onOpenChange={() => {}} />);
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: query } });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(input).not.toHaveAttribute('aria-controls');
+  });
+});

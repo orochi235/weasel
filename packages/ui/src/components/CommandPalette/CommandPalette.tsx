@@ -250,7 +250,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
           aria-label="Search actions"
           role="combobox"
           aria-expanded={filtered.length > 0}
-          aria-controls={listId}
+          aria-controls={filtered.length > 0 ? listId : undefined}
           aria-activedescendant={filtered.length > 0 ? `${listId}-${highlight}` : undefined}
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPicked(null); }}
