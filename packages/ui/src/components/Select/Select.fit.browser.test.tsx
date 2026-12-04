@@ -22,3 +22,13 @@ test("a width='fit' trigger sized for a bold value does not cut it", () => {
   expect(getComputedStyle(value).fontWeight).toBe('700');
   expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth);
 });
+
+test("a stacked width='fit' trigger keeps to its widest option in a block that is wider", () => {
+  const { container } = render(
+    <div style={{ width: 400 }}>
+      <Select label="Size" width="fit" options={[{ value: 's', label: 'S' }, { value: 'm', label: 'Medium' }]} defaultSelectedKey="s" />
+    </div>,
+  );
+  const trigger = container.querySelector<HTMLElement>(`.${s.trigger}`)!;
+  expect(trigger.getBoundingClientRect().width).toBeLessThan(200);
+});

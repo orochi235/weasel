@@ -1,7 +1,3 @@
-/* `orientation='row'`: the shared layout sets the trigger beside its label; a
-   fit one keeps its own width there rather than the fill width below. */
-.row.fit .trigger { width: auto; }
-
 .trigger {
   display: flex;
   width: 100%;
@@ -13,16 +9,26 @@
      they draw the bare look too, for a surface that wants it from context
      rather than from `variant`: a transparent fill, no padding, the chevron
      hidden, the value underlined and an outline for focus. */
-  padding: var(--wzl-select-pad, 0 var(--wzl-space-3) 0 var(--wzl-space-5));
+  padding: var(--wzl-select-pad, 0 var(--_select-pad-right) 0 var(--_select-pad-left));
+  /* The value's side gets the wider inset, the caret's the narrower; flipped below for right-to-left. The hook is a
+     physical `padding` shorthand, so the sides are swapped here rather than written as `padding-inline`. */
+  --_select-pad-left: var(--wzl-space-5);
+  --_select-pad-right: var(--wzl-space-3);
   --_frame-h: var(--wzl-select-h);
   --_frame-bg: var(--wzl-select-bg);
   --_frame-border: var(--wzl-select-border);
+  --_frame-shadow: var(--wzl-select-shadow);
   --_frame-fg: var(--wzl-select-fg, var(--wzl-fg));
   --_frame-font-size: var(--wzl-select-font-size);
   --_frame-focus-border: var(--wzl-select-focus-border);
   --_frame-focus-shadow: var(--wzl-select-focus-shadow);
   --_frame-focus-outline: var(--wzl-select-focus-outline);
   cursor: pointer;
+}
+
+.trigger:dir(rtl) {
+  --_select-pad-left: var(--wzl-space-3);
+  --_select-pad-right: var(--wzl-space-5);
 }
 
 .trigger[data-focus-visible] {
@@ -67,14 +73,11 @@
 .bare .trigger {
   padding: var(--wzl-select-pad, 0);
   --_frame-bg: var(--wzl-select-bg, transparent);
+  --_frame-shadow: var(--wzl-select-shadow, none);
   border: var(--wzl-select-border, 1px solid transparent);
-}
-
-.bare .trigger[data-focus-visible] {
-  border-color: transparent;
-  box-shadow: none;
-  outline: 1px solid var(--wzl-focus-ring);
-  outline-offset: 2px;
+  --_frame-focus-border: var(--wzl-select-focus-border, transparent);
+  --_frame-focus-shadow: var(--wzl-select-focus-shadow, none);
+  --_frame-focus-outline: var(--wzl-select-focus-outline, 1px solid var(--wzl-focus-ring));
 }
 
 .value[data-placeholder] {
@@ -116,6 +119,13 @@
 .popover {
   max-height: inherit;
   outline: none;
+  /* React Aria caps the popover's height to the room it has; a column lets the list shrink to that and scroll. */
+  display: flex;
+  flex-direction: column;
+}
+
+.popover > [role='listbox'] {
+  min-height: 0;
 }
 
 .option {
@@ -140,7 +150,8 @@
   composes: optionBody from './listbox.module.css';
 }
 
-.value .optionBody {
+.value .optionBody,
+.sizer .optionBody {
   display: contents;
 }
 
@@ -186,7 +197,8 @@
   opacity: 1;
 }
 
-.value .check {
+.value .check,
+.sizer .check {
   display: none;
 }
 
@@ -199,15 +211,14 @@
 }
 
 /* `width='fit'`: a hidden stack of every option label shares the value's grid
-   cell, so the trigger sizes to its widest option and never resizes on select. */
+   cell, so the trigger sizes to its widest option and never resizes on select,
+   stacked under its label or beside it. */
 .fit .trigger {
+  width: auto;
   display: grid;
-  grid-template-columns: auto auto;
-}
-
-.fit.underlined .trigger,
-.fit.plain .trigger {
+  /* The chevron's column is implicit, so a chevron hidden by `indicator` or the hook leaves no column or gap. */
   grid-template-columns: auto;
+  grid-auto-columns: auto;
 }
 
 .fit .value,

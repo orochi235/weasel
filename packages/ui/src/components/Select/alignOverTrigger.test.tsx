@@ -36,7 +36,7 @@ function lay(root: HTMLElement, scale: number, listLeft = 100) {
   size(q('[data-testid=popover]'), 60 / scale, 40 / scale);
 }
 
-function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, content }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; content?: unknown }) {
+function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = [] }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; rows?: readonly string[] }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pressRef = useRef(null);
   return (
@@ -44,8 +44,9 @@ function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, content
       <button ref={triggerRef} data-testid="trigger" dir={rtl ? 'rtl' : undefined} style={rtl ? { direction: 'rtl' } : undefined}><span className={s.value}>Green</span></button>
       <div data-weasel-overlay="" data-testid="popover">
         <Before run={before} />
-        <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={applied} onMeasure={onMeasure} content={content} />
+        <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={applied} onMeasure={onMeasure} />
         <div {...(selected ? { 'data-selected': '' } : {})}><span className={s.optionLabel}>Green</span></div>
+        {rows.map((r) => <div key={r}>{r}</div>)}
       </div>
     </>
   );
@@ -99,6 +100,20 @@ describe('AlignOverTrigger', () => {
     // React Aria rests the list's right edge on the trigger's, at 150; the label's right edge, 54 into the list,
     // belongs under the value's at 145, so the list's left goes to 91, one right of where it rests.
     expect(onMeasure).toHaveBeenCalledWith({ offset: -28, crossOffset: 1 });
+    // The value sits on the right, and this left-to-right list sets its rows there from its end.
+    expect(document.querySelector<HTMLElement>('[data-testid=popover]')!.dataset.align).toBe('end');
+  });
+
+  it("sets a right-to-left list's rows from its start under a right-to-left trigger", () => {
+    const before = () => {
+      lay(document.body, 1, 90);
+      document.querySelector<HTMLElement>('[data-testid=popover]')!.style.direction = 'rtl';
+    };
+    render(
+      <I18nProvider locale="ar">
+        <Harness selected rtl onMeasure={vi.fn()} before={before} />
+      </I18nProvider>,
+    );
     expect(document.querySelector<HTMLElement>('[data-testid=popover]')!.dataset.align).toBe('start');
   });
 
@@ -110,15 +125,22 @@ describe('AlignOverTrigger', () => {
     expect(getByTestId('popover').dataset.align).toBeUndefined();
   });
 
-  it('measures again once the list it is drawn from changes, after its passes ran out', () => {
+  it('measures again once its rows change, after its passes ran out', () => {
     const onMeasure = vi.fn();
-    const first = ['Green'];
-    const at = (content: unknown) => <Harness selected onMeasure={onMeasure} content={content} before={() => lay(document.body, 1)} />;
-    const { rerender } = render(at(first));
-    for (let i = 0; i < 6; i++) rerender(at(first));
+    const at = (rows: readonly string[]) => <Harness selected onMeasure={onMeasure} rows={rows} before={() => lay(document.body, 1)} />;
+    const { rerender } = render(at([]));
+    for (let i = 0; i < 6; i++) rerender(at([]));
     expect(onMeasure).toHaveBeenCalledTimes(4);
-    rerender(at(['Green', 'Teal']));
+    rerender(at(['Teal']));
     expect(onMeasure).toHaveBeenCalledTimes(5);
+  });
+
+  it('keeps its passes spent across renders that only remake the same rows', () => {
+    const onMeasure = vi.fn();
+    const at = () => <Harness selected onMeasure={onMeasure} rows={['Teal']} before={() => lay(document.body, 1)} />;
+    const { rerender } = render(at());
+    for (let i = 0; i < 10; i++) rerender(at());
+    expect(onMeasure).toHaveBeenCalledTimes(4);
   });
 
   it('hangs a list that lost its selected row below the trigger, after its passes ran out', () => {
