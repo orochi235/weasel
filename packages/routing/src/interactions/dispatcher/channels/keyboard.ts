@@ -1,5 +1,6 @@
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
-import { isElement } from '@weasel-js/gestures';
+import { focusedElementOf } from '@weasel-js/gestures';
+import { flatParentOf } from '../../elementAt';
 import { focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { noteRefusal } from '../../actions/refusal';
 import type { DispatchCore } from '../dispatchCore';
@@ -27,8 +28,11 @@ const typedMods = (e: KeyboardEvent) => ({ altKey: e.altKey, ctrlKey: e.ctrlKey 
  *  has no use for. Any other key, AltGr's included, is typing. */
 const fieldChord = (e: KeyboardEvent): boolean => e.metaKey || (e.ctrlKey && !typedWithAltGraph(e)) || /^F(?:[1-9]|1\d|2[0-4])$/.test(e.key);
 
-/** True inside an open ARIA menu, which owns every key typed in it. */
-const inMenu = (t: EventTarget | null): boolean => isElement(t) && t.closest('[role="menu"]') !== null;
+/** True inside an open ARIA menu, which owns every key typed in it, a shadow root's host counting as around it. */
+function inMenu(t: Element | null): boolean {
+  for (let el = t; el; el = flatParentOf(el)) if (el.matches('[role="menu"]')) return true;
+  return false;
+}
 
 const codeOf = (e: KeyboardEvent): { code?: string } => (e.code ? { code: e.code } : {});
 
@@ -58,8 +62,9 @@ export function keyboardInput(core: DispatchCore): {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Meta') keys.cmdDown();
     // A key that something focused or modal owns is not this page's to press again when the pointer arrives.
-    if (inMenu(e.target) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
-    if (inModalOver(e.target, core.canvas)) return;
+    const focused = focusedElementOf(e.target);
+    if (inMenu(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
+    if (inModalOver(focused, core.canvas)) return;
     // A key another surface took is still down.
     downKeys.set(physicalKey(e), { key: e.key, ...codeOf(e), withCmd: e.metaKey });
     if (e.defaultPrevented || taken.has(e)) return;

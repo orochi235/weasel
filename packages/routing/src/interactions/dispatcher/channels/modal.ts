@@ -1,4 +1,5 @@
 import { isElement } from '@weasel-js/gestures';
+import { containsComposed, flatParentOf } from '../../elementAt';
 /** Whether a key or a paste landed in a modal dialog that the canvas sits behind. */
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
@@ -48,10 +49,11 @@ function hiddenOutside(dialog: Element): boolean {
  */
 export function inModalOver(target: EventTarget | null, canvas: HTMLElement | null): boolean {
   if (!isElement(target)) return false;
-  for (let el: Element | null = target; el; el = el.parentElement) {
+  // Out through each shadow root to its host: a field inside one names its host as the event's target.
+  for (let el: Element | null = target; el; el = flatParentOf(el)) {
     const aria = el.matches(DIALOG);
     if (!aria && el.tagName !== 'DIALOG') continue;
-    if (canvas && el.contains(canvas)) return false;
+    if (canvas && containsComposed(el, canvas)) return false;
     if (isModalDialog(el)) return true;
     if (aria && (el.getAttribute('aria-modal') === 'true' || (canvas ? hiddenBy(el, canvas) : hiddenOutside(el)))) return true;
   }

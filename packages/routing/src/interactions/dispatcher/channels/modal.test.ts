@@ -42,3 +42,31 @@ describe('inModalOver for a dialog that hides the page instead of setting aria-m
     expect(inModalOver(button, canvas)).toBe(true);
   });
 });
+
+describe('inModalOver across a shadow root', () => {
+  it('finds the modal dialog around the host of a shadow root the focused field sits in', () => {
+    const canvas = document.createElement('canvas');
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const host = document.createElement('div');
+    dialog.append(host);
+    const field = document.createElement('input');
+    host.attachShadow({ mode: 'open' }).append(field);
+    document.body.append(canvas, dialog);
+    expect(inModalOver(field, canvas)).toBe(true);
+  });
+
+  it('leaves the keys to a canvas inside a shadow root in the dialog', () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const host = document.createElement('div');
+    dialog.append(host);
+    const canvas = document.createElement('canvas');
+    const field = document.createElement('input');
+    host.attachShadow({ mode: 'open' }).append(canvas, field);
+    document.body.append(dialog);
+    expect(inModalOver(field, canvas)).toBe(false);
+  });
+});

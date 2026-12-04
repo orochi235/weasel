@@ -36,4 +36,26 @@ describe('useGestureDispatcher — keys inside an open menu', () => {
     press(window);
     expect(run).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves to the menu a key pressed in one inside an open shadow root, where the event names the host', () => {
+    const run = vi.fn();
+    render(
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+        <Bound run={run} />
+      </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+    );
+    const host = document.createElement('div');
+    document.body.append(host);
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    const item = document.createElement('button');
+    menu.append(item);
+    host.attachShadow({ mode: 'open' }).append(menu);
+    item.focus();
+    act(() => {
+      item.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', bubbles: true, cancelable: true, composed: true }));
+    });
+    expect(run).not.toHaveBeenCalled();
+    host.remove();
+  });
 });

@@ -1,5 +1,6 @@
 /** The paste channel: clipboard content pasted while this dispatcher holds the keys. */
 import { itemsFromClipboardData } from '../../../ingestion/ingestItems';
+import { focusedElementOf } from '@weasel-js/gestures';
 import { isEditableTarget } from '../../keyHelpers';
 import type { DispatchCore } from '../dispatchCore';
 import { passOn, type TakePaste } from './keyPeers';
@@ -12,7 +13,7 @@ export function pasteInput(core: DispatchCore): { onPaste: (e: ClipboardEvent) =
   const onPaste = (e: ClipboardEvent): void => {
     // Text-editing surfaces (inputs, the text-edit overlay) own their own
     // paste — never steal it for scene ingestion.
-    if (e.defaultPrevented || taken.has(e) || isEditableTarget(e.target) || inModalOver(e.target, core.canvas)) return;
+    if (e.defaultPrevented || taken.has(e) || isEditableTarget(e.target) || inModalOver(focusedElementOf(e.target), core.canvas)) return;
     // Every dispatcher hears paste on window; only the one holding the keys acts.
     if (!core.holdsKeys()) return;
     consider(e);

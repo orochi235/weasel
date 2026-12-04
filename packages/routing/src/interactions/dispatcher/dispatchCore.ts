@@ -4,7 +4,8 @@
  * `dispatch` every channel sends through.
  */
 import type { DepName, DepSchema } from '../../index';
-import { isElement } from '@weasel-js/gestures';
+import { isElement, pressedElementOf } from '@weasel-js/gestures';
+import { flatParentOf } from '../elementAt';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
 import type { DepRegistry } from '../actions/depRegistry';
 import type { ActionsRegistry } from '../actions/registry';
@@ -131,9 +132,10 @@ export function holdSurface(el: Element, channels: Readonly<Partial<Record<Surfa
   return () => { for (const release of releases) release(); };
 }
 
-/** Whether a press on `target` went down in a surface nested inside `surface` that runs pointer gestures of its own. */
+/** Whether a press on `target` went down in a surface nested inside `surface` that runs pointer gestures of its own.
+ *  Pass the press's own element (`pressedElementOf`): a shadow root's host counts as around what it holds. */
 export function pressedNestedIn(surface: Element, target: EventTarget | null): boolean {
-  for (let el = isElement(target) ? target : null; el !== null && el !== surface; el = el.parentElement) {
+  for (let el = isElement(target) ? target : null; el !== null && el !== surface; el = flatParentOf(el)) {
     if (CHANNEL_SURFACES.pointer.has(el)) return true;
   }
   return false;
@@ -150,13 +152,13 @@ export function eventTaken(event: Event): boolean { return TAKEN.has(event); }
 
 /** Whether `event` landed in another dispatcher's surface nested inside `surface`. */
 export function landedNestedIn(surface: Element | null, event: Event): boolean {
-  const landed = innermostSurface(event.target, SURFACES);
+  const landed = innermostSurface(pressedElementOf(event), SURFACES);
   return landed !== null && landed !== surface;
 }
 
 /** The innermost of `surfaces` holding `target`, or null. */
 function innermostSurface(target: EventTarget | null, surfaces: WeakMap<Element, number>): Element | null {
-  for (let el = isElement(target) ? target : null; el !== null; el = el.parentElement) {
+  for (let el = isElement(target) ? target : null; el !== null; el = flatParentOf(el)) {
     if (surfaces.has(el)) return el;
   }
   return null;
@@ -166,8 +168,9 @@ function innermostSurface(target: EventTarget | null, surfaces: WeakMap<Element,
  *  handles it, or with none, the innermost it landed in. */
 function activatingSurface(event: Event): Element | null {
   const channel = CHANNEL_OF.get(event.type);
-  return (channel ? innermostSurface(event.target, CHANNEL_SURFACES[channel]) : null)
-    ?? innermostSurface(event.target, SURFACES);
+  const target = pressedElementOf(event);
+  return (channel ? innermostSurface(target, CHANNEL_SURFACES[channel]) : null)
+    ?? innermostSurface(target, SURFACES);
 }
 
 function holdsPointer(d: Dispatcher): boolean {

@@ -244,7 +244,7 @@ function takesPress(
   const onControl = isInControlWithin(pressedElementOf(e), canvas);
   if (onControl && opts.controls() === 'leave') return null;
   // A surface nested inside this one runs its own gestures for a press in it.
-  if (pressedNestedIn(canvas, e.target)) return null;
+  if (pressedNestedIn(canvas, pressedElementOf(e))) return null;
   // An item whose own listener ran first already took this press for a drag of its own.
   if (heldWithin(e.pointerId, canvas)) return null;
   return { button, onControl };

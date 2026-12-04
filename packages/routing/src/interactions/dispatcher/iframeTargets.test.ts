@@ -22,7 +22,10 @@ describe('dispatcher targets in an iframe', () => {
     inner.append(target);
     const release = holdSurface(inner, { pointer: true });
     expect(pressedNestedIn(outer, target)).toBe(true);
-    expect(landedNestedIn(outer, { target } as unknown as Event)).toBe(true);
+    let landed = false;
+    target.addEventListener('wheel', (e) => { landed = landedNestedIn(outer, e); });
+    target.dispatchEvent(new (doc.defaultView!.Event)('wheel', { bubbles: true }));
+    expect(landed).toBe(true);
     release();
   });
 
@@ -35,5 +38,30 @@ describe('dispatcher targets in an iframe', () => {
     dialog.append(input);
     doc.body.append(dialog);
     expect(inModalOver(input, document.createElement('canvas'))).toBe(true);
+  });
+});
+
+describe('dispatcher targets in an open shadow root', () => {
+  it('finds a nested pointer surface inside a shadow root, which the event names by its host', () => {
+    const outer = document.createElement('div');
+    const host = document.createElement('div');
+    outer.append(host);
+    document.body.append(outer);
+    const inner = document.createElement('div');
+    const target = document.createElement('span');
+    inner.append(target);
+    host.attachShadow({ mode: 'open' }).append(inner);
+    const release = holdSurface(inner, { pointer: true });
+    let pressed = false;
+    let landed = false;
+    outer.addEventListener('pointerdown', (e) => {
+      expect(e.target).toBe(host);
+      pressed = pressedNestedIn(outer, e.composedPath()[0] ?? null);
+      landed = landedNestedIn(outer, e);
+    });
+    target.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    expect(pressed).toBe(true);
+    expect(landed).toBe(true);
+    release();
   });
 });
