@@ -55,4 +55,34 @@ describe('useStoryLoads', () => {
     expect(prepare).toHaveBeenCalledTimes(6);
     expect(result.current.loaded.has('x--b')).toBe(true);
   });
+
+  it('faults only the entry asked for when its export is gone, leaving its siblings loaded', async () => {
+    const stale = entry('D');
+    const live = { ...source(() => Promise.resolve()), index: [...index, stale] };
+    const { result } = renderHook(() => useStoryLoads(live));
+    await act(async () => {
+      result.current.request(entry('A'));
+      result.current.request(stale);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.faults.get('x--d')?.message).toMatch(/no story export "D"/);
+    expect(result.current.faults.has('x--a')).toBe(false);
+    expect(result.current.faults.has('x--b')).toBe(false);
+    expect(result.current.loaded.has('x--a')).toBe(true);
+  });
+
+  it('faults only the story whose preparation fails', async () => {
+    const prepare = vi.fn((story: LoadedStory) => (story.exportName === 'B' ? Promise.reject(new Error('B broke')) : Promise.resolve()));
+    const live = source(prepare);
+    const { result } = renderHook(() => useStoryLoads(live));
+    await act(async () => {
+      for (const e of index) result.current.request(e);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.faults.get('x--b')?.message).toBe('B broke');
+    expect(result.current.faults.has('x--a')).toBe(false);
+    expect(result.current.loaded.has('x--a')).toBe(true);
+    expect(result.current.loaded.has('x--c')).toBe(true);
+    expect(result.current.loaded.has('x--b')).toBe(false);
+  });
 });
