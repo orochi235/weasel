@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useId, useRef, type ReactElement, type ReactNode } from 'react';
 import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
@@ -16,6 +16,7 @@ import { useControlHold } from '../Disabled/controlHold';
 import { drawn as drawsNode } from '../MotifFrame/root';
 import { useBandDraft } from './useBandDraft';
 import { createBandCommands, useBandFocus } from './bandCommands';
+import { useBandSelection } from './useBandSelection';
 
 export type { Band, RangeEdge, BandTick };
 
@@ -75,6 +76,17 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
 
 const SEAM_DISPLAY = decimal();
 
+/** The caller's previews and cancel, each taking untagged bands and handing them on in the caller's tagging. */
+function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[]) => Band<T, F>[]) {
+  const { onInput, onRangeInput, onRangeChange } = props;
+  return {
+    onInput: onInput && ((next: Band<T>[]) => onInput(retagged(next))),
+    onCancel: props.onCancel,
+    onRangeInput: onRangeInput && ((lo: number, hi: number, next: Band<T>[]) => onRangeInput(lo, hi, retagged(next))),
+    onRangeChange: onRangeChange && ((lo: number, hi: number, next: Band<T>[]) => onRangeChange(lo, hi, retagged(next))),
+  };
+}
+
 function keepData<T>(_at: number, from: T): T {
   return from;
 }
@@ -116,13 +128,8 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
     label,
     className,
   } = props;
+  const { selectedIndex, onSelectionChange } = useBandSelection(props);
   // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
-  const [ownSelected, setOwnSelected] = useState<number | null>(null);
-  const selectedIndex = props.selectedIndex === undefined ? ownSelected : props.selectedIndex;
-  const onSelectionChange = (index: number): void => {
-    if (props.selectedIndex === undefined) setOwnSelected(index);
-    props.onSelectionChange?.(index);
-  };
   const hold = useControlHold(props, { readonlyRole: false });
   const snap = props.snap ?? true;
   const splitBand = props.splitBand ?? keepData;
@@ -136,11 +143,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const committed = normalizeBands(value, min);
   const focus = useBandFocus(committed.length);
   const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit, rangeStep } = useBandDraft<T>({
-    committed, min, max, onChange, rootRef: focus.rootRef,
-    onInput: props.onInput && ((next) => props.onInput?.(retagged(next))),
-    onCancel: props.onCancel,
-    onRangeInput: props.onRangeInput && ((lo, hi, next) => props.onRangeInput?.(lo, hi, retagged(next))),
-    onRangeChange: props.onRangeChange && ((lo, hi, next) => props.onRangeChange?.(lo, hi, retagged(next))),
+    committed, min, max, onChange, rootRef: focus.rootRef, ...previewsRetagged(props, retagged),
   });
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
