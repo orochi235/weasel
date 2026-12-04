@@ -7,7 +7,7 @@ import type { Action, InvocationCtx, NodeId, OngoingHandle, RectPose, Scene, Any
 import type { PlotPoint } from '../marks/types';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
-import { markSpecs, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSpec } from '../plotScene';
+import { markSpecs, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
 import { plotEditorOf } from './editors';
 import { createPlotFrame, plotHandleScratchOf, type PlotFrame } from './handleLayer';
 
@@ -67,6 +67,16 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
   };
 }
 
+/** Each mark of root `rootId` that `shown` leaves out, as data that paints nothing. */
+function droppedMarks(scene: AnyScene, rootId: string, shown: ReadonlyMap<string, unknown>): Map<string, PlotSceneData> {
+  const out = new Map<string, PlotSceneData>();
+  for (const id of scene.childrenOf(rootId as NodeId)) {
+    const plotMark = plotMarkOf(scene.get(id));
+    if (plotMark !== null && !shown.has(id)) out.set(id, { plotMark });
+  }
+  return out;
+}
+
 /** The default commit: the spec into the root, its marks rebuilt, as one history entry, "Edit value". */
 export function commitPlotToScene(edit: PlotEdit, ctx: InvocationCtx, measure: PlotMeasure = textMeasure): void {
   const scene = ctx.deps.scene as AnyScene | undefined;
@@ -92,6 +102,8 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         // Null until the pointer moves, so a still click commits nothing.
         let next: PlotData | null = null;
         let shown = new Map<string, PlotSpec<string>>();
+        // The marks the proposed spec no longer draws, each shown with its trait and nothing to paint.
+        let dropped = new Map<string, PlotSceneData>();
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
         const previewing = () => (open && next !== null ? shown : null);
@@ -100,13 +112,14 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           onMove(moveCtx: InvocationCtx): void {
             next = p.propose(p.toPlot(moveCtx.world));
             shown = new Map(p.redraw(next).map((spec) => [spec.id as string, spec]));
+            dropped = droppedMarks(scene, p.rootId, shown);
           },
           previewIds: () => {
             const specs = previewing();
-            return specs === null ? null : [...specs.keys()].filter((id) => scene.get(id as NodeId) !== undefined);
+            return specs === null ? null : [...[...specs.keys()].filter((id) => scene.get(id as NodeId) !== undefined), ...dropped.keys()];
           },
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
-          previewData: (id) => previewing()?.get(id)?.data ?? null,
+          previewData: (id) => (previewing() === null ? null : shown.get(id)?.data ?? dropped.get(id) ?? null),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || next === null) return;

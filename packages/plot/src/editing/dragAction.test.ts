@@ -165,3 +165,31 @@ describe('plot.editTextAt', () => {
     expect(opened).toEqual([['p/task:0:0:label', { caret: 2 }]]);
   });
 });
+
+describe('a drag that changes which marks the plot draws', () => {
+  it('previews the marks the proposed spec drops as drawing nothing', () => {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const free: XyChartData = { kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, series: [{ kind: 'bar', values: [40, 60] }] };
+    for (const spec of plotSpecs(free, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+    const before = new Set(scene.childrenOf('p' as NodeId) as string[]);
+    const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'p/bar:0:1')!;
+    const ctx = (world: { x: number; y: number }) => ({
+      world, deps: { scene }, drag: { start: handle.at, affordance: { payload: handle } },
+    }) as unknown as InvocationCtx;
+    const drag = (createPlotDragAction({ measure }).invoker as { start(ctx: InvocationCtx): OngoingHandle }).start(ctx(handle.at));
+    const at = { x: handle.at.x, y: handle.at.y + 150 };
+    drag.onMove!(ctx(at));
+    const previewed = new Set(drag.previewIds!());
+    const data = new Map([...before].map((id) => [id, drag.previewData!(id) as PlotSceneData & { text?: string; path?: unknown; fill?: unknown }]));
+    drag.onEnd!(ctx(at), 'commit');
+    const after = new Set(scene.childrenOf('p' as NodeId) as string[]);
+    const dropped = [...before].filter((id) => !after.has(id));
+    expect(dropped.length).toBeGreaterThan(0);
+    for (const id of dropped) {
+      expect(previewed.has(id)).toBe(true);
+      const d = data.get(id)!;
+      expect(d).toMatchObject({ plotMark: expect.anything() });
+      expect([d.text, d.path, d.fill]).toEqual([undefined, undefined, undefined]);
+    }
+  });
+});
