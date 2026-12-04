@@ -240,7 +240,7 @@ function PanePanel({ ctx, group, path, depth }: {
       disabled={head.off}
       inline={named ? headingInline(marked, head.control) : undefined}
       note={group.description || undefined}
-      level={5}
+      level={depth === 0 ? 4 : 5}
       className={s.panePanel}
       attrs={selectionAttrs(path, ctx)}
     >

@@ -43,3 +43,11 @@ describe('a pane row keeps its identity', () => {
     expect(screen.getByText('Aitch inner')).toBe(aitch);
   });
 });
+
+describe('a pane heading', () => {
+  it('heads a top-level panel at the level of a top-level section', () => {
+    render(pane({ s: section('Sect'), p: { name: 'Pan', as: 'panel', children: { y: flag('Why') } } }));
+    expect(screen.getByRole('heading', { name: 'Sect' }).tagName).toBe('H4');
+    expect(screen.getByRole('heading', { name: 'Pan', level: 4 })).toBeTruthy();
+  });
+});
