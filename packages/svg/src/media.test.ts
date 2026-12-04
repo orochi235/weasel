@@ -200,6 +200,13 @@ describe('mediaEnvironmentFor', () => {
   it('sizes an em root as its percentages read it', () => {
     expect(mediaEnvironmentFor(root('<svg width="10em" height="5em" font-size="20"/>'))).toMatchObject({ width: 200, height: 100 });
   });
+
+  it('sizes an em root by a font-size in its style attribute over the attribute', () => {
+    expect(mediaEnvironmentFor(root('<svg width="20em" height="10em" font-size="10" style="font-size:20px"/>')))
+      .toMatchObject({ width: 400, height: 200 });
+    expect(mediaEnvironmentFor(root('<svg width="10em" height="5em" style="font-size: 30px !important; font-size: 20px"/>')))
+      .toMatchObject({ width: 300, height: 150 });
+  });
   it('lets overrides win over everything derived', () => {
     expect(mediaEnvironmentFor(root('<svg width="10" height="20"/>'), { width: 1200, prefersColorScheme: 'dark' }))
       .toMatchObject({ width: 1200, height: 20, prefersColorScheme: 'dark' });

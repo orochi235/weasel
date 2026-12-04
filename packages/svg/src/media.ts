@@ -8,10 +8,10 @@
 
 import { absolutePx } from './absoluteUnits';
 import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } from './condition';
-import { splitTopLevel } from './cssScan';
+import { parseDeclarations, splitTopLevel } from './cssScan';
 import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
-import { presentationAttribute } from './properties';
+import { isDeclarationInvalid, presentationAttribute } from './properties';
 import { viewportUnitPx } from './viewportUnits';
 import { getOwn } from '@weasel-js/registry';
 
@@ -63,14 +63,28 @@ export function mediaEnvironmentFor(
   root: Element,
   overrides: Partial<SvgMediaEnvironment> = {},
 ): SvgMediaEnvironment {
-  // The cascade reads this environment, so the root's own `font-size` attribute sizes an `em`, not its computed style.
-  const { width, height } = outerViewportOf(root, fontSizeOf({ 'font-size': presentationAttribute(root, 'font-size') ?? undefined }));
+  const { width, height } = outerViewportOf(root, fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }));
   return {
     ...DEFAULT_MEDIA_ENVIRONMENT,
     width: Number.isNaN(width) ? DEFAULT_MEDIA_ENVIRONMENT.width : width,
     height: Number.isNaN(height) ? DEFAULT_MEDIA_ENVIRONMENT.height : height,
     ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)),
   };
+}
+
+/**
+ * The root's own `font-size`, from its `style` attribute over its presentation attribute. The cascade
+ * reads this environment, so stylesheet rules, which hang on media queries, cannot size it.
+ */
+function rootFontSize(root: Element): string | null {
+  let normal: string | null = null;
+  let important: string | null = null;
+  for (const d of parseDeclarations(root.getAttribute('style') ?? '')) {
+    if (d.prop !== 'font-size' || isDeclarationInvalid(d.prop, d.value) || /^revert/i.test(d.value.trim())) continue;
+    if (d.important) important = d.value;
+    else normal = d.value;
+  }
+  return important ?? normal ?? presentationAttribute(root, 'font-size');
 }
 
 type Op = '<' | '<=' | '>' | '>=' | '=';
