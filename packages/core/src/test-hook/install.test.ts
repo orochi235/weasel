@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installTestHookIfRequested, releaseTestHook } from './install';
 import type { TestHookRefs, WeaselTestHook } from './types';
 
@@ -59,6 +59,18 @@ describe('installTestHookIfRequested', () => {
     const b = install('b')!;
     releaseTestHook(a);
     releaseTestHook(b);
+    expect(window.__weaselTest).toBeUndefined();
+  });
+
+  it('lets a hot-reloaded copy of the module install beside, then take over from, the old copy\'s canvas', async () => {
+    const a = install('a')!;
+    vi.resetModules();
+    const reloaded = await import('./install');
+    const b = reloaded.installTestHookIfRequested(refs('b'));
+    expect(b).not.toBeNull();
+    releaseTestHook(a);
+    expect(window.__weaselTest?.getActiveToolId()).toBe('b');
+    reloaded.releaseTestHook(b!);
     expect(window.__weaselTest).toBeUndefined();
   });
 
