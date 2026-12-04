@@ -46,13 +46,35 @@ interface Winner {
   readonly important: boolean;
   readonly specificity: Specificity;
   readonly order: number;
+  /** Inside a condition this cannot test (an `@container` query, an `@scope` limit): it never displaces a declaration known to apply. */
+  readonly tentative: boolean;
 }
 
 /** A style attribute's rank: above any selector's specificity. */
 const INLINE: Specificity = [Number.MAX_SAFE_INTEGER, 0, 0];
 
-const beats =(a: Winner, b: Winner): boolean =>
-  a.important !== b.important ? a.important : compareSpecificity(a.specificity, b.specificity) > 0 || (compareSpecificity(a.specificity, b.specificity) === 0 && a.order > b.order);
+const beats = (a: Winner, b: Winner): boolean =>
+  a.tentative !== b.tentative
+    ? !a.tentative
+    : a.important !== b.important
+      ? a.important
+      : compareSpecificity(a.specificity, b.specificity) > 0 || (compareSpecificity(a.specificity, b.specificity) === 0 && a.order > b.order);
+
+/** Where the rules being visited apply: the elements their grouping rules let them reach, and whether that is known. */
+interface Reach {
+  readonly within: (el: Element) => boolean;
+  readonly tentative: boolean;
+}
+
+const EVERYWHERE: Reach = { within: () => true, tentative: false };
+
+const closestOrNull = (el: Element, selector: string): Element | null => {
+  try {
+    return el.closest(selector);
+  } catch {
+    return null;
+  }
+};
 
 const varsIn = (value: string): string[] => Array.from(value.replace(STRING, '').matchAll(VAR), (m) => m[1]);
 
@@ -71,32 +93,43 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
   // environment cannot test counts.
   const view = target.ownerDocument.defaultView;
   const mediaMet = (media: MediaList): boolean => !media.mediaText || (view?.matchMedia?.(media.mediaText).matches ?? true);
-  const applies = (rule: CSSRule): boolean => {
-    if (rule instanceof CSSMediaRule) return mediaMet(rule.media);
-    if (typeof CSSSupportsRule !== 'undefined' && rule instanceof CSSSupportsRule) return view?.CSS?.supports?.(rule.conditionText) ?? true;
-    return true;
+  // `@starting-style` holds only a transition's first frame, never the steady state; an `@container` query cannot be
+  // tested here, so what it holds counts only where nothing known to apply says otherwise; nor can an `@scope` limit.
+  const reachOf = (rule: CSSRule, reach: Reach): Reach | null => {
+    if (rule instanceof CSSMediaRule) return mediaMet(rule.media) ? reach : null;
+    if (typeof CSSSupportsRule !== 'undefined' && rule instanceof CSSSupportsRule) return (view?.CSS?.supports?.(rule.conditionText) ?? true) ? reach : null;
+    if (typeof CSSStartingStyleRule !== 'undefined' && rule instanceof CSSStartingStyleRule) return null;
+    if (typeof CSSContainerRule !== 'undefined' && rule instanceof CSSContainerRule) return { ...reach, tentative: true };
+    if (typeof CSSScopeRule !== 'undefined' && rule instanceof CSSScopeRule) {
+      const { start, end } = rule;
+      if (start === null) return { ...reach, tentative: true };
+      return { within: (el) => reach.within(el) && closestOrNull(el, start) !== null, tentative: reach.tentative || end !== null };
+    }
+    return reach;
   };
-  function visit(rules: CSSRuleList): void {
+  function visit(rules: CSSRuleList, reach: Reach): void {
     for (const rule of Array.from(rules)) {
       if (rule instanceof CSSStyleRule) {
         const declarations = declarationsOf(rule.style.cssText);
         chain.forEach((el, i) => {
+          if (!reach.within(el)) return;
           const at = specificityAt(el, rule.selectorText);
           if (at === null) return;
           for (const { prop, value, important } of declarations) {
-            const next: Winner = { value, important, specificity: at, order: order++ };
+            const next: Winner = { value, important, specificity: at, order: order++, tentative: reach.tentative };
             const held = winners[i].get(prop);
             if (!held || beats(next, held)) winners[i].set(prop, next);
           }
         });
       }
       const nested = (rule as Partial<CSSGroupingRule>).cssRules;
-      if (nested && applies(rule)) visit(nested);
+      const inner = nested ? reachOf(rule, reach) : null;
+      if (nested && inner) visit(nested, inner);
       // An imported sheet's rules hang off its own sheet, not the rule's cssRules.
-      if (typeof CSSImportRule !== 'undefined' && rule instanceof CSSImportRule && rule.styleSheet && mediaMet(rule.media)) visitSheet(rule.styleSheet);
+      if (typeof CSSImportRule !== 'undefined' && rule instanceof CSSImportRule && rule.styleSheet && mediaMet(rule.media)) visitSheet(rule.styleSheet, reach);
     }
   }
-  function visitSheet(sheet: CSSStyleSheet): void {
+  function visitSheet(sheet: CSSStyleSheet, reach: Reach): void {
     let rules: CSSRuleList;
     try {
       rules = sheet.cssRules;
@@ -104,13 +137,13 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
       // A cross-origin sheet refuses to be read.
       return;
     }
-    visit(rules);
+    visit(rules, reach);
   }
-  for (const sheet of sheets) visitSheet(sheet);
+  for (const sheet of sheets) visitSheet(sheet, EVERYWHERE);
   // The style attribute outranks every selector; only an important stylesheet declaration beats one not important itself.
   chain.forEach((el, i) => {
     for (const { prop, value, important } of declarationsOf(el.getAttribute('style') ?? '')) {
-      const next: Winner = { value, important, specificity: INLINE, order: order++ };
+      const next: Winner = { value, important, specificity: INLINE, order: order++, tentative: false };
       const held = winners[i].get(prop);
       if (!held || beats(next, held)) winners[i].set(prop, next);
     }

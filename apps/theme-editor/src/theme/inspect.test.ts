@@ -77,6 +77,25 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['slider-thumb-size', 'slider-track-h']);
   });
 
+  it('never lets a container query displace a declaration known to apply, nor counts @starting-style', () => {
+    document.head.innerHTML = `<style>
+      @container (min-width: 40rem) { .btn { color: var(--wzl-fg-strong); border-color: var(--wzl-border); } }
+      .btn { color: var(--wzl-fg); }
+      @starting-style { .btn { background-color: var(--wzl-accent); } }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['border', 'fg']);
+  });
+
+  it('counts an @scope rule only inside its scope root', () => {
+    document.head.innerHTML = `<style>
+      @scope (.card) { .btn { color: var(--wzl-fg-card); } }
+      @scope (.pane) { .btn { background-color: var(--wzl-accent); } }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent']);
+  });
+
   it("reads an imported sheet's rules", () => {
     document.head.innerHTML = `<style>
       @import url("parts.css");
