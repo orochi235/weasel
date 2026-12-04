@@ -60,7 +60,8 @@ export interface TweenOptions<T> {
   to: T;
   ms: number;
   easing?: KeyEasing;
-  /** Required when T is not `number`. For T = number, defaults to linear numeric lerp. */
+  /** Required when T is not a number, an array of numbers, or a plain object of numeric fields
+   *  with `to` in `from`'s shape; those default to a straight lerp of each number. */
   interpolate?: Interpolate<T>;
   /** Factory interpolator built once at tween start; takes precedence over `interpolate`. */
   interpolator?: InterpolatorFactory<T>;

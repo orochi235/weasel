@@ -93,10 +93,13 @@ export class TrimOverrideRegistry {
     const held = node?.[edge];
     if (held) return held.target;
     const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, held: false, released: false };
+    const live = (): void => {
+      if (state.released) throw new Error(`trim overrides: ${id}'s ${edge} target was released`);
+    };
     const target = createTarget<number>({
-      get: () => state.value,
+      get: () => { live(); return state.value; },
       set: (value) => {
-        if (state.released) throw new Error(`trim overrides: ${id}'s ${edge} target was released`);
+        live();
         state.value = value;
         state.painted = true;
         // An animation's commit repaints through onTick; a bare one has nothing else to.
