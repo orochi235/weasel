@@ -8,7 +8,8 @@ const ROWS: Row[] = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }];
 
 describe('DataGridRow activation', () => {
   it.each([
-    <div key="ce" contentEditable="" suppressContentEditableWarning data-testid="t">Alpha</div>,
+    // React's types refuse `contentEditable=""`, which the DOM reads as `true`.
+    <span key="ce" dangerouslySetInnerHTML={{ __html: '<div contenteditable="" data-testid="t">Alpha</div>' }} />,
     <div key="pt" contentEditable="plaintext-only" suppressContentEditableWarning data-testid="t">Alpha</div>,
     <span key="tb" role="textbox" data-testid="t">Alpha</span>,
   ] as ReactNode[])('leaves a click in an editable cell to the editor', (cell) => {
