@@ -1,0 +1,417 @@
+{
+ "area": "ui.components.part2_2",
+ "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "files": [
+  "packages/ui/src/components/CommandPalette/CommandPalette.tsx",
+  "packages/ui/src/components/CommandPalette/index.ts",
+  "packages/ui/src/components/CommandPalette/selectionSummary.ts",
+  "packages/ui/src/components/CommandPalette/usePaletteItems.ts",
+  "packages/ui/src/components/ControlSize/ControlSize.stories.module.css",
+  "packages/ui/src/components/ControlSize/ControlSize.stories.tsx",
+  "packages/ui/src/components/ControlSize/ControlSize.tsx",
+  "packages/ui/src/components/ControlSize/index.ts",
+  "packages/ui/src/components/CycleButton/CycleButton.stories.module.css",
+  "packages/ui/src/components/CycleButton/CycleButton.stories.tsx",
+  "packages/ui/src/components/CycleButton/CycleButton.tsx",
+  "packages/ui/src/components/CycleButton/index.ts",
+  "packages/ui/src/components/DataGrid/DataGrid.module.css",
+  "packages/ui/src/components/DataGrid/DataGrid.stories.module.css",
+  "packages/ui/src/components/DataGrid/DataGrid.stories.tsx",
+  "packages/ui/src/components/DataGrid/DataGrid.tsx",
+  "packages/ui/src/components/DataGrid/DataGridHead.tsx",
+  "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9768746,
+   "minutes": 2.29885,
+   "at": "2026-12-04T05:09:04.516Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6066410000000001,
+   "minutes": 2.0464166666666666,
+   "at": "2026-12-04T05:11:09.761Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.2216682,
+   "minutes": 2.46745,
+   "at": "2026-12-04T05:13:56.288Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6781305999999999,
+   "minutes": 1.5744833333333332,
+   "at": "2026-12-04T05:15:31.790Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5909584,
+   "minutes": 1.5836999999999999,
+   "at": "2026-12-04T05:17:18.916Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7356621999999999,
+   "minutes": 1.6879333333333333,
+   "at": "2026-12-04T05:19:03.086Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6999942,
+   "minutes": 1.8592166666666667,
+   "at": "2026-12-04T05:20:55.720Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A drop at the end of a grid whose last row is expanded draws its line between that row and its detail row",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:60 (DataGridRow)",
+   "severity": "low",
+   "scenario": "DataGrid with `onReorder` and `renderDetail`, last row expanded; drag a row below the last one. `dropSide(targetIndex = count, i = count-1, count)` gives `'after'`, so `.dropAfter > td` draws the inset line at the bottom of the last row's main `<tr>`, i.e. between it and its own detail row. The row actually lands after the detail row (detail rows travel with their owner), so the line shows a slot that does not exist. The line should be drawn at the bottom of the detail row when one is shown.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGridRow.tsx",
+    "packages/ui/src/components/DataGrid/DataGrid.module.css"
+   ],
+   "size": "function",
+   "cause": "drop-after mark only on the main row",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A dragged expanded row dims, but its detail row stays at full opacity",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:115 (DataGridRow)",
+   "severity": "low",
+   "scenario": "expand row A, drag it by its handle. `isDragging` adds `s.dragging` (opacity 0.4) to A's main `<tr>` only; the detail `<tr data-detail-of>` gets no class, so the content that moves with A reads as staying put. Both rows should take the dragging class.",
+   "size": "line",
+   "cause": "dragging class applied to one of the row's two `<tr>`s",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A disabled grid's activatable rows still light up on hover",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.module.css:96 (.clickable:hover > td)",
+   "severity": "low",
+   "scenario": "DataGrid with `onRowClick` and `disabled`. DataGrid drops `onRowClick` (DataGrid.tsx:96), but `activates` is still true, so each row keeps `s.clickable` and `.clickable:hover > td` paints `--wzl-surface-hover` under the pointer. The row looks like it can be clicked, with only the cursor saying otherwise. The hover rule should be excluded under `.grid[data-held='disabled']`, the way the cursor rule already is.",
+   "size": "line",
+   "cause": "hover rule not gated on the hold",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Grid cells are hard-aligned `left`, so in a right-to-left layout text sits on the wrong side while numeric columns follow `end`",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.module.css:16 (.table th, .table td)",
+   "severity": "low",
+   "scenario": "a DataGrid under `dir=\"rtl\"`. Text headers and cells stay left-aligned, but `.table .numeric` uses `text-align: end` (also left in RTL), and the sticky header labels sit away from the reading start. The value should be `start`, matching the logical `end` that the numeric columns already use.",
+   "size": "line",
+   "cause": "physical alignment value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The palette's combobox points `aria-controls` at a listbox that is not rendered",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:235 (CommandPalette)",
+   "severity": "low",
+   "scenario": "open the palette and type a query that matches nothing, or open it without an `<ActionsProvider>`. The `<ul id={listId}>` is replaced by the \"No matching actions.\" / \"No actions available.\" div, but the input still carries `aria-controls={listId}`, an IDREF to a missing element, which is invalid ARIA. Set it only when the list renders, as `aria-activedescendant` already is.",
+   "size": "line",
+   "cause": "unconditional aria-controls",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Keyboard navigation that scrolls the palette list hands the highlight to whatever row lands under a resting pointer",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:122 (PaletteRow onMouseEnter), :76 (PaletteList scroll effect)",
+   "severity": "medium",
+   "scenario": "the pointer rests over the list, and the user presses ArrowDown past the visible rows. The effect calls `scrollIntoView`, which moves rows under the stationary pointer. Chrome fires mouseover/mouseenter after a scroll moves content under the cursor, so `onHighlight(idx)` runs for the row under the pointer and the highlight jumps back up from where the keyboard put it. Further arrows step from that row, so the user can't reach rows below. The highlight should follow the pointer only when the pointer actually moves, e.g. use `onMouseMove`, or ignore enter events until a real pointer move after a keyboard step.",
+   "fix": [
+    "packages/ui/src/components/CommandPalette/CommandPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "mouseenter treated as pointer intent",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A renderDetail returning false or '' still renders an empty expanded detail row",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:63 and :121 (DataGridRow)",
+   "severity": "low",
+   "scenario": "`renderDetail={(r) => r.notes && <Notes …/>}` for a row with no notes returns `undefined`/`''`/`false`. `content != null` lets `''` and `false` through, so the grid draws a padded, sunken full-width `<tr>` with nothing in it, and `aria-controls` points at that row. The doc says to return `null` for no detail row, but the common `cond && <X/>` idiom yields `false`, and React treats `false` as \"render nothing\". Test for renderable content instead: `content != null && content !== false && content !== ''`.",
+   "size": "line",
+   "cause": "nullish check on ReactNode",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A sorted column changed to sortable: false keeps its sort and arrow with no way to clear them",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:107 (DataGrid sort state), packages/ui/src/components/DataGrid/DataGridHead.tsx:24",
+   "severity": "low",
+   "scenario": "the user sorts by \"Scope\", then the host re-renders the columns with `sortable: false` on Scope (the Reorderable story does exactly this to its columns). `sortedRows` still orders by Scope, and the header still shows ` ↑` with `aria-sort=\"ascending\"`, but the sort button is gone, so the user can't get back to input order. The same happens with `defaultSort` naming a non-sortable column. Sorting should apply only to a column that is sortable, the same way it already ignores a column that no longer exists.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts",
+    "packages/ui/src/components/DataGrid/DataGridHead.tsx"
+   ],
+   "size": "line",
+   "cause": "sort state not validated against sortable",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "DataGridRow's own control-click selector disagrees with gestures' CONTROL_SELECTOR, so some clicks are classified differently",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:11 (WIDGET_ROLES / INTERACTIVE / fromControl)",
+   "severity": "low",
+   "scenario": "a cell holds an inline editor written as `<div contenteditable=\"\">` or `contenteditable=\"plaintext-only\"`, which both count as editable. `INTERACTIVE` lists only `[contenteditable=\"true\"]`, so a click that places the caret also calls `onRowClick`. `@weasel-js/gestures`' `CONTROL_SELECTOR`/`isInControlWithin`, which the same grid's drag (`useReorderDragList`) uses, matches both forms. The two lists also disagree in other places: `label`, `[tabindex]`, `combobox`, `slider` and `textbox` are in this one only. So \"a control inside the row\" means one thing to the row's click and another to its drag. One shared definition should answer it.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGridRow.tsx",
+    "packages/gestures/src/ui/controlTarget.ts"
+   ],
+   "size": "function",
+   "cause": "duplicated control selector",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The palette's settings dialog titles a variant entry differently from the row that opened it",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:205 (CommandPalette, PrefsDialog title)",
+   "severity": "low",
+   "scenario": "an action with `settings` and variants: the row reads `actionItemTitle(item)`, e.g. \"New: A4\". When the schema has no `name`, the dialog that opens is titled `settingsOf.label`, i.e. \"A4\", which drops the action's name. The title should come from `actionItemTitle(settingsOf)`, the same as the row.",
+   "size": "line",
+   "cause": "two answers for an entry's title",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "claude": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "DataGrid computes a drag ghost on every pointer move but never draws it",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:107 (DataGrid)",
+   "severity": "low",
+   "scenario": "a grid with `onReorder`, drag a row by its handle. `useReorderDragList` sets `state.ghost` on every move (re-rendering the whole grid each time), but DataGrid never renders a `DragGhost` from it. Nothing follows the pointer: the source row only dims to 0.4 opacity and a seam shows. `ItemList`, `Tree` and `PageTabs` all draw `DragGhost` from the same state, so the kit answers \"what does a dragged row look like\" two ways.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "ghost state dropped by consumer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An empty-string kind produces a selection summary like \"3 s selected\"",
+   "where": "packages/ui/src/components/CommandPalette/selectionSummary.ts:23 (describeSelection)",
+   "severity": "low",
+   "scenario": "a selection context whose `kinds` are all `''` (a node type with no label). `typeof first === 'string'` passes, so `pluralize('', 3)` returns `'s'` and the footer reads \"3 s selected\" instead of \"3 objects selected\".",
+   "size": "line",
+   "cause": "empty kind not treated as unknown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "When a new query leaves the highlight index unchanged, the palette list does not scroll back to the highlighted row",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:78 (PaletteList effect)",
+   "severity": "low",
+   "scenario": "the palette opens with row 0 highlighted. The user scrolls the list with the wheel without moving the pointer across an enabled row, then types a letter. `picked` stays `null` and the highlight stays 0, so the effect keyed on `[highlight]` does not run. The list keeps its old scroll offset, and the highlighted first match (the one Enter runs) is out of view. It should scroll into view whenever the filtered list changes.",
+   "size": "line",
+   "cause": "effect keyed on the index alone, not on the list it indexes",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A highlight picked before a registry re-read keeps its index and lands on a different entry",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:165 (CommandPalette, `picked` clamp)",
+   "severity": "low",
+   "scenario": "The user arrows to row 3 while the palette is open. The `ActionsRegistry` instance changes (a provider remounts), so `usePaletteItems` re-reads the list (usePaletteItems.ts:37). `picked` is only dropped when it is now past the end, so index 3 now highlights whatever entry sits there in the new list, and Enter runs an action the user never highlighted. The highlight should follow the entry's key, or reset when the list is re-read.",
+   "fix": [
+    "packages/ui/src/components/CommandPalette/CommandPalette.tsx",
+    "packages/ui/src/components/CommandPalette/usePaletteItems.ts"
+   ],
+   "size": "function",
+   "cause": "highlight held as an index, not an item key",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part2",
+ "lines": 1250
+}
