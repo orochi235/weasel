@@ -57,15 +57,10 @@ export function measureGapSpans(targets: readonly Bounds[], axis: Axis): Measure
   const finite = targets.filter(isFiniteBox);
   const out: MeasuredGap[] = [];
   for (const a of finite) {
+    const ahead = finite.filter((c) => c !== a && lo(c, axis) >= hi(a, axis) + EPS && overlap(a, c, cross(axis)) !== null);
     // Every box tied for nearest, so the gaps found never depend on the order the boxes come in.
-    let nearest: Bounds[] = [];
-    for (const c of finite) {
-      if (c === a || lo(c, axis) < hi(a, axis) + EPS) continue;
-      if (overlap(a, c, cross(axis)) === null) continue;
-      if (nearest.length === 0 || lo(c, axis) < lo(nearest[0]!, axis)) nearest = [c];
-      else if (lo(c, axis) === lo(nearest[0]!, axis)) nearest.push(c);
-    }
-    for (const next of nearest) {
+    const near = minOf(ahead, (c) => lo(c, axis));
+    for (const next of ahead.filter((c) => lo(c, axis) <= near + EPS)) {
       const gap = gapBetween(a, next, axis)!;
       const span = overlap(a, next, cross(axis))!;
       if (finite.some((t) => t !== a && t !== next && hitsStrip(gap, t, span))) continue;
@@ -183,8 +178,8 @@ function ownGaps(b: Bounds, axis: Axis, targets: readonly Bounds[]): SpacingGap[
   const L = maxOf(before, (t) => hi(t, axis));
   const R = minOf(after, (t) => lo(t, axis));
   const pairs: [Bounds, Bounds][] = [
-    ...before.filter((t) => hi(t, axis) === L).map((t): [Bounds, Bounds] => [t, b]),
-    ...after.filter((t) => lo(t, axis) === R).map((t): [Bounds, Bounds] => [b, t]),
+    ...before.filter((t) => hi(t, axis) >= L - EPS).map((t): [Bounds, Bounds] => [t, b]),
+    ...after.filter((t) => lo(t, axis) <= R + EPS).map((t): [Bounds, Bounds] => [b, t]),
   ];
   const out: SpacingGap[] = [];
   for (const [p, q] of pairs) {
