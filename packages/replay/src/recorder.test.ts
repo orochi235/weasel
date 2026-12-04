@@ -395,4 +395,17 @@ describe('createInputRecorder', () => {
     const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
     expect(moves.map((e) => [e.button, e.buttons])).toEqual([[undefined, undefined], [2, 3], [2, 1]]);
   });
+  it("records a pen's pressure, tilt and twist on its presses and moves, and no mouse's", () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ throttleMs: 0 });
+    const pen = { bubbles: true, pointerType: 'pen', pointerId: 2, pressure: 0.75, tiltX: 30, tiltY: -10, twist: 45 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...pen, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { ...pen, buttons: 1, pressure: 0.25 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { ...pen, pressure: 0 }));
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', pressure: 0.5 }));
+    const [down, move, , mouse] = rec.stop().events;
+    expect(down).toMatchObject({ pressure: 0.75, tiltX: 30, tiltY: -10, twist: 45 });
+    expect(move).toMatchObject({ pressure: 0.25, tiltX: 30, tiltY: -10, twist: 45 });
+    expect('pressure' in mouse).toBe(false);
+  });
 });

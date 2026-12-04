@@ -66,6 +66,11 @@ export interface RecordedEvent {
   shiftKey?: boolean;
   pointerType?: string;
   pointerId?: number;
+  /** A pen's `pressure`, `tiltX`, `tiltY` and `twist`, on its presses and moves; omitted for other pointers. */
+  pressure?: number;
+  tiltX?: number;
+  tiltY?: number;
+  twist?: number;
   /** EventTargets aren't serializable, so the target is classified: the canvas element, the
    *  document, or "other" (replay falls back to the canvas). */
   target: 'canvas' | 'document' | 'other';
@@ -149,6 +154,12 @@ function modifiersOf(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; s
   return m === 0 ? {} : { m };
 }
 
+/** A pen's stylus state, which a pressure-sensitive stroke reads; nothing for other pointers. */
+function penOf(pe: PointerEvent): Pick<RecordedEvent, 'pressure' | 'tiltX' | 'tiltY' | 'twist'> {
+  if (pe.pointerType !== 'pen') return {};
+  return { pressure: pe.pressure, tiltX: pe.tiltX, tiltY: pe.tiltY, twist: pe.twist };
+}
+
 /** A press, release or cancel, with everything a replay needs to rebuild it. */
 function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: number, target: Target): RecordedEvent {
   return {
@@ -161,6 +172,7 @@ function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: number,
     ...modifiersOf(pe),
     pointerType: pe.pointerType,
     pointerId: pe.pointerId,
+    ...penOf(pe),
     target,
   };
 }
@@ -177,6 +189,7 @@ function moveRecordOf(pe: PointerEvent, t: number, target: Target, latest: numbe
     clientY: pe.clientY,
     ...(chord ? { button: pe.button, buttons: pe.buttons } : {}),
     ...modifiersOf(pe),
+    ...penOf(pe),
     ...(latest !== undefined && latest !== pe.pointerId ? { pointerId: pe.pointerId } : {}),
     target,
   };

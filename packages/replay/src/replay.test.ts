@@ -229,4 +229,18 @@ describe('replayRecording', () => {
     ]), { canvas, mode: 'flush' });
     expect(moves).toEqual([[2, 3], [0, 1]]);
   });
+  it("replays a pen's pressure, tilt and twist", async () => {
+    const seen: Array<[number, number, number, number]> = [];
+    const note = (e: Event): void => {
+      const pe = e as PointerEvent;
+      seen.push([pe.pressure, pe.tiltX, pe.tiltY, pe.twist]);
+    };
+    canvas.addEventListener('pointerdown', note);
+    canvas.addEventListener('pointermove', note);
+    await replayRecording(baseRecording([
+      { type: 'pointerdown', t: 0, clientX: 0, clientY: 0, buttons: 1, pointerType: 'pen', pointerId: 2, pressure: 0.75, tiltX: 30, tiltY: -10, twist: 45, target: 'canvas' },
+      { type: 'pointermove', t: 1, clientX: 2, clientY: 2, pressure: 0.25, tiltX: 20, tiltY: 5, twist: 90, target: 'canvas' },
+    ]), { canvas, mode: 'flush' });
+    expect(seen).toEqual([[0.75, 30, -10, 45], [0.25, 20, 5, 90]]);
+  });
 });

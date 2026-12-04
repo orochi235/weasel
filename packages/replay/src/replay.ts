@@ -75,6 +75,10 @@ function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined,
     pointerType: from.pointerType ?? 'mouse',
     pointerId: rec.pointerId ?? from.pointerId ?? 1,
     isPrimary: primary,
+    ...(rec.pressure === undefined ? {} : { pressure: rec.pressure }),
+    ...(rec.tiltX === undefined ? {} : { tiltX: rec.tiltX }),
+    ...(rec.tiltY === undefined ? {} : { tiltY: rec.tiltY }),
+    ...(rec.twist === undefined ? {} : { twist: rec.twist }),
   });
 }
 
