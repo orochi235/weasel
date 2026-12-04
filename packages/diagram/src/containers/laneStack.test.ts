@@ -30,6 +30,12 @@ describe('laneStackLayout', () => {
     expect(rows.fit!(POOL, [A, B]).bounds).toBeUndefined();
   });
 
+  it('reports no new bounds for a pool its lanes already fill, whatever their rounding', () => {
+    const pool = { ...POOL, bounds: { ...POOL.bounds, height: 448.7 } };
+    const fit = rows.fit!(pool, [lane('a', 0, 179.27), lane('b', 179.27, 53.1)]);
+    expect(fit.bounds).toBeUndefined();
+  });
+
   it('raises every lane below the least to it, not only the last', () => {
     const thin = lane('a', 0, 20);
     const poses = rows.childPoses(POOL, [thin, { ...B, pose: { ...B.pose, y: 20, height: 180 } }]);

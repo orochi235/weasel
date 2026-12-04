@@ -117,10 +117,17 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
     const sizes = sized(lanesOf(container, children));
     const last = sizes[sizes.length - 1];
     if (last === undefined) return { poses: withTitle(container, children, new Map()) };
-    last.size = Math.max(MIN_LANE_SIZE, last.size + along(container.bounds) - sizes.reduce((s, l) => s + l.size, 0));
-    const total = sizes.reduce((s, l) => s + l.size, 0);
+    const before = sizes.slice(0, -1).reduce((s, l) => s + l.size, 0);
+    const room = along(container.bounds) - before;
     const header = headerOf(container);
-    if (total <= along(container.bounds)) return { poses: withTitle(container, children, stackedLanes(axis, container.bounds, header, sizes)) };
+    // The pool grows only when the last lane would fall short of its least; a sum compared back against the pool
+    // would read rounding as a resize.
+    if (room >= MIN_LANE_SIZE) {
+      last.size = room;
+      return { poses: withTitle(container, children, stackedLanes(axis, container.bounds, header, sizes)) };
+    }
+    last.size = MIN_LANE_SIZE;
+    const total = before + MIN_LANE_SIZE;
     const bounds = axis === 'y' ? { ...container.bounds, height: total } : { ...container.bounds, width: total };
     return { poses: withTitle(container, children, stackedLanes(axis, bounds, header, sizes), bounds), bounds };
   };
