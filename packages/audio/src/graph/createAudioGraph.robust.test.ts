@@ -122,3 +122,18 @@ describe('createAudioGraph a def held twice', () => {
     expect(graph.ids()).toEqual(['a']);
   });
 });
+
+describe('createAudioGraph check on a set patch', () => {
+  it('refuses a value or ramp a set would refuse, and apply changes nothing', () => {
+    const { ctx, graph } = harness();
+    for (const bad of [{ value: NaN }, { value: 1, rampMs: Infinity }]) {
+      const patches = [
+        { kind: 'add', id: 'g', def: testNode(ctx).def },
+        { kind: 'set', id: 'g', param: 'level', ...bad },
+      ] as const;
+      expect(() => graph.check(patches)).toThrow(RangeError);
+      expect(() => graph.apply(patches)).toThrow(RangeError);
+      expect(graph.ids()).toEqual([]);
+    }
+  });
+});

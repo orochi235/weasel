@@ -1,0 +1,33 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { PrefGroup } from '@weasel-js/prefs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PrefsForm } from './PrefsForm';
+
+afterEach(cleanup);
+
+const SCHEMA: PrefGroup = {
+  name: 'Settings',
+  children: { one: { name: 'One', children: { a: { kind: 'boolean', name: 'Alpha', description: '', default: false } } } },
+};
+
+const width = (): string => (screen.getByRole('separator', { name: 'Resize sections' }).parentElement as HTMLElement)
+  .style.getPropertyValue('--wzl-prefs-rail-width');
+
+describe('a resizable rail', () => {
+  it('starts at the width its owner kept, and hands each settled drag back to keep', () => {
+    const onRailWidthChange = vi.fn();
+    render(<PrefsForm schema={SCHEMA} layout="rail" resizableRail railWidth={300} onRailWidthChange={onRailWidthChange} onChange={() => {}} />);
+    expect(width()).toBe('300px');
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize sections' }), { key: 'End' });
+    expect(onRailWidthChange).toHaveBeenCalledWith(360);
+    expect(width()).toBe('360px');
+  });
+
+  it('follows a new width from its owner over the last drag', () => {
+    const { rerender } = render(<PrefsForm schema={SCHEMA} layout="rail" resizableRail railWidth={300} onChange={() => {}} />);
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize sections' }), { key: 'Home' });
+    expect(width()).toBe('120px');
+    rerender(<PrefsForm schema={SCHEMA} layout="rail" resizableRail railWidth={200} onChange={() => {}} />);
+    expect(width()).toBe('200px');
+  });
+});

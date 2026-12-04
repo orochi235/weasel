@@ -77,12 +77,13 @@ export function startWrapper(w: NodeWrapper, when: number): void {
   if (!ended) w.running = true;
 }
 
-/** Start each of `ws`, every one tried even past one that throws; then rethrow the first error. */
-export function startAll(ws: readonly NodeWrapper[], when: number): void {
+/** Run `f` on each of `items`, every one tried even past one that throws; then rethrow the first error.
+ *  A def's hooks are the caller's code, so one that throws must not strand the rest of a start or teardown. */
+export function runEach<T>(items: Iterable<T>, f: (item: T) => void): void {
   let failed: { error: unknown } | null = null;
-  for (const w of ws) {
+  for (const item of items) {
     try {
-      startWrapper(w, when);
+      f(item);
     } catch (error) {
       failed ??= { error };
     }
@@ -90,34 +91,43 @@ export function startAll(ws: readonly NodeWrapper[], when: number): void {
   if (failed) throw failed.error;
 }
 
+/** Start each of `ws`, every one tried even past one that throws; then rethrow the first error. */
+export function startAll(ws: readonly NodeWrapper[], when: number): void {
+  runEach(ws, (w) => startWrapper(w, when));
+}
+
 /** Stops the def and any a `replace` is still fading out. */
 export function stopWrapper(w: NodeWrapper, when: number): void {
-  for (const o of w.outgoing) {
-    if (o.running) o.def.stop?.(when);
-    o.running = false;
-  }
-  if (!w.running) return;
-  w.running = false;
-  w.def.stop?.(when);
+  const running: { readonly def: GraphNodeDef; running: boolean }[] = [...w.outgoing].filter((o) => o.running);
+  if (w.running) running.push(w);
+  for (const r of running) r.running = false;
+  runEach(running, (r) => r.def.stop?.(when));
 }
 
 /** Stop, cut and dispose a def leaving; cutting its faders cancels their closes. */
 export function releaseOutgoing(w: NodeWrapper, o: Outgoing, when: number): void {
   w.outgoing.delete(o);
-  if (o.running) o.def.stop?.(when);
+  const running = o.running;
   o.running = false;
-  for (const f of o.faders) f.cut();
-  o.def.dispose?.();
+  runEach([
+    () => { if (running) o.def.stop?.(when); },
+    () => { for (const f of o.faders) f.cut(); },
+    () => o.def.dispose?.(),
+  ], (step) => step());
 }
 
 /** Tear down a wrapper whose edges are already cut. Its faders go before
  *  `def.dispose`, which may blanket-disconnect the nodes they are wired from. */
 export function releaseWrapper(w: NodeWrapper, when: number): void {
-  for (const o of [...w.outgoing]) releaseOutgoing(w, o, when);
-  stopWrapper(w, when);
-  for (const f of w.inFaders.values()) f.cut();
-  w.outFader.cut();
-  for (const t of w.taps) t.dispose();
-  w.taps.clear();
-  w.def.dispose?.();
+  runEach([
+    () => runEach([...w.outgoing], (o) => releaseOutgoing(w, o, when)),
+    () => stopWrapper(w, when),
+    () => {
+      for (const f of w.inFaders.values()) f.cut();
+      w.outFader.cut();
+      for (const t of w.taps) t.dispose();
+      w.taps.clear();
+    },
+    () => w.def.dispose?.(),
+  ], (step) => step());
 }

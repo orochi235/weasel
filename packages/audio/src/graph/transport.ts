@@ -1,6 +1,6 @@
-import { afterRamp, type Timers } from '../audioTime';
+import { afterRamp, atAudioTime, type Timers } from '../audioTime';
 import { writeParam } from '../param';
-import { startAll, stopWrapper, type NodeWrapper } from './wrapper';
+import { runEach, startAll, stopWrapper, type NodeWrapper } from './wrapper';
 
 export interface TransportDeps {
   ctx: BaseAudioContext;
@@ -24,18 +24,21 @@ export function createTransport(deps: TransportDeps) {
   /** Cancels the output fade in flight, in either direction. */
   let cancel: (() => void) | null = null;
 
-  /** Ramp the output to `value`, then run `then`; tracked until it lands. */
-  const fadeOutput = (value: number, then: () => void): void => {
+  /** Ramp the output to `value`, then run `then`; tracked until it lands. `wait` is how it waits for the ramp's end. */
+  const fadeOutput = (value: number, then: () => void, wait = afterRamp): void => {
     cancel?.();
     cancel = null;
     const ms = deps.fade();
     writeParam(ctx, output.gain, value, ms);
     let pending = true;
-    const c = afterRamp(ctx, timers, ctx.currentTime + ms / 1000, () => {
+    const c = wait(ctx, timers, ctx.currentTime + ms / 1000, () => {
       pending = false;
       cancel = null;
-      then();
-      deps.onSettle();
+      try {
+        then();
+      } finally {
+        deps.onSettle();
+      }
     });
     if (pending) cancel = c;
   };
@@ -54,15 +57,16 @@ export function createTransport(deps: TransportDeps) {
       if (!playing) return;
       playing = false;
       fadeOutput(0, () => {
-        for (const w of deps.all()) stopWrapper(w, ctx.currentTime);
+        runEach(deps.all(), (w) => stopWrapper(w, ctx.currentTime));
       });
     },
     /** Playing, or an output fade is still in flight: the output may not be silent. */
     audible: () => playing || cancel !== null,
-    /** Fade the output to silence, then run `then` instead of stopping the sources. */
+    /** Fade the output to silence, then run `then` instead of stopping the sources; a clock that
+     *  stops mid-fade ends it, so a teardown never waits on a context that may not run again. */
     fadeOut(then: () => void): void {
       playing = false;
-      fadeOutput(0, then);
+      fadeOutput(0, then, atAudioTime);
     },
     /** Cancel the fade in flight and forget playing; the caller stops the sources. */
     dispose(): void {

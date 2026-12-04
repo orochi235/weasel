@@ -100,7 +100,7 @@ export function SplitBody({ ctx, state, split, parts }: {
   const { onChangeAt } = split;
   const { pref, path } = ctx;
   const stacked = parts.width !== 'column' || pref.block === true;
-  const row = (member: SplitMember): ReactNode => {
+  const row = (member: SplitMember, key: string): ReactNode => {
     const of: LeafContext = {
       ...ctx,
       pref: { ...pref, name: [pref.name, ...member.labels].join(', ') },
@@ -117,7 +117,7 @@ export function SplitBody({ ctx, state, split, parts }: {
     };
     return (
       <PropertyRow
-        key={member.labels.at(-1)}
+        key={key}
         label={member.labels.at(-1)}
         layout={stacked ? 'block' : 'inline'}
         className={stacked ? `${s.row} ${s.rowStacked}` : s.row}
@@ -135,7 +135,7 @@ export function SplitBody({ ctx, state, split, parts }: {
       const member = splitMember(held, outer, levels[depth]!, option, pref.default, overridesOf);
       const inner = isPrefScope(here) && here.$by === levels[depth]!.by ? prefScopeOptionValue(here, option.value, undefined, overridesOf) : here;
       // An option's own value is not split by the selectors inside it, so it has one row.
-      if (depth === levels.length - 1 || !isPrefScope(inner)) return row(member);
+      if (depth === levels.length - 1 || !isPrefScope(inner)) return row(member, option.value);
       return (
         <div key={option.value} role="group" aria-label={option.label} className={c.branch}>
           <span className={c.branchName}>{option.label}</span>

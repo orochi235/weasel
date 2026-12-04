@@ -1,4 +1,4 @@
-import { afterRamp, atAudioTime, type Timers } from '../audioTime';
+import { afterRamp, type Timers } from '../audioTime';
 import { initParam, writeParam } from '../param';
 
 export interface Fader {
@@ -53,7 +53,7 @@ export function createFader(
       writeParam(ctx, gain.gain, 1, ms);
       stopOpening();
       let pending = true;
-      const c = atAudioTime(ctx, timers, ctx.currentTime + ms / 1000, () => {
+      const c = afterRamp(ctx, timers, ctx.currentTime + ms / 1000, () => {
         pending = false;
         cancelOpen = null;
         done?.();
