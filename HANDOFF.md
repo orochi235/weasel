@@ -4,18 +4,15 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: eight new TODO entries, branch `dec04-pickup` (2026-12-04 evening)
+## Merged, not pushed: eight new TODO entries (2026-12-04 evening)
 
 Mike, 2026-12-04: "anything we can pick up? favor newer additions to the queue", then, of the eight newest entries
 listed back to him: "take all of those".
 
-All eight are committed on `dec04-pickup` (worktree `.claude/worktrees/dec04-pickup`), one commit and changeset each:
-the red SMIL repeat test, the fade seek, stagger start offsets, the HUD menu redraw, Prefs rail runs, the labkit surface
-resize, routing's shadow-root reads, and the `BandEditor` split. Each TODO entry is deleted. The branch's
-`test:fleet` was green at `451d513673`. `npm run test:batch -- HEAD` was started on it; its log is
-`$CLAUDE_JOB_DIR/tmp/dec04-pickup-batch-1.log` in the session that started it, and that directory goes with the
-job. **Next:** if the batch is green, fast-forward `main` to the branch, then remove the worktree and branch. If
-the log is gone, rerun `npm run test:batch -- dec04-pickup`. Nothing is pushed; pushing needs Mike's OK.
+All eight are on local `main`, one commit and changeset each: the red SMIL repeat test, the fade seek, stagger start
+offsets, the HUD menu redraw, Prefs rail runs, the labkit surface resize, routing's shadow-root reads, and the
+`BandEditor` split. `test:batch` passed on `451d513673` (2026-12-04). Pushing needs Mike's OK. Delete this section once
+he has read the calls below.
 
 Calls made without a ruling:
 
