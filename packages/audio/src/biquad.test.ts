@@ -46,6 +46,25 @@ describe('biquadCoefficients', () => {
     expect(at('highshelf', 20, 1, -9)).toBeCloseTo(0, 1);
   });
 
+  it('runs a node\'s flat gain with its cutoff at 0 Hz or at Nyquist and past it', () => {
+    const flat = (type: BiquadFilterType, hz: number, gain = 0) => biquadCoefficients(type, hz, RATE, 1, gain);
+    expect(flat('lowpass', 0)).toEqual({ b0: 0, b1: 0, b2: 0, a1: 0, a2: 0 });
+    expect(flat('lowpass', RATE / 2).b0).toBe(1);
+    expect(flat('highpass', -50).b0).toBe(1);
+    expect(flat('highpass', RATE).b0).toBe(0);
+    expect(flat('bandpass', 0).b0).toBe(0);
+    expect(flat('lowshelf', RATE, 12).b0).toBeCloseTo(10 ** (12 / 20), 9);
+    expect(flat('highshelf', 0, 12).b0).toBeCloseTo(10 ** (12 / 20), 9);
+    expect(flat('peaking', Number.POSITIVE_INFINITY, 12).b0).toBe(1);
+    expect(() => flat('wobble' as BiquadFilterType, 0)).toThrow(RangeError);
+  });
+
+  it('refuses a NaN frequency, Q or gain', () => {
+    expect(() => biquadCoefficients('lowpass', Number.NaN, RATE)).toThrow(RangeError);
+    expect(() => biquadCoefficients('lowpass', 1000, RATE, Number.NaN)).toThrow(RangeError);
+    expect(() => biquadCoefficients('peaking', 1000, RATE, 1, Number.NaN)).toThrow(RangeError);
+  });
+
   it('stays finite for a cutoff at or past either end', () => {
     for (const hz of [0, -50, RATE / 2, RATE]) {
       const c = biquadCoefficients('lowpass', hz, RATE);

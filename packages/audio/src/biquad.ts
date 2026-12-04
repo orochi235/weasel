@@ -11,13 +11,37 @@ export interface BiquadCoefficients {
 
 const NODE_GAIN_DB = 40 * Math.log10(3.4028234663852886e38);
 
+function checkNumber(what: string, value: number): void {
+  if (Number.isNaN(value)) throw new RangeError(`@weasel-js/audio: a biquad ${what} is a number, not NaN`);
+}
+
+/** The flat gain a node of `type` runs with its cutoff at Nyquist or past it (`top`), or at 0 Hz or below,
+ *  where its formulas meet at their limit (Chromium's and Firefox's `Biquad`). */
+function edgeGain(type: BiquadFilterType, top: boolean, A: number): number {
+  switch (type) {
+    case 'lowpass': return top ? 1 : 0;
+    case 'highpass': return top ? 0 : 1;
+    case 'bandpass': return 0;
+    case 'lowshelf': return top ? A * A : 1;
+    case 'highshelf': return top ? 1 : A * A;
+    case 'peaking':
+    case 'notch':
+    case 'allpass': return 1;
+    default:
+      checkFilterType(type);
+      return 1;
+  }
+}
+
 /**
  * The coefficients a `BiquadFilterNode` of `type` runs at `frequency`, by the
  * formulas in the Web Audio specification. `Q` is in dB for a lowpass or a
  * highpass and a plain quality factor for the rest, as it is on the node, and
  * `gain` is dB, read by the shelves and the peaking filter only. Pass `into`
- * to have them written to an object you keep, which allocates nothing.
- * Throws a `RangeError` on a `type` the node does not have.
+ * to have them written to an object you keep, which allocates nothing. At a
+ * `frequency` of 0 or less, or at Nyquist or past it, they are the flat gain a
+ * node runs there. Throws a `RangeError` on a `type` the node does not have,
+ * or a `frequency`, `Q` or `gain` that is NaN.
  */
 export function biquadCoefficients(
   type: BiquadFilterType,
@@ -27,13 +51,21 @@ export function biquadCoefficients(
   gain = 0,
   into: BiquadCoefficients = { b0: 0, b1: 0, b2: 0, a1: 0, a2: 0 },
 ): BiquadCoefficients {
+  checkNumber('frequency', frequency);
+  checkNumber('Q', Q);
+  checkNumber('gain', gain);
+  // A node clamps its gain to 40·log10 of float32's largest value; past it, A or 1/A overflows.
+  const A = 10 ** (Math.min(Math.max(gain, -NODE_GAIN_DB), NODE_GAIN_DB) / 40);
+  if (!(frequency > 0 && frequency < sampleRate / 2)) {
+    into.b0 = edgeGain(type, frequency > 0, A);
+    into.b1 = into.b2 = into.a1 = into.a2 = 0;
+    return into;
+  }
   // Strictly inside (0, Nyquist), where every formula below is finite.
   const f = Math.min(Math.max(frequency, 1e-3), sampleRate * 0.4999);
   const w0 = (2 * Math.PI * f) / sampleRate;
   const cos = Math.cos(w0);
   const sin = Math.sin(w0);
-  // A node clamps its gain to 40·log10 of float32's largest value; past it, A or 1/A overflows.
-  const A = 10 ** (Math.min(Math.max(gain, -NODE_GAIN_DB), NODE_GAIN_DB) / 40);
   const alphaQ = sin / (2 * Math.max(Q, 1e-4));
   // Floored where 10^(Q/20) would underflow to 0, and alpha with it to Infinity.
   const alphaDb = sin / (2 * Math.max(10 ** (Q / 20), 1e-300));
