@@ -151,7 +151,7 @@ describe('imported SMIL against Chromium', () => {
     const svg = doc(`
       <rect id="r" x="0" y="0" width="10" height="10">
         <animate id="a" attributeName="x" from="0" to="10" dur="0.5s" begin="0.1s" repeatCount="3" fill="freeze"/>
-        <animate attributeName="y" from="0" to="10" dur="1s" begin="a.repeat(2)+100ms" fill="freeze"/>
+        <animate id="b" attributeName="y" from="0" to="10" dur="1s" begin="a.repeat(2)+100ms" fill="freeze"/>
       </rect>`);
     const parsed = parseSvg(svg);
     const { binder, read } = recordingBinder({ 'r.y': 0 });
@@ -167,7 +167,11 @@ describe('imported SMIL against Chromium', () => {
     });
     root.pauseAnimations();
     const ms = root.getCurrentTime() * 1000;
-    imported.at(ms);
+    // Chromium handles the repeat event at the frame after the repeat, so it begins up to two frames past 1200 ms.
+    const late = (root.getElementById('b') as SVGAnimationElement).getStartTime() * 1000 - 1200;
+    expect(late).toBeGreaterThanOrEqual(-0.5);
+    expect(late).toBeLessThan(34);
+    imported.at(ms - late);
     expect(read('r.y') as number).toBeCloseTo((browser.el('r') as SVGRectElement).y.animVal.value, 2);
     expect(read('r.y') as number).toBeGreaterThan(2);
   });
