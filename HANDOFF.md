@@ -4,51 +4,26 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Next: move draw's generic code into the packages (2026-12-03 ~21:15)
+## In flight: draw migration, last phase (2026-12-04 ~01:30)
 
-Mike, 2026-12-03 ~21:00: "is there any functionality in draw that we should move into the engine or subpackages?"
-Then, of the answer: "write up a whole DRAW-MIGRATE.md and put it all in there. then let's write a handoff to start
-working through it all".
+Mike, 2026-12-03: "write up a whole DRAW-MIGRATE.md and put it all in there", then "let's keep going on draw migration";
+2026-12-04: "resume the draw migration ... get as much done overnight as you can". Phases 1-3 are on `main`, unpushed
+(phase 3's `test:batch` green on `c12680a865`, 2026-12-04; its worktrees and branches are deleted).
 
-The plan is `DRAW-MIGRATE.md` at the repo root: every item, where it goes, what stays in draw, and how the work
-runs. Phases 1 and 2 merged to `main` through `batch/2026-12-03-draw-migrate` (`test:batch` green on `f3db47d0bb`,
-2026-12-04), unpushed. Mike, 2026-12-03 ~22:58: "let's keep going on draw migration".
+**Phase 4 is built on `draw-migrate-4`** (`.worktrees/draw-migrate-4`, on top of `c12680a865`): paste-omission toast
+and `useHoldContentUnderChrome` to editor, `paintChipColor` to paint, `CSS_LENGTH_UNITS` in quantity (svg and draw read
+it), editor's `downloadExport` under draw's and chart's exports, `useSymmetrySession` in a new
+`@weasel-js/symmetry/react`. Its last commit deletes `DRAW-MIGRATE.md` and puts what stayed in draw, and why, in
+`docs/retained.md`. Next: its preflight (`npm run test:fleet -- HEAD` in that worktree), fix whatever fails, then
+`npm run test:batch` on it, fast-forward `main`, delete the worktree and branch, and delete this section.
 
-**Phase 3 (all of 3a-3g) is built and merged into `batch/2026-12-04-draw-migrate-3`** (worktree
-`.worktrees/batch-2026-12-04-draw-migrate-3`), one branch per item (`draw-migrate-3a`, `-3b`, `-3c`, `-3d`, `-3e`,
-`-3fg`, each in `.worktrees/`). Its preflight (`npm run test:fleet -- HEAD`) failed; fix every failure, rerun the
-preflight, then `npm run test:batch`, fast-forward `main`, delete the seven worktrees and branches, and retire phase 3
-from `DRAW-MIGRATE.md`. Failures, with what I found:
-
-- **Tug and Sand lab demos:** fixed on `draw-migrate-3a` (`bfaa5aa918`, merged into the batch): `useModeMachine`
-  flipped modes under StrictMode's double mount. Mode machines now open detached and `attach()`/`detach()` their
-  journal. Behavior change for Mike: unmounting `useModeMachine` keeps the machine in its mode rather than returning
-  to normal (one assertion in draw's `useModality.unmount.test.tsx` was removed for it).
-- **`kitBindingPhases.test.tsx`** (editing): `color.reset.key` and three more of 3e's color action keys have no phase.
-- **`releaseIcons.test.ts`** (site): the new `@weasel-js/replay` package has no release-chip badge and isn't listed as
-  awaiting a sketch.
-- **gate `check:listener-sets`**: `packages/replay/src/recorder.ts:243` hand-rolls a listener set; use `createEmitter`.
-- **gate `audit:jsdoc`**: undocumented exports, 6 in devtools (3c) and 1 in editing (3e) at least; read the full table.
-- **gate `check:needs`**: the README package table's marks are stale after the merge (new replay row, hud/modes/editor
-  dependencies). It needs an install, so run `npm run check:needs -- --write` on the fleet with `--out README.md`.
-- **trait-schema watch list**: fixed already (`f4e517c38e`).
-
-Phase 3's API changes a reviewer might dispute are in each branch's commits and changesets; the ones to raise with
-Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed color actions (`color.swapFocus`,
+Raise with Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed color actions (`color.swapFocus`,
 `color.toggleNone`); 3b renamed `record.*` ids to `replay.record`/`replay.play`; `@weasel-js/replay` needs seeding on
-npm (my naming call, from the plan's placeholder).
+npm (my naming call); unmounting `useModeMachine` now leaves the machine in its mode (StrictMode fix, `bfaa5aa918`).
 
-**Load rules Mike restated 2026-12-04, hard:** no test, typecheck or build runs on this machine, not even one file;
-at most two agents at once, asking before more than one; `npm install` always takes `--ignore-scripts` (root `prepare`
-builds every workspace). He: "nothing you do should bring the machine i'm using to its knees."
-
-- **Phase order is my call, not Mike's ruling:** duplicates first, then the scrub and Release Compound Path, then
-  the rest. He has not reordered it.
-- **Phase 2's premise was wrong:** both already undid as one step (`scene.batch`). They moved anyway, onto ops.
-  Release Compound Path is path-tools' `releaseCompound` in draw's Path bar; the `compound` command-row run is gone.
-- **Escape now cancels every pointer drag by default** (`2de1f8c569`, pushed): `openPointerSession` and
-  `useHandleDrag` take `escape: false` to opt out. A drag moved during this work inherits that; don't add
-  hand-rolled Escape handling.
+**Load rules Mike restated 2026-12-04, hard:** no test, typecheck or build runs on this machine; at most two agents at
+once, asking before more than one; `npm install` always takes `--ignore-scripts`. He: "nothing you do should bring the
+machine i'm using to its knees."
 
 ## Open from the animation import (2026-12-03)
 
