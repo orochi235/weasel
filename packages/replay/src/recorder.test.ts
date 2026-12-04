@@ -355,4 +355,12 @@ describe('createInputRecorder', () => {
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     expect(rec.stop().events[0].t).toBe(0);
   });
+  it("returns an empty recording from an idle stop, with none of the last one's baseline", () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ profile: 'full', snapshotScene: () => ({ version: 2, scene: { nodes: [1] }, view: null }) });
+    expect(rec.stop().scene).not.toBeNull();
+    const idle = rec.stop();
+    expect(idle).toMatchObject({ scene: null, events: [] });
+    expect('profile' in idle).toBe(false);
+  });
 });

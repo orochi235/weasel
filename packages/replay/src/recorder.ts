@@ -311,8 +311,6 @@ export function createInputRecorder<TView = unknown>(opts: {
     events.push(keyRecordOf(type, ke, now(), classifyTarget(ke.target)));
   };
 
-  const recording = (recorded: RecordedEvent[]): Recording<TView> =>
-    ({ version: 1, startedAt: startedAt || new Date().toISOString(), profile, viewport, scene, events: recorded });
 
   return {
     isRecording() {
@@ -335,11 +333,14 @@ export function createInputRecorder<TView = unknown>(opts: {
       ]);
     },
     stop() {
-      if (!unlisten) return recording([]);
+      if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
       unlisten();
       unlisten = null;
       moves.held.clear();
-      return recording(events.slice());
+      const out: Recording<TView> = { version: 1, startedAt, profile, viewport, scene, events };
+      scene = null;
+      events = [];
+      return out;
     },
   };
 }
