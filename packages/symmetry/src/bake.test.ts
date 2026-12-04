@@ -59,6 +59,28 @@ describe('carryPose', () => {
 describe('bakeSymmetry, copying a subtree', () => {
   const ids = (scene: ReturnType<typeof setup>['scene'], baked: string) => scene.childrenOf(baked as never);
 
+  it('carries a derived path and its id-list dependsOn, remapped to the copies made with it', () => {
+    const { scene, group } = setup();
+    const route = () => rectPath(0, 0, 1, 1);
+    scene.add({ kind: 'mark', layer: 'main', parent: group, id: asNodeId('b'), pose: { x: 50, y: 10, width: 10, height: 10 }, data: {} });
+    scene.add({
+      kind: 'mark', layer: 'main', parent: group, id: asNodeId('edge'), pose: { x: 20, y: 10, width: 40, height: 10 }, data: {},
+      dependsOn: [asNodeId('sq'), asNodeId('b')], derivePath: route as never,
+    });
+    const shell = scene.add({
+      kind: 'group', layer: 'main', parent: group, pose: { x: 70, y: 0, width: 10, height: 10 }, data: {},
+      dependsOn: 'children', derivePath: route as never,
+    });
+    const baked = bakeSymmetry(scene as never, group)!.group;
+    const [sq, b, edge, , sqCopy, bCopy, edgeCopy, shellCopy] = ids(scene, baked).map((c) => scene.get(c)!);
+    expect([sq!.id, b!.id, edge!.id]).toEqual(['sq', 'b', 'edge']);
+    expect(edge!.dependsOn).toEqual(['sq', 'b']);
+    expect(edgeCopy!.derivePath).toBe(route);
+    expect(edgeCopy!.dependsOn).toEqual([sqCopy!.id, bCopy!.id]);
+    expect(shellCopy!.id).not.toBe(shell);
+    expect(shellCopy).toMatchObject({ dependsOn: 'children', derivePath: route });
+  });
+
   it('lands an empty derived group\'s copy at its carried place', () => {
     const { scene, group } = setup();
     scene.add({

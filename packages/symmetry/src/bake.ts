@@ -113,7 +113,9 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     for (const child of children) scene.move(child, plain);
   });
   for (const m of copies) {
-    for (const child of children) copySubtree(scene, child, m, plain, skipped);
+    const copyOf = new Map<NodeId, NodeId>();
+    for (const child of children) copySubtree(scene, child, m, plain, skipped, copyOf);
+    followCopies(scene, copyOf);
   }
   scene.remove(id);
   return { group: plain, skipped: [...new Set(skipped)] };
@@ -130,17 +132,19 @@ function descendantGroups(scene: Scene<unknown, string, unknown>, id: NodeId): N
 }
 
 /**
- * Add `id` and everything under it, carried through `m`, under `parent`. Each
- * copy keeps its node's kind, data, stated fields and copies, so a declared clip, a
+ * Add `id` and everything under it, carried through `m`, under `parent`, noting each copy in `copyOf`. Each
+ * copy keeps its node's kind, data, stated fields, derivations and copies, so a declared clip, a
  * unit scope and a mark's own children come with it; its pose goes through
  * {@link carryPose}, which carries what the node clips to as well, since a
  * clip is drawn in its node's pose. A node whose pose derives from its
  * children keeps that derivation and is placed by them, or at its carried pose when it has none.
  */
-function copySubtree(scene: Scene<unknown, string, unknown>, id: NodeId, m: Affine, parent: NodeId, skipped: NodeId[]): void {
+function copySubtree(
+  scene: Scene<unknown, string, unknown>, id: NodeId, m: Affine, parent: NodeId, skipped: NodeId[], copyOf: Map<NodeId, NodeId>,
+): void {
   const node = scene.get(id);
   if (!node) return;
-  const derived = node.dependsOn === 'children' && node.derivePose !== undefined;
+  const derived = node.dependsOn !== undefined && node.derivePose !== undefined;
   const world = worldPoseOf(scene, id, 'document');
   // A derived pose is placed by what it derives from, and falls back to the carried one when that gives none.
   const carried = isBox(world) ? localPoseUnder(scene, carryPose(world, m), parent) : null;
@@ -155,10 +159,22 @@ function copySubtree(scene: Scene<unknown, string, unknown>, id: NodeId, m: Affi
     data: node.data,
     parent,
     ...statedFields(node),
-    ...(derived ? { dependsOn: 'children' as const, derivePose: node.derivePose } : {}),
+    ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
+    ...(node.derivePose ? { derivePose: node.derivePose } : {}),
+    ...(node.derivePath ? { derivePath: node.derivePath } : {}),
     ...(node.clipFromPose ? { clipFromPose: node.clipFromPose } : {}),
     ...(node.layout ? { layout: node.layout } : {}),
     ...(node.kind === 'group' && node.copiesFromPose ? { copiesFromPose: node.copiesFromPose } : {}),
   });
-  for (const c of scene.childrenOf(id)) copySubtree(scene, c, m, sub, skipped);
+  copyOf.set(id, sub);
+  for (const c of scene.childrenOf(id)) copySubtree(scene, c, m, sub, skipped, copyOf);
+}
+
+/** Point each copy that derives from an id list at the copies made with it, and at the original of any that was not
+ *  copied, as core's `copyOps` does. */
+function followCopies(scene: Scene<unknown, string, unknown>, copyOf: ReadonlyMap<NodeId, NodeId>): void {
+  for (const sub of copyOf.values()) {
+    const deps = scene.get(sub)?.dependsOn;
+    if (Array.isArray(deps) && deps.some((d) => copyOf.has(d))) scene.setDependsOn(sub, deps.map((d) => copyOf.get(d) ?? d));
+  }
 }
