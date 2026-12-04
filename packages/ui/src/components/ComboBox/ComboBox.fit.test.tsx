@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { ComboBox, ComboBoxItem } from './ComboBox';
+
+// The sizer's text only: jsdom resolves no width, and the story is where the width is checked.
+const sizerText = (container: HTMLElement) => container.querySelector('[aria-hidden="true"]:not(svg)')?.textContent;
+
+describe('a ComboBox with width="fit"', () => {
+  it('measures the text the input shows once an option is chosen, not its rendered label or icon', () => {
+    const { container } = render(
+      <ComboBox label="Part" width="fit" options={[
+        { value: '3001', label: <b>3001</b>, textValue: '3001 — Brick 2 x 4', icon: '#' },
+        { value: '3002', label: '3002' },
+      ]} />,
+    );
+    expect(sizerText(container)).toBe('3001 — Brick 2 x 43002');
+  });
+
+  it('reads an item\'s textValue in the children form', () => {
+    const { container } = render(
+      <ComboBox label="Part" width="fit">
+        <ComboBoxItem id="3001" textValue="3001 — Brick 2 x 4" icon="#"><b>3001</b></ComboBoxItem>
+        <ComboBoxItem id="3002">3002</ComboBoxItem>
+      </ComboBox>,
+    );
+    expect(sizerText(container)).toBe('3001 — Brick 2 x 43002');
+  });
+});

@@ -86,8 +86,9 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   ref?: Ref<HTMLInputElement>;
   /**
    * `'fill'` (the default) takes the width of whatever row the combo box sits
-   * in. `'fit'` sizes the input to its widest option, so it neither swallows a
-   * toolbar's slack nor cuts a selection off once one is made.
+   * in. `'fit'` sizes the input to the widest text an option puts in it (its
+   * `textValue`, else its label), so it neither swallows a toolbar's slack nor
+   * cuts a selection off once one is made.
    */
   width?: 'fill' | 'fit';
   className?: string;
@@ -163,7 +164,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
       >
-        {width === 'fit' && <FitSizer className={s.sizer} hints={placeholder === undefined ? [] : [placeholder]} options={options}>{children}</FitSizer>}
+        {width === 'fit' && <FitSizer className={s.sizer} hints={placeholder === undefined ? [] : [placeholder]} options={options} texts>{children}</FitSizer>}
       </ComboBoxFrame>
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(
