@@ -4,6 +4,36 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: eight new TODO entries, branch `dec04-pickup` (2026-12-04 evening)
+
+Mike, 2026-12-04: "anything we can pick up? favor newer additions to the queue", then, of the eight newest entries
+listed back to him: "take all of those".
+
+All eight are committed on `dec04-pickup` (worktree `.claude/worktrees/dec04-pickup`), one commit and changeset each:
+the red SMIL repeat test, the fade seek, stagger start offsets, the HUD menu redraw, Prefs rail runs, the labkit surface
+resize, routing's shadow-root reads, and the `BandEditor` split. Each TODO entry is deleted. The branch's
+`test:fleet` was green at `451d513673`. `npm run test:batch -- HEAD` was started on it; its log is
+`$CLAUDE_JOB_DIR/tmp/dec04-pickup-batch-1.log` in the session that started it, and that directory goes with the
+job. **Next:** if the batch is green, fast-forward `main` to the branch, then remove the worktree and branch. If
+the log is gone, rerun `npm run test:batch -- dec04-pickup`. Nothing is pushed; pushing needs Mike's OK.
+
+Calls made without a ruling:
+
+- New public API: hud's `MenuWidget.setEntries`, ui's `PrefsPane` `schemaGroup` prop and `WalkCtx.unconditioned`,
+  and gestures exports `focusedElementOf`. hud, ui and gestures changesets are `minor` for these.
+- When a condition hides the group between two runs of Prefs rows, they stay two `.rows` elements, spaced as one run
+  (`.pane > .rows + .rows`).
+- Routing's `landedNestedIn` and `activatingSurface` read the composed path too. The entry didn't list them; they have
+  the same blind spot.
+- The SMIL test was wrong, not the import: Chromium fires a repeat event one frame late. The test now reads
+  Chromium's `getStartTime()`.
+- The labkit cause (a surface with no tiles never ran `onFrame` on resize) is read from the code. It was not
+  reproduced in a browser.
+
+Left open, with no entry yet: no test starts a spring part-way (`handle.seek`). The paste channel's shadow-root read
+is tested only through `inModalOver`. `docs/unruled.md` (`loop` and `tweenLoop` drop each pass's leftover time)
+could use the new `ahead` argument on `starting`.
+
 ## Draw migration: done and pushed (2026-12-04)
 
 All four phases are on `origin/main`: phase 3 green on `c12680a865`, phase 4 on `fb71f0104e`. What stayed in draw,
