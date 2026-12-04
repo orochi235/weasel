@@ -16,6 +16,7 @@ import { drawOneWithoutEditedText, type EditingDrawOne } from './editingDrawOne'
 import { textHitAt } from './textHitAt';
 import { registerHostTextEditor, type HostTextEditorHandle } from './hostTextEditors';
 import { editedData, sceneTextDrafts } from './sceneTextDrafts';
+import { dropIfEmpty, type DropEmpty } from './dropEmpty';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import { contentBoxOf, layoutBoxOf, type Point2 } from '@weasel-js/routing';
 import { meanScale } from '@weasel-js/geom';
@@ -106,8 +107,17 @@ export interface UseSceneTextEditOptions<TData> {
    *  whichever way it was started. */
   onStart?: (id: string) => void;
   /** Forwarded to `useTextEdit`: called as the edit of `id` closes, after
-   *  any commit has been written to the scene. */
+   *  any commit has been written to the scene and an empty node dropped. */
   onEnd?: (id: string) => void;
+  /**
+   * Remove the node when its edit ends with no text, or only whitespace, in
+   * its text and runs: such a node paints nothing and still picks. `true`
+   * drops any such node; a function drops the ones it answers yes for, such
+   * as only those with no background of their own. The removal joins the
+   * edit's undo run (`textEditJoin`), so a node added for the edit goes in the
+   * entry it came in. Default `false`.
+   */
+  dropEmpty?: DropEmpty<TData>;
 }
 
 function resolveView(view: View | (() => View) | undefined): View | undefined {
@@ -244,6 +254,7 @@ export function useSceneTextEditor<
     onStart: (id) => optsRef.current.onStart?.(id),
     onEnd: (id) => {
       drafts.end(id);
+      dropIfEmpty(sceneRef.current, id, optsRef.current.dropEmpty, read);
       optsRef.current.onEnd?.(id);
       sceneRef.current.history.seal();
     },

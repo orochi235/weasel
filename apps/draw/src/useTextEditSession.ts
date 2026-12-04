@@ -1,5 +1,5 @@
-import { asNodeId, useLatest } from '@weasel-js/core';
-import { textEditJoin, type UseSceneTextEditReturn, useSceneTextEdit } from '@weasel-js/text-tools';
+import { useLatest } from '@weasel-js/core';
+import { type UseSceneTextEditReturn, useSceneTextEdit } from '@weasel-js/text-tools';
 import { isCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
 import { useEffect, useRef } from 'react';
 import type { DrawScene } from './drawDocument';
@@ -7,18 +7,6 @@ import type { ModeMachine } from './modality';
 import { enterModeOn } from './modality/enterModeOn';
 
 const TEXT_EDIT = 'text-edit';
-
-/** An edit that ends with no text leaves a node that paints nothing and still picks, so it is
- *  removed, unless it has a `background` (a sticky note's paper), which still paints. The removal joins the edit's run, so for a box just drawn it folds into the insert's entry
- *  and undo brings no empty node back. */
-function discardIfEmpty(scene: DrawScene, id: string): void {
-  const nid = asNodeId(id);
-  const node = scene.get(nid);
-  if (!node || node.kind !== 'mark') return;
-  const { text, runs, background } = node.data;
-  if (text !== '' || (Array.isArray(runs) && runs.length > 0) || background) return;
-  scene.batch('Discard empty text', () => { scene.remove(nid); }, textEditJoin(id));
-}
 
 const inModeOn = (machine: ModeMachine, id: string): boolean =>
   machine.registry.current().id === TEXT_EDIT && machine.getActiveTargetId() === id;
@@ -42,6 +30,8 @@ export function useTextEditSession(
     // Escape out of a text edit keeps the text, as in every comparable
     // editor; losing a paragraph to a stray key is the worse failure.
     escape: 'commit',
+    // A sticky note's `background` still paints with no text, so only a bare box goes.
+    dropEmpty: (node) => !node.data.background,
     onStart: (id) => {
       // Entering can leave another mode first, and nothing is open on this node until it has.
       enterModeOn(machine, TEXT_EDIT, id);
@@ -50,7 +40,6 @@ export function useTextEditSession(
     onEnd: (id) => {
       open.current = null;
       if (inModeOn(machine, id)) machine.exitMode();
-      discardIfEmpty(scene, id);
     },
   });
 

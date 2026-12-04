@@ -52,14 +52,6 @@ grew on its own. Claims marked *(inferred)* were not checked in code; the rest w
 - **Stays:** each app's action-id namespace and which papers it offers.
 - **Done when:** draw and chart both use editor's page commands and strip, and neither has its own.
 
-### 1c. Dropping an empty text node when its edit ends → text-tools
-
-- **Draw:** `useTextEditSession.ts` (65), its `discardIfEmpty`.
-- **Duplicate:** chart's `dropEmptyEdgeLabel` in `apps/chart/src/ChartWorkspace.tsx`.
-- **Do:** an option on text-tools' `useSceneTextEdit` that deletes, by op, a node left empty when its edit ends.
-- **Stays:** the hookup to draw's mode machine.
-- **Done when:** both apps use the option.
-
 ## Phase 2: fixes that ride on a move
 
 ### 2a. Opacity scrub → editing

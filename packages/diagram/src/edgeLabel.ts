@@ -10,9 +10,8 @@ import type { MeasureRowText, RowTextStyle } from './body';
 import { diagramEdgeOf } from './edgeTrait';
 import { LABEL_DERIVE_POSE } from './label';
 import { labelScratchOf, labelUnder } from './labelDragLayer';
-import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
+import { LABEL_PLACEMENT, type DiagramLabel } from './labelTrait';
 import { estimatedWidth } from './rowMeasure';
-import type { AnyScene } from '@weasel-js/core';
 import type {} from './actionParamSchema';
 
 /** The face an edge label is set in: the diagram's, two sizes down. */
@@ -78,21 +77,6 @@ export function edgeLabelSpec<TLayer extends string>(
     dependsOn: [edgeId as never],
     derivePose: LABEL_DERIVE_POSE as never,
   } as AddNodeSpec<unknown, TLayer, RectPose>;
-}
-
-/**
- * Removes node `id` if it is an edge label left with no text, and says whether
- * it did. The default edit adds a label before its text is typed, so a host
- * passes this as its text edit's `onEnd` to drop one that ends empty; the
- * removal joins the add's undo entry, so undo brings no empty label back.
- */
-export function dropEmptyEdgeLabel(scene: AnyScene, id: string): boolean {
-  const node = scene.get(id as never);
-  if (node === undefined || diagramLabelOf(node) === null) return false;
-  const text = (node.data as { text?: unknown }).text;
-  if (typeof text === 'string' && text.trim() !== '') return false;
-  scene.batch('Remove label', () => scene.remove(id as never), textEditJoin(id));
-  return true;
 }
 
 /** The action that adds or edits an edge's label. */

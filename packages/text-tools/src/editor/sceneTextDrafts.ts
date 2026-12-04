@@ -11,8 +11,8 @@ import { asNodeId, type PoseHold, type Scene, type SceneBatchOptions } from '@we
 /**
  * Options for a batch that makes node `id` for a text edit to fill in: `scene.batch('Add label', add,
  * textEditJoin(id))`. The edit's commit then joins that batch's undo entry, so one undo takes the node and its
- * first text away together. A host's `onEnd` that removes a node left empty passes the same options, and the
- * removal joins too. The run ends with the edit: a later edit of the node is an entry of its own.
+ * first text away together. `useSceneTextEdit`'s `dropEmpty` removes a node left empty under the same options, so
+ * the removal joins too. The run ends with the edit: a later edit of the node is an entry of its own.
  */
 export function textEditJoin(id: string): SceneBatchOptions {
   return { coalesceKey: `textEdit:${id}` };

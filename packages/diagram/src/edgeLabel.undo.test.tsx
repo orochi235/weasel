@@ -7,7 +7,8 @@ import { createScene, type ActionDeps, type Scene } from '@weasel-js/core';
 import { useSceneTextEdit } from '@weasel-js/text-tools';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EDGE_DERIVE_PATH } from './edge';
-import { dropEmptyEdgeLabel, createEditEdgeLabelAction } from './edgeLabel';
+import { createEditEdgeLabelAction } from './edgeLabel';
+import { diagramLabelOf } from './labelTrait';
 
 interface Rect { x: number; y: number; width: number; height: number }
 type Sc = Scene<{ text?: string }, 'main', Rect>;
@@ -24,7 +25,7 @@ function setup() {
   });
   const container = document.createElement('div');
   document.body.appendChild(container);
-  const hook = renderHook(() => useSceneTextEdit(scene, container, { onEnd: (id) => dropEmptyEdgeLabel(scene as never, id) }));
+  const hook = renderHook(() => useSceneTextEdit(scene, container, { dropEmpty: (node) => diagramLabelOf(node) !== null }));
   const entries = scene.historyEntries().length;
   const open = () => {
     const { invoker } = createEditEdgeLabelAction();

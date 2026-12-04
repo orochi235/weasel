@@ -2,7 +2,7 @@ import { SceneCanvas, createToolOptionValues, isToolSet, useCanvasSize, useLates
 import { isTextData } from '@weasel-js/text';
 import { TEXT_TOOLS, useSceneTextEdit } from '@weasel-js/text-tools';
 import {
-  commitSequence, createSequenceDeleteAction, diagramResizable, diagramTypeOf, dropEmptyEdgeLabel, foldSequenceText, isSequenceText,
+  commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, diagramTypeOf, foldSequenceText, isSequenceText,
   offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequencePartOf, STENCIL_TOOLS,
 } from '@weasel-js/diagram';
 import { foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, replacePlotData } from '@weasel-js/plot';
@@ -47,10 +47,11 @@ const isEditableText = (data: ChartData): boolean =>
   isTextData(data) && offPageTagOf({ data }) === null && (sequencePartOf({ data }) === null || isSequenceText(data))
   && (plotMarkOf({ data }) === null || isPlotText(data));
 
-/** What closing a text edit writes besides the text: an emptied edge label removed, a sequence's or a chart's text folded
- *  into its data. */
+/** An edge label left empty when its edit ends is removed; the double-click adds one before its text is typed. */
+const isEdgeLabel = (node: { data: unknown }): boolean => diagramLabelOf(node) !== null;
+
+/** What closing a text edit writes besides the text: a sequence's or a chart's text folded into its data. */
 function endTextEdit(scene: ChartScene, id: string): void {
-  dropEmptyEdgeLabel(scene, id);
   const loose = scene as never;
   foldSequenceText(loose, id, (edit) => commitSequence(loose, edit.id, edit.data, edit.label, { measure: rendererMeasure }));
   foldPlotText(loose, id, (edit) => replacePlotData(scene, edit.rootId, edit.data, { label: edit.label }));
@@ -115,7 +116,9 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   usePublishEditorTools(tools, SHEET_TOOL_SETS);
   const [themeOpen, setThemeOpen] = useState(false);
 
-  const textEdit = useSceneTextEdit(scene, host, { escape: 'commit', isText: isEditableText, onEnd: (id) => endTextEdit(scene, id) });
+  const textEdit = useSceneTextEdit(scene, host, {
+    escape: 'commit', isText: isEditableText, dropEmpty: isEdgeLabel, onEnd: (id) => endTextEdit(scene, id),
+  });
   const editingId = textEdit.editingId;
   const alphaFor = useCallback((id: string) => (id === editingId ? 0 : 1), [editingId]);
 
