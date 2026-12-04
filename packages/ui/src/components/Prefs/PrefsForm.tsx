@@ -251,9 +251,11 @@ function PrefsFormBody(props: PrefsFormProps) {
     </div>
   ) : null;
 
-  const body = root?.as === 'bar' ? (
+  const noMatches = <NoMatches query={query} onClear={() => setQuery('')} />;
+  // By the schema, not the filtered root, so a filter matching nothing keeps the layout and its field.
+  const body = schema.as === 'bar' ? (
     <BarRootLayout root={root} ctx={ctx} drop={props.drop} selection={selection} orientation={props.orientation}
-      filterField={field} className={className} />
+      filterField={field} noMatches={noMatches} className={className} />
   ) : layout === 'rail' ? (
     <RailLayout
       {...props}
@@ -267,7 +269,7 @@ function PrefsFormBody(props: PrefsFormProps) {
   ) : (
     <FlatLayout root={root} ctx={ctx} drop={props.drop} list={layout === 'list'} across={layout === 'list' && props.rowsAcross === 2}
       selection={selection} className={className}
-      filterField={field} noMatches={<NoMatches query={query} onClear={() => setQuery('')} />} />
+      filterField={field} noMatches={noMatches} />
   );
   return <PrefsSource source={source}>{body}</PrefsSource>;
 }
