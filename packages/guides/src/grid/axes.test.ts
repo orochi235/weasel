@@ -122,3 +122,14 @@ describe('gridFit', () => {
     expect(gridFit([{ x: 3, y: 20 }], gridLines({ y: 10 }, undefined, undefined)).fits).toBe(true);
   });
 });
+
+// Last in the file: it spends the module's warning budget, which every warning test above draws on.
+describe('the development warning', () => {
+  it('stops after a bounded number of distinct invalid values', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (let i = 1; i <= 200; i++) resolveGridLines({ x: -i / 4 }, bare);
+    expect(warn.mock.calls.length).toBeGreaterThan(0);
+    expect(warn.mock.calls.length).toBeLessThanOrEqual(32);
+    warn.mockRestore();
+  });
+});

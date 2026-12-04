@@ -55,9 +55,11 @@ export function resolveGridLines(spacing: GridSpacing, read: (v: GridLength, axi
 interface Invalid { invalid: string }
 
 const warnedInvalid = new Set<string>();
+/** Distinct warnings a session gets: a control sweeping invalid values would otherwise grow the set and the console without bound. */
+const MAX_WARNINGS = 32;
 
 function warnInvalid(why: string): void {
-  if (!isDev() || warnedInvalid.has(why)) return;
+  if (!isDev() || warnedInvalid.has(why) || warnedInvalid.size >= MAX_WARNINGS) return;
   warnedInvalid.add(why);
   console.warn(`weasel grid: ${why}, so the axis has no lines. Use a pitch of 0 for none.`);
 }
