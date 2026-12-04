@@ -4712,3 +4712,10 @@ Calls the lanes made without a ruling:
 - 2026-12-04 (the fixer's call): no lane is less than `MIN_LANE_SIZE` along its pool's stack. A pool's layout raises
   every lane below it, not only the last, so a boundary drag on a lane stored smaller starts from a size the layout
   would not keep, and its first move takes the lane to the least size rather than keeping the smaller one.
+
+## Audit scour fix 201 (2026-12-04): theme prefs
+
+- 2026-12-04 (the fixer's call): a color token is a `color` leaf in the theme prefs schema only where its hex holds
+  every value it takes; an `oklab()`, `oklch()` or `color()` value, or one whose channels fall between 8-bit steps,
+  makes it a `string` leaf, and a pinned value of that kind reads as no hex. Alpha may still round to its nearest
+  byte, so the built-in theme's `rgba(…, 0.18)` tokens stay color leaves. Rejecting those too was the alternative.

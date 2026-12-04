@@ -75,7 +75,8 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     name: 'button-gloss',
     type: 'number',
     value: '1',
-    description: 'Opacity of the specular sheen over a Button’s upper half. 0 for a flat face.',
+    description:
+      'Scales the specular sheen over a Button’s upper half, whose opacity is this times the theme’s --wzl-gloss, so under a theme whose --wzl-gloss is 0, as the built-in one’s is, no value shows a sheen. 0 for a flat face.',
   },
   {
     name: 'button-text-shadow',
@@ -145,8 +146,9 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
   {
     name: 'tree-indent',
     type: 'dimension',
-    value: 'calc(var(--wzl-control-h-xs) + var(--wzl-space-2))',
-    description: 'Indent of each Tree level. Unset, it is one twisty and one gap, so a child’s twisty sits under its parent’s label.',
+    value: 'calc(13px + var(--wzl-space-2))',
+    description:
+      'Indent of each Tree level. Unset, it is the 13px fold mark and one gap, so a child’s mark sits under its parent’s label; a Tree folded by leading glyphs indents by --wzl-tree-fold-size and --wzl-space-3, and one with guides by the mark alone.',
     varies: true,
   },
   {
@@ -209,7 +211,8 @@ export const CONTROL_HOOKS: readonly TokenHook[] = [
     name: 'cut-color',
     type: 'color',
     value: 'var(--wzl-fg-subtle)',
-    description: 'Color of an ItemList cut’s line and label. Unset, the subtle text color for the line and the muted one for the label, each the muted one under the pointer or in a drag.',
+    description:
+      'Color of an ItemList cut’s line and label. Unset, the subtle text color for the line and the muted one for the label, each the muted one under the pointer. In a drag the line takes --wzl-accent, set or not.',
     varies: true,
   },
   {
