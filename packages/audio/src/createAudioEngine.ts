@@ -90,13 +90,14 @@ export interface AudioEngine {
 
 /** How `play` makes its node: a fresh buffer source per voice. */
 function bufferStarter(
-  ctx: BaseAudioContext, sounds: SoundCache, warn: DropWarnings, sound: SoundHandle, loop: boolean,
+  ctx: BaseAudioContext, sounds: SoundCache, freed: WeakSet<SoundHandle>, warn: DropWarnings, sound: SoundHandle, loop: boolean,
 ): Starter {
   return {
     ready() {
       // A misspelled `loadAll` key hands over `undefined`.
       if (sound != null && sounds.buffer(sound)) return true;
-      warn.unknownSound(String(sound?.id ?? sound));
+      if (sound != null && freed.has(sound)) warn.freedSound(sound.id);
+      else warn.unknownSound(String(sound?.id ?? sound));
       return false;
     },
     start(voice, when) {
@@ -265,9 +266,12 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     loadAll: async (urls) => { checkLive(); return sounds.loadAll(urls); },
     decode: async (bytes) => { checkLive(); return sounds.decode(bytes); },
     register: (buffer) => { checkLive(); return sounds.register(buffer); },
-    free: sounds.free,
+    free(sound) {
+      freed.add(sound);
+      sounds.free(sound);
+    },
     play: (sound, playOpts = {}) =>
-      voices.launch(playOpts, bufferStarter(ctx, sounds, warn, sound, playOpts.loop ?? false)),
+      voices.launch(playOpts, bufferStarter(ctx, sounds, freed, warn, sound, playOpts.loop ?? false)),
     playNote: (note) => voices.launch(note, synth.note(note)),
     playNoise: (noise) => voices.launch(noise, synth.noise(noise)),
     stream: (media, streamOpts = {}) => restream(streams, voices.launch, media, streamOpts),

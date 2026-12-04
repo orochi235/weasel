@@ -15,6 +15,7 @@ export interface DropWarnings {
   locked(): void;
   disposed(): void;
   unknownSound(id: string): void;
+  freedSound(id: string): void;
   /** Let `locked` warn again, after the context suspended a second time. */
   rearmLocked(): void;
 }
@@ -23,6 +24,7 @@ export function createDropWarnings(): DropWarnings {
   let warnedLocked = false;
   let warnedDisposed = false;
   let warnedUnknownSound = false;
+  let warnedFreedSound = false;
   return {
     locked() {
       if (warnedLocked) return;
@@ -45,6 +47,11 @@ export function createDropWarnings(): DropWarnings {
         `@weasel-js/audio: play() was handed sound "${id}", which this engine never loaded — ` +
         'the voice was dropped. A handle belongs to the engine that produced it.',
       );
+    },
+    freedSound(id) {
+      if (warnedFreedSound) return;
+      warnedFreedSound = true;
+      console.warn(`@weasel-js/audio: play() was handed sound "${id}" after free() let go of it — the voice was dropped.`);
     },
     rearmLocked() { warnedLocked = false; },
   };
