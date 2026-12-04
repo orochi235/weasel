@@ -188,6 +188,10 @@ describe('persistence — legacy string paint migration', () => {
     expect('strokeWidth' in data).toBe(false);
   });
 
+  it('keeps an inherit fill and stroke as the sentinel rather than a color', () => {
+    expect(dataOf({ fill: 'inherit', stroke: 'inherit' })).toMatchObject({ fill: 'inherit', stroke: 'inherit' });
+  });
+
   it('defaults a string stroke with no strokeWidth to width 1', () => {
     expect(dataOf({ stroke: '#0a3654' }).stroke).toEqual({ paint: { color: '#0a3654' }, width: 1 });
   });

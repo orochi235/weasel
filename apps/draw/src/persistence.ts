@@ -4,7 +4,7 @@ import { nodeSpecsFromSnapshot as sharedNodeSpecs } from '@weasel-js/editor';
 import type {
   AddNodeSpec, PagesDoc, SceneRegistry, SavedScene, SpecsFromSerializedOptions, SystemLayerSpec,
 } from '@weasel-js/core';
-import { solid } from '@weasel-js/paint';
+import { INHERIT, solid } from '@weasel-js/paint';
 import { decodeSnapshot } from '@weasel-js/core';
 
 /** The `Paint` discriminant values as they were written before 2026-10-12,
@@ -49,7 +49,7 @@ export function migrateLegacyPaint<T>(node: T): T {
   }
   const obj = node as Record<string, unknown>;
 
-  if (typeof obj.fill === 'string') {
+  if (typeof obj.fill === 'string' && obj.fill !== INHERIT) {
     if (LEGACY_KIND_TAGS.has(obj.fill)) {
       obj.kind = obj.fill;
       delete obj.fill;
@@ -58,7 +58,7 @@ export function migrateLegacyPaint<T>(node: T): T {
       obj.fill = paint === null ? null : { paint };
     }
   }
-  if (typeof obj.stroke === 'string') {
+  if (typeof obj.stroke === 'string' && obj.stroke !== INHERIT) {
     const paint = paintFromLegacy(obj.stroke);
     const width = typeof obj.strokeWidth === 'number' ? obj.strokeWidth : 1;
     obj.stroke = paint === null ? null : { paint, width };
