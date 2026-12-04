@@ -268,3 +268,4 @@
 {"area":"ui.components.BandEditor","commit":"568f19b0a5d77f44573db285ca105b338fe55d3f","id":"D22","ruling":"fixed","why":"fixed by hand in spot fix round 16; a key pressed after a seam press but before its first move still lands, since no draft exists yet","in":"weasel a50fe72dae","date":"2026-12-04T03:41:45.532Z"}
 {"area":"ui.components.part3","commit":"e30a802c50384569827af522dc0e74a87a50acd9","id":"D3","ruling":"fixed","why":"fixed by hand in spot fix round 16","in":"weasel 086785930b","date":"2026-12-04T03:41:46.534Z"}
 {"area":"ui.components.Slider_4","commit":"e30a802c50384569827af522dc0e74a87a50acd9","id":"D2","ruling":"fixed","why":"fixed by hand in spot fix round 16","in":"weasel 6cd35bba8b","date":"2026-12-04T03:41:47.785Z"}
+{"area":"ui.components.Select","commit":"ece25ca6b9ba69afb48121a00c72f5258ba3910d","id":"D2","ruling":"fixed","why":"fixed by hand in spot fix round 16","in":"weasel c9ae028d0e","date":"2026-12-04T03:41:48.886Z"}
