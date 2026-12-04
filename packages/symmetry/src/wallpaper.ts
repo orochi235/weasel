@@ -84,11 +84,46 @@ export function latticePoints(spec: SymmetrySpec, limit = MAX_WALLPAPER_COPIES +
       out.push({ i, j, x: px, y: py });
     }
   }
-  if (out.length <= limit) return out;
-  const kept = new Set(
-    [...out].sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y)).slice(0, Math.max(0, limit)),
-  );
-  return out.filter((p) => kept.has(p));
+  return out.length <= limit ? out : nearestOf(out, limit);
+}
+
+/** The `limit` of `points` nearest the center, in their order, a tie at the cut keeping the earlier: found by
+ *  selection rather than a sort, since a dense lattice holds up to a million points on every evaluation. */
+function nearestOf(points: readonly LatticePoint[], limit: number): LatticePoint[] {
+  const n = Math.max(0, Math.floor(limit));
+  if (n === 0) return [];
+  const d = Float64Array.from(points, (p) => {
+    const r = Math.hypot(p.x, p.y);
+    return Number.isNaN(r) ? Infinity : r;
+  });
+  const cut = kthSmallest(Float64Array.from(d), n - 1);
+  let ties = n;
+  for (const v of d) if (v < cut) ties--;
+  return points.filter((_, k) => d[k]! < cut || (d[k] === cut && ties-- > 0));
+}
+
+/** The `k`th smallest of `a`, counted from 0, by Hoare's selection; `a` is reordered. */
+function kthSmallest(a: Float64Array, k: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (hi > lo) {
+    const pivot = a[(lo + hi) >> 1]!;
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (a[i]! < pivot) i++;
+      while (a[j]! > pivot) j--;
+      if (i <= j) {
+        const t = a[i]!;
+        a[i++] = a[j]!;
+        a[j--] = t;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else break;
+  }
+  return a[k]!;
 }
 
 /** A wallpaper group's name, in the crystallographers' short notation. */

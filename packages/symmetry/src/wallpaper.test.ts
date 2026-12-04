@@ -189,6 +189,16 @@ describe('latticePoints, past the index search', () => {
     expect(latticePoints(strip(12000, 1000))).toHaveLength(51);
   });
 
+  it('keeps the points nearest the center past its limit, in lattice order, the earlier kept on a tie', () => {
+    const dense = square({ spacing: 1, rowSpacing: 1, extent: { x: -360, y: -240, width: 720, height: 480 } });
+    const all = latticePoints(dense, Infinity);
+    const byDistance = [...all].sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y));
+    for (const limit of [0, 1, 4, 5, 4097]) {
+      const kept = new Set(byDistance.slice(0, limit));
+      expect(latticePoints(dense, limit)).toEqual(all.filter((p) => kept.has(p)));
+    }
+  });
+
   it('reads an extent given from its far corner as the same box', () => {
     const box = { x: -360, y: -240, width: 720, height: 480 };
     const flipped = { x: 360, y: 240, width: -720, height: -480 };
