@@ -21,6 +21,21 @@ describe('createHostedAnimator', () => {
     expect(seen.at(-1)).toBeCloseTo(25);
   });
 
+  it('calls a host written as a class on itself, `now` as well as `requestFrame`', () => {
+    class Host {
+      t = 0;
+      now(): number { return this.t; }
+      requestFrame(): void {}
+    }
+    const host = new Host();
+    const hosted = createHostedAnimator(host);
+    const seen: number[] = [];
+    hosted.animator.tween({ from: 0, to: 100, ms: 100, easing: 'linear', onTick: (v) => seen.push(v) });
+    host.t = 50;
+    hosted.tick(50);
+    expect(seen.at(-1)).toBeCloseTo(50);
+  });
+
   it('refuses a tween whose ms is NaN at the call, rather than throwing out of every frame after', () => {
     let now = 0;
     const hosted = createHostedAnimator({ now: () => now, requestFrame: () => {} });

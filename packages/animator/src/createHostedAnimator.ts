@@ -40,7 +40,7 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
   const colorOverrides = createColorOverrideRegistry();
   const trimOverrides = createTrimOverrideRegistry();
   const core = createAnimatorCore({
-    now: host.now,
+    now: () => host.now(),
     requestFrame: () => { if (!disposed) host.requestFrame(); },
     cancelFrame: () => host.cancelFrame?.(),
     tripwire: () => disposed,
