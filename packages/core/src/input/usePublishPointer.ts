@@ -18,7 +18,7 @@ export type LocatePointer = (
  * it leaves, so a drag that runs off the edge still reports where it is until
  * it is released. A pointer that leaves with nothing held, or is released
  * or canceled outside (off the window included), clears the store, unless
- * another view has published since, and so does the element unmounting or
+ * another publisher has set it since, and so does the element unmounting or
  * being swapped. No-op with no provider in scope.
  *
  * `locate` is read on each event, so it need not be stable. The ref is read
@@ -32,17 +32,18 @@ export function usePublishPointer(
   const locateRef = useLatest(locate);
   useElementEffect(() => (store ? elementRef.current : null), (el) => {
     if (!store) return;
-    let viewId: string | null = null;
+    // What this publisher last set: by identity, since two views with no registry both have a null view id.
+    let mine: PointerWorldPos = null;
     const publish = (e: PointerEvent): void => {
       const at = locateRef.current(e.pointerId, e.clientX, e.clientY);
       if (!at) return;
-      viewId = at.viewId;
+      mine = at;
       store.set(at);
     };
     const held = heldPointers(el);
     const clear = (): void => {
-      const now = store.get();
-      if (now && now.viewId === viewId) store.set(null);
+      if (mine && store.get() === mine) store.set(null);
+      mine = null;
     };
     // Whether a held pointer has left the element since it last moved over it.
     let outside = false;
@@ -65,9 +66,9 @@ export function usePublishPointer(
       outside = false;
       clear();
     });
-    // The element's own listener has the moves that still target it.
+    // The element's own listener has the moves that still target it; other pointers' moves are not this view's.
     const onDocMove = (e: PointerEvent): void => {
-      if (held.count() === 0 || el.contains(e.target as Node | null)) return;
+      if (!held.has(e.pointerId) || el.contains(e.target as Node | null)) return;
       publish(e);
     };
     el.addEventListener('pointermove', onMove);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createKeyState, type KeyState } from './keyState';
 
 const detachers: Array<() => void> = [];
@@ -107,15 +107,66 @@ describe('createKeyState', () => {
       expect(keys.isDown('KeyA')).toBe(false);
     });
 
-    it('releases the keys a released Meta swallowed the keyups of, and nothing else of Meta', () => {
-      const keys = attached();
-      fire('keydown', 'MetaLeft', { key: 'Meta', metaKey: true });
-      fire('keydown', 'ShiftLeft', { key: 'Shift', metaKey: true, shiftKey: true });
-      fire('keydown', 'KeyZ', { key: 'z', metaKey: true, shiftKey: true });
-      fire('keyup', 'MetaLeft', { key: 'Meta', shiftKey: true });
-      expect(keys.isDown('KeyZ')).toBe(false);
-      expect(keys.isDown('ShiftLeft')).toBe(true);
+    describe('on an Apple platform', () => {
+      beforeEach(() => { vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel'); });
+      afterEach(() => { vi.restoreAllMocks(); });
+
+      it('releases the keys a released Meta swallowed the keyups of, and nothing else of Meta', () => {
+        const keys = attached();
+        fire('keydown', 'MetaLeft', { key: 'Meta', metaKey: true });
+        fire('keydown', 'ShiftLeft', { key: 'Shift', metaKey: true, shiftKey: true });
+        fire('keydown', 'KeyZ', { key: 'z', metaKey: true, shiftKey: true });
+        fire('keyup', 'MetaLeft', { key: 'Meta', shiftKey: true });
+        expect(keys.isDown('KeyZ')).toBe(false);
+        expect(keys.isDown('ShiftLeft')).toBe(true);
+      });
+
+      it('keeps held keys while the other Meta key is still down', () => {
+        const keys = attached();
+        fire('keydown', 'MetaLeft', { key: 'Meta', metaKey: true });
+        fire('keydown', 'MetaRight', { key: 'Meta', metaKey: true });
+        fire('keydown', 'KeyS', { key: 's', metaKey: true });
+        fire('keyup', 'MetaLeft', { key: 'Meta', metaKey: true });
+        expect(keys.isDown('KeyS')).toBe(true);
+        fire('keyup', 'MetaRight', { key: 'Meta' });
+        expect(keys.isDown('KeyS')).toBe(false);
+      });
+
+      it('releases what Meta swallowed when only the next event’s flags say Meta is up', () => {
+        const keys = attached();
+        fire('keydown', 'MetaLeft', { key: 'Meta', metaKey: true });
+        fire('keydown', 'KeyS', { key: 's', metaKey: true });
+        fire('keydown', 'KeyA', { key: 'a' });
+        expect(keys.isDown('KeyS')).toBe(false);
+        expect(keys.isDown('KeyA')).toBe(true);
+      });
     });
+
+    it('keeps held keys through a Meta tap off an Apple platform, where their keyups still arrive', () => {
+      vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+      try {
+        const keys = attached();
+        fire('keydown', 'KeyW', { key: 'w' });
+        fire('keydown', 'MetaLeft', { key: 'Meta', metaKey: true });
+        fire('keyup', 'MetaLeft', { key: 'Meta' });
+        expect(keys.isDown('KeyW')).toBe(true);
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
+  });
+
+  it('tells apart keys that report no code by the key each produced', () => {
+    const keys = attached();
+    fire('keydown', '', { key: 'a' });
+    fire('keydown', '', { key: 'b' });
+    expect(keys.isKeyDown('a')).toBe(true);
+    expect(keys.isKeyDown('b')).toBe(true);
+    fire('keyup', '', { key: 'a' });
+    expect(keys.isKeyDown('a')).toBe(false);
+    expect(keys.isKeyDown('b')).toBe(true);
+    expect(keys.codes()).toEqual(new Set());
+    expect(keys.take('')).toBe(false);
   });
 
   describe('autorepeat', () => {

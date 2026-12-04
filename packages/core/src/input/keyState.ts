@@ -5,6 +5,7 @@
  * does not hide it from here.
  */
 
+import { isApplePlatform } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
 import { isEditableTarget, type ModifierState } from '@weasel-js/routing';
 
@@ -44,9 +45,11 @@ export interface KeyState {
   /**
    * Listen on `target` — `window`, or an element whose subtree has focus.
    * Everything is released when the keyups can no longer arrive: the window
-   * blurs, the document hides, focus leaves an element target, or Meta is
-   * released (macOS delivers no keyup for a key released while Cmd is held).
-   * Returns the detach, which also releases.
+   * blurs, the document hides, or focus leaves an element target. On an Apple
+   * platform, which delivers no keyup for a key released while Cmd is held,
+   * the last Meta key coming up also releases every key but the modifiers.
+   * A key that reports no `code` (virtual and IME keyboards) is seen only by
+   * `isKeyDown`. Returns the detach, which also releases.
    */
   attach(target: Window | HTMLElement, options?: KeyStateAttachOptions): () => void;
 }
@@ -60,6 +63,8 @@ const MODIFIER_CODES: Record<keyof ModifierState, readonly string[]> = {
 const MODIFIER_SET = new Set(Object.values(MODIFIER_CODES).flat());
 
 const fold = (key: string): string => (key.length === 1 ? key.toLowerCase() : key);
+/** A key's entry in what is down: its code, or for a key with none, its key, which no code can equal. */
+const idOf = (e: KeyboardEvent): string => e.code || ` ${fold(e.key)}`;
 const list = (v: string | readonly string[]): readonly string[] => (typeof v === 'string' ? [v] : v);
 
 /** A new {@link KeyState} with nothing down. It hears nothing until attached;
@@ -89,10 +94,12 @@ export function createKeyState(): KeyState {
   };
 
   // A modifier's keyup can land in another window (alt-tab, cmd-tab), so trust
-  // the flags every event carries over the keys we saw go down.
-  const reconcile = (e: KeyboardEvent): boolean => {
+  // the flags every event carries over the keys we saw go down. `apple`: Meta
+  // coming up, by its keyup or by its flag alone, releases what it swallowed.
+  const reconcile = (e: KeyboardEvent, apple: boolean): boolean => {
     let changed = false;
     const flags: ModifierState = { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey };
+    const metaUp = mods.meta && !flags.meta;
     for (const m of Object.keys(MODIFIER_CODES) as Array<keyof ModifierState>) {
       if (mods[m] !== flags[m]) {
         mods[m] = flags[m];
@@ -100,6 +107,7 @@ export function createKeyState(): KeyState {
       }
       if (!flags[m]) for (const code of MODIFIER_CODES[m]) changed = remove(code) || changed;
     }
+    if (metaUp && apple) for (const id of [...down.keys()]) if (!MODIFIER_SET.has(id)) changed = remove(id) || changed;
     return changed;
   };
 
@@ -127,18 +135,20 @@ export function createKeyState(): KeyState {
     attach: (target, options = {}) => {
       const skipInEditable = options.skipInEditable ?? true;
       const owned = new Set(options.preventDefault ?? []);
+      const apple = isApplePlatform();
 
       const onKeyDown = (event: Event) => {
         const e = event as KeyboardEvent;
         if (skipInEditable && isEditableTarget(e.target)) return;
         if (owned.has(e.code)) e.preventDefault();
-        let changed = reconcile(e);
-        if (!down.has(e.code)) {
-          down.set(e.code, fold(e.key));
-          codeSet.add(e.code);
+        let changed = reconcile(e, apple);
+        const id = idOf(e);
+        if (!down.has(id)) {
+          down.set(id, fold(e.key));
+          if (e.code) codeSet.add(e.code);
           changed = true;
         }
-        if (!e.repeat && !presses.has(e.code)) {
+        if (e.code && !e.repeat && !presses.has(e.code)) {
           presses.add(e.code);
           changed = true;
         }
@@ -148,11 +158,8 @@ export function createKeyState(): KeyState {
       const onKeyUp = (event: Event) => {
         const e = event as KeyboardEvent;
         if (owned.has(e.code)) e.preventDefault();
-        let changed = reconcile(e);
-        changed = remove(e.code) || changed;
-        if (MODIFIER_CODES.meta.includes(e.code)) {
-          for (const code of [...codeSet]) if (!MODIFIER_SET.has(code)) changed = remove(code) || changed;
-        }
+        let changed = reconcile(e, apple);
+        changed = remove(idOf(e)) || changed;
         if (changed) notify();
       };
 

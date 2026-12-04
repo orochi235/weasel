@@ -7,6 +7,8 @@ import { createEmitter, type Emitter } from '@weasel-js/registry';
  */
 export interface HeldPointers {
   count(): number;
+  /** Whether pointer `pointerId` is one of them. */
+  has(pointerId: number): boolean;
   /** Call `listener` whenever {@link count} changes, until the returned function is called or this reader is released. */
   subscribe(listener: () => void): () => void;
   /** Stop reading. The element's listeners go with its last reader. */
@@ -93,6 +95,7 @@ export function heldPointers(element: Element): HeldPointers {
   const mine = new Map<object, () => void>();
   return {
     count: () => shared.held.size,
+    has: (pointerId) => shared.held.has(pointerId),
     subscribe(listener) {
       if (released) return () => {};
       const token = {};
