@@ -33,6 +33,8 @@ export interface PlotDragOptions extends PlotFrame {
 /** What a drag captured at its press, read-only after. */
 interface PlotPress {
   rootId: string;
+  /** The spec the root held at the press. */
+  data: PlotData;
   /** The spec the pointer at a point in the plot's coordinates proposes. */
   propose: (at: PlotPoint) => PlotData;
   /** From the world to the plot's coordinates, the grab offset included. */
@@ -60,6 +62,7 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
   const grab = { x: handle.x - start.x, y: handle.y - start.y };
   return {
     rootId: pressed.rootId,
+    data: trait.data,
     propose,
     toPlot: (w) => { const p = at(w); return { x: p.x + grab.x, y: p.y + grab.y }; },
     redraw: (data) => markSpecs(pressed.rootId, root.layer, compilePlot(data, size, trait.theme, measure)),
@@ -123,7 +126,8 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || next === null) return;
-            commit({ rootId: p.rootId, data: p.propose(p.toPlot(endCtx.world)) }, { ...endCtx, deps: p.deps });
+            const data = p.propose(p.toPlot(endCtx.world));
+            if (data !== p.data) commit({ rootId: p.rootId, data }, { ...endCtx, deps: p.deps });
           },
         };
       },

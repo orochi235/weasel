@@ -62,6 +62,17 @@ describe('plot.editValue', () => {
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
   });
 
+  it('commits nothing for a drag that ends on the value it started from', () => {
+    const { scene, handle, unit, ctx, start } = setup();
+    const drag = start();
+    drag.onMove!(ctx({ x: handle.at.x, y: handle.at.y + 2 - 2 * unit }));
+    const back = { x: handle.at.x, y: handle.at.y + 2 };
+    drag.onMove!(ctx(back));
+    drag.onEnd!(ctx(back), 'commit');
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
+    expect(scene.historyEntries().map((e) => e.label)).not.toContain('Edit value');
+  });
+
   it('grabs a bar cut at the plot\'s edge by its handle there, and drags it back inside', () => {
     const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const cut: XyChartData = { ...DATA, series: [{ kind: 'bar', values: [4, 1e9] }] };
