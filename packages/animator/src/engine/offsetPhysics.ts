@@ -27,13 +27,16 @@ function restWaits(
 ) {
   /** On its own clock, the soonest it can have landed; 0 asks the next tick to read it. */
   let from = 0;
+  /** One that never lands is ticked every frame: a sleep of Infinity would leave it unticked
+   *  played backward too, where it ends at its start. */
+  const sleep = (ms: number): void => { if (ms < Infinity) ctx.sleep(id, ms); };
   return {
     /** Whether a tick at `nowMs` can tell nothing yet. Played backward, every tick reads. */
     early: (nowMs: number, scale: number): boolean => scale >= 0 && nowMs < from,
     /** Waits until it can have landed. Answers false, as the tick of one still moving does. */
     again(nowMs: number, scale: number): false {
       const left = voices().landsIn();
-      if (quiet) ctx.sleep(id, left);
+      if (quiet) sleep(left);
       else from = scale > 0 ? nowMs + left : 0;
       return false;
     },
@@ -45,7 +48,7 @@ function restWaits(
       ctx.afterFrame(() => {
         if (!ctx.has(id)) return;
         if (voices().landed()) land();
-        else ctx.sleep(id, voices().landsIn());
+        else sleep(voices().landsIn());
       });
     },
   };

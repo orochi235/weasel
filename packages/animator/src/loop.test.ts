@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useAnimator } from './useAnimator';
+import { createTarget } from './target';
 
 function mountAnimator() {
   let now = 0;
@@ -365,5 +366,28 @@ describe('animator.loop with a factory that advances it', () => {
     handle.cancel();
     advance(16);
     expect(later).toBe(seen);
+  });
+});
+
+describe('a loop played backward into a pass with no end', () => {
+  it.each(['callback', 'target'])('starts that pass at its start, so it ends there, for a %s tween', (kind) => {
+    const { animator, advance } = mountAnimator();
+    let endless = false;
+    const seen: number[] = [];
+    let done = false;
+    const target = createTarget<number>({ get: () => 0, set: () => {} });
+    animator.loop((_, next) => {
+      const ms = endless ? Infinity : 50;
+      return kind === 'target'
+        ? animator.tween({ target, to: 1, ms, easing: (t) => t, onTick: (v) => seen.push(v), onDone: next })
+        : animator.tween({ from: 0, to: 1, ms, easing: (t) => t, onTick: (v) => seen.push(v), onDone: next });
+    }, { count: 2, onDone: () => { done = true; } });
+    advance(0);
+    for (let i = 0; i < 4; i++) advance(20);
+    endless = true;
+    animator.setTimeScale(-1);
+    for (let i = 0; i < 10 && !done; i++) advance(20);
+    expect(done).toBe(true);
+    expect(seen.every((v) => !Number.isNaN(v))).toBe(true);
   });
 });

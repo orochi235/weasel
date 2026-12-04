@@ -34,7 +34,8 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   const easing = resolveKeyEasing(o.easing ?? easeOutQuad);
   const ms = voiceMs(o.ms);
 
-  const atEnd = ctx.atEnd();
+  // One with no end starts at its start all the same.
+  const atEnd = ctx.atEnd() && o.ms < Infinity;
   const offsetAt = (u: number): number[] => withoutOffset(ax, ax.to(path!(easing(u))), to);
   /** Its offset at its start, where a run backward ends. */
   const first = path ? offsetAt(0) : offsetBetween(ax, given ?? base, to);

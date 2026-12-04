@@ -126,4 +126,17 @@ describe('a spring or a coast on a target with no onTick', () => {
     expect(asked()).toBe(5);
     expect(animator.isActive()).toBe(true);
   });
+
+  it('ends at its start played backward, though it settles at no threshold', () => {
+    const { animator, step } = setup();
+    const target = box();
+    let done = false;
+    animator.spring({ target, to: 100, restThreshold: 0, onDone: () => { done = true; } });
+    step(0);
+    for (let i = 0; i < 5; i++) step(16);
+    animator.setTimeScale(-1);
+    for (let i = 0; i < 20 && !done; i++) step(16);
+    expect(done).toBe(true);
+    expect(animator.isActive()).toBe(false);
+  });
 });

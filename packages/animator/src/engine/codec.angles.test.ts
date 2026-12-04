@@ -34,3 +34,20 @@ describe('createCodec angle axes', () => {
     expect(() => b.tween({ id: 2, on, ms: 1000, ease: linear, from: [1], to: [0] })).toThrow(/other angles/);
   });
 });
+
+describe('createCodec rotation axes', () => {
+  it('shows a rotation played back to its start as its first frame, a unit quaternion', () => {
+    const b = createCodec();
+    const s = Math.SQRT1_2;
+    const r = b.tween({ id: 1, on: {}, ms: 1000, ease: linear, from: [0, 0, s, s], to: [0, 0, 0, 1], rotations: [0] });
+    b.frame(300);
+    b.rate(1, -1);
+    b.frame(500);
+    expect(b.rewound(1)).toBe(true);
+    const [x, y, z, w] = vals(r, 4);
+    expect(x).toBeCloseTo(0);
+    expect(y).toBeCloseTo(0);
+    expect(z).toBeCloseTo(s);
+    expect(w).toBeCloseTo(s);
+  });
+});

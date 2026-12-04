@@ -74,3 +74,50 @@ describe('animator.cancel', () => {
     expect(a.animator.isActive()).toBe(false);
   });
 });
+describe('a tween that ends', () => {
+  it.each([
+    ['starts the next under its key', (a: ReturnType<typeof hosted>) => a.animator.tween({ from: 0, to: 1, ms: 100, cancelKey: 'k', onTick: () => {} })],
+    ['cancels everything', (a: ReturnType<typeof hosted>) => a.animator.cancelAll()],
+  ])('runs no onCancel after its onDone, which %s', (_, then) => {
+    const a = hosted();
+    const heard: string[] = [];
+    a.animator.tween({
+      from: 0, to: 1, ms: 10, cancelKey: 'k', onTick: () => {},
+      onDone: () => { heard.push('done'); then(a); },
+      onCancel: () => heard.push('cancel'),
+    });
+    a.tick(0);
+    a.tick(20);
+    expect(heard).toEqual(['done']);
+  });
+});
+describe('an animation that leaves while it leaves', () => {
+  /** Whether a tween started now gets every frame it needs: the frame loop asks for each next one. */
+  const tweenPlays = (a: ReturnType<typeof hosted>, from: number): void => {
+    const seen: number[] = [];
+    a.animator.tween({ from: 0, to: 100, ms: 100, easing: 'linear', onTick: (v) => seen.push(v) });
+    a.tick(from);
+    expect(a.pending()).toBe(true);
+    a.tick(from + 50);
+    expect(a.pending()).toBe(true);
+    expect(seen.at(-1)).toBeCloseTo(from + 50);
+  };
+
+  it('leaves the next animation its frames, though its onCancel canceled everything', () => {
+    const a = hosted();
+    const h = a.animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {}, onCancel: () => a.animator.cancelAll() });
+    a.tick(0);
+    h.cancel();
+    tweenPlays(a, 10);
+  });
+
+  it('leaves the next animation its frames, though an end listener canceled it as it finished', () => {
+    const a = hosted();
+    const target = createTarget<number>({ get: () => 0, set: () => {} });
+    const h = a.animator.hold({ target, value: () => 5 });
+    a.tick(0);
+    a.animator.watch((e) => { if (e.type === 'end' && e.animation.id === h.id) h.cancel(); });
+    h.release();
+    tweenPlays(a, 10);
+  });
+});
