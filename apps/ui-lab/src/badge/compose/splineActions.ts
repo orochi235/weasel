@@ -15,6 +15,8 @@ declare module '@weasel-js/routing' {
 
 /** How near a dot's center, in editor units, a press has to land to take it, however small the dot is drawn. */
 const HIT_RADIUS = 3;
+/** A pause in the wheel this long ends its scroll, so what fell short of a notch is dropped. */
+const WHEEL_PAUSE_MS = 500;
 
 /** What the editor's actions read and write, current on every event. */
 export interface SplineEditorInput {
@@ -139,8 +141,8 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
     },
   });
 
-  // The turn short of a notch, kept for the next event over the same dot.
-  let wheel = { idx: -1, carry: 0 };
+  // The turn short of a notch, kept for the next event of the same scroll over the same dot.
+  let wheel = { idx: -1, s: Number.NaN, at: 0, carry: 0 };
   const weigh: Action = defineAction({
     id: 'badge-spline.weigh',
     label: 'Change anchor weight',
@@ -155,8 +157,10 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
         // A sideways scroll has no weight change to make, so it passes on rather than writing an empty step.
         if (idx < 0 || deltaY === 0) return 'pass';
         const anchor = now.anchors[idx]!;
-        const next = wheelWeight(anchor.w, deltaY + (wheel.idx === idx ? wheel.carry : 0));
-        wheel = { idx, carry: next.carry };
+        const at = Date.now();
+        const same = wheel.idx === idx && wheel.s === anchor.s && at - wheel.at <= WHEEL_PAUSE_MS;
+        const next = wheelWeight(anchor.w, deltaY, same ? wheel.carry : 0);
+        wheel = { idx, s: anchor.s, at, carry: next.carry };
         if (next.w !== anchor.w) now.commit(idx, { ...anchor, w: next.w });
         return undefined;
       },

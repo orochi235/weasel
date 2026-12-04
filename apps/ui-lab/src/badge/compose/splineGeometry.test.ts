@@ -108,6 +108,12 @@ describe('wheelWeight', () => {
   it('follows how far the wheel turned, carrying what falls short of a notch', () => {
     expect(wheelWeight(1, -4)).toEqual({ w: 1, carry: -4 });
     expect(wheelWeight(1, -250)).toEqual({ w: 1.2, carry: -50 });
+    expect(wheelWeight(1, -30, -60)).toEqual({ w: 1, carry: -90 });
+  });
+
+  it('takes one event of a Firefox notch, 48 px, as a whole notch', () => {
+    expect(wheelWeight(1, -48)).toEqual({ w: 1.1, carry: 0 });
+    expect(wheelWeight(1, 48, 20)).toEqual({ w: 0.9, carry: 0 });
   });
 
   it('leaves the weight alone for a wheel event with no vertical part', () => {
