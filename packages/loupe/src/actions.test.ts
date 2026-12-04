@@ -1,4 +1,4 @@
-import { BETWEEN_GESTURES, heldKeySpec } from '@weasel-js/routing';
+import { type Action, BETWEEN_GESTURES, heldKeySpec } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import {
   createLoupeActions,
@@ -114,13 +114,18 @@ describe('the eyedropper click', () => {
   });
 });
 
+/** Runs an immediate action's invoker, as the dispatcher does. */
+function run(action: Action): void {
+  void (action.invoker as unknown as { run: () => void }).run();
+}
+
 describe('the loupe toggle', () => {
   it('flips the lens and reports whether it is up', () => {
     let shown = false;
     const toggle = createLoupeToggleAction({ shown: () => shown, setShown: (v) => { shown = v; } });
     expect(toggle.id).toBe(LOUPE_TOGGLE_ID);
     expect(toggle.active?.()).toBe(false);
-    void (toggle.invoker as { run: () => void }).run();
+    run(toggle);
     expect(shown).toBe(true);
     expect(toggle.active?.()).toBe(true);
   });
@@ -137,8 +142,6 @@ describe('the loupe toggle', () => {
 });
 
 describe('the loupe copy', () => {
-  const run = (action: { invoker: unknown }) => (action.invoker as { run: () => void }).run();
-
   it('declines while the lens reads no color', () => {
     const copy = createLoupeCopyAction({ color: () => null, write: () => true });
     expect(copy.id).toBe(LOUPE_COPY_ID);
