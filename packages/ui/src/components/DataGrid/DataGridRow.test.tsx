@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { DataGrid } from './DataGrid';
 
@@ -17,5 +17,44 @@ describe('DataGridRow activation', () => {
     const { getByTestId } = render(<DataGrid<Row> rows={ROWS} columns={columns} onRowClick={onRowClick} />);
     fireEvent.click(getByTestId('t'));
     expect(onRowClick).not.toHaveBeenCalled();
+  });
+});
+
+const ROW_H = 30;
+
+/** Stub each body row's box, `ROW_H` tall, stacked under a header. */
+function stubGeometry(container: HTMLElement): void {
+  Array.from(container.querySelectorAll('tbody tr')).forEach((row, i) => {
+    const top = (i + 1) * ROW_H;
+    Object.defineProperty(row, 'getBoundingClientRect', {
+      value: () => ({ x: 0, y: top, top, left: 0, right: 300, bottom: top + ROW_H, width: 300, height: ROW_H }) as unknown as DOMRect,
+    });
+  });
+}
+
+const pointer = (type: string, y: number) =>
+  new PointerEvent(type, { clientX: 20, clientY: y, bubbles: true, cancelable: true, pointerId: 1 });
+
+/** Render a reorderable grid with row b's detail open, and drag row a to `y` without dropping it. */
+function dragOverExpanded(y: number) {
+  const { container } = render(
+    <DataGrid<Row>
+      rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} onReorder={() => {}}
+      renderDetail={(r) => <span>detail {r.id}</span>} defaultExpandedIds={['a', 'b']}
+    />,
+  );
+  stubGeometry(container);
+  const handles = screen.getAllByRole('button', { name: /^Drag to reorder / });
+  fireEvent(handles[0]!, pointer('pointerdown', 45));
+  fireEvent(handles[0]!, pointer('pointermove', y));
+  const [rowA, detailA, rowB, detailB] = Array.from(container.querySelectorAll('tbody tr'));
+  return { rowA: rowA!, detailA: detailA!, rowB: rowB!, detailB: detailB! };
+}
+
+describe('DataGridRow while dragging', () => {
+  it('draws a drop past an expanded last row under its detail row, where the row will land', () => {
+    const { rowB, detailB } = dragOverExpanded(145);
+    expect(detailB.className).toMatch(/_dropAfter_/);
+    expect(rowB.className).not.toMatch(/_dropAfter_/);
   });
 });

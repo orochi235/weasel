@@ -54,11 +54,14 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const side = drag ? dropSide(drag.state.targetIndex, i, props.rowCount) : null;
   const isExpanded = !!detail?.expandable && detail.expanded;
   const content = isExpanded ? detail.render(row) : null;
+  const hasDetail = content != null;
+  // A row lands after its own detail row, so a drop past the last row is drawn under that.
+  const dropAfter = side === 'after' && s.dropAfter;
   const rowCls = [
     activates && s.clickable,
     isDragging && s.dragging,
     side === 'before' && s.dropBefore,
-    side === 'after' && s.dropAfter,
+    !hasDetail && dropAfter,
     props.rowClassName?.(row),
   ].filter(Boolean).join(' ');
   return (
@@ -92,7 +95,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
                 disabled={hold.disabled}
                 onOpenChange={() => { if (!hold.disabled) detail.onToggle(); }}
                 label={isExpanded ? 'Hide details' : 'Show details'}
-                aria-controls={content != null ? detail.id : undefined}
+                aria-controls={hasDetail ? detail.id : undefined}
               />
             )}
           </td>
@@ -106,8 +109,8 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
           );
         })}
       </tr>
-      {content != null && (
-        <tr id={detail!.id} className={s.detailRow} data-detail-of={row.id}>
+      {hasDetail && (
+        <tr id={detail!.id} className={[s.detailRow, dropAfter].filter(Boolean).join(' ')} data-detail-of={row.id}>
           <td colSpan={colCount}>{content}</td>
         </tr>
       )}
