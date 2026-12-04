@@ -52,7 +52,8 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
     pick: () => pickFile('.json,.gz,application/json,application/gzip'),
     changed: rerender,
     failed: (message, during) => {
-      toast.danger(during === 'play' ? 'The recording could not be played' : 'The recording could not be saved', { description: message });
+      const title = { record: 'The recording could not start', play: 'The recording could not be played', save: 'The recording could not be saved' }[during];
+      toast.danger(title, { description: message });
     },
   }, { recordKey: RECORD_KEY, filePrefix: 'weaseldraw-recording' })), [live]);
 }

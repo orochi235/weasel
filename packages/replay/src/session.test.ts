@@ -198,4 +198,10 @@ describe('recording session options', () => {
     expect(restore).not.toHaveBeenCalled();
     expect(t.session.recording).toBe(true);
   });
+  it('reports a baseline it cannot take, and is not recording', async () => {
+    const t = setup({ snapshot: () => { throw new Error('unserializable node'); } });
+    await t.session.toggle();
+    expect(t.session.recording).toBe(false);
+    expect(t.host.failed).toHaveBeenCalledWith('unserializable node', 'record');
+  });
 });

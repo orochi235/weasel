@@ -14,8 +14,9 @@ export interface RecordingHost<TView = unknown> {
   pick(): Promise<Blob | null>;
   /** `recording` or `playing` changed. */
   changed(): void;
-  /** A recording could not be played, or could not be saved when it stopped. */
-  failed(message: string, during: 'play' | 'save'): void;
+  /** A recording could not start (its baseline could not be taken), could not be played, or could not be
+   *  saved when it stopped. */
+  failed(message: string, during: 'record' | 'play' | 'save'): void;
 }
 
 /** Options for {@link createRecordingSession}. */
@@ -41,6 +42,8 @@ export interface RecordingSession {
   /** Pick a recording file and replay it; while one replays, stop it. */
   play(mode?: ReplayOptions['mode']): Promise<void>;
 }
+
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 /** A session that records input on the attached element into a file, and replays a picked file over it. */
 export function createRecordingSession<TView = unknown>(
@@ -76,7 +79,12 @@ export function createRecordingSession<TView = unknown>(
     async toggle() {
       if (replay || !surface()) return;
       if (!recorder.isRecording()) {
-        recorder.start({ snapshotScene: host.snapshot, profile: host.profile() });
+        try {
+          recorder.start({ snapshotScene: host.snapshot, profile: host.profile() });
+        } catch (err) {
+          host.failed(messageOf(err), 'record');
+          return;
+        }
         host.changed();
         return;
       }
@@ -88,7 +96,7 @@ export function createRecordingSession<TView = unknown>(
         const extension = blob.type === 'application/gzip' ? RECORDING_EXTENSION : 'json';
         host.save(blob, `${filePrefix}-${stamp}.${extension}`);
       } catch (err) {
-        host.failed(err instanceof Error ? err.message : String(err), 'save');
+        host.failed(messageOf(err), 'save');
       }
     },
 
@@ -116,7 +124,7 @@ export function createRecordingSession<TView = unknown>(
           ...(scene ? { beforeFirstEvent: () => host.restore(scene) } : {}),
         });
       } catch (err) {
-        host.failed(err instanceof Error ? err.message : String(err), 'play');
+        host.failed(messageOf(err), 'play');
       } finally {
         replay = null;
         host.changed();
