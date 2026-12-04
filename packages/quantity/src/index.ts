@@ -164,6 +164,7 @@ export {
   type UnitSystem,
   type UnitValue,
 } from './units';
+export { CSS_LENGTH_UNITS } from './cssUnits';
 export {
   parseUnitExpr,
   resolveUnitExpr,

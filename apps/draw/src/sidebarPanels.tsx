@@ -5,7 +5,7 @@ import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/Select
 import { SwatchStrip } from '@weasel-js/ui/components/SwatchStrip';
 import { solidColorOf, toHex8 } from '@weasel-js/paint';
 import { type ReactElement, useCallback, useSyncExternalStore } from 'react';
-import { DOCUMENT_UNITS } from './documentUnits';
+import { CSS_LENGTH_UNITS } from '@weasel-js/quantity';
 import { LayersContent } from './LayersPanel';
 import { DRAW_NODE_ROUTING, drawKindLabel } from './nodeKinds';
 import { DRAW_FEATURES } from './drawFeatures';
@@ -18,7 +18,7 @@ export function SelectionProperties(): ReactElement {
   const host = useSurfaceHost();
   return (
     <>
-      <AnchorFields accepts={DOCUMENT_UNITS} unit="px" />
+      <AnchorFields accepts={CSS_LENGTH_UNITS} unit="px" />
       <SelectionPanel
         scene={host.scene}
         selection={host.selection}

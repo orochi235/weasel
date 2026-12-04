@@ -1,14 +1,14 @@
 import { rulerTicks } from '@weasel-js/guides';
-import { resolveUnit } from '@weasel-js/quantity';
+import { CSS_LENGTH_UNITS, resolveUnit } from '@weasel-js/quantity';
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_SCOPE, DOCUMENT_UNITS, RULER_LENGTHS } from './documentUnits';
+import { DOCUMENT_SCOPE, RULER_LENGTHS } from './documentUnits';
 import { paperSize } from '@weasel-js/editor';
 
 describe('document units', () => {
   it('read a US Letter page as 8.5 by 11 inches', () => {
     const { width, height } = paperSize('letter');
-    expect(width / DOCUMENT_UNITS.in).toBe(8.5);
-    expect(height / DOCUMENT_UNITS.in).toBe(11);
+    expect(width / CSS_LENGTH_UNITS.in).toBe(8.5);
+    expect(height / CSS_LENGTH_UNITS.in).toBe(11);
     expect(resolveUnit({ value: 8.5, unit: 'in' }, DOCUMENT_SCOPE.system)).toBe(width);
   });
 
