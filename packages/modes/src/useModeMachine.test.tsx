@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/react';
+import { StrictMode, useLayoutEffect } from 'react';
 import { createHistory, type Journal } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MODES } from './presets/default';
@@ -36,13 +37,30 @@ describe('useModeMachine', () => {
     expect(result.current.getActiveJournal()).toBeNull();
   });
 
-  it('leaves the open mode, keeping its work, and lets go of the host on unmount', () => {
+  it('closes the open journal on unmount, keeping its edits and the mode, and lets go of the host', () => {
     const h = host();
     const { result, unmount } = renderHook(() =>
       useModeMachine(h, { modes: DEFAULT_MODES, initial: 'path-edit', initialTargetId: 'p' }));
     const machine = result.current;
     unmount();
-    expect(machine.registry.current().id).toBe('normal');
+    expect(machine.getActiveJournal()).toBeNull();
+    expect(h.history.activeJournal?.()).toBeNull();
+    expect(machine.registry.current().id).toBe('path-edit');
     expect(h.accessor).toBeNull();
+  });
+
+  it('opens in `initial` from the first render and stays there through StrictMode\'s second mount', () => {
+    const h = host();
+    const seen: string[] = [];
+    const heard: string[] = [];
+    const { result } = renderHook(() => {
+      const machine = useModeMachine(h, { modes: DEFAULT_MODES, initial: 'path-edit', initialTargetId: 'p' });
+      seen.push(machine.registry.current().id);
+      useLayoutEffect(() => machine.registry.subscribe(() => heard.push(machine.registry.current().id)), [machine]);
+      return machine;
+    }, { wrapper: StrictMode });
+    expect(seen.every((id) => id === 'path-edit')).toBe(true);
+    expect(result.current.getActiveJournal()).not.toBeNull();
+    expect(heard).toEqual([]);
   });
 });

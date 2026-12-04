@@ -297,3 +297,45 @@ describe('soft modes with journalSoftModes off', () => {
     }
   });
 });
+
+describe('attach and detach', () => {
+  it('a detached machine opens in `initial` without touching the history, and records once attached', () => {
+    const history = createHistory({});
+    const m = createModeMachine({ modes: DEFAULT_MODES, history, initial: 'path-edit', initialTargetId: 'p', detached: true });
+    expect(m.registry.current().id).toBe('path-edit');
+    expect(m.getActiveTargetId()).toBe('p');
+    expect(m.getActiveJournal()).toBeNull();
+    expect(history.activeJournal?.()).toBeNull();
+    m.attach();
+    expect(m.getActiveJournal()).not.toBeNull();
+  });
+
+  it('detach lands the open journal on the history as one entry, keeping the mode, and attach opens a new one', () => {
+    const { state, history, m, bump } = counter();
+    m.enterMode('path-edit', { targetId: 'p' });
+    bump(1);
+    bump(2);
+    m.detach();
+    expect(m.registry.current().id).toBe('path-edit');
+    expect(m.getActiveJournal()).toBeNull();
+    expect(history.undoDepth()).toBe(1);
+    bump(4);
+    expect(history.undoDepth()).toBe(2);
+    m.attach();
+    bump(8);
+    m.exitMode();
+    expect(history.undoDepth()).toBe(3);
+    expect(state.n).toBe(15);
+  });
+
+  it('a detached strict mode still commits and cancels', () => {
+    const history = createHistory({});
+    const m = createModeMachine({ modes: DEFAULT_MODES, history, detached: true });
+    m.enterMode('crop', {});
+    m.cancelMode();
+    expect(m.registry.current().id).toBe('normal');
+    m.enterMode('crop', {});
+    m.commitMode();
+    expect(m.registry.current().id).toBe('normal');
+  });
+});

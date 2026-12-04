@@ -1,5 +1,5 @@
 /**
- * A host that unmounts with a mode open leaves it as leaving the mode would. Left open, the mode's
+ * A host that unmounts with a mode open closes its journal, keeping its edits. Left open, the mode's
  * journal stays the scene's innermost, so every later edit, and every later journal, lands in it
  * and never reaches the history.
  */
@@ -19,7 +19,6 @@ describe('useModality unmounted mid-mode', () => {
     expect(scene.history.activeJournal?.()).toBeNull();
     scene.add({ id: asNodeId('n'), kind: 'mark', data: {}, layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 } });
     expect(scene.history.undoDepth()).toBe(1);
-    expect(machine.registry.current().id).toBe('normal');
     expect(machine.getActiveJournal()).toBeNull();
   });
 });
