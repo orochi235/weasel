@@ -4,7 +4,7 @@ import { axisMarks, axisRoom } from '../axes';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { spanMark } from '../marks/boxes';
 import { areaMark, ruleMark } from '../marks/paths';
-import { textMark } from '../marks/text';
+import { boldFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { timeScale, type TimeScale } from '@weasel-js/scale';
@@ -63,7 +63,7 @@ export function compileGantt(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const schedule = scheduleGantt(data);
   const names = data.sections.map((s) => s.name ?? '');
-  const sectionWidth = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, theme.font).width) + 2 * GAP : 0;
+  const sectionWidth = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
   const left = PAD + sectionWidth;
   const right = Math.max(left + 1, size.width - PAD);
   const axis = { theme, measure, side: 'bottom' as const };
