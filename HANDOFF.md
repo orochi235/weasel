@@ -11,11 +11,13 @@ Then, of the answer: "write up a whole DRAW-MIGRATE.md and put it all in there. 
 working through it all".
 
 The plan is `DRAW-MIGRATE.md` at the repo root: every item, where it goes, what stays in draw, and how the work
-runs. Nothing in it is built yet. Start with phase 1 (code duplicated already: booleans/outlines adapters, page
-commands and strip, empty text node on edit end), in a worktree, merged through a batch.
+runs. Phases 1 and 2 are built and unmerged: `draw-migrate-1` (phase 1) and `draw-migrate-2` (phase 2, cut from
+phase 1's tip), each in `.worktrees/`. Both go into one batch. Phase 3 is next.
 
-- **Phase order is my call, not Mike's ruling:** duplicates first, then the two moves that fix undo (opacity scrub,
-  Release Compound Path), then the rest. He has not reordered it.
+- **Phase order is my call, not Mike's ruling:** duplicates first, then the scrub and Release Compound Path, then
+  the rest. He has not reordered it.
+- **Phase 2's premise was wrong:** both already undid as one step (`scene.batch`). They moved anyway, onto ops.
+  Release Compound Path is path-tools' `releaseCompound` in draw's Path bar; the `compound` command-row run is gone.
 - **Escape now cancels every pointer drag by default** (`2de1f8c569`, pushed): `openPointerSession` and
   `useHandleDrag` take `escape: false` to opt out. A drag moved during this work inherits that; don't add
   hand-rolled Escape handling.
