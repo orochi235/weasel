@@ -187,6 +187,20 @@ describe('ColorField', () => {
     expect(screen.getByLabelText('Fill opacity')).toBeDisabled();
   });
 
+  it('keeps a held alpha through a color pick without the opacity slider, and adds none to an opaque one', () => {
+    const picked = (value: string) => {
+      const onChange = vi.fn();
+      const { unmount } = render(<ColorField value={value} onChange={onChange} aria-label="Fill" />);
+      const input = screen.getByLabelText('Fill');
+      fireEvent.input(input, { target: { value: '#00ff00' } });
+      fireEvent.blur(input);
+      unmount();
+      return onChange.mock.calls[0]?.[0];
+    };
+    expect(picked('#ff000080')).toBe('#00ff0080');
+    expect(picked('#ff0000')).toBe('#00ff00');
+  });
+
   it('hides the opacity slider without alpha', () => {
     render(<ColorField value="#112233" onChange={() => {}} aria-label="Fill" />);
     expect(screen.queryByLabelText('Fill opacity')).toBeNull();
