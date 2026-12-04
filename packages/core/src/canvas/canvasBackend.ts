@@ -3,7 +3,7 @@
  * its whole life, so the choice is made once, when its first renderer is built.
  */
 import { programSourceRegistry, requestRendererDevice, type RendererBackend } from '@weasel-js/renderer';
-import { createEmitter } from '@weasel-js/registry';
+import { after, createEmitter } from '@weasel-js/registry';
 
 /**
  * `'webgl2'`, `'webgpu'`, or `'auto'`: WebGPU where a device is available and
@@ -97,7 +97,7 @@ export function chooseBackend(canvas: HTMLCanvasElement, asked: CanvasBackend, s
     // One that already painted with WebGPU lost its device, as in a GPU restart: it asks again once that answer lapses.
     if (chosen === 'webgpu') {
       const left = Math.max(0, NONE_RETRY_MS - (performance.now() - state.at));
-      return { kind: 'wait', ready: new Promise((resolve) => setTimeout(resolve, left)) };
+      return { kind: 'wait', ready: new Promise((resolve) => { after(left, () => { resolve(undefined); }); }) };
     }
     return { kind: 'refuse', reason: 'WebGPU is unavailable here' };
   }
