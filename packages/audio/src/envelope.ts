@@ -1,3 +1,5 @@
+import { checkFinite, checkSpan } from './param';
+
 /** An ADSR envelope. Times are ms; `sustain` is a level, 0..1, of the peak. */
 export interface Envelope {
   /** Default 5 — long enough that the onset does not click. */
@@ -20,8 +22,13 @@ export interface EnvelopePoint {
   value: number;
 }
 
-/** Fill an envelope's defaults, clamping times to zero or more and `sustain` to 0..1. */
+/** Fill an envelope's defaults, clamping times to zero or more and `sustain` to 0..1.
+ *  Throws a `RangeError` on a value that is not finite, which no clamp puts in range. */
 export function resolveEnvelope(env: Envelope = {}): ResolvedEnvelope {
+  checkFinite('envelope attack', env.attack);
+  checkFinite('envelope decay', env.decay);
+  checkFinite('envelope sustain', env.sustain);
+  checkFinite('envelope release', env.release);
   return {
     attack: Math.max(0, env.attack ?? 5),
     decay: Math.max(0, env.decay ?? 0),
@@ -49,8 +56,10 @@ export function envelopeLevel(e: ResolvedEnvelope, t: number, gate?: number): nu
  * they end at the sustain, held until something releases the note; with it
  * they end at zero, `gate + release` ms in. With no decay, the attack's peak
  * and the sustain are two points at one time: the level steps between them.
+ * Throws a `RangeError` on a `gate` below zero or not finite.
  */
 export function envelopePoints(e: ResolvedEnvelope, gate?: number): EnvelopePoint[] {
+  checkSpan('gate', gate);
   const end = gate ?? Infinity;
   const points: EnvelopePoint[] = [{ at: 0, value: e.attack > 0 ? 0 : heldLevel(e, 0) }];
   const last = (): EnvelopePoint => points[points.length - 1];
