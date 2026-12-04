@@ -181,6 +181,7 @@
       "@weasel-js/svg/internal": ["./packages/svg/src/internal.ts"],
       "@weasel-js/svg/testing/*": ["./packages/svg/src/testing/*"],
       "@weasel-js/symmetry": ["./packages/symmetry/src/index.ts"],
+      "@weasel-js/symmetry/react": ["./packages/symmetry/src/react.ts"],
       "@weasel-js/text": ["./packages/text/src/index.ts"],
       "@weasel-js/text/test-seams": ["./packages/text/src/test-seams.ts"],
       "@weasel-js/text-dom": ["./packages/text-dom/src/index.ts"],

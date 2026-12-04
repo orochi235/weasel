@@ -16,6 +16,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./package.json": "./package.json"
   },
   "author": "orochi235",
@@ -46,7 +50,13 @@
   },
   "peerDependencies": {
     "@weasel-js/core": "2.0.0",
-    "@weasel-js/geom": "2.0.0"
+    "@weasel-js/geom": "2.0.0",
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public",

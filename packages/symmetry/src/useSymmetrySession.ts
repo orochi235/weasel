@@ -1,0 +1,77 @@
+import { pageNodeOf, type NodeId, type Scene } from '@weasel-js/core';
+import { useLayoutEffect, useMemo, useState } from 'react';
+import { createSymmetry, type SymmetryController } from './controller';
+import { isSymmetryGroup } from './group';
+import type { SymmetrySpec } from './kinds';
+
+type SymmetryScene = Scene<unknown, string, unknown>;
+
+/** Where {@link useSymmetrySession} makes a group: at the center of this rect, under the page node `id` names
+ *  when it is one of the scene's pages. A `PlacedPage` is one. */
+export interface SymmetrySessionPage {
+  id?: string;
+  x?: number;
+  y?: number;
+  width: number;
+  height: number;
+}
+
+/** What {@link useSymmetrySession} returns. */
+export interface SymmetrySession {
+  /** The controller over the scene. Mount its `contribution` on the canvas. */
+  controller: SymmetryController;
+  /** The group being drawn into, or `null` while the session is off. */
+  held: NodeId | null;
+  /** Turns the session on into the scene's first top-level group, or one made at the page's center, or off. */
+  toggle(): void;
+}
+
+const sameSpec = (a: Pick<SymmetrySpec, 'kind' | 'angle'>, b: Pick<SymmetrySpec, 'kind' | 'angle'>) =>
+  a.kind === b.kind && a.angle === b.angle;
+
+/** Whether `parent` is the top of the document: no node, or a page. */
+const atTop = (scene: SymmetryScene, parent: NodeId | null) => parent == null || scene.get(parent)?.page !== undefined;
+
+/** The scene's first top-level symmetry group, so a reopened document draws into the one it saved. */
+function existingGroup(ctrl: SymmetryController): NodeId | null {
+  const node = ctrl.scene.renderOrderNodes().find((n) => atTop(ctrl.scene, n.parent) && isSymmetryGroup(ctrl.scene, n.id));
+  return node?.id ?? null;
+}
+
+/**
+ * Live symmetry switched on and off as session state, which Undo and Redo never move. On, every tool draws into
+ * one top-level symmetry group, held while it exists, and `spec` sets that group's kind and angle. The session
+ * turns off when that group leaves the scene: an Undo past its making, a delete of it or its page, or the scene
+ * replaced. `spec` is read by its kind and angle, so a fresh object with the same two changes nothing.
+ * Turning it off stops drawing into the group, whose copies stay.
+ */
+export function useSymmetrySession(
+  scene: SymmetryScene, spec: Pick<SymmetrySpec, 'kind' | 'angle'>, page: SymmetrySessionPage,
+): SymmetrySession {
+  const [held, setHeld] = useState<NodeId | null>(null);
+  const controller = useMemo(() => createSymmetry(scene), [scene]);
+
+  useLayoutEffect(() => {
+    if (held === null) return undefined;
+    return scene.subscribe(() => {
+      if (controller.read(held) === null) setHeld(null);
+    });
+  }, [scene, controller, held]);
+
+  useLayoutEffect(() => {
+    const id = held !== null && controller.read(held) !== null ? held : null;
+    controller.setActive(id);
+    if (id !== null && !sameSpec(controller.read(id)!.spec, spec)) controller.update(id, { spec });
+  }, [controller, held, spec]);
+
+  const toggle = () => {
+    if (held !== null) {
+      setHeld(null);
+      return;
+    }
+    const center = { x: (page.x ?? 0) + page.width / 2, y: (page.y ?? 0) + page.height / 2 };
+    const parent = page.id === undefined ? null : pageNodeOf(scene, page.id);
+    setHeld(existingGroup(controller) ?? controller.create({ center, symmetry: spec, parent }));
+  };
+  return { controller, held, toggle };
+}
