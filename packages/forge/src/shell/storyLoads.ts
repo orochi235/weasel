@@ -50,6 +50,29 @@ function trackedImports(importOf: (file: string) => Promise<Record<string, unkno
   };
 }
 
+/** `entry`'s file, imported as `mod`: each of `siblings` loaded and prepared under `setup`, or faulted, on its own. */
+async function prepareFile(
+  mod: Record<string, unknown>,
+  entry: IndexEntry,
+  siblings: readonly IndexEntry[],
+  setup: FrameSetup,
+  load: StoryLoader,
+): Promise<FileOutcome> {
+  const stories = load(mod, entry.title, setup.parameters, entry.metaId);
+  const out: FileOutcome = { loaded: new Map(), faults: new Map() };
+  for (const sibling of siblings) {
+    const story = stories.find((s) => s.exportName === sibling.exportName);
+    if (!story) continue;
+    try {
+      await setup.prepare?.(story);
+      out.loaded.set(sibling.id, { kind: 'story', story });
+    } catch (error) {
+      out.faults.set(sibling.id, toError(error));
+    }
+  }
+  return out;
+}
+
 /** What stories load from: read at the time of each load, so a load asked for earlier sees the newest. */
 export interface StoryLoadSource {
   index: readonly IndexEntry[];
@@ -71,8 +94,8 @@ export interface StoryLoads {
   request: (entry: IndexEntry) => void;
   /** Drops what was loaded from `file`, so the entries that had it load again. */
   reload: (file: string) => void;
-  /** Forget every entry `ids` does not hold. Called while rendering, as the index changes. */
-  prune: (ids: Set<string>) => void;
+  /** Forget every entry `index` does not hold, and every file none of them names. Called while rendering, as the index changes. */
+  prune: (index: readonly IndexEntry[]) => void;
 }
 
 /** Loads story modules and index pages on request, one import per file shared by every entry it holds. */
@@ -90,13 +113,18 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   // Per file, its latest load: entries asking for a file its import still answers join it rather than load again.
   const fileLoads = useRef(new Map<string, FileLoad>());
 
+  // Imports that rejected: the next request imports the file again rather than answer the same failure.
+  const rejected = useRef(new WeakSet<Promise<Record<string, unknown>>>());
+
   const importOf = useCallback((file: string): Promise<Record<string, unknown>> => {
     let loading = imports.current.get(file);
-    if (!loading) {
+    if (!loading || rejected.current.has(loading)) {
       const importer = getOwn(liveRef.current.importers ?? {}, file);
       if (!importer) missing.current.add(file);
-      loading = importer ? importer() : Promise.reject(new Error(`No importer for ${file}`));
-      imports.current.set(file, loading);
+      const next = importer ? importer() : Promise.reject(new Error(`No importer for ${file}`));
+      next.catch(() => rejected.current.add(next));
+      imports.current.set(file, next);
+      loading = next;
     }
     return loading;
   }, [liveRef]);
@@ -118,6 +146,7 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       };
       const fail = (ids: string[], error: unknown) => {
         const fault = toError(error);
+        setLoaded((prev) => pruned(prev, new Set([...prev.keys()].filter((id) => !ids.includes(id)))));
         setFaults((prev) => new Map([...prev, ...ids.map((id): [string, Error] => [id, fault])]));
       };
       const reads = trackedImports(importOf, imports.current);
@@ -135,31 +164,20 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       const key = ids.join('\n');
       let shared = fileLoads.current.get(entry.file);
       if (!shared || shared.module !== module || shared.ids !== key || shared.setup !== current || shared.load !== loadModule) {
-        const result = module.then(async (mod): Promise<FileOutcome> => {
-          const stories = loadModule(mod, entry.title, current.parameters, entry.metaId);
-          const out: FileOutcome = { loaded: new Map(), faults: new Map() };
-          for (const sibling of siblings) {
-            const story = stories.find((s) => s.exportName === sibling.exportName);
-            if (!story) continue;
-            try {
-              await current.prepare?.(story);
-              out.loaded.set(sibling.id, { kind: 'story', story });
-            } catch (error) {
-              out.faults.set(sibling.id, toError(error));
-            }
-          }
-          return out;
-        });
+        const result = module.then((mod) => prepareFile(mod, entry, siblings, current, loadModule));
         shared = { module, ids: key, setup: current, load: loadModule, result };
         fileLoads.current.set(entry.file, shared);
       }
-      void shared.result
+      const answered = shared;
+      // A load the file's newer one replaced (a reload, a new setup or loader) must not overwrite it when it lands late.
+      const latest = () => reads.latest() && fileLoads.current.get(entry.file) === answered;
+      void answered.result
         .then(({ loaded: result, faults: failed }) => {
-          if (!reads.latest()) return;
+          if (!latest()) return;
           if (result.has(entry.id) || failed.has(entry.id)) settle(result, failed);
           else settle(result, new Map([...failed, [entry.id, new Error(`${entry.file} has no story export "${entry.exportName}"`)]]));
         })
-        .catch((error: unknown) => { if (reads.latest()) fail(ids, error); });
+        .catch((error: unknown) => { if (latest()) fail(ids, error); });
     },
     [importOf, liveRef],
   );
@@ -186,7 +204,13 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
     }
   }, [importers, reload]);
 
-  const prune = (ids: Set<string>) => {
+  const prune = (index: readonly IndexEntry[]) => {
+    const ids = new Set(index.map((entry) => entry.id));
+    const files = new Set(index.map((entry) => entry.file));
+    for (const cache of [imports.current, fileLoads.current]) {
+      for (const file of [...cache.keys()]) if (!files.has(file)) cache.delete(file);
+    }
+    for (const file of [...missing.current]) if (!files.has(file)) missing.current.delete(file);
     setLoaded((prev) => pruned(prev, ids));
     setFaults((prev) => pruned(prev, ids));
   };

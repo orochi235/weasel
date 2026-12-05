@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readRoute, readRouteParams, replaceRouteParams, useRoute } from './useRoute';
+import { readRoute, readRouteEntry, readRouteParams, replaceRouteParams, setRoute, useRoute } from './useRoute';
 
 afterEach(() => {
   history.replaceState(null, '', '/');
@@ -75,5 +75,24 @@ describe('useRoute', () => {
     act(() => result.current[1]('a'));
     expect(replace).toHaveBeenCalledWith(null, '', '#/a');
     expect(location.hash).toBe('#/a');
+  });
+});
+
+describe('setRoute', () => {
+  it('keeps the params of the story the URL already names', () => {
+    history.replaceState({ forgeRoute: { step: 2, inPlace: false } }, '', '/#/x?knob=1');
+    const entries = history.length;
+    setRoute('x');
+    expect(location.hash).toBe('#/x?knob=1');
+    expect(history.length).toBe(entries);
+  });
+
+  it('writes a fresh in-place entry when another trial is swapped to the story the URL names', () => {
+    history.replaceState({ forgeRoute: { step: 2, inPlace: false } }, '', '/#/x?knob=1');
+    const entries = history.length;
+    setRoute('x', { inPlace: true });
+    expect(location.hash).toBe('#/x');
+    expect(history.length).toBe(entries + 1);
+    expect(readRouteEntry()).toEqual({ step: 3, inPlace: true });
   });
 });

@@ -85,4 +85,85 @@ describe('useStoryLoads', () => {
     expect(result.current.loaded.has('x--c')).toBe(true);
     expect(result.current.loaded.has('x--b')).toBe(false);
   });
+
+  it('drops the stories a file had when loading it again fails', async () => {
+    const live = source(() => Promise.resolve());
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: live });
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.loaded.has('x--a')).toBe(true);
+    const broken: StoryLoadSource = { ...live, setup: { prepare: () => Promise.resolve() }, load: () => { throw new Error('load broke'); } };
+    rerender(broken);
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.faults.get('x--a')?.message).toBe('load broke');
+    expect(result.current.loaded.has('x--a')).toBe(false);
+    expect(result.current.loaded.has('x--b')).toBe(false);
+  });
+
+  it('imports a file again on the next request after its import fails', async () => {
+    const live = source(() => Promise.resolve());
+    const mod = { A: {}, B: {}, C: {} };
+    const importer = vi.fn().mockRejectedValueOnce(new Error('fetch failed')).mockResolvedValue(mod);
+    const flaky: StoryLoadSource = { ...live, importers: { '/x.stories.tsx': importer } };
+    const { result } = renderHook(() => useStoryLoads(flaky));
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.faults.get('x--a')?.message).toBe('fetch failed');
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(importer).toHaveBeenCalledTimes(2);
+    expect(result.current.faults.has('x--a')).toBe(false);
+    expect(result.current.loaded.has('x--a')).toBe(true);
+  });
+
+  it('keeps the load started under a new setup when the old one lands after it', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const live = source(() => held);
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: live });
+    act(() => result.current.request(index[0]!));
+    const prepared: LoadedStory[] = [];
+    const fresh: StoryLoadSource = { ...live, setup: { prepare: (story) => { prepared.push(story); return Promise.resolve(); } } };
+    rerender(fresh);
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const loaded = result.current.loaded.get('x--a');
+    expect(loaded?.kind === 'story' && prepared.includes(loaded.story)).toBe(true);
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.loaded.get('x--a')).toBe(loaded);
+  });
+
+  it('lets go of a file that leaves the index, importing it afresh if it comes back', async () => {
+    const live = source(() => Promise.resolve());
+    const mod = { A: {}, B: {}, C: {} };
+    const importer = vi.fn(() => Promise.resolve(mod));
+    const counted: StoryLoadSource = { ...live, importers: { '/x.stories.tsx': importer } };
+    const { result } = renderHook(() => useStoryLoads(counted));
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    act(() => result.current.prune([]));
+    expect(result.current.loaded.size).toBe(0);
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(importer).toHaveBeenCalledTimes(2);
+    expect(result.current.loaded.has('x--a')).toBe(true);
+  });
 });

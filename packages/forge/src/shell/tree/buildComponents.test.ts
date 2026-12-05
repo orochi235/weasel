@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { librariesFrom } from '../../story/library';
-import { buildComponents as build, componentNodes, filterComponents } from './buildComponents';
+import { buildComponents as build, componentNodes, filterComponents, librariesIn } from './buildComponents';
 import type { TreeNode } from './buildTree';
 import type { IndexEntry } from '../../story/types';
 
@@ -262,5 +262,17 @@ describe('componentNodes galleries', () => {
       { 'Cursors [ui]': [{ 'Gallery+': ['Default'] }] },
       { 'Icons [ui]': [{ 'Gallery+': ['Default'] }] },
     ]);
+  });
+});
+
+describe('librariesIn', () => {
+  it('calls a class-based Libraries with its own this', () => {
+    class Labels {
+      prefix = 'lib:';
+      of(entry: { title: string }) { return this.prefix + entry.title.split('/')[0]; }
+      tintOf() { return undefined; }
+    }
+    const index = [{ id: 'a--x', title: 'ui/A', name: 'X', exportName: 'X', file: '/a.stories.tsx' }] as IndexEntry[];
+    expect(librariesIn(index, new Labels())).toEqual(['lib:ui']);
   });
 });

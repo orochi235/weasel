@@ -1,6 +1,6 @@
 import { TrialIdContext } from '@weasel-js/labkit';
 import { render, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meta, story } from '../story/define';
 import { loadNativeModule } from '../story/native';
 import { documentInstrument } from './documentInstrument';
@@ -119,6 +119,51 @@ describe('captureHost', () => {
     expect(copy).not.toBeNull();
     expect(copy?.hasAttribute('data-pending')).toBe(false);
     expect(host.hasAttribute('data-pending')).toBe(true);
+  });
+
+  it('pictures form controls as the user left them, not at their defaults', () => {
+    const host = document.createElement('div');
+    host.innerHTML =
+      '<input type="text" value="default"><input type="checkbox" checked><input type="password">' +
+      '<textarea>default</textarea><select><option>a</option><option>b</option></select>';
+    document.body.append(host);
+    cleanups.push(() => host.remove());
+    const [text, box, password] = host.querySelectorAll('input');
+    text!.value = 'typed';
+    box!.checked = false;
+    password!.value = 'secret';
+    host.querySelector('textarea')!.value = 'written';
+    host.querySelector('select')!.value = 'b';
+    const markup = captureHost(host).markup;
+    const doc = parse(markup);
+    const inputs = doc.getElementsByTagName('input');
+    expect(inputs[0]?.getAttribute('value')).toBe('typed');
+    expect(inputs[1]?.hasAttribute('checked')).toBe(false);
+    expect(markup).not.toContain('secret');
+    expect(doc.getElementsByTagName('textarea')[0]?.textContent).toBe('written');
+    const options = doc.getElementsByTagName('option');
+    expect([options[0]?.hasAttribute('selected'), options[1]?.hasAttribute('selected')]).toEqual([false, true]);
+    expect(text!.getAttribute('value')).toBe('default');
+  });
+
+  it("pictures each canvas by its pixels, at the size it was laid out at", () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<canvas class="art" width="40" height="20"></canvas><canvas class="foreign"></canvas>';
+    document.body.append(host);
+    cleanups.push(() => host.remove());
+    const [art, foreign] = host.querySelectorAll('canvas');
+    sized(art!, 80, 40);
+    vi.spyOn(art!, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA');
+    vi.spyOn(foreign!, 'toDataURL').mockImplementation(() => {
+      throw new DOMException('tainted', 'SecurityError');
+    });
+    const doc = parse(captureHost(host).markup);
+    const img = doc.getElementsByTagName('img')[0];
+    expect(img?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    expect(img?.getAttribute('class')).toBe('art');
+    expect(img?.getAttribute('style')).toContain('width: 80px');
+    expect(doc.getElementsByTagName('canvas')).toHaveLength(1);
+    expect(host.querySelectorAll('canvas')).toHaveLength(2);
   });
 
   it("restates the custom properties as they resolve on the host, which no :root rule reaches", () => {

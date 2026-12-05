@@ -53,17 +53,20 @@ function stamp(entry: RouteEntry, hash: string): void {
  * Names story `id` in the URL; `inPlace` says it replaced the previous story in its trial. A different story starts
  * with no params, so one story's knobs never reach the next; `fromTrial` says a trial already shows it, and that
  * trial's knobs are written to the URL where they would otherwise be read from it. Naming the current story again
- * keeps the params it has.
+ * keeps the params it has, unless `inPlace`: a trial swapped to it starts afresh, so its own entry does too.
  */
 export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: boolean } = {}): void {
-  if (readRoute() === id) {
+  const same = readRoute() === id;
+  if (same && !options.inPlace) {
     history.replaceState(history.state, '', formatRoute({ story: id, params: readRouteParams() }));
     return;
   }
   const hash = formatRoute({ story: id, params: {} });
   const from = readRouteEntry() ?? { step: 0, inPlace: false };
   stamp(from, location.hash);
-  location.hash = hash;
+  // The story the URL names is unchanged, so there is no hash change to announce; the entry is still a new one.
+  if (same) history.pushState(null, '', hash);
+  else location.hash = hash;
   stamp({ step: from.step + 1, inPlace: options.inPlace ?? false, ...(options.fromTrial ? { fromTrial: true } : {}) }, hash);
 }
 

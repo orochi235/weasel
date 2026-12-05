@@ -11,9 +11,9 @@ import { useRoute } from '../useRoute';
 import { filterTree, type TreeNode as StoryNode } from './buildTree';
 import { componentNodes, filterComponents, librariesIn } from './buildComponents';
 import { LibrariesContext } from '../../story/library';
-import { folderPathsOf, revealedFolderIn, useRowScroll } from './folderReveal';
+import { folderPathsOf, revealedRowIn, useRowScroll } from './folderReveal';
 import { openStory } from './openStory';
-import { useSidebarViews, type View, VIEWS } from './sidebarViews';
+import { type SidebarViews, unhiddenFor, useSidebarViews, type View, viewNodesFor, VIEWS } from './sidebarViews';
 import { foldKeyOf, keyOf, LibraryBadge, type StoryFolder, treeRowsFor } from './treeRows';
 
 export interface StoryTreeProps {
@@ -53,10 +53,25 @@ function LibraryFilter({ libraries, hidden, onHiddenChange }: LibraryFilterProps
   );
 }
 
+/** The nodes `view` shows of its unfiltered lists, `query` filtering them. */
+function shownNodes(view: View, lists: Pick<SidebarViews, 'tree' | 'components' | 'galleries'>, query: string): StoryNode[] {
+  if (view === 'tree') return filterTree(lists.tree, query);
+  return componentNodes(filterComponents(view === 'gallery' ? lists.galleries : lists.components, query));
+}
+
+/** The story the URL names, its entry in `index` or its index pages, and the folders that entry sits in. */
+function useRouted(index: readonly IndexEntry[]) {
+  const [route] = useRoute();
+  const routable = useMemo(() => [...index, ...indexEntries(index)], [index]);
+  const routed = routable.find((entry) => entry.id === route);
+  const routeAncestors = useMemo(() => new Set(routed ? folderPathsOf(routed.title) : []), [routed]);
+  return { route, routed, routeAncestors };
+}
+
 /** The indexed stories as a filterable tree; opening one runs it in the focused trial, or with Shift in another. */
 export function StoryTree({ ctx, index }: StoryTreeProps) {
   const headingId = useId();
-  const [route] = useRoute();
+  const { route, routed, routeAncestors } = useRouted(index);
   const [query, setQuery] = useState('');
   const [folds, setFolds] = usePersistedState<Record<string, boolean>>('fg-tree-open', {}, { scope: 'lab' });
   const [chosen, setView] = usePersistedState<View>('fg-tree-view', 'components', { scope: 'lab' });
@@ -67,16 +82,7 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
   const table = useContext(LibrariesContext);
   const libraries = useMemo(() => librariesIn(index, table), [index, table]);
   const { views, view, enabled, tree, components, galleries, nodesOf } = useSidebarViews(index, table, hidden, chosen);
-  const shown = useMemo(
-    () =>
-      view === 'tree'
-        ? filterTree(tree, query)
-        : componentNodes(filterComponents(view === 'gallery' ? galleries : components, query)),
-    [view, components, galleries, tree, query],
-  );
-  const routable = useMemo(() => [...index, ...indexEntries(index)], [index]);
-  const routed = routable.find((entry) => entry.id === route);
-  const routeAncestors = useMemo(() => new Set(routed ? folderPathsOf(routed.title) : []), [routed]);
+  const shown = useMemo(() => shownNodes(view, { tree, components, galleries }, query), [view, components, galleries, tree, query]);
   const filtering = query.trim() !== '';
   const openKey = ctx.trials.map((trial) => trial.instrumentName).join('\n');
   const openIds = useMemo(() => new Set(openKey.split('\n')), [openKey]);
@@ -87,8 +93,13 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
     [folderIds, byId, filtering, folds, routeAncestors],
   );
 
+  // A breadcrumb's reveal scrolls its row into view once it renders; the user acting on the tree first drops that.
+  const treeEl = useRef<HTMLUListElement>(null);
+  const rowScroll = useRowScroll(treeEl);
+
   // A filter forces every folder open, so a toggle then would change state nobody can see.
   const onExpandedChange = (next: Set<string>): void => {
+    rowScroll.cancel();
     if (filtering) return;
     const changed = folderIds.filter((id) => next.has(id) !== expanded.has(id));
     if (changed.length) setFolds((prev) => ({ ...prev, ...Object.fromEntries(changed.map((id) => [foldKeyOf(folderOf(byId, id)), next.has(id)])) }));
@@ -108,27 +119,30 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
   };
 
   const onAction: TreeProps['onAction'] = (id, mods) => {
+    rowScroll.cancel();
     const node = byId.get(id);
     if (node?.kind === 'story') activate(node.entry, mods.shiftKey);
     else if (node?.index) openIndex(node, node.index, mods.shiftKey);
   };
 
   // A breadcrumb asks for a folder; it is shown the way clicking its row shows it, in the Tree view when the
-  // current one has no such folder. The row scrolls itself into view once it has rendered.
-  const treeEl = useRef<HTMLUListElement>(null);
-  const scrollToRow = useRowScroll(treeEl);
+  // current one has no such folder.
   const reveal = (path: string): void => {
     // The current view first; a folder only another view holds switches to it.
     const order = [view, ...VIEWS.map((item) => item.value).filter((v) => v !== view && enabled(v))];
-    const found = revealedFolderIn(path, order, nodesOf);
+    // A folder whose every story sits in a hidden package turns that package back on, as the text filter is cleared.
+    const shownBy = unhiddenFor(path, index, table, hidden);
+    const found = revealedRowIn(path, order, shownBy ? viewNodesFor(index, table, { ...hidden, ...shownBy }) : nodesOf);
     if (!found) return;
-    const { folder, ancestors } = found;
+    if (shownBy) setHidden((prev) => ({ ...prev, ...shownBy }));
+    const { node, ancestors } = found;
     if (found.view !== view) setView(found.view);
     setQuery('');
     setFolds((prev) => ({ ...prev, ...Object.fromEntries(ancestors.map((above) => [foldKeyOf(above), true])) }));
-    scrollToRow(keyOf(folder));
-    if (folder.index) openIndex(folder, folder.index, false);
-    else setFolds((prev) => ({ ...prev, [foldKeyOf(folder)]: true }));
+    rowScroll.scrollTo(keyOf(node));
+    if (node.kind !== 'folder') return;
+    if (node.index) openIndex(node, node.index, false);
+    else setFolds((prev) => ({ ...prev, [foldKeyOf(node)]: true }));
   };
   // Resubscribed every commit, so the listener always reads this render's view and data.
   useEffect(() => onRevealInTree(reveal));
@@ -149,17 +163,15 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
         size="sm"
         items={views}
         value={view}
-        onChange={(next) => {
-          if (next) setView(next);
-        }}
+        onChange={(next) => { rowScroll.cancel(); if (next) setView(next); }}
       />
-      <LibraryFilter libraries={libraries} hidden={hidden} onHiddenChange={(next) => setHidden((prev) => ({ ...prev, ...next }))} />
+      <LibraryFilter libraries={libraries} hidden={hidden} onHiddenChange={(next) => { rowScroll.cancel(); setHidden((prev) => ({ ...prev, ...next })); }} />
       <input
         type="search"
         className="fg-tree__filter"
         aria-label="Filter stories"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => { rowScroll.cancel(); setQuery(event.target.value); }}
       />
       <Tree
         ref={treeEl}

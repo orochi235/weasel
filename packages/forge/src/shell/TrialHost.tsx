@@ -114,15 +114,18 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
         const outcome: A11yOutcome = host.isConnected
           ? await auditElement(host, { page: false })
           : { ok: false, message: 'The story went away' };
-        if (trialId) frames?.reportA11y(trialId, outcome);
+        // Only while this connection is the trial's: an audit outlasting a story swap must not land on the next story.
+        if (trialId && connected) frames?.reportA11y(trialId, outcome);
         return outcome;
       } finally {
         release();
       }
     };
     const disconnect = frames && trialId ? frames.connect(trialId, { send, audit }) : () => {};
+    let connected = true;
 
     return () => {
+      connected = false;
       disconnect();
       highlighter.dispose();
       vars.dispose();

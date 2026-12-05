@@ -525,6 +525,19 @@ describe('StoryTree', () => {
     expect(screen.queryByRole('treeitem', { name: named('Kit') })).toBeNull();
   });
 
+  it('turns a hidden package back on to show a breadcrumb’s folder in it', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const { treeEl } = await mount(createMemoryAdapter(), twoPackages);
+    const chip = () => within(screen.getByRole('group', { name: 'Packages' })).getByRole('button', { name: 'Kit' });
+    fireEvent.click(chip());
+    await waitFor(() => expect(screen.queryByRole('treeitem', { name: named('Kit') })).toBeNull());
+    const [title] = trialsOf(slider);
+    fireEvent.click(within(title as HTMLElement).getByRole('button', { name: 'Kit' }));
+    expect(chip()).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(item(treeEl, 'Kit')).toHaveAttribute('aria-expanded', 'true'));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
   it('turns every package on when the last one on is turned off', async () => {
     await mount(createMemoryAdapter(), twoPackages);
     const packages = await screen.findByRole('group', { name: 'Packages' });
