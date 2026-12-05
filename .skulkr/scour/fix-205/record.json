@@ -1,0 +1,61 @@
+{
+ "run": 205,
+ "area": "apps.chart.src.part1_2",
+ "commit": "de0cefd2b21863013c47074631217af414c4082a",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "started": "2026-12-04T23:40:12.676Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "de0cefd2b21863013c47074631217af414c4082a",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/chartPersistence.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/chart/src/importExport.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] File Open rejected charts with children inside locked groups (scour) | fixed 97f3b2eede",
+     "sha": "97f3b2eede"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] An earlier import could overwrite a later selection (scour) | fixed 1458ca0fe7",
+     "sha": "1458ca0fe7"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour205-apps.chart.src.part1_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 27,
+     "total": 27
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 0.8169224,
+   "minutes": 11.266283333333334
+  }
+ ]
+}
