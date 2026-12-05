@@ -4742,3 +4742,9 @@ Calls the lanes made without a ruling:
   and is drawn on top of them. A repeat or wallpaper with a zero spacing has its step or row handle on the center, so
   that handle cannot be pressed from the guide until its spacing is set some other way; a short spacing is reached by
   zooming in. Before, the step took the tie and the center could not be moved.
+
+## Audit scour fix 222 (2026-12-05): geom path transforms
+
+- 2026-12-05 (the fixer's call): `spiroToPath` splits a segment into as many cubics as its `tolerance` needs, up to
+  1024, and warns when even that many miss it, where it stopped at 16 and returned them silently. A `tolerance` that is
+  not positive and finite throws `RangeError`.

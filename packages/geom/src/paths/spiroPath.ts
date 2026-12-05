@@ -27,31 +27,49 @@ export interface SpiroPath {
 /** Options for {@link spiroToPath}. */
 export interface SpiroToPathOptions {
   /** The furthest a cubic may stray from its spiral, as a fraction of that
-   *  segment's arc length. Default `1e-4`. */
+   *  segment's arc length: positive and finite, or `RangeError`. Default `1e-4`.
+   *  A segment that would need more than 1024 cubics stops there, with a warning. */
   tolerance?: number;
   /** The path being reshaped, whose fill rules the result keeps. */
   like?: PolygonPath;
 }
 
-const MAX_PIECES = 16;
+/** Counts tried one by one before jumping ahead by the error's rate of fall. */
+const STEPPED_PIECES = 16;
+/** The most pieces one segment is split into; past it the tolerance is missed with a warning. */
+const MAX_PIECES = 1024;
 
 interface Piece { end: EulerSegment; c1: { x: number; y: number }; c2: { x: number; y: number } }
 
-/** `spiral` as the fewest equal pieces whose cubics all stay within `tol`. */
-function cubicPieces(spiral: EulerSegment, tol: number): Piece[] {
-  let best: Piece[] = [];
-  for (let m = 1; m <= MAX_PIECES; m++) {
-    best = [];
-    let fits = true;
-    for (let j = 0; j < m; j++) {
-      const piece = m === 1 ? spiral : subEulerSegment(spiral, j / m, (j + 1) / m);
-      const { c1, c2 } = eulerSegmentCubic(piece);
-      best.push({ end: piece, c1, c2 });
-      if (eulerCubicError(piece, c1, c2) > tol * spiral.length) fits = false;
-    }
-    if (fits) break;
+/** `spiral` as `m` equal pieces, and the furthest any strays from its spiral. */
+function piecesOf(spiral: EulerSegment, m: number): { pieces: Piece[]; worst: number } {
+  const pieces: Piece[] = [];
+  let worst = 0;
+  for (let j = 0; j < m; j++) {
+    const piece = m === 1 ? spiral : subEulerSegment(spiral, j / m, (j + 1) / m);
+    const { c1, c2 } = eulerSegmentCubic(piece);
+    pieces.push({ end: piece, c1, c2 });
+    worst = Math.max(worst, eulerCubicError(piece, c1, c2));
   }
-  return best;
+  return { pieces, worst };
+}
+
+/** `spiral` as the fewest equal pieces whose cubics all stay within `tol`,
+ *  counted one by one to 16 and estimated past it. */
+function cubicPieces(spiral: EulerSegment, tol: number): Piece[] {
+  const limit = tol * spiral.length;
+  let m = 1;
+  let best = piecesOf(spiral, m);
+  while (best.worst > limit && m < MAX_PIECES) {
+    // Past the stepped counts the error falls about as m⁻⁴: jump to the count that predicts.
+    const next = m < STEPPED_PIECES ? m + 1 : Math.ceil(m * Math.max(1.1, (best.worst / limit) ** 0.25));
+    m = Math.min(MAX_PIECES, next);
+    best = piecesOf(spiral, m);
+  }
+  if (best.worst > limit) {
+    console.warn(`spiroToPath: a segment strays ${best.worst / spiral.length} of its length at ${MAX_PIECES} pieces, past the tolerance ${tol}`);
+  }
+  return best.pieces;
 }
 
 function contourAnchors(c: SpiroContour, tol: number): { anchors: PenAnchor[]; at: number[] } {
@@ -84,6 +102,7 @@ function contourAnchors(c: SpiroContour, tol: number): { anchors: PenAnchor[]; a
  */
 export function spiroToPath(contours: readonly SpiroContour[], options: SpiroToPathOptions = {}): SpiroPath {
   const tol = options.tolerance ?? 1e-4;
+  if (!(tol > 0 && tol < Infinity)) throw new RangeError(`spiroToPath: tolerance must be positive and finite, got ${tol}`);
   const subs: PenAnchor[][] = [];
   const closed: boolean[] = [];
   const at: number[] = [];
