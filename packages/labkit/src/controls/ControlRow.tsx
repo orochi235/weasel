@@ -69,13 +69,41 @@ export interface ControlRowProps<TC extends Record<string, unknown>> {
 }
 
 /** One leaf's row, as the panel draws it. Shared with `ControlMatrix`, whose
- *  popover edits one cell with exactly this row. An alias draws the row of the
- *  leaf it shows, at that leaf's path: its value, its auto state and whatever
- *  renders it are all the target's. */
+ *  popover edits one cell with exactly this row. An alias with no editor of its
+ *  own draws the row of the leaf it shows, at that leaf's path, as a row of that
+ *  leaf would be drawn: its value, its auto state and whatever renders it are
+ *  all the target's. */
 export function ControlRow<TC extends Record<string, unknown>>(props: ControlRowProps<TC>) {
   const { leaf, resolved, renderers } = props;
-  const drawn =
-    (entryAt(renderers, props.path) ?? entryAt(resolved.renderers, props.path)) !== undefined;
+  if (leaf.kind !== 'alias' || drawsOwn(resolved, renderers, props.path, leaf))
+    return <TargetRow {...props} />;
+  const alias = leaf as PrefAlias;
+  const targets = aliasTargetsOf(resolved, props.config, props.over);
+  const target = targets.shown(alias);
+  if (target) return <TargetRow {...props} {...target} inside={props.over && targets} />;
+  // An alias of nothing is a wiring fault, shown where it sits and not dropped from the panel.
+  return (
+    <PropertyRow label={prefAliasName(alias)} description={alias.description} layout={props.layout}>
+      <span>(alias: no control at {alias.of === '' ? 'an empty path' : alias.of})</span>
+    </PropertyRow>
+  );
+}
+
+/** Whether the action at `path` is drawn pressed: asked of the schema an alias points into, where it is not the
+ *  panel's own. */
+const activeAt = (
+  resolved: ResolvedConfig,
+  path: string,
+  config: Record<string, unknown>,
+  over: PrefGroup | PrefSection | undefined,
+  inside: PrefAliasTargets | undefined,
+): boolean => (inside ? inside.activeAt(path) : isRowActive(resolved, path, config, over));
+
+/** The row of a leaf as drawn at `path`: words, a run of actions, or `LeafRow`, unless something draws it itself. */
+function TargetRow<TC extends Record<string, unknown>>(
+  props: ControlRowProps<TC> & { inside?: PrefAliasTargets },
+) {
+  const { leaf, resolved, renderers } = props;
   const custom = drawsOwn(resolved, renderers, props.path, leaf);
   if (prefDrawsNoControl(leaf) && !custom) {
     return (
@@ -102,23 +130,13 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
             path={props.path}
             form="row"
             disabled={props.disabled}
-            active={isRowActive(resolved, props.path, props.config, props.over)}
+            active={activeAt(resolved, props.path, props.config, props.over, props.inside)}
           />
         )}
       </PropertySpan>
     );
   }
-  if (leaf.kind !== 'alias' || drawn) return <LeafRow {...props} />;
-  const alias = leaf as PrefAlias;
-  const targets = aliasTargetsOf(resolved, props.config, props.over);
-  const target = targets.shown(alias);
-  if (target) return <LeafRow {...props} {...target} inside={props.over && targets} />;
-  // An alias of nothing is a wiring fault, shown where it sits and not dropped from the panel.
-  return (
-    <PropertyRow label={prefAliasName(alias)} description={alias.description} layout={props.layout}>
-      <span>(alias: no control at {alias.of === '' ? 'an empty path' : alias.of})</span>
-    </PropertyRow>
-  );
+  return <LeafRow {...props} />;
 }
 
 /** What draws the row at `path` in place of the built-in. Most specific wins, and within a tier the lab's entry
@@ -161,12 +179,18 @@ function ActionRow({
   disabled,
   error,
   over,
+  inside,
   label,
   description,
 }: Pick<
   ControlRowProps<Record<string, unknown>>,
   'path' | 'leaf' | 'resolved' | 'config' | 'setConfig' | 'layout' | 'error' | 'over'
-> & { disabled: boolean; label: string; description: string | undefined }) {
+> & {
+  disabled: boolean;
+  label: string;
+  description: string | undefined;
+  inside: PrefAliasTargets | undefined;
+}) {
   return (
     <RowScope error={error}>
       <PropertyRow
@@ -182,7 +206,7 @@ function ActionRow({
           path={path}
           form="row"
           disabled={disabled}
-          active={isRowActive(resolved, path, config, over)}
+          active={activeAt(resolved, path, config, over, inside)}
         />
       </PropertyRow>
     </RowScope>
@@ -243,7 +267,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (leaf.kind === 'action')
     return (
       <ActionRow
-        {...{ path, leaf, resolved, config, setConfig, layout, disabled, error, over }}
+        {...{ path, leaf, resolved, config, setConfig, layout, disabled, error, over, inside }}
         label={label}
         description={description}
       />
@@ -257,7 +281,16 @@ function LeafRow<TC extends Record<string, unknown>>({
       <RowScope {...state}>
         <CompoundRow
           dialog={dialog}
-          control={{ path, leaf, resolved, config, label, renderers, over, given: inside }}
+          control={{
+            path,
+            leaf,
+            resolved,
+            config,
+            label,
+            renderers,
+            over,
+            external: inside !== undefined,
+          }}
           value={value}
           setValue={write}
         />

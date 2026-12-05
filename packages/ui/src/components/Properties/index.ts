@@ -27,7 +27,7 @@ export type { PropertyFieldBase } from './fieldTypes';
 export { PropertyAutoReadout } from './PropertyAutoReadout';
 export { PropertyCaption } from './PropertyCaption';
 export { PropertyReadout } from './PropertyReadout';
-export { stepDisplay } from './NumberControls';
+export { defaultDisplay, stepDisplay } from './NumberControls';
 export type { PropertyHelpProps } from './PropertyHelp';
 export { PropertyHelp } from './PropertyHelp';
 export type {

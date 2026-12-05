@@ -15,6 +15,8 @@ export function MatrixSlot({
   canUnpin,
   disabled,
   summary,
+  siblings,
+  custom,
   setConfig,
   onOpen,
 }: {
@@ -32,6 +34,8 @@ export function MatrixSlot({
   disabled: boolean;
   /** What the cell shows of its value, over the built-in reading. */
   summary?: (value: unknown) => ReactNode;
+  siblings?: Record<string, unknown>;
+  custom: boolean;
   setConfig: (path: string, value: unknown) => void;
   onOpen: (el: HTMLElement) => void;
 }) {
@@ -56,6 +60,8 @@ export function MatrixSlot({
         canUnpin={cell.own && canUnpin}
         disabled={disabled}
         summary={summary}
+        siblings={siblings}
+        custom={custom}
         setConfig={setConfig}
         onOpen={onOpen}
       />

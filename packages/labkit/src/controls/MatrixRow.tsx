@@ -6,10 +6,11 @@ import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
 import type { ControlMatrixColumn, ControlMatrixRow } from './ControlMatrix';
+import { siblingsAt } from './fields';
 import type { OpenCell } from './MatrixEditor';
 import { columnNameOf } from './MatrixHeads';
 import { MatrixSlot } from './MatrixSlot';
-import type { MatrixTarget } from './matrixTarget';
+import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
 
 /** A row as drawn: its cells, one per column, and what its label says. */
 export interface RowSpec {
@@ -83,10 +84,12 @@ export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScop
             hint={inherited ? scope.hintFor(column) : undefined}
             canUnpin={inherit && !first && !inherited}
             summary={row.summary ?? (cell && getOwn(schema.dialogs, cell.at)?.summary)}
+            siblings={cell && siblingsAt(config, cell.at)}
+            custom={cell !== undefined && drawsOwnCell(schema, path, cell)}
             disabled={!isRowEnabled(schema, path, config, over)}
             setConfig={scope.setConfig}
             onOpen={(el) => {
-              if (cell) scope.onOpen(el, { path, leaf: cell.node, column, first, label, cell });
+              if (cell) scope.onOpen(el, { path, column, first, label, cell });
             }}
           />
         );

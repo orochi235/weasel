@@ -30,7 +30,14 @@ export function CurveRow({
       ? (fallback as number[])
       : [];
   return (
-    <PropertyRow {...row} layout="block" span group disabled={disabled}>
+    <PropertyRow
+      {...row}
+      layout="block"
+      span
+      group
+      disabled={disabled}
+      disabledReason={leaf.disabledReason}
+    >
       <CurveField
         values={values}
         min={extra<number>(leaf, 'min') ?? 0}
@@ -40,6 +47,7 @@ export function CurveRow({
         onChange={write}
         {...(draft ? { onInput: draft } : {})}
         disabled={disabled}
+        disabledReason={leaf.disabledReason}
       />
     </PropertyRow>
   );
