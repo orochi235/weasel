@@ -795,11 +795,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P2) [agent] `main` fails draw's session persistence tests** (seen 2026-12-05 by skulkr's check on `main`, which
-  landed fix runs 214 and 217 over them). `apps/draw/src/docPersistence.test.ts` (last touched by 08c728df7e, which
-  moved draw's session to IndexedDB) and `apps/draw/src/useSessionPersistence.test.ts` (last touched by 54bab265c6)
-  fail on `main`'s tip. Closes when both pass on `main`.
-
 - **(P3) [agent] The vitest module cache keeps an importer built against a re-pointed package link** (2026-11-26).
   In a worktree whose `node_modules/@msb235/blits` symlink was moved from one blits checkout's `src` to another's,
   `packages/clock/src/clock.ts` kept loading the old target's modules until `.vitest-cache` was deleted. A test file
@@ -911,13 +906,12 @@ these entries are what is left of them.
   10.2.x, and `npm audit` reports this one finding. Closes when a typedoc release takes minimatch 11 and the
   override covers it, leaving `npm audit` at 0.
 
-- **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (29 of 29 runs on 2026-11-29 and -30,
-  e.g. run 46453788757). The failures are browser tests only: `presentation.browser.test.tsx` (a ResizeObserver loop),
-  `PrefSchemaEditor.multi.browser.test.tsx`'s multi-row drags and `tileBake.browser.test.ts`, which pass on the fleet.
-  `presentation.browser.test.tsx`'s "keeps every trial’s canvas element" also tripped its loop once on the fleet, under a
-  393-file related run on studio (2026-11-30), and passed 3 of 3 runs alone; "entering refits the view to the presented
-  box" tripped the same loop in a related run over core canvas changes that touch no labkit code (2026-11-30); the trace runs from `lk-lab__panes` through
-  `lk-trial__panes` to `lk-canvas-stack` as the trial pane grows from 0 wide.
+- **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (since 2026-11-29). Its failures on
+  2026-12-04 and -05 (runs 47435292372, 47447055833, 47465099957):
+  `tiledLayer.browser.test.tsx` (every run), `calibration.browser.test.tsx` at 0.5× and 1×,
+  `fullscreenCell.browser.test.tsx`, `PrefSchemaEditor.multi.browser.test.tsx`'s multi-row drags,
+  `tileBake.browser.test.ts`, and `ThemePrefs.narrow.browser.test.tsx`. `presentation.browser.test.tsx`'s
+  ResizeObserver loop, seen through 2026-11-30, appears in none of them.
   Not gating (compat checks never do), but a red CI hides a real failure behind them. Closes when a push to `main`
   passes CI, or when `ci.yml` drops the step with the reason written beside it.
 
