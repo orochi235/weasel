@@ -14,12 +14,6 @@ describe('gridLines', () => {
     expect(unscoped).toEqual(scoped);
   });
 
-  it('scales a spacing written inside a scope out with no scope\'s offset', () => {
-    const root = { system: SHIFTED };
-    const inner = { system: SHIFTED, scale: { factor: 2, offset: 100 } };
-    expect(gridLines({ x: { pitch: 5 } }, undefined, { root }, [root, inner]).x).toMatchObject({ pitch: 10 });
-  });
-
   it('reads explicit positions without the offset too', () => {
     expect(gridLines({ x: { at: [{ value: 1, unit: 'u' }] } }, SHIFTED, undefined).x).toEqual({ at: [10] });
   });

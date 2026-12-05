@@ -1,7 +1,6 @@
 import {
-  axisUnits, resolveUnit, type PlaneUnits, type UnitScope,
+  axisUnits, resolveScoped, resolveUnit, type PlaneUnits, type UnitScope,
 } from '@weasel-js/core';
-import { lengthInRoot } from '@weasel-js/quantity';
 import { resolveGridLines, type GridLength, type GridLines, type GridSpacing } from './axes';
 
 /** How a grid reads the unit scopes a scene's containers declare
@@ -37,10 +36,7 @@ export function gridLines(
 ): GridLines {
   if (!scopes) return resolveGridLines(spacing, (v, axis) => span(v, (u) => resolveUnit(u, axisUnits(unitSystem, axis))));
   const at = chain ?? [scopes.root];
-  // A spacing is a length: read in the innermost scope's system, then scaled out with no scope's offset.
-  const inner = at[at.length - 1]!.system;
-  const k = lengthInRoot(at);
-  return resolveGridLines(spacing, (v) => span(v, (u) => resolveUnit(u, inner)) * k);
+  return resolveGridLines(spacing, (v) => span(v, (u) => resolveScoped(u, at)));
 }
 
 /** The grid a container whose scopes are `chain` runs when nothing gives it

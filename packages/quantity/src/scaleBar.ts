@@ -1,5 +1,5 @@
 import { niceStep } from '@weasel-js/geom';
-import { lengthInRoot, magnificationOf, type UnitScope } from './scope';
+import { magnificationOf, type UnitScope } from './scope';
 import { entryScale, resolveUnit, type Unit, type UnitValue } from './units';
 import { decimal } from './kinds/plain';
 import { present } from './present';
@@ -73,6 +73,14 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const count = length / (chosen?.factor ?? 1);
   const label = `${present(count, labelDisplay(count, opts.lengths !== undefined), { locale: opts.locale }).text}${unit}`;
   return { length, px: length * pxPerBase, label, unit, magnification };
+}
+
+/** What one innermost base unit of length is worth in root base units: every scope's factor, multiplied. A
+ *  length has no offset, and taking `toRoot(1) - toRoot(0)` loses it to rounding beside a large one. */
+function lengthInRoot(scopes: readonly UnitScope[]): number {
+  let n = 1;
+  for (const scope of scopes) n *= entryScale(scope.scale ?? 1).factor;
+  return n;
 }
 
 /** The longest of `lengths` no longer than `fit`, or the shortest when none is. */

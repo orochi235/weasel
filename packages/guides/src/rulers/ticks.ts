@@ -1,4 +1,4 @@
-import { formatUnit, lengthInRoot, scaleBar, type Unit, type UnitScope, type UnitValue } from '@weasel-js/quantity';
+import { formatUnit, scaleBar, toRoot, type Unit, type UnitScope, type UnitValue } from '@weasel-js/quantity';
 
 /** Options for {@link rulerTicks}. */
 export interface RulerTicksOptions {
@@ -65,7 +65,7 @@ export function rulerTicks(opts: RulerTicksOptions): RulerTicks {
   const system = scopes[scopes.length - 1]!.system;
   const minorPx = opts.minorPx ?? 6;
   const subdivisions = SUBDIVISIONS.find((n) => bar.px / n >= minorPx) ?? 1;
-  const worldPerBase = lengthInRoot(scopes) * bar.magnification;
+  const worldPerBase = (toRoot(1, scopes) - toRoot(0, scopes)) * bar.magnification;
   const minorWorld = (bar.length * worldPerBase) / subdivisions;
   const ticks: RulerTick[] = [];
   // Zoomed out past the longest step there is, ticks would number in the millions.

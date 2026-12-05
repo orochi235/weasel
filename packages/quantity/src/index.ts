@@ -175,7 +175,6 @@ export { scaleBar, type ScaleBar, type ScaleBarOptions } from './scaleBar';
 export {
   formatScoped,
   fromRoot,
-  lengthInRoot,
   magnificationOf,
   resolveScoped,
   scopesOf,
