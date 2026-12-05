@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints, rectPath, boundsOfPath } from '@weasel-js/geom';
+import type { PolygonPath } from '../path';
+import { poseFrameOf } from '../poseFrame';
+import { resolveCorners } from './corners';
 import { pathInWorld, worldEditToStorage } from './pathInWorld';
+import { transformPath } from './transformPath';
 
 describe('pathInWorld', () => {
   it('translates a rect to the pose origin when rotation is absent', () => {
@@ -125,3 +129,16 @@ describe('a pose with a transform', () => {
   });
 });
 
+
+describe('pathInWorld on rounded corners under a stretch', () => {
+  it('rounds the corners before the stretch, as the renderer draws them', () => {
+    const round = { shape: 'round', radius: 10 } as const;
+    const box = { ...polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]), corners: [round, round, round, round] } as PolygonPath;
+    const pose = { x: 0, y: 0, width: 100, height: 100, transform: [2, 0, 0, 1] as const };
+    const world = pathInWorld(box, pose) as PolygonPath;
+    const drawn = transformPath(resolveCorners(box), poseFrameOf(pose)!) as PolygonPath;
+    expect(world.corners).toBeUndefined();
+    expect(Array.from(world.commands)).toEqual(Array.from(drawn.commands));
+    Array.from(drawn.coords).forEach((v, i) => expect(world.coords[i]).toBeCloseTo(v, 4));
+  });
+});

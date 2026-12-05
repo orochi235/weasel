@@ -71,3 +71,12 @@ describe('measurePath', () => {
     }
   });
 });
+
+describe('measurePath at a pen lift', () => {
+  it('answers at the length where one run ends with that run\'s end, as the length table does', () => {
+    const lifted = pathFromD('M0 0 H10 M100 0 H110');
+    const at = measurePath(lifted)!.at(10).point;
+    expect(at).toEqual({ x: 10, y: 0 });
+    expect(Array.from(pointAtLength(pathLengthTable(lifted), 10).point.slice(0, 2))).toEqual([10, 0]);
+  });
+});

@@ -4,13 +4,14 @@
  * one side are kept. Curves stay curves.
  */
 import { cubicEvalAt } from '../curve';
-import { flattenCubic } from '../flatten';
 import type { Path, PolygonPath } from '../path';
+import { boxPairs } from './boxPairs';
 import { PathBuilder } from './builder';
 import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
 import { crossingsAmong } from './crossingsAmong';
+import { filledSide, flattenAll, SIDE_FLATTEN, windingOf } from './mergeRegionSides';
+import { welder } from './pointWelder';
 import { closedSignedArea } from './winding';
-import { lerp } from '../scalar';
 
 /** Options for {@link mergeRegion}. */
 export interface MergeRegionOptions {
@@ -22,11 +23,6 @@ export interface MergeRegionOptions {
 }
 
 type Pt = [number, number];
-
-/** Curves are flattened to this fraction of the tolerance to tell which side of a piece is filled, and probed this
- *  fraction of it to either side: near-tangent curves a tolerance apart keep their order when flattened. */
-const SIDE_FLATTEN = 64;
-const SIDE_PROBE = 1024;
 
 /** A cut on a segment: where, and the point both cut ends move onto. */
 interface Cut {
@@ -61,14 +57,14 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   }
   overlapCuts(segs, cuts, snap);
   const lines = new Map<CubicSegment, number[]>();
-  const rings = flattenAll(all, tol / SIDE_FLATTEN, lines);
+  const winding = windingOf(flattenAll(all, tol / SIDE_FLATTEN, lines));
   const pieces: CubicSegment[] = [];
   let changed = segs.length < all.length;
   segs.forEach((seg, i) => {
     const parts = cutSegment(seg, cuts[i]!);
     if (parts.length > 1) changed = true;
     for (const part of parts) {
-      const side = filledSide(part, lines.get(seg)!, rings, tol);
+      const side = filledSide(part, lines.get(seg)!, winding, tol);
       if (side === null) changed = true;
       else if (side === fillLeft) pieces.push(part);
       else {
@@ -92,21 +88,25 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
  * becomes the same piece on both and {@link once} keeps one of it.
  */
 function overlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): void {
-  for (let i = 0; i < segs.length; i++) {
-    const a = segs[i]!;
-    if (!a.line) continue;
-    for (let j = i + 1; j < segs.length; j++) {
-      const b = segs[j]!;
-      if (!b.line) continue;
-      // Measured against the longer edge both ways: a short edge's line, run out over a long one, strays by its tilt.
-      const ref = length2(a) >= length2(b) ? a : b;
-      const onA = endsAlong(a, b, ref, snap);
-      if (!onA) continue;
-      const onB = endsAlong(b, a, ref, snap);
-      if (!onB) continue;
-      cuts[i]!.push(...onA);
-      cuts[j]!.push(...onB);
-    }
+  const straight = segs.flatMap((s, i) => (s.line ? [i] : []));
+  // A pair `endsAlong` cuts comes within `snap`: the longer edge's line holds both, and each overlaps the other along it.
+  const boxes = straight.map((i) => {
+    const c = segs[i]!.c;
+    return [Math.min(c[0], c[6]), Math.min(c[1], c[7]), Math.max(c[0], c[6]), Math.max(c[1], c[7])] as const;
+  });
+  for (const [p, q] of boxPairs(boxes, snap)) {
+    const i = straight[p]!,
+      j = straight[q]!;
+    const a = segs[i]!,
+      b = segs[j]!;
+    // Measured against the longer edge both ways: a short edge's line, run out over a long one, strays by its tilt.
+    const ref = length2(a) >= length2(b) ? a : b;
+    const onA = endsAlong(a, b, ref, snap);
+    if (!onA) continue;
+    const onB = endsAlong(b, a, ref, snap);
+    if (!onB) continue;
+    cuts[i]!.push(...onA);
+    cuts[j]!.push(...onB);
   }
 }
 
@@ -209,27 +209,6 @@ function weld(segs: readonly CubicSegment[], snap: number): CubicSegment[] {
   return out;
 }
 
-/** A map from a point to the first point it was given within `snap` of it,
- *  or to itself when there is none. */
-function welder(snap: number): (p: Pt) => Pt {
-  if (!(snap > 0)) return (p) => p;
-  const grid = new Map<string, Pt[]>();
-  const cell = (v: number) => Math.floor(v / snap);
-  return ([x, y]) => {
-    const cx = cell(x),
-      cy = cell(y);
-    for (let i = cx - 1; i <= cx + 1; i++) {
-      for (let j = cy - 1; j <= cy + 1; j++) {
-        for (const p of grid.get(`${i},${j}`) ?? []) if (Math.hypot(p[0] - x, p[1] - y) <= snap) return p;
-      }
-    }
-    const p: Pt = [x, y];
-    const k = `${cx},${cy}`;
-    grid.set(k, [...(grid.get(k) ?? []), p]);
-    return p;
-  };
-}
-
 /** One point for a crossing: an end of either segment when it falls there,
  *  or within `snap` of it, so the cut lands on the corner already joining
  *  it, else the midpoint of the two curves' estimates. */
@@ -281,69 +260,8 @@ function reversed(s: CubicSegment): CubicSegment {
   return { c: [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]], line: s.line };
 }
 
-/** Each contour's polyline, for counting winding against. */
-function flattenAll(segs: readonly CubicSegment[], tol: number, lines: Map<CubicSegment, number[]>): number[][] {
-  const rings: number[][] = [];
-  let ring: number[] = [];
-  for (const seg of segs) {
-    const { c, line } = seg;
-    if (ring.length === 0) ring.push(c[0], c[1]);
-    else if (ring[ring.length - 2] !== c[0] || ring[ring.length - 1] !== c[1]) {
-      rings.push(ring);
-      ring = [c[0], c[1]];
-    }
-    const own = [c[0], c[1]];
-    if (line) own.push(c[6], c[7]);
-    else flattenCubic(...c, tol, own);
-    lines.set(seg, own);
-    for (let k = 2; k < own.length; k++) ring.push(own[k]!);
-  }
-  if (ring.length > 0) rings.push(ring);
-  return rings;
-}
-
-function winding(rings: readonly number[][], x: number, y: number): number {
-  let w = 0;
-  for (const r of rings) {
-    for (let i = 0; i + 3 < r.length; i += 2) {
-      const ay = r[i + 1]!,
-        by = r[i + 3]!;
-      if (ay > y === by > y) continue;
-      const ax = r[i]!,
-        bx = r[i + 2]!;
-      if (x >= lerp(ax, bx, (y - ay) / (by - ay))) continue;
-      w += ay <= y ? 1 : -1;
-    }
-  }
-  return w;
-}
-
-/** Whether the fill lies left of `seg`'s travel (`true`) or right of it, or
- *  `null` when it lies on both sides or neither. Judged at its middle. */
-function filledSide(seg: CubicSegment, own: readonly number[], rings: readonly number[][], tol: number): boolean | null {
-  const [x, y] = cubicEvalAt(...seg.c, 0.5);
-  // Probe beside the stretch of the segment's own polyline nearest the piece's middle, a hair either side: a
-  // probe a tolerance out landed past a second curve running nearly tangent to it.
-  let best = Infinity, px = x, py = y, dx = 0, dy = 0;
-  for (let k = 0; k + 3 < own.length; k += 2) {
-    const ax = own[k]!, ay = own[k + 1]!, ex = own[k + 2]! - ax, ey = own[k + 3]! - ay;
-    const l2 = ex * ex + ey * ey;
-    if (l2 === 0) continue;
-    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / l2));
-    const fx = ax + ex * t, fy = ay + ey * t, d = Math.hypot(fx - x, fy - y);
-    if (d < best) { best = d; px = fx; py = fy; dx = ex; dy = ey; }
-  }
-  const len = Math.hypot(dx, dy);
-  if (len < 1e-12) return null;
-  const probe = tol / SIDE_PROBE;
-  const nx = (dy / len) * probe,
-    ny = (-dx / len) * probe;
-  const left = winding(rings, px + nx, py + ny) !== 0,
-    right = winding(rings, px - nx, py - ny) !== 0;
-  return left === right ? null : left;
-}
-
-/** The pieces joined end to start into closed rings. */
+/** The pieces joined end to start into closed rings, a walk that comes back to a point it left closing a ring
+ *  there: outlines touching at a point stay apart. */
 function chain(pieces: readonly CubicSegment[]): CubicSegment[][] {
   const key = (x: number, y: number) => `${x},${y}`;
   const from = new Map<string, number[]>();
@@ -357,15 +275,24 @@ function chain(pieces: readonly CubicSegment[]): CubicSegment[][] {
   const rings: CubicSegment[][] = [];
   for (let i = 0; i < pieces.length; i++) {
     if (used[i]) continue;
-    const ring: CubicSegment[] = [];
+    const walk: CubicSegment[] = [];
+    const left = new Map<string, number>();
     let at: number | undefined = i;
     while (at !== undefined && !used[at]) {
       used[at] = 1;
       const p: CubicSegment = pieces[at]!;
-      ring.push(p);
-      at = from.get(key(p.c[6], p.c[7]))?.find((j) => !used[j]);
+      left.set(key(p.c[0], p.c[1]), walk.length);
+      walk.push(p);
+      const end = key(p.c[6], p.c[7]);
+      const back = left.get(end);
+      if (back !== undefined) {
+        const ring = walk.splice(back);
+        for (const q of ring) left.delete(key(q.c[0], q.c[1]));
+        rings.push(ring);
+      }
+      at = from.get(end)?.find((j) => !used[j]);
     }
-    rings.push(ring);
+    if (walk.length > 0) rings.push(walk);
   }
   return rings;
 }

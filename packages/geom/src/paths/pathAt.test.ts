@@ -53,3 +53,9 @@ describe('pointAlongPath', () => {
     expect(pointAlongPath(empty, 0.5)).toBeNull();
   });
 });
+
+describe('pointAlongPath at a fraction that is not a number', () => {
+  it('reads NaN as the start, as the clamp promises', () => {
+    expect(pointAlongPath(elbow, Number.NaN)?.point).toEqual({ x: 0, y: 0 });
+  });
+});
