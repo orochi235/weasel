@@ -24,33 +24,42 @@ const lateWrite = (label: ReactNode): string =>
 /**
  * A dialog row whose body edits a draft: Done writes it, once, and Cancel or
  * Escape drops it. So an edit made in the dialog is one undo step, and the
- * states a body passes through on the way are never written.
+ * states a body passes through on the way are never written. A disabled row
+ * takes no edit and writes nothing at Done.
  */
 export function DraftDialogRow({ value, setValue, commit, children, ...row }: DraftDialogRowProps) {
   const [draft, setDraft] = useState<{ value: unknown } | null>(null);
-  const open = useRef(false);
+  // Which opening is live, 0 while closed: a body's write lands only in the draft of the opening that drew it.
+  const live = useRef(0);
+  const openings = useRef(0);
   const closed = (): void => {
-    open.current = false;
+    live.current = 0;
     setDraft(null);
   };
-  const write = (fn: (prev: unknown) => unknown): void => {
-    if (open.current) setDraft((prev) => ({ value: fn(prev === null ? value : prev.value) }));
-    else if (isDev()) console.warn(lateWrite(row.label));
+  const writer = (opening: number) => (fn: (prev: unknown) => unknown): void => {
+    if (opening !== 0 && live.current === opening) {
+      if (!row.disabled) setDraft((prev) => ({ value: fn(prev === null ? value : prev.value) }));
+    } else if (isDev()) console.warn(lateWrite(row.label));
   };
   return (
     <DialogRow
       {...row}
       onOpen={() => {
-        open.current = true;
+        openings.current += 1;
+        live.current = openings.current;
         setDraft(null);
       }}
       onDone={() => {
-        if (draft !== null) setValue(commit ? commit(draft.value) : draft.value);
+        if (draft !== null && !row.disabled) setValue(commit ? commit(draft.value) : draft.value);
         closed();
       }}
       onCancel={closed}
     >
-      {() => children(draft === null ? value : draft.value, (next) => write(() => next), write)}
+      {() => {
+        // Read as the body draws, after `onOpen`, which need not draw this row again.
+        const write = writer(live.current);
+        return children(draft === null ? value : draft.value, (next) => write(() => next), write);
+      }}
     </DialogRow>
   );
 }
