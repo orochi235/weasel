@@ -118,7 +118,8 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
         const known = costAt(key.z);
         const est = known === undefined ? (w > size * PROBE_PART ? Infinity : 0) : known * w * h;
         const left = Math.max(deadline - clock(), did === 0 ? FLOOR_MS : 0);
-        if (est > left && w > size * MIN_PART) {
+        // A part one texel across has no middle to cut at.
+        if (est > left && w > size * MIN_PART && Math.min(w, h) > 1) {
           p.todo.push(...quarters(box).reverse());
           continue;
         }

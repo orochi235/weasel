@@ -151,4 +151,25 @@ describe('tile bakes under a frame budget', () => {
     expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, t0 + 10, 20)).toBeNull();
     expect(r.parts.length).toBeGreaterThan(0);
   });
+
+  it('never cut a part of a small tile below a texel a side, however costly', () => {
+    let now = 0;
+    const parts: number[][] = [];
+    const baker: TileBaker = {
+      generation: 0, bytes: 0, idle: () => {}, release: () => {},
+      bake: (_c, size) => ({ kind: 'tile-texture', size }),
+      begin: (size) => ({ size, draw: () => true, cancel: () => {}, finish: (): TileTexture => ({ kind: 'tile-texture', size }) }),
+    };
+    const draw = (_v: View, dims: LayerDims): DrawCommand[] => {
+      now += 100 * dims.width * dims.height;
+      parts.push([dims.width, dims.height]);
+      return [];
+    };
+    const bakes = createTileBakes(baker, createPlaneScheme(2), 2, () => now);
+    let tile: TileTexture | null = null;
+    for (let f = 0; f < 40 && !tile; f++) tile = bakes.bake({ z: 0, x: 0, y: 0 }, draw, now + 1, f);
+    expect(tile).not.toBeNull();
+    expect(parts.every(([w, h]) => w! >= 1 && h! >= 1)).toBe(true);
+    expect(parts.reduce((a, [w, h]) => a + w! * h!, 0)).toBe(16);
+  });
 });
