@@ -1,0 +1,186 @@
+{
+ "run": 224,
+ "area": "geom.paths.part2_2",
+ "commit": "20efa774377134eae9226504e2afbe4556f14680",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T20:59:56.176Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "20efa774377134eae9226504e2afbe4556f14680",
+   "defects": [
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/repeatAlongPath.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/repeatAlongPath.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/pathOrigin.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/pathStructure.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/puckerBloatPath.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/transformPath.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/resamplePath.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/roughenPath.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/schneiderFit.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/segmentLength.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/simplifyPath.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 90080b7b51 (guided)",
+     "sha": "90080b7b51"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 90080b7b51 (guided)",
+     "sha": "90080b7b51"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed c6fd713a7f (guided)",
+     "sha": "c6fd713a7f"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 6007b07add (guided)",
+     "sha": "6007b07add"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 9122e16bbe (guided)",
+     "sha": "9122e16bbe"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 20fae43335 (guided)",
+     "sha": "20fae43335"
+    },
+    {
+     "id": "D43",
+     "verdict": "not fixed",
+     "line": "[D43] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 6007b07add (guided)",
+     "sha": "6007b07add"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 20fae43335 (guided)",
+     "sha": "20fae43335"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed dd5cc9b3c6 (guided)",
+     "sha": "dd5cc9b3c6"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed abf0f92eef (guided)",
+     "sha": "abf0f92eef"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed 5bbf9d066b (guided)",
+     "sha": "5bbf9d066b"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour224-geom.paths.part2_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 20.988416666666666,
+   "guided": true
+  }
+ ]
+}

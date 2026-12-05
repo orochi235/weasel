@@ -74,6 +74,17 @@
    "at": "2026-12-05T15:53:08.026Z",
    "matcher": "claude-opus-5-5",
    "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.38944280000000003,
+   "minutes": 3.049466666666667,
+   "at": "2026-12-05T20:57:47.551Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
   }
  ],
  "defects": [
@@ -366,13 +377,15 @@
    "sightings": [
     2,
     3,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
-     5
+     5,
+     6
     ]
    }
   },
@@ -390,14 +403,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -839,12 +854,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -902,6 +919,259 @@
    "sources": {
     "codex": [
      4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Joining a rebased first part can turn a leading close into a visible dot.",
+   "where": "packages/geom/src/paths/pathOrigin.ts:137 (leadOf)",
+   "severity": "low",
+   "scenario": "Join a first part with commands `Z M1 0 L2 0` at origin zero and a second part near x = 100000. The first part's leading close is inert alone, but rebasing inserts an M before it and turns it into a closed point contour that can draw a dot.",
+   "size": "line",
+   "cause": "only later parts skip leading closes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Direction marks omit nonzero segments at small scales.",
+   "where": "packages/geom/src/paths/pathStructure.ts:133 (unit)",
+   "severity": "low",
+   "scenario": "An open line from (0,0) to (1e-10,0) gets no direction mark, although its midpoint and +X heading are well defined and the API calls for a mark on every nonzero segment.",
+   "size": "line",
+   "cause": "absolute length cutoff",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A single oversized repeat is off-center on an open path.",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:88 (uncapped)",
+   "severity": "medium",
+   "scenario": "On a 10-unit open line, `stationsAlongPath(line, { count: 1 }, 20)` places its center at distance 10 with default alignment. The documented middle placement for copies wider than the path calls for distance 5.",
+   "size": "line",
+   "cause": "oversized placement requires more than one copy",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Resampling never adds anchors to a one-anchor cubic loop.",
+   "where": "packages/geom/src/paths/resamplePath.ts:63 (resamplePath)",
+   "severity": "medium",
+   "scenario": "Resample `M0 0 C0 30 30 30 0 0 Z` with `{count: 8, keepCorners: false}`. The closing cubic folds onto the first anchor, so the subpath has one anchor but positive length. Its geometry passes through unchanged with one anchor instead of receiving evenly spaced anchors.",
+   "size": "function",
+   "cause": "anchor count used as a proxy for a drawable span",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Pucker and bloat stretch a stroke dot into a curve.",
+   "where": "packages/geom/src/paths/puckerBloatPath.ts:36 (puckerBloatPath)",
+   "severity": "medium",
+   "scenario": "Apply amount 0.5 to `M0 0 L0 0 M100 0 L110 0`. The dot anchor moves to x = 13.75 and its formerly coincident handles move to x = -27.5, producing a roughly 31-unit retraced stroke in place of the one displaced point.",
+   "size": "function",
+   "cause": "degenerate stroke controls displaced independently of its point",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Roughening samples a stroke dot repeatedly and connects the copies.",
+   "where": "packages/geom/src/paths/roughenPath.ts:51 (roughenPath)",
+   "severity": "low",
+   "scenario": "Roughen `M5 5 L5 5` with size 1 and default detail. The six samples all start at the dot, receive different offsets, and become a five-segment zigzag. The outline has only one point to roughen and should remain a displaced dot.",
+   "size": "function",
+   "cause": "point contours subdivided as nonzero segments",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Segment operations miss the closing cubic of a one-anchor loop.",
+   "where": "packages/geom/src/paths/pathStructure.ts:108 (directionMarks)",
+   "severity": "medium",
+   "scenario": "Decode `M0 0 C0 30 30 30 0 0 Z`. It has one anchor with two handles and a real closing segment, which reverseSubpaths can reverse. Direction marks omit the segment, selecting the anchor yields no segment to convert, and the poise grip is absent. All three callers use segmentEnds, which rejects every single-anchor subpath.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts"
+   ],
+   "size": "function",
+   "cause": "closing segment lookup excludes single-anchor cubic loops",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Repeating a shape with an implicit start leaves that start untranslated.",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:113 (repeatAlongPath)",
+   "severity": "medium",
+   "scenario": "Repeat an origin-free polygon containing only `L10 0`, whose implicit start is (0,0), along a horizontal open guide from (100,0) to (110,0). With one copy, the endpoint moves to (110,0), but transformPath maps only stored coordinates and chooses no origin at this scale. The copy still starts at (0,0) and is 110 units long instead of 10.",
+   "fix": [
+    "packages/geom/src/paths/transformPath.ts"
+   ],
+   "size": "function",
+   "cause": "affine transform omits the implicit initial point",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Tangent fitting discards the solvable handle when the other reaches its lower bound.",
+   "where": "packages/geom/src/paths/schneiderFit.ts:219 (solveLS)",
+   "severity": "medium",
+   "scenario": "Fit samples (0,0), (5,3), (10,0) with tangents (1,0) and (0,1), parameters [0,0.5,1], and zero refinement passes. The midpoint equations give handle lengths 0 and 8. Even with a strictly positive minimum for the first, keeping the second at 8 minimizes its independent error. The fallback instead sets both to 10/3, moving the fitted midpoint to (6.25,1.25).",
+   "size": "function",
+   "cause": "infeasible least-squares component triggers a two-handle heuristic",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Arc length underflows to zero for a finite nonzero line.",
+   "where": "packages/geom/src/paths/segmentLength.ts:43 (safeSquare)",
+   "severity": "low",
+   "scenario": "`segmentLength([0, 0, 1e-200, 0], 2)` returns zero. The component's square rounds to zero, which is accepted as a safe sum, although the line length 1e-200 is representable.",
+   "size": "function",
+   "cause": "underflowed squares treated as an exactly zero norm",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An overflowing derivative makes a representable Bézier length infinite.",
+   "where": "packages/geom/src/paths/segmentLength.ts:31 (velocity)",
+   "severity": "low",
+   "scenario": "`segmentLength([0, 0, 1e308, 0, 1e308, 0], 2)` measures a monotone quadratic along the x axis. Its exact length is 1e308, but samples near t = 0 overflow on the factor of two in its speed and the integrator returns Infinity.",
+   "size": "design",
+   "cause": "velocity and quadrature computed at unscaled magnitude",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Capping repeat copies moves the retained prefix when the run is end-aligned.",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:60 (stationsAlongPath)",
+   "severity": "low",
+   "scenario": "On a 100-unit open line, request zero-width stations with spacing 0.0005 and end alignment. The uncapped run has 200001 stations starting at zero. The warning says it places the first 100000, but aligning only the truncated sequence makes the first returned station start at about 50.0005.",
+   "size": "function",
+   "cause": "alignment measured after truncating the run",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Simplification drops stored corner settings at a coincident open start.",
+   "where": "packages/geom/src/paths/simplifyPath.ts:140 (fitStops)",
+   "severity": "low",
+   "scenario": "Simplify `M0 0 L0 0 L10 0` with a corner spec on the first anchor and none on the second. Both anchors qualify as breaks, but the span between them is skipped after deduplication. The new first anchor gets its metadata from the second anchor, so the original open start loses its stored corner setting.",
+   "size": "function",
+   "cause": "skipped stationary run changes the source of the open start",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -1133,5 +1403,26 @@
    }
   ]
  },
- "lines": 1924
+ "lines": 1924,
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "to": "20efa774377134eae9226504e2afbe4556f14680",
+   "changed": true
+  }
+ ],
+ "reviewAt": "20efa774377134eae9226504e2afbe4556f14680"
 }

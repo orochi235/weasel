@@ -4,8 +4,8 @@ Repeated blind reviews of the area `geom.paths.part2_2` (15 files, 1924 lines) a
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.07, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.38. `skulkr scour report geom.paths.part2_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $1.77, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.14. `skulkr scour report geom.paths.part2_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       18 |   8 |       24 |  14 |   9 |       31.3 |    7.3 |    24.3% | $0.53 |    $0.06 |     2.4 |
 |   4 | codex  |       20 |   6 |       30 |  12 |  12 |       34.5 |    4.5 |    13.1% | $0.66 |    $0.07 |     4.6 |
 |   5 | codex  |       17 |   0 |       30 |   7 |  11 |       31.8 |    1.8 |     5.5% | $0.60 |    $0.09 |     2.8 |
+|   6 | codex  |       16 |  13 |       43 |  20 |  10 |       59.7 |   16.7 |    19.2% | $0.39 |    $0.07 |     3.0 |
 
 ## Estimates
 
@@ -28,9 +29,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       30 |       31.9 |    1.9 |     6.1% |       – |
-| claude      | Chao2     |        19 |        8 |       11.8 |    3.8 |    27.1% |       – |
-| all sources | Chao2     |        25 |       35 |        5.0 |    2.6 |     8.4% |       – |
+| all sources | Chao2     |        26 |       48 |        6.0 |   19.3 |    20.0% |       – |
 
 ## Defects
 
@@ -48,8 +47,8 @@ Each source's column counts the occasions that found the defect.
 | D8  | resamplePath's 10,000-anchor cap on spacing counts pieces rather than anchors, so the cap does not limit anchors as intended                                 | packages/geom/src/paths/resamplePath.ts:121 (allocate)                                                                       |     1 |     5 | low      |
 | D9  | joinPaths adds a connecting stroke when a joined part starts with a drawing command                                                                          | packages/geom/src/paths/pathOrigin.ts:108 (joinPaths)                                                                        |     2 |     4 | medium   |
 | D10 | midMark can lose the direction mark on a cubic that turns back onto its starting point                                                                       | packages/geom/src/paths/pathStructure.ts:123 (midMark)                                                                       |     2 |     3 | low      |
-| D11 | equalizeSegmentHandles uses handle-line crossings that lie behind the handle tips                                                                            | packages/geom/src/paths/poiseHandles.ts:142 (equalizeSegmentHandles)                                                         |     2 |     3 | medium   |
-| D12 | reachToMeet skips nearby strokes when the path's coordinates are far from zero (absolute tolerance)                                                          | packages/geom/src/paths/reachPath.ts:101 (reachToMeet)                                                                       |     2 |     4 | medium   |
+| D11 | equalizeSegmentHandles uses handle-line crossings that lie behind the handle tips                                                                            | packages/geom/src/paths/poiseHandles.ts:142 (equalizeSegmentHandles)                                                         |     2 |     4 | medium   |
+| D12 | reachToMeet skips nearby strokes when the path's coordinates are far from zero (absolute tolerance)                                                          | packages/geom/src/paths/reachPath.ts:101 (reachToMeet)                                                                       |     2 |     5 | medium   |
 | D13 | stationsAlongPath throws before placing any stations when the spacing is very small                                                                          | packages/geom/src/paths/repeatAlongPath.ts:59 (stationsAlongPath)                                                            |     2 |     3 | medium   |
 | D14 | seedWord maps a fractional seed and an integer seed to the same word, so roughenPath gives them identical offsets                                            | packages/geom/src/paths/roughenPath.ts:27 (seedWord)                                                                         |     2 |     4 | low      |
 | D15 | reverseSubpaths drops a cubic that returns to the closed subpath's only anchor                                                                               | packages/geom/src/paths/pathStructure.ts:43 (reverseSubpaths)                                                                |     2 |     3 | medium   |
@@ -69,7 +68,20 @@ Each source's column counts the occasions that found the defect.
 | D29 | fitWithTangents never ends when the refinement count is Infinity                                                                                             | packages/geom/src/paths/schneiderFit.ts:149 (fitWithTangents)                                                                |     3 |     2 | low      |
 | D30 | An infinite repeat spacing produces an invalid array length                                                                                                  | packages/geom/src/paths/repeatAlongPath.ts:78 (layout)                                                                       |     4 |     1 | low      |
 | D31 | roughenPath at detail zero erases a closed single-segment loop                                                                                               | packages/geom/src/paths/roughenPath.ts:49 (roughenPath)                                                                      |     4 |     1 | low      |
-| D32 | Partial simplification moves a closed subpath's seam even when the original start anchor survives                                                            | packages/geom/src/paths/simplifyAnchors.ts:54 (simplifyAnchorsAt)                                                            |     4 |     2 | medium   |
+| D32 | Partial simplification moves a closed subpath's seam even when the original start anchor survives                                                            | packages/geom/src/paths/simplifyAnchors.ts:54 (simplifyAnchorsAt)                                                            |     4 |     3 | medium   |
 | D33 | fitWithTangents on an empty sample array returns undefined control points                                                                                    | packages/geom/src/paths/schneiderFit.ts:146 (fitWithTangents)                                                                |     4 |     1 | low      |
 | D34 | Poise offers a drag grip that cannot move on a symmetric S-curve                                                                                             | packages/geom/src/paths/poiseHandles.ts:44 (poiseLines), packages/geom/src/paths/poiseHandles.ts:114 (poiseFactorToward)     |     4 |     1 | medium   |
 | D35 | originFor can turn finite points into infinite stored coordinates                                                                                            | packages/geom/src/paths/pathOrigin.ts:90 (originFor)                                                                         |     4 |     1 | low      |
+| D36 | Joining a rebased first part can turn a leading close into a visible dot.                                                                                    | packages/geom/src/paths/pathOrigin.ts:137 (leadOf)                                                                           |     6 |     1 | low      |
+| D37 | Direction marks omit nonzero segments at small scales.                                                                                                       | packages/geom/src/paths/pathStructure.ts:133 (unit)                                                                          |     6 |     1 | low      |
+| D38 | A single oversized repeat is off-center on an open path.                                                                                                     | packages/geom/src/paths/repeatAlongPath.ts:88 (uncapped)                                                                     |     6 |     1 | medium   |
+| D39 | Resampling never adds anchors to a one-anchor cubic loop.                                                                                                    | packages/geom/src/paths/resamplePath.ts:63 (resamplePath)                                                                    |     6 |     1 | medium   |
+| D40 | Pucker and bloat stretch a stroke dot into a curve.                                                                                                          | packages/geom/src/paths/puckerBloatPath.ts:36 (puckerBloatPath)                                                              |     6 |     1 | medium   |
+| D41 | Roughening samples a stroke dot repeatedly and connects the copies.                                                                                          | packages/geom/src/paths/roughenPath.ts:51 (roughenPath)                                                                      |     6 |     1 | low      |
+| D42 | Segment operations miss the closing cubic of a one-anchor loop.                                                                                              | packages/geom/src/paths/pathStructure.ts:108 (directionMarks)                                                                |     6 |     1 | medium   |
+| D43 | Repeating a shape with an implicit start leaves that start untranslated.                                                                                     | packages/geom/src/paths/repeatAlongPath.ts:113 (repeatAlongPath)                                                             |     6 |     1 | medium   |
+| D44 | Tangent fitting discards the solvable handle when the other reaches its lower bound.                                                                         | packages/geom/src/paths/schneiderFit.ts:219 (solveLS)                                                                        |     6 |     1 | medium   |
+| D45 | Arc length underflows to zero for a finite nonzero line.                                                                                                     | packages/geom/src/paths/segmentLength.ts:43 (safeSquare)                                                                     |     6 |     1 | low      |
+| D46 | An overflowing derivative makes a representable Bézier length infinite.                                                                                      | packages/geom/src/paths/segmentLength.ts:31 (velocity)                                                                       |     6 |     1 | low      |
+| D47 | Capping repeat copies moves the retained prefix when the run is end-aligned.                                                                                 | packages/geom/src/paths/repeatAlongPath.ts:60 (stationsAlongPath)                                                            |     6 |     1 | low      |
+| D48 | Simplification drops stored corner settings at a coincident open start.                                                                                      | packages/geom/src/paths/simplifyPath.ts:140 (fitStops)                                                                       |     6 |     1 | low      |
