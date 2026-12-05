@@ -164,3 +164,12 @@ describe('mergeRegion where three edges cross at one point', () => {
     expectSameRegion(src, merged, 3.3);
   });
 });
+
+describe('mergeRegion where outlines touch at a point', () => {
+  it('keeps each a contour of its own', () => {
+    const src = pathFromD('M0 0 H10 V10 H0 Z M0 0 H-10 V-10 H0 Z M20 0 V10 H30 V0 Z');
+    const m = mergeRegion(src);
+    expect(contourCount(m)).toBe(3);
+    expectSameRegion(src, m, 0.7);
+  });
+});

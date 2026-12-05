@@ -260,7 +260,8 @@ function reversed(s: CubicSegment): CubicSegment {
   return { c: [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]], line: s.line };
 }
 
-/** The pieces joined end to start into closed rings. */
+/** The pieces joined end to start into closed rings, a walk that comes back to a point it left closing a ring
+ *  there: outlines touching at a point stay apart. */
 function chain(pieces: readonly CubicSegment[]): CubicSegment[][] {
   const key = (x: number, y: number) => `${x},${y}`;
   const from = new Map<string, number[]>();
@@ -274,15 +275,24 @@ function chain(pieces: readonly CubicSegment[]): CubicSegment[][] {
   const rings: CubicSegment[][] = [];
   for (let i = 0; i < pieces.length; i++) {
     if (used[i]) continue;
-    const ring: CubicSegment[] = [];
+    const walk: CubicSegment[] = [];
+    const left = new Map<string, number>();
     let at: number | undefined = i;
     while (at !== undefined && !used[at]) {
       used[at] = 1;
       const p: CubicSegment = pieces[at]!;
-      ring.push(p);
-      at = from.get(key(p.c[6], p.c[7]))?.find((j) => !used[j]);
+      left.set(key(p.c[0], p.c[1]), walk.length);
+      walk.push(p);
+      const end = key(p.c[6], p.c[7]);
+      const back = left.get(end);
+      if (back !== undefined) {
+        const ring = walk.splice(back);
+        for (const q of ring) left.delete(key(q.c[0], q.c[1]));
+        rings.push(ring);
+      }
+      at = from.get(end)?.find((j) => !used[j]);
     }
-    rings.push(ring);
+    if (walk.length > 0) rings.push(walk);
   }
   return rings;
 }
