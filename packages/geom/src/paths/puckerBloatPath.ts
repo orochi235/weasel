@@ -4,7 +4,8 @@
  */
 import type { Path } from '../path';
 import { boundsOfPath } from './bounds';
-import { mapContours } from './contourSamples';
+import { dotOf, mapContours } from './contourSamples';
+import { lineSegment } from './cubicContours';
 
 /** How far a path is puckered or bloated. */
 export interface PuckerBloatPathOptions {
@@ -20,7 +21,8 @@ export interface PuckerBloatPathOptions {
 /**
  * `path` puckered or bloated about the center of its bounds. A straight
  * segment moves as a curve with its handles a third of the way along from
- * each end. A subpath with no segment, a lone `M`, stays as it is. An
+ * each end. A dot, segments of no length, moves as one anchor. A subpath
+ * with no segment, a lone `M`, stays as it is. An
  * `amount` of zero answers `path` itself.
  */
 export function puckerBloatPath(path: Path, opts: PuckerBloatPathOptions): Path {
@@ -31,11 +33,16 @@ export function puckerBloatPath(path: Path, opts: PuckerBloatPathOptions): Path 
   const cy = b.y + b.height / 2;
   const handle = (x: number, y: number): [number, number] => [x + (x - cx) * amount, y + (y - cy) * amount];
   const anchor = (x: number, y: number): [number, number] => [x - (x - cx) * amount / 2, y - (y - cy) * amount / 2];
-  return mapContours(path, ({ segs, closed }) => ({
-    closed,
-    segs: segs.map(({ c }) => ({
+  return mapContours(path, ({ segs, closed }) => {
+    const dot = dotOf({ segs, closed });
+    if (dot) {
+      // A dot has no handles to push: it moves as the anchor it is.
+      const [x, y] = anchor(dot.x, dot.y);
+      return { closed, segs: segs.map(() => lineSegment(x, y, x, y)) };
+    }
+    return { closed, segs: segs.map(({ c }) => ({
       c: [...anchor(c[0], c[1]), ...handle(c[2], c[3]), ...handle(c[4], c[5]), ...anchor(c[6], c[7])] as typeof c,
       line: false,
-    })),
-  }));
+    })) };
+  });
 }

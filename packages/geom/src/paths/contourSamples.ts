@@ -61,6 +61,15 @@ export function mapContours(path: Path, map: (contour: CubicContour, i: number) 
   return { ...joinPaths(parts), fillRule: path.kind === 'polygon' ? path.fillRule : 'nonzero' };
 }
 
+/** The one point every control of `contour` sits on, when it is a dot drawn by segments of no extent; else null. */
+export function dotOf(contour: CubicContour): Point | null {
+  const first = contour.segs[0];
+  if (first === undefined) return null;
+  const x = first.c[0], y = first.c[1];
+  for (const { c } of contour.segs) for (let i = 0; i < 8; i += 2) if (c[i] !== x || c[i + 1] !== y) return null;
+  return { x, y };
+}
+
 /** `points` joined by straight segments. A closed one leaves its last edge
  *  to the close, so its first point is not written twice. A single point is
  *  one segment of no length, so the contour is kept as a dot. */

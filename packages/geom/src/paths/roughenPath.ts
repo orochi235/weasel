@@ -4,7 +4,7 @@
  * seed, so the same path and options always roughen the same way.
  */
 import type { Path } from '../path';
-import { countParam, mapContours, polylineContour, sampleContour } from './contourSamples';
+import { countParam, dotOf, mapContours, polylineContour, sampleContour } from './contourSamples';
 
 /** How a path is roughened. */
 export interface RoughenPathOptions {
@@ -39,7 +39,8 @@ function hash01(key: readonly number[], i: number, k: number): number {
 /**
  * `path` with each point of its outline, anchors and the `detail` points added
  * between them, moved by up to `size` on each axis, joined by straight
- * segments. A subpath with no segment, a lone `M`, stays as it is. A `size`
+ * segments. A dot, segments of no length, moves as one point and stays a
+ * dot. A subpath with no segment, a lone `M`, stays as it is. A `size`
  * of zero or less answers `path` itself.
  */
 export function roughenPath(path: Path, opts: RoughenPathOptions): Path {
@@ -47,11 +48,13 @@ export function roughenPath(path: Path, opts: RoughenPathOptions): Path {
   if (!(size > 0 && Number.isFinite(size))) return path;
   const pieces = countParam(opts.detail, 4) + 1;
   const key = seedKey(seed);
-  return mapContours(path, (contour, r) => polylineContour(
-    sampleContour(contour, pieces).map(({ at }, i) => ({
+  return mapContours(path, (contour, r) => {
+    // A dot is one point of outline, so it takes one offset and stays a dot.
+    const dot = dotOf(contour);
+    const points = dot ? [dot] : sampleContour(contour, pieces).map(({ at }) => at);
+    return polylineContour(points.map((at, i) => ({
       x: at.x + (hash01(key, i, 2 * r) * 2 - 1) * size,
       y: at.y + (hash01(key, i, 2 * r + 1) * 2 - 1) * size,
-    })),
-    contour.closed,
-  ));
+    })), contour.closed);
+  });
 }
