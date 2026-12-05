@@ -80,6 +80,23 @@ describe('TrackedIssues', () => {
     expect(body).toContain('**Commit:** abc1234');
   });
 
+  it('keeps the draft with a link to the new-issue page when the browser blocks the tab, and closes it when it opens', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const tab = { opener: window } as unknown as Window;
+    const open = vi.spyOn(window, 'open').mockImplementationOnce(() => null).mockImplementationOnce(() => tab);
+    mount();
+    await screen.findByText('No open issues for Slider.');
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    const link = screen.getByRole('link', { name: 'Open the report on GitHub' });
+    expect(link.getAttribute('href')).toBe(open.mock.calls[0]![0]);
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Thumb drifts');
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect(tab.opener).toBeNull();
+    expect(screen.queryByLabelText('Title')).toBeNull();
+  });
+
   it('keeps Report disabled when the checkout names no GitHub repository', async () => {
     serve({ repo: null, branch: 'main', commit: 'abc1234', unavailable: 'This checkout’s origin is not a GitHub repository.' });
     mount();

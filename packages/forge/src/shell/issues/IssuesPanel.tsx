@@ -20,8 +20,11 @@ export interface IssuesPanelProps {
   listNote?: string;
   /** Where the rest of the open issues are, when `issues` holds only some of them. */
   moreHref?: string;
-  /** Absent, the Report button stays disabled. */
-  onReport?: (report: IssueReport) => void;
+  /**
+   * Absent, the Report button stays disabled. Returns the address it could not open when the browser blocked it, and
+   * the form stays open with its draft and a link to that address.
+   */
+  onReport?: (report: IssueReport) => string | undefined;
 }
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -80,12 +83,14 @@ function ReportForm({ component, storyId, onReport, onClose }: ReportFormProps) 
   useHoldMarks(true);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [blocked, setBlocked] = useState<string | null>(null);
   const canReport = onReport !== undefined && title.trim() !== '';
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!canReport) return;
-    onReport({ component, storyId, title: title.trim(), body });
-    onClose();
+    const unopened = onReport({ component, storyId, title: title.trim(), body });
+    if (unopened === undefined) onClose();
+    else setBlocked(unopened);
   };
   return (
     <form className="fg-issues__group" aria-label="Report an issue" onSubmit={submit}>
@@ -102,6 +107,14 @@ function ReportForm({ component, storyId, onReport, onClose }: ReportFormProps) 
         </Button>
       </div>
       {onReport ? null : <p className="fg-issues__note">Reporting is not connected yet.</p>}
+      {blocked === null ? null : (
+        <p className="fg-issues__note" role="status">
+          The browser blocked the new tab.{' '}
+          <a href={blocked} target="_blank" rel="noreferrer">
+            Open the report on GitHub
+          </a>
+        </p>
+      )}
     </form>
   );
 }

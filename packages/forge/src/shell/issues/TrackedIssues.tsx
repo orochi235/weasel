@@ -45,8 +45,8 @@ export function TrackedIssues({ base, storyId, component }: { base: string; stor
     return () => abort.abort();
   }, [base, component]);
 
-  const report = (made: IssueReport) => {
-    if (!answer?.repo) return;
+  const report = (made: IssueReport): string | undefined => {
+    if (!answer?.repo) return undefined;
     const trial = lab.trials.find((t) => t.id === lab.focusedTrialId);
     const config = (trial?.config ?? null) as Record<string, unknown> | null;
     const schema = lab.instruments.find((instrument) => instrument.name === storyId)?.config as
@@ -55,7 +55,12 @@ export function TrackedIssues({ base, storyId, component }: { base: string; stor
     const globals = effectiveGlobals(labGlobals, config?.[GLOBALS_KEY], declarations);
     const page = `${location.origin}${location.pathname}${location.search}`;
     const link = reopenLink(page, storyId, schema ?? NO_KNOBS, config, globals);
-    window.open(newIssueUrl(answer.repo, made, { link, branch: answer.branch, commit: answer.commit }), '_blank', 'noopener');
+    const href = newIssueUrl(answer.repo, made, { link, branch: answer.branch, commit: answer.commit });
+    // Not `noopener`, under which `open` answers null whether or not the tab opened: it is cut loose here instead.
+    const tab = window.open(href, '_blank');
+    if (!tab) return href;
+    tab.opener = null;
+    return undefined;
   };
 
   return (
