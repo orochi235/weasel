@@ -102,6 +102,17 @@ describe('tugPathEnd along the tangent', () => {
   });
 });
 
+describe('an end on a doubled anchor', () => {
+  const doubled = () => decode((b) => { b.moveTo(0, 0); b.lineTo(10, 0); b.lineTo(10, 0); });
+
+  it('heads along the segment before its empty last one', () => {
+    const set = doubled();
+    expect(pathEndFrame(set, { sub: 0, end: 'last' })).toMatchObject({ point: { x: 10, y: 0 }, tangent: { x: 1, y: 0 } });
+    expect(tugPathEnd(set, { sub: 0, end: 'last' }, 5, 'tangent')).toBe(true);
+    expect(set.anchors[0].at(-1)).toMatchObject({ x: 15, y: 0 });
+  });
+});
+
 describe('tugPathEnd along the curvature', () => {
   it('continues the end as a circular arc of the end curvature, the requested length long', () => {
     const set = quarter();

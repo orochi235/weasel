@@ -141,6 +141,16 @@ function tailCubic(sub: readonly PenAnchor[]): [PenAnchor, Point, Point, PenAnch
 }
 
 function tailFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
+  const frame = segmentFrame(sub);
+  if (frame || sub.length < 3) return frame;
+  // A last segment with no extent at all (a doubled end anchor) leaves its heading to the one before it.
+  const [p0, p1, p2, p3] = tailCubic(sub);
+  const still = [p0, p1, p2].every((q) => q.x === p3.x && q.y === p3.y);
+  return still ? tailFrame(sub.slice(0, -1)) : null;
+}
+
+/** The frame the last segment alone gives its end, or null when it has no direction there. */
+function segmentFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
   const [p0, p1, p2, p3] = tailCubic(sub);
   const point = { x: p3.x, y: p3.y };
   if (isStraightSegment(p0, p3)) return frameHeading(point, p3.x - p0.x, p3.y - p0.y, 0);
