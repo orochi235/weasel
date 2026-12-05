@@ -70,6 +70,26 @@ describe('EffectList', () => {
     expect(ids(onItems.mock.lastCall![0])).toEqual(['b', 'c', 'a']);
   });
 
+  it('reports no move when the dragged card is removed before the drop', () => {
+    const onChange = vi.fn();
+    function Dropping() {
+      const [items, setItems] = useState(START);
+      return (
+        <>
+          <EffectList aria-label="Stages" kinds={KINDS} items={items} onChange={onChange} />
+          <button type="button" onClick={() => setItems((v) => v.filter((it) => it.id !== 'b'))}>Drop B</button>
+        </>
+      );
+    }
+    renderWithIcons(<Dropping />);
+    stubRows();
+    fireEvent.pointerDown(handle('B'), { pointerId: 1, button: 0, clientX: 10, clientY: 60 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 10, clientY: 110 });
+    act(() => screen.getByRole('button', { name: 'Drop B' }).click());
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 110 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('opens a card on a press of its number that does not drag, and closes it on a second', () => {
     const onSelectionChange = vi.fn();
     renderWithIcons(<Held onSelectionChange={onSelectionChange} />);

@@ -86,7 +86,8 @@ export function EffectList<T extends EffectListItem>({
     items: reorderItems,
     selectedIds: [],
     onReorder: ([id], to) => {
-      if (!held) onChange(moveItems(items, [items.findIndex((it) => it.id === id)], to));
+      const from = items.findIndex((it) => it.id === id);
+      if (!held && from >= 0) onChange(moveItems(items, [from], to));
     },
     onPress: (id) => onSelectionChange?.(selected === id ? null : id),
   });
