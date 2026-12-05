@@ -57,7 +57,7 @@ export function groupPaint(
 ): { paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'>; children: GroupPaintFrom } {
   const children = { fill: from.fill || setsFill(el, style), stroke: from.stroke || setsStroke(el, style) };
   const paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'> = {};
-  if (children.fill) paint.fill = paintThroughMatrix(readPaint(style, 'fill', '#000000', gradients, onWarn), ctm, onWarn);
+  if (children.fill) paint.fill = paintThroughMatrix(readPaint(style, 'fill', gradients, onWarn), ctm, onWarn);
   const stroke = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
   if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
   return { paint: { ...paint, ...inheritsFrom(el, from, style) }, children };

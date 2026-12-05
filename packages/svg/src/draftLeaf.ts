@@ -7,7 +7,7 @@ import { mapFillPaint } from './fillPaint';
 import type { SvgKitLeafData } from './fromKit';
 import { fadeFill, fadeRun, fadeStroke } from './fadePaint';
 import { boundsOfPath, INHERIT, type ImageNodeData, type Path } from '@weasel-js/core';
-import { DEFAULT_TEXT_FILL } from '@weasel-js/text';
+import { INITIAL_TEXT_FILL } from './readPaint';
 import { fillDataFromSvg, fillInBoxFrame, runInBoxFrame, strokeDataFromSvg, strokeInBoxFrame } from './draftPaint';
 import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
 import type { FadeWalk } from './draftFades';
@@ -52,8 +52,7 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
     const box: SvgDraftBounds = {
       x: pose.x, y: pose.y, width: pose.width, height: pose.height,
     };
-    // Absent is SVG's initial black, which a kit text node has to state.
-    const fill = n.fill === undefined ? DEFAULT_TEXT_FILL : n.fill;
+    const fill = n.fill === undefined ? INITIAL_TEXT_FILL : n.fill;
     return { pose, data: {
       text: n.text,
       ...(n.style ? { style: n.style } : {}),

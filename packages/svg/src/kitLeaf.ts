@@ -95,8 +95,9 @@ function runInPoseFrame(run: StyledRun, toFrame: (p: Paint) => Paint): StyledRun
 /**
  * Write one leaf as the `SvgNode` its built-in painter draws — text, path,
  * shape or image, in the order the painters claim a node. `null` for data none
- * of them draws. A text node with a `background` is a group marked `textFrame`: the box, then the text.
- * One that clips is a group clipped to its box as it is drawn, turned with it.
+ * of them draws. A text node with a `background`, or one that clips, is a group marked `textFrame`: the box,
+ * unpainted where it has no background, then the text. One that clips is clipped to its box as it is drawn,
+ * turned with it.
  *
  * An `'inherit'` fill or stroke is none here, with no container to read;
  * {@link svgNodesFromKit} resolves it first.
@@ -113,8 +114,9 @@ export function svgLeafFromKit(
     const text = svgTextFromKit({ ...data, text: data.text }, pose);
     const boxPath: Path = { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height };
     const clip = data.overflow === 'clip' ? { clip: pathThroughPoseFrame(boxPath, pose) } : {};
-    if (!resolveFill(data.background)) return clip.clip ? { kind: 'group', children: [text], ...clip } : text;
-    const box = svgLeafFromKit({ path: boxPath, fill: data.background }, pose) as SvgPathNode;
+    const painted = resolveFill(data.background);
+    if (!painted && !clip.clip) return text;
+    const box = svgLeafFromKit({ path: boxPath, fill: painted ? data.background : null }, pose) as SvgPathNode;
     const frame = textFrameOf(data, pose);
     const shadow = frame.shadow;
     const under: SvgNode[] = shadow ? [{

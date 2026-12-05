@@ -348,7 +348,7 @@ function parseLeaf(
       }
     }
   }
-  const fill = paintThroughMatrix(readPaint(leafStyle, 'fill', '#000000', gradients, onWarn), baked, onWarn);
+  const fill = paintThroughMatrix(readPaint(leafStyle, 'fill', gradients, onWarn), baked, onWarn);
   const ownStroke = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, isNonScalingStroke(el)));
   const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, onWarn);
   if (stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {

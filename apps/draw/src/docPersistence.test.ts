@@ -29,8 +29,8 @@ describe('document persistence', () => {
   });
 
   it('lets go of an older document\'s paper size and background in the IndexedDB session', async () => {
-    localStorage.setItem(DOC_KEY, JSON.stringify({ filename: 'a.svg', paperSize: 'a4', backgroundColor: '#ff0000' }));
     const records = await openSession('weaseldraw-doc-test');
+    records?.set(DOC_KEY, { filename: 'a.svg', paperSize: 'a4', backgroundColor: '#ff0000' });
     expect(loadDoc()).toEqual({ filename: 'a.svg', paperSize: 'a4', backgroundColor: '#ff0000' });
     retireLegacyDoc();
     expect(records?.get(DOC_KEY)).toEqual({ filename: 'a.svg' });

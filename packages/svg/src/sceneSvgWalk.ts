@@ -13,6 +13,7 @@ import {
   documentOf,
   effectivePose,
   findNodeShape,
+  hiddenLayerIds,
   INHERIT,
   isAnnotationNode,
   nodeShapesOf,
@@ -92,7 +93,7 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
   const scene = documentOf(live);
   const painters = walk.painters ?? [];
   const warn = warnOncePerCall(walk.onWarn);
-  const hiddenLayers = new Set(scene.layers.filter((l) => !l.visible).map((l) => l.id));
+  const hiddenLayers = hiddenLayerIds(scene) ?? new Set<string>();
   const poseCache = new Map<string, RectPose>();
   // A child stores its pose in its parent's frame; the walk below is handed every pose in the world.
   const poses = { ...scenePoseAdapter(scene as never), getPose: (id: string) => effectivePose(scene, scene.get(id as never)!) };

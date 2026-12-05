@@ -3,24 +3,21 @@
  * title the Properties panel shows for one, and the name a Layers row falls
  * back on when the node has no label or text.
  */
-import { groupNodeRouting, inferredNodeRouting, pathEffectOf, type NodeRoutingEntry, type PathEffect } from '@weasel-js/core';
+import { groupNodeRouting, inferredNodeRouting, isPathEffectKind, PATH_EFFECT_KINDS, pathEffectOf, type NodeRoutingEntry } from '@weasel-js/core';
 import { PATH_EFFECT_SETTINGS_SCHEMA } from '@weasel-js/path-tools';
 import { getOwn } from '@weasel-js/registry';
-
-type EffectKind = PathEffect['kind'];
-const EFFECT_KINDS: readonly EffectKind[] = ['textAlong', 'tween', 'bendAlong', 'repeatAlong', 'roughen', 'zigzag', 'puckerBloat'];
 
 /** An effect's name as its settings section and its menu item give it; `undefined` for a kind this build does
  *  not know, which a saved or pasted document can carry. */
 function effectName(kind: string): string | undefined {
-  return (EFFECT_KINDS as readonly string[]).includes(kind) ? getOwn(PATH_EFFECT_SETTINGS_SCHEMA.children, kind)?.name : undefined;
+  return isPathEffectKind(kind) ? getOwn(PATH_EFFECT_SETTINGS_SCHEMA.children, kind)?.name : undefined;
 }
 
 /** The kit's inferred kinds, with a path effect of each kind ahead of `text`
  *  and `path`, since an effect node carries neither. */
 export const DRAW_NODE_ROUTING: readonly NodeRoutingEntry[] = [
   groupNodeRouting,
-  ...EFFECT_KINDS.map((kind) => ({ name: kind, matches: (data: unknown) => pathEffectOf({ data })?.kind === kind })),
+  ...PATH_EFFECT_KINDS.map((kind) => ({ name: kind, matches: (data: unknown) => pathEffectOf({ data })?.kind === kind })),
   ...inferredNodeRouting.filter((e) => e !== groupNodeRouting),
 ];
 

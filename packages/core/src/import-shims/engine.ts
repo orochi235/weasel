@@ -83,7 +83,7 @@ export { nodeAsShown, nodesAsShown, shownLookup } from '../core/scene/nodeAsShow
 export type { ShownDataSource, ShownOverridesSource } from '../core/scene/nodeAsShown';
 export type { NodeFnFieldName } from '../core/scene/nodeFnFields';
 export type { Bivariant, ClipFromPoseFn, CopiesFromPoseFn, DerivePathFn, DerivePoseFn, DerivedDep } from '../core/scene/nodeFnTypes';
-export { contentRoots, hidesSubtree, isNodeHidden, isNodeLocked, isPageStructure, nodeGates, withoutPageStructure } from '../core/scene/nodeGates';
+export { contentRoots, hiddenLayerIds, hidesSubtree, isNodeHidden, isNodeLocked, isPageStructure, nodeGates, withoutPageStructure } from '../core/scene/nodeGates';
 export type { GateSource, GatedLayer, GatedNode, NodeGates } from '../core/scene/nodeGates';
 export type { NodeLod, RungId } from '../core/scene/nodeLod';
 export { createNodeMemoScope, nodeMemo } from '../core/scene/nodeMemo';
@@ -92,6 +92,7 @@ export type { AddNodeSpec, GroupNode, MarkNode, Node as SceneNode, NodeBase as S
 export { OUTPUT_GRID_KEY, outputGridOf, quantizeSize, quantizedNodePose, quantizedPreview, quantizedShape } from '../core/scene/outputGrid';
 export { PATH_EFFECT, createPathEffectDerivations, pathEffectNode, pathEffectOf, pathEffectParts, registeredPathEffects } from '../core/scene/pathEffects/derive';
 export type { PathEffectDerivations } from '../core/scene/pathEffects/derive';
+export { PATH_EFFECT_KINDS, isPathEffectKind } from '../core/scene/pathEffects/effects';
 export type { BendAlongEffect, PathEffect, PuckerBloatEffect, RepeatAlongEffect, RoughenEffect, ZigzagEffect } from '../core/scene/pathEffects/effects';
 export type { EffectBand, EffectItem, EffectSource, EffectSourceReader, PathEffectOptions } from '../core/scene/pathEffects/source';
 export { textAlongParts } from '../core/scene/pathEffects/textAlong';

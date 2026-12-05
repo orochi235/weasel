@@ -4,7 +4,7 @@ import { toast } from '@weasel-js/ui/components/Toast';
 const QUOTED = 3;
 
 /** What a file operation did, as a toast's title says it. */
-export type FileDeed = 'Opened' | 'Imported' | 'Saved' | 'Exported';
+export type FileDeed = 'Opened' | 'Imported' | 'Saved' | 'Exported' | 'Copied';
 
 /** What a toast says about what a file could not carry: how many, and the first few once each. */
 export function describeFileWarnings(did: FileDeed, warnings: readonly string[]): { title: string; description: string } {

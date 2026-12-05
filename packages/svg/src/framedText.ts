@@ -1,14 +1,14 @@
 /**
- * Reading back a text node with a background, which `svgLeafFromKit` writes
- * as a group: its box, its edge, then its text, the whole clipped where the
- * node clips, under a group of its shadow where it casts one.
+ * Reading back a text node with a background or a clip, which `svgLeafFromKit`
+ * writes as a group: its box, its edge, then its text, the whole clipped where
+ * the node clips, under a group of its shadow where it casts one.
  */
 import type { Paint } from '@weasel-js/core';
 import type { SvgKitLeafData } from './fromKit';
 import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
 import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
 
-/** The attribute marking the `<g>` a text node with a background is written as. */
+/** The attribute marking the `<g>` a text node with a background or a clip is written as. */
 export const TEXT_FRAME_ATTR = 'data-weasel-text-frame';
 
 /** `{ textFrame: true }` where `el` is such a `<g>`, else `{}`. */
@@ -42,7 +42,7 @@ export function framedTextParts(g: SvgGroupNode): FramedTextParts | null {
 
 /**
  * One text leaf's draft from a framed group's parts, the draft its text alone
- * lowers to, its box, and the box's paint: the box's pose, the paint as
+ * lowers to, its box, and the box's paint: the box's pose, the paint, if any, as
  * `background`, the text's inset as `padding`, and `overflow: 'clip'` where
  * the group clips. The edge and the shadow are drawn shapes SVG has no word
  * for, so they are left to a reader of the document's own metadata.
@@ -59,7 +59,7 @@ export function framedTextDraft(
     pose,
     data: {
       ...text.data,
-      background: paint ? { paint } : null,
+      ...(paint ? { background: { paint } } : {}),
       ...(padding > 0 ? { padding } : {}),
       ...(parts.framed.clip ? { overflow: 'clip' as const } : {}),
     },

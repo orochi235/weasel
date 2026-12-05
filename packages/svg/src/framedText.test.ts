@@ -42,6 +42,17 @@ describe('svgNodesToKitDrafts on a text node with a background', () => {
     expect(drafts[0]!.data).not.toHaveProperty('overflow');
   });
 
+  it('reads a clipping text with no background back as the one text, with its group\'s metadata', () => {
+    const seen: unknown[] = [];
+    const drafts = svgNodesToKitDrafts(throughFile({ text: 'cut', padding: 4, overflow: 'clip' }), String, {
+      leaf: (_id, draft, source) => { seen.push(source.kind, source.meta?.wd?.attrs?.role); return draft.data; },
+    });
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]).toMatchObject({ kind: 'mark', pose: BOX, data: { text: 'cut', padding: 4, overflow: 'clip' } });
+    expect(drafts[0]!.data).not.toHaveProperty('background');
+    expect(seen).toEqual(['text', 'note']);
+  });
+
   it('hands leaf the text with the group\'s metadata', () => {
     const seen: unknown[] = [];
     svgNodesToKitDrafts(throughFile(NOTE), String, {
