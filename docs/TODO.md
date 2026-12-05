@@ -89,6 +89,13 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
+  geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
+  re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact
+  FFT cross-correlation over every start (the second contour subdivided once, before rotating) or a coarse-then-refine
+  search (approximate). Decide whether that change is acceptable and which to take. Closes when a large outline's
+  alignment costs near-linear time, proven by a test on a contour of thousands of segments.
+
 ### Path editing tricks
 
 - **(P2) [maintainer] Tune Poise hands-on, with the maintainer driving.** First-draft behavior: a
