@@ -9,6 +9,7 @@ import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
 import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
 import { crossingsAmong } from './crossingsAmong';
+import { welder } from './pointWelder';
 import { closedSignedArea } from './winding';
 import { lerp } from '../scalar';
 
@@ -207,27 +208,6 @@ function weld(segs: readonly CubicSegment[], snap: number): CubicSegment[] {
     out.push(a[0] === s.c[0] && a[1] === s.c[1] && b[0] === s.c[6] && b[1] === s.c[7] ? s : moveEnds(s, a, b));
   }
   return out;
-}
-
-/** A map from a point to the first point it was given within `snap` of it,
- *  or to itself when there is none. */
-function welder(snap: number): (p: Pt) => Pt {
-  if (!(snap > 0)) return (p) => p;
-  const grid = new Map<string, Pt[]>();
-  const cell = (v: number) => Math.floor(v / snap);
-  return ([x, y]) => {
-    const cx = cell(x),
-      cy = cell(y);
-    for (let i = cx - 1; i <= cx + 1; i++) {
-      for (let j = cy - 1; j <= cy + 1; j++) {
-        for (const p of grid.get(`${i},${j}`) ?? []) if (Math.hypot(p[0] - x, p[1] - y) <= snap) return p;
-      }
-    }
-    const p: Pt = [x, y];
-    const k = `${cx},${cy}`;
-    grid.set(k, [...(grid.get(k) ?? []), p]);
-    return p;
-  };
 }
 
 /** One point for a crossing: an end of either segment when it falls there,
