@@ -9,6 +9,13 @@ import type { Point } from './cubicMath';
 import { cubicWithin, packRun, searchHandles } from './fitHandles';
 import { fitCubicWithTangents } from './schneiderFit';
 
+/** The tolerance a refit holds to: `tolerance` when it is a number from zero up
+ *  (zero taken as a hair above it), else 0.5, so a NaN from an emptied field
+ *  refits as the default does rather than never matching a straight run. */
+export function fitTolerance(tolerance: number | undefined): number {
+  return tolerance !== undefined && tolerance >= 0 ? Math.max(tolerance, 1e-6) : 0.5;
+}
+
 /** Give `to`, an anchor a refit kept where `from` was, `from`'s corner spec. */
 export function keepCorner(to: PenAnchor, from: PenAnchor): void {
   if (from.corner) to.corner = { ...from.corner };
