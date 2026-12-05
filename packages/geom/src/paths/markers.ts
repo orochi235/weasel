@@ -49,7 +49,7 @@ export function rectMarkerPath(x: number, y: number, width: number, height: numb
 
 /**
  * Axis-aligned rounded rectangle. Top-left at (x, y); `r` is clamped to half
- * the shorter side. Each corner is `cornerSamples` line segments — the
+ * the shorter side, and a `NaN` one draws a plain rectangle. Each corner is `cornerSamples` line segments — the
  * default 8 gives the same angular resolution as `circlePath`'s 32. Throws a
  * `RangeError` for `cornerSamples` that is not a whole number of at least 1.
  */
@@ -63,7 +63,7 @@ export function roundRectPath(
 ): PolygonPath {
   wholeAtLeast('roundRectPath', 'cornerSamples', cornerSamples, 1);
   const radius = Math.max(0, Math.min(r, Math.min(width, height) / 2));
-  if (radius === 0) return rectMarkerPath(x, y, width, height);
+  if (!(radius > 0)) return rectMarkerPath(x, y, width, height);
 
   const HALF_PI = Math.PI / 2;
   // Corner centers paired with the arc's start angle, walked clockwise in
@@ -94,7 +94,27 @@ export function roundRectPath(
     }
   });
   cmds[count] = PATH_Z;
-  return polygonPathFrom(cmds, coords, 'nonzero');
+  return withoutRepeats(polygonPathFrom(cmds, coords, 'nonzero'));
+}
+
+/** `path`, one closed contour of `M`, `L`s and a `Z`, less each vertex its stored coordinates repeat: a straight run
+ *  long enough in doubles can round to none in the path's float32 coordinates. */
+function withoutRepeats(path: PolygonPath): PolygonPath {
+  const { coords } = path;
+  const n = coords.length / 2;
+  const kept: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = coords[i * 2]!, y = coords[i * 2 + 1]!;
+    const last = kept.length - 2;
+    if (last >= 0 && kept[last] === x && kept[last + 1] === y) continue;
+    if (i === n - 1 && kept[0] === x && kept[1] === y) continue;
+    kept.push(x, y);
+  }
+  if (kept.length === coords.length) return path;
+  const commands = new Uint8Array(kept.length / 2 + 1).fill(PATH_L);
+  commands[0] = PATH_M;
+  commands[commands.length - 1] = PATH_Z;
+  return { ...path, commands, coords: Float32Array.from(kept) };
 }
 
 function wholeAtLeast(fn: string, name: string, n: number, min: number): void {

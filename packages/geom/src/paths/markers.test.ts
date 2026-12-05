@@ -103,3 +103,24 @@ describe('marker builders given a count they cannot draw', () => {
     }
   });
 });
+
+describe('roundRectPath at the edges of its radius', () => {
+  it('draws a plain rectangle for a NaN radius', () => {
+    const p = roundRectPath(0, 0, 10, 10, Number.NaN);
+    expect(Array.from(p.coords).every(Number.isFinite)).toBe(true);
+    expect(p).toEqual(rectMarkerPath(0, 0, 10, 10));
+  });
+
+  it('repeats no vertex where a straight run rounds to nothing in the stored coordinates', () => {
+    const p = roundRectPath(0, 0, 20.0000001, 20, 10);
+    const n = p.coords.length / 2;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const same = p.coords[i * 2] === p.coords[j * 2] && p.coords[i * 2 + 1] === p.coords[j * 2 + 1];
+      expect(same, `vertex ${i}`).toBe(false);
+    }
+    expect(p.commands[0]).toBe(PATH_M);
+    expect(p.commands.at(-1)).toBe(PATH_Z);
+    expect(p.commands).toHaveLength(n + 1);
+  });
+});
