@@ -4,6 +4,7 @@ import {
 } from '@msb235/blits';
 import type { Lanes, Out, Slot } from './lanes';
 import type { Own, PathStart, SpringStart, TweenStart } from './codec';
+import type { Rewinds } from './rewinds';
 
 /** One of the codec's voices: a patch cued on its subject's slot. */
 export interface Voice {
@@ -27,6 +28,9 @@ export interface Voice {
   phase?: number;
   /** The clock it keeps time for: see {@link TweenStart.clock}. */
   clock?: number;
+  /** A spring's place on its clock when it was last cued: where, played back past its start and
+   *  forward again, it is cued afresh. */
+  cuedAt?: number;
 }
 
 export const zeros = (n: number): number[] => new Array<number>(n).fill(0);
@@ -160,4 +164,21 @@ export function joinPath(lanes: Lanes, s: PathStart, fault: (id: number, error: 
     patch, subjects: [slot.key], loop: false, freeze: 'after', seek: s.atEnd ? s.ms : 0, ...tagged(s.tag),
   });
   return v;
+}
+
+/** Plays `v` at `rate` from where it is; one still queued takes it as it is cued. */
+export function playAt(rewinds: Rewinds<Voice>, v: Voice, rate: number): void {
+  rewinds.rate(v, rate);
+  if (v.queued) v.queuedRate = rate;
+  else v.handle.rate = rate;
+}
+
+/** Cues spring voice `v` afresh as `next`, at the rate it played at unless given one. */
+export function recueSpring(rewinds: Rewinds<Voice>, v: Voice, next: SpringStart, rate = v.handle.rate): void {
+  v.handle.fade({ over: 0 });
+  const handle = cueSpring(v.slot.lane.mix, v.slot.key, next);
+  handle.rate = rate;
+  v.handle = handle;
+  v.spring = next;
+  rewinds.recued(v);
 }
