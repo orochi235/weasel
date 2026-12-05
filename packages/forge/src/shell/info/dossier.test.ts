@@ -105,4 +105,18 @@ describe('storyDossier', () => {
     expect(at('rack')).toEqual(['look', 'size']);
     expect(at('desk')).toEqual(['look', 'router', 'wiring.bus', 'size']);
   });
+
+  it('shows an unpinned arg as the story receives it, resolved from the rest of the config', () => {
+    const nodes = {
+      mode: f.string('wide'),
+      gap: f.number(8).auto((config) => (config.mode === 'tight' ? 2 : 16)),
+    };
+    const dossier = storyDossier({
+      entry: ENTRY,
+      instrument: instrumentWith(nodes),
+      config: { mode: 'tight', gap: 16 },
+      auto: ['gap'],
+    });
+    expect(dossier.args[1]).toMatchObject({ path: 'gap', default: 8, value: 2 });
+  });
 });

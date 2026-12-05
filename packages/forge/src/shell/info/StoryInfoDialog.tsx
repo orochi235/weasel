@@ -1,7 +1,7 @@
 import { breadcrumb } from '../breadcrumb';
 import { useLabContext } from '@weasel-js/labkit';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 import { LibrariesContext } from '../../story/library';
 import type { IndexEntry } from '../../story/types';
 import { storyDossier } from './dossier';
@@ -30,14 +30,15 @@ export function StoryInfoDialog({ index, isReady, open, onOpenChange }: StoryInf
   useEffect(() => {
     if (closeEmpty) onOpenChange(false);
   }, [closeEmpty, onOpenChange]);
-  if (!entry) return null;
-  const dossier = storyDossier({
-    entry,
-    libraries,
-    instrument: instruments.find((candidate) => candidate.name === entry.id),
-    config: trial?.config,
-    ready: isReady(entry.id),
-  });
+  const instrument = entry ? instruments.find((candidate) => candidate.name === entry.id) : undefined;
+  const ready = entry ? isReady(entry.id) : false;
+  const config = trial?.config;
+  const auto = trial?.auto;
+  const dossier = useMemo(
+    () => entry && storyDossier({ entry, libraries, instrument, config, auto, ready }),
+    [entry, libraries, instrument, config, auto, ready],
+  );
+  if (!dossier) return null;
   return (
     <Dialog
       open={open}

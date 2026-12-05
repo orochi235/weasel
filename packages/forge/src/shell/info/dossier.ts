@@ -9,6 +9,8 @@ import {
   hasConfigPath,
   isConfigBranch,
   isConfigNodeShown,
+  type ResolvedConfig,
+  resolveAutoConfig,
   resolveConfigSchema,
 } from '@weasel-js/labkit/config';
 import type { IndexEntry } from '../../story/types';
@@ -24,7 +26,8 @@ export interface DossierArg {
   /** The control kind labkit resolved, or null while rules have not run. */
   kind: string | null;
   default: unknown;
-  /** The focused trial's value: `default` where its config holds none, `undefined` where it was cleared. */
+  /** The focused trial's value as the story receives it, an unpinned one resolved: `default` where its config holds
+   *  none, `undefined` where it was cleared. */
   value: unknown;
   description?: string;
 }
@@ -61,8 +64,7 @@ function leaves(shape: ConfigShape, shown: (entry: ConfigEntry) => boolean, pref
 }
 
 /** Whether the trial's controls draw an entry of `schema` at `config`, by its own `showIf`. */
-function shownAt(schema: ConfigSchema<unknown>, config: unknown): (entry: ConfigEntry) => boolean {
-  const { group } = resolveConfigSchema(schema, [], schema.over);
+function shownAt(schema: ConfigSchema<unknown>, group: ResolvedConfig['group'], config: unknown): (entry: ConfigEntry) => boolean {
   const record = isPlainObject(config) ? config : {};
   return (entry) => isConfigNodeShown(entry, record, group, schema.over);
 }
@@ -79,12 +81,16 @@ export function storyDossier(input: {
   libraries?: Libraries;
   instrument?: Instrument<unknown, unknown> | undefined;
   config?: unknown;
+  /** The trial's unpinned paths, which the story receives resolved rather than as `config` holds them. */
+  auto?: readonly string[] | undefined;
   ready?: boolean;
 }): Dossier {
-  const { entry, libraries = TITLE_LIBRARIES, instrument, config, ready = true } = input;
+  const { entry, libraries = TITLE_LIBRARIES, instrument, config: stored, auto = [], ready = true } = input;
   const schema = ready ? instrument?.config : undefined;
-  const args = schema
-    ? leaves(schema.nodes, shownAt(schema, config)).map(({ path, node }): DossierArg => {
+  const resolved = schema && resolveConfigSchema(schema, [], schema.over);
+  const config = resolved && auto.length > 0 ? resolveAutoConfig(resolved, stored, new Set(auto)) : stored;
+  const args = schema && resolved
+    ? leaves(schema.nodes, shownAt(schema, resolved.group, stored)).map(({ path, node }): DossierArg => {
         return {
           path,
           label: node.annotations.name ?? path.split('.').pop() ?? path,
