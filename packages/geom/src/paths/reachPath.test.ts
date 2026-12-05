@@ -56,6 +56,52 @@ describe('reachToMeet', () => {
   });
 });
 
+describe('reachToMeet against its own end segment and far from zero', () => {
+  const end = { sub: 0, end: 'last' } as const;
+
+  it('meets the end\'s own segment where its circle of curvature curls back across it', () => {
+    const p = pathFromD('M0 0 C100 0 100 100 50 100');
+    const r = reachToMeet(p, [], end, { mode: 'curvature' })!;
+    expect(r).not.toBeNull();
+    expect(r.at.x).toBeCloseTo(74.6014, 3);
+    expect(r.at.y).toBeCloseTo(34.1969, 3);
+  });
+
+  it('takes a stroke half a unit ahead of an end a million units out, measured from the path\'s origin', () => {
+    const far = pathFromD('M999990 0 H1000000');
+    expect(far.origin).toBeDefined();
+    const r = reachToMeet(far, [pathFromD('M1000000.5 -10 V10'), pathFromD('M1000002 -10 V10')], end)!;
+    expect(r.distance).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe('reachToMeet in curvature mode', () => {
+  const end = { sub: 0, end: 'last' } as const;
+
+  it('puts the end on the stroke where the search crossed it, on a wide arc', () => {
+    const arc = pathFromD('M0 0 A1000 1000 0 0 1 500 133.97459621556135');
+    const f = pathEndFrame(pathToAnchors(arc), end)!;
+    const r0 = 1 / f.curvature;
+    const c = { x: f.point.x - f.tangent.y * r0, y: f.point.y + f.tangent.x * r0 };
+    // A short wall across the circle 1.3 radians on, between two quarter-turn joins.
+    const th = Math.atan2(f.point.y - c.y, f.point.x - c.x) + 1.3;
+    const dir = { x: Math.cos(th), y: Math.sin(th) };
+    const hit = { x: c.x + r0 * dir.x, y: c.y + r0 * dir.y };
+    const wall = pathFromD(`M${hit.x - dir.x * 20} ${hit.y - dir.y * 20} L${hit.x + dir.x * 20} ${hit.y + dir.y * 20}`);
+    const r = reachToMeet(arc, [wall], end, { mode: 'curvature' })!;
+    expect(Math.abs((r.at.x - hit.x) * dir.y - (r.at.y - hit.y) * dir.x)).toBeLessThan(1e-3);
+    expect(reachToMeet(r.path, [wall], end, { mode: 'curvature' })!.distance).toBeGreaterThan(1);
+  });
+
+  it('grows an end straight up to float noise as a straight line, as a finite maxDistance does', () => {
+    const p = pathFromD('M0 0 C1 0.00000001 2 0 3 0');
+    expect(pathEndFrame(pathToAnchors(p), end)!.curvature).not.toBe(0);
+    const r = reachToMeet(p, [pathFromD('M100 -10 V10')], end, { mode: 'curvature' })!;
+    expect(r.distance).toBeCloseTo(97, 9);
+    expect(r.at).toEqual({ x: 100, y: 0 });
+  });
+});
+
 describe('reachToMeet along the eased curve', () => {
   // An arc of radius 50 ending 30° in, heading (cos 30°, sin 30°) and still turning.
   const arc = pathFromD('M0 0 A50 50 0 0 1 25 6.69872981');

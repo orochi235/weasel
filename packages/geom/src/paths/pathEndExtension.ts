@@ -68,10 +68,16 @@ export function extensionPieces(
   frame: PathEndFrame, distance: number, mode: TugMode, opts: EaseOptions = {},
 ): ExtensionPiece[] {
   if (!(distance > 0)) return [];
-  const bends = Math.abs(frame.curvature) * distance > STRAIGHT_TURN;
+  const bends = endBends(frame, distance);
   if (mode === 'curvature' && bends) return arcPieces(frame, distance);
   if (mode === 'eased' && bends) return easedPieces(frame, distance, easeTurnOf(opts));
   return [line(frame.point, frame.tangent, distance)];
+}
+
+/** Whether `frame`'s end bends over `distance` of arc length, rather than
+ *  growing straight: the one test every mode and every search reads. */
+export function endBends(frame: PathEndFrame, distance: number): boolean {
+  return Math.abs(frame.curvature) * distance > STRAIGHT_TURN;
 }
 
 /** The ease length: the arc length over which the eased spiral of `frame`
