@@ -89,6 +89,14 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] geom paths: a closed subpath cannot hold its last anchor on its first without renumbering the anchors
+  after it** (2026-12-05). Scour geom.constraints D25, ruled filed: Real: `pathToAnchors` folds a closing curve that
+  ends exactly on its subpath's first point into that anchor (documented in anchors.ts), so the anchor model cannot
+  store a last anchor that coincides with the first, and a write or solve that puts it there renumbers every later
+  anchor under the constraints. Fixing it means changing how the shared path encoding writes or reads that seam, or
+  renumbering constraints through the fold in every caller, beyond a fix run. Closes when the scour defects' scenarios
+  pass, with tests.
+
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
   re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact
@@ -350,6 +358,15 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Audio
 
+- **(P3) [agent] Enforce the worklet bus voice limit on the audio thread during main-thread stalls** (2026-12-05).
+  Scour audio_4 D11, ruled filed: Real: `synthVoices: 'worklet'` is documented (types.ts) to keep the bus pool and
+  stealing as a node voice does, but the processor starts booked notes on its own clock and only the main-thread
+  scheduler acquires pool slots, so during a stall the bus exceeds `voiceLimit` until the scheduler catches up and
+  steals. Holding the limit on the audio thread means the voice processor (voiceMixer, protocol, the generated
+  voiceProcessor.gen.ts) must enforce per-bus limits and both steal policies itself and reconcile with the main-thread
+  pool. That changes which thread owns slot arbitration, which is bigger than a fix run. Closes when the scour
+  defects' scenarios pass, with tests.
+
 - **(P3) [maintainer] Nobody has listened to the side-scroller's music bed.** `MUSIC_GAIN`
   in `usePlatformerAudio.ts` is set by measurement, to the RMS of the render
   the bed replaced, and `platformerBed.browser.test.ts` holds it there. What is
@@ -369,6 +386,21 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 ---
 
 ## Selection, actions & UI panels
+
+- **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
+  ui.components.Button D19, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
+  lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
+  optional `direction?()` on `MeasureEnv`, read from computed style by `createDomMeasureEnv`, honored by each measure
+  that returns part rects (Button, ItemList and the rest), which is a cross-component change. Closes when the scour
+  defects' scenarios pass, with tests.
+
+- **(P3) [agent] Stale replay: keep skip state and node identity durable across history save/restore and coalescing**
+  (2026-12-05). Scour core.core.scene.part3_2 D20, D23, D24, ruled filed: Real: `staleReplay`'s skip state lives in a
+  `WeakMap` keyed by payload object, so it is lost when history is serialized and restored, and is missed when
+  coalesced moves carry different base and forward payloads; redo then applies a move whose undo was skipped. Fixing
+  it needs the skip state carried in the history engine's serialized form and restore/walk (packages/history) as well
+  as core's op table, the same redesign D23 and D24 need. One entry for all three. Closes when the scour defects'
+  scenarios pass, with tests.
 
 - **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
   `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
@@ -593,6 +625,13 @@ in the workshop page as a lab trial with controls. A story that sets `isolate`
 renders in an iframe ("frame") instead; that path is frozen, kept for as long
 as any story needs it, and `check:forge-isolate` holds the count. It is the
 only story runner in the repo.
+
+- **(P3) [agent] forge story capture: carry web components' open shadow content into the exported picture**
+  (2026-12-05). Scour forge.shell.part2_2 D37, ruled filed: Real: `cloneNode` and `XMLSerializer` carry no shadow
+  root, and the SVG base is parsed as XML, where declarative shadow DOM does not exist, so no serialization of the
+  shadow tree survives; carrying it means flattening each open shadow root into light DOM (resolving slots and
+  restating its scoped styles), a capture redesign beyond a fix run. Closes when the scour defects' scenarios pass,
+  with tests.
 
 - **(P3) [agent] A story frame's ready report can be dropped when it beats the workshop to an edit** (2026-12-05).
   Guided fix 221 (scour forge.shell.info D23) has the story registry (`packages/forge/src/shell/useStoryRegistry.ts`)
