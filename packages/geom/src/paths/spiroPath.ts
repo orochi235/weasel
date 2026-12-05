@@ -181,8 +181,9 @@ const key = (x: number, y: number): string => `${Math.round(x * 1e3)},${Math.rou
 /**
  * Read an edited control path back as contours: every anchor is a point.
  * Kinds follow from `before`, the contours the edit started from: point for
- * point when the count is unchanged, else by position, with an anchor that
- * lands nowhere a point was taking `fallback`. Handles are ignored.
+ * point when the count is unchanged, else by position, anchors at a place several
+ * points shared taking their kinds in order, and an anchor that lands nowhere a
+ * point was taking `fallback`. Handles are ignored.
  */
 export function spiroContoursFromControl(
   control: PolygonPath,
@@ -192,13 +193,25 @@ export function spiroContoursFromControl(
   const { anchors, closed } = pathToAnchors(control);
   const old = before.flatMap((c) => c.points);
   const count = anchors.reduce((n, sub) => n + sub.length, 0);
-  const byPlace = new Map<string, SpiroKind>();
-  for (const p of old) if (!byPlace.has(key(p.x, p.y))) byPlace.set(key(p.x, p.y), p.kind);
+  const byPlace = new Map<string, SpiroKind[]>();
+  for (const p of old) {
+    const k = key(p.x, p.y);
+    byPlace.set(k, [...(byPlace.get(k) ?? []), p.kind]);
+  }
+  const taken = new Map<string, number>();
+  const kindAt = (x: number, y: number): SpiroKind => {
+    const k = key(x, y);
+    const kinds = byPlace.get(k);
+    if (!kinds) return fallback;
+    const n = taken.get(k) ?? 0;
+    taken.set(k, n + 1);
+    return kinds[Math.min(n, kinds.length - 1)];
+  };
   let i = 0;
   return anchors.map((sub, s) => ({
     closed: closed[s],
     points: sub.map((a) => {
-      const kind = count === old.length ? old[i].kind : byPlace.get(key(a.x, a.y)) ?? fallback;
+      const kind = count === old.length ? old[i].kind : kindAt(a.x, a.y);
       i++;
       return { x: a.x, y: a.y, kind };
     }),

@@ -151,4 +151,14 @@ describe('spiroContoursFromControl', () => {
     const fewer = spiroControlPath([{ points: [before[0].points[0], before[0].points[2]], closed: false }]);
     expect(spiroContoursFromControl(fewer, before)[0].points.map((p) => p.kind)).toEqual(['corner', 'left']);
   });
+
+  it('keeps distinct kinds of points that share a place when the count changes', () => {
+    const before: SpiroContour[] = [
+      { points: [{ x: 0, y: 0, kind: 'corner' }, { x: 50, y: 0, kind: 'smooth' }], closed: false },
+      { points: [{ x: 0, y: 0, kind: 'smooth' }, { x: 0, y: 50, kind: 'left' }], closed: false },
+    ];
+    const grown = spiroControlPath([before[0], { ...before[1], points: [...before[1].points, { x: 30, y: 80, kind: 'smooth' }] }]);
+    const kinds = spiroContoursFromControl(grown, before, 'right').map((c) => c.points.map((p) => p.kind));
+    expect(kinds).toEqual([['corner', 'smooth'], ['smooth', 'left', 'right']]);
+  });
 });
