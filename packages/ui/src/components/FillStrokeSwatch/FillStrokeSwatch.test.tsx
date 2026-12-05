@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -61,6 +63,25 @@ describe('FillStrokeSwatch', () => {
     expect(p.onTargetChange).toHaveBeenCalledWith('fill');
     fireEvent.click(chip('Stroke'));
     expect(p.onTargetChange).toHaveBeenCalledWith('stroke');
+  });
+
+  it('reports a pointer press that focuses a chip once, and a later click again', () => {
+    // Shift-clicks, so no editor opens over the chip between the presses.
+    const p = mount({ onToggleNone: vi.fn() });
+    const stroke = chip('Stroke');
+    fireEvent.pointerDown(stroke);
+    fireEvent.focus(stroke);
+    fireEvent.click(stroke, { detail: 1, shiftKey: true });
+    expect(p.onTargetChange).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(stroke);
+    fireEvent.click(stroke, { detail: 1, shiftKey: true });
+    expect(p.onTargetChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets a press in the stroke ring\'s hole through to the fill chip', () => {
+    const css = readFileSync(resolve(__dirname, 'FillStrokeSwatch.module.css'), 'utf8');
+    expect(css).toMatch(/\.chip\[data-slot='stroke'\] \{\s*pointer-events: none;/);
+    expect(css).toMatch(/\.chip\[data-slot='stroke'\] \.trigger \{\s*pointer-events: auto;\s*clip-path: polygon\(\s*evenodd,/);
   });
 
   it("opens the slot's whole paint editor, not a color input", () => {
@@ -210,6 +231,15 @@ describe('<FillStrokeSwatch> held', () => {
     expect(props.onToggleNone).not.toHaveBeenCalled();
     expect(props.onSwap).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves read-only chips unmarked as disabled, since they still pick the target', () => {
+    held((n) => <ReadOnly reason="Shared">{n}</ReadOnly>);
+    for (const name of ['Fill', 'Stroke'] as const) {
+      expect(chip(name)).not.toHaveAttribute('aria-disabled');
+      expect(chip(name)).not.toHaveAttribute('data-disabled');
+      expect(chip(name)).toHaveAccessibleDescription('Shared');
+    }
   });
 
   it('closes an open editor and passes on none of its edits once held', () => {

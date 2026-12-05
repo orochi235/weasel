@@ -52,6 +52,8 @@ function Chip(props: {
 }): ReactElement {
   const { slot, paint, targeted, held } = props;
   const trigger = useRef<HTMLButtonElement>(null);
+  // A pointer press focuses the chip before it clicks it: what the focus reported, the click does not repeat.
+  const press = useRef<'none' | 'down' | 'reported'>('none');
   const [open, setOpen] = useState(false);
   // Held, an open editor shuts, and drops what it was still to report.
   if (open && held.refuses) setOpen(false);
@@ -79,10 +81,17 @@ function Chip(props: {
         aria-haspopup="dialog"
         aria-expanded={open}
         {...held.attrs}
-        onFocus={() => { if (!held.disabled) props.onTargetChange(slot); }}
-        onClick={(e) => {
+        onPointerDown={() => { press.current = 'down'; }}
+        onFocus={() => {
           if (held.disabled) return;
           props.onTargetChange(slot);
+          if (press.current === 'down') press.current = 'reported';
+        }}
+        onClick={(e) => {
+          const reported = e.detail > 0 && press.current === 'reported';
+          press.current = 'none';
+          if (held.disabled) return;
+          if (!reported) props.onTargetChange(slot);
           if (held.refuses) return;
           // Shift-click is the none toggle, and leaves the editor shut.
           if (e.shiftKey && props.onToggleNone) {
@@ -127,7 +136,8 @@ export function FillStrokeSwatch(props: FillStrokeSwatchProps): ReactElement {
   } = props;
   const hold = useControlHold({ disabled, disabledReason, readOnly, readOnlyReason }, { readonlyRole: false });
   const held = {
-    attrs: { ...hold.button(true), 'aria-describedby': hold.focus['aria-describedby'] },
+    // Read-only still takes the press that picks the target, so only disabled marks the trigger.
+    attrs: { ...hold.button(false), 'aria-describedby': hold.focus['aria-describedby'] },
     refuses: hold.refuses,
     disabled: hold.disabled,
   };
