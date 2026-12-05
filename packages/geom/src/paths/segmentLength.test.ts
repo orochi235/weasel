@@ -151,6 +151,12 @@ describe('segmentLength far from unit scale and over a reversed interval', () =>
     expect(segmentLength(cubic, 2) / 1e-160).toBeCloseTo(1, 12);
   });
 
+  it('measures a segment whose squares underflow all the way to zero', () => {
+    expect(segmentLength([0, 0, 1e-200, 0], 2)).toBe(1e-200);
+    const cubic = [0, 0, 1e-200, 0, 2e-200, 0, 3e-200, 0];
+    expect(segmentLength(cubic, 2) / 3e-200).toBeCloseTo(1, 12);
+  });
+
   it('reads a reversed interval as the forward one negated, on a line and on a curve alike', () => {
     expect(segmentLength([0, 0, 12, 0], 2, 0.75, 0.25)).toBeCloseTo(-6, 12);
     expect(segmentLength([0, 0, 4, 0, 8, 0, 12, 0], 2, 0.75, 0.25)).toBeCloseTo(-6, 12);
