@@ -4755,3 +4755,7 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): `zigzagPath`, `roughenPath`, and `puckerBloatPath` keep a subpath with no segment (a
   lone `M`) where it was, unmoved, where they dropped it. Zigzag has no normal to push it along; roughen and pucker
   could move it as they move other anchors, but leave it, so the three treat it alike.
+- 2026-12-05 (the fixer's call): a closed spiro contour whose last point lands on its first, reached by a curve, is
+  written with that point's anchor folded into the first, as `pathToAnchors` reads it back, and its `at` index names
+  the first anchor (`at` falls back to the contour's first index there). `spiroContoursOf` accepts that one fall and
+  no other; the spiro insert action stops its scan at it.
