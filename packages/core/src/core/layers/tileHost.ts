@@ -2,12 +2,12 @@
  * A canvas's tiled layers: a tile pyramid per layer, baked through the canvas's own renderer under
  * one frame budget, and drawn as tile quads in place of the layer's commands.
  */
-import { pathFromD } from '@weasel-js/geom';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
-import { createPlaneScheme, planeFloor, TilePyramid, type PlaneTileKey, type PlaneTileView, type TileDraw } from '@weasel-js/tiles';
+import { createPlaneScheme, planeFloor, TilePyramid, type PlaneTileKey, type PlaneTileView } from '@weasel-js/tiles';
 import { sameList } from '@weasel-js/registry';
 import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
+import { tileCommandsFor } from './tileQuads';
 import { createTileBakes, GUTTER, type TileBaker, type TileBakes } from './tileSplit';
 import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
 
@@ -46,9 +46,6 @@ export interface TileHost {
   stats(): TileHostStats;
   dispose(): void;
 }
-
-/** A stale region drawn live through, while an edit goes on, may cover at most this share of the screen's tiles. */
-const DRAW_THROUGH_SHARE = 0.25;
 
 type Pyramid = TilePyramid<PlaneTileKey, PlaneTileView, TileTexture>;
 interface LayerTiles { pyramid: Pyramid; bakes: TileBakes; tilePx: number; live: { opts: TileOptions }; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
@@ -159,25 +156,17 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
         stats.liveDraws++;
         return draw(view, dims);
       }
-      // An edit in progress draws through its stale tiles live, while they cover little of the screen,
-      // in place of their quads, which still show what the edit moved; they rebake once it holds still.
-      const editing = frame.stale.filter((k) => (pyramid.cache.get(scheme.idOf(k))?.dirtiedAt ?? -1) >= pyramid.frame - 1);
+      // An edit in progress draws live through the spots its stale tiles show in, while they cover little
+      // of the screen, in place of their quads, which still show what the edit moved; they rebake once it holds still.
       const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { ring?: boolean }[] })
         .wanted({ box, pxPerUnit }, frame.level).filter((w) => !w.ring).length;
-      const through = editing.length > 0 && editing.length <= Math.max(1, onScreen * DRAW_THROUGH_SHARE);
-      const skip = new Set(through ? editing.map((k) => scheme.idOf(k)) : []);
-      const out: DrawCommand[] = [];
-      for (const d of frame.draws) {
-        if (skip.has(d.tile.id)) continue;
-        out.push(quadOf(d, scheme, tilePx));
-        if (d.tile.id !== scheme.idOf(d.at)) stats.standIns++;
-      }
-      if (through) {
+      const out = tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, () => draw(view, dims));
+      stats.standIns += out.standIns;
+      if (out.drewLive) {
         stats.liveDraws++;
-        out.push({ kind: 'group', clip: unionOf(editing.map((k) => scheme.boundsOf(k))), children: draw(view, dims) });
         owes = true;
       }
-      return out;
+      return out.commands;
     },
     endFrame() {
       open();
@@ -230,20 +219,4 @@ function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: numb
 function clearLayer(l: LayerTiles): void {
   l.bakes.dispose();
   l.pyramid.clear();
-}
-
-/** The tile command drawing `d`: its spot's world box, sampling its part of the tile inside the gutter. */
-function quadOf(d: TileDraw<PlaneTileKey, TileTexture>, scheme: { boundsOf(k: PlaneTileKey): Float64Array }, tilePx: number): DrawCommand {
-  const b = scheme.boundsOf(d.at);
-  const s = d.source;
-  return {
-    kind: 'tile', tile: d.tile.payload, x: b[0]!, y: b[1]!, width: b[2]! - b[0]!, height: b[3]! - b[1]!,
-    source: { x: GUTTER + s[0]! * tilePx, y: GUTTER + s[1]! * tilePx, width: (s[2]! - s[0]!) * tilePx, height: (s[3]! - s[1]!) * tilePx },
-    ...(d.alpha < 1 ? { opacity: d.alpha } : {}),
-  };
-}
-
-/** The union of disjoint boxes as one clip path. */
-function unionOf(boxes: readonly Float64Array[]) {
-  return pathFromD(boxes.map((b) => `M${b[0]} ${b[1]}H${b[2]}V${b[3]}H${b[0]}Z`).join(''));
 }
