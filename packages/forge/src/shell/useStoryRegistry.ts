@@ -6,7 +6,7 @@ import { type Libraries, TITLE_LIBRARIES } from '../story/library';
 import { loadStories, type StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
 import type { GlobalDeclarations } from './globals';
-import { buildInstruments, EMPTY_CACHE, type InstrumentCache } from './instrumentCache';
+import { buildInstruments, EMPTY_CACHE, type InstrumentCache, rendersInDocument } from './instrumentCache';
 import { type FrameReady, readyKey } from './readyKey';
 import type { StoryHosts } from './storyHosts';
 import { pruned, useStoryLoads } from './storyLoads';
@@ -110,7 +110,15 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
     };
   }, [cache.books]);
 
-  const isReady = useCallback((id: string) => readies.has(id) || loaded.has(id), [readies, loaded]);
+  const byId = useMemo(() => new Map(index.map((entry) => [entry.id, entry])), [index]);
+  // Asked as the instrument is built: a story in a frame is ready once its frame reports, whatever its file loaded.
+  const isReady = useCallback(
+    (id: string) => {
+      const entry = byId.get(id);
+      return entry !== undefined && (rendersInDocument(entry, importers !== undefined) ? loaded.has(id) : readies.has(id));
+    },
+    [byId, importers, readies, loaded],
+  );
 
   return { instruments: cache.list, isReady, onReady, reload };
 }

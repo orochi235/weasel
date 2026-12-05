@@ -234,6 +234,14 @@ describe('useStoryRegistry in the document', () => {
     await waitFor(() => expect(result.current.isReady(xIndex.id)).toBe(true));
     expect(imports['/x2.stories.tsx']).toHaveBeenCalledTimes(2);
   });
+
+  it('calls an isolated story ready only once its frame reports, though its file loaded for an inline sibling', async () => {
+    const solo: IndexEntry = { ...b, isolate: 'uses 100vh' };
+    const { result } = renderHook(() => useStoryRegistry([a, solo], { frameUrl: '/frame.html', importers: importers() }));
+    renderWithIcons(<>{result.current.instruments[0]!.render(ctx)}</>);
+    await waitFor(() => expect(result.current.isReady('x--a')).toBe(true));
+    expect(result.current.isReady('x--b')).toBe(false);
+  });
 });
 
 describe('Workshop in the document', () => {
