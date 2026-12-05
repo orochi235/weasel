@@ -1,4 +1,4 @@
-import { isBuiltinPref, type PrefGroup, type PrefLeaf, type PrefSection } from '@weasel-js/prefs';
+import { isBuiltinPref, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
 import { enumControlAt, prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { ResolvedConfig } from '../config/types';
@@ -7,13 +7,12 @@ import type { ControlMatrixColumn } from './ControlMatrix';
 import { ControlRow } from './ControlRow';
 import { useFieldChoices } from './fieldChoices';
 import { leafValueAt, siblingsAt } from './fields';
-import type { MatrixTarget } from './matrixTarget';
+import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
 
 /** The open popover: which cell, and the element it hangs off. */
 export interface OpenCell {
   path: string;
-  /** The schema's own leaf at `path`: an alias, where the cell shows another setting. */
-  leaf: PrefLeaf;
+  /** What the cell shows, read afresh while it is open. */
   cell: MatrixTarget;
   column: ControlMatrixColumn;
   first: boolean;
@@ -24,7 +23,8 @@ export interface OpenCell {
  * The control a cell opens. An enum draws the control it asks for, except that
  * one which would open a popup of its own lists its options as radios instead
  * (`PARAMS_ENUM_PLACES`).
- * Choosing one is the whole edit, so it closes the popover.
+ * Choosing one is the whole edit, so it closes the popover. A setting with an
+ * editor of its own, a `.render` or `.dialog`, draws that one instead.
  */
 export function MatrixEditor({
   open,
@@ -41,7 +41,7 @@ export function MatrixEditor({
   setConfig: (path: string, value: unknown) => void;
   close: () => void;
 }) {
-  const { path, leaf } = open;
+  const { path } = open;
   const choices = useFieldChoices();
   const disabled = !isRowEnabled(schema, path, config, over);
   // The field is the leaf the cell draws, at its path: an alias's target, where the cell is an alias.
@@ -59,7 +59,7 @@ export function MatrixEditor({
         'lab',
       )
     : null;
-  if (field?.kind === 'enum') {
+  if (field?.kind === 'enum' && !drawsOwnCell(schema, path, open.cell)) {
     return (
       <PropertyField
         {...field}
@@ -75,7 +75,7 @@ export function MatrixEditor({
   return (
     <ControlRow
       path={path}
-      leaf={leaf}
+      leaf={open.cell.node}
       resolved={schema}
       over={over}
       config={config}

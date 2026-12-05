@@ -1,4 +1,5 @@
 import { isPrefLeaf, type PrefAlias, type PrefAliasTargets, type PrefLeaf } from '@weasel-js/prefs';
+import { drawsOwn } from '../config/drawsOwn';
 import { schemaNodeAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 
@@ -30,3 +31,8 @@ export function matrixTargetAt(
   const shown = targets.shown(node as PrefAlias);
   return { node, leaf: shown?.leaf ?? node, at: shown?.path ?? path, own: false };
 }
+
+/** Whether the setting a cell at `path` shows has an editor of its own, a `.render` or `.dialog`, on the alias or
+ *  on the leaf it shows, as `ControlRow` draws it. */
+export const drawsOwnCell = (schema: ResolvedConfig, path: string, cell: MatrixTarget): boolean =>
+  drawsOwn(schema, undefined, path, cell.node) || (!cell.own && drawsOwn(schema, undefined, cell.at, cell.leaf));

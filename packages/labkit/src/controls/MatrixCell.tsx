@@ -1,10 +1,10 @@
-import { hexAlpha, toHex8, withAlpha01 } from '@weasel-js/paint';
+import { toHex8 } from '@weasel-js/paint';
 import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
 import { qty } from '@weasel-js/quantity';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
-import { type PropertyControlProps, stepDisplay } from '@weasel-js/ui/components/Properties';
+import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
-import type { CSSProperties, DOMAttributes, MouseEvent, ReactElement, ReactNode } from 'react';
+import { type CSSProperties, type DOMAttributes, type MouseEvent, type ReactElement, type ReactNode, useId } from 'react';
 import { AUTO } from '../config/auto';
 import { useFieldChoices } from './fieldChoices';
 import { fieldValue } from './fields';
@@ -18,7 +18,7 @@ function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: un
   if (field?.kind === 'number') {
     if (typeof field.value !== 'number') return '—';
     const text = typeof value === 'number' ? numberText(leaf as PrefNumber, value) : undefined;
-    return text ?? qty(field.value, field.display ?? stepDisplay(field.step)).text;
+    return text ?? qty(field.value, field.display ?? defaultDisplay(field)).text;
   }
   if (field?.kind === 'enum') {
     const option = field.options.find((o) => o.value === field.value);
@@ -38,6 +38,8 @@ export function MatrixCell({
   canUnpin,
   disabled = false,
   summary,
+  siblings,
+  custom = false,
   setConfig,
   onOpen,
 }: {
@@ -53,14 +55,19 @@ export function MatrixCell({
   disabled?: boolean;
   /** What the cell shows of its value, over the built-in reading. */
   summary?: (value: unknown) => ReactNode;
+  /** The settings beside the cell's, which an encoding may read. */
+  siblings?: Record<string, unknown>;
+  /** The setting has an editor of its own, a `.render` or `.dialog`: the cell opens it rather than editing in place. */
+  custom?: boolean;
   setConfig: (path: string, value: unknown) => void;
   onOpen: (el: HTMLElement) => void;
 }) {
+  const valueId = useId();
   const shown = fieldValue(leaf, value);
   const write = (next: unknown): void => setConfig(path, next);
   const choices = useFieldChoices();
   const field = isBuiltinPref(leaf)
-    ? prefFieldProps(leaf, { value: shown, setValue: write, fields: choices, disabled }, 'lab')
+    ? prefFieldProps(leaf, { value: shown, siblings, setValue: write, fields: choices, disabled }, 'lab')
     : null;
   const label = hint ? `${name}, ${hint}` : name;
 
@@ -73,9 +80,14 @@ export function MatrixCell({
     return true;
   };
 
+  // A switch or swatch edits in place only where nothing else asks to: no editor of the setting's own and no
+  // summary to show; a read-only switch shows its state, and a read-only swatch opens the popover's readout.
+  const inline = !custom && !summary;
+  const readOnly = field?.readOnly === true;
+
   // The shape `Focusable` asks of the element it makes a tooltip trigger.
   let control: ReactElement<DOMAttributes<HTMLElement>, string>;
-  if (field?.kind === 'boolean') {
+  if (inline && field?.kind === 'boolean') {
     const on = field.value === true;
     control = (
       <button
@@ -83,10 +95,11 @@ export function MatrixCell({
         role="switch"
         aria-checked={on}
         aria-label={label}
+        aria-readonly={readOnly || undefined}
         className="lk-control-matrix__switch"
         disabled={disabled}
         onClick={(e) => {
-          if (!unpinned(e)) field.onChange(!on);
+          if (!unpinned(e) && !readOnly) field.onChange(!on);
         }}
       >
         <span className="lk-control-matrix__track" aria-hidden="true">
@@ -94,12 +107,12 @@ export function MatrixCell({
         </span>
       </button>
     );
-  } else if (field?.kind === 'color') {
+  } else if (inline && field?.kind === 'color') {
     // Called, not rendered: `Focusable` attaches its ref and handlers to the element it is handed.
     control = colorCell({
       value: field.value,
-      alpha: field.alpha === true,
-      clearable: clearable(leaf),
+      // The native picker writes neither alpha nor nothing, so either of those, or no writing at all, opens the popover.
+      inPlace: !field.alpha && !clearable(leaf) && !readOnly,
       label,
       disabled,
       unpinned,
@@ -113,6 +126,7 @@ export function MatrixCell({
       <button
         type="button"
         aria-label={label}
+        aria-describedby={valueId}
         aria-haspopup="dialog"
         className={valueClass}
         disabled={disabled}
@@ -120,7 +134,7 @@ export function MatrixCell({
           if (!unpinned(e)) onOpen(e.currentTarget);
         }}
       >
-        {summary ? summary(shown) : summaryOf(field, leaf, shown)}
+        <span id={valueId}>{summary ? summary(shown) : summaryOf(field, leaf, shown)}</span>
       </button>
     );
   }
@@ -134,12 +148,11 @@ export function MatrixCell({
   );
 }
 
-/** A color cell: a swatch that edits in place, or, for a color that may be unset, a chip that opens the popover,
- *  the only place it can be cleared. */
+/** A color cell: a swatch that edits in place, or a chip that opens the popover, where a color can be cleared, given
+ *  its alpha, or read without writing. */
 function colorCell({
   value,
-  alpha,
-  clearable: unsettable,
+  inPlace,
   label,
   disabled,
   unpinned,
@@ -147,8 +160,7 @@ function colorCell({
   onOpen,
 }: {
   value: unknown;
-  alpha: boolean;
-  clearable: boolean;
+  inPlace: boolean;
   label: string;
   disabled: boolean;
   unpinned: (e: MouseEvent) => boolean;
@@ -156,7 +168,7 @@ function colorCell({
   onOpen: (el: HTMLElement) => void;
 }): ReactElement<DOMAttributes<HTMLElement>, string> {
   const set = typeof value === 'string' && value !== '';
-  if (!unsettable) {
+  if (inPlace) {
     const stored = set ? toHex8(value) : '#000000ff';
     return (
       <input
@@ -169,8 +181,7 @@ function colorCell({
           unpinned(e);
         }}
         onChange={(e) => {
-          const rgb = e.currentTarget.value;
-          onChange(alpha ? withAlpha01(rgb, hexAlpha(stored)) : rgb);
+          onChange(e.currentTarget.value);
         }}
       />
     );
