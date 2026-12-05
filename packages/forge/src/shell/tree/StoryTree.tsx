@@ -13,7 +13,7 @@ import { componentNodes, filterComponents, librariesIn } from './buildComponents
 import { LibrariesContext } from '../../story/library';
 import { folderPathsOf, revealedRowIn, useRowScroll } from './folderReveal';
 import { openStory } from './openStory';
-import { useSidebarViews, type View, VIEWS } from './sidebarViews';
+import { useSidebarViews, type View, viewNodesFor, VIEWS } from './sidebarViews';
 import { foldKeyOf, keyOf, LibraryBadge, type StoryFolder, treeRowsFor } from './treeRows';
 
 export interface StoryTreeProps {
@@ -120,8 +120,13 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
   const reveal = (path: string): void => {
     // The current view first; a folder only another view holds switches to it.
     const order = [view, ...VIEWS.map((item) => item.value).filter((v) => v !== view && enabled(v))];
-    const found = revealedRowIn(path, order, nodesOf);
+    // A folder whose every story sits in a hidden package turns that package back on, as the text filter is cleared.
+    const under = index.filter((entry) => entry.title === path || entry.title.startsWith(`${path}/`));
+    const unhide = under.some((entry) => !getOwn(hidden, table.of(entry))) ? [] : [...new Set(under.map((entry) => table.of(entry)))];
+    const shownBy = unhide.length ? { ...hidden, ...Object.fromEntries(unhide.map((library) => [library, false])) } : hidden;
+    const found = revealedRowIn(path, order, unhide.length ? viewNodesFor(index, table, shownBy) : nodesOf);
     if (!found) return;
+    if (unhide.length) setHidden((prev) => ({ ...prev, ...Object.fromEntries(unhide.map((library) => [library, false])) }));
     const { node, ancestors } = found;
     if (found.view !== view) setView(found.view);
     setQuery('');

@@ -30,6 +30,23 @@ export interface SidebarViews {
   nodesOf(view: View): readonly StoryNode[];
 }
 
+/** The galleries and the other entries of `index` less the packages `hidden` turns off. */
+function keptOf(index: readonly IndexEntry[], table: Libraries, hidden: Readonly<Record<string, boolean>>): [IndexEntry[], IndexEntry[]] {
+  // The package filter runs on the index, so it means the same thing in both
+  // views rather than once per view's own grouping.
+  // Galleries list only in their own view, grouped the way Components groups.
+  const galleries: IndexEntry[] = [];
+  const rest: IndexEntry[] = [];
+  for (const entry of index) if (!getOwn(hidden, table.of(entry))) (isGallery(entry) ? galleries : rest).push(entry);
+  return [galleries, rest];
+}
+
+/** Each view's unfiltered nodes for `index` less the packages `hidden` turns off, built when asked for. */
+export function viewNodesFor(index: readonly IndexEntry[], table: Libraries, hidden: Readonly<Record<string, boolean>>): (view: View) => readonly StoryNode[] {
+  const [galleries, rest] = keptOf(index, table, hidden);
+  return (v) => (v === 'tree' ? buildTree(rest) : componentNodes(buildComponents(v === 'gallery' ? galleries : rest, table)));
+}
+
 /** The sidebar's views of `index`, less the packages `hidden` turns off, with `chosen` shown when it can be. */
 export function useSidebarViews(
   index: readonly IndexEntry[],
@@ -47,16 +64,7 @@ export function useSidebarViews(
   // The stored choice is kept, so a view comes back once it has something in it.
   const enabled = (value: View): boolean => views.some((item) => item.value === value && !item.disabled);
   const view = [chosen, 'components' as const, 'gallery' as const].find(enabled) ?? chosen;
-  // The package filter runs on the index, so it means the same thing in both
-  // views rather than once per view's own grouping.
-  const kept = useMemo(() => index.filter((entry) => !getOwn(hidden, table.of(entry))), [index, hidden, table]);
-  // Galleries list only in their own view, grouped the way Components groups.
-  const [galleryEntries, rest] = useMemo(() => {
-    const yes: IndexEntry[] = [];
-    const no: IndexEntry[] = [];
-    for (const entry of kept) (isGallery(entry) ? yes : no).push(entry);
-    return [yes, no];
-  }, [kept]);
+  const [galleryEntries, rest] = useMemo(() => keptOf(index, table, hidden), [index, hidden, table]);
   const tree = useMemo(() => buildTree(rest), [rest]);
   const components = useMemo(() => buildComponents(rest, table), [rest, table]);
   const galleries = useMemo(() => buildComponents(galleryEntries, table), [galleryEntries, table]);
