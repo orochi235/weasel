@@ -6,12 +6,12 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { paintAlpha, solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Tool } from '@weasel-js/core';
+import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Stroke, type Tool } from '@weasel-js/core';
 import { useOpacityScrubTool } from './useOpacityScrubTool';
 import { useSelection } from '../../selection/useSelection';
 import * as presets from '../../presets';
 
-type D = { fill?: Fill | null; text?: string };
+type D = { fill?: Fill | null; stroke?: Stroke | null; text?: string };
 type L = 'main';
 type P = { x: number; y: number; width: number; height: number };
 
@@ -156,6 +156,12 @@ describe('opacity scrub', () => {
 
   it('opens no session over a fill that carries no paint', () => {
     const t = setup({ data: { fill: {} } });
+    t.key('keydown');
+    expect(t.api().percent).toBe(null);
+  });
+
+  it('opens no session over a stroke that only carries markers', () => {
+    const t = setup({ data: { stroke: { width: 2, markerEnd: 'arrow' } } as D });
     t.key('keydown');
     expect(t.api().percent).toBe(null);
   });
